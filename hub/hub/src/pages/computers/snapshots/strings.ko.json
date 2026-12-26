@@ -50,6 +50,7 @@
   "zip.title": "폴더 다운로드",
   "zip.lede": "폴더마다 .zip 파일 하나로 {{name}}에서 브라우저로 바로 내려받아요. 브라우저에서 진행 상황을 볼 수 있어요.",
   "zip.notRunning": "파일을 다운로드하려면 컴퓨터를 시작하세요.",
+  "zip.noKit": "Hoody Kit 없이 만든 컴퓨터라서 다운로드에 필요한 파일 프로그램이 없어요.",
   "zip.noAddress": "이 컴퓨터의 파일 프로그램에는 아직 주소가 없어요.",
   "zip.field": "폴더",
   "zip.fieldHelp": "/home/me/project처럼 전체 경로를 입력하세요.",

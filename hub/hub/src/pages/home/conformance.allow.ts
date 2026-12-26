@@ -22,13 +22,12 @@ export const allow: PageAllow = {
   },
   'layout.cssGap': {
     'parts/home.module.css': 8,
-    'parts/parts.module.css': 3,
+    'parts/parts.module.css': 4, // 3 -> 4: own distances
   },
   'layout.explain': {
     'view.tsx': 4,
   },
   'layout.explainGap': {
-    'parts/Welcome.tsx': 2,
     // Needs you and the setup panel: drawn by view.tsx through FullLead (each lead part written once for the default Hub
     // and a theme), whose map the rule does not follow, so it measures them as parts of their own (their join and map,
     // the panel's one site), and counts FullLead's map in view.tsx instead.
@@ -41,9 +40,12 @@ export const allow: PageAllow = {
     // (Body's and Setup's lead parts, each walked twice), 2 the cards' map (Dashboard walked twice): HomePage draws Body
     // at two sites, bare under a theme and inside the page without one (one site would move the default page's
     // DashboardPage into Body and remount it when the load ends); the other 5 are as before (Needs you's join and map,
-    // How Hoody fits together's key and capture, the viewAll prop).
-    'view.tsx': 21,
+    // How Hoody fits together's key and capture, the viewAll prop). 21 -> 22: the map of the rows another page puts under
+    // Needs you (QuietRows; the Feed's), which is also the one site of parts/contributions.tsx.
+    'view.tsx': 22,
+    'parts/contributions.tsx': 1,
     'widgets/WidgetCard.tsx': 1,
+    'parts/StartHere.tsx': 6, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.heading': {
     'parts/FitsTogether.tsx': 1,
@@ -67,6 +69,7 @@ export const allow: PageAllow = {
     'parts/EmptyRealm.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
     'parts/WidgetFrame.tsx': 1,
     'widgets/WidgetCard.tsx': 1,
+    'parts/SetupPanel.tsx': 1, // own markup in a kit place
   },
   'layout.state': {
     'parts/Customize.tsx overlay:home-customize-drawer': 1,
@@ -95,7 +98,7 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'ui.pageLook': {
-    'parts/home.module.css': 85, // 84 -> 85: the icon's square in a tile takes the look's small corner (--r-1)
+    'parts/home.module.css': 80,
     'parts/parts.module.css': 9, // 7 -> 9: a message on the page itself stands on the page's plate (--page-plate, --r-card), over the look's picture
     'widgets/widgets.module.css': 10,
   },

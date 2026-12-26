@@ -20,5 +20,7 @@ describe('bots: the stopped computers list when none runs', () => {
     const buttons = within(list).getAllByRole('button', { name: /^Start / });
     expect(buttons).toHaveLength(items.length);
     for (const b of buttons) expect(b).toHaveTextContent(strings['list.startShort']);
+    // Each row names its computer as a link to it (kit ComputerLink), so its server shows on hover and focus.
+    expect(within(list).getAllByRole('link')).toHaveLength(items.length);
   });
 });

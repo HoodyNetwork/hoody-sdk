@@ -5,7 +5,7 @@
 // reads as "off". Unverified email links to Profile, so Profile stays the one place that sends verification mail and
 // reports rate limits. The terminal keeps the whole checklist in its summary rail (SecuritySummary.term.tsx).
 import { useId } from 'react';
-import { Button, ItemList, SettingRow, Spinner, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
+import { Band, Button, ItemList, SettingRow, Spinner, StatusPill, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
 import { useProfile, useSessions, useTwoFactor } from '../data';
 import { otherActiveCount } from '../logic';
 import strings from '../strings.en.json';
@@ -35,52 +35,59 @@ export function SecuritySummary(_props: { onOpen: (sheet: 'setup') => void }) {
     : address !== ''
       ? { id: 'email-profile', label: t('sum.openProfile'), onPress: () => toSection('profile') }
       : null;
-  const items: ItemProps[] = allUnread
-    ? [
-        // Nothing answered: one line and one Try again that reads all three again.
-        {
-          id: 'unread',
-          leading: 'warn',
-          title: t('sum.allUnknown'),
-          actions: {
-            inline: [
-              {
-                id: 'all-read',
-                label: t('sum.tryAgain'),
-                onPress: () => {
-                  void profile.refetch();
-                  void twofa.refetch();
-                  void sessions.refetch();
-                },
-              },
-            ] as const,
+  // Nothing answered: one line, why (its Details, with "Copy details for support"), and one Try again that reads all three
+  // again.
+  if (allUnread)
+    return (
+      <Band
+        tone="warn"
+        size="table"
+        error={twofa.error ?? profile.error ?? sessions.error}
+        actions={
+          <Button
+            size="sm"
+            busy={profile.isFetching || twofa.isFetching || sessions.isFetching}
+            onPress={() => {
+              void profile.refetch();
+              void twofa.refetch();
+              void sessions.refetch();
+            }}
+          >
+            {t('sum.tryAgain')}
+          </Button>
+        }
+      >
+        {t('sum.allUnknown')}
+      </Band>
+    );
+  const items: ItemProps[] = [
+    ...(me?.emailVerified === true
+      ? []
+      : [
+          {
+            id: 'email',
+            leading: 'warn' as const,
+            title: !me ? t('sum.emailUnknown') : (address !== '' ? verify.short : null) ?? t('sum.emailNo'),
+            ...(emailAction ? { actions: { inline: [emailAction] as const } } : {}),
           },
-        },
-      ]
-    : [
-        ...(me?.emailVerified === true
-          ? []
-          : [
-              {
-                id: 'email',
-                leading: 'warn' as const,
-                title: !me ? t('sum.emailUnknown') : (address !== '' ? verify.short : null) ?? t('sum.emailNo'),
-                ...(emailAction ? { actions: { inline: [emailAction] as const } } : {}),
-              },
-            ]),
-        // A change of address waits for its confirmation link (asked here or from another sign-in): said here, so a change
-        // nobody here asked for is seen without opening Profile, where it can be cancelled.
-        ...(pendingTo !== null ? [{ id: 'email-pending', leading: 'clock' as const, title: t('sum.emailPending', { email: pendingTo }) }] : []),
-      ];
+        ]),
+    // A change of address waits for its confirmation link (asked here or from another sign-in): said here, so a change
+    // nobody here asked for is seen without opening Profile, where it can be cancelled.
+    ...(pendingTo !== null ? [{ id: 'email-pending', leading: 'hourglass' as const, title: t('sum.emailPending', { email: pendingTo }) }] : []),
+  ];
   return items.length > 0 ? <ItemList label={t('sum.railTitle')} items={items} /> : null;
 }
 
-/** The other sign-ins as one line of the card: how many, and Review, which goes to the list. */
+/** The other sign-ins as one line of the card: how many, and Review, which goes to the list. When no security read
+ *  answered, the card's first line says it and has the one Try again; this one only shows that its count is not known. */
 export function SessionsLine() {
   const t = useStrings(strings);
   // The line's name describes its button to a screen reader: "Review" alone does not say what.
   const nameId = useId();
   const sessions = useSessions('active');
+  const profile = useProfile();
+  const twofa = useTwoFactor();
+  const allUnread = !profile.isPending && !twofa.isPending && (Boolean(profile.error) || !profile.data) && (Boolean(twofa.error) || !twofa.data);
   if (sessions.isPending)
     return (
       <SettingRow label={t('s.title')} help={t('s.others.help')}>
@@ -88,6 +95,12 @@ export function SessionsLine() {
       </SettingRow>
     );
   const list = sessions.error ? null : sessions.data;
+  if (!list && allUnread)
+    return (
+      <SettingRow label={t('s.title')} help={t('s.others.help')}>
+        <StatusPill tone="neutral">{t('state.unknown')}</StatusPill>
+      </SettingRow>
+    );
   if (!list)
     return (
       <SettingRow label={t('s.title')} labelId={nameId} help={t('sum.sessionsUnknown')} actions={<Button aria-describedby={nameId} onPress={() => void sessions.refetch()}>{t('sum.tryAgain')}</Button>} />

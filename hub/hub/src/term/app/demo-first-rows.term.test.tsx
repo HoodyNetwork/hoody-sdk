@@ -97,8 +97,10 @@ async function drawn(page: string, path: string, shown: string, failed: string):
   done.catch(() => {});
   let s = '';
   try {
-    await until(() => all.includes('HOODY'), 60_000);
-    await until(() => { const now = screen(all); return now.includes(shown) || now.includes(failed); }, 45_000);
+    const there = (): boolean => { const now = screen(all); return now.includes(shown) || now.includes(failed); };
+    // A sheet that opens with the page can cover the line with HOODY from the first draw on: its own text ends the wait too.
+    await until(() => all.includes('HOODY') || there(), 60_000);
+    await until(there, 45_000);
     // A read that fails after the first draw still has time to show it.
     await new Promise((r) => setTimeout(r, 1500));
     s = screen(all);

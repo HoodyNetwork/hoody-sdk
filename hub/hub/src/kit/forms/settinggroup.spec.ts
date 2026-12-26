@@ -211,11 +211,12 @@ test.describe('setting groups', () => {
     const pageFrame = await frame(demo(page, 'value'));
     expect(pageFrame.border).toBe('1px');
     expect(pageFrame.fill).not.toBe('rgba(0, 0, 0, 0)');
-    expect(pageFrame.pad).toBe('16px');
+    // 24 is the card inset of the look the Hub opens in (Studio, kit/themes/studio.css --pad-card).
+    expect(pageFrame.pad).toBe('24px');
     for (const [name, pad] of [
       ['panel', '0px'],
       ['widget', '0px'],
-      ['flush', '16px'],
+      ['flush', '24px'],
     ] as const) {
       const f = await frame(demo(page, name));
       expect(f.border, name).toBe('0px');

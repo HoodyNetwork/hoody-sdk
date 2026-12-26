@@ -28,7 +28,7 @@ On atlas ▾             │      R Reading list                                
                        │
                        │    fjord This computer is stopped. Computers
                        │
-                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗ · Restart granite
                        │
                        │    harbor No notes yet. Open Notes ⇗
                        │

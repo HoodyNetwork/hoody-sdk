@@ -3,33 +3,33 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
- Demo                  │    │ Task "Read deploy log" started on atlas.
- Vault                 │    │ ▸ Advanced details
-                       │
-On atlas ▾             │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
- Programs              │    │ The deploy failed because the build step ran out of memory. I suggest raising the
- Schedules             │    │ limit to 2 GB.
+ Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    │ Task "Read deploy log" started on atlas.
+ Demo                  │    │ ▸ Advanced details
+ Vault                 │
+                       │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
+On atlas ▾             │    │ The deploy failed because the build step ran out of memory. I suggest raising the
+ Programs              │    │ limit to 2 GB.
+ Schedules             │    │ [Open task]  [copy]
  Scripts               │
  Logs                  │                                                           Direct message 19 days ago [Copy]
  Tunnels               │                                            Do that, but ask me before restarting anything.
  Notes                 │
  AI    Waiting for you │    Chief 19 days ago [Copy]
  VMs                   │    Understood. I will change the limit and ask before any restart.
-                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  ▄
-                       │    │  A question for you                                                                  │  █
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+                       │    │ 1 of 2  Previous request  Next request                                               │  █
+                       │    │  Chief has a question for you                                                        │  █
                        │    │                                                                                      │  █
                        │    │ Which branch should I deploy from: main or release?                                  │  █
                        │    │ Your answer                                                                          │  █
-                       │    │ │ __________________________________________________________________________________ │  █
-Account                │    │                                                                                      │  █
- Plans & Billing       │    │ [Send answer]                                                                        │  █
- Referrals             │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Keys and tokens       │                                                                                              █
- API                   │    ◷ Waiting for you                                                                 [Stop]  █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+Account                │    │ │ __________________________________________________________________________________ │  █
+ Plans & Billing       │    │                                                                                      │  █
+ Referrals             │    │ [Send answer]                                                                        │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    ◷ Waiting for you ! 1 task needs approval · 1 working                             [Stop]  █
+ Notifications      26 │                                                                                              █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

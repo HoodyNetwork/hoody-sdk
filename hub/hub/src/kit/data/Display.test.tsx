@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Combobox, Select } from '../forms/Select';
-import { ContextLine, factControls, Facts, Monogram, StatStrip, StatusPill, Tag } from './Display';
+import { installLanguage } from '../lang';
+import { unisolateShown } from '../strings';
+import { ContextLine, factControls, Facts, Monogram, RowNote, StatStrip, StatTile, StatusPill, Tag } from './Display';
+
+afterEach(() => installLanguage('en', null, []));
 
 it('recognises memoized fields in a fact so the control warning still fires', () => {
   const props = { label: 'Place', options: [], value: undefined, onChange: () => {} };
@@ -72,14 +76,17 @@ describe('StatusPill', () => {
     expect(container.querySelector('[style], [role="progressbar"], [aria-busy]')).toBeNull();
   });
 
-  it('live CSS: the pulse is a copy that fades, the dot itself never dims, and reduced motion and performance mode stop it', () => {
+  it('live CSS: the pulse is a copy that fades three times and rests, the dot itself never dims, and reduced motion and performance mode stop it', () => {
     const css = readFileSync(join(__dirname, 'Display.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/\.dotLive::after \{[^}]*background: var\(--tone-dot\);[^}]*animation: pill-live calc\(3 \* var\(--dur-pulse\)\) var\(--ease-out\) infinite;/);
+    // Three pulses, never endless: a page at rest draws nothing.
+    expect(css).toMatch(/\.dotLive::after \{[^}]*background: var\(--tone-dot\);[^}]*animation: pill-live calc\(3 \* var\(--dur-pulse\)\) var\(--ease-out\) 3;/);
     expect(css).not.toMatch(/\.dotLive \{[^}]*(animation|opacity)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.dotLive::after \{\s*animation: none;/);
     // Performance mode by presence of the attribute, whatever its value; the copy then rests hidden (opacity 0).
     expect(css).toMatch(/:root\[data-hx-perf\] \.dotLive::after \{\s*animation: none;/);
     expect(css).toMatch(/\.dotLive::after \{[^}]*opacity: 0;/);
+    // The copy has the dot's shape: without it a square grows out of a round dot.
+    expect(css).toMatch(/\.dotLive::after \{[^}]*border-radius: inherit;/);
   });
 });
 
@@ -164,6 +171,44 @@ describe('Facts', () => {
     const { container } = render(<Facts layout="spec" items={[1, 2, 3, 4, 5].map((n) => ({ label: `L${n}`, value: n }))} />);
     const dl = container.querySelector('dl') as HTMLElement;
     expect(dl.style.getPropertyValue('--fact-rows')).toBe('3');
+  });
+
+  it('on a right-to-left page a code value keeps its own direction; words, and every other page, stay as they are', () => {
+    const items = [
+      { label: 'Expression', value: '0 2 * * * (UTC)', mono: true },
+      { label: 'File', value: '/scripts/تقرير.ts', mono: true },
+      { label: 'Address', value: <>/report</>, mono: true },
+      { label: 'When', value: 'Every day' },
+    ];
+    installLanguage('ar', {}, ['ar']);
+    const { container, unmount } = render(<Facts items={items} />);
+    expect([...container.querySelectorAll('bdi')].map((x) => [unisolateShown(x.textContent), x.getAttribute('dir')])).toEqual([['0 2 * * * (UTC)', 'auto'], ['/scripts/تقرير.ts', 'ltr'], ['/report', 'auto']]);
+    unmount();
+    installLanguage('en', null, []);
+    expect(render(<Facts items={items} />).container.querySelector('bdi')).toBeNull();
+  });
+});
+
+it('on a right-to-left page a figure and its unit read from the left ("38 ms", never "ms 38"); a number alone and words do not', () => {
+  const figures = () => render(<><StatTile label="Usual time" value="38 ms" /><StatTile label="Calls" value="412" /><StatStrip items={[{ label: 'Memory', value: '8 GB' }, { label: 'State', value: 'يعمل' }]} /></>);
+  installLanguage('ar', {}, ['ar']);
+  const { container, unmount } = figures();
+  expect([...container.querySelectorAll('bdi')].map((x) => [unisolateShown(x.textContent), x.getAttribute('dir')])).toEqual([['38 ms', 'ltr'], ['8 GB', 'ltr']]);
+  unmount();
+  installLanguage('en', null, []);
+  expect(figures().container.querySelector('bdi')).toBeNull();
+});
+
+describe('RowNote', () => {
+  it("cut to one line, somebody's own words in one <bdi> read in their own direction; a Hub sentence in the page's", () => {
+    render(<><RowNote cut><bdi>Reviews a pull request.</bdi></RowNote><RowNote cut>Not named</RowNote><RowNote><bdi>Whole</bdi></RowNote></>);
+    // The words stand in the box with the direction itself: dir="auto" passes over text inside a <bdi>.
+    const own = screen.getByText('Reviews a pull request.');
+    expect(own).toHaveAttribute('dir', 'auto');
+    expect(own.querySelector('bdi')).toBeNull();
+    expect(own.tagName).toBe('SPAN');
+    expect(screen.getByText('Not named')).not.toHaveAttribute('dir');
+    expect(screen.getByText('Whole').parentElement).not.toHaveAttribute('dir');
   });
 });
 

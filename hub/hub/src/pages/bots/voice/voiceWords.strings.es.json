@@ -18,7 +18,7 @@
   "noSpeech.vad": "No se oyó nada",
   "noSpeech.other": "No se oyó nada",
   "failed.submit": "Se oyó lo que dijiste, pero no se pudo enviar. Dilo de nuevo",
-  "failed.other": "Falló el modelo de reconocimiento de voz. Dilo de nuevo",
+  "failed.other": "Falló el modelo de transcripción. Dilo de nuevo",
   "error.bad_request": "El agente no aceptó algo que envió el Hub",
   "error.busy": "El Bot está ocupado. Vuelve a intentarlo",
   "error.rate_limited": "Se envió demasiado a la vez. Espera un momento",

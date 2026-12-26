@@ -42,8 +42,9 @@ function enclosingCall(text: string, at: number): { callee: string; body: string
 const ROUTE_USE = /\bvaultKey(?:Put)?Route\b/g;
 /** Whole import / re-export statements, across lines (a formatter splits long ones). */
 const IMPORT_EXPORT = /^\s*(?:import|export)\s*(?:type\s+)?\{[^}]*\}\s*from\s*['"][^'"]+['"]\s*;?/gm;
-/** The two shared declarations (realm.ts): the only place a vault value path may be written. */
-const DECLARATION = /^export const vaultKey(?:Put)?Route\b[^\n]*$/gm;
+/** The shared declarations (realm.ts): the only place a vault value path may be written. The removal of a key has the same
+ *  path and carries no value, so its calls need no scrub. */
+const DECLARATION = /^export const vaultKey(?:Put|Remove)?Route\b[^\n]*$/gm;
 const CALLERS = new Set(['api', 'defineMutation']);
 /** The fake API names the routes to answer them, never to send. The permission table names each declared
  *  route's label to look up the right a shared link needs, never to send: routePerms.test.ts pins every one of its

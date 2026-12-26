@@ -20,7 +20,8 @@ export default scenarios('Composer', Composer, {
     inline: 'look only: the web puts the draft and its end controls on one row; the terminal composer keeps its own rows',
     keepPlace: 'read: look only, the terminal keeps the rows of the key line under the box; the web has no such line (Composer.place.term.test.tsx)',
     plate: 'look only: the web plate frames the box on three sides for the AI start page; the terminal composer keeps its own full frame',
-    screenshot: 'web only: a screenshot of a display is a picture taken and previewed in a dialog, which a terminal cannot show, so the terminal add menu has no screenshot item',
+    screenshot: 'read: only its chat, so a file read by path lands in no other chat (Composer.term.test.tsx); a screenshot of a display is a picture previewed in a dialog, which a terminal cannot show, so the terminal add menu has no screenshot item',
+    show: 'read: only its chat, as above; a picture of the person\'s own screen comes from the browser that shows the Hub, and a terminal has no screen to share',
   },
   unsupported: {},
   cases: [

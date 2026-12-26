@@ -4,37 +4,37 @@
  Files                 │  link.
  Bots                  │
  Email                 │                            ── Connect ───────────────────────────────────────────────────────
- Domains               │  │ Ask your agent          Choose how to connect. Your AI tools can use your Hoody computers,█
+ Domains               │  │ Ask your agent          Choose how to connect. Your AI tools can use your Hoody computers,▄
  Board                 │  │▌Connect                 terminals, desktops, browsers and files.                          █
- Demo                  │  │ Skills                   AI chats                                                         ▀
- Vault                 │  │ Build your own           Coding agents   CLI                       Pick a computer first
-                       │  │ Every link              ▌CLI             1. Install
-On this computer       │  │ Bots                     SDK              curl -fsSL https://install.hoody.com   [copy]
- Programs              │  │ Tools                    HTTP API         | sh
- Schedules             │  │ Try this                 SSH             2. Or install with npm
- Scripts               │  │ Realms                   Browser          npm install -g hoody-sdk               [copy]
- Logs                  │  │ Topics                                   3. Sign in (the CLI remembers this platform)
- Tunnels               │  │ Keyboard                                  hoody login                            [copy]
- Notes                 │  │ Look                                     4. See your computers
- AI                    │                                              hoody computers list                   [copy]
- VMs                   │   [j] [k] move between                      5. Ask the agent to build something
-                       │   sections                                   hoody agent prompt "Build a sample HTML
-                       │                                              dashboard on this computer." -c ‹computer›
-                       │                                              copy (Pick a computer first)
-                       │                                             6. Open the agent
-                       │                                              hoody agent ‹computer›
-                       │                                              copy (Pick a computer first)
-Account                │                                             7. Sign in on the computer
- Plans & Billing       │                                              hoody agent login -c ‹computer›
- Referrals             │                                              copy (Pick a computer first)
- Keys and tokens       │                                             install.hoody.com  CLI reference
+ Demo                  │  │ Skills                   AI chats       CLI                          Pick a computer first█
+ Vault                 │  │ Build your own           Coding agents  1. Install                                        ▀
+                       │  │ Every link              ▌CLI             curl -fsSL https://install.hoody.com |    [copy]
+On this computer       │  │ Bots                     SDK             sh
+ Programs              │  │ Tools                    HTTP API       2. Or install with npm
+ Schedules             │  │ Try this                 SSH             npm install -g hoody-sdk                  [copy]
+ Scripts               │  │ Realms                   Browser        3. Sign in (the CLI remembers this platform)
+ Logs                  │  │ Topics                                   hoody login                               [copy]
+ Tunnels               │  │ Keyboard                                4. See your computers
+ Notes                 │  │ Look                                     hoody computers list                      [copy]
+ AI                    │                                            5. Ask the agent to build something
+ VMs                   │   [j] [k] move between                      hoody agent prompt "Build a sample HTML
+                       │   sections                                  dashboard on this computer." -c ‹computer›
+                       │                                             copy (Pick a computer first)
+                       │                                            6. Open the agent
+                       │                                             hoody agent ‹computer›
+                       │                                             copy (Pick a computer first)
+                       │                                            7. Sign in on the computer
+Account                │                                             hoody agent login -c ‹computer›
+ Plans & Billing       │                                             copy (Pick a computer first)
+ Referrals             │                                            install.hoody.com  CLI reference  Pick a computer
+ Keys and tokens       │
  API                   │
- Notifications      26 │                                             Pick a computer
- Account               │
-                       │
- + Rent servers        │
-▌Guide                 │                            ── Skills ────────────────────────────────────────────────────────
- Support             2 │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
+ Notifications      26 │                            ── Skills ────────────────────────────────────────────────────────
+ Account               │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
                        │                            works: which calls exist and how to make them. It gives no access
-hub.example.test       │                            by itself; a key or a sign-in does that.
+ + Rent servers        │                            by itself; a key or a sign-in does that.
+▌Guide                 │
+ Support             2 │                            Install the skill
+                       │                            Run one of these in the folder where you use your agent. The tool
+hub.example.test       │                            asks which of your agents to add the skill to. A skill runs with
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

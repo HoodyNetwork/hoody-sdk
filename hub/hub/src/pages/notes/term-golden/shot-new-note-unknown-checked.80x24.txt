@@ -20,5 +20,5 @@
    dune Th│ Stop tracking this note                                █ │mputers █
    ember T│                                                          │omputers█
    fjord T│                                                  [Close] │        █
-   granite└──────────────────────────────────────────────────────────┘ Notes ⇗░
+   granite└──────────────────────────────────────────────────────────┘ granite░
  Page shortcuts paused

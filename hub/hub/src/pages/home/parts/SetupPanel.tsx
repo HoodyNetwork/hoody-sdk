@@ -1,4 +1,5 @@
-// SetupPanel owns every setup send. The web and the tour share the same milestones and card.
+// SetupPanel owns every setup send. The web and the tour share the same card, and its milestones too unless the Start
+// here card stands over it: that card's steps are the page's one row of steps then.
 // The terminal keeps the text panel with its own handoff. Only a hold explicitly marked claimable offers Claim.
 // When the latest read of the state failed (or answered something this page does not know) the panel is read-only:
 // it says the state could not be checked and offers only to read again; nothing is sent from a state that may be gone.
@@ -14,8 +15,8 @@
 // Retry and redeem are sends whose outcome can be unknown: a pending answer says "may have gone
 // through" and is never resent blind; its band (HeldSetup) is the page's, shown here and in every other view.
 import { Band, Button, Facts, FieldRow, LinkButton, Meter, RowNote, OutcomeBanner, Row, Stack, StatusPill, TextButton, TextField, Widget, WidgetActions, WorldArt, followPageLink, formatDateTime, formatTime, useContainerNarrow, useGo, usePageLink, useStrings, Why } from '@kit';
-import { hostEnv, isFramed, openClaimCheck, reinstalledOffers, reportNoPhone, startClaimCheck, useClaimCheck, type ClaimCheckView, type SetupRoom } from '@core';
-import { useCallback, useRef, useState } from 'react';
+import { hostEnv, isFramed, openClaimCheck, reinstalledOffers, reportNoPhone, resetClaimCheck, startClaimCheck, useClaimCheck, type ClaimCheckView, type SetupRoom } from '@core';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import strings from '../strings.en.json';
 import { useRedeemInvite, useRetrySetup, type Overview, type SetupKind } from '../data';
 import { links as billing } from '../../billing/links';
@@ -27,7 +28,7 @@ import { policyChanged } from '@core';
 import { FreePlanAvailability } from '@kit';
 import { links as support } from '../../support/links';
 import { pageFaq } from '../faq';
-import { POLL_MS } from '../logic';
+import { calmSetup, POLL_MS } from '../logic';
 import { HeldSetup } from './HeldSetup';
 import { startHidden } from './start';
 import { StartHere } from './StartHere';
@@ -64,10 +65,13 @@ interface Props {
   onReread: () => Promise<boolean>;
   /** An action succeeded: bounded polling starts again. */
   onRestart: () => void;
+  /** Whether the account waits for a free server (logic calmSetup) and all is calm: nothing on the panel is a refusal, a
+   *  problem or a send without its answer (Home's star button). False again when the panel goes. */
+  onCalm?: (calm: boolean) => void;
 }
 
 /** Render the account setup panel for free-server checks, invites, holds, waiting, and provisioning. */
-export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, since, stopped = false, onReread, onRestart }: Props) {
+export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, since, stopped = false, onReread, onRestart, onCalm }: Props) {
   const t = useStrings(strings);
   const go = useGo();
   const check = useClaimCheck();
@@ -91,7 +95,7 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   const offerWords = useOfferWords();
   const narrow = useContainerNarrow(640);
   const codeField = useRef<HTMLInputElement>(null);
-  const offers = reinstalledOffers(room);
+  const offers = reinstalledOffers(room, ov.reserved, ov.reservedUnread);
   const toMarket = () => marketLink && (marketLink.kind === 'hub' ? go(billing.servers()) : followPageLink(marketLink, go));
   const [code, setCode] = useState('');
   const afterAction = useCallback(() => {
@@ -100,12 +104,15 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
     onRestart();
   }, [onReread, onRestart]);
   const reread = useCallback(() => void onReread(), [onReread]);
-  // Check again after the page stopped checking: busy while its read is out, so the press shows it checked.
+  // Check again after the page stopped checking: busy while its read is out, so the press shows it checked. A check that
+  // was switched off, or whose wait is over, is forgotten first: the setup read does not carry that answer, so Start the
+  // check comes back only this way, and its next answer says whether it can start now.
   const [checking, setChecking] = useState(false);
   const checkNow = useCallback(() => {
+    if (check.phase === 'off' || (check.phase === 'limited' && !(check.retryAt && Date.parse(check.retryAt) > Date.now()))) resetClaimCheck();
     setChecking(true);
     void onReread().finally(() => { setChecking(false); });
-  }, [onReread]);
+  }, [onReread, check.phase, check.retryAt]);
   const retry = useRetrySetup(afterAction, reread);
   const redeem = useRedeemInvite(afterAction, onRedeemed);
   // The Start here card stands over the panel and says this state as its first step (unless the person hid it). A server
@@ -136,6 +143,12 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   // say so, with the way to try again. The cooldown, a held change has its own; a cancelled prompt (no code) says nothing.
   const QUIET = ['COOLDOWN', 'BUSY', 'READ_BACK_FIRST', 'HELD_BY_OTHER', 'EMPTY_CODE'];
   const unsent = [retry, redeem].find((x) => x.data?.outcome === 'not_sent' && !!x.data.code && !QUIET.includes(x.data.code));
+  const calm = calmSetup(kind) && !unknown && !pending && !moving && !failedCode && !serverTrouble && !retry.blocked && !redeem.blocked && !unsent;
+  // Before the paint, so the header never shows the button for a moment beside a problem.
+  useLayoutEffect(() => {
+    onCalm?.(calm);
+    return () => onCalm?.(false);
+  }, [onCalm, calm]);
   const head = failedCode ? 'inviteFailed' : kind === 'inviteFailed' ? 'invite' : kind;
   // From the clock when the claim time is known (the checks slow down, so their count is not the time); else the
   // checks at their fixed interval.
@@ -155,8 +168,12 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   const asked = kind === 'invite' || kind === 'inviteFailed';
   const offered = sells && onSale && asked;
   const asksCode = asked || (kind === 'reviewDenied' && inviteAllowed !== false) || !!inviteAllowed;
+  // The old server is gone and a new machine is reserved, or may be (the reservations could not be read): that is what
+  // comes next, so nothing here speaks of renting one.
+  const coming = kind !== 'expired' && kind !== 'reinstalled' ? null : offers.reserved ? 'paidReserved' : offers.unread ? 'reservedUnread' : null;
   const cardTitle = offered ? offerWords.title : t(`setup.${head}.title`);
-  const description = checkLine ?? (offered ? offerWords.body : kind === 'invite' && !failedCode ? (onSale ? t('setup.invite.optional') : offerWords.code) : kind === 'provisioning' && stopped ? t('setup.provisioning.bodyStopped') : t(`setup.${head}.body`));
+  const description = checkLine ?? (offered ? offerWords.body : kind === 'invite' && !failedCode ? (onSale ? t('setup.invite.optional') : offerWords.code) : kind === 'provisioning' && stopped ? t('setup.provisioning.bodyStopped')
+    : kind === 'expired' && coming ? t('setup.expired.bodyReserved') : t(`setup.${head}.body`));
   const until = kind === 'held' && releaseAt ? t('setup.held.until', { time: formatDateTime(releaseAt) }) : undefined;
   const noEstimate = kind === 'held' || kind === 'review' || kind === 'checkReview' || kind === 'paidSetup' || inLine;
   // On a phone the two offers stand under each other, over the code: one press under the card's line goes to its field.
@@ -199,6 +216,22 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
       </Button>
     </FieldRow>
   );
+  // The buttons under a server that is gone. Ended: Rent, unless a new machine is reserved or may be. A reinstalled server's
+  // computers are deleted in Computers' Projects view (nothing renews them). Beside it: Get a computer when there is a
+  // server or slice to create on, Rent unless one is known to have room or a new machine is reserved (core
+  // reinstalledOffers), so an account with no server is never stuck.
+  const gone = kind === 'expired' ? (marketLink && !coming ? <Button variant="primary" onPress={toMarket}>{t('setup.rent')}</Button> : null)
+    : kind === 'reinstalled' && (computersLink || (offers.create && get) || (offers.rent && marketLink)) ? (
+      <>
+        {computersLink && (
+          <Button variant="primary" onPress={() => (computersLink.kind === 'hub' ? go(computers.projects) : followPageLink(computersLink, go))}>
+            {t('setup.reinstalled.go')}
+          </Button>
+        )}
+        {offers.create && get && <LinkButton variant="secondary" icon="plus" href={get.href}>{t('action.getComputer')}</LinkButton>}
+        {offers.rent && marketLink && <Button variant="secondary" onPress={toMarket}>{t('setup.rentFirst')}</Button>}
+      </>
+    ) : null;
   const body = (
       <div className={sells ? `${s.setup} ${s.selling}` : s.setup} data-setup={webSetup ? undefined : kind} data-setup-unknown={unknown ? '' : undefined}>
         {unknown ? (
@@ -251,7 +284,7 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         )}
         {/* Waiting: how long it can take (the one line that stands out), the email that ends the wait, then the Guide to
             spend it with; the paid servers stand below, as in every state without a server. */}
-        {!web && kind === 'waiting' && <Band tone="accent" icon="clock">{t('setup.waiting.when')}</Band>}
+        {!web && kind === 'waiting' && <Band tone="accent" icon="hourglass">{t('setup.waiting.when')}</Band>}
         {!web && kind === 'waiting' && <Band icon="mail">{t('setup.waiting.email')}</Band>}
         {inLine && (web || kind === 'waiting') && guideTarget && (
           <Row>
@@ -271,7 +304,7 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         {startable && checkWhere === 'here' && (check.phase === 'off' || check.phase === 'limited') && (
           <Row><Button variant="secondary" busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button></Row>
         )}
-        {startable && checkWhere === 'here' && <CheckActions kind={kind} check={check} t={t} />}
+        {startable && checkWhere === 'here' && <CheckActions kind={kind} check={check} reading={checking} t={t} />}
         {/* The phone step says why it asks for a phone, folded: the short answer, and the whole one behind its link. */}
         {kind === 'checkPhone' && (
           <Why question={t('setup.check.whyAsk')} faq={{ item: pageFaq(t).byId.whyPhone, label: t('setup.check.learnMore') }}>
@@ -324,27 +357,9 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
             {!onSale && !failedCode && !asked && <RowNote>{offerWords.code}</RowNote>}
           </Stack>
         )}
-        {kind === 'expired' && marketLink && (
-          <Row>
-            <Button variant="primary" onPress={toMarket}>
-              {t('setup.rent')}
-            </Button>
-          </Row>
-        )}
-        {/* A reinstalled server's computers are deleted in Computers' Projects view (nothing renews them). Beside it: Get a
-            computer when there is a server or slice to create on, Rent unless one is known to have room (core
-            reinstalledOffers), so an account with no server is never stuck. */}
-        {kind === 'reinstalled' && (computersLink || (offers.create && get) || (offers.rent && marketLink)) && (
-          <Row gap={2} wrap>
-            {computersLink && (
-              <Button variant="primary" onPress={() => (computersLink.kind === 'hub' ? go(computers.projects) : followPageLink(computersLink, go))}>
-                {t('setup.reinstalled.go')}
-              </Button>
-            )}
-            {offers.create && get && <LinkButton variant="secondary" icon="plus" href={get.href}>{t('action.getComputer')}</LinkButton>}
-            {offers.rent && marketLink && <Button variant="secondary" onPress={toMarket}>{t('setup.rentFirst')}</Button>}
-          </Row>
-        )}
+        {/* While a new machine is reserved (or could not be read) the kit's block says so, over these buttons when there are any,
+            with the way to it and a read again. */}
+        {coming ? <FreePlanAvailability compact mode={coming} action={gone ?? undefined} onRefresh={onReread} /> : gone && <Row gap={2} wrap>{gone}</Row>}
         </>}
         {unsent && !pending && !unknown && (
           <OutcomeBanner kind="not_sent" error={unsent.data} actions={unsent === retry ? <TextButton onPress={() => retry.mutate()}>{t('setup.unsent.again')}</TextButton> : undefined} />
@@ -374,7 +389,8 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
     return (
       <>
         {start}
-        <Arrival setupKind={kind} title={title} description={claimProblem ? null : description} stage={stage} scene={offered ? 'offers' : sceneFor(stage)}>
+        {/* One row of steps on the page: the Start here card's, or the panel's own once that card is hidden. */}
+        <Arrival setupKind={kind} milestones={!start} title={title} description={claimProblem ? null : description} stage={stage} scene={offered ? 'offers' : sceneFor(stage)}>
           {body}
         </Arrival>
         {kind !== 'expired' && kind !== 'reinstalled' && <Opportunities />}
@@ -414,8 +430,8 @@ function checkLineOf(c: ClaimCheckView, t: T): string | null {
 
 /** The check's one press for the line shown: Start the check (not begun, or expired), Open the check again (running),
  *  Try again (a try that did not go through, a check that could not start); none while it waits or is switched off.
- *  On the phone step, I don't have a phone beside it. */
-function CheckActions({ kind, check, t }: { kind: SetupKind; check: ClaimCheckView; t: T }) {
+ *  On the phone step, I don't have a phone beside it. `reading`: Check again is out, so the press waits for its answer. */
+function CheckActions({ kind, check, reading, t }: { kind: SetupKind; check: ClaimCheckView; reading: boolean; t: T }) {
   const p = check.phase;
   const main = p === 'running' ? 'openAgain' : p === 'failed' || p === 'unavailable' ? 'tryAgain' : p === 'idle' || p === 'starting' || p === 'expired' ? 'start' : null;
   const phone = kind === 'checkPhone' && p !== 'off';
@@ -423,7 +439,7 @@ function CheckActions({ kind, check, t }: { kind: SetupKind; check: ClaimCheckVi
   return (
     <WidgetActions>
       {main && (
-        <Button variant="primary" busy={p === 'starting'} isDisabled={p === 'starting' || check.noPhoneSending === true}
+        <Button variant="primary" busy={p === 'starting'} isDisabled={reading || p === 'starting' || check.noPhoneSending === true}
           onPress={() => { if (main === 'openAgain') openClaimCheck(); else void startClaimCheck(); }}>
           {main === 'openAgain' ? t('setup.check.openAgain') : main === 'tryAgain' ? t('setup.check.tryAgain') : t('setup.check.start')}
         </Button>

@@ -1,0 +1,6 @@
+{
+  "alone.need": "Il Bot non può lavorare con un timer: l'agente su {{computer}} non è connesso al tuo account Hoody.",
+  "alone.key": "L'accesso dà a tutto ciò che esegue una chiave per tutto il tuo account. La chiave smette di funzionare quando esci dall'Hub in questo browser o la elimini in “Chiavi e token”.",
+  "alone.press": "Fai accedere l'agente",
+  "alone.other": "L'Hub passa poi a {{computer}}."
+}

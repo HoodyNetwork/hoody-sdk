@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Chats   Agents   Automations  ▌Knowledge   Settings
+ ▌Skills   Instructions   Memory
+ Skills
+ Know-how for a task, such as filling in a PDF. Used by chats and by your
+ Bots’ helpers here, not by the Bot’s own conversation.
+ · No skills here yet
+   A skill teaches agents one task, such as filling in a PDF.
+    Find one in the Skill Hub   [↓ Bring over from Claude or Codex]
+   [Have one written]
+   Or put a folder with a SKILL.md in it under ~/.hoody/skills on the
+   computer.
+
+
+
+
+
+
+
+
+
+
+ ▸ Questions  1
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

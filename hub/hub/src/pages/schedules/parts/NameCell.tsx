@@ -25,7 +25,7 @@ export function NameCell({ row, showKind = false, children }: { row: SchedRow; s
   const t = useStrings(strings);
   return (
     <span className={s.job}>
-      <Icon tone={row.src === 'curl' ? 'ok' : row.src === 'exec' ? 'warn' : 'ink'} name={row.src === 'curl' ? 'globe' : row.src === 'exec' ? 'scripts' : row.src === 'loop' ? 'reload' : row.src === 'timer' ? 'clock' : 'terminal'} />
+      <Icon tone={row.src === 'curl' ? 'ok' : row.src === 'exec' ? 'warn' : 'ink'} name={row.src === 'curl' ? 'link' : row.src === 'exec' ? 'scripts' : row.src === 'loop' || row.src === 'timer' ? 'agent' : 'terminal'} />
       <span className={s.lines}>
         <bdi><strong>{children}</strong></bdi>
         {showKind && <RowNote>{t(`kind.${row.src}` as 'kind.cron')}</RowNote>}

@@ -12,6 +12,12 @@
 // keys go on to whatever is under it, except Esc, which closes the top tip first, and a key its onKeyFirst takes (an open
 // option list: Enter picks there before a dialog under it presses its primary).
 //
+// Keys that come together. The engine hands all keys of one terminal read out in one loop, before React draws. So after a
+// press (Enter, or Space outside a text field) the next key of the same read finds a page that does not show yet what the
+// press did. That listener settles both cases for every control, menu, dialog and form: a second press right behind the
+// first does nothing (togetherWith), and any other key waits until what the press did is drawn, so Down after the Enter
+// that opened a menu moves in the menu, not on the page behind it. A press of a later read is a press of its own.
+//
 // Focus return needs no bookkeeping: the page's FocusRoot never sees a key while a layer is open, so its focused thing
 // (the opener) is still focused when the layer closes. The engine's own focus (a text field's cursor) is put back too.
 //
@@ -28,12 +34,13 @@
 //
 // A trapping layer may also be entered from outside (the toast stack, which never takes focus by itself): useEnteredKeys.
 import { createElement, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { createPortal, AppContext, useAppContext } from '@opentui/react';
-import { InputRenderable, KeyEvent, RGBA, type BoxRenderable, type CliRenderer, type Renderable } from '@opentui/core';
+import { createPortal, AppContext, flushSync, useAppContext } from '@opentui/react';
+import { EditBufferRenderable, InputRenderable, KeyEvent, RGBA, type BoxRenderable, type CliRenderer, type Renderable } from '@opentui/core';
 import { Box } from './Box';
 import { ReversedRow } from './ReverseRow';
 import { OneLine, Text } from './Text';
-import { FocusRoot, useFocusControl, useKeys, type FocusControl, type Key } from './focus';
+import { enterSends } from './Compose';
+import { editorFocusedIn, FocusRoot, isPressKey, useFocusControl, useKeys, type FocusControl, type Key } from './focus';
 import { colourHex, fill, colourTier, type Colour } from './tokens';
 import { useTerminalDimensions } from './otui';
 import type { Sem } from './semantics';
@@ -236,6 +243,10 @@ interface Stack {
   listeners: Set<() => void>;
   /** Keys that work whatever layer is open (F6 to the toasts). Return true to take the key. */
   globals: Set<RefObject<(k: KeyEvent) => boolean>>;
+  /** Told of every key press before anything takes it (useKeySeen). */
+  seen: Set<RefObject<(k: KeyEvent) => void>>;
+  /** Draws now what the keys so far have changed (OverlayHost). */
+  draw?: (() => void) | undefined;
 }
 
 const stacks = new WeakMap<CliRenderer, Stack>();
@@ -246,14 +257,38 @@ const inside = (node: Renderable | null, root: Renderable | null): boolean => {
   return false;
 };
 
+/** The keys of one read (the file's head, "Keys that come together"): asked of each key before anything acts on it. True: the key
+ *  is the second press of two that came together, and does nothing. */
+function togetherWith(stack: Stack): (k: KeyEvent) => boolean {
+  /** 'press': the key before this one, in the same read, was a press; 'later': a press came earlier in it. */
+  let before: 'press' | 'later' | null = null;
+  return (k) => {
+    const fr = stack.renderer.currentFocusedRenderable;
+    const field = fr instanceof EditBufferRenderable && !fr.isDestroyed;
+    // Enter in a field of several rows is text, as a space is in any field. Not in a chat's box, where it sends.
+    const sends = field && enterSends(fr, k);
+    const text = field && !(fr instanceof InputRenderable) && !sends;
+    const press = (isPressKey(k) || sends) && !text && !(k.name === 'space' && (field || editorFocusedIn(topKeySource(stack.renderer) ?? stack.renderer.keyInput)));
+    if (press && before === 'press') return true;
+    if (before !== null) stack.draw?.();
+    else if (press) queueMicrotask(() => { before = null; });
+    if (press) before = 'press';
+    else if (before !== null) before = 'later';
+    return false;
+  };
+}
+
 function stackOf(renderer: CliRenderer): Stack {
   let s = stacks.get(renderer);
   if (s) return s;
-  const stack: Stack = { renderer, entries: [], listeners: new Set(), globals: new Set() };
+  const stack: Stack = { renderer, entries: [], listeners: new Set(), globals: new Set(), seen: new Set() };
   s = stack;
   stacks.set(renderer, stack);
+  const second = togetherWith(stack);
   const onKey = (k: KeyEvent) => {
     if (k.eventType === 'release') return;
+    for (const s of [...stack.seen]) s.current?.(k);
+    if (second(k)) { k.preventDefault(); k.stopPropagation(); return; }
     for (const g of [...stack.globals]) if (g.current?.(k) === true) { k.stopPropagation(); return; }
     let top = -1;
     for (let i = stack.entries.length - 1; i >= 0; i--) if (stack.entries[i]!.trap) { top = i; break; }
@@ -283,8 +318,11 @@ function stackOf(renderer: CliRenderer): Stack {
   input.prependListener('keypress', onKey);
   // A paste goes to the top trapping layer only (never to a page field behind it): first to the fields inside it that
   // read pastes themselves (usePaste on the layer's key source; each acts only while focused), then, untaken, to the
-  // engine's focused editor inside it.
+  // engine's focused editor inside it. A focus that the keys before it in the same read moved is rendered first, on the
+  // page too: a paste right after a Tab belongs to what the Tab reached. (Only a moved focus: a dialog that such a key
+  // opened is drawn after the paste.)
   input.prependListener('paste', (ev: PasteLike) => {
+    flushSync();
     const top = [...stack.entries].reverse().find((e) => e.trap);
     if (!top) return;
     top.keys.paste(ev);
@@ -382,9 +420,9 @@ function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefin
   return e;
 }
 
-/** Tells a trapping surface's own scope that the last trapping layer over it closed (the command palette over the Ask pane, a
- *  confirm over a dialog). Its scope stays active under them, so without this the keys would land where the focus was left,
- *  a choice that allows included (focus.ts onlyByPerson). */
+/** Tells a trapping surface's own scope that a trapping layer opened over it, and that the last one closed (the command
+ *  palette over the Ask pane, a confirm over a dialog). Its scope stays active under them, so without this the keys would
+ *  land where the focus was left, a choice that allows included (focus.ts onlyByPerson). */
 function useKeysBack(entry: Entry, open: boolean, ctl: RefObject<FocusControl | null>): void {
   const stack = useStack();
   useLayoutEffect(() => {
@@ -394,7 +432,7 @@ function useKeysBack(entry: Entry, open: boolean, ctl: RefObject<FocusControl | 
       const at = stack.entries.indexOf(entry);
       if (at < 0) return;
       const now = stack.entries.some((e, i) => i > at && e.trap);
-      if (covered && !now) ctl.current?.keysBack();
+      if (covered !== now) ctl.current?.keysBack();
       covered = now;
     };
     l();
@@ -469,6 +507,20 @@ export function useGlobalKey(handler: (k: Key) => boolean): void {
     if (!stack) return;
     stack.globals.add(ref);
     return () => void stack.globals.delete(ref);
+  }, [stack]);
+}
+
+/** Told of every key press before a layer, the shell's chords, the moves of the focus or a control takes it. It takes none: for
+ *  something that waits and is called off by any other key (a letter on an approval's button). Not told of pastes. */
+export function useKeySeen(handler: (k: Key) => void): void {
+  const stack = useStack();
+  const ref = useRef(handler);
+  ref.current = handler;
+  // A layout effect: a key right after the first draw is seen too.
+  useLayoutEffect(() => {
+    if (!stack) return;
+    stack.seen.add(ref);
+    return () => void stack.seen.delete(ref);
   }, [stack]);
 }
 
@@ -755,7 +807,15 @@ function useLayerIndex(entry: Entry, open: boolean): number {
  * Layers work without it (the first one installs the gate), but then a listener prepended later could run first.
  */
 export function OverlayHost({ children }: { children?: ReactNode }): ReactElement {
-  useStack();
+  const stack = useStack();
+  // An update of its own, sent as urgent: React then draws every other update that waits with it.
+  const [, draw] = useState(0);
+  useLayoutEffect(() => {
+    if (!stack) return;
+    const now = (): void => flushSync(() => draw((n) => n + 1));
+    stack.draw = now;
+    return () => { if (stack.draw === now) stack.draw = undefined; };
+  }, [stack]);
   return createElement(Fragment, null, children);
 }
 

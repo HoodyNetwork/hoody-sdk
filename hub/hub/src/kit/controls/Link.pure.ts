@@ -228,6 +228,15 @@ export function safeShown(text: string, mask: string = BULLETS): string {
   return holdsId(text) ? mask : text.replace(BIDI, '');
 }
 
+/**
+ * A text with each id written in it as its first and last four characters, as the Hub shows an id elsewhere (core
+ * maskAddress); a longer run of hex digits is cut as one. For words only: an address cut this way would name another
+ * place. It finds ids as written, so a text that is hidden another way still holds one afterwards (holdsId).
+ */
+export function idsCut(text: string): string {
+  return text.replace(/[0-9a-f]{24,}/gi, (run) => `${run.slice(0, 4)}…${run.slice(-4)}`);
+}
+
 export const maskedLabel = (web: string): string => `${/^https/i.test(web) ? 'https' : 'http'}://${BULLETS}`;
 
 /**
@@ -397,19 +406,31 @@ export type AutoPiece = string | { url: string; key: number };
  * anywhere (holdsId) comes back as the mask, whole. Otherwise its bidi controls are removed (BIDI), and a URL with
  * userinfo, a query or a fragment stays plain text; when it is secret (asked for, or by shape) that text is its scheme
  * and bullets, never the address. A quote inside userinfo does not end the address.
+ *
+ * `cutIds` (a person's own words, such as a support message): an id written in the text hides only itself. It shows as
+ * its first and last four characters (idsCut), and an address that holds one as its host and bullets, never a link. An
+ * id split or encoded in any way still masks the text whole.
  */
-export function autolinkPieces(text: string, o: { secret?: boolean } = {}): string | AutoPiece[] {
-  if (holdsId(text)) return BULLETS;
+export function autolinkPieces(text: string, o: { secret?: boolean; cutIds?: boolean } = {}): string | AutoPiece[] {
+  const cut = holdsId(text);
+  if (cut && (o.cutIds !== true || holdsId(idsCut(text)))) return BULLETS;
+  const words = (part: string): string => (cut ? idsCut(part) : part);
   const shown = text.replace(BIDI, '');
   const out: AutoPiece[] = [];
   let links = 0;
   let at = 0;
   const text0 = (to: number) => {
-    if (to > at) out.push(shown.slice(at, to));
+    if (to > at) out.push(words(shown.slice(at, to)));
   };
   for (const { url, start, whole } of addresses(shown)) {
     if (start < at) continue;
     const web = webAddress(url);
+    if (cut && holdsId(url)) {
+      text0(start);
+      out.push(web && !whole ? hostLabel(web) : maskedLabel(url));
+      at = start + url.length;
+      continue;
+    }
     if (whole) {
       // Never a link; masked when secret. One the parser refuses is judged on its written and decoded text.
       if (o.secret !== true && (web ? !secretShape(web) : !hasId(url) && !hasId(decoded(url)))) continue;
@@ -430,7 +451,7 @@ export function autolinkPieces(text: string, o: { secret?: boolean } = {}): stri
     }
     at = start + url.length;
   }
-  if (out.length === 0) return shown;
+  if (out.length === 0) return words(shown);
   text0(shown.length);
   if (links === 0) return out.join('');
   return out;

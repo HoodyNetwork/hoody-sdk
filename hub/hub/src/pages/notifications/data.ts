@@ -13,6 +13,8 @@ import {
   noteNotificationsRead,
   notificationListRoute,
   notificationRow,
+  notificationSummary,
+  onNotificationSummary,
   useChangesVersion,
   useCore,
   type NoticeSeverity,
@@ -21,7 +23,7 @@ import {
   type NotificationRow, pageFixtures } from '@core';
 import type { OutcomeKind } from '@kit';
 import type { RunOutcome } from '@core';
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { markAllProves, markReadProves } from './logic';
 
 export type Severity = NoticeSeverity;
@@ -105,9 +107,56 @@ export function parseNoticeList(r: unknown, box: Box): NoticePage | null {
   return { box, rows, total };
 }
 
+/** The newest notice the bell's summary names: undefined until it has answered, null when there is none. */
+const bellLatest = (): string | null | undefined => {
+  const s = notificationSummary();
+  return s ? s.latest_id : undefined;
+};
+/** How many unread notices the bell counts: undefined until it has answered, null when it only says "at least". */
+const bellCount = (): number | null | undefined => {
+  const s = notificationSummary();
+  return s ? (s.is_capped ? null : s.unread_count) : undefined;
+};
+const onBell = (l: () => void) => onNotificationSummary(() => l());
+/** What the bell said when the unread list last answered. Shared by every part that shows the list: one new notice, one read. */
+const heard: { at: number; latest: string | null | undefined; count: number | null | undefined } = { at: 0, latest: undefined, count: undefined };
+/** A read pressed here lowers the bell's count and reads the lists again by itself: a count is only followed when the list
+ *  still says another one after this long. */
+const COUNT_SETTLES_MS = 400;
+/** The bell says something new that the unread list on screen does not: it names a notice the list does not hold, or its count
+ *  moved to another one than the list's (a notice read in another window or on another device). The list is then read again,
+ *  once, and the read one with it where it is open, so such a notice moves there and never leaves both. */
+function useFollowBell(rows: readonly Notice[] | undefined, total: number | undefined, at: number): void {
+  const latest = useSyncExternalStore(onBell, bellLatest);
+  const count = useSyncExternalStore(onBell, bellCount);
+  useEffect(() => {
+    if (!rows || latest === undefined) return;
+    const same = heard.at === at;
+    const was = same ? heard.latest : undefined;
+    const counted = same ? heard.count : undefined;
+    heard.at = at;
+    heard.latest = latest;
+    heard.count = count;
+    const again = () => {
+      void listQ.unread.refresh();
+      void listQ.archive.refresh();
+    };
+    if (was !== undefined && was !== latest && latest !== null && !rows.some((n) => n.id === latest)) return again();
+    // The same count with another newest notice moved too: one came in and one was read elsewhere.
+    if (counted === undefined || (counted === count && was === latest) || typeof count !== 'number' || count === total) return;
+    // Not cleared with this part: another part may show the same list, and this one alone has heard of it.
+    setTimeout(() => {
+      if (heard.at === at && bellCount() === count) again();
+    }, COUNT_SETTLES_MS);
+  }, [rows, total, at, latest, count]);
+}
+
 /** One box of the inbox, newest first. `data` is undefined while loading. */
 export function useNotices(box: Box) {
-  return listQ[box].use();
+  const q = listQ[box].use();
+  const shown = box === 'unread' ? q.data : undefined;
+  useFollowBell(shown?.rows, shown?.total, q.dataUpdatedAt);
+  return q;
 }
 
 /** How many notices are unread now (the Inbox tab's count). */

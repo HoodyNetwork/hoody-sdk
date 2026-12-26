@@ -6,7 +6,7 @@ export { notifyAlert, type NotifyAlertInfo } from './notify/alert';
 export { useShortcuts, type ShortcutGroup, type ShortcutRow } from './shortcuts';
 export { showBootPanel } from './notices';
 export { countText } from './context';
-export { usePageVisible, usePageLink, useServedPageLink, followPageLink, type PageLink } from './pageLinks';
+export { usePageVisible, usePageLink, useServedPageLink, useDestinationHref, followPageLink, type PageLink } from './pageLinks';
 export { HeldFromLink, type HeldFromLinkProps } from './HeldFromLink';
 export { usePageShortcuts, type PageShortcut } from './pageShortcuts';
 export { ComputerRequired, type ComputerRequiredProps } from './ComputerRequired';

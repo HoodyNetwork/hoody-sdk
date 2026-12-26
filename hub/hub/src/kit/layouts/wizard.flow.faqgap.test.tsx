@@ -1,7 +1,6 @@
-// WizardPage variant="flow" with questions (New realm, New script): the Faq is the flow main column's last block, after
-// the footer's buttons, as on every other page, and the gap between whole Sections sits above it, so the QUESTIONS bar
-// never touches the footer's line. The rule's selector is checked against the drawn DOM (the Faq is the footer's next
-// sibling in .flowMain).
+// WizardPage variant="flow" with questions (New realm, New script): the Faq is the page's last block, after the flow with
+// its footer's buttons, as on every other page: at the bottom edge under a short step, one gap below a long one, so its
+// row never touches the footer's line.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -17,7 +16,7 @@ const rule = (sel: string) => {
 };
 
 describe('wizard flow: questions gap', () => {
-  it('the questions follow the footer in the flow main column, last', async () => {
+  it('the questions follow the flow and its footer, last on the page', async () => {
     const el = () => (
       <WizardPage
         variant="flow"
@@ -37,18 +36,21 @@ describe('wizard flow: questions gap', () => {
     });
     const foot = document.querySelector(`.${s.flowMain} > .${s.flowFooter}`);
     expect(foot).not.toBeNull();
-    expect(foot!.nextElementSibling?.classList.contains(s.faq!)).toBe(true);
-    expect(foot!.parentElement!.lastElementChild).toBe(foot!.nextElementSibling);
+    const faq = document.querySelector(`.${s.page} > .${s.faq}`);
+    expect(faq).not.toBeNull();
+    expect(faq!.compareDocumentPosition(foot!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(faq!.parentElement!.lastElementChild).toBe(faq);
+    expect(faq!.classList.contains(s.flowFaq!)).toBe(true);
   });
 
-  it('CSS: the gap between whole Sections above them', () => {
-    expect(rule('.flowMain > .faq')).toMatch(/margin-block-start: var\(--gap-between-sections\);/);
+  it('CSS: the free height goes above them, and the content before them keeps its gap', () => {
+    expect(rule('.faq')).toMatch(/margin-block-start: var\(--faq-free, auto\);/);
+    expect(rule('.page > :has(+ .faq)')).toMatch(/margin-block-end: var\(--sp-6\);/);
   });
 
-  // New realm draws no footer while it creates (footer={started ? undefined : …}): the questions then follow the step,
-  // and the gap rule must still reach them. The rule's selector is read from the stylesheet and matched on the drawn
-  // element, so a selector that needs the footer before the questions fails here.
-  it('a step with no footer keeps the gap: the gap rule matches the questions without a footer before them', async () => {
+  // New realm draws no footer while it creates (footer={started ? undefined : …}): the questions stay the page's last
+  // block, and the gap rule must still reach what stands before them.
+  it('a step with no footer: the questions are the last block all the same, with the gap before them', async () => {
     const el = () => (
       <WizardPage variant="flow" header={{ title: 'New realm' }} steps={[{ id: 'a', label: 'Name' }]} current={0} faq={{ items: [{ id: 'what', q: 'What is a realm?', a: 'A space.' }] }}>
         <p>body</p>
@@ -59,13 +61,10 @@ describe('wizard flow: questions gap', () => {
       render(<RouterProvider router={router} />);
       await router.load();
     });
-    const faq = document.querySelector(`.${s.flowMain} > .${s.faq}`);
+    const faq = document.querySelector(`.${s.page} > .${s.faq}`);
     expect(faq).not.toBeNull();
     expect(document.querySelector(`.${s.flowMain} > .${s.flowFooter}`)).toBeNull();
     expect(faq!.parentElement!.lastElementChild).toBe(faq);
-    const gapRules = [...css.matchAll(/\n(\.flowMain[^{}]*\.faq) \{[^}]*margin-block-start: var\(--gap-between-sections\);/g)].map((m) => m[1]!);
-    expect(gapRules.length).toBeGreaterThan(0);
-    const drawn = (sel: string) => sel.replace(/\.([A-Za-z][\w-]*)/g, (_, name: string) => `.${(s as Record<string, string>)[name] ?? name}`);
-    expect(gapRules.some((sel) => faq!.matches(drawn(sel))), `no gap rule reaches the questions without a footer: ${gapRules.join(' | ')}`).toBe(true);
+    expect(faq!.previousElementSibling).not.toBeNull();
   });
 });

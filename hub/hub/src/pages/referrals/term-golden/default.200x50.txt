@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Referrals                                                                                                                                                     [Program rules]
+ Home                  │  Referrals                                                                                                                                          [Refresh]  [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
@@ -23,9 +23,9 @@ On atlas ▾             │  │                                               
                        │  │ [Create]                                                                                               │  │ used one of your codes                                       │█
                        │  │                                                                                                        │  │                                                              │█
                        │  │ Up to 3 of your own codes active at a time, and 10 over the life of your account. A retired code still │  │ Paying ⓘ                        Fewer than 3                 │█
-                       │  │ counts toward the 10. Codes that could be mistaken for Hoody or its offers, or are offensive, are      │  │ made a qualifying payment                                    │▀
-                       │  │ refused.                                                                                               │  │                                                              │
-                       │  │ Code rules ⇗                                                                                           │  │ Active                          Fewer than 3                 │
+                       │  │ counts toward the 10. Codes that could be mistaken for Hoody or its offers, or are offensive, are      │  │ made a qualifying payment                                    │█
+                       │  │ refused.                                                                                               │  │                                                              │█
+                       │  │ Code rules ⇗                                                                                           │  │ Active                          Fewer than 3                 │█
                        │  │                                                                                                        │  │ earned you credit this month                                 │
                        │  │ Share material                                                                                         │  │ or last month                                                │
                        │  │ Logos, banners and text you can use when you share Hoody.                                              │  │                                                              │

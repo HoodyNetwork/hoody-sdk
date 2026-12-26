@@ -3,7 +3,7 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  Models & keys                                                           + Connect an account
  Bots                  │
- Email                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Email                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
  Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
  Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
@@ -16,25 +16,25 @@ On this computer       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁�
  Logs                  │  The AI providers this computer can use, and how each one connects.                       █
  Tunnels               │  / Search                                                                      [↻ Refresh]█
  Notes                 │                                                                                           █
-▌AI                    │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+▌AI                    │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                         █
  VMs                   │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │
                        │
-                       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
-                       │  Use your own Claude plan through Claude Code on this computer.
-Account                │  · Choose a realm
- Plans & Billing       │    This computer is in more than one realm. A realm
- Referrals             │    is a separate space with its own computers, keys
- Keys and tokens       │    and settings. Pick it from the realm menu at the
- API                   │    top. Pick one there to see its default model.
- Notifications       2 │
+                       │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+                       │  Sign in with your own Claude, Google or ChatGPT account. Its models then
+Account                │  answer on your own plan, not on Hoody AI credit.
+ Plans & Billing       │  · Choose a realm
+ Referrals             │    This computer is in more than one realm. A realm
+ Keys and tokens       │    is a separate space with its own computers, keys
+ API                   │    and settings. Pick it from the realm menu at the
+ Notifications       2 │    top. Pick one there to see its default model.
  Account               │
-                       │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
- + Rent servers        │  Use your own Antigravity sign-in on this computer.
- Guide                 │  · Choose a realm
- Support               │    This computer is in more than one realm. A realm
-                       │    is a separate space with its own computers, keys
-hub.example.test       │    and settings. Pick it from the realm menu at the
+                       │  · Choose a realm
+ + Rent servers        │    This computer is in more than one realm. A realm
+ Guide                 │    is a separate space with its own computers, keys
+ Support               │    and settings. Pick it from the realm menu at the
+                       │    top. Pick one there to see its default model.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

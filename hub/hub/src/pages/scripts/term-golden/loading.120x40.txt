@@ -13,17 +13,17 @@ On this computer       │
  Programs              │  ▸ Advanced
  Schedules             │
 ▌Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What is a script?
- Notes                 │  ▸ Do I need to know how to code?
- AI                    │  ▸ What can a script do?
- VMs                   │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-                       │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -89,7 +89,7 @@ function pathOf(n: Node): string {
 }
 /** Whether a node can put anything on a cell: a box only through a background, a border or a child that paints; text
  *  when it has any (a space still overwrites a cell). OpenTUI reports a 0x0 box as 1x1 (an anchor, a measuring box):
- *  it paints nothing, so it can neither overdraw nor be cut. */
+ *  it paints nothing, so it can neither overdraw nor be cut. A border taken off again is null there, not false. */
 const paintMemo = new WeakMap<Node, boolean>();
 function paints(n: Node): boolean {
   const m = paintMemo.get(n);
@@ -97,7 +97,7 @@ function paints(n: Node): boolean {
   const b = n as unknown as { _backgroundColor?: { a?: number }; _border?: unknown };
   let v: boolean;
   if (typeof n.plainText === 'string') v = n.plainText.length > 0;
-  else if (isPlainBox(n)) v = (b._backgroundColor?.a ?? 1) > 0 || (b._border !== undefined && b._border !== false) || kids(n).filter(shown).some(paints);
+  else if (isPlainBox(n)) v = (b._backgroundColor?.a ?? 1) > 0 || (b._border ?? false) !== false || kids(n).filter(shown).some(paints);
   else v = true;
   paintMemo.set(n, v);
   return v;

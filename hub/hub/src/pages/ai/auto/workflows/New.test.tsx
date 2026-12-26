@@ -14,6 +14,7 @@ import { createCreateAttempts, sendCreate, type CreateAttempts } from './createA
 import { parseWorkflows } from './logic';
 import { blankDefinition, HeldCreates, NewWorkflow } from './New';
 import type { Settled, WorkflowCreateApi } from './sourceApi';
+import kit from '@kit/strings.en.json';
 import strings from './New.strings.en.json';
 
 const io = vi.hoisted(() => ({ refreshed: 0 }));
@@ -55,6 +56,9 @@ function open(f: ReturnType<typeof fake>, o: { copyOf?: string } = {}) {
 const createButton = () => screen.getByRole('button', { name: words('new.create') });
 const isOff = (b: HTMLElement) => b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
 const nameBox = () => screen.getByRole('textbox', { name: words('new.name') });
+const copyBox = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: words('new.definition') });
+/** COPIED as the person changed it. */
+const EDITED = { ...COPIED, summary: 'mine now' };
 const OTHER_DEF = { summary: 'other', entry_point: { id: 'x' }, steps: { x: { type: 'bash', command: 'ls' } } };
 const fail: Settled = { ok: false, err: { kind: 'failed', code: 'not_found', status: 404, notApplied: true } };
 async function pickCopy(name: string) {
@@ -110,6 +114,37 @@ describe('New workflow', () => {
     expect(f.sent.gets).toEqual(['mine']);
     expect(screen.getAllByText(words('new.seen.none', { name: 'mine', computer: 'box' })).length).toBeGreaterThan(0);
     expect(opened).toEqual([]);
+  });
+
+  it('Check again finds the workflow: it opens; written on since the Create, the drawer stays with the changes and offers Open it', async () => {
+    const blankNow = () => JSON.parse(blankDefinition(words('new.blankSummary'))) as object;
+    const lostThenThere = async () => {
+      const f = fake(async () => LOST, async () => doc(blankNow()));
+      open(f);
+      await userEvent.type(nameBox(), 'mine');
+      await userEvent.click(createButton());
+      await settle();
+      return f;
+    };
+    const checkIt = async () => {
+      await userEvent.click(screen.getAllByRole('button', { name: /check again/i })[0]!);
+      await settle();
+    };
+    await lostThenThere();
+    await checkIt();
+    expect(opened).toEqual(['mine']);
+    cleanup();
+    store = createCreateAttempts();
+    opened = [];
+    const f = await lostThenThere();
+    fireEvent.change(copyBox(), { target: { value: JSON.stringify(EDITED) } });
+    await checkIt();
+    expect(opened).toEqual([]);
+    expect(copyBox().value).toBe(JSON.stringify(EDITED));
+    expect(screen.getByText(words('new.out.created', { name: 'mine', computer: 'box' }))).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: words('new.open') }));
+    expect(opened).toEqual(['mine']);
+    expect(f.sent.creates).toHaveLength(1);
   });
 
   it('a held create shows its Band before any name is typed, and its name gets a ReasonButton that sends nothing', async () => {
@@ -174,7 +209,7 @@ describe('HeldCreates', () => {
 });
 
 describe('New workflow: races', () => {
-  it('one switch, Write it | Ask the agent, above the form; while the PUT is out the asking side waits', async () => {
+  it('one switch, Ask an agent | Write it myself, above the form; while the PUT is out the asking side waits', async () => {
     const d = deferred<Settled>();
     const f = fake(() => d.p);
     open(f);
@@ -348,6 +383,61 @@ describe('New workflow: races', () => {
     await userEvent.click(createButton());
     await settle();
     expect(f.sent.creates).toEqual([{ name: 'copy', def: OTHER_DEF }]);
+  });
+
+  it('a copy the person changed stays as they left it over Blank and back: the read of the same workflow never writes over it', async () => {
+    const f = fake(async () => OK, async () => doc(COPIED));
+    open(f, { copyOf: 'src' });
+    await settle();
+    fireEvent.change(copyBox(), { target: { value: JSON.stringify(EDITED) } });
+    await userEvent.click(screen.getByRole('radio', { name: words('new.from.blank') }));
+    await userEvent.click(screen.getByRole('radio', { name: words('new.from.copy') }));
+    await settle();
+    expect(f.sent.gets).toEqual(['src', 'src']);
+    expect(copyBox().value).toBe(JSON.stringify(EDITED));
+    await userEvent.type(nameBox(), 'copy');
+    await userEvent.click(createButton());
+    await settle();
+    expect(f.sent.creates).toEqual([{ name: 'copy', def: EDITED }]);
+  });
+
+  it('another workflow picked shows its own text; back at the first, the changed copy stands as it was left', async () => {
+    const f = fake(async () => OK, async (n) => doc(n === 'src' ? COPIED : OTHER_DEF));
+    open(f, { copyOf: 'src' });
+    await settle();
+    fireEvent.change(copyBox(), { target: { value: JSON.stringify(EDITED) } });
+    await pickCopy('Other');
+    await settle();
+    expect(JSON.parse(copyBox().value)).toEqual(OTHER_DEF);
+    await pickCopy('src');
+    await settle();
+    expect(copyBox().value).toBe(JSON.stringify(EDITED));
+  });
+});
+
+describe('New workflow: leaving with a changed copy', () => {
+  const leave = async (change: boolean) => {
+    const closed = vi.fn();
+    const f = fake(async () => OK, async () => doc(COPIED));
+    render(<NewWorkflow computer="box" realm={null} listed={listed} copyOf="src" onClose={closed} onCreated={() => {}} store={store} makeApi={f.make} />);
+    await settle();
+    if (change) fireEvent.change(copyBox(), { target: { value: JSON.stringify(EDITED) } });
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    return closed;
+  };
+  it('Escape with no name typed yet asks first, and Keep editing keeps the changes', async () => {
+    const closed = await leave(true);
+    expect(screen.getByText(kit['drawer.discardAsk'])).toBeTruthy();
+    expect(closed).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: kit['drawer.keepEditing'] }));
+    await settle();
+    expect(copyBox().value).toBe(JSON.stringify(EDITED));
+  });
+  it('a copy only read asks nothing', async () => {
+    const closed = await leave(false);
+    expect(screen.queryByText(kit['drawer.discardAsk'])).toBeNull();
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 });
 

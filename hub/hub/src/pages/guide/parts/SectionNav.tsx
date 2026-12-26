@@ -10,8 +10,8 @@ import { IndexList, useIndexStrip } from './IndexList';
 import s from './guide.module.css';
 
 const sectionIcons: Record<SectionId, IconName> = {
-  ask: 'sparkle', connect: 'terminal', skills: 'scripts', build: 'apps', links: 'link', bots: 'bot',
-  tools: 'sliders', try: 'play', realms: 'globe', topics: 'guide', keys: 'command', look: 'settings',
+  ask: 'sparkle', connect: 'extension', skills: 'skill', build: 'file-code', links: 'link', bots: 'bot',
+  tools: 'apps', try: 'play', realms: 'realm', topics: 'guide', keys: 'command', look: 'sun',
 };
 
 interface Props {
@@ -58,12 +58,14 @@ export function SectionNav({ sections, current, onPick }: Props) {
   useEffect(() => {
     const el = nav.current?.querySelector<HTMLElement>('[aria-current="location"]');
     if (!el || !nav.current) return;
-    if (nav.current.scrollWidth > nav.current.clientWidth) {
+    // In a browser the strip's list scrolls on the strip (guide.module.css); in a terminal the index itself does.
+    const wide = [nav.current, nav.current.firstElementChild].find((x) => x && x.scrollWidth > x.clientWidth);
+    if (wide) {
       const item = el.getBoundingClientRect();
-      const box = nav.current.getBoundingClientRect();
+      const box = wide.getBoundingClientRect();
       // A relative distance works with both positive and negative scroll origins.
       const delta = item.left + item.width / 2 - (box.left + box.width / 2);
-      nav.current.scrollBy({ left: delta, behavior: 'auto' });
+      wide.scrollBy({ left: delta, behavior: 'auto' });
     } else revealInRail(nav.current);
   }, [current]);
 

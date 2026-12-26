@@ -79,7 +79,7 @@ export default function GuidePage() {
           <SectionNav sections={visible} current={current} onPick={pick} />
           <div className={s.content}>
             <AskSection onOpenAsk={(text) => dock.open({ text, source: 'guide' })} />
-            {f?.known && !f.computer && <FreePlanAvailability compact />}
+            {f?.known && !f.computer && <FreePlanAvailability place="frame" accent={false} />}
             <ConnectSection facts={f} door={door} onDoor={(id) => setDoor(id === 'ai' ? undefined : id, { replace: true })} />
             <SkillsSection />
             <BuildSection />

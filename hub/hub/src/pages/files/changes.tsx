@@ -107,6 +107,7 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
       onPrimary={() => void send()}
       primaryDisabled={!ready || busy || over}
       busy={busy}
+      dirty={!over && result?.outcome !== 'done' && (name !== (entry?.name ?? '') || typed !== '')}
       outcome={outcome}
       // Settled by the read-back (either way): the listing now shows what is there, so the dialog's job is over.
       onCheck={check}

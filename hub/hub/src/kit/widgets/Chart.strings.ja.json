@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}：値を読む",
+  "sr.range": "{{from}}から{{to}}まで。",
+  "sr.series": "{{name}}：最小{{low}}、最大{{high}}、最新{{last}}。",
+  "sr.none": "{{name}}：値なし。",
+  "noValue": "値なし",
+  "empty": "値はまだありません",
+  "entry": "項目{{n}}",
+  "col.time": "時刻",
+  "col.entry": "項目",
+  "cut": "最新の{{n}}件の値だけを描画しています。"
+}

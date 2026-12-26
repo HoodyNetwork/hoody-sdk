@@ -24,6 +24,8 @@ const w = vi.hoisted(() => ({
   reread: null as null | (() => Promise<unknown>),
   setComp: (_: (c: CompScripts) => CompScripts) => {},
   setView: (_: string) => {},
+  /** Core still holds a sign-in that ended unknown (core/agent-signin.test.ts: for a minute, then the next read ends it). */
+  unsure: false,
   /** The Hub shows this computer (container id). */
   shown: 'c1',
   /** watchComputer's listeners: a test moves the Hub's computer without a render (w.move). */
@@ -40,6 +42,7 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ target: target(), account: 'acct1' }),
     signInOffered: () => w.offered,
+    signInUnsure: () => w.unsure,
     signInAgent: async () => { w.order.push('signIn'); return w.signIn(); },
     checkAgentLogin: async () => { w.order.push('check'); return w.check(); },
     refreshFresh: async () => { w.order.push('reread'); return w.reread ? w.reread() : ready(); },
@@ -81,7 +84,7 @@ const deferred = <T,>() => { let res!: (v: T) => void; const p = new Promise<T>(
 const text = () => document.body.textContent ?? '';
 
 beforeEach(() => {
-  w.offered = true; w.order = []; w.shown = 'c1'; w.reread = null; w.watchers.clear();
+  w.offered = true; w.order = []; w.unsure = false; w.shown = 'c1'; w.reread = null; w.watchers.clear();
   w.signIn = async () => ({ kind: 'signedIn' });
   w.check = async () => 'ready';
 });
@@ -234,8 +237,23 @@ describe('the press', () => {
     expect(w.order).toEqual(['signIn', 'check', 'reread']);
   });
 
-  it('unknown, then Check again reads signed out: still held, the press never signs in again', async () => {
-    w.signIn = async () => ({ kind: 'unknown' });
+  it('unknown, and Check again reads signed out once core holds it no more: the press is back, and signs in', async () => {
+    w.signIn = async () => { w.unsure = true; return { kind: 'unknown' }; };
+    w.check = async () => { w.unsure = false; return 'login'; };
+    w.reread = async () => ({ state: 'fresh', answers: [{ data: { auth_active: false } }] });
+    render(<Harness start={signedOut()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Write it for me' })).toBeEnabled());
+    expect(text()).not.toContain("couldn't confirm it");
+    w.signIn = async () => ({ kind: 'signedIn' });
+    w.reread = null;
+    await userEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+    await waitFor(() => expect(w.order).toEqual(['signIn', 'check', 'reread', 'signIn', 'reread', 'ask']));
+  });
+
+  it('unknown, then Check again reads signed out while core still holds it: still held, the press never signs in again', async () => {
+    w.signIn = async () => { w.unsure = true; return { kind: 'unknown' }; };
     w.check = async () => 'login';
     w.reread = async () => ({ state: 'fresh', answers: [{ data: { auth_active: false } }] });
     render(<Harness start={signedOut()} />);

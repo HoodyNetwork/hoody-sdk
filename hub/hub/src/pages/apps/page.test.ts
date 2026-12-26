@@ -147,6 +147,10 @@ describe('apps page', () => {
     // the kit's CSS module, hub/page-boundaries, so the class is matched by its module name, as the kit's own
     // CodeBlock tests do.)
     const cmd = 'jupyter lab --no-browser --port 18888';
+    // The command and the rare facts are behind Details, closed at first.
+    const details = await screen.findByRole('button', { name: strings['act.details'] });
+    expect(screen.queryByRole('region', { name: strings['insp.command'] })).toBeNull();
+    await userEvent.click(details);
     const pre = await screen.findByRole('region', { name: strings['insp.command'] });
     expect(pre.textContent).toBe(cmd);
     const kinds = (sel: string) => [...pre.querySelectorAll(sel)].map((e) => e.textContent);

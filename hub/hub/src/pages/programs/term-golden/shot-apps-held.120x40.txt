@@ -1,37 +1,37 @@
  ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Programs  Esc
- Computers             │  JupyterLab  ● Check needed                                                   + Launch an app
- Files                 │
- Bots                  │  │ ◷ Opening JupyterLab may have gone through
- Email               3 │  │   The computer did not confirm. Check before you open it again, so a second copy is not
- Domains               │  │   started.
- Board                 │  │   [Check again]
- Demo                  │
- Vault                 │  Web address  https://18888-atlas.example.invalid/lab  [copy]
-                       │  Opens in     Web
-On atlas ▾             │  Where        Terminal 15003
-▌Programs              │  Started      8 minutes ago
- Schedules             │  Source       Registry
- Scripts               │  Variables    JUPYTER_PORT
- Logs                  │  Handle       a1b2…a1b2  [copy]
+ Computers             │  JupyterLab  ● Check needed                                                                [⋯]
+ Files                 │  Web ·  8 minutes ago
+ Bots                  │
+ Email               3 │  │ ◷ Opening JupyterLab may have gone through
+ Domains               │  │   The computer did not confirm. Check before you open it again, so a second copy is not
+ Board                 │  │   started.
+ Demo                  │  │   [Check again]
+ Vault                 │
+                       │  Web address
+On atlas ▾             │  https://18888-atlas.example.invalid/lab  [copy]
+▌Programs              │
+ Schedules             │  ▸ Details
+ Scripts               │
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
- Notes                 │                                                                                        [copy]
- AI    Waiting for you │   $ jupyter lab --no-browser --port 18888
+ Notes                 │  Access code                                                      [Restart to get a new code]
+ AI    Waiting for you │  The access code was shown once and is gone.
  VMs                   │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Access code                                                      [Restart to get a new code]
-                       │  The access code was shown once and is gone.
                        │
                        │
+                       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+                       │
+                       │  Stop JupyterLab                                                                     [■ Stop]
+                       │  It closes the app and anything unsaved in it. You can open it again later.
 Account                │
- Plans & Billing       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
- Referrals             │
- Keys and tokens       │  Stop JupyterLab                                                                     [■ Stop]
- API                   │  It closes the app and anything unsaved in it. You can open it again later.
+ Plans & Billing       │  This Open may still be going through                                         [Stop tracking]
+ Referrals             │  It may still be opening. Opening it again may start a second copy.
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │  This Open may still be going through                                         [Stop tracking]
-                       │  It may still be opening. Opening it again may start a second copy.
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

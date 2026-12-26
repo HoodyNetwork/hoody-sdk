@@ -12,6 +12,7 @@
 // The kit file itself, not the @kit barrel: this module stays free of React and the rest of the kit.
 import { type ColouredLang, codeLangOfPath, codeLangOfWord } from '@kit/data/codeLang';
 import { stripAnsi } from '@kit/data/highlight';
+import { onceCall } from '../onceTimer';
 
 export const MAX_SHOW = 200000; // characters shown at most, per block (the rest is counted, not drawn)
 export const HL_MAX = 60000; // characters coloured; the remainder of a longer block stays plain
@@ -1219,6 +1220,9 @@ export interface DiffParts { rows: DiffRow[]; added: number; removed: number }
 export function diffRows(a: string, b: string, same?: { a: string[]; b: string[] }): DiffParts {
   const A = a === '' ? [] : a.split('\n'), B = b === '' ? [] : b.split('\n'); // no text is no lines
   const ok = !!same && same.a.length === A.length && same.b.length === B.length;
+  // Whole lines taken out, or put where nothing was: the break at the end belongs to the last of them and is no line of its own.
+  if (b === '' && a.endsWith('\n')) A.pop();
+  if (a === '' && b.endsWith('\n')) B.pop();
   const KA = ok && same ? same.a : A, KB = ok && same ? same.b : B;
   let pre = 0;
   const m = Math.min(A.length, B.length);
@@ -1271,6 +1275,12 @@ export function lineCount(s: string): number {
   while ((i = s.indexOf('\n', i + 1)) >= 0) c++;
   return c;
 }
+/** A line longer than this is no line a person reads across: a file's card then says how many characters there are, too. */
+export const LONG_LINE = 500;
+/** How many characters the lines hold together, or 0 where every line is of a usual length. */
+export function longText(lines: readonly string[]): number {
+  return lines.some((x) => x.length > LONG_LINE) ? lines.reduce((n, x) => n + x.length, 0) : 0;
+}
 /** The first PEEK_LINES lines, at most COLLAPSE_CHARS characters. */
 export function peekOf(s: string): string {
   let i = -1;
@@ -1279,11 +1289,12 @@ export function peekOf(s: string): string {
   if (t.length > COLLAPSE_CHARS) { t = t.slice(0, COLLAPSE_CHARS); const e = t.charCodeAt(t.length - 1); if (e >= 0xd800 && e <= 0xdbff) t = t.slice(0, -1); }
   return t;
 }
+/** Whether a text is too long to stand open by itself. */
+export const isLong = (text: string): boolean => lineCount(text) > COLLAPSE_LINES || text.length > COLLAPSE_CHARS;
 /** A code block's model: cleaned text, language, whether it collapses (and how many lines it has) and the cut. */
 export function blockModel(src: unknown, tag: unknown, path?: unknown): { text: string; fam: Family; label: string; lines: number; long: boolean; cut: number } {
   const c = clean(src, MAX_SHOW, { code: true }), text = c.text.replace(/\n+$/, ''), lg = langOf(tag, path);
-  const lines = lineCount(text);
-  return { text, fam: lg.fam, label: lg.label, lines, long: lines > COLLAPSE_LINES || text.length > COLLAPSE_CHARS, cut: c.cut };
+  return { text, fam: lg.fam, label: lg.label, lines: lineCount(text), long: isLong(text), cut: c.cut };
 }
 
 /** Inline `code` in a run of text: the backticks stay (the text is what the model wrote), the span is mono. */
@@ -1373,11 +1384,14 @@ function jsonOf(p: unknown, whole: boolean): { j: string; cut: boolean } {
 /** One part of a confirm card's input, in order. `key` names a part's own expanded state. */
 export type InputPart =
   | { k: 'warn'; text: string }
+  /** A new cron entry that is a timer which runs once (kit/onceTimer.ts), due at `due`: said above the entry, whose schedule names many times. */
+  | { k: 'once'; due: number }
   /** `marked`: the text is shown as written (asWritten), with marks for what a screen would hide or change: the card says so.
    *  `blind`: marked, and still not shown exactly (a key hidden in it, or cut): it cannot be allowed from the card. */
   | { k: 'path'; text: string; marked?: true; blind?: true; long?: true }
-  | { k: 'code'; key: string; src: string; tag: string; path?: string; wrap?: boolean; marked?: true; blind?: true; long?: true }
-  | { k: 'diff'; key: string; parts: DiffParts; path: string; cut: number; marked?: true; blind?: true; long?: true }
+  /** `size`, of a file with a very long line: its characters as the call has them (longText), also those the card hides. */
+  | { k: 'code'; key: string; src: string; tag: string; path?: string; size?: number; wrap?: boolean; marked?: true; blind?: true; long?: true }
+  | { k: 'diff'; key: string; parts: DiffParts; path: string; cut: number; size?: number; marked?: true; blind?: true; long?: true }
   /** `marked`/`blind` as for a path: the value shown as written (asLine). */
   | { k: 'kv'; name: string; value: string; marked?: true; blind?: true; long?: true }
   | { k: 'rich'; text: string }
@@ -1682,9 +1696,11 @@ function pathPart(raw: string): InputPart {
 /** The parts of a confirm card's tool input, by meaning: write_file shows path and content as code, edit_file a
  *  diff, bash the command as shell, upsert_workflow the workflow step by step above its JSON, anything else indented
  *  JSON. A daemon preview of the same text is not shown twice. g: {tool, params, detail}. Every value a part draws or copies has
- *  a key or token in it hidden before it is cleaned; the params themselves are never changed (the card sends only a decision). */
-export function gateInput(g: { tool?: unknown; params?: unknown; detail?: unknown }): InputPart[] {
+ *  a key or token in it hidden before it is cleaned; the params themselves are never changed (the card sends only a decision).
+ *  `text` is the whole call written out by the agent (a Bot's own read, which has no params): shown as written, like a command. */
+export function gateInput(g: { tool?: unknown; params?: unknown; detail?: unknown; text?: unknown }): InputPart[] {
   const name = str(g.tool);
+  if (str(g.text).trim()) return [{ ...commandPart('command', str(g.text)), tag: name === 'bash' ? 'sh' : '' }];
   const p = g.params && typeof g.params === 'object' && !Array.isArray(g.params) ? (g.params as Record<string, unknown>) : null;
   // The detail is scrubbed before it is cleaned, for every tool (a workflow save's included): cleaning drops what can't be seen, which can
   // join a key split by a zero-width character or a variation selector, and the warn lines and tagged diff rows below are drawn without
@@ -1702,7 +1718,8 @@ export function gateInput(g: { tool?: unknown; params?: unknown; detail?: unknow
     const wp = scrubSecrets(str(p.path));
     if (wp) kids.push(pathPart(str(p.path)));
     const ct = asContent(p.content);
-    kids.push({ k: 'code', key: 'content', src: ct.text, tag: '', path: wp, ...markOf(ct) });
+    const size = longText(p.content.split('\n'));
+    kids.push({ k: 'code', key: 'content', src: ct.text, tag: '', path: wp, ...(size ? { size } : {}), ...markOf(ct) });
     kids.push(...extras(p, ['path', 'content']));
     shown = true; preview = rawBody(said).indexOf('```') === 0;
   } else if (p && has(EDIT, name) && (typeof p.old_string === 'string' || typeof p.new_string === 'string')) {
@@ -1724,7 +1741,9 @@ export function gateInput(g: { tool?: unknown; params?: unknown; detail?: unknow
     });
     // A side past MAX_SHOW is cut: the card says how much it left out, and it cannot be allowed here (gateBounds.test.tsx).
     const cut = ca.cut + cb.cut;
-    kids.push({ k: 'diff', key: 'edit', parts: dr, path: ep, cut, ...markOf({ marked: em || cut > 0, blind: ca.blind || cb.blind || trimmed || cut > 0, ...(em ? {} : { long: true as const }) }) });
+    const old = str(p.old_string), now = str(p.new_string);
+    const size = longText(old.split('\n')) || longText(now.split('\n')) ? longText(diffRows(old, now).rows.flatMap((r) => (r.t === '=' ? [] : [r.s]))) : 0;
+    kids.push({ k: 'diff', key: 'edit', parts: dr, path: ep, cut, ...(size ? { size } : {}), ...markOf({ marked: em || cut > 0, blind: ca.blind || cb.blind || trimmed || cut > 0, ...(em ? {} : { long: true as const }) }) });
     kids.push(...extras(p, ['path', 'old_string', 'new_string']));
     shown = true; preview = !!taggedRows(rawBody(said));
   } else if (p && name === 'bash' && typeof p.command === 'string') {
@@ -1745,6 +1764,8 @@ export function gateInput(g: { tool?: unknown; params?: unknown; detail?: unknow
   if (tg) kids.push({ k: 'diff', key: 'tagged', parts: tg, path: '', cut: 0 });
   else if (body) kids.push({ k: 'rich', text: body });
   if (p) {
+    const once = name === 'hoody_cron' ? onceCall(p) : null;
+    if (once) kids.push({ k: 'once', due: once.due });
     const jp = jsonPart(p, name === 'upsert_workflow');
     if (jp) kids.push(jp);
   }

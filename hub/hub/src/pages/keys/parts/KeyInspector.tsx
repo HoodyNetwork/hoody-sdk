@@ -181,17 +181,18 @@ export function KeyInspector({
         </CellLines>
       ) : t("never"),
     },
-    {
-      label: t("insp.lastUsed"),
-      value: k.lastUsedAt ? (
-        <When
-          at={k.lastUsedAt}
-          text={k.lastUsedIp ? t("insp.lastUsedFrom", { date: dayUtc(k.lastUsedAt), ip: k.lastUsedIp }) : dayUtc(k.lastUsedAt)}
-        />
-      ) : (
-        t("insp.neverUsed")
-      ),
-    },
+    // Only with a time: a key read without one can be in daily use, so an empty value is never "not used".
+    ...(k.lastUsedAt
+      ? [{
+          label: t("insp.lastUsed"),
+          value: (
+            <When
+              at={k.lastUsedAt}
+              text={k.lastUsedIp ? t("insp.lastUsedFrom", { date: dayUtc(k.lastUsedAt), ip: k.lastUsedIp }) : dayUtc(k.lastUsedAt)}
+            />
+          ),
+        }]
+      : []),
     ...(k.createdAt ? [{ label: t("insp.created"), value: <When at={k.createdAt} text={dayUtc(k.createdAt)} /> }] : []),
     {
       label: t("insp.prefix"),
@@ -367,6 +368,7 @@ export function KeyInspector({
           </SubSection>
         )}
         <SubSection
+          state={{ kind: "ready" }}
           title={t("insp.rights")}
           description={
             k.access?.full
@@ -409,15 +411,17 @@ export const keyFooterShown = ({ unconfirmed, onToggle, onEdit }: Pick<KeyFooter
 export function KeyFooter({ k, editable, busy, unconfirmed, elsewhere, onCheck, onToggle, onEdit }: KeyFooterProps) {
   const t = useStrings(strings);
   if (!keyFooterShown({ unconfirmed, elsewhere, onCheck, onToggle, onEdit })) return null;
+  // Off, each button says why, in the words the pane's menu uses.
+  const why = !editable ? t("band.readonly") : busy ? t("act.why.busy", { name: k.name || t("unnamed") }) : undefined;
   const toggle = onToggle ? (
-    <Button key="toggle" isDisabled={!editable || busy || k.state === "expired"} onPress={onToggle}>
+    <Button key="toggle" isDisabled={!editable || busy || k.state === "expired"} disabledReason={why ?? (k.state === "expired" ? t("insp.now.expired") : undefined)} onPress={onToggle}>
       {k.enabled ? t("act.pause") : t("act.resume")}
     </Button>
   ) : undefined;
   return (
     <DetailFooter start={toggle}>
       {onEdit ? (
-        <Button key="edit" variant="primary" isDisabled={!editable || busy} onPress={onEdit}>
+        <Button key="edit" variant="primary" isDisabled={!editable || busy} disabledReason={why} onPress={onEdit}>
           {t("act.editKey")}
         </Button>
       ) : null}

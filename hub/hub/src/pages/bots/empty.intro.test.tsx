@@ -42,7 +42,7 @@ describe('the empty Bots page intro', () => {
 
   it('"How to connect" opens the Guide Bots section in the Hub', async () => {
     const { router } = await renderPage(page, { state: 'empty' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['empty.connect'] }));
+    await userEvent.click(await screen.findByRole('link', { name: strings['empty.connect'] }));
     expect(router.state.location.pathname).toBe('/guide');
     expect(router.state.location.hash).toBe('bots');
   });
@@ -69,6 +69,6 @@ describe('where "How to connect" goes', () => {
         <GuideConnectLink />
       </PagesProvider>,
     );
-    expect(screen.getByRole('button', { name: strings['empty.connect'] })).toBeTruthy();
+    expect(screen.getByRole('link', { name: strings['empty.connect'] })).toBeTruthy();
   });
 });

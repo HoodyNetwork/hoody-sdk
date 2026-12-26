@@ -1,0 +1,8 @@
+{
+  "title": "Dashboard tiles",
+  "subtitle": "Every kind of tile, with sample values",
+  "states": "Tiles without a value",
+  "statesSubtitle": "Loading, empty, not connected, and every kind of trouble",
+  "boardSubtitle": "On a dashboard of their own",
+  "homeSubtitle": "On Home, among the Hub's cards"
+}

@@ -57,16 +57,22 @@ describe('the top bar action row: one rhythm', () => {
     expect(rule(css, '.context')).toMatch(/flex:\s*0 1 auto;/);
   });
 
+  it('on the smallest phones the pickers start one small step from the edge, against the page margin of what stands first', () => {
+    expect(css).toMatch(/\.bar > :first-child,[^{]*\{\s*margin-inline-start: var\(--pad-page\);/);
+    // As heavy as that rule and one class more, or the page margin wins here too.
+    expect(rule(block(css, '@media (width < 360px)'), '.bar > .context:first-child')).toContain('margin-inline-start: var(--sp-1);');
+  });
+
   it('on touch screens the counts and waiting dot stay inside the top edge', () => {
     const touch = block(css, '@media (pointer: coarse)');
     expect(touch).toMatch(/\.count,\s*\.bellCount,\s*\.askDot\s*\{\s*inset-block-start:\s*0;/);
   });
 
-  it('the phone leaves the page gutter and positions the count above the frameless bell glyph', () => {
+  it('the phone leaves the page gutter and positions the count on the shoulder of the frameless bell, clear of the window\'s edge', () => {
     const phone = css.slice(css.lastIndexOf('@media (width < 768px)'));
     expect(rule(phone, '.end')).toContain('margin-inline-end: var(--sp-2);');
     const count = rule(phone, '.bell .bellCount');
-    expect(count).toContain('inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm));');
+    expect(count).toContain('inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm) + var(--sp-1));');
     expect(count).toContain('inset-inline-end: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--sp-3));');
   });
 

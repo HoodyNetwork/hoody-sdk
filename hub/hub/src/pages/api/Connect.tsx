@@ -19,7 +19,7 @@ const WAYS = [
   { id: 'chat', icon: 'sparkle' },
   { id: 'cli', icon: 'terminal' },
   { id: 'sdk', icon: 'file-code' },
-  { id: 'http', icon: 'globe' },
+  { id: 'http', icon: 'hoody-api' },
   { id: 'mcp', icon: 'bot' },
   // For a computer's own programs: Hoody AI's OpenAI-compatible endpoint, no key (the computers page's explainer).
   { id: 'ai', icon: 'hoody-ai' },

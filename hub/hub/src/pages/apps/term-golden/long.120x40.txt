@@ -8,33 +8,33 @@
  Board                 │  68 apps  [↻ Refresh]
  Demo                  │
  Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌ J JupyterLab                     ● Ready               Web             [Open]            ⋯█
+                       │  ▌   JupyterLab                     ● Ready               Web             [Open]            ⋯█
 On atlas ▾             │      Registry                                                                                █
-▌Programs              │    H htop                           ● Ready               Terminal        [Open]            ⋯█
+▌Programs              │      htop                           ● Ready               Terminal        [Open]            ⋯█
  Schedules             │      Installed                                                                               █
- Scripts               │    F Firefox                        ● Warming up          Display         [Open display]    ⋯█
+ Scripts               │      Firefox                        ● Warming up          Display         [Open]            ⋯█
  Logs                  │      Installed                                                                               █
- Tunnels               │    V VS Code                        ● Starting            Web                               ⋯█
+ Tunnels               │      VS Code                        ● Starting            Web                               ⋯█
  Notes                 │      Registry                                                                                █
- AI    Waiting for you │    S Shared folder                  ● Stopped             Web             [Open again]      ⋯░
+ AI    Waiting for you │      Shared folder                  ● Stopped             Web             [Open again]      ⋯░
  VMs                   │      Registry                                                                                ░
-                       │    B btop                           ✗ Error               Terminal        [Open again]      ⋯░
+                       │      btop                           ✗ Error               Terminal        [Open again]      ⋯░
                        │      Installed                                                                               ░
-                       │    S sqlite-web                     ● Check needed        Web             [Check again]     ⋯░
+                       │      sqlite-web                     ● Check needed        Web             [Check again]     ⋯░
                        │      pkgx                                                                                    ░
-                       │    O Open WebUI                     ✗ Port in use         Web             [See open apps]   ⋯░
+                       │      Open WebUI                     ✗ Port in use         Web             [See open apps]   ⋯░
                        │      Registry                                                                                ░
-Account                │    N notebook-01                    ● Stopped             Web             [Options]         ⋯░
+Account                │      notebook-01                    ● Stopped             Web             [Options]         ⋯░
  Plans & Billing       │      Registry                                                                                ░
- Referrals             │    N notebook-02                    ● Stopped             Web             [Options]         ⋯░
+ Referrals             │      notebook-02                    ● Stopped             Web             [Options]         ⋯░
  Keys and tokens       │      Registry                                                                                ░
- API                   │    N notebook-03                    ● Stopped             Web             [Options]         ⋯░
+ API                   │      notebook-03                    ● Stopped             Web             [Options]         ⋯░
  Notifications      26 │      Registry                                                                                ░
- Account               │    N notebook-04                    ● Stopped             Web             [Options]         ⋯░
+ Account               │      notebook-04                    ● Stopped             Web             [Options]         ⋯░
                        │      Registry                                                                                ░
- + Rent servers        │    N notebook-05                    ● Stopped             Web             [Options]         ⋯░
+ + Rent servers        │      notebook-05                    ● Stopped             Web             [Options]         ⋯░
  Guide                 │      Registry                                                                                ░
- Support             2 │    N notebook-06                    ● Stopped             Web             [Options]         ⋯░
+ Support             2 │      notebook-06                    ● Stopped             Web             [Options]         ⋯░
                        │      Registry                                                                                ░
 hub.example.test       │  1–50 of 68 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -107,8 +107,8 @@ export function outsideHeaders(code: string): string[] {
  *  uses (OpenTUI's tree-sitter grammars were 5 MB) must be left out at build time, not shipped. */
 export const ASSET_BUDGETS: ReadonlyArray<{ cls: string; re: RegExp; maxEach: number; maxTotal: number; maxCount: number }> = [
   { cls: 'native library', re: /\.(so|dylib|dll)$/, maxEach: 8_000_000, maxTotal: 8_000_000, maxCount: 1 },
-  // 3 MB: the per-band pack v2 was about 1.74 MB; with the pages of 2026-12-15 it is about 2.66 MB.
-  { cls: 'class-style tables', re: /^css-tables-[a-z0-9]+\.json$/, maxEach: 3_000_000, maxTotal: 3_000_000, maxCount: 1 },
+  // 3.3 MB: the per-band pack v2 was about 1.74 MB; with the pages of 2026-12-15 about 2.66 MB, with those of 2026-12-25 3.0 MB.
+  { cls: 'class-style tables', re: /^css-tables-[a-z0-9]+\.json$/, maxEach: 3_300_000, maxTotal: 3_300_000, maxCount: 1 },
   { cls: 'wasm / grammar', re: /\.(wasm|scm)$/, maxEach: 0, maxTotal: 0, maxCount: 0 },
   // The Node build's launcher (build/node-runtime.ts with the demo account): about 0.2 MB.
   { cls: 'node launcher', re: /^hub-node\.js$/, maxEach: 1_000_000, maxTotal: 1_000_000, maxCount: 1 },
@@ -262,7 +262,8 @@ export function verifyArtifact(outdir: string, bundle: string, o: { keepEngines?
       if (launcher !== null && !launcher.includes(e.sha256)) findings.push(`the launcher does not pin the ${platform} library`);
     }
     for (const f of fs.readdirSync(outdir).filter((x) => /\.(so|dylib|dll)$/.test(x))) if (!named.includes(f)) findings.push(`${f}: a native library the Node build does not name`);
-    if (/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["']bun(?::[\w-]+)?["']/.test(code)) findings.push('the Node bundle imports a bun: module');
+    // Read by the parser, not as text: the ready-made Bots carry programs as strings, and those name bun:sqlite.
+    if (new Bun.Transpiler({ loader: 'js' }).scanImports(code).some((i) => /^bun(?::|$)/.test(i.path))) findings.push('the Node bundle imports a bun: module');
   } else {
     native = fs.readdirSync(outdir).find((f) => /\.(so|dylib|dll)$/.test(f)) ?? null;
     if (!native) findings.push('the OpenTUI native library is not beside the bundle');

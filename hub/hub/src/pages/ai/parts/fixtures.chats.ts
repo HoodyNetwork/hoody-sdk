@@ -4,7 +4,7 @@
 // /sessions/cwds, GET /changes (scope + topic tokens) and GET /changes/stream (its snapshot frame), GET /bots and
 // /bots/{id}/delegates, and GET /pause. The world is atlas's (the top-bar computer); another computer lists only
 // its `elsewhere` chats, with no gates and no Bots.
-import { agent, answers, botsListRoute, containersRoute, fixtureAgentPicture, fixtureWorld, installFixtureChats, realmsView, reply, type FixtureChatSeed, type FixtureRequest, type FixtureRule } from '@core';
+import { agent, answers, botsListRoute, computerLifecycleRoute, containersRoute, fixtureAgentPicture, fixtureWorld, installFixtureChats, realmsView, reply, type FixtureAnswer, type FixtureChatSeed, type FixtureRequest, type FixtureRule } from '@core';
 import { sessionImageRoute } from '@kit';
 import { chatRoutes } from './data';
 
@@ -186,8 +186,14 @@ export interface ChatRuleOpts {
   /** GET /gates fails (500) while this is true; a test may switch it off to see the read recover. */
   gatesDown?: { on: boolean };
   /** The agent's platform login is gone while this is true: every session list read answers 503 restriction_unknown
-   *  (kit agentSignedOut), as an agent whose stored login the platform refused does. */
-  signedOut?: { on: boolean };
+   *  (kit agentLogin), as an agent whose stored login the platform refused does. `cause`: what it names (left out:
+   *  login_refused; 'platform_unavailable': it could not ask Hoody; null: an older agent, which names none). */
+  signedOut?: { on: boolean; cause?: 'platform_unavailable' | null };
+  /** atlas does not run while `code` is set: the proxy in front of it answers every read of its chats and of its pause
+   *  in its place, 503 with this code (core edgeCodes.ts), and the computer list says `listed` (left out: still running), with
+   *  `late` from its second answer on (atlas was stopped from somewhere else after the page had read the list). Its
+   *  Start (POST /computers/{id}/start) answers `start` when given; else it runs again. `starts` and `lists` count them. */
+  off?: { code: string | null; listed?: string; late?: true; start?: () => FixtureAnswer; starts?: number; lists?: number };
   /** GET /changes/stream is refused for good (404) while this is true (the computer's feed is closed). */
   streamRefused?: { on: boolean };
   /** The containers list (core's computer list) fails (500) while this is true (a failed refresh). */
@@ -203,19 +209,45 @@ export interface ChatRuleOpts {
   stall?: { pages?: Stall; gates?: Stall; waiting?: Stall; computers?: Stall; sessions?: Stall; feed?: Stall };
 }
 
+/** What the proxy in front of a computer that does not run answers in its place: its code in a header and in the body, beside a
+ *  sentence. */
+export const offAnswer = (code: string): FixtureAnswer =>
+  ({ status: 503, headers: { 'x-hoody-error-code': code }, body: { error: 'Computer is not available.', errorCode: code } });
+
 export type Stall = 'pending' | 'failed';
 const stalled = (st: Stall | undefined) => (st === 'pending' ? answers.ok({}, 600_000) : st === 'failed' ? answers.refused(500, 'internal') : null);
 
 const ATLAS = fixtureWorld.computers[0]!.id;
 
+/** atlas while it does not run (ChatRuleOpts `off`): its state in the computer list, its Start, and its pause read. A page's
+ *  sample state puts these first (the first rule that matches answers). */
+export function offRules(off: NonNullable<ChatRuleOpts['off']>): FixtureRule[] {
+  return [
+    reply(containersRoute, () => {
+      const r = realmsView().selected;
+      off.lists = (off.lists ?? 0) + 1;
+      const says = off.code === null || (off.late && off.lists === 1) ? undefined : off.listed;
+      return answers.ok({ data: { computers: fixtureWorld.computers.filter((c) => r === 'all' || c.realm_ids.includes(r)).map((c) => (c.id === ATLAS ? { ...c, status: says ?? c.status } : c)) } });
+    }, { when: () => off.listed !== undefined }),
+    reply(computerLifecycleRoute, () => {
+      off.starts = (off.starts ?? 0) + 1;
+      if (off.start) return off.start();
+      off.code = null;
+      return answers.ok({ data: {} });
+    }),
+    reply(agent.pauseRoutes.get, () => offAnswer(off.code ?? ''), { when: () => off.code !== null }),
+  ];
+}
+
 export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
   const home = o.world ?? chatWorld();
   const see = (r: FixtureRequest) => o.onSend?.(r);
+  const ofAtlas = (r: FixtureRequest): boolean => !r.target?.container.id || r.target.container.id === ATLAS;
   // The world a request reads: atlas's, or, in a world that names other computers' chats (`elsewhere`), that computer's
   // own chats alone (a world without `elsewhere` answers every computer alike).
   const worldOf = (r: FixtureRequest): ChatWorld => {
     const id = r.target?.container.id;
-    return !id || id === ATLAS || !home.elsewhere ? home : { ...home, sessions: home.elsewhere?.[id] ?? [], gates: home.elsewhereGates?.[id] ?? [], omitted: 0, bots: [] };
+    return !id || ofAtlas(r) || !home.elsewhere ? home : { ...home, sessions: home.elsewhere?.[id] ?? [], gates: home.elsewhereGates?.[id] ?? [], omitted: 0, bots: [] };
   };
   const listSessions = (r: FixtureRequest) => {
     see(r);
@@ -226,7 +258,8 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     const all = [...w.sessions].map((x) => sessionRow(x, w)).sort((a, b) => String(b[by] ?? b.started_at).localeCompare(String(a[by] ?? a.started_at)));
     const limit = num(r.query.limit, 0);
     const page = num(r.query.page, 1);
-    if (o.signedOut?.on) return answers.refused(503, 'restriction_unknown');
+    if (o.signedOut?.on) return answers.refused(503, 'restriction_unknown', o.signedOut.cause === null ? undefined : { cause: o.signedOut.cause ?? 'login_refused' });
+    if (o.off?.code && ofAtlas(r)) return offAnswer(o.off.code);
     const held = (page >= 2 ? stalled(o.stall?.pages) : null) ?? stalled(o.stall?.sessions);
     if (held) return held;
     const items = limit ? all.slice((page - 1) * limit, page * limit) : all;
@@ -236,6 +269,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     see(r);
     const w = worldOf(r);
     if (o.gatesDown?.on) return answers.refused(500, 'internal');
+    if (o.off?.code && ofAtlas(r)) return offAnswer(o.off.code);
     const held = stalled(o.stall?.gates);
     if (held) return held;
     const limit = Math.min(num(r.query.limit, 100), 100);
@@ -254,6 +288,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     reply(containersRoute, () => answers.refused(500, 'internal'), { when: () => o.computersDown?.on === true }),
     // The computer list's read held pending (or failing) while `stall.computers` says so (a refresh in flight).
     reply(containersRoute, () => stalled(o.stall?.computers)!, { when: () => o.stall?.computers !== undefined }),
+    ...(o.off ? offRules(o.off) : []),
     // Core's realm filter (core/fixtures.ts `computers`: the selected realm's computers, 'all' every one), then the names.
     reply(containersRoute, () => {
       const r = realmsView().selected;
@@ -308,6 +343,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     reply(chatRoutes.changes, (r) => {
       see(r);
       if (o.feedDown) return answers.refused(503, 'service_unavailable');
+      if (o.off?.code && ofAtlas(r)) return offAnswer(o.off.code);
       const held = stalled(o.stall?.feed);
       if (held) return held;
       return answers.ok({ scope: home.scope, tokens: { ...home.tokens } });
@@ -316,6 +352,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     reply(chatRoutes.changesStream, (r) => {
       see(r);
       if (o.feedDown) return answers.refused(503, 'service_unavailable');
+      if (o.off?.code && ofAtlas(r)) return offAnswer(o.off.code);
       if (o.streamRefused?.on) return answers.refused(404, 'not_found');
       const held = stalled(o.stall?.feed);
       if (held) return held;
@@ -325,7 +362,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     reply(botsListRoute, (r) => {
       see(r);
       const w = worldOf(r);
-      return answers.ok({ items: w.bots.filter((b) => !b.unlisted).map((b) => ({ id: b.id, uid: `uid-${b.id}`, name: b.name, realm: b.realm ?? PERSONAL, session_id: b.session_id ?? '' })), meta: { total: w.bots.filter((b) => !b.unlisted).length } });
+      return answers.ok({ items: w.bots.filter((b) => !b.unlisted).map((b) => ({ id: b.id, uid: `uid-${b.id}`, name: b.name, realm: b.realm ?? PERSONAL, session_id: b.session_id ?? '', allowed_agents: [] })), meta: { total: w.bots.filter((b) => !b.unlisted).length } });
     }),
     reply(chatRoutes.delegates, (r) => {
       see(r);

@@ -1,7 +1,7 @@
 // `shrink`: a Button whose label is data that may be cut (a realm name in a tile head). The button may get narrower than
 // its words, down to its parent's width, and the label ends in an ellipsis; the coarse-pointer touch floor stays. The
 // widths as drawn are shrink.spec.ts.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -29,17 +29,47 @@ describe('Button shrink', () => {
     expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveAttribute('data-shrink');
   });
 
+  it('a data label that is one text is cut in its own direction; any other label keeps the page\'s', () => {
+    render(
+      <>
+        <Button literal shrink>Night Owl</Button>
+        <LinkButton literal shrink href="/demo">Mossy Fox</LinkButton>
+        <Button shrink>Only cut</Button>
+        <Button literal>Only data</Button>
+        <Button literal shrink><i />With a mark</Button>
+      </>,
+    );
+    const dirOf = (role: string, name: string) => screen.getByRole(role, { name }).querySelector('[data-btn-label]')!.getAttribute('dir');
+    expect([dirOf('button', 'Night Owl'), dirOf('link', 'Mossy Fox')]).toEqual(['auto', 'auto']);
+    expect([dirOf('button', 'Only cut'), dirOf('button', 'Only data'), dirOf('button', 'With a mark')]).toEqual([null, null, null]);
+  });
+
   it('its CSS: no minimum, at most the parent; it outweighs the zero-weight words minimum; marks never shrink', () => {
     expect(body('.shrink')).toBe('min-inline-size: 0; max-inline-size: 100%;');
     // The words minimum is :where (0,0,0): one class outweighs it in any order.
     expect(css).toMatch(/:where\(\.button:not\(\.iconOnly, \.bubble\)\) \{\s*min-inline-size: max-content;/);
     // The label still cuts with an ellipsis, trimmed to its capitals and padded back (kit/base.css --label-box, always
-    // with --label-pad); icons and the glyph keep their box.
-    expect(body('.label')).toBe('overflow: hidden; padding-block: var(--label-pad); text-overflow: ellipsis; text-box: var(--label-box);');
+    // with --label-pad) and one pixel of room for the tails of Arabic letters, taken back as margin; icons and the glyph
+    // keep their box.
+    expect(body('.label')).toBe('overflow: hidden; box-sizing: content-box; margin: calc(-1 * var(--sp-px)); padding: calc(var(--label-pad) + var(--sp-px)) var(--sp-px); text-overflow: ellipsis; text-box: var(--label-box);');
     expect(body('.shrink > :not(.label)')).toBe('flex: none;');
     // The coarse touch floor is on the label, and no shrink rule lowers it.
     const shrinkRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /\.shrink\b/.test(r[1]!));
     for (const r of shrinkRules) expect(r[2], r[1]!.trim()).not.toMatch(/min-block-size|block-size/);
     expect(shrinkRules.map((r) => r[1]!.trim()).filter((s) => s.replace(/:not\([^)]*\)/g, '').includes('.label'))).toEqual([]);
+  });
+
+  // The label's one pixel of room is taken back by its margin. A rule elsewhere that sets the margin alone ("auto", to push
+  // the glyph to the end) makes the button a pixel wider: let the label grow instead (flex).
+  it('no other place sets the margin or the padding of a label, but the floating button that hides its words', () => {
+    const src = join(import.meta.dirname, '../..');
+    const own = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.css'))
+      .flatMap((f) =>
+        [...readFileSync(join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]*\[data-btn-label\][^{};]*)\{([^{}]*)\}/g)]
+          .filter((r) => /(?:^|[;\s])(?:margin|padding)[\w-]*\s*:/.test(r[2]!))
+          .map((r) => `${f.replaceAll('\\', '/')}: ${r[1]!.trim()}`),
+      );
+    expect(own).toEqual(['kit/layouts/PageHeader.module.css: .fabSmall > button > [data-btn-label]']);
   });
 });

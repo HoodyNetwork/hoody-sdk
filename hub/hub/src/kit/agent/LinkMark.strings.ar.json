@@ -26,7 +26,7 @@
   "program.code": "الكود",
   "program.sqlite": "SQLite",
   "program.notes": "الملاحظات",
-  "kit.cron": "الجداول",
+  "kit.cron": "الجداول الزمنية",
   "kit.logs": "السجلات",
   "kit.tunnel": "الأنفاق",
   "kit.notifications": "الإشعارات",

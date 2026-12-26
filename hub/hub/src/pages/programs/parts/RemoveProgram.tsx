@@ -49,6 +49,10 @@ export interface RemoveOptions {
 
 const sameComputer = (a: Target, b: Target) => a.container.id === b.container.id && a.project.id === b.project.id;
 export const removable = (row: Row): boolean => row.scope === 'yours';
+/** The program's name as a removal asks about it: whole, never the list's 80 characters (two programs may share those),
+ *  without the control and direction characters the list leaves out too. */
+export const wholeName = (row: Pick<Row, 'name' | 'fullName'>): string =>
+  (row.fullName ?? row.name).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
 
 export function useRemoveProgram({ part, target, rows, refetch, blocked: blockedHere }: RemoveOptions): RemoveApi {
   const t = useStrings(strings);
@@ -78,7 +82,7 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
   // list, another name under its id, or another change of it starting closes it: a removal of it out or held in any
   // tab too (core's lists, removalOut; `changes` re-renders), as `busy` refuses a new ask.
   const askedRow = asked ? rows?.find((r) => r.key === asked.key) : undefined;
-  const askedOk = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && askedRow.name === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key))) && !removalOut(target, asked.id);
+  const askedOk = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && removable(askedRow) && wholeName(askedRow) === asked.name && !blocked(askedRow) && !removeBusy(all.get(opKey(part, asked.key))) && !removalOut(target, asked.id);
   useEffect(() => {
     if (asked && !askedOk) setAsked(null);
   }, [asked, askedOk]);
@@ -153,7 +157,7 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
         if (!target || !removable(row) || blocked(row) || busy(row.key)) return;
         // A definite earlier outcome on the row (refused, not sent) gives way to the new ask.
         removeStore.clear(opKey(part, row.key));
-        setAsked({ part, target, key: row.key, id: row.id, name: row.name, running: row.state === 'running' || row.state === 'starting' || row.partsUp > 0 });
+        setAsked({ part, target, key: row.key, id: row.id, name: wholeName(row), running: row.state === 'running' || row.state === 'starting' || row.partsUp > 0 });
       },
       asked: askedOk ? asked : null,
       cancel: () => setAsked(null),

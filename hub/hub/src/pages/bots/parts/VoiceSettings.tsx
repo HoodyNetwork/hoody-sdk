@@ -1,7 +1,7 @@
 // Settings > Voice. A Bot holds no voice setting of its own until the person chooses one: the agent's default voices apply, and "Check it works"
 // says whether they do. Choosing the models and voice makes it the Bot's own setting; turning that off takes it away again. The form is the
 // page's (the footer saves it with the Bot's other settings); this part reads the models and voices and draws the check's verdict, then the
-// fields in three groups (Listening, Speaking, Read aloud).
+// fields in three groups (Speaking, Listening, When it speaks by itself).
 import { Band, Button, Facts, NumberField, OutcomeBanner, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, TextButton, TextField, VerdictMark, useStrings, type Fact, type Option } from '@kit';
 import { useMemo, type ReactNode } from 'react';
 import { useAudioModels, useVoiceCheck, useVoices, type AudioModel, type BotView, type VoiceCheck, type VoiceStage } from '../data';
@@ -153,6 +153,41 @@ export function VoiceSettings({ bot, form, onChange, disabled, refusal }: { bot:
               {t('voice.modelsFailed')}
             </Band>
           )}
+          {/* How it sounds comes first: that is what a person means by a voice. How it understands them follows. */}
+          <SettingGroup variant="field" title={t('voice.stageSpeak')}>
+            <SettingRow label={t('voice.speakModel')} help={t('voice.speakHelp')}>
+              {(ids) => (
+                <Select aria-label={t('voice.speakModel')} aria-describedby={ids.helpId} options={ttsOpts} value={form.tts === '' ? NONE : form.tts} onChange={(v) => set({ tts: v === NONE ? '' : v, voice: '', speed: null })} isDisabled={disabled || tts.models === undefined} placeholder={t('voice.loading')} />
+              )}
+            </SettingRow>
+            {form.tts !== '' &&
+              (voices.voices !== undefined && voices.voices.length === 0 ? (
+                <SettingRow label={t('voice.voice')} help={t('voice.voiceFreeHelp')}>
+                  {(ids) => <TextField aria-label={t('voice.voice')} aria-describedby={ids.helpId} value={form.voice} onChange={(v) => set({ voice: v })} isDisabled={disabled} />}
+                </SettingRow>
+              ) : (
+                <SettingRow label={t('voice.voice')}>
+                  <Select aria-label={t('voice.voice')} options={voiceOpts} value={form.voice === '' ? NONE : form.voice} onChange={(v) => set({ voice: v === NONE ? '' : v })} isDisabled={disabled || voices.voices === undefined} placeholder={voices.isError ? t('voice.voicesFailed') : t('voice.loading')} />
+                </SettingRow>
+              ))}
+            {form.tts !== '' && (
+              <SettingRow label={t('voice.speed')} help={t('voice.speedHelp')}>
+                {(ids) => (
+                  <NumberField
+                    aria-label={t('voice.speed')}
+                    aria-describedby={ids.helpId}
+                    value={form.speed ?? Number.NaN}
+                    onChange={(v) => set({ speed: Number.isFinite(v) ? v : null })}
+                    minValue={0}
+                    step={0.1}
+                    placeholder={t('voice.speedDefault')}
+                    isDisabled={disabled}
+                    errorMessage={problem === 'speed' ? t('voice.speedBad') : undefined}
+                  />
+                )}
+              </SettingRow>
+            )}
+          </SettingGroup>
           <SettingGroup variant="field" title={t('voice.stageListen')}>
             <SettingRow label={t('voice.listenModel')} help={t('voice.listenHelp')}>
               {(ids) => (
@@ -187,40 +222,6 @@ export function VoiceSettings({ bot, form, onChange, disabled, refusal }: { bot:
                 />
               )}
             </SettingRow>
-          </SettingGroup>
-          <SettingGroup variant="field" title={t('voice.stageSpeak')}>
-            <SettingRow label={t('voice.speakModel')} help={t('voice.speakHelp')}>
-              {(ids) => (
-                <Select aria-label={t('voice.speakModel')} aria-describedby={ids.helpId} options={ttsOpts} value={form.tts === '' ? NONE : form.tts} onChange={(v) => set({ tts: v === NONE ? '' : v, voice: '', speed: null })} isDisabled={disabled || tts.models === undefined} placeholder={t('voice.loading')} />
-              )}
-            </SettingRow>
-            {form.tts !== '' &&
-              (voices.voices !== undefined && voices.voices.length === 0 ? (
-                <SettingRow label={t('voice.voice')} help={t('voice.voiceFreeHelp')}>
-                  {(ids) => <TextField aria-label={t('voice.voice')} aria-describedby={ids.helpId} value={form.voice} onChange={(v) => set({ voice: v })} isDisabled={disabled} />}
-                </SettingRow>
-              ) : (
-                <SettingRow label={t('voice.voice')}>
-                  <Select aria-label={t('voice.voice')} options={voiceOpts} value={form.voice === '' ? NONE : form.voice} onChange={(v) => set({ voice: v === NONE ? '' : v })} isDisabled={disabled || voices.voices === undefined} placeholder={voices.isError ? t('voice.voicesFailed') : t('voice.loading')} />
-                </SettingRow>
-              ))}
-            {form.tts !== '' && (
-              <SettingRow label={t('voice.speed')} help={t('voice.speedHelp')}>
-                {(ids) => (
-                  <NumberField
-                    aria-label={t('voice.speed')}
-                    aria-describedby={ids.helpId}
-                    value={form.speed ?? Number.NaN}
-                    onChange={(v) => set({ speed: Number.isFinite(v) ? v : null })}
-                    minValue={0}
-                    step={0.1}
-                    placeholder={t('voice.speedDefault')}
-                    isDisabled={disabled}
-                    errorMessage={problem === 'speed' ? t('voice.speedBad') : undefined}
-                  />
-                )}
-              </SettingRow>
-            )}
           </SettingGroup>
           <SettingGroup title={t('voice.readAloud')}>
             <SettingSwitch label={t('voice.speakWakes')} help={t('voice.speakWakesHelp')} isSelected={form.speakWakes} onChange={(v) => set({ speakWakes: v })} isDisabled={disabled} />

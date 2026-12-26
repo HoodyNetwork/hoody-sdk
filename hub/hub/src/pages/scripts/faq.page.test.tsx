@@ -1,14 +1,24 @@
-// Vitest: where the scripts questions show up. The list pane lists all ten under "Questions"; a script's Overview, and its Settings
+// Vitest: where the scripts questions show up. The list pane lists all eight under "Questions"; a script's Overview, and its Settings
 // tab link to the answer about public links, the settings at the top, and secrets, and each opens its question in the list.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
-const IDS = ['whatIsScript', 'needCode', 'whatCan', 'assistant', 'schedule', 'publicLink', 'accessKey', 'secrets', 'settingsAtTop', 'versionsAndDelete'] as const;
+const IDS = ['whatCan', 'assistant', 'schedule', 'publicLink', 'accessKey', 'secrets', 'settingsAtTop', 'versionsAndDelete'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
-const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
+/** The answer's words as the page draws them: bold words and lists split it over several elements. */
+const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const].replaceAll('**', '').replace(/^- /gm, '').replace(/\n+/g, '');
+/** Waits for the one closed "Questions" row and opens it. */
+const openClosed = async () => {
+  // A loaded host can take seconds to draw the page: the first find waits up to the test's own timeout.
+  const row = await screen.findByRole('button', { name: kitStrings['faq.title'] }, { timeout: 14000 });
+  expect(row).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: q('whatCan') })).toBeNull();
+  openQuestions();
+};
 const peekOf = async () => {
   const dlgs = await screen.findAllByRole('dialog');
   return dlgs[dlgs.length - 1]!;
@@ -17,10 +27,9 @@ const peekOf = async () => {
 const SEL = 'sel=atlas.00a1~weather.ts';
 
 describe('scripts questions', () => {
-  it('the page lists the ten questions, each closed, under the kit "Questions" heading', async () => {
+  it('the page has one closed "Questions" row; opened, it lists the eight questions, each closed', async () => {
     await renderPage(page, { path: '/scripts' });
-    // A loaded host can take seconds to draw the page: the first find waits up to the test's own timeout.
-    await screen.findByRole('heading', { name: kitStrings['faq.title'] }, { timeout: 14000 });
+    await openClosed();
     for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -28,6 +37,7 @@ describe('scripts questions', () => {
     await renderPage(page, { state: 'many', path: '/scripts/new' });
     await screen.findByRole('heading', { level: 1 }, { timeout: 14000 });
     expect(await screen.findAllByRole('heading', { name: kitStrings['faq.title'] })).toHaveLength(1);
+    await openClosed();
     for (const id of IDS) {
       const found = screen.getAllByRole('button', { name: q(id) });
       expect(found, id).toHaveLength(1);
@@ -41,7 +51,7 @@ describe('scripts questions', () => {
     // The answer ends a Why: the question opens it, then its link peeks the answer.
     await userEvent.click(await screen.findByRole('button', { name: strings['share.who.q'] }, { timeout: 5000 }));
     await userEvent.click(screen.getByRole('link', { name: strings['share.more'] }));
-    expect(within(await peekOf()).getByText(a('publicLink'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('publicLink'));
   });
 
   it('the Settings tab links to the settings at the top and to secrets, and each peeks its answer', async () => {
@@ -49,10 +59,10 @@ describe('scripts questions', () => {
     // Each answer ends a Why: the question opens it, then its link peeks the answer.
     await userEvent.click(await screen.findByRole('button', { name: strings['secrets.why.q'] }, { timeout: 5000 }));
     await userEvent.click(screen.getByRole('link', { name: strings['secrets.more'] }));
-    expect(within(await peekOf()).getByText(a('secrets'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('secrets'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await screen.findByRole('button', { name: strings['magic.why.q'] }));
     await userEvent.click(screen.getByRole('link', { name: strings['settings.more'] }));
-    expect(within(await peekOf()).getByText(a('settingsAtTop'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('settingsAtTop'));
   });
 });

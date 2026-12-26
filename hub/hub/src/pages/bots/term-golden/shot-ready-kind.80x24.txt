@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots
+ Ready-made Bots
+ Finished Bots by Hoody, each for one job. Pick one and answer its
+ questions.
+ / What should it do?   Filters (1) ▾                         2 ready-made Bots
+ ▌  Contract Keeper                                             Not tested yet
+    Reads your contracts and warns you before the last day to cancel.
+     · Uses AI when you give it work or it has news
+    Paper Clerk                                                 Not tested yet
+    Turns photos and PDFs of receipts and invoices into a table with sums.
+     · Uses AI when you give it work or it has news
+
+                  Nothing here fits? [Start with an empty Bot]
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

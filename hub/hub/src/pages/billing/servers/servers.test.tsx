@@ -101,6 +101,8 @@ describe('the Bare metal view', () => {
   it('shows the empty reservations state', async () => {
     await renderPage(page, { path: '/billing?view=servers&tab=reservations', state: 'servers-res-empty' });
     expect(await screen.findByText(strings['res.empty.title'])).toBeInTheDocument();
+    // Nothing to sort, so no control for it alone on a line.
+    expect(screen.queryByRole('button', { name: strings['filter.sort'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['res.empty.action'] }));
     expect(await screen.findByRole('table', { name: strings['tab.listings'] })).toBeInTheDocument();
   });

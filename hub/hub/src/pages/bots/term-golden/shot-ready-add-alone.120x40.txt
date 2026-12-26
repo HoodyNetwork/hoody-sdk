@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Add Backup Keeper                                                                    [× Close]
+ Computers             │ After Add it answers in its chat. It may ask one more thing there.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │ Its questions
+ Board                 │
+ Demo                  │ It needs a second computer: a copy on the same one is lost together with it.
+ Vault                 │ [Get a computer]
+                       │
+On atlas ▾             │ On which computer is the folder?
+ Programs              │ │ Pick a computer ▾
+ Schedules             │
+ Scripts               │ Which folder should it copy? * (required)
+ Logs                  │ │ ____________________________________________________________________________________________
+ Tunnels               │ For example: /home/user/my-shop
+ Notes                 │
+ AI    Waiting for you │ The Bot asks in its chat which time zone counts.
+ VMs                   │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Where it lives
+                       │
+                       │ Computer
+                       │ │ ● SG atlas ▾
+                       │ This Bot will belong only to the Personal realm.
+Account                │
+ Plans & Billing       │ Name
+ Referrals             │ │ Backup Keeper
+ Keys and tokens       │ Its folder will be ~/bots/backup-keeper.
+ API                   │
+ Notifications      26 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ The model that answers
+                       │
+ + Rent servers        │ Model
+ Guide                 │ Hoody Free                                                                      [Change model]
+ Support             2 │ atlas cannot use the proposed Claude Haiku 5.5 now, so it starts on Hoody Free.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                 [Cancel]  Add
+ Page shortcuts paused

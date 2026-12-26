@@ -10,15 +10,15 @@
  Vault                 │    How tunnels work
                        │
 On atlas ▾             │
- Programs              │  Questions
- Schedules             │  ▸ What is a tunnel for?
- Scripts               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Logs                  │  ▸ Which port on the computer should I use?
-▌Tunnels               │  ▸ Which ports does the Hub warn about?
- Notes                 │  ▸ When do I tick the password box?
- AI    Waiting for you │  ▸ Why did my tunnel fail to open?
- VMs                   │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+▌Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
                        │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

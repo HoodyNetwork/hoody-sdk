@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "一次发送的消息太多，稍等片刻再重新发送",
   "textResult.service_unavailable": "Bot 现在无法接收此消息，重新发送",
   "textResult.other": "消息未发送",
-  "textDropped.access_revoked": "消息未发送：发送者可能已无权给这个 Bot 发消息",
+  "textDropped.access_revoked": "消息未发送：发送者已无权给这个 Bot 发消息",
   "textDropped.key_conflict": "消息未发送：Bot 无法送达。重新发送",
   "textDropped.file_unavailable": "消息未发送：Bot 无法准备其文件。重新发送",
   "textDropped.file_busy": "消息未发送：有文件附加到了过多等待中的消息或任务上。稍后重新发送",

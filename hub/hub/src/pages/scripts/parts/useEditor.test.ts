@@ -21,6 +21,8 @@ const w = {
   writes: [] as Array<Record<string, unknown>>,
   validates: [] as Array<Record<string, unknown>>,
   writeAnswer: (_v: Record<string, unknown>): Record<string, unknown> => ({ outcome: 'done' }),
+  /** While set, a write's answer waits for it. */
+  writeGate: null as null | Promise<void>,
   held: [] as Row[],
   frees: [] as Array<{ how: string; hold: unknown }>,
   freeGate: null as null | Promise<void>,
@@ -45,6 +47,7 @@ const mut = () => ({
   isPending: false,
   mutateAsync: async (v: Record<string, unknown>) => {
     w.writes.push(v);
+    if (w.writeGate) await w.writeGate;
     const r = w.writeAnswer(v);
     if (r.outcome === 'pending' && typeof r.hold === 'string' && !w.held.some((h) => h.hold === r.hold)) w.held.push({ hold: r.hold, at: 1, identity: { path: PATH, opId: v.opId as string }, target: v.target as typeof A, account: 'u' });
     return r;
@@ -91,7 +94,7 @@ vi.mock('../data', async (orig) => {
 });
 
 const ID = 'atlas.00a1~a.ts';
-import { useEditor, type DraftStore } from './useEditor';
+import { useEditor, useUnsavedCode, type DraftStore } from './useEditor';
 
 const item = { id: ID, compId: 'c1', compName: 'atlas', compHandle: 'atlas.00a1', path: PATH, name: 'a', route: '/a', description: '', managed: false } as never;
 const comp = { id: 'c1', caps: { revisions: true, history: false }, instances: [] } as never;
@@ -101,7 +104,7 @@ const open = <T,>() => { let res!: (v: T) => void; const p = new Promise<T>((r) 
 const committed = (v: Record<string, unknown>) => ({ opId: v.opId, state: 'committed', revision: 'r2', at: AT });
 
 beforeEach(() => {
-  Object.assign(w, { shown: A, file: { revision: 'r1', content: 'export default 1;\n' }, read: null, validate: null, writes: [], validates: [], writeAnswer: () => ({ outcome: 'done' }), held: [], frees: [], freeGate: null, freeOk: true, reads: 0, settles: [], settleAnswer: () => null, settleHold: undefined, readBacks: [] });
+  Object.assign(w, { shown: A, file: { revision: 'r1', content: 'export default 1;\n' }, read: null, validate: null, writes: [], validates: [], writeAnswer: () => ({ outcome: 'done' }), writeGate: null, held: [], frees: [], freeGate: null, freeOk: true, reads: 0, settles: [], settleAnswer: () => null, settleHold: undefined, readBacks: [] });
 });
 
 describe('a save is bound to the computer shown at its press', () => {
@@ -372,6 +375,91 @@ describe('a changed draft survives opening another script', () => {
     await act(async () => { first.result.current.setText('x\n'); });
     await act(async () => { first.result.current.discard(); });
     first.unmount();
+    expect(drafts.size).toBe(0);
+  });
+});
+
+describe('a save whose answer comes after another script was opened', () => {
+  /** Saves "2" and opens another script while the write is out. `answer` lets the write through: the computer stores the text. */
+  async function saveAndLeave(outcome: 'done' | 'failed' = 'done') {
+    const drafts: DraftStore = new Map();
+    const page = renderHook(() => useUnsavedCode());
+    const editor = () => renderHook(() => useEditor(item, comp, () => undefined, t, drafts, page.result.current.tell));
+    const gate = open<undefined>();
+    w.writeGate = gate.p;
+    w.writeAnswer = (v) => {
+      if (outcome === 'done') w.file = { revision: 'r2', content: v.content as string };
+      return { outcome };
+    };
+    const first = editor();
+    await act(async () => { first.result.current.setText('export default 2;\n'); });
+    await act(async () => { void first.result.current.save(); await flush(); });
+    expect(w.writes).toHaveLength(1);
+    const answer = () => act(async () => { gate.res(undefined); await flush(); });
+    return { drafts, page, editor, first, answer };
+  }
+
+  it('it went through: nothing is unsaved, and the script opens with what was saved', async () => {
+    const { drafts, page, editor, first, answer } = await saveAndLeave();
+    first.unmount();
+    expect(page.result.current.any).toBe(true);
+    await answer();
+    expect(page.result.current.any).toBe(false);
+    expect(drafts.size).toBe(0);
+    const back = editor();
+    await act(async () => { await flush(); });
+    expect(back.result.current.text).toBe('export default 2;\n');
+    expect(back.result.current.dirty).toBe(false);
+    await act(async () => { back.result.current.setText('export default 3;\n'); });
+    await act(async () => { await back.result.current.save(); });
+    expect(w.writes[1]).toMatchObject({ ifRevision: 'r2', content: 'export default 3;\n' });
+  });
+
+  it('it did not go through: the code is kept and still unsaved', async () => {
+    const { page, editor, first, answer } = await saveAndLeave('failed');
+    first.unmount();
+    await answer();
+    expect(page.result.current.any).toBe(true);
+    const back = editor();
+    await act(async () => { await flush(); });
+    expect(back.result.current.text).toBe('export default 2;\n');
+    expect(back.result.current.dirty).toBe(true);
+  });
+
+  it('opened again before the answer: the next read makes it clean', async () => {
+    const { page, editor, first, answer } = await saveAndLeave();
+    first.unmount();
+    const back = editor();
+    await act(async () => { await flush(); });
+    expect(back.result.current.dirty).toBe(true);
+    await answer();
+    back.rerender();
+    await act(async () => { await flush(); });
+    expect(back.result.current.text).toBe('export default 2;\n');
+    expect(back.result.current.dirty).toBe(false);
+    expect(page.result.current.any).toBe(false);
+  });
+
+  it('opened again and typed on before the answer: what was typed stays, and leaving still asks', async () => {
+    const { page, editor, first, answer } = await saveAndLeave();
+    first.unmount();
+    const back = editor();
+    await act(async () => { back.result.current.setText('export default 2; // more\n'); });
+    await answer();
+    back.rerender();
+    await act(async () => { await flush(); });
+    expect(back.result.current.text).toBe('export default 2; // more\n');
+    expect(page.result.current.any).toBe(true);
+  });
+
+  it('left after the answer, while the file is still read back: nothing is unsaved', async () => {
+    const { drafts, page, first, answer } = await saveAndLeave();
+    const read = open<null>();
+    w.read = read.p;
+    await answer();
+    first.unmount();
+    await act(async () => { read.res(null); await flush(); });
+    expect(page.result.current.any).toBe(false);
     expect(drafts.size).toBe(0);
   });
 });

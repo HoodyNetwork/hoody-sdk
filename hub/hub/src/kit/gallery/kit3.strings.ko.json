@@ -80,6 +80,7 @@
   "tile.fill": "점선 테두리와 배경색이 있는 타일이에요. 내용은 세로로 쌓여요.",
   "tile.plain": "테두리만 있는 단순한 타일이에요. 내용은 가운데에 표시돼요.",
   "problems.title": "코드 검사 문제",
+  "stateRow.title": "상태가 있는 행",
   "problems.label": "문제",
   "problems.labelPlain": "문제, 읽기 전용",
   "problems.notDefined": "“fetch”가 정의되지 않았어요.",

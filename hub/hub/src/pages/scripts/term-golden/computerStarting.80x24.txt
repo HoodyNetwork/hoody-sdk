@@ -2,10 +2,10 @@
  Scripts
  Small programs on your computers that answer an address or run on a
  schedule.
- · atlas is starting
-   This page opens by itself once it runs.
+ · atlas is being made
+   Its server is still being prepared, which can take several minutes. This
+   page opens by itself once the computer runs.
    [Open Computers]
-
 
 
 

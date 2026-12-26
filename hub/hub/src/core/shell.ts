@@ -27,10 +27,16 @@ export {
   readEnv, getChoice, setChoice, readList, isBroken, flagBroken, clearBroken, currentStatus, enableAlerts, disableAlerts, showAlert, isAway,
 } from './alerts';
 export { containersRoute } from './computer';
+// What a computer's own answers say about it: the shell has its list read again when the two disagree (shell/standingWatch.ts).
+export { onComputerWord, type ComputerWord } from './computer-word';
 // The passcode lock: the lock screen, the key gates, Lock now in the account menu and palette.
 export { checkPasscode, isLocked, lockNow, lockSettings, lockView, useLocked, useLockVersion, MAX_TRIES, type CheckResult, type LockView } from './applock';
 export { lockHost } from './applock-host';
 export { forgetHere } from './lifecycle';
+// The form for a computer that asks for a user name and password, and its quiet line (shell/ComputerLogin.tsx).
+export { watchProgramLinks } from './login-door';
+export { closeLogin, loginPutOff, putOffLogin, signIn as signInToComputer, useLoginPrompt, type LoginPrompt, type LoginTry } from './computer-login';
+export { isOwnProjectNow, projectOwnerUnread } from './project-owner';
 // The Bots badge: how many Bots of the shown realm wait for a person.
 export { useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
 // The Bot alert: what waits on each computer's Bots, read on (slowly) while the page is hidden.

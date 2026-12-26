@@ -5,10 +5,12 @@
 // |---|---|---|
 // | 1 | A page with unsaved work (LeaveGuard active) asks before a jump to another page; staying keeps the page, leaving goes | 'leave asks first' |
 // | 2 | With the guard off, the same jump goes at once | 'no guard, no question' |
+// | 3 | A page without a dialog of its own: the kit asks "Discard changes?"; Esc keeps the page, Discard goes | 'the kit asks for a form in the page' |
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { createElement, useState } from 'react';
 import type { PageManifest } from '@kit/page';
 import { LeaveGuard } from '@kit/overlays/LeaveGuard';
+import strings from '@kit/strings.en.json';
 import { queryClient } from '@core';
 import { discoverPages, visiblePages } from '../../app/pages';
 import { fixtureBoot } from './boot';
@@ -26,12 +28,16 @@ let t: TestTerm | null = null;
 const asked: string[] = [];
 let answer: 'stay' | 'leave' = 'stay';
 let guard = true;
+/** The page leaves the question to the kit (a form that stands in the page: a mailbox's settings, a VM's). */
+let kitAsks = false;
 
 function Dirty() {
   const [n] = useState(0);
   return createElement('box', null,
     createElement('text', null, `Unsaved draft ${n}`),
-    createElement(LeaveGuard, { active: guard, onBlock: (proceed: () => void, reset: () => void) => { asked.push(answer); if (answer === 'leave') proceed(); else reset(); } }));
+    kitAsks
+      ? createElement(LeaveGuard, { active: true })
+      : createElement(LeaveGuard, { active: guard, onBlock: (proceed: () => void, reset: () => void) => { asked.push(answer); if (answer === 'leave') proceed(); else reset(); } }));
 }
 
 beforeAll(async () => {
@@ -78,6 +84,31 @@ test('leave asks first', async () => {
   await until(() => path(app) === '/schedules');
   expect(asked).toEqual(['stay', 'leave']);
   expect(path(app)).toBe('/schedules');
+});
+
+test('the kit asks for a form in the page', async () => {
+  kitAsks = true;
+  try {
+    const app = await openDemo();
+    const ask = strings['drawer.discardAsk'];
+    void app.router.navigate({ to: '/schedules' } as never);
+    const f = await until((x) => x.includes(ask));
+    expect(f).toContain(strings['drawer.keepEditing']);
+    expect(path(app)).toBe('/demo');
+    t!.mockInput.pressEscape();
+    expect(await until((x) => !x.includes(ask))).toContain('Unsaved draft');
+    expect(path(app)).toBe('/demo');
+    void app.router.navigate({ to: '/schedules' } as never);
+    const lines = (await until((x) => x.includes(ask))).split('\n');
+    // The buttons' line: "Discard" stands there as a word of its own (the title has it too, one line above).
+    const y = lines.findIndex((l) => l.includes(strings['drawer.keepEditing']) && l.includes(strings['drawer.discard']));
+    expect(y).toBeGreaterThan(-1);
+    await t!.mockMouse.click(lines[y]!.lastIndexOf(strings['drawer.discard']) + 1, y);
+    await until(() => path(app) === '/schedules');
+    expect(path(app)).toBe('/schedules');
+  } finally {
+    kitAsks = false;
+  }
 });
 
 test('no guard, no question', async () => {

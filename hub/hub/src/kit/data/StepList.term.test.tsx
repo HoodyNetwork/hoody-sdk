@@ -13,7 +13,7 @@ import { CodeLine } from './Ids';
 import { StepList, type StepListGroup } from './StepList';
 
 // The class styles a page has, so the same test judges the compat drawing fairly when the sibling is taken away.
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 async function draw(node: ReactNode, width: number, height = 16) {

@@ -64,6 +64,8 @@ function nodeSchema(n: ContractNode): Schema {
       const value = nodeSchema(n.value);
       return { type: 'object', properties: Object.fromEntries(n.keys.map((k) => [k, value])), required: [...n.keys], additionalProperties: false };
     }
+    // The one object left open: its keys are the document's own.
+    case 'json': return { type: 'object' };
     case 'ref': return { $ref: refTo(n.name) };
   }
 }

@@ -2,9 +2,11 @@
 // Show and Jump to newest): which box scrolls it, what part of the screen it shows in, and the document-wide scroll and
 // resize hearing. Moved out of ActivityTab.tsx so the terminal (activityScroll.term.ts) answers from its own Scroll.
 
-import { FOLLOW_LINE, type HeadMove, headShown, type HeadShown, noteHeard, onEnd as scrollOnEnd, SHOW_GAP, toEnd as scrollToEnd } from './activityScroll.pure';
+import { cardPlace } from '@kit';
+import type { MutableRefObject } from 'react';
+import { FOLLOW_LINE, type HeadMove, headShown, type HeadShown, noteHeard, onEnd as scrollOnEnd, SHOW_GAP, toEnd as scrollToEnd, waitingIn } from './activityScroll.pure';
 import { followsAfter, readerMovedUp, seenOf, type ScrollSeen } from './readerScroll';
-export { cardSeen, FOLLOW_LINE, SHOW_GAP, atEnd, noteHeard, noteSeen, onEnd } from './activityScroll.pure';
+export { cardSeen, FOLLOW_LINE, SHOW_GAP, atEnd, noteHeard, noteSeen, onEnd, waitingIn } from './activityScroll.pure';
 
 /** The box the log scrolls in: the nearest ancestor that scrolls (the Bot page's detail pane, the phone's main area, a Board
  *  tile), else the page. Asked each time: a resize can move the scroll from one box to another. */
@@ -81,23 +83,56 @@ export function visibleOf(col: HTMLElement | null): { top: number; bottom: numbe
   const dock = col.closest('[data-activity]')?.querySelector(':scope > [data-say-dock]');
   return { top, bottom: dock ? Math.min(a.bottom, dock.getBoundingClientRect().top) : a.bottom };
 }
+/** The Bot pane's scroll while the pane is low (pane.module.css: the tab then asks for a height of its own, and the pane scrolls
+ *  as one around the thread); null in any other. */
+export function lowPaneOf(col: HTMLElement | null): HTMLElement | null {
+  const tab = col?.closest<HTMLElement>('[data-activity]') ?? null;
+  return tab && Number.parseFloat(getComputedStyle(tab).minHeight) > 0 ? scrollerOf(tab) : null;
+}
+/** The part of the thread on screen: visibleOf, less what a low pane has scrolled away over its top. */
+export function onScreenOf(col: HTMLElement | null): { top: number; bottom: number } | null {
+  const v = visibleOf(col);
+  const around = v && lowPaneOf(col) ? visibleOf(col?.closest<HTMLElement>('[data-activity]') ?? null) : null;
+  return v && around ? { top: Math.max(v.top, around.top), bottom: v.bottom } : v;
+}
 /** The height that comes free when the dock's "Waiting for you" bar goes: the bar with the gap to the row under it (0: no bar).
  *  Jump to newest under it gets its hairline back then (JumpToNewest `rule`: the dock's gap and one line), so that much
- *  stays taken: counted as free, the bar went, came back for those 9 px, and went again without end. */
+ *  stays taken: counted as free, the bar went, came back for those 9 px, and went again without end.
+ *  In a low pane the thread with a waiting card keeps its own height, bar or not: nothing comes free. */
 export function barRoomOf(col: HTMLElement | null): number {
+  if (lowPaneOf(col)) return 0;
   const bar = col?.closest('[data-activity]')?.querySelector(':scope > [data-say-dock] > [data-needs-bar]');
   const next = bar?.nextElementSibling;
   if (!bar?.parentElement || !next) return 0;
   const px = (v: string) => Number.parseFloat(v) || 0;
-  const rule = next.matches('[data-activity-line]') ? 0 : px(getComputedStyle(bar.parentElement).rowGap) + px(getComputedStyle(bar).borderBlockStartWidth);
+  const rule = next.matches('[data-jump-newest]') ? px(getComputedStyle(bar.parentElement).rowGap) + px(getComputedStyle(bar).borderBlockStartWidth) : 0;
   return Math.max(0, next.getBoundingClientRect().top - bar.getBoundingClientRect().top - rule);
+}
+
+/** The scroll place that shows the waiting card from its start, where the thread's end would cut it (kit cardPlace): what it
+ *  asks is read before its buttons. Where only the line over its heading would not fit, the question and its buttons stand there
+ *  together. Null when the end shows the card whole, and with no card. */
+export function cardStartIn(col: HTMLElement | null, sc: HTMLElement, card: HTMLElement | null): number | null {
+  const v = card && visibleOf(col);
+  if (!card || !v) return null;
+  const b = card.getBoundingClientRect();
+  const heading = card.querySelector('h3')?.getBoundingClientRect();
+  return cardPlace({ top: sc.scrollTop + b.top - v.top, height: b.height, room: v.bottom - v.top, end: sc.scrollHeight - sc.clientHeight, asked: heading && heading.top - b.top });
 }
 
 /** On a phone the page scrolls as one and the Activity tab's thread scrolls in its own box above the chat box
  *  (pane.module.css .thread). This gives the tab (`root`, the [data-activity] box) the height left on screen at the end
  *  of the page's scroll, under anything stuck at the top (the tab strip) and above the bottom bar, as `--chat-h`, so the
  *  chat box sits where the stuck dock sat; and opens the page at that end, as the one-scroll log did. Beside the list the
- *  pane sizes the tab itself (the property is unused there, and that scroll does not overflow). Returns the stop.
+ *  pane sizes the tab itself (the property is unused there), and its scroll overflows only in a low pane, which scrolls as one
+ *  like the phone's page and is opened at its end in the same way (with a waiting card, which fills that pane by itself, at the
+ *  thread's top: the card is what the Bot was opened for). Returns the stop.
+ *  A waiting card taller than what the chat box leaves of a phone's screen (`data-card-tall`, pane.module.css) gets the whole
+ *  room as in a low pane, the chat box a scroll below, and the page opens at the thread's top, also when the card arrives while
+ *  the page stands at its end: over the chat box there was room for "Allow once" and none for the command it allows. `cards` is
+ *  filled with the call for a card that came, went or was asked for (Show). `fitted` is called right after each fit, with the
+ *  new sizes laid out: the log goes to its newest content then, before the browser tells of the scroll. Two new sizes in one
+ *  frame (the card's room given and taken back) left the thread far above its end, which read as the reader leaving it.
  *  The page reaches that end only once the tab has its height and the thread its rows, after the tab mounts: until the
  *  reader moves the page (a touch, a press, the wheel, a key), each new size opens it at the end again. Opened at its
  *  start, the thread's box ran on under the bottom bar and its last rows (a waiting card's Deny) were under the bar.
@@ -116,12 +151,14 @@ export function barRoomOf(col: HTMLElement | null): number {
  *  move and before its scroll event, so an opening still on is fitted again and the move is never read as the reader's.
  *  A reader's own move whose scroll event has not come yet is looked for first, before the router moves anything and before
  *  a new size is answered (strayed, below). */
-export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void, before?: () => void) => () => void): (() => void) | undefined {
+export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void, before?: () => void) => () => void, cards?: MutableRefObject<(() => void) | null>, fitted?: () => void): (() => void) | undefined {
   const body = root?.parentElement;
   if (!root || !body) return undefined;
   let opening = true;
   // Where this fit last left the scroll, the sizes it saw then, and the tab's own place in the scrolled content (`at`).
   let mine: { el: HTMLElement; top: number; height: number; client: number; at: number } | null = null;
+  // What stands over the tab at the scroll's top (the stuck strip, the body's own space), as measured last.
+  let above = 0;
   let settled = false;
   let stopped = false;
   const placeIn = (s: HTMLElement) => root.getBoundingClientRect().top - (s === document.scrollingElement ? 0 : s.getBoundingClientRect().top) + s.scrollTop;
@@ -139,7 +176,8 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
       mine = null;
       return;
     }
-    s.scrollTop = s.scrollHeight - s.clientHeight;
+    const end = s.scrollHeight - s.clientHeight;
+    s.scrollTop = lowPaneOf(root) && root.querySelector('[data-card-end]') ? Math.min(end, Math.max(0, placeIn(s) - above)) : end;
     mine = { el: s, top: s.scrollTop, height: s.scrollHeight, client: s.clientHeight, at: placeIn(s) };
   };
   // The reader moved the page up (readerScroll.ts, the one rule): from where this fit left it, or from where the browser's
@@ -193,19 +231,64 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
       }
     }
     const gap = Number.parseFloat(getComputedStyle(body).paddingTop) || 0;
-    const h = Math.floor(sc.clientHeight - trailing - stuck - gap);
-    root.style.setProperty('--chat-h', `${Math.max(SHOW_GAP * 30, h)}px`);
+    above = stuck + gap;
+    const h = Math.max(SHOW_GAP * 30, Math.floor(sc.clientHeight - trailing - above));
+    // Both at once: cardOver reads the layout, and one with the new height and the old room gave the thread, for that moment, a
+    // height it never keeps. The browser cut its scroll by it, which read as the reader leaving the end.
+    const over = cardOver(h);
+    root.style.setProperty('--chat-h', `${h}px`);
+    root.toggleAttribute('data-card-tall', over);
+  };
+  // Whether the waiting card is taller than the room (`h`, the tab's) less the chat box under it. Counted without the dock's
+  // "Waiting for you" bar, which goes once the card is in view. Not while the person has begun to write: the chat box stays
+  // where they write. Once the page has opened it holds while the card is there: that room coming and going would move the
+  // card's buttons under a finger.
+  const cardOver = (h: number): boolean => {
+    const card = waitingIn(root.querySelector<HTMLElement>('[data-card-end]'));
+    if (!card) return false;
+    const was = root.hasAttribute('data-card-tall');
+    const dock = root.querySelector<HTMLElement>(':scope > [data-say-dock]');
+    const bar = dock?.querySelector<HTMLElement>(':scope > [data-needs-bar]');
+    const barTakes = bar?.nextElementSibling ? bar.nextElementSibling.getBoundingClientRect().top - bar.getBoundingClientRect().top : 0;
+    // The space between the thread and the dock is no room of the card's.
+    const between = Number.parseFloat(getComputedStyle(root).rowGap) || SHOW_GAP;
+    if (card.getBoundingClientRect().height + between <= h - ((dock?.getBoundingClientRect().height ?? 0) - barTakes)) return was && !opening;
+    const box = dock?.querySelector('textarea');
+    return was || !box || box !== document.activeElement || box.value.trim() === '';
   };
   const fit = () => {
+    const was = root.hasAttribute('data-card-tall');
     measure();
+    // The card just took the room: the page opens at it, unless the reader had moved the page away from its end.
+    if (!was && root.hasAttribute('data-card-tall') && (!seen || seen.end || seen.at.height <= seen.at.client)) opening = true;
     toPageEnd();
     note();
+    fitted?.();
+  };
+  // A reader who has the whole tab on screen (its box has nothing to scroll, or stands at its end) keeps the chat box there
+  // when the same box gets too low to show the tab under the header, or another one scrolls it (a window made lower, a phone
+  // turned): the tab opens at its end again. A new scroll starts at the header, the chat box under its edge.
+  const keepEnd = (was: typeof seen) => {
+    const s = scrollerOf(body);
+    if (opening || !was || !s || s.scrollHeight <= s.clientHeight) return;
+    // A low pane at its end: the chat box grew (a line more, the "Waiting for you" bar), and the tab with it. Still at the end.
+    if (s === was.el && s.clientHeight === was.at.client && was.end && lowPaneOf(root) && !readerMovedUp(was.at, s, { input: readerMovedRecently })) {
+      scrollToEnd(s);
+      note();
+      return;
+    }
+    const whole = was.at.height <= was.at.client;
+    if (s === was.el ? !whole || s.clientHeight === was.at.client : !whole && !was.end) return;
+    opening = true;
+    fit();
   };
   // A new size: the reader's own move first, then the fit. The scroll may be another box by now (below).
   const answer = () => {
+    const was = seen;
     watch();
     heed();
     fit();
+    keepEnd(was);
   };
   // The scroll box's own size (the screen) and the tab's (its height set, its rows drawn).
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(answer);
@@ -245,6 +328,7 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
   };
   watch();
   fit();
+  if (cards) cards.current = () => { heed(); fit(); };
   // The shell puts a page's kept place back as the page is drawn, in the same commit and after this (shell/pageHost.tsx
   // useScrollPlaces): no reader's move. The fit has the last word once the commit is done; from then on a stray place is
   // the reader's.
@@ -277,6 +361,8 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
     for (const e of INPUT) window.removeEventListener(e, moved, { capture: true });
     window.removeEventListener('focusin', focused, { capture: true });
     stopScroll();
+    if (cards) cards.current = null;
+    root.removeAttribute('data-card-tall');
     root.style.removeProperty('--chat-h');
   };
 }
@@ -293,10 +379,17 @@ const inControl = (el: EventTarget | null, key: string): boolean =>
   key !== 'Tab' &&
   el instanceof Element &&
   el.closest(`input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="slider"], [role="listbox"], [role="menu"]${key === ' ' ? ', button' : ''}`) !== null;
+let own = 0;
+/** Moves the focus by the page's own doing (the waiting card, as a waiting Bot opens and for Show): not the reader's move. The room
+ *  the thread gives a tall card changes in that same moment, and the clamp that follows would read as the reader leaving the end. */
+export function ownFocus(move: () => void): void {
+  own++;
+  try { move(); } finally { own--; }
+}
 /** Only input that can scroll counts: the wheel, a finger dragging, a scrolling key outside a control, Tab, the focus
  *  arriving on something in the thread (a screen reader's move, Shift+Tab), a press on a scroll box itself (its scroll
  *  bar). Enter in the chat box and a tap on Send do not: the chat box changing height right after them moves the scroll, and
- *  that is not the reader leaving the end; nor does the focus coming back to the chat box. */
+ *  that is not the reader leaving the end; nor does the focus coming back to the chat box, nor the page's own (ownFocus). */
 const heardInput = (e: Event) => {
   if (e.type === 'keydown') {
     const key = (e as KeyboardEvent).key;
@@ -305,7 +398,7 @@ const heardInput = (e: Event) => {
     // the thread is heard as the focus arriving there.
     if (key === 'Tab' && e.target instanceof Element && e.target.closest('[data-say-dock]') !== null) return;
   }
-  if (e.type === 'focusin' && (!(e.target instanceof Element) || e.target.closest('[data-say-dock]') !== null)) return;
+  if (e.type === 'focusin' && (own > 0 || !(e.target instanceof Element) || e.target.closest('[data-say-dock]') !== null)) return;
   if (e.type === 'pointerdown') {
     const el = e.target;
     if (!(el instanceof Element) || (el !== document.documentElement && !/(auto|scroll)/.test(getComputedStyle(el).overflowY))) return;

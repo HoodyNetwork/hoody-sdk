@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                       [Use with your agent]   + New Bot
+ Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
  Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
 ▌Bots                  │  Bots              ! Need you    Working now    In chat apps
@@ -27,13 +27,13 @@ On atlas ▾             │      Reached its limit. Write to continue.         
 Account                │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
  Plans & Billing       │      Hub only                                                                               ░█
  Referrals             │    S Scout                                                                  ● Idle         ⋯░█
- Keys and tokens       │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░
- API                   │       · Model gpt-5                                                                         ░
- Notifications      26 │      Telegram                                                                               ░
- Account               │       Public link                                                                           ░
-                       │    N Notes                                                                  ● Idle         ⋯░
- + Rent servers        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░
- Guide                 │       · Model Hoody Free ▂▄___                                                              ░
+ Keys and tokens       │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
+ API                   │       · Model gpt-5                                                                         ░█
+ Notifications      26 │      Telegram                                                                               ░█
+ Account               │       Public link                                                                           ░█
+                       │    N Notes                                                                  ● Idle         ⋯░█
+ + Rent servers        │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░█
+ Guide                 │       · Model Hoody Free ▂▄___                                                              ░█
  Support             2 │      Hub only                                                                               ░
                        │
 hub.example.test       │  1–20 of 23 ‹ ›

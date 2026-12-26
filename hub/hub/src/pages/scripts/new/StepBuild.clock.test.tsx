@@ -24,7 +24,7 @@ import strings from '../strings.en.json';
 import { StepBuild, type Build, type UseBuild } from './StepBuild';
 
 const api = (build: Build) => ({ build, run: async () => undefined, stop: async () => undefined, checkAgain: async () => undefined, askReplace: false, confirmReplace: async () => undefined, cancelReplace: () => undefined, builtWith: null, keep: () => undefined }) as unknown as UseBuild;
-const step = (build: Build) => <StepBuild b={null} draftId="dddddddddd" computer="atlas" description="d" api={api(build)} code="" codeEdited={false} onWriteMyself={() => undefined} />;
+const step = (build: Build) => <StepBuild b={null} draftId="dddddddddd" computer="atlas" description="d" api={api(build)} code="" codeEdited={false} onStart={() => undefined} onUseBuilt={() => undefined} onWriteMyself={() => undefined} />;
 const retry = (s: number) => strings['flow.build.retry'].replace('{{s}}', String(s)).replace('{{attempt}}', '1').replace('{{max}}', '3');
 const sec = (s: number) => strings['flow.build.elapsedSec'].replace('{{s}}', String(s));
 const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });

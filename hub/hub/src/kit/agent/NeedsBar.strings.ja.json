@@ -2,6 +2,8 @@
   "needs.label": "対応待ち",
   "needs.more": "ほか{{n}}件",
   "needs.show": "表示",
+  "needs.whoWaits": "{{who}}が承認を待っています:",
+  "needs.whoAsks": "{{who}}からの質問:",
   "needs.approve": "{{what}}を許可しますか？",
   "needs.approveTool": "この操作を許可しますか？",
   "needs.askQuestion": "回答待ちの質問があります。",

@@ -7,16 +7,16 @@
  Domains               │
  Board                 │ How do you want to use Claude on atlas?
  Demo                  │ (•) Use your Claude account
- Vault                 │     via Claude Code on atlas
+ Vault                 │     on atlas
                        │     Anthropic's terms for Claude Code
 On atlas ▾             │
- Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Programs              │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │     Not signed in to Claude Code
+ Scripts               │     Not signed in to Claude
  Logs                  │
  Tunnels               │
  Notes                 │
-▌AI    Waiting for you │     Setting up Claude Code
+▌AI    Waiting for you │     Setting up Claude
  VMs                   │     The sign-in command is running in a terminal on the computer. Open the sign-in page, sign
                        │     in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This
                        │     page sees when you are signed in.

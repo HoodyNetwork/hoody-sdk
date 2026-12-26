@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
  Programs                                                 [Use with your agent]
- · atlas is starting
-   This page opens by itself once it runs.
+ · atlas is being made
+   Its server is still being prepared, which can take several minutes. This
+   page opens by itself once the computer runs.
    [Open Computers]
-
 
 
 

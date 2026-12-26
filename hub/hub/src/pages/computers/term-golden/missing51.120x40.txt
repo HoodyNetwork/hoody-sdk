@@ -26,14 +26,14 @@ On lone-0 ▾            │  ▌ █ lone-0 ·  Current                        
                        │                                                                                             ░█
 Account                │    █ lone-5                                                                      ● Running ⋯░█
  Plans & Billing       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█
- Referrals             │                                                                                             ░▀
- Keys and tokens       │    █ lone-6                                                                      ● Running ⋯░
- API                   │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░
- Notifications      26 │                                                                                             ░
- Account               │    █ lone-7                                                                      ● Running ⋯░
-                       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░
- + Rent servers        │                                                                                             ░
- Guide                 │    █ lone-8                                                                      ● Running ⋯░
+ Referrals             │                                                                                             ░█
+ Keys and tokens       │    █ lone-6                                                                      ● Running ⋯░█
+ API                   │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█
+ Notifications      26 │                                                                                             ░█
+ Account               │    █ lone-7                                                                      ● Running ⋯░█
+                       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█
+ + Rent servers        │                                                                                             ░█
+ Guide                 │    █ lone-8                                                                      ● Running ⋯░█
  Support             2 │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░
                        │                                                                                             ░
 hub.example.test       │  1–50 of 51 ‹ ›

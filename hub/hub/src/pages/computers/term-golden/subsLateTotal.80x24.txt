@@ -3,22 +3,22 @@
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
- │ i More subscriptions are not shown.                                        █
- / Search servers       Filters ▾      64 servers  [↻ Refresh]  More actions ▾█
- ▌ B Bright Lynx › · Medium · Paid plan                             [Pay now]██
-   DE Frankfurt                                                              ░█
-   4 vCPU · 8 GB RAM · 80 GB disk                                            ░█
-   2 computers ›                                                             ░█
-   Plan limit of 8 computers                                                 ░█
-   ● Payment overdue                                                         ░█
-   Unpaid since Oct 20, 2026 · $12.00/mo                                     ░█
-   AI USE                                                                    ░█
-   AI use wasn't read for this server.                                       ░█
- 1–24 of 64 ‹ ›                                                               █
+ │ i More subscriptions are not shown.
+ / Search servers       Filters ▾       64 servers  [↻ Refresh]  More actions ▾
+ ▌ B Bright Lynx › · Medium · Paid plan                              [Pay now]█
+   DE Frankfurt                                                               ░
+   4 vCPU · 8 GB RAM · 80 GB disk                                             ░
+   2 computers ›                                                              ░
+   Plan limit of 8 computers                                                  ░
+   ● Payment overdue                                                          ░
+   Unpaid since Oct 20, 2026 · $12.00/mo                                      ░
+   AI USE                                                                     ░
+   AI use wasn't read for this server.                                        ░
+ 1–24 of 64 ‹ ›
 
- Questions
- ▸ What does a new computer come with?
- ▸ What are realms and projects?
- ▸ What does First project mean?
- ▸ How do I let somebody else use a computer?
+
+
+
+
+ ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

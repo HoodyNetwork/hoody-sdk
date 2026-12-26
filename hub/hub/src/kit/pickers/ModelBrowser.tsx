@@ -15,7 +15,7 @@
 //     opened the view, by stored id, or to the heading.
 //   - Every section pages with replacement pages; no view draws more than VIEW_ROWS rows (modelPaging.ts).
 import { capture, providers, type Target } from '@core';
-import { type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, IconButton } from '../controls/Button';
 import { ListItemButton } from '../controls/ListItemButton';
 import { fold as kitFold } from '../data/DataTableViewLogic';
@@ -53,6 +53,7 @@ import {
 import { ageText, NO_PAGES, ProviderDirectory, type DirPages } from './ProviderDirectory';
 import { MembershipOptions, offered, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
+import { useTurn } from './useTurn';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
 
@@ -114,6 +115,8 @@ export interface ModelBrowserProps {
   onSetup: (req: SetupRequest) => void;
   /** Open another way to connect a model. */
   onOtherWay: (way: OtherWayOrAi) => void;
+  /** A plan's model whose plan cannot answer yet was picked: its sign-in takes the view's place (ModelChooser `planSignIn`). */
+  onPlan?: (spec: string) => void;
   /** Retry the last unsuccessful read. */
   onRetry: () => void;
   /** The read a press of Try again asked for is still running: the button shows pending. */
@@ -265,6 +268,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   useEffect(() => setBar(null), [scopeKey]);
 
   const ix = useModelIndex(ev, query !== '', modelWord);
+  const turn = useTurn(p.rules);
   const searching = query !== '' && view.v !== 'drill';
 
   const patch = (f: Partial<Frame>) => setStack((st) => [...st.slice(0, -1), { ...st[st.length - 1]!, ...f }]);
@@ -328,7 +332,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   useEffect(() => {
     if (!openAsk || openAsk.token === opened.current) return;
     opened.current = openAsk.token;
-    open({ v: 'drill', kind: 'provider', pid: openAsk.pid }, null);
+    open({ v: 'drill', kind: openAsk.pid === 'claude-code' ? 'claude' : 'provider', pid: openAsk.pid }, null);
   }, [openAsk?.token]); // eslint-disable-line react-hooks/exhaustive-deps -- each token opens once
   // The control that asked for the setup step; closing the step returns focus there, else to the view's heading.
   const setupFrom = useRef<string | null>(null);
@@ -414,8 +418,8 @@ export function ModelBrowser(p: ModelBrowserProps) {
           from: fromId,
         });
       setBar(null);
-      // Claude Code is set up on the AI page (its own way), never as a provider step.
-      if (isClaudeSpec(spec)) return p.onOtherWay('claude');
+      // A Claude plan is signed in to right here where the caller can; else on the AI page, never as a provider step.
+      if (isClaudeSpec(spec)) return p.onPlan ? p.onPlan(spec) : p.onOtherWay('claude');
       const pid = cat?.byPrefix[providers.prefixOf(spec)]?.id ?? providers.prefixOf(spec);
       setupFor({ provider: pid, spec, intent: 'choose' }, fromId);
     },
@@ -445,6 +449,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   const loading = !ev || ev.catalogue.state === 'loading';
   const claudePlan = p.hasClaudePlan === true;
   const googleAccount = offered(p.accounts?.antigravity);
+  const onPlan = p.onPlan !== undefined;
 
   // ── option rows ───────────────────────────────────────────────────────────────────────
 
@@ -459,6 +464,8 @@ export function ModelBrowser(p: ModelBrowserProps) {
       else if (r.ready === 'unknown') state = t('unk.cantTell');
       else if (r.ready === 'needs_key') {
         if (r.provider === 'fusion') state = t('search.setup');
+        // Signed in and only not switched on: choosing it here does that.
+        else if (r.provider === 'claude-code' && onPlan) state = undefined;
         else {
           const name = cat ? providerLabel(cat, r.provider, word) : word;
           const how = r.provider === 'google' && googleAccount ? t('dir.how.google') : r.provider === 'anthropic' && claudePlan ? t('dir.how.anthropic') : t(`dir.how.${cat ? howOf(cat, r.provider, claudePlan) : 'ai'}`);
@@ -476,11 +483,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
         facts,
         selected: r.spec === value,
         isDisabled: r.fallback && ev?.catalogue.state !== 'failed' ? true : undefined,
-        tone: r.ready === 'needs_key' ? 'warn' : undefined,
+        tone: state !== undefined && r.ready === 'needs_key' ? 'warn' : undefined,
         ...extra,
       };
     },
-    [t, ev, loading, cat, word, value, factsOf, claudePlan, googleAccount],
+    [t, ev, loading, cat, word, value, factsOf, claudePlan, googleAccount, onPlan],
   );
 
   // ── the Ready view ────────────────────────────────────────────────────────────────────
@@ -514,7 +521,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     if (g.kind === 'unknown') facts.push(t('mc.cantTell'));
     return (
       <>
-        {g.kind !== 'fusion' && g.kind !== 'claude' && g.kind !== 'fallback' && <ProviderMark id={g.id} name={name} />}
+        {g.kind !== 'fusion' && g.kind !== 'fallback' && <ProviderMark id={g.kind === 'claude' ? 'claude' : g.id} name={name} />}
         <span className={s.groupName} aria-hidden="true">
           {name}
         </span>
@@ -579,12 +586,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
         header: groupHead(rv.ensembles),
         options: rv.ensembles.options.map((r) => optionOf(r)),
       });
-    if (rv.claude)
-      out.push({
-        id: 'claude',
-        header: groupHead(rv.claude),
-        options: rv.claude.options.map((r) => optionOf(r)),
-      });
+    // Claude's models right under the account they come from, before every other provider.
+    if (rv.claude) {
+      const at = out.findIndex((g) => g.id !== '__inherit' && g.id !== providers.HOODY);
+      out.splice(at < 0 ? out.length : at, 0, { id: 'claude', header: groupHead(rv.claude), options: rv.claude.options.map((r) => optionOf(r)) });
+    }
     return out;
   }, [ev, loading, o, cat, rv, fb, p.rules.inherit, p.inheritText, p.value, p.accounts?.selected, optionOf, t]); // eslint-disable-line react-hooks/exhaustive-deps -- groupHead is pure over t
 
@@ -795,12 +801,17 @@ export function ModelBrowser(p: ModelBrowserProps) {
         labelledBy={part?.labelledBy ?? headingId}
         describedBy={describedBy}
         groups={groups}
+        // Every read is another answer, also one that succeeds again. The model in use is part of it: its row goes when the
+        // caller changes the model (a Bot changed elsewhere), not by anything the person did in the list.
+        // So are the rules (a computer turns out to be too old for a plan).
+        read={`${loading ? 'loading' : `${ev.catalogue.state} ${ev.seq}`} ${turn} ${p.value}`}
         locked={p.locked}
         onActivate={onActivateList}
         onType={onType}
         onEscape={onEscape}
         focusSpec={mine ? asked : null}
         focusToken={focusAsk.target === 'list' ? focusAsk.token : undefined}
+        onFocusServed={() => setFocusAsk((f) => ({ ...f, spec: null, group: undefined }))}
         renderProbe={p.renderProbe}
       />
     );
@@ -825,7 +836,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
       computer={p.computerName} locked={p.locked} query={query}
     />
   );
-  const readyList = (describedBy?: string): ReactNode => {
+  /** The ready list, one element (its key) in every state of readyBody: while the models are read, once they are in, and when
+   *  the read failed. The Agent's default stays the same row, with its focus and a press begun on it. The held model is
+   *  drawn anew in its own group: the focus goes back to it (useRowFocusKeeper), or to the heading when it is not listed. */
+  const readyList = (describedBy?: string): ReactNode => <Fragment key="ready-list">{readyParts(describedBy)}</Fragment>;
+  const readyParts = (describedBy?: string): ReactNode => {
     if (!accountCards) return readyGroups.length > 0 && listbox(readyGroups, describedBy);
     const cut = readyGroups.findIndex((g) => g.id !== '__inherit' && g.id !== 'held' && g.id !== providers.HOODY);
     const own = cut < 0 ? readyGroups : readyGroups.slice(0, cut);
@@ -846,12 +861,24 @@ export function ModelBrowser(p: ModelBrowserProps) {
     );
   };
   const cardsReady = !p.setup && view.v === 'ready' && !loading;
+  // To the first account card that can be chosen (one still being checked takes no focus), else to the heading.
+  const toAccounts = () => {
+    if (!pf.toFirst(accountsId, 'input:not([disabled])')) pf.toEl(headingRef.current);
+  };
   const startAt = useRef(p.startAt);
   useEffect(() => {
     if (!cardsReady || startAt.current !== 'accounts') return;
     startAt.current = undefined;
-    if (!pf.toFirst(accountsId, 'input')) pf.toEl(headingRef.current);
-  }, [cardsReady, accountsId, pf]);
+    // Someone who typed a search while the list was read stays in it.
+    if (query === '') toAccounts();
+  }, [cardsReady, query, accountsId, pf]); // eslint-disable-line react-hooks/exhaustive-deps -- toAccounts reads only these
+  // "Use your own account" on the speed card. A search can hide the cards: it is cleared first, and the effect above
+  // moves the focus once they are drawn.
+  const ownAccount = () => {
+    if (query === '') return toAccounts();
+    startAt.current = 'accounts';
+    setQuery('');
+  };
 
   const liveRegion = (
     <div role="status" aria-live="polite" className={s.srOnly}>
@@ -941,7 +968,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
           tone="selection"
           label={t('mc.current')}
           value={p.header.valueLabel}
-          beside={<SpeedBars spec={p.header.spec ?? p.value} onOwn={cardsReady && accountCards ? () => void pf.toFirst(accountsId, 'input') : undefined} />}
+          beside={<SpeedBars spec={p.header.spec ?? p.value} onOwn={cardsReady && accountCards ? ownAccount : undefined} />}
           icon={source?.id.startsWith('hoody-ai') ? 'logo' : 'ai'}
           meta={source && { value: [source.label, source.pay && t(`mc.via.${source.pay}`)].filter(Boolean).join(' · ') }}
         />
@@ -1316,9 +1343,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
                 ? t('mc.gone', { model: midSentence(t, inUse.label) })
                 : inUse.why === 'unlisted'
                   ? t('mc.unlisted', { model: startSentence(t, inUse.label) })
-                  : inUse.why === 'needs_key'
-                    ? t('mc.inUseSetup', { model: startSentence(t, inUse.label) })
-                    : t('mc.inUseUnknown', {
+                  : inUse.signIn
+                    ? t(inUse.signIn === 'antigravity' ? 'mc.inUseSign.antigravity' : 'mc.inUseSign', { model: midSentence(t, inUse.label) })
+                    : inUse.why === 'needs_key'
+                      ? t('mc.inUseSetup', { model: startSentence(t, inUse.label) })
+                      : t('mc.inUseUnknown', {
                         model: midSentence(t, inUse.label),
                         computer: p.computerName || t('mc.computer'),
                       })}
@@ -1330,14 +1359,14 @@ export function ModelBrowser(p: ModelBrowserProps) {
                 <p className={s.state}>{t('ens.maybeMore')}</p>
               </>
             )}
-            {inUse.why === 'needs_key' && inUse.provider === 'claude-code' && (
+            {inUse.why === 'needs_key' && (inUse.provider === 'claude-code' || (inUse.signIn !== undefined && p.onPlan !== undefined)) && (
               <span>
-                <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => p.onOtherWay('claude')}>
-                  {t('dir.setupFor', { provider: t('mc.claude') })}
+                <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => (p.onPlan ? p.onPlan(inUse.spec) : p.onOtherWay('claude'))}>
+                  {inUse.signIn && p.onPlan ? t(`mc.account.sign.${inUse.signIn}`) : t('dir.setupFor', { provider: t('mc.claude') })}
                 </Button>
               </span>
             )}
-            {inUse.why === 'needs_key' && inUse.provider !== 'fusion' && inUse.provider !== 'claude-code' && (
+            {inUse.why === 'needs_key' && inUse.provider !== 'fusion' && inUse.provider !== 'claude-code' && !(inUse.signIn && p.onPlan) && (
               <span>
                 <Button
                   variant="secondary"

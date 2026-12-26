@@ -1,0 +1,15 @@
+ ‹ Back                                                               [× Close]
+ Connect OpenRouter
+ On atlas
+ ──────────────────────────────────────────────────────────────────────────────
+
+ How to connect OpenRouter
+ (•) Sign in with OpenRouter
+     Use your OpenRouter account
+     ✗ Sign-in did not finish
+       This computer cannot sign in to OpenRouter yet. Go back and use an API
+       key.
+       [Try again]  [Back]
+       ▸ Details
+ ( ) Use an API key
+     Pay as you go on your own key

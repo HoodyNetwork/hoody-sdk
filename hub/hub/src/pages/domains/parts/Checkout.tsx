@@ -1,4 +1,4 @@
-// The checkout of one available name (Find's "See the price"), in the shared purchase look (BuyPrice.tsx): how many years,
+// The checkout of one available name (Find's "Buy" in its row), in the shared purchase look (BuyPrice.tsx): how many years,
 // auto-renew, whose name it is registered in,
 // the agreement, then the total and what the wallet says, and Buy. Everything the person chose is what is sent; the total
 // they saw is the most it may charge (max_charge_cents), so a price that moved is refused, never charged.
@@ -78,6 +78,8 @@ const FIELD_OF_API: Readonly<Record<string, ContactField>> = {
 const HOLDS_NAME: ReadonlySet<string> = new Set(['pending', 'active', 'expired', 'redemption', 'pending_delete']);
 /** A held send of this name. */
 const ofName = (name: string) => (identity: unknown): boolean => (identity as { n?: unknown } | null)?.n === name;
+/** This page's address without the checkout (the palette's "Find a domain") counts as leaving it. */
+const OWN_GUARD = ['quote'] as const;
 
 /** `onDone`: the order was accepted (its id; null when the answer named none): the opener closes the drawer, then opens
  *  the order (a drawer with a send in flight refuses to be navigated away from). */
@@ -599,7 +601,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       ) : heldFacts ? (
         heldFacts
       ) : !ready || quote.isPending || (catalogueGap && reading) ? (
-        <Band tone="neutral" icon="clock">{t('quote.reading')}</Band>
+        <Band tone="neutral" icon="hourglass">{t('quote.reading')}</Band>
       ) : !priced && (buyable || !q || quote.error) ? (
         // (Where nothing can be bought, a price read for an ending the catalogue doesn't list yet is still a price.)
         <Band
@@ -709,6 +711,8 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         title={t('buy.title', { name })}
         busy={buy.running}
         dirty={dirty}
+        // Only while there is something to lose: an order on its way is kept by the page, as before.
+        {...(dirty && !buy.running ? { guardParams: OWN_GUARD } : {})}
         reasonIcon="info"
         // Only the agreement is missing: the line leads to its box, and nowhere while the box is off (the owner is being read again).
         // A short wallet: it leads to Add funds, as the wallet row under the term. Once something would be lost by leaving it is
@@ -769,7 +773,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
                 />
               )}
             </FormSection>
-            {isNew && (saved !== undefined || contacts.error) ? <OwnerFields f={fields} onField={onField} err={err} problem={(k) => (shown ? problems[k] : undefined)} focus={focus} /> : null}
+            {isNew && (saved !== undefined || contacts.error) ? <OwnerFields f={fields} draft onField={onField} err={err} problem={(k) => (shown ? problems[k] : undefined)} focus={focus} /> : null}
             {privacy === null ? null : (
             <FormSection title={t('privacy.title')}>
               {privacy === false ? (

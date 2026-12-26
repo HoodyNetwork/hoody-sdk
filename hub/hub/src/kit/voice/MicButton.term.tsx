@@ -9,7 +9,9 @@
 import type * as Web from './MicButton';
 import { useState } from 'react';
 import { Handoff } from '../states/Handoff';
+import { RestartLine } from '../states/RestartComputer';
 import { SoftPress } from '../controls/termPress';
+import { Inline } from '../layouts/termParts';
 import { Box, Pressable, Text } from '../../term/prim';
 import { useStrings } from '../strings';
 import strings from './Voice.strings.en.json';
@@ -21,17 +23,19 @@ export type { MicReason, MicButtonProps } from './MicButton';
 const TALK_ENTRY = 'hub-talk-entry';
 
 /** Terminal MicButton — start or stop microphone input. */
-export const MicButton: typeof Web.MicButton = ({ reason }) => {
+export const MicButton: typeof Web.MicButton = ({ reason, restart }) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);
   const [open, setOpen] = useState(false);
   if (reason && reason !== 'ownTab') {
     const why = t(`mic.why.${reason}`);
-    return (
+    const entry = (
       <SoftPress off={false} soft domId={TALK_ENTRY} sem={{ name: t('mic.label'), description: why }}>
         {({ focused }) => <Text colour="muted" {...focusInk(focused)}>{t('mic.label') + ': ' + why}</Text>}
       </SoftPress>
     );
+    // The restart that brings a newer agent stands under it, as the web's popover holds it.
+    return reason === 'agentOld' && restart ? <Box dir="column" shrink={0}>{entry}<Inline><RestartLine {...restart} /></Inline></Box> : entry;
   }
   return (
     <Box dir="column" shrink={0}>

@@ -9,27 +9,27 @@
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
  Vault                 │ │ Attach a web page                                            Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │
-On atlas ▾             │ │ This chat’s computer reads the page and adds it to your message as │
- Programs              │ │ a file. The Hub doesn’t fetch the page. Nothing is sent yet.       │
+On atlas ▾             │ │ This chat’s computer reads the page, not the Hub. Nothing is sent  │
+ Programs              │ │ yet.                                                               │
  Schedules             │ │                                                                    │
  Scripts               │ │ Web address                                                        │
  Logs                  │ │ │ https://example.com/missing                                      │
  Tunnels               │ │                                                                    │
- Notes                 │ │ Attach it                                                          │
-▌AI    Waiting for you │ │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
- VMs                   │ │ │ (•) As Markdown              │ │ ( ) As it is                 │  │
-                       │ │ │     The page's main text,    │ │     The file exactly as the  │  │
-                       │ │ │     cleaned up by a hidden   │ │     site sends it: HTML,     │  │
-                       │ │ │     browser on this          │ │     JSON, plain text or an   │  │
-                       │ │ │     computer. Best for       │ │     image. Text up to 24 KB. │  │
-                       │ │ │     articles and docs.       │ │                              │  │
-                       │ │ └──────────────────────────────┘ └──────────────────────────────┘  │
-Account                │ │                                                                    │k a model that can hold
- Plans & Billing       │ │ ✗ The site answered with error 404, so nothing was attached. Check │
- Referrals             │ │   the address.                                                     │
- Keys and tokens       │ │                                                                    │
- API                   │ │                                                 [Cancel]   Attach  │
- Notifications      26 │ └────────────────────────────────────────────────────────────────────┘
+ Notes                 │ │ Attach it as a file                                                │
+▌AI    Waiting for you │ │ (•) As Markdown  ( ) As it is                                      │
+ VMs                   │ │ The main text, cleaned up by a hidden browser. Best for articles   │
+                       │ │ and docs.                                                          │
+                       │ │                                                                    │
+                       │ │ ✗ The site answered with error 404, so nothing was attached. Check │
+                       │ │   the address.                                                     │
+                       │ │                                                                    │
+                       │ │                                                 [Cancel]   Attach  │
+Account                │ └────────────────────────────────────────────────────────────────────┘k a model that can hold
+ Plans & Billing       │  more.
+ Referrals             │
+ Keys and tokens       │  Open AI models
+ API                   │
+ Notifications      26 │  ▸ Original message
  Account               │
                        │  [Copy] [⋯]
  + Rent servers        │

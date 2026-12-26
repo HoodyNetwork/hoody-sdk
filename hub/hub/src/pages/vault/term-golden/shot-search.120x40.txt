@@ -19,14 +19,14 @@ On atlas ▾             │    E entry-012            · Not marked     Yours  
  AI    Waiting for you │    E entry-019            · Not marked     Yours            16 B                19 days ago
  VMs                   │
                        │
-                       │  Questions
-                       │  ▸ What goes in the vault?
-                       │  ▸ What is the difference between Global and a realm's entries?
-                       │  ▸ How do I see or copy a value?
-                       │  ▸ What does "Encrypt with a password" do?
-Account                │  ▸ What can I put in a name and a value?
- Plans & Billing       │  ▸ What is metadata?
- Referrals             │  ▸ What does Export vault do?
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -36,5 +36,5 @@ Account                │  ▸ What can I put in a name and a value?
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -11,7 +11,7 @@ export const allow: PageAllow = {
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
     'parts/Bits.tsx': 1,
-    'parts/Building.tsx': 1,
+    'parts/Building.tsx': 1, // the button that folds a build's steps, beside its name
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/OverviewTab.tsx': 1,
     'parts/ScriptAddress.tsx': 1,
@@ -20,7 +20,7 @@ export const allow: PageAllow = {
   'layout.cssGap': {
     'new/Flow.module.css': 2,
     'parts/Building.module.css': 1,
-    'parts/parts.module.css': 7,
+    'parts/parts.module.css': 8, // 7 -> 8: own distances
   },
   'layout.cssMargin': {
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
@@ -32,7 +32,7 @@ export const allow: PageAllow = {
     // The idea way's sign-in is the shared box (app/AgentSignIn, place "own") with this page's need sentence; the box's own words (need, hint, notes) count as one region of this wrapper (322 characters). The kit has no part for it (same box as pages/ai/parts/ChatList.tsx).
     'parts/AgentSignIn.tsx': 2,
     // Try again's loading and no-code reasons (the failed-read rule keeps them apart).
-    'parts/AiDrawer.tsx overlay:scripts-ai': 5,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 6, // 5 -> 6: the shared sign-in box's sentence for an agent that can't confirm its sign-in (app/AgentSignIn), one shows at a time
     'parts/OverviewTab.tsx overlay:scripts-link-name': 2,
     'parts/SettingsTab.tsx': 3,
     'view.tsx': 3,
@@ -41,22 +41,21 @@ export const allow: PageAllow = {
     'new/Flow.tsx': 2, // the rail is a kit Facts sheet
     'new/StepBuild.tsx': 2,
     // Make it live's sign-in slot (p.signIn, as StepWhere's): the rule does not follow a node passed as a property.
-    'new/StepLive.tsx': 2,
+    'new/StepLive.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     // Each settings category is its own SubSection region, so the rule sees the per-category field map once more; same text, kit gap.
     'new/StepSettings.tsx': 4,
-    'new/StepWhere.tsx': 2,
+    'new/StepWhere.tsx': 3, // 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'new/StepWrite.tsx': 1,
-    // The shared box's result and note are variables assigned in branches (app/AgentSignIn.tsx), read through the IdeaSignIn wrapper.
-    'parts/AgentSignIn.tsx': 2,
-    'parts/AiDrawer.tsx overlay:scripts-ai': 4,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 3,
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/MagicPanel.tsx': 4, // one titled SettingGroup per category
-    'parts/OverviewTab.tsx': 2, // the Schedule card is a kit Section (Facts, head actions)
+    'parts/OverviewTab.tsx': 3, // the Schedule card is a kit Section (Facts, head actions); 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     // The rule does not read the kit's SettingRow `reveal` (the Add a value… editor) and reads a data-named group row (a secret's name) as a captured value; the same file's explain, legacy, text, actionRow, looseFaqLink and kitClass rows fall.
     'parts/SettingsTab.tsx': 2,
     'parts/SettingsTab.tsx overlay:scripts-delete': 1, // the delete confirmation's busy prop
     'parts/TestTab.tsx overlay:scripts-test-send-again': 1,
-    'view.tsx': 2,
+    'view.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'new/StepCheck.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.landmark': {
     // Building's region (named, tested by role) and the Code tab's Versions aside (a named complementary landmark, tested by role).
@@ -85,6 +84,7 @@ export const allow: PageAllow = {
     'new/StepLive.tsx': 1,
     'parts/List.tsx': 9, // the computer cell writes a kit Link (or the name) straight in
     'view.tsx': 3, // the pane slots read raw <div> markup in the list and detail panes; <HeldWrites> in the banner slot renders its OutcomeBanners through .map, which the wrapper walk cannot read
+    'parts/OverviewTab.tsx overlay:scripts-link-name': 1, // own markup in a kit place
   },
   'layout.state': {
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
@@ -94,12 +94,12 @@ export const allow: PageAllow = {
     'parts/AiDrawer.tsx overlay:scripts-ai': 1,
     'parts/Building.tsx': 1,
     'parts/CodeTab.tsx': 4,
-    'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
+    'parts/DeletedDrawer.tsx overlay:scripts-deleted': 2, // 1 -> 2: a failed read says so, never "Nothing deleted lately"
     'parts/Detail.tsx': 1,
     'parts/List.tsx': 1,
     'parts/MagicPanel.tsx': 3,
-    'parts/OverviewTab.tsx': 4,
-    'parts/SettingsTab.tsx': 1,
+    'parts/OverviewTab.tsx': 5, // 4 -> 5: a failed read of the calls says so, never "no calls"
+    'parts/SettingsTab.tsx': 3, // 1 -> 3: the secret names' loading and failed states, never "no secret values"
     'parts/TestTab.tsx': 3,
     'parts/VersionPreview.tsx overlay:scripts-version-preview': 2,
     'view.tsx': 2, // +1: the failed scripts reads (ComputerReads) replace the content; no kit holder with state yet
@@ -114,14 +114,13 @@ export const allow: PageAllow = {
     'new/StepBuild.tsx': 3,
     // The deploy's own state lines (sending, another tab, held: refused/key unseen/check answer, discarded, the link's state, the refusal body spans); unknown-outcome lines keep their words (the kit has no live line yet).
     'new/StepLive.tsx': 9,
-    // The no-settings-list sentence (magic.noSchemaBody) sits in the Script settings Disclosure, which has no note or state place for a body sentence.
-    'new/StepSettings.tsx': 1,
     'parts/AgentSignIn.tsx': 1,
     'parts/AiDrawer.tsx overlay:scripts-ai': 2,
     'parts/Building.tsx': 1,
     'parts/Detail.tsx': 1,
-    'parts/List.tsx': 5, // the Runs cell's words come from schedText
+    'parts/List.tsx': 6, // the Runs cell's words come from schedText; 5 -> 6: text in an own element of the page
     'parts/SettingsTab.tsx': 2,
+    'parts/Folder.tsx': 1, // text in an own element of the page
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)

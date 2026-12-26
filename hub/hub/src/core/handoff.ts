@@ -24,7 +24,14 @@ export interface NewBotDraft {
   instructions: string;
   link: boolean;
   computer: string;
+  /** Any model by its spec, a plan's too (core/plan/models.ts): the one choice travels whole. */
   model: { spec: string; consent: boolean };
+  /** "Allow everything" as the person left it: a permission that was switched off never comes back on. */
+  yolo?: boolean;
+  /** The helpers' own model, where they do not use the Bot's. */
+  helpers?: string;
+  /** They use the Bot's as soon as it is one they can use: `helpers` stands there for a combined model only. */
+  follow?: boolean;
 }
 export interface SettingsDraft {
   kind: 'settings';
@@ -35,6 +42,18 @@ export interface SettingsDraft {
   role: string;
   instructions: string;
   rules: string;
+}
+/** The form of a ready-made Bot while it is filled in: a phone may drop the page during a sign-in, and a reload finds it again. */
+export interface ReadyBotDraft {
+  kind: 'readyBot';
+  /** The ready-made Bot's own id. */
+  bot: string;
+  /** null: the name the form offers. */
+  name: string | null;
+  /** The model the person chose, by its spec; null: the one the form starts on. A consent never comes back. */
+  model: string | null;
+  /** What is said for each question: the typed text, the answer picked, the computer it is about. */
+  said: Record<string, { text: string; pick?: string; computer?: string }>;
 }
 /** A thinking level as a model picker drafts it ('' = the caller's default). */
 export type PickThinking = '' | 'off' | 'on' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -63,7 +82,7 @@ export interface Handoff {
   target: { computer: string; name: string };
   dest: HandoffDest;
   provider?: string;
-  draft?: NewBotDraft | SettingsDraft;
+  draft?: NewBotDraft | SettingsDraft | ReadyBotDraft;
   pick?: PickTrip;
   result?: HandoffResult;
 }
@@ -84,20 +103,38 @@ function localHref(v: unknown): v is string {
   return nonEmpty(v, HREF) && v.startsWith('/') && !v.startsWith('//') && !v.includes('\\') && !/[\u0000-\u001f\u007f]/.test(v);
 }
 
-function parseDraft(v: unknown): NewBotDraft | SettingsDraft | null {
+/** More questions than any ready-made Bot asks. */
+const MOST_ASKED = 24;
+function parseReady(v: Record<string, unknown>): ReadyBotDraft | null {
+  if (!nonEmpty(v.bot, SHORT) || !(v.name === null || str(v.name, SHORT)) || !(v.model === null || str(v.model, SHORT)) || !isRecord(v.said)) return null;
+  const asked = Object.entries(v.said);
+  if (asked.length > MOST_ASKED) return null;
+  const said: ReadyBotDraft['said'] = {};
+  for (const [id, a] of asked) {
+    if (!PART.test(id) || !isRecord(a) || !str(a.text, TEXT)) return null;
+    if ((a.pick !== undefined && !str(a.pick, SHORT)) || (a.computer !== undefined && !str(a.computer, SHORT))) return null;
+    said[id] = { text: a.text, ...(a.pick !== undefined ? { pick: a.pick } : {}), ...(a.computer !== undefined ? { computer: a.computer } : {}) };
+  }
+  return { kind: 'readyBot', bot: v.bot, name: v.name, model: v.model, said };
+}
+
+function parseDraft(v: unknown): NewBotDraft | SettingsDraft | ReadyBotDraft | null {
   if (!isRecord(v)) return null;
   if (v.kind === 'newBot') {
     const m = v.model;
     if (!str(v.name, SHORT) || !str(v.instructions, TEXT) || typeof v.link !== 'boolean' || !str(v.computer, SHORT)) return null;
     if (!isRecord(m) || !str(m.spec, SHORT) || typeof m.consent !== 'boolean') return null;
-    return { kind: 'newBot', name: v.name, instructions: v.instructions, link: v.link, computer: v.computer, model: { spec: m.spec, consent: m.consent } };
+    if (v.yolo !== undefined && typeof v.yolo !== 'boolean') return null;
+    if (v.helpers !== undefined && !str(v.helpers, SHORT)) return null;
+    if (v.follow !== undefined && typeof v.follow !== 'boolean') return null;
+    return { kind: 'newBot', name: v.name, instructions: v.instructions, link: v.link, computer: v.computer, model: { spec: m.spec, consent: m.consent }, ...(v.yolo !== undefined ? { yolo: v.yolo } : {}), ...(v.helpers !== undefined ? { helpers: v.helpers } : {}), ...(v.follow !== undefined ? { follow: v.follow } : {}) };
   }
   if (v.kind === 'settings') {
     if (!nonEmpty(v.botKey, SHORT) || !nonEmpty(v.uid, SHORT) || !int(v.revision)) return null;
     if (!str(v.name, SHORT) || !str(v.role, SHORT) || !str(v.instructions, TEXT) || !str(v.rules, TEXT)) return null;
     return { kind: 'settings', botKey: v.botKey, uid: v.uid, revision: v.revision, name: v.name, role: v.role, instructions: v.instructions, rules: v.rules };
   }
-  return null;
+  return v.kind === 'readyBot' ? parseReady(v) : null;
 }
 
 const THINKING: readonly string[] = ['', 'off', 'on', 'low', 'medium', 'high', 'xhigh', 'max'];

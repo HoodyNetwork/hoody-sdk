@@ -40,6 +40,48 @@ describe('the raw line of a runtime row', () => {
     expect(raw.tagName, 'its direction is its own, as the row\'s text').toBe('BDI');
   });
 
+  it('a turn that failed is said in the Hub\'s words: what the agent wrote is whole under Advanced, and nowhere else', async () => {
+    const { container } = render(<ol><LogItem row={{ ...row, text: '[error] It stopped. Send PUT /api/v1/agent/x, then send it again.', raw: null } as never} /></ol>);
+    expect(container.querySelector('.runtimeText')).toHaveTextContent(strings['log.stopped']);
+    expect(container.querySelector('.runtimeText')?.textContent).not.toMatch(/api\/v1|It stopped/);
+    await userEvent.click(screen.getByRole('button', { name: strings['ui.advanced'] }));
+    await waitFor(() => expect(container.querySelector('.runtimeRaw bdi')).toHaveTextContent('Send PUT /api/v1/agent/x, then send it again.'));
+  });
+
+  it.each(['auth', 'context_overflow', 'rate_limit'] as const)('a cause the page knows (%s) has its own sentence with what to do; what the agent wrote stays under Advanced', async (errorCode) => {
+    const { container } = render(<ol><LogItem row={{ ...row, errorCode, text: '[error] It stopped. Send PUT /api/v1/agent/x, then send it again.', raw: null } as never} /></ol>);
+    expect(container.querySelector('.runtimeText')).toHaveTextContent(strings[`log.cause.${errorCode}`]);
+    expect(container.querySelector('.runtimeText')?.textContent).not.toMatch(/api\/v1|It stopped|before it could answer/);
+    await userEvent.click(screen.getByRole('button', { name: strings['ui.advanced'] }));
+    await waitFor(() => expect(container.querySelector('.runtimeRaw bdi')).toHaveTextContent('Send PUT /api/v1/agent/x, then send it again.'));
+  });
+
+  it('Hoody Free at its limit is said as a limit, not as a Bot that stopped', () => {
+    const { container } = render(<ol><LogItem row={{ ...row, errorCode: 'quota_wait_too_long', text: '[error] Hoody Free is busy right now.', raw: null } as never} /></ol>);
+    expect(container.querySelector('.runtimeText')).toHaveTextContent(strings['log.cause.rate_limit']);
+  });
+
+  // A row's help is often its last words: cut at 300 characters it loses them, so they stand whole under Advanced.
+  const HELP = 'Turn the setting on, then send the message again.';
+  const long = `[note] ${'The agent could not start the session on this computer. '.repeat(9)}${HELP}`;
+  it.each([['with the agent\'s own line kept', long], ['with no other line kept', null]])('a long row is cut, and whole under Advanced (%s)', async (_, raw) => {
+    const { container } = render(<ol><LogItem row={{ ...row, kind: 'note', text: long, raw } as never} /></ol>);
+    expect(container.querySelector('.runtimeText')?.textContent).toMatch(/…$/);
+    expect(container.querySelector('.runtimeText')).not.toHaveTextContent(HELP);
+    await userEvent.click(screen.getByRole('button', { name: strings['ui.advanced'] }));
+    await waitFor(() => expect(container.querySelector('.runtimeRaw bdi')).toHaveTextContent(long));
+  });
+
+  it('a key in the words that were cut stays hidden under Advanced; a short row has no fold', async () => {
+    const { container, unmount } = render(<ol><LogItem row={{ ...row, kind: 'note', text: `${long} sk-live0123456789abcdef`, raw: null } as never} /></ol>);
+    await userEvent.click(screen.getByRole('button', { name: strings['ui.advanced'] }));
+    await waitFor(() => expect(container.querySelector('.runtimeRaw bdi')).toHaveTextContent(HELP));
+    expect(document.body.innerHTML).not.toContain('sk-live0123456789abcdef');
+    unmount();
+    render(<ol><LogItem row={{ ...row, kind: 'note', raw: null } as never} /></ol>);
+    expect(screen.queryByRole('button', { name: strings['ui.advanced'] })).toBeNull();
+  });
+
   // The fold's touch centring (kit Disclosure `centred`) is the Bot chat's reading look only: the Board tile and the archive
   // draw the same rows without `reading` and keep the kit's default fold.
   it('is centred in its press only in the reading presentation (never the Board tile or the archive)', () => {

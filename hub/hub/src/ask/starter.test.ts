@@ -16,6 +16,7 @@ import { FakeAgent, manualClock } from './fake';
 import { dismissal } from './journal';
 import { recsLockName } from './journal/locks';
 import * as L from './logic';
+import { pickModel } from './modelPick';
 import strings from './strings.en.json';
 import { ACCOUNT, HANDLE, OTHER, REALM, settleReal, showAccount, slot, storedEntries, storedKeys, users, world, type World } from './accept/env';
 
@@ -559,6 +560,118 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
     await settle(1500);
     expect(posts('acpDefault')).toHaveLength(1);
     expect(bodies()).toEqual([dockBody(',"backend":"acp","delegated_agent":"claude"')]);
+  });
+  const ON_CLAUDE = { caps: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'acp_default'], acpDefault: { delegated_agent: 'claude' } };
+  const switched = () => posts('planOn').map((x) => x[1]);
+  const claudeBody = dockBody(',"backend":"acp","delegated_agent":"claude"');
+  it('Claude is signed in and only off: it is switched on in the conversation\'s realm before the one send, and the message is answered', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: true, on: false } } });
+    r.eng.send('Hello');
+    await settle(2500);
+    expect(switched()).toEqual([['claude', REALM]]);
+    expect(bodies()).toEqual([claudeBody]);
+    expect(lastUser(r.eng)).toMatchObject({ text: 'Hello', state: 'sent' });
+  });
+  it('Claude is on: nothing is switched', async () => {
+    const r = await rig(ON_CLAUDE);
+    r.eng.send('Hello');
+    await settle(1500);
+    expect(posts('planOn')).toEqual([]);
+    expect(posts('create')).toHaveLength(1);
+  });
+  it('the agent refuses because Claude is not ready though the read said it was: it is seen to and the create goes once more under a new key, then the message is answered', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: true, on: true } }, createRefuse: { status: 409, code: 'delegated_agent_unavailable' } });
+    r.eng.send('Hello');
+    await settle(2500);
+    expect(bodies()).toEqual([claudeBody, claudeBody]);
+    const keys = posts('create').map((x) => x[1][1]);
+    expect(new Set(keys).size).toBe(2);
+    expect(lastUser(r.eng)).toMatchObject({ text: 'Hello', state: 'sent' });
+    expect(posts('turn')).toHaveLength(1);
+  });
+  it('refused again: two creates and never a third; the message stays with its words and why, and only the person sends it again', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: true, on: false, says: true } } });
+    r.eng.send('Hello');
+    await settle(6000);
+    expect(posts('create')).toHaveLength(2);
+    expect(posts('turn')).toEqual([]);
+    expect(lastUser(r.eng)).toMatchObject({ text: 'Hello', state: 'notSent', reason: 'ask.planOff.claude' });
+    r.eng.resend(lastUser(r.eng)!.id);
+    await settle(6000);
+    expect(posts('create')).toHaveLength(4);
+  });
+  it.each([['claude', 'ask.planOut.claude'], ['antigravity', 'ask.planOut.antigravity']] as const)('%s signed out: nothing is sent and nothing is switched, the row says who must sign in; signed in, Send again answers it', async (member, reason) => {
+    const r = await rig({ ...ON_CLAUDE, acpDefault: { delegated_agent: member }, plans: { [member]: { signedIn: false, on: true } } });
+    r.eng.send('Hello');
+    await settle(2500);
+    expect(posts('create')).toEqual([]);
+    expect(posts('planOn')).toEqual([]);
+    expect(lastUser(r.eng)).toMatchObject({ text: 'Hello', state: 'notSent', reason });
+    (w!.agent as any).o.plans = { [member]: { signedIn: true, on: false } };
+    r.eng.resend(lastUser(r.eng)!.id);
+    await settle(2500);
+    expect(switched()).toEqual([[member, REALM]]);
+    expect(posts('create')).toHaveLength(1);
+    expect(lastUser(r.eng)).toMatchObject({ state: 'sent' });
+  });
+  it('a first message that waits for the sign-in can be taken back to the box, and the changed one starts the chat', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
+    r.eng.send('Helo');
+    await settle(2500);
+    expect(r.eng.takeBack(lastUser(r.eng)!.id)).toBe('Helo');
+    expect(users(r.eng.getSnapshot(), C)).toEqual([]);
+    (w!.agent as any).o.plans = { claude: { signedIn: true, on: true } };
+    expect(r.eng.send('Hello')).toBe(true);
+    await settle(2500);
+    expect(posts('create')).toHaveLength(1);
+    expect(lastUser(r.eng)).toMatchObject({ text: 'Hello', state: 'sent' });
+  });
+  it('a start from New chat keeps its own choices, and its row says so: Hoody Free picked in the panel later does not move it', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
+    const s = starterOf(ACCOUNT, AT, r.deps)!;
+    expect(s.start('Tidy the folder', { agent: 'chat', claude: { model: '' }, strict: true } as unknown as StartOpts)).toBe(true);
+    await settle(2500);
+    const id = lastUser(r.eng)!.id;
+    expect(lastUser(r.eng)).toMatchObject({ state: 'notSent', reason: 'ask.planOut.claude' });
+    pickModel(ACCOUNT, 'hoody-ai/hoody-free');
+    try {
+      expect(r.eng.hasOwnChoices(id)).toBe(true);
+      (w!.agent as any).o.plans = { claude: { signedIn: true, on: true } };
+      r.eng.resend(id);
+      await settle(2500);
+      expect(bodies()).toHaveLength(1);
+      expect(bodies()[0]).toContain('"delegated_agent":"claude"');
+    } finally { pickModel(ACCOUNT, null); }
+  });
+  it('a message of the panel itself has none: it follows the pick', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
+    r.eng.send('Hello');
+    await settle(2500);
+    const id = lastUser(r.eng)!.id;
+    expect(r.eng.hasOwnChoices(id)).toBe(false);
+    pickModel(ACCOUNT, 'hoody-ai/hoody-free');
+    try {
+      r.eng.resend(id);
+      await settle(2500);
+      expect(bodies()).toHaveLength(1);
+      expect(bodies()[0]).not.toContain('delegated_agent');
+    } finally { pickModel(ACCOUNT, null); }
+  });
+  it('a state that cannot be read stops nobody: the create goes, and the agent decides', async () => {
+    const r = await rig({ ...ON_CLAUDE, plans: 'fail' });
+    r.eng.send('Hello');
+    await settle(1500);
+    expect(posts('planOn')).toEqual([]);
+    expect(bodies()).toEqual([claudeBody]);
+  });
+  it('a model picked in the panel is what a new conversation runs on, and the computer\'s default is not asked', async () => {
+    const r = await rig(ON_CLAUDE);
+    pickModel(ACCOUNT, 'claude-code/claude-opus-5-6');
+    r.eng.send('Hello');
+    await settle(1500);
+    pickModel(ACCOUNT, null);
+    expect(posts('acpDefault')).toEqual([]);
+    expect(bodies()).toEqual([dockBody(',"backend":"acp","delegated_agent":"claude","model":"claude-code/claude-opus-5-6"')]);
   });
   it('acp_default says none: Hoody\'s agent', async () => {
     const r = await rig({ caps: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'acp_default'], acpDefault: { delegated_agent: '' } });

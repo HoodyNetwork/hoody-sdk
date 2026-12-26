@@ -6,7 +6,7 @@
 // keeps it, for this tab, until a status read shows the sent block or the person lets it go) both block every
 // further send for the program until settled.
 import { useChangesVersion, useCurrentComputer } from '@core';
-import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, ItemList, OutcomeBanner, Row, Stack, StatusPill, SubSection, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Row, RowNote, Stack, StatusPill, SubSection, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { stateTest, type Row as ProgramRow } from '../logic';
 import { opsStore, useOps } from '../parts/ops';
@@ -19,8 +19,9 @@ import { checkHold, dismissHold, proofOf, readStatusFresh, refreshStatus, sandbo
 import { isDriftLine, isUnconfinedLine, missingFor, type SandboxStatus } from './model';
 import { getNote, noteSession, putNote, swapNote, useNotesVersion, type Shown } from './notes';
 import { SandboxEditor, type SentOutcome } from './SandboxEditor';
+import css from './SandboxFields.module.css';
 import strings from './strings.en.json';
-import { blockLines, partsText } from './words';
+import { blockGroups, longLines, partsText } from './words';
 
 type Key = StringKey<typeof strings>;
 export { resetSandboxNotesForTests } from './notes';
@@ -291,12 +292,23 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
   const system = row.scope === 'system';
   const off = !row.enabled && !!c;
 
+  // The saved limits under the editor's own part names, as ruled rows like At a glance above, each in a few words; the
+  // whole sentence of a shortened one stands in the fold below. A policy that sets no limit keeps its one sentence.
+  const groups = c ? blockGroups(t, c) : [];
+  const shortened = groups.filter((g) => longLines(g).length > 0);
   const configured = !c ? (
     t('sb.configured.none')
   ) : status.rev === null && !restricts(c) ? (
     t('sb.configured.inactive')
+  ) : groups.length === 0 ? (
+    t('sb.w.nothing')
   ) : (
-    <ItemList label={t('sb.row.configured')} items={blockLines(t, c).map((line) => ({ id: line, title: line }))} />
+    <Facts
+      layout="spec"
+      columns={1}
+      label={t('sb.row.configured')}
+      items={groups.map((g) => ({ label: t(g.name), value: <ul className={css.rules}>{g.brief.map((line) => <li key={line}><Line>{line}</Line></li>)}</ul> }))}
+    />
   );
   // The policy's id is a value to copy, never read out whole: the kit id chip, masked, with its copy button.
   const effective = status.rev !== null ? <IdChip id={String(status.rev)} label={t('sb.effective.revLabel')} /> : c && restricts(c) ? t('sb.effective.notValid') : t('sb.effective.none');
@@ -311,16 +323,15 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
 
   return (
     <Stack gap={3}>
-      {/* One plate for what is true now: a degraded inbound firewall is its one marked phrase; a system or
-          turned-off program says what that means for the policy. */}
-      {(inboundWeak || system || off) && (
-        // A turned-off system program says both in one sentence: view only, and when the policy applies.
+      {/* The plate is for the one thing that is wrong now: a degraded inbound firewall. */}
+      {inboundWeak && (
         <Verdict label={t('sb.now')}>
-          {inboundWeak && <VerdictMark tone="warn">{t('sb.hostFirewall')}</VerdictMark>}
-          {inboundWeak && (system || off) ? ' ' : null}
-          {system && off ? t('sb.systemOff') : system ? t('sb.system') : off ? t('sb.disabled') : null}
+          <VerdictMark tone="warn">{t('sb.hostFirewall')}</VerdictMark>
         </Verdict>
       )}
+      {/* What a system or a turned-off program means for the policy is a quiet note. A turned-off system program says both
+          in one sentence: view only, and when the policy applies. */}
+      {(system || off) && <RowNote>{system && off ? t('sb.systemOff') : system ? t('sb.system') : t('sb.disabled')}</RowNote>}
       {/* Critical warnings (unconfined copy or missing runtime parts) stay prominent as a danger band. */}
       {(unconfined.length > 0 || missing.length > 0) && (
         <Band tone="danger" icon="warn" /* noDetails: daemon safety report shown directly */>
@@ -347,7 +358,7 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
       {/* The live table changed outside the Hub: the plain sentence, with the computer's words behind Details. */}
       {drift.length > 0 && (
         <Stack gap={2}>
-          <StatusPill tone="warn" dot>{t('sb.problemsPlain')}</StatusPill>
+          <StatusPill tone="warn" dot wrap>{t('sb.problemsPlain')}</StatusPill>
           <Disclosure title={t('sb.problemsDetails')}>
             <Stack gap={1}>
               {drift.map((p) => (
@@ -365,9 +376,22 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
         items={[
           { label: t('sb.row.effective'), value: effective },
           { label: t('sb.row.live'), value: live },
-          { label: t('sb.row.process'), value: t('sb.process.unconfirmed') },
+          { label: t('sb.row.process'), value: t('sb.process.short') },
         ]}
       />
+      {/* The whole sentence of each shortened rule, and why the running program is not reported. */}
+      <Stack gap={0}>
+      <Disclosure title={t('sb.full')}>
+        <Facts
+          layout="spec"
+          columns={1}
+          label={t('sb.full')}
+          items={[
+            ...shortened.map((g) => ({ label: t(g.name), value: <ul className={css.rules}>{longLines(g).map((line) => <li key={line}><Line>{line}</Line></li>)}</ul> })),
+            { label: t('sb.row.process'), value: <ul className={css.rules}><li><Line>{t('sb.process.unconfirmed')}</Line></li></ul> },
+          ]}
+        />
+      </Disclosure>
       {(status.effective || status.live.tablePresent || status.live.rules.length > 0) && (
         <Disclosure title={t('sb.tech')}>
           <Stack gap={2}>
@@ -381,6 +405,7 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
           </Stack>
         </Disclosure>
       )}
+      </Stack>
     </Stack>
   );
 }

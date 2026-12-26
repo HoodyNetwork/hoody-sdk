@@ -8,27 +8,27 @@
  Board                 │    Access         Developer
  Demo                  │    Ends           Jan 20, 2027 UTC
  Vault                 │                   Jan 20, 2027, 9:00 AM your time
-                       │    Last used      Not used yet
-On atlas ▾             │    Made           Nov 2, 2026
- Programs              │    Key            hdy_9e37…
- Schedules             │    Works in       █ Personal [copy]
- Scripts               │    In this realm  Computers Programs Shares
- Logs                  │    Allowed IPs    203.0.113.7/32
+                       │    Made           Nov 2, 2026
+On atlas ▾             │    Key            hdy_9e37…
+ Programs              │    Works in       █ Personal [copy]
+ Schedules             │    In this realm  Computers Programs Shares
+ Scripts               │    Allowed IPs    203.0.113.7/32
+ Logs                  │
  Tunnels               │
- Notes                 │
- AI    Waiting for you │    Rights
- VMs                   │    ▾ Computers  7 of 15
-                       │      See computers         Read
+ Notes                 │    Rights
+ AI    Waiting for you │    ▾ Computers  7 of 15
+ VMs                   │      See computers         Read
                        │      Change computers      Write
                        │      Start                 Write
                        │      Stop                  Write
                        │      Restart               Write
                        │      Run commands (shell)  Write
-Account                │      Read logs             Read
- Plans & Billing       │    ▾ Projects  1 of 7
- Referrals             │      See projects  Write
-▌Keys and tokens       │    ▾ Other  1 of 10
- API                   │      Events  Read
+                       │      Read logs             Read
+Account                │    ▾ Projects  1 of 7
+ Plans & Billing       │      See projects  Write
+ Referrals             │    ▾ Other  1 of 10
+▌Keys and tokens       │      Events  Read
+ API                   │
  Notifications      26 │
  Account               │
                        │

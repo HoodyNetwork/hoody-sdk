@@ -48,3 +48,20 @@ test('without the token a trip to another page is still stopped by the dirty dra
   expect(blocked).toBe(1);
   expect(router.state.location.pathname).toBe('/bots');
 });
+
+test("a token nobody spent ends after its quarter second, also when the computer's clock is set back: the next trip is stopped", async () => {
+  const router = await mount();
+  const wall = Date.now;
+  const start = wall();
+  try {
+    allowNextNavigation();
+    Date.now = () => start - 3_600_000;
+    await new Promise((r) => setTimeout(r, 300));
+    void router.navigate({ to: '/ai' });
+    await settled();
+  } finally {
+    Date.now = wall;
+  }
+  expect(blocked).toBe(1);
+  expect(router.state.location.pathname).toBe('/bots');
+});

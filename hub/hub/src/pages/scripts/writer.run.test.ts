@@ -406,6 +406,16 @@ describe('one ask of the writing assistant', () => {
     expect(c.headers['idempotency-key']).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
+  it('Stop while the session is being made: the prompt is never sent, the ask ends as stopped and nothing stays stored', async () => {
+    const rec = begin();
+    const going = run(rec);
+    expect(await cancelRun(rec)).toBe(true);
+    expect(await going).toEqual({ outcome: 'failed', code: 'cancelled' });
+    expect(sent('POST', '/sessions/s1/turns')).toHaveLength(0);
+    expect(storedAsk(place())).toBeNull();
+    expect(runOf(place())).toBeUndefined();
+  });
+
   it('Stop before there is a turn sends nothing', async () => {
     expect(await cancelRun(begin())).toBe(false);
     expect(sent('POST', '/sessions/s1/cancel')).toHaveLength(0);
@@ -1041,6 +1051,20 @@ describe('one ask of the writing assistant', () => {
       w.receipts = [{ turn_id: 't1', state: 'cancelled' }];
       expect(await run(rec)).toEqual({ outcome: 'failed', code: 'cancelled' });
       expect(runOf(place())).toBeUndefined();
+    });
+
+    it('pressed while the prompt goes out, and not taken by the agent: the wait ends at once, and a Check again reads the answer', async () => {
+      const rec = begin();
+      const base = onFetchBase();
+      onFetch((c) => { if (c.method === 'POST' && route(c) === '/sessions/s1/turns') void cancelRun(rec); return base(c); });
+      w.cancel = { status: 409, body: { code: 'busy' } };
+      expect(await run(rec)).toEqual({ outcome: 'pending', code: 'TURN_UNKNOWN' });
+      expect(sent('POST', '/sessions/s1/cancel')).toHaveLength(1);
+      expect(sent('GET', '/sessions/s1/turns/t1')).toHaveLength(0);
+      expect(runOf(place())).toBe(rec);
+      expect(await run(rec)).toEqual({ outcome: 'done', data: { reply: ANSWER } });
+      expect(sent('POST', '/sessions/s1/cancel')).toHaveLength(1);
+      expect(turnPosts()).toBe(1);
     });
   });
   describe('the hidden values of an ask are held in memory under its create key, and go with the ask', () => {

@@ -5,15 +5,18 @@
 // skill differently by the time of the press, nothing is sent and the confirm shows the new copy to review again. A grant of a
 // skill whose files had not changed carries verify_unchanged, so the agent refuses it if the files changed since install.
 // Sent once; a lost answer is "may have gone through" with Check again until a fresh list shows it, never sent again on
-// its own. The state is one SettingRow: its pill and sentence, the action at the row's end, the outcome under it.
-import { Button, CodeBlock, ConfirmDialog, Facts, Outcome, SettingGroup, SettingRow, Stack, StatusPill, useStrings, type Tone } from '@kit';
+// its own. The state is one SettingRow: its pill and sentence, the action at the row's end, the outcome under it. The commands
+// it runs when it loads stand under it in plain view, before anyone presses Review and trust.
+import { Button, Code, CodeBlock, ConfirmDialog, Facts, Outcome, RowNote, SettingGroup, SettingRow, Stack, StatusPill, SubSection, Why, useStrings, type Tone } from '@kit';
 import { refusal } from '@core';
 import { useState } from 'react';
 import type { SkillsAt } from './data';
-import type { SkillRow, TrustState } from './logic';
+import { canSwitch, type SkillRow, type TrustState } from './logic';
 import listStrings from './strings.en.json';
 import strings from './trust.strings.en.json';
 import { canTrust, relDirOf, useTrust } from './trust';
+import { pageFaq } from '../../faq';
+import aiStrings from '../../strings.en.json';
 
 const TRUST_TONE: Record<TrustState, Tone> = { local: 'neutral', trusted: 'ok', untrusted: 'warn', changed: 'danger' };
 
@@ -41,6 +44,8 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
   const held = runner.outcome?.kind === 'pending';
   const locked = runner.busy || held;
   const settable = canTrust(row);
+  const waits = row.trust === 'untrusted' || row.trust === 'changed';
+  const { byId } = pageFaq(useStrings(aiStrings));
 
   const confirm = () => {
     if (!ask) return;
@@ -65,29 +70,42 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
   const failedWord = failed === 'not_found' ? t('err.notFound') : failed === 'bad_request' && last === true ? t('err.refusedGrant') : undefined;
 
   return (
-    <SettingGroup title={tl('trust.title')}>
-      <SettingRow
-        label={<StatusPill tone={TRUST_TONE[row.trust]} dot>{tl(`trust.${row.trust}`)}</StatusPill>}
-        help={tl(`trust.body.${row.trust}`)}
-        actions={
-          !settable ? undefined : row.trust === 'trusted' ? (
-            <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'revoke', seen: reviewedOf(row), moved: false, at })}>{t('revoke.open')}</Button>
-          ) : (
-            <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'grant', seen: reviewedOf(row), moved: false, at })}>{t('grant.open')}</Button>
-          )
-        }
-      >
-        <Outcome
-          outcome={runner.outcome}
-          onCheck={held ? runner.check : undefined}
-          doneText={t(last === false ? 'done.revoke' : 'done.grant', { name: row.name })}
-          detail={held ? (runner.elsewhere ? t('held.elsewhere', { name: row.name }) : heldWord) : failedWord}
-          error={refusal(runner.outcome)}
-        />
-        {held && !runner.elsewhere && (
-          <Button size="sm" variant="ghost" onPress={() => setStop(true)}>{t('dismiss')}</Button>
-        )}
-      </SettingRow>
+    // Ready: the row is the list's own, read whole with it.
+    <SubSection id="skill-trust" title={tl('trust.title')} state={{ kind: 'ready' }}>
+      <SettingGroup label={tl('trust.title')}>
+        {row.from && <SettingRow fact label={tl('fact.from')}><Code>{row.from}</Code></SettingRow>}
+        <SettingRow
+          label={<StatusPill tone={TRUST_TONE[row.trust]} dot>{tl(`trust.${row.trust}`)}</StatusPill>}
+          help={tl(`trust.body.${row.trust}`)}
+          actions={
+            !settable ? undefined : row.trust === 'trusted' ? (
+              <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'revoke', seen: reviewedOf(row), moved: false, at })}>{t('revoke.open')}</Button>
+            ) : (
+              <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'grant', seen: reviewedOf(row), moved: false, at })}>{t('grant.open')}</Button>
+            )
+          }
+        >
+          <Outcome
+            outcome={runner.outcome}
+            onCheck={held ? runner.check : undefined}
+            doneText={t(last === false ? 'done.revoke' : 'done.grant', { name: row.name })}
+            detail={held ? (runner.elsewhere ? t('held.elsewhere', { name: row.name }) : heldWord) : failedWord}
+            error={refusal(runner.outcome)}
+          />
+          {held && !runner.elsewhere && (
+            <Button size="sm" variant="ghost" onPress={() => setStop(true)}>{t('dismiss')}</Button>
+          )}
+        </SettingRow>
+        {settable && row.commands.length === 0 && <SettingRow fact label={t('run.title')}>{t('none')}</SettingRow>}
+      </SettingGroup>
+      {row.commands.length > 0 && (
+        <Stack gap={2}>
+          {/* A copy that is not used runs nothing, trusted or not: only the copy in use says when these run. */}
+          {canSwitch(row) && <RowNote>{t(waits ? 'run.ifTrusted' : 'run.now')}</RowNote>}
+          <CodeBlock label={t('run.title')} code={row.commands.join('\n')} lang="shell" wrap />
+        </Stack>
+      )}
+      {settable && <Why question={tl('trust.more')} faq={{ item: byId.skillTrust, label: tl('trust.moreLink') }}>{tl('trust.moreLine')}</Why>}
       <ConfirmDialog
         overlayId="ai-skill-trust"
         isOpen={ask !== null}
@@ -107,7 +125,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         confirmLabel={t('dismiss')}
         onConfirm={() => { setStop(false); void runner.dismiss(); }}
       />
-    </SettingGroup>
+    </SubSection>
   );
 }
 

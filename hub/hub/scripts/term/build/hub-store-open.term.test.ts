@@ -80,6 +80,150 @@ describe('a first start', () => {
     expect(storeNoticeText(s.notice)).toContain(dir);
     expect(listing()).toEqual(before);
   });
+  test('~/.hoody is a link, as on a Hoody computer: a store all the same, changes on, nothing to say', () => {
+    fs.mkdirSync(path.join(home, 'elsewhere'));
+    fs.chmodSync(path.join(home, 'elsewhere'), 0o1770);
+    fs.symlinkSync(path.join(home, 'elsewhere'), path.join(home, '.hoody'));
+    const s = open();
+    expect(s.notice).toBeNull();
+    expect(storeModeOf(s.area)).toBe('rw');
+    expect(fs.readdirSync(path.join(home, 'elsewhere'))).toEqual([]);
+    expect(fs.statSync(path.join(home, 'elsewhere')).mode & 0o7777).toBe(0o1770);
+  });
+  test('~/.hoody a link first and a real folder later: the change still open is found, and there is one store', () => {
+    fs.mkdirSync(path.join(home, 'elsewhere'));
+    fs.symlinkSync(path.join(home, 'elsewhere'), path.join(home, '.hoody'));
+    const first = open();
+    persistentStore(memory(), first.area!).setItem('hub.v3.changes', heldChange);
+    leave(first);
+    fs.unlinkSync(path.join(home, '.hoody'));
+    fs.mkdirSync(path.join(home, '.hoody'), { mode: 0o700 });
+    const next = open();
+    expect(next.notice).toBeNull();
+    expect(next.area!.journalGet('hub.v3.changes')).toBe(heldChange);
+    expect(fs.readdirSync(path.join(home, '.hoody'))).toEqual([]);
+  });
+  test('~/.hoody a real folder with a store, then a link: no second store beside it; put back, the open change is found', () => {
+    const settings = path.join(home, '.hoody');
+    const first = open();
+    persistentStore(memory(), first.area!).setItem('hub.v3.changes', heldChange);
+    leave(first);
+    fs.renameSync(settings, path.join(home, 'moved'));
+    fs.symlinkSync(path.join(home, 'moved'), settings);
+    const s = open();
+    expect(s.area).toBeNull();
+    expect(s.notice).toMatchObject({ reason: 'unsafe', wrong: { at: settings, how: 'moved' } });
+    expect(storeNoticeText(s.notice)).toBe(`hoody hub: ${settings} is a link now, and the Hub data saved for your account lies behind it, so the Hub does not use it. Nothing is kept between runs and changes are off. Put the folder itself back at ${settings}, then start the Hub again.`);
+    expect(fs.existsSync(path.join(home, '.hoody-hub'))).toBe(false);
+    fs.unlinkSync(settings);
+    fs.renameSync(path.join(home, 'moved'), settings);
+    const next = open();
+    expect(next.notice).toBeNull();
+    expect(next.area!.journalGet('hub.v3.changes')).toBe(heldChange);
+  });
+  test('a store in both places: the notice names the other one while it lists open changes, and not once it lists none', () => {
+    const settings = path.join(home, '.hoody');
+    const old = open();
+    persistentStore(memory(), old.area!).setItem('hub.v3.changes', heldChange);
+    leave(old);
+    fs.renameSync(settings, path.join(home, 'aside'));
+    fs.symlinkSync(path.join(home, 'nothing-there'), settings);
+    leave(open());
+    fs.unlinkSync(settings);
+    fs.renameSync(path.join(home, 'aside'), settings);
+    const s = open();
+    expect(storeModeOf(s.area)).toBe('rw');
+    expect(s.notice).toMatchObject({ reason: 'older', older: dir });
+    expect(storeNoticeText(s.notice)).toContain(`listed in ${path.join(dir, 'journal.jsonl')}`);
+    // A second Hub says both.
+    const second = open();
+    expect(second.notice).toMatchObject({ reason: 'busy', older: dir });
+    expect(storeNoticeText(second.notice)).toMatch(/another Hub is open.*also listed in/);
+    leave(second);
+    leave(s);
+    fs.renameSync(path.join(dir, 'journal.jsonl'), path.join(dir, 'checked'));
+    expect(open().notice).toBeNull();
+  });
+  test('an ordinary ~/.hoody with wrong rights is not left for another folder: the notice says what is wrong', () => {
+    fs.mkdirSync(path.join(home, '.hoody'));
+    fs.chmodSync(path.join(home, '.hoody'), 0o775);
+    expect(open().notice?.wrong).toEqual({ at: path.join(home, '.hoody'), how: 'writable' });
+    expect(fs.existsSync(path.join(home, '.hoody-hub'))).toBe(false);
+  });
+});
+
+describe('a refused store: the notice names the folder or file, what is wrong with it, and what helps', () => {
+  const END = ' Nothing is kept between runs and changes are off. ';
+  const cases: Array<[string, () => string, () => string, (at: string) => string]> = [
+    ['a folder above it that others can write', () => { fs.chmodSync(path.join(home, '.hoody'), 0o770); return path.join(home, '.hoody'); },
+      () => 'can be changed by other users', (at) => `Run chmod go-w ${at}, then start the Hub again.`],
+    ['its own folder open to others', () => { fs.chmodSync(dir, 0o750); return dir; },
+      () => 'is not private to you', (at) => `Run chmod 700 ${at}, then start the Hub again.`],
+    ['a link inside the settings folder', () => { const at = path.join(home, '.hoody', 'hub'); fs.renameSync(at, path.join(home, 'moved')); fs.symlinkSync(path.join(home, 'moved'), at); return at; },
+      () => 'is a link, not the folder itself', (at) => `Put the folder itself back at ${at}, then start the Hub again.`],
+    ['a file where a folder belongs', () => { const at = path.join(home, '.hoody', 'hub'); fs.renameSync(at, path.join(home, 'moved')); fs.writeFileSync(at, ''); return at; },
+      () => 'is not a real folder', (at) => `Rename ${at}, then start the Hub again.`],
+    ['the list of open changes is a link', () => { const at = path.join(dir, 'journal.jsonl'); fs.renameSync(at, path.join(home, 'list')); fs.symlinkSync(path.join(home, 'list'), at); return at; },
+      () => 'is not a plain file of yours', (at) => `Rename ${at}, then start the Hub again. It holds the list of changes still open: check those changes yourself.`],
+    ['a file open to others', () => { const at = path.join(dir, 'lock'); fs.chmodSync(at, 0o644); return at; },
+      () => 'is not private to you', (at) => `Run chmod 600 ${at}, then start the Hub again.`],
+    ['a file that is a link', () => { const at = path.join(dir, 'lock'); fs.unlinkSync(at); fs.symlinkSync(path.join(home, 'x'), at); return at; },
+      () => 'is not a plain file of yours', (at) => `Rename ${at}, then start the Hub again.`],
+  ];
+  for (const [what, hurt, wrong, helps] of cases) {
+    test(what, () => {
+      leave(open());
+      const at = hurt();
+      const s = open();
+      expect(s.area).toBeNull();
+      expect(s.notice?.reason).toBe('unsafe');
+      expect(storeNoticeText(s.notice)).toBe(`hoody hub: ${at} ${wrong()}, so the Hub does not use it.${END}${helps(at)}`);
+    });
+  }
+  test('what the sentence says to do does help', () => {
+    leave(open());
+    fs.chmodSync(path.join(home, '.hoody'), 0o770);
+    fs.chmodSync(dir, 0o750);
+    for (let i = 0; i < 2; i++) {
+      const s = open();
+      const run = /Run chmod (\S+) (\S+), then/.exec(storeNoticeText(s.notice)!)!;
+      const mode = fs.statSync(run[2]!).mode & 0o777;
+      fs.chmodSync(run[2]!, run[1] === 'go-w' ? mode & ~0o022 : Number.parseInt(run[1]!, 8));
+      leave(s);
+    }
+    expect(open().notice).toBeNull();
+  });
+  test('a file of another user is given back, never renamed; a folder of root needs sudo', () => {
+    leave(open());
+    const lock = path.join(dir, 'lock');
+    const others = 54_321;
+    // Another user's private file is refused at the open, one that all may read only after it.
+    const refused = open({ io: { openSync: ((p: string, ...r: [number, number]) => { if (p === lock) throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); return fs.openSync(p, ...r); }) as typeof fs.openSync,
+      lstatSync: ((p: string) => Object.assign(fs.lstatSync(p), p === lock ? { uid: others } : {})) as typeof fs.lstatSync } });
+    const opened2 = open({ io: { fstatSync: ((fd: number) => Object.assign(fs.fstatSync(fd), { uid: others })) as typeof fs.fstatSync } });
+    for (const s of [refused, opened2]) {
+      expect(s.notice?.wrong).toEqual({ at: lock, how: 'not-yours' });
+      expect(storeNoticeText(s.notice)).toContain(`belongs to another user, so the Hub does not use it.${END}Run sudo chown "$(id -un)" ${lock}, then`);
+    }
+    const settings = path.join(home, '.hoody');
+    const root = open({ io: { lstatSync: ((p: string) => Object.assign(fs.lstatSync(p), p === settings ? { uid: 0, mode: 0o40775 } : {})) as typeof fs.lstatSync } });
+    expect(storeNoticeText(root.notice)).toContain(`Run sudo chmod go-w ${settings}, then`);
+  });
+  test('a home that is a link: the advice is another HOME, never to rename or give away the home', () => {
+    const link = `${home}-link`;
+    fs.symlinkSync(home, link);
+    try {
+      const said = storeNoticeText(open({ home: link }).notice)!;
+      expect(said).toBe(`hoody hub: ${link} is not a home folder of your own, so the Hub does not use it.${END}Set HOME to your own home folder (the folder itself, not a link to it), then start the Hub again.`);
+    } finally { fs.unlinkSync(link); }
+  });
+  test('a path with a space is quoted; one that is not plain text is left out', () => {
+    const n = (at: string): StoreNotice => ({ reason: 'unsafe', dir: at, files: [], wrong: { at, how: 'writable' } });
+    expect(storeNoticeText(n('/home/a b/.hoody'))).toContain("Run chmod go-w '/home/a b/.hoody', then");
+    const odd = storeNoticeText(n('/home/a\u001b[31m/.hoody'))!;
+    expect(odd).not.toContain('\u001b');
+    expect(odd).toContain('changes are off');
+  });
 });
 
 describe('restart: what one Hub kept, the next one finds', () => {
@@ -272,6 +416,20 @@ describe('a store that cannot be opened for another reason', () => {
     expect(said).toContain('changes are off');
     expect(listing()).toEqual(before);
   });
+  test('a file that cannot be opened because of the disk or the machine is "failed" too: nobody is told to rename it', () => {
+    leave(open());
+    const before = listing();
+    for (const code of ['ENOSPC', 'EROFS', 'EMFILE', 'EACCES', 'EIO']) {
+      for (const file of ['lock', 'store.json', 'journal.jsonl']) {
+        const s = open({ io: { openSync: ((p: string, ...r: [number, number]) => { if (path.basename(p) === file) throw Object.assign(new Error(code), { code }); return fs.openSync(p, ...r); }) as typeof fs.openSync } });
+        expect(s.notice, `${code} ${file}`).toEqual({ reason: 'failed', dir, files: [] });
+        expect(storeNoticeText(s.notice)).not.toContain('Rename');
+      }
+    }
+    expect(listing()).toEqual(before);
+    // The lock went with each of them: the next start has the store.
+    expect(open().area!.readOnly).toBeNull();
+  });
   test('another Hub takes the lock right after a file was set aside: the notice says both, and this Hub writes nothing', () => {
     leave(open());
     fs.writeFileSync(path.join(dir, 'store.json'), 'damaged', { mode: 0o600 });
@@ -290,7 +448,7 @@ describe('a store that cannot be opened for another reason', () => {
 describe('the notice for the Hub (a toast at start)', () => {
   test('every reason has a title and the terminal\'s sentence without the command name; no notice, no toast', () => {
     expect(storeNoticeToast(null)).toBeNull();
-    const reasons: StoreNotice['reason'][] = ['no-home', 'unsafe', 'unreadable', 'failed', 'reset', 'busy'];
+    const reasons: StoreNotice['reason'][] = ['no-home', 'unsafe', 'unreadable', 'failed', 'reset', 'busy', 'older'];
     const titles = new Set<string>();
     for (const reason of reasons) {
       const n: StoreNotice = { reason, dir: '/home/x/.hoody/hub/abc', files: reason === 'reset' ? [{ file: 'journal.jsonl', keptAs: 'journal.jsonl.unreadable-1' }] : [] };

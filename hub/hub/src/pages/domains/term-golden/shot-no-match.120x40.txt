@@ -4,26 +4,26 @@
  Files                 │   Your domains   Find a domain   Prices   Contacts
  Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Email               3 │
-▌Domains               │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
- Board                 │  / zzzz                     Filters ▾        0 domains  [Sort by]  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │
-                       │  · Nothing matches
-On atlas ▾             │    [Clear filters]
- Programs              │
- Schedules             │
+▌Domains               │  │ i From an idea to your own website, without leaving Hoody. Ask    ⓘ  [Use with your agent]
+ Board                 │  │   your agent to find the name, buy it and put your site on it.
+ Demo                  │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
+ Vault                 │  / zzzz                     Filters ▾        0 domains  [Sort by]  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │
+ Programs              │  · Nothing matches
+ Schedules             │    [Clear filters]
  Scripts               │
  Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ Who registers my domain?
- AI    Waiting for you │  ▸ Is the domain mine, and can I move it elsewhere?
- VMs                   │  ▸ How long does registering take, and why is a name unavailable?
-                       │  ▸ Will my contact details be public?
-                       │  ▸ Does my domain renew by itself?
-                       │  ▸ What happens if my domain expires?
-                       │  ▸ Can I use my domain with my Hoody computers?
-                       │  ▸ How long does pointing a domain take?
-                       │  ▸ My domain uses my own nameservers. What changes?
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

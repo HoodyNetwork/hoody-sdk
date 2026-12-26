@@ -9,11 +9,12 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
+import { bump, setRealm } from '@core/ctx';
 import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/env';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKeptForTests } from '../kept';
 import { resetChatListsForTests } from '@core/chat-lists';
 import { LoopsList } from './List';
@@ -137,6 +138,50 @@ describe('the change in flight', () => {
   });
 });
 
+/** The buttons the loop's bar draws, in order. */
+const barButtons = () => within(screen.getByRole('group', { name: strings['a.label'] })).getAllByRole('button').map((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim());
+
+describe('the accent and the order', () => {
+  const PAUSED = { paused: true, state: 'paused' };
+  it('Pause of a running loop is plain; Resume of a paused one has the accent', async () => {
+    await openLoop();
+    expect(screen.getByRole('button', { name: 'Pause' })).toHaveAttribute('data-variant', 'secondary');
+    cleanup();
+    loops = [loop(PAUSED)];
+    await openLoop();
+    expect(screen.getByRole('button', { name: 'Resume' })).toHaveAttribute('data-variant', 'primary');
+  });
+
+  it('Pause stands where Resume was, after Run now, so a second press there meets Pause', async () => {
+    loops = [loop(PAUSED)];
+    await openLoop();
+    expect(barButtons()).toEqual(['Run now', 'Resume', 'More actions']);
+    cleanup();
+    loops = [loop()];
+    await openLoop();
+    expect(barButtons()).toEqual(['Run now', 'Pause', 'More actions']);
+  });
+
+  it.each([['Resume', PAUSED], ['Pause', {}]] as const)('in a narrow window %s stays drawn and Run now is under ⋯', async (name, state) => {
+    // The width the bar's fold reads: its content container, else the page region (kit/media.ts useContentNarrow).
+    const main = document.createElement('main');
+    main.id = 'hub-main';
+    document.body.appendChild(main);
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('#hub-main, [data-hub-content]') ? 590 : 0; });
+    try {
+      loops = [loop(state)];
+      await openLoop();
+      expect(barButtons()).toEqual([name, 'More actions']);
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+      await flush();
+      expect(screen.getAllByRole('menuitem').map((x) => (x.textContent ?? '').trim())[0]).toBe('Run now');
+    } finally {
+      width.mockRestore();
+      main.remove();
+    }
+  });
+});
+
 describe('one intent per updateLoop', () => {
   it('pause confirms with the chat warning and sends exactly {paused:true}', async () => {
     writes['PATCH /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' } });
@@ -159,6 +204,35 @@ describe('one intent per updateLoop', () => {
     await openLoop();
     await press('Resume');
     expect(writeCalls().map((c) => c.body)).toEqual([{ paused: false }]);
+  });
+
+  it('Resume by keyboard: the focus is on Pause once the loop runs again, not lost to the page', async () => {
+    loops = [loop({ paused: true, state: 'paused' })];
+    writes['PATCH /sessions/sess-1/loops/loop_a'] = () => { loops = [loop()]; return { status: 200, body: { status: 'ok' } }; };
+    await openLoop();
+    act(() => screen.getByRole('button', { name: 'Resume' }).focus());
+    await userEvent.keyboard('{Enter}');
+    await flush();
+    expect(writeCalls().map((c) => c.body)).toEqual([{ paused: false }]);
+    expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
+  });
+
+  it('Pause by keyboard, confirmed: the focus is on the waiting switch, then on Resume, not lost to the page', async () => {
+    writes['PATCH /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' }, delayMs: 800 });
+    await openLoop();
+    act(() => screen.getByRole('button', { name: 'Pause' }).focus());
+    await userEvent.keyboard('{Enter}');
+    await flush();
+    const confirm = within(dialog()).getByRole('button', { name: 'Pause' });
+    for (let i = 0; i < 6 && document.activeElement !== confirm; i++) await userEvent.tab();
+    expect(confirm).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    loops = [loop({ paused: true, state: 'paused' })];
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-action-id', 'loop-running'));
+    expect(writeCalls().map((c) => c.body)).toEqual([{ paused: true }]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Resume' })).toHaveFocus(), { timeout: 5000 });
   });
 
   it('a realm-pinned agent: a done change reads its plain listing (no realm on the wire) again at once', async () => {
@@ -345,6 +419,9 @@ describe('delete sends its body', () => {
   });
 });
 
+/** What to repeat, in the open form. */
+const promptBox = () => within(screen.getByRole('dialog')).getByRole('textbox', { name: strings['f.prompt'] });
+
 describe('a timing change = stop + new', () => {
   async function replace() {
     await openLoop();
@@ -398,6 +475,112 @@ describe('a timing change = stop + new', () => {
     await press(strings['replace.confirm'], form);
     expect(writeCalls()).toHaveLength(0);
   });
+
+  it('an end time set elsewhere while the form is open: nothing is deleted, and the page says the loop changed', async () => {
+    writes['DELETE /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' } });
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 200, body: { status: 'ok', loop: loop({ id: 'loop_b', interval_ms: 600000 }) } });
+    await openLoop();
+    await press(strings['a.replace']);
+    const form = screen.getByRole('dialog');
+    await userEvent.type(promptBox(), ' and tell me');
+    chatLoops = () => ({ status: 200, body: { items: [loop({ expires_at: '2026-11-30T12:00:00Z' })], meta: { total: 1 } } });
+    await press(strings['replace.confirm'], form);
+    expect(writeCalls()).toHaveLength(0);
+    expect(screen.getByText(strings['o.notSent.changed'])).toBeTruthy();
+    // What was typed stands in the form when it is opened again, also once the outcome was dismissed. The list still shows the loop
+    // without its end, so nothing can be sent, and the button says so.
+    await press('Dismiss');
+    expect(screen.queryByText(strings['o.notSent.changed'])).toBeNull();
+    await press(strings['a.replace']);
+    expect(promptBox()).toHaveValue('Check CI on main and tell me');
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: strings['replace.confirm'] })).toHaveAccessibleDescription(strings['confirm.unreadable']);
+    expect(writeCalls()).toHaveLength(0);
+  });
+
+  it('a loop found changed at the send is read again by itself: the next form asks for its new end', async () => {
+    await openLoop();
+    await press(strings['a.replace']);
+    loops = [loop({ expires_at: '2026-11-30T12:00:00Z' })];
+    await press(strings['replace.confirm'], screen.getByRole('dialog'));
+    expect(writeCalls()).toHaveLength(0);
+    await press(strings['a.replace']);
+    expect(within(screen.getByRole('dialog')).getByText(strings['p.endsPick'])).toBeTruthy();
+  });
+
+  it('a limit and an end typed into the form stay when the loop changes under it; of two limits the lower one stands', async () => {
+    writes['DELETE /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' } });
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 200, body: { status: 'ok', loop: loop({ id: 'loop_b' }) } });
+    await openLoop();
+    const box = (name: string) => within(screen.getByRole('dialog')).getByRole('textbox', { name });
+    const changed = async (over: Record<string, unknown>) => {
+      loops = [loop(over)];
+      await act(async () => { await queryClient.invalidateQueries(); });
+      await flush();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await press(strings['a.replace']);
+    };
+    const pickEnd = async () => {
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: new RegExp(strings['f.ends']) }));
+      await userEvent.click(await screen.findByRole('option', { name: strings['end.1d'] }));
+      await flush();
+    };
+    await press(strings['a.replace']);
+    await userEvent.type(box(strings['f.maxCost']), '2');
+    await press(strings['f.limits'], screen.getByRole('dialog'));
+    await userEvent.type(box(strings['f.maxWall']), '3');
+    // The loop got an end: the limits typed here stay, and the end is asked for.
+    const ends = { expires_at: '2026-11-30T12:00:00Z' };
+    await changed(ends);
+    expect(box(strings['f.maxCost'])).toHaveValue('2');
+    expect(box(strings['f.maxWall'])).toHaveValue('3');
+    await pickEnd();
+    // The loop got limits of its own: the lower one stands, and the end picked here stays.
+    await changed({ ...ends, max_cost_usd: 5, max_wall_ms: 7_200_000 });
+    expect(box(strings['f.maxCost'])).toHaveValue('2');
+    expect(box(strings['f.maxWall'])).toHaveValue('2');
+    await changed({ ...ends, max_cost_usd: 1.5, max_wall_ms: 7_200_000 });
+    expect(box(strings['f.maxCost'])).toHaveValue('1.5');
+    // It lost its spending limit again, after the person wrote their own over it: theirs stays.
+    await userEvent.clear(box(strings['f.maxCost']));
+    await userEvent.type(box(strings['f.maxCost']), '3');
+    await changed({ ...ends, max_wall_ms: 7_200_000 });
+    expect(box(strings['f.maxCost'])).toHaveValue('3');
+    await press(strings['replace.confirm'], screen.getByRole('dialog'));
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]!.body).toMatchObject({ max_cost_usd: 3, max_wall_ms: 7_200_000, expires_in: '1d' });
+  }, 60_000);
+
+  it('a loop that changes under the open form closes it; opened again it holds what was typed and asks for the new end, until the person closes it', async () => {
+    loops = [loop(), loop({ id: 'loop_b', prompt: 'Watch the deploy' })];
+    const router = await show(`/ai/auto/loops?sel=${encodeURIComponent(`${R1}/sess-1/loop_a`)}`);
+    await press(strings['a.replace']);
+    await userEvent.type(promptBox(), ' and tell me');
+    const changed = async (over: Record<string, unknown>) => {
+      loops = [loop(over), loop({ id: 'loop_b', prompt: 'Watch the deploy' })];
+      await act(async () => { await queryClient.invalidateQueries(); });
+      await flush();
+    };
+    await changed({ expires_at: '2026-11-30T12:00:00Z' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText(strings.changed)).toBeTruthy();
+    await press(strings['a.replace']);
+    expect(promptBox()).toHaveValue('Check CI on main and tell me');
+    expect(within(screen.getByRole('dialog')).getByText(strings['p.endsPick'])).toBeTruthy();
+    // Changed once more, then another loop: its form holds its own words.
+    await changed({});
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => { router.history.push(`/ai/auto/loops?sel=${encodeURIComponent(`${R1}/sess-1/loop_b`)}`); });
+    await flush();
+    await press(strings['a.replace']);
+    expect(promptBox()).toHaveValue('Watch the deploy');
+    // Closed by the person: what they typed is let go.
+    await userEvent.type(promptBox(), ' twice');
+    await userEvent.keyboard('{Escape}');
+    await flush();
+    await press(strings['a.replace']);
+    expect(promptBox()).toHaveValue('Watch the deploy');
+    expect(writeCalls()).toHaveLength(0);
+  }, 60_000);
 
   it('an old limit too large to write again is never lowered: the form says so at its open and the confirm is disabled', async () => {
     loops = [loop({ max_wall_ms: 9_007_199_254_740_991 })];
@@ -497,6 +680,47 @@ describe('a lost create is checked with listLoops, never resent or auto-claimed'
     expect(posts()).toHaveLength(1);
   });
 
+  it('a lost answer is still unknown after a realm switch and back: the same loop cannot be started twice until it is let go', async () => {
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
+    await create();
+    expect(posts()).toHaveLength(1);
+    await act(async () => { setRealm('global'); bump('switch'); });
+    await act(async () => { setRealm(R1); bump('switch'); });
+    await flush();
+    cleanup();
+    queryClient.clear();
+    const form = await create();
+    expect(within(form).getByText(strings['o.unsure.create'])).toBeTruthy();
+    expect(posts()).toHaveLength(1);
+    await press(strings['o.forget'], form);
+    expect(within(form).queryByText(strings['o.unsure.create'])).toBeNull();
+    await press(strings['new.confirm'], form);
+    expect(posts()).toHaveLength(2);
+  });
+
+  it('the new loop of a Replace, its answer lost, is still unknown after a realm switch and back: New loop in that chat starts none until it is let go', async () => {
+    writes['DELETE /sessions/sess-1/loops/loop_a'] = () => ({ status: 200, body: { status: 'ok' } });
+    writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
+    await openLoop();
+    await press(strings['a.replace']);
+    await press(strings['replace.confirm'], screen.getByRole('dialog'));
+    expect(posts()).toHaveLength(1);
+    // The old loop is gone, and the list does not show a new one.
+    loops = [];
+    await act(async () => { setRealm('global'); bump('switch'); });
+    await act(async () => { setRealm(R1); bump('switch'); });
+    await flush();
+    cleanup();
+    queryClient.clear();
+    const form = await create();
+    expect(within(form).getByText(strings['o.unsure.create'])).toBeTruthy();
+    expect(posts()).toHaveLength(1);
+    await press(strings['o.forget'], form);
+    expect(within(form).queryByText(strings['o.unsure.create'])).toBeNull();
+    await press(strings['new.confirm'], form);
+    expect(posts()).toHaveLength(2);
+  });
+
   it('a lost create stays with its chat when a refresh no longer lists that chat: the same outcome, Check again reads that chat', async () => {
     writes['POST /sessions/sess-1/loops'] = () => ({ status: 0, network: true });
     const form = await create();
@@ -589,6 +813,27 @@ describe('a lost answer stays unknown until a read shows the change', () => {
     expect(screen.getByText(/Now: run count 8, no end time\./)).toBeTruthy();
     expect(screen.queryByText(strings['o.done.runNow'])).toBeNull();
     expect(writeCalls()).toHaveLength(1);
+  });
+
+  it('a lost run now is still unknown after a realm switch and back: it cannot be pressed a second time until it is let go', async () => {
+    loops = [loop({ paused: true, state: 'paused' })];
+    writes['POST /sessions/sess-1/loops/loop_a/run-now'] = () => ({ status: 0, network: true });
+    await openLoop();
+    await press('Run now');
+    expect(screen.getByText(strings['o.unsure'])).toBeTruthy();
+    await act(async () => { setRealm('global'); bump('switch'); });
+    await act(async () => { setRealm(R1); bump('switch'); });
+    await flush();
+    cleanup();
+    queryClient.clear();
+    await openLoop();
+    expect(screen.getByText(strings['o.unsure'])).toBeTruthy();
+    await press('Run now');
+    expect(writeCalls()).toHaveLength(1);
+    await press(strings['o.forget']);
+    expect(screen.queryByText(strings['o.unsure'])).toBeNull();
+    await press('Run now');
+    expect(writeCalls()).toHaveLength(2);
   });
 
   it('an unknown change can be let go with its own press; nothing is sent', async () => {
@@ -778,6 +1023,49 @@ describe('every loop overlay carries its own name (layout.overlayId)', () => {
   });
 });
 
+// The form shows the request, the chat, the timing and what the loop may spend; an end time and a running-time limit wait in
+// one closed fold, and never hide a fault.
+describe('a calm New loop form', () => {
+  const fold = (form: HTMLElement) => within(form).getByRole('button', { name: strings['f.limits'] });
+
+  it('the spending limit and what leaving it empty means are in sight before Start loop, with nothing opened', async () => {
+    await show();
+    await press(strings.new);
+    const form = screen.getByRole('dialog');
+    expect(fold(form)).toHaveAttribute('aria-expanded', 'false');
+    const cost = within(form).getByRole('textbox', { name: strings['f.maxCost'] });
+    expect(cost).toBeVisible();
+    expect(cost).toHaveValue('');
+    expect(within(form).getByText(strings['f.maxCostHelp'])).toBeVisible();
+    expect(within(form).getByRole('button', { name: strings['new.confirm'] })).toBeInTheDocument();
+  });
+
+  it('starts with an example of a request; the other limits stand in a closed fold', async () => {
+    await show();
+    await press(strings.new);
+    const form = screen.getByRole('dialog');
+    expect(within(form).getByPlaceholderText(strings['f.promptEx'])).toHaveValue('');
+    expect(fold(form)).toHaveAttribute('aria-expanded', 'false');
+    await press(strings['f.limits'], form);
+    expect(fold(form)).toHaveAttribute('aria-expanded', 'true');
+    expect(within(form).getByRole('textbox', { name: strings['f.maxWall'] })).toBeVisible();
+    expect(writeCalls()).toHaveLength(0);
+  });
+
+  it('the fold cannot be closed over a limit that is wrong', async () => {
+    await show();
+    await press(strings.new);
+    const form = screen.getByRole('dialog');
+    // The form shows its first fault: a request is written, so the limit is it.
+    await userEvent.type(within(form).getByRole('textbox', { name: strings['f.prompt'] }), 'Check the build');
+    await press(strings['f.limits'], form);
+    await userEvent.type(within(form).getByRole('textbox', { name: strings['f.maxWall'] }), '0');
+    await press(strings['f.limits'], form);
+    expect(fold(form)).toHaveAttribute('aria-expanded', 'true');
+    expect(within(form).getByText(strings['p.maxWall'])).toBeVisible();
+  });
+});
+
 // Each short line links to its answer in the tab's questions (pages/ai/faq.ts).
 describe('links to the answers', () => {
   const refetch = async () => {
@@ -910,6 +1198,38 @@ describe('the detail header and the new-loop drawer', () => {
     expect(within(form).getByRole('link', { name: strings['new.newChat'] }).getAttribute('href')).toMatch(/\/ai\/new$/);
     expect(within(form).queryByRole('textbox', { name: new RegExp(strings['f.prompt']) })).toBeNull();
     expect(within(form).queryByRole('button', { name: strings['new.confirm'] })).toBeNull();
+  });
+});
+
+// A loop on a Bot's own chat does no work: the agent refuses the Bot's tools in a loop's turn. The Bot sets a timer when asked.
+describe('New loop: a Bot\'s own chat is not offered', () => {
+  const origin = { kind: 'bot', bot_id: 'juno', bot_uid: 'u1', realm: R1 };
+  const bot = { id: 'sess-b', realm: R1, name: 'Juno', state: 'idle', agent: 'bot', origin };
+  const helper = { id: 'sess-h', realm: R1, name: 'Juno: fix the build', state: 'idle', origin: { ...origin, ref: 'task-1' } };
+  const own = { id: 'sess-1', realm: R1, name: 'Fix the tests', state: 'idle' };
+  const form = async (rows: Record<string, unknown>[]) => {
+    chatRowsNow = rows;
+    await show();
+    await press(strings.new);
+    return screen.getByRole('dialog');
+  };
+  it('the chats of its helpers and every other open chat are, and a line says how a Bot does it', async () => {
+    const f = await form([bot, helper, own]);
+    expect(within(f).getAllByText(strings['new.askBot'])).toHaveLength(1);
+    await userEvent.click(within(f).getByRole('button', { name: new RegExp(strings['new.chat']) }));
+    await flush();
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Juno: fix the build', 'Fix the tests']);
+  });
+  it('without a Bot\'s open chat the line is not there', async () => {
+    const f = await form([own, { ...bot, state: 'closed' }]);
+    expect(within(f).getByRole('button', { name: new RegExp(strings['new.chat']) })).toBeTruthy();
+    expect(within(f).queryByText(strings['new.askBot'])).toBeNull();
+  });
+  it('with a Bot\'s chat alone there is no chat to pick: a new chat is offered, and the line stands there too', async () => {
+    const f = await form([bot]);
+    expect(within(f).getByText(`${strings['new.noChats']} ${strings['new.askBot']}`)).toBeTruthy();
+    expect(within(f).getByRole('link', { name: strings['new.newChat'] })).toBeTruthy();
+    expect(within(f).queryByRole('button', { name: strings['new.confirm'] })).toBeNull();
   });
 });
 

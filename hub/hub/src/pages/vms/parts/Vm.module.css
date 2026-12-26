@@ -17,8 +17,22 @@
   padding-block: var(--sp-1);
 }
 
+/* A fault stands under its own field: the fields then line up at the top, and the remove button beside their boxes. */
+.mapping[data-fault] {
+  align-items: start;
+}
+
+/* Beside a fault only. The height of a field's label line; one line in the terminal (term-decls.ts). */
+.faultEnd {
+  padding-block-start: var(--sp-6);
+}
+
 @container (width < 540px) {
   .mapping {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .faultEnd {
+    padding-block-start: 0;
   }
 }

@@ -96,6 +96,9 @@ export interface RenderPageOptions {
   openExternal?: (url: string) => void;
   /** The app's quit (q, Ctrl+C): a test counts the calls. Default: nothing. */
   onQuit?: () => void;
+  /** The pages this load serves, from all of them (a test of a Hub that serves one more or one less). Default: all. A test
+   *  never replaces app/pages itself: the other test files of its process would get the replacement. */
+  pages?: (all: ReturnType<typeof TPages.visiblePages>) => ReturnType<typeof TPages.visiblePages>;
   /** Runs after the fixture boot, before the app is built (demo-record.ts wraps the transport here). */
   afterBoot?: () => void | Promise<void>;
   /** Wraps the booted transport's Hoody API leg for this render (a page test holds or watches a request here, without
@@ -199,8 +202,9 @@ const trackedSubtle = new WeakSet<object>();
 // "Loading…"). Each manifest's `load` is counted while in flight; settle is busy while one is, and for React's hold
 // after the last one answered. The palette's readers of what a page's view leaves out (searchHide) count too: it mounts
 // them when it opens, and the text typed meanwhile was drawn only after them, so a test's Enter ran a row of the old list.
+// So does the part at the end of an open Questions row (questionsAside), drawn when a person opens the questions.
 type Loads = { load: () => Promise<unknown> };
-type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads; searchHide?: Loads };
+type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads; searchHide?: Loads; questionsAside?: Loads };
 /** React's hold of a fallback it has shown (its FALLBACK_THROTTLE_MS is 300), with room for the commit after it. */
 const FALLBACK_HOLD_MS = 350;
 let contributionLoads = 0;
@@ -208,7 +212,7 @@ let contributionAnsweredAt = -Infinity;
 const countedLoads = new WeakSet<object>();
 function countContributionLoads(pages: readonly ContributingPage[]): void {
   for (const p of pages) {
-    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : []), ...(p.searchHide ? [p.searchHide] : [])]) {
+    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : []), ...(p.searchHide ? [p.searchHide] : []), ...(p.questionsAside ? [p.questionsAside] : [])]) {
       if (countedLoads.has(c)) continue;
       countedLoads.add(c);
       const load = c.load;
@@ -303,7 +307,8 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     const { testRender } = await import(src('term/prim/testing.ts')) as typeof TTesting;
 
     const all = discoverPages().pages;
-    const pages = visiblePages(all, { preview: true, only: '*', fixtures: false });
+    const every = visiblePages(all, { preview: true, only: '*', fixtures: false });
+    const pages = o.pages ? o.pages(every) : every;
     countContributionLoads(all as unknown as readonly ContributingPage[]);
     const page = pages.find((p) => p.id === o.page);
     if (!page) throw new Error(`TERM_NO_PAGE: ${o.page} (have: ${pages.map((p) => p.id).join(', ')})`);

@@ -57,6 +57,10 @@ test('with room, the band is one row as before: sentence, then the actions at th
   expect(rows[0]).toMatch(/^│ ! The backup of atlas may have started\. +\S.*Check again.*Stop tracking.*\[Close\]$/);
 });
 
+test('a success band is marked with the check, as on the web: the star is the mark of AI', async () => {
+  expect((await draw(<Band tone="ok" size="table">Signed in to Google.</Band>, 80))[0]).toBe('✓ Signed in to Google.');
+});
+
 test('held: the band draws the pending mark in place of its tone mark, and HeldBand passes it', async () => {
   const words = 'A change to the exit address may have gone through.';
   expect((await draw(<Band tone="warn" size="table" held>{words}</Band>, 80))[0]).toBe(`◷ ${words}`);

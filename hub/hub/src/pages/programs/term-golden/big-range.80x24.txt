@@ -11,12 +11,12 @@
        api                                                  ● Running        ⋯█
        8000-8003 · 2/4 up                                                     █
        web                                                ● Running · 3 days ⋯█
-       Port 3000
-       backup                                               ● Finished       ⋯
-       docs-preview                                         ● Stopped        ⋯
-       ! Old rules draining
-       legacy-cron                                          ● Turned off     ⋯
-       report-builder                                     ● Starts when used ⋯
+       Port 3000                                                              █
+       backup                                               ● Finished       ⋯█
+       docs-preview                                         ● Stopped        ⋯█
+       ! Old rules draining                                                   █
+       legacy-cron                                          ● Turned off     ⋯█
+       report-builder                                     ● Starts when used ⋯▀
        ! Restricts nothing
        shards                                               ● Stopped        ⋯
        9000-9017

@@ -1,0 +1,12 @@
+{
+  "add": "添加技能",
+  "way.hub": "在技能中心查找",
+  "way.hub.line": "他人发布的技能。安装前可先阅读。",
+  "way.import": "从 Claude 或 Codex 导入",
+  "way.import.line": "复制它们已保存在这台电脑上的技能。",
+  "way.write": "让智能体编写",
+  "way.write.line": "与协助你编写技能的智能体开始新聊天。",
+  "empty.title": "这里还没有技能",
+  "empty.body": "技能教会智能体一项任务，例如填写 PDF。",
+  "empty.hint": "也可以将包含 SKILL.md 的文件夹放到电脑上的 ~/.hoody/skills 下。"
+}

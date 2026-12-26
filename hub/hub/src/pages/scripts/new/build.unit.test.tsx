@@ -70,7 +70,8 @@ function hook(attempt = 0, builtWith: BuiltWith | null = null) {
   const codes: string[] = [];
   const baselines: BuiltWith[] = [];
   const h = renderHook(() => useBuild({
-    binding: B as never, draftId: ID, attempt, builtWith, onBuiltWith: (w) => { baselines.push(w); },
+    // Not shown: these cases press Check again themselves (new.flow.stillruns.test.tsx has the look the page makes by itself).
+    binding: B as never, shown: false, draftId: ID, attempt, builtWith, onBuiltWith: (w) => { baselines.push(w); },
     input: () => ({ description: 'Count sign-ups', block: { address: '/signups', schedule: null, exec: 1 }, with: { description: 'Count sign-ups', route: '/signups', schedule: null, compId: B.target.container.id } }),
     onAttempt: () => undefined, onCode: (c) => { codes.push(c); },
   }));
@@ -218,7 +219,7 @@ describe('Build it: edited code', () => {
   it('Build again over code the person edited asks once, then builds', async () => {
     const run = vi.fn(async () => undefined);
     const api = { build: { k: 'ready', n: 1, code: 'x', summary: '' }, run, stop: async () => undefined, checkAgain: async () => undefined, askReplace: false, confirmReplace: async () => undefined, cancelReplace: () => undefined, builtWith: null, keep: () => undefined } as unknown as UseBuild;
-    render(<StepBuild b={B as never} draftId={ID} computer="atlas" description="d" api={api} code="edited" codeEdited onWriteMyself={() => undefined} />);
+    render(<StepBuild b={B as never} draftId={ID} computer="atlas" description="d" api={api} code="edited" codeEdited onStart={() => undefined} onUseBuilt={() => undefined} onWriteMyself={() => undefined} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: strings['flow.built.again'] }));
     expect(run).not.toHaveBeenCalled();

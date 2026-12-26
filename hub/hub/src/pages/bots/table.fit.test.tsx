@@ -39,10 +39,10 @@ const longWord = (key: string, text: string) => {
   savedWords[key] ??= wordTable[key]!;
   wordTable[key] = text;
 };
-const linkCss = readFileSync(join(import.meta.dirname, 'parts/link.module.css'), 'utf8');
-/** The body of the one rule in link.module.css whose selector is exactly `sel`. */
+const rowCss = readFileSync(join(import.meta.dirname, '../../kit/data/StateRow.module.css'), 'utf8');
+/** The body of the one rule in StateRow.module.css whose selector is exactly `sel`. */
 const rule = (sel: string) => {
-  const m = new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(linkCss);
+  const m = new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(rowCss);
   if (!m) throw new Error(`no rule ${sel}`);
   return m[1]!.replace(/\s+/g, ' ').trim();
 };
@@ -136,26 +136,25 @@ describe('Bots: measured columns', () => {
     const grid = await screen.findByRole('table', { name: /^3 keys$/ }, { timeout: 10000 });
     expect([...grid.querySelectorAll('thead th')].map((th) => th.textContent?.trim())).toEqual([strings['keys.col.name']]);
     const row = within(grid).getByText('website widget').closest('tr')!;
-    const facts = [...row.querySelectorAll('[data-key-state] > span:last-child > span')].map((f) => f.textContent);
-    expect(facts).toHaveLength(4);
-    expect(facts[0]).toBe('Only chat');
-    expect(facts[1]).toBe('Only 1 allowed address on the internet, from anywhere');
-    expect(facts[3]).toBe('Used by the shop widget');
-    expect(within(row).getByText('Only 1 allowed address on the internet, from anywhere')).toBeInTheDocument();
-    expect(within(row).getByText('Used by the shop widget')).toBeInTheDocument();
-    // The fact line wraps, and nothing in it is cut to one line with an ellipsis.
-    const factsRule = rule('.keyFacts');
-    expect(factsRule).toMatch(/flex-wrap: wrap;/);
-    expect(rule('.keyFacts > span')).toMatch(/min-inline-size: 0;/);
-    for (const r of [factsRule, rule('.keyFacts > span'), rule('.key'), rule('.keyLabel')]) {
+    // The key's line under its name: its state, then its facts.
+    const line = [...row.querySelector('[data-row-state]')!.parentElement!.children].map((f) => f.textContent);
+    expect(line).toHaveLength(5);
+    expect(line[1]).toBe('Only chat');
+    expect(line[2]).toBe('Only 1 allowed address on the internet, from anywhere');
+    expect(line[4]).toBe('Used by the shop widget');
+    // The line wraps, and nothing in it is cut to one line with an ellipsis.
+    const lineRule = rule('.line');
+    expect(lineRule).toMatch(/flex-wrap: wrap;/);
+    expect(rule('.line > span')).toMatch(/min-inline-size: 0;/);
+    for (const r of [lineRule, rule('.line > span'), rule('.row'), rule('.name')]) {
       expect(r).not.toMatch(/text-overflow|white-space: nowrap|line-clamp/);
     }
   }, 30000);
 
-  it('the Finished Work table: Where keeps its floor, and the task takes the rest', async () => {
+  it('many open tasks are a table: Where keeps its floor, and the task takes the rest', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&finished=1` });
-    await screen.findByRole('table', { name: strings['work.finishedTitle'] }, { timeout: 10000 });
+    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
+    await screen.findByRole('table', { name: strings['work.title'] }, { timeout: 10000 });
     const t = await settled(strings['work.col.where']);
     expect(t.width(strings['work.col.where'])).toBeGreaterThanOrEqual(160);
     expect(t.width(strings['work.col.started'])).toBeGreaterThanOrEqual(110);
@@ -163,24 +162,17 @@ describe('Bots: measured columns', () => {
     expect(task).toBeGreaterThan(Math.max(...t.widths.filter((w) => w !== task)));
   }, 30000);
 
-  it('the Finished Work table: Started, its last cell (no row actions), is its words plus that cell\'s 4 px wider end', async () => {
-    // The fit measure pads 12 + 12, a last cell with no actions after it ends 16 px in.
-    // The clock is set so the finished task (started 2026-10-22) reads "11 months ago": words wider than Started's 110 px
-    // floor, so the fit decides the width (the fixtures' own clock is fixed; the real date would make this vary).
+  it('many open tasks are a table: Started shows its words whole', async () => {
+    // The clock is set so the tasks read "11 months ago": words wider than Started's 110 px floor, so the fit decides the
+    // width (the fixtures' own clock is fixed; the real date would make this vary).
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 8, 20, 12) });
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&finished=1` });
-    const grid = await screen.findByRole('table', { name: strings['work.finishedTitle'] }, { timeout: 10000 });
-    await waitFor(() => expect(measured).toBeGreaterThan(0));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    const heads = [...grid.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
-    const at = heads.findIndex((h) => h.startsWith(strings['work.col.started']));
-    expect(at, 'Started is the last column').toBe(heads.length - 1);
-    const width = Number.parseFloat((grid.querySelectorAll('colgroup col')[at] as HTMLElement).style.width);
+    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
+    const grid = await screen.findByRole('table', { name: strings['work.title'] }, { timeout: 10000 });
+    const t = await settled(strings['work.col.started']);
+    const at = t.heads.findIndex((h) => h.startsWith(strings['work.col.started']));
     const texts = [...grid.querySelectorAll('tbody tr')].map((tr) => tr.children[at]?.textContent ?? '').filter(Boolean);
     expect(texts).toContain('11 months ago');
-    expect(width).toBeGreaterThanOrEqual(fitWidth(texts, { extra: 4 }));
+    expect(t.width(strings['work.col.started'])).toBeGreaterThanOrEqual(fitWidth(texts));
   }, 30000);
 });

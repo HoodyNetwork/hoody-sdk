@@ -2,7 +2,7 @@
 // Telegram privacy on), the per-platform words of the group flow (the command as the app accepts it), and the app's
 // Setup track (setupSteps, nextStep). Pure: everything is read from the channel list the Bot pane already fetches.
 import { effectiveOf } from './chatSettings';
-import { HOME_MISSING_NOTE, NO_HOME_ERROR, homeInForce, ownerless, type Channel, type ChatRow } from './data';
+import { HOME_MISSING_NOTE, NO_HOME_ERROR, RESULT_LOST_ERROR, homeInForce, ownerless, type Channel, type ChatRow } from './data';
 
 /** The note the agent attaches while the Telegram bot's privacy mode is on: in groups it gets only commands and replies to it. */
 export const PRIVACY_NOTE = 'telegram_privacy_on';
@@ -32,6 +32,19 @@ export function homeLack(c: HomeRead): 'missing' | 'dropped' | 'undelivered' | n
   if (homeInForce(c) !== null) return dropped ? 'undelivered' : null;
   if (c.notes.some((n) => n.code === HOME_MISSING_NOTE)) return 'missing';
   return dropped ? 'dropped' : null;
+}
+
+/** Last errors this page says nothing of: a chat the app refused reads Muted in its row, a group that moved comes as a chat of
+ *  its own, and a reply whose message is gone has its row in the Bot's messages. */
+const SAID_IN_PLACE: readonly string[] = ['chat_refused', 'chat_migrated', 'origin_missing'];
+
+/** What else the app's last error tells: a result that was not sent (`result`), or a code this page does not know
+ *  (`other`). Neither is about the home chat, so the page offers no home chat for it. The agent keeps a last error until the next
+ *  one, so only its time says how old it is: without one, nothing is told. */
+export function lostSend(c: Pick<Channel, 'lastError'>): 'result' | 'other' | null {
+  const code = c.lastError?.code;
+  if (!code || code === NO_HOME_ERROR || SAID_IN_PLACE.includes(code) || Number.isNaN(Date.parse(c.lastError?.at ?? ''))) return null;
+  return code === RESULT_LOST_ERROR ? 'result' : 'other';
 }
 
 const ids = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

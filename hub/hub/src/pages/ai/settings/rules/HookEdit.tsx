@@ -3,7 +3,7 @@
 // Save then adds the new hook and, only once that is done, removes the old one, as two guarded writes with a nonce each. Each step is
 // reported on its own. A lost answer is held as "outcome unknown" (hooksData.ts): the person looks at the list and stops tracking it;
 // no read releases it and nothing is sent again. A test runs the draft command now, after a confirm that names it.
-import { Band, Button, ConfirmEffect, Dialog, OutcomeBanner, Select, Stack, TextField, useStrings } from '@kit';
+import { Band, Button, ConfirmEffect, Dialog, OutcomeBanner, RestartLine, Select, Stack, TextField, useStrings } from '@kit';
 import { useMemo, useState } from 'react';
 import type { HookChange, StepReport, TestResult } from './hooksData';
 import { runPlan, runStep, runTest } from './hooksData';
@@ -47,6 +47,12 @@ function refusalText(t: T, r: StepReport['result']): string | undefined {
   if (r.outcome === 'failed' && r.code) { const k = `refused.${r.code}`; return k in strings ? word(t, k) : undefined; }
   if (r.outcome === 'not_sent' && r.code) { const k = `notsent.${r.code}`; return k in strings ? word(t, k) : undefined; }
   return undefined;
+}
+
+/** A step that the agent is too old for: its computer's restart behind the words. Nothing is sent again by itself. */
+function OldAgent({ children }: { children?: string | undefined }) {
+  const [saidAt] = useState(() => Date.now());
+  return <RestartLine saidAt={saidAt}>{children}</RestartLine>;
 }
 
 function whatOf(t: T, plan: OkPlan, i: number): string {
@@ -186,7 +192,7 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
                     <OutcomeBanner
                       kind={st as 'failed' | 'not_sent' | 'stale'}
                       error={{ outcome: r.outcome, ...(r.code ? { code: r.code } : {}), ...(r.status !== undefined ? { status: r.status } : {}), ...(r.traceId ? { traceId: r.traceId } : {}), ...(r.route ? { route: r.route } : {}) }}
-                      body={refusalText(t, r)}
+                      body={r.code === 'CAPABILITY_MISSING' ? <OldAgent>{refusalText(t, r)}</OldAgent> : refusalText(t, r)}
                     />
                   )}
                 </Stack>
@@ -199,6 +205,8 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
           </Stack>
         ) : (
           <Stack gap={3}>
+            {/* What a hook can do, in plain sight while it is written. */}
+            <Band tone="warn" size="table" /* noDetails: what every hook can do, said before it is written */>{t('danger', { computer })}</Band>
             <Select label={t('field.event')} options={eventOptions} value={draft.event} onChange={(v) => set({ event: v })} />
             {problemFor(shownProblems, 'event') && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `problem.event`)}</Band>}
             <TextField

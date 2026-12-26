@@ -1,12 +1,11 @@
 import { creditAmount } from './logic';
 import { useCredit } from './data';
-import { FreePlanAvailability } from '@kit';
 // Models & keys → Hoody AI allowance: each of the account's servers with its five AI lanes, read by core's lane rules
 // (the ones Billing's usage table and the Servers cards use), so a lane says the same thing on every page. What was not
 // read is never a 0: a server whose reading is unavailable, and a lane with no reading, say so in words. Wallet & usage
 // keeps the full table with tiers and upgrades; the toolbar links there.
 // The account credit read is separate from the server lanes and from the wallet.
-import { LANES, laneLevel, laneWords, usageRefusal, type Lane } from '@core';
+import { hostEnv, LANES, laneLevel, laneWords, usageRefusal, type Lane } from '@core';
 import {
   Button,
   CellLines,
@@ -17,11 +16,13 @@ import {
   RowNote,
   SettingGroup,
   SettingRow,
+  SettingSwitch,
   SubSection,
   TextButton,
   followPageLink,
   useDataView,
   useGo,
+  useLiveStatusOn,
   usePageLink,
   useStrings,
   type SectionState,
@@ -32,6 +33,7 @@ import { useAllowance, type AllowanceServer } from './data';
 import { LaneReading } from './LaneReading';
 import aiStrings from './strings.en.json';
 import strings from './Allowance.strings.en.json';
+import s from './Models.module.css';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<AllowanceServer>();
@@ -82,6 +84,16 @@ function CreditBalance() {
     ? ai('spend.creditUnknown') : ai('spend.creditLeft', { amount: '$' + amount.toFixed(2) })}</>;
 }
 
+/** Beside the allowance, since that is what its questions use: whether the Hub may ask the decision model for the Bots' short phrases. */
+function LiveStatusSetting({ t }: { t: T }) {
+  const [on, setOn] = useLiveStatusOn();
+  return (
+    <SettingGroup label={t('live.title')}>
+      <SettingSwitch label={t('live.title')} help={t('live.help')} isSelected={on} onChange={setOn} />
+    </SettingGroup>
+  );
+}
+
 export function AllowanceSection({ compact = false }: { compact?: boolean }) {
   const t = useStrings(strings);
   const read = useAllowance();
@@ -98,14 +110,23 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
         cell: (c) => {
           const r = c.row.original;
           if (!r.ok) return null;
+          // On the web small names over their readings, in blocks of one width, so the bars of the servers stand under each other.
+          const web = hostEnv().browserPage === true;
           return (
-            <Row gap={3} wrap>
-              {LANES.map((lane) => (
+            <Row gap={3} wrap {...(web ? { align: 'start' as const } : {})}>
+              {LANES.map((lane) => (web ? (
+                <span key={lane} className={s.lane}>
+                  <CellLines>
+                    <RowNote>{t(`aiu.lane.${lane}`)}</RowNote>
+                    {laneCell(t, r, lane)}
+                  </CellLines>
+                </span>
+              ) : (
                 <Row key={lane} gap={1}>
                   <span>{t(`aiu.lane.${lane}`)}</span>
                   {laneCell(t, r, lane)}
                 </Row>
-              ))}
+              )))}
             </Row>
           );
         },
@@ -133,6 +154,9 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
     isLoading: read.isPending,
     error: read.error ?? undefined,
   });
+  const toPlans = () => (wallet?.kind === 'hub' ? go(billing.plans) : wallet && followPageLink(wallet, go));
+  // `compact`: the account has no server, and the section stands under the page's own way to one, so its empty table
+  // offers none.
   return (
     <>
       <SubSection title={t('servers')} state={READY}>
@@ -147,17 +171,20 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
           // The usage read's refusals in core's words (a sign-in that may not see usage, read too often, failed).
           errorBody={read.error ? t(usageRefusal((read.error as { kind?: string } | null)?.kind)) : undefined}
           countLabel={(n) => t('count', { count: n })}
-          // No server: the way to one (the plans) beside the words; the empty table draws no toolbar.
+          // Nothing to list: the plans beside the words; the empty table draws no toolbar.
           empty={
             <EmptyState
               size="sm"
               icon="ai"
               title={t('empty.reading')}
               body={t('empty.owned')}
+              action={!compact && wallet ? <Button onPress={toPlans}>{t('empty.plans')}</Button> : undefined}
             />
           }
           noViewMenu
-          presentation="auto"
+          // On the web a server is one list row: its name, then every lane with its bar. As a table the five lanes were squeezed
+          // beside the settings menu, and a phone showed the first one only. A terminal keeps its own table.
+          presentation={hostEnv().browserPage === true ? 'list' : 'auto'}
           toolbarActions={
             wallet
               ? [
@@ -172,11 +199,6 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
           }
           toolbarNote={read.data?.truncated ? t('truncated') : undefined}
         />
-        {!compact && !read.error && read.data?.servers.length === 0 && (
-          <FreePlanAvailability compact>
-            {wallet ? <Button onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>{t('empty.plans')}</Button> : null}
-          </FreePlanAvailability>
-        )}
       </SubSection>
       {/* The account's own credit is one line, no part of its own. */}
       <SettingGroup label={t('credit.title')}>
@@ -184,12 +206,13 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
           label={t('credit.title')}
           help={t('credit.separate')}
           actions={!compact && wallet && read.data?.servers.length !== 0 ? (
-            <Button onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>{t('empty.plans')}</Button>
+            <Button onPress={toPlans}>{t('empty.plans')}</Button>
           ) : undefined}
         >
           <CreditBalance />
         </SettingRow>
       </SettingGroup>
+      <LiveStatusSetting t={t} />
     </>
   );
 }

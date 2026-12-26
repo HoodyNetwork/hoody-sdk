@@ -55,7 +55,9 @@ export function noClaudeCode(err: { status: number; code: string }): boolean {
   return err.status === 404 && err.code.toLowerCase() === 'unknown_agent';
 }
 
-/** Reads the Claude setup state from the agent response. */
+/** Reads the Claude setup state from the agent response. `ready` means it can answer: on, startable, and not signed out (a
+ *  signed-out row can still read startable: a launch may be tried, and it fails). A row the agent lists and calls not
+ *  installed is `setup`: choosing Claude installs it. */
 export function claudeSetOf(r: Settled<unknown> | null): ClaudeSet {
   if (!r || !r.ok) {
     // Only the agent's own word that it has no Claude Code; another 404 (a realm its login does not serve, a missing route) is unknown.
@@ -66,8 +68,8 @@ export function claudeSetOf(r: Settled<unknown> | null): ClaudeSet {
   const row = rows<Obj>(report, 'agents').find((a) => obj(a) && a.name === 'claude');
   if (!row) return { state: 'absent', models: [], efforts: [] };
   const set = setOf(obj(r.body) ? r.body.claude_code : null);
-  const state = row.enabled === true && row.startable === true ? 'ready' : row.enabled === true || row.installed === true || row.enabled === false ? 'setup' : 'unknown';
-  return { state, ...set };
+  const state = row.enabled === true && row.startable === true && row.logged_in !== 'logged_out' ? 'ready' : typeof row.enabled === 'boolean' || typeof row.installed === 'boolean' ? 'setup' : 'unknown';
+  return { state, ...(row.logged_in === 'logged_in' ? { login: 'in' as const } : row.logged_in === 'logged_out' ? { login: 'out' as const } : {}), ...set };
 }
 
 /** The picker spec of a Claude Code model ('' = Claude's default). */

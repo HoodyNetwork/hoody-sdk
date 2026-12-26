@@ -11,8 +11,9 @@ import { SHARE_PARAM } from './shares/entry';
 import { sharesUiOn } from './shares/flag';
 import { SharesSection } from './shares/SharesSection';
 import strings from './transfers/transfers.strings.en.json';
+import type { FirstPane } from './viewmode';
 
-export function StoragePanel({ computers }: { computers: FilesComputers }) {
+export function StoragePanel({ computers, first = 'only' }: { computers: FilesComputers; first?: FirstPane }) {
   const t = useStrings(strings);
   const search = useSearch();
   const canWrite = useCan('account');
@@ -20,7 +21,7 @@ export function StoragePanel({ computers }: { computers: FilesComputers }) {
   const [share, setShare] = useSearchParam(SHARE_PARAM);
   // Pane A's computer as Browse resolves it: by the id its address carries, else the only one with its handle.
   const c = paneNamed(computers, panesOf(search).a);
-  if (!c) return <EmptyState size="sm" icon="computer" title={t('storage.pick.title')} body={t('storage.pick.body')} />;
+  if (!c) return <EmptyState size="sm" icon="computer" title={t('storage.pick.title')} body={first === 'left' ? t('storage.pick.bodyLeft') : first === 'from' ? t('storage.pick.bodyFrom') : t('storage.pick.body')} />;
   return (
     <Stack gap={3}>
       {/* Both parts start again for another computer; each has its own key (two children of one list may not share one). */}

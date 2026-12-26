@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
- ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
- ── Claude Code ──────────────────────────────────────────────────────────────
- Use your own Claude plan through Claude Code on this computer.
- ─────────────────────────────────────────────────────────────────────────────▄
-                                                                              █
- Claude Code on this computer       [Open a terminal to sign in] Do it myself ▀
- Not signed in to Claude Code
+ ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+ ─────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
+ ── Your own plans ───────────────────────────────────────────────────────────
+ Sign in with your own Claude, Google or ChatGPT account. Its models then
+ answer on your own plan, not on Hoody AI credit.                             ▄
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Claude on this computer            [Open a terminal to sign in] Do it myself
+ Not signed in to Claude
 
  ─────────────────────────────────────────────────────────────────────────────
 
  Sign-in on other computers                                   [Copy sign-in…]
- Copy Claude Code's sign-in from a computer where it works
- to another computer of this realm.
+ Copy Claude's sign-in from a computer where it works to
+ another computer of this realm.
 
  Settings on other computers                                 [Copy settings…]
- Copy Claude Code's settings, agents, commands and skills
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

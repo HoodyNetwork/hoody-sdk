@@ -8,6 +8,7 @@ import loopStrings from './auto/loops/List.strings.en.json';
 import todoStrings from './auto/todos/List.strings.en.json';
 import wfStrings from './auto/workflows/strings.en.json';
 import aiStrings from './strings.en.json';
+import { answerLines } from './faq.testing';
 
 interface List {
   name: string;
@@ -54,11 +55,11 @@ const LISTS: List[] = [
   },
   {
     name: 'TODOs',
-    url: links.todos,
+    url: `${links.todos}?tab=open`,
     table: todoStrings.title,
     noMatch: todoStrings.noMatch,
-    // A row of the default tab (Open): search narrows the tab shown. The checkout TODO waits for a person (its proposed
-    // runs), so it is on Waiting for you, not Open.
+    // A row of the tab To do: search narrows the tab shown. The checkout TODO waits for a person (its proposed runs), so
+    // it is on Waiting for you (where the page opens while something waits), not To do.
     search: { q: 'refund', row: 'Answer the refund email' },
     filter: { pick: (p) => p.getByRole('radio', { name: todoStrings['tab.done'] }).click(), param: /[?&]tab=done/, row: 'Write the changelog', count: 1 },
     sort: { header: todoStrings['col.todo'], param: /[?&]sort=-?title/ },
@@ -189,5 +190,5 @@ test('a loops list that cannot be read keeps its FAQ link, which opens the loops
   const more = page.getByRole('link', { name: loopStrings.more });
   await expect(more).toBeVisible();
   await more.click();
-  await expect(page.getByText(aiStrings['faq.autoKinds.a'])).toBeVisible();
+  for (const line of answerLines(aiStrings['faq.autoKinds.a'])) await expect(page.getByText(line, { exact: true })).toBeVisible();
 });

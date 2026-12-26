@@ -1,6 +1,6 @@
 // Vitest: the Ask column's turn menu. One menu per finished reply that names its turn; Fork goes to the engine with THAT turn; the
 // AI tab's chat opens ONLY for an `opened` outcome (a refused or unknown fork opens nothing); a chat the capability table refuses (closed, or
-// no finished reply) is disabled with the table's sentence. The engine is a stand-in here: its own behavior is fork.fork-body.test.ts / fork2.claim-across-tabs.test.ts.
+// no finished reply) is disabled with the table's sentence. The engine is a stand-in here: its own behavior is fork.fork-body.test.ts / fork.claim-across-tabs.test.ts.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

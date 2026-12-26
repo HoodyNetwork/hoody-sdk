@@ -40,3 +40,17 @@ describe('Popover anchor', () => {
     expect(seen.every((x) => x.ref === anchor)).toBe(true);
   });
 });
+
+// Which of the two a person sees is measured in a browser (pages/board/picker.discard.spec.ts): jsdom draws no layers.
+describe('Popover underDialog', () => {
+  it('lies under a dialog only while it is asked to', async () => {
+    const pop = (under?: boolean) => <Popover label="Pop" isOpen underDialog={under} trigger={<Button>Open</Button>}>body</Popover>;
+    const frame = () => screen.getByRole('dialog', { name: 'Pop' }).parentElement as HTMLElement;
+    const { rerender } = render(pop());
+    expect(frame().className).not.toMatch(/underDialog/);
+    rerender(pop(true));
+    expect(frame().className).toMatch(/underDialog/);
+    rerender(pop(false));
+    expect(frame().className).not.toMatch(/underDialog/);
+  });
+});

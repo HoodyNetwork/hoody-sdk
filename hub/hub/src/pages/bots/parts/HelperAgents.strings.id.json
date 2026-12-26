@@ -1,0 +1,6 @@
+{
+  "what": "Bot adalah teman bicara yang terus Anda ajak mengobrol. Agen adalah peran yang dijalankan agen bantunya.",
+  "see": "Lihat agen",
+  "model": "Model yang dipilih untuk agen bantu lebih diutamakan daripada model milik agen.",
+  "default": "Agen bantu bekerja sebagai agen bawaan, kecuali Anda meminta yang lain kepada Bot."
+}

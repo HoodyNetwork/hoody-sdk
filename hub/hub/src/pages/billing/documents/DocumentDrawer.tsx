@@ -5,7 +5,7 @@
 // in this drawer. Download saves the PDF; a replaced document's PDF answers with its successor, which the drawer then opens.
 // Request replacement (an eligible invoice issued without details, once details are saved) asks first, in a dialog that
 // shows what changes and what does not.
-import { Band, Button, ConfirmDialog, Drawer, Facts, HeldBand, SettingRow, Stack, SubSection, TextButton, maskId, useStrings, type Fact } from '@kit';
+import { Band, Button, ConfirmDialog, Drawer, Facts, HeldBand, Ledger, SettingRow, Stack, SubSection, TextButton, maskId, useStrings, type Fact } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import strings from '../strings.en.json';
 import { dayOf, docDate, kindWord, statusWord } from './columns';
@@ -103,6 +103,7 @@ export function DocumentDrawer({ id, profile, onOpenDoc, onClose, off }: Documen
       title={d ? t('doc.drawer.title', { kind: kindWord(t, d.kind), number: displayNumber(d.number) }) : t('doc.drawer.loading')}
       subtitle={d ? t('doc.drawer.sub', { status: statusWord(t, d.status), date: dayOf(t, d.issueDate) }) : undefined}
       busy={reissue.running}
+      cancel={t('action.close')}
       primary={
         d && canDownload(d) ? (
           <Button variant="primary" icon="download" busy={pdf?.busy} onPress={() => void download(d)}>
@@ -216,14 +217,12 @@ function settlementFacts(t: T, d: DocDetail): Fact[] {
 
 function DocBody({ t, d, pdf, refused, onOpenDoc, held }: { t: T; d: DocDetail; pdf: { busy: boolean; code?: string | null; error?: unknown } | null; refused: { code?: string; error: unknown } | null; onOpenDoc: (id: string) => void; held?: ReactNode }) {
   const state = docState(d);
+  // The number, the kind and the status are the drawer's head; the amount is the total under the items.
   const facts: Fact[] = [
-    { label: t('doc.col.number'), value: displayNumber(d.number), mono: true },
-    { label: t('doc.col.kind'), value: kindWord(t, d.kind) },
-    { label: t('doc.col.status'), value: statusWord(t, d.status) },
     { label: t('doc.f.issued'), value: dayOf(t, d.issueDate) },
     ...(d.paidDate ? [{ label: t('doc.f.paid'), value: docDate(d.paidDate) }] : []),
     ...(d.voidedAt ? [{ label: t('doc.f.voided'), value: docDate(d.voidedAt) }] : []),
-    { label: t('doc.col.amount'), value: docTotal(d.amount, d.currency) },
+    ...(d.items.length ? [] : [{ label: t('doc.col.amount'), value: docTotal(d.amount, d.currency) }]),
     // A sale with credits against it: what was credited and what remains (as the API reckons both).
     ...(d.kind === 'invoice' && d.creditedAmount !== null && d.creditedAmount > 0
       ? [
@@ -278,9 +277,29 @@ function DocBody({ t, d, pdf, refused, onOpenDoc, held }: { t: T; d: DocDetail; 
               )}
         </Band>
       ) : null}
+      {/* What was bought and what it cost first, as on the paper; then the dates and the payment, then who sold it to whom. */}
+      {d.items.length ? (
+        <SubSection title={t('doc.drawer.items')} state={{ kind: 'ready' }}>
+          <Ledger
+            label={t('doc.drawer.items')}
+            rows={d.items.map((it, i) => ({
+              id: String(i),
+              // The line as issued, then its detail lines (which server, where, what hardware), as the PDF prints them.
+              label: [it.periodStart && it.periodEnd ? t('doc.item.period', { what: it.description, from: docDate(it.periodStart), to: docDate(it.periodEnd) }) : it.description, ...it.details].join(' · '),
+              amount: docLine(d.kind, it.amount, d.currency),
+            }))}
+            total={{ label: t(d.kind === 'credit_note' || d.kind === 'credit_advice' ? 'doc.totalCredited' : 'doc.total'), amount: docTotal(d.amount, d.currency) }}
+          />
+        </SubSection>
+      ) : null}
       <SubSection title={t('doc.drawer.facts')} state={{ kind: 'ready' }}>
-        <Facts items={facts} />
+        <Facts layout="spec" items={facts} />
       </SubSection>
+      {d.settlement ? (
+        <SubSection title={t(settleView(d)?.credit ? 'doc.drawer.credit' : 'doc.drawer.settlement')} state={{ kind: 'ready' }}>
+          <Facts layout="spec" items={settlementFacts(t, d)} />
+        </SubSection>
+      ) : null}
       <SubSection title={t('doc.drawer.buyer')} state={{ kind: 'ready' }}>
         {state === 'redacted' ? (
           <Band tone="neutral" /* noDetails: the credential's own limit, no failed request */>{t('doc.buyer.redacted')}</Band>
@@ -289,32 +308,12 @@ function DocBody({ t, d, pdf, refused, onOpenDoc, held }: { t: T; d: DocDetail; 
         ) : d.buyerState === 'legacy_unknown' ? (
           <Band tone="neutral" /* noDetails: a fact of the document */>{t('doc.buyer.legacy')}</Band>
         ) : d.buyer ? (
-          <Facts items={buyerFacts(t, d.buyer)} />
+          <Facts layout="spec" items={buyerFacts(t, d.buyer)} />
         ) : null}
       </SubSection>
       {seller ? (
         <SubSection title={t('doc.drawer.seller')} state={{ kind: 'ready' }}>
-          <Facts items={sellerFacts(t, seller)} />
-        </SubSection>
-      ) : null}
-      {d.items.length ? (
-        <SubSection title={t('doc.drawer.items')} state={{ kind: 'ready' }}>
-          <Facts
-            items={[
-              ...d.items.map((it) => ({
-                // The line as issued, then its detail lines (which server, where, what hardware), as the PDF prints them.
-                label: [it.periodStart && it.periodEnd ? t('doc.item.period', { what: it.description, from: docDate(it.periodStart), to: docDate(it.periodEnd) }) : it.description, ...it.details].join(' · '),
-                value: docLine(d.kind, it.amount, d.currency),
-                wide: true,
-              })),
-              { label: t(d.kind === 'credit_note' || d.kind === 'credit_advice' ? 'doc.totalCredited' : 'doc.total'), value: docTotal(d.amount, d.currency), wide: true },
-            ]}
-          />
-        </SubSection>
-      ) : null}
-      {d.settlement ? (
-        <SubSection title={t(settleView(d)?.credit ? 'doc.drawer.credit' : 'doc.drawer.settlement')} state={{ kind: 'ready' }}>
-          <Facts items={settlementFacts(t, d)} />
+          <Facts layout="spec" items={sellerFacts(t, seller)} />
         </SubSection>
       ) : null}
       {links.length || d.credits.length ? (

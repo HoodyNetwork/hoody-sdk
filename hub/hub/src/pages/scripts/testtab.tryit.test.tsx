@@ -94,6 +94,6 @@ describe('Try it on the Test tab', () => {
     expect(consumed).toHaveBeenCalledTimes(2);
     expect(disabled()).toBe(true);
     expect(world.sends).toBe(0);
-    expect(screen.getByRole('button', { name: strings['test.sendAgain'] })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['test.stopTrack'] })).toBeTruthy();
   });
 });

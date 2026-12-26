@@ -5,12 +5,12 @@
 // with Check again (reads only) and Stop tracking, never a resend.
 import { errorInfo, isRealmOrGlobal, type Target } from '@core';
 import {
-  AnatomySection, Band, Button, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, errorSentence, Facts, FaqLink, OutcomeBanner,
-  FormSection, Select, Stack, TextField, useDataView, useStopQuestion, useStrings, type OutcomeLike, type RowActionEntry, type SectionState,
+  AnatomySection, artRules, Band, Button, CellLines, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, errorSentence, Facts, FaqLink, Icon, MarkCell, OutcomeBanner,
+  FormSection, RestartLine, RowNote, Select, Stack, TextField, useDataView, useStopQuestion, useStrings, type IconName, type OutcomeLike, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  KINDS, canEdit, capsOf, newRuleId, placed, ruleProblem, scopeRules,
+  KINDS, canEdit, capsOf, nearCap, newRuleId, placed, ruleProblem, scopeRules,
   type NoEdit, type Read, type Rule, type RuleKind, type RuleProblem, type RuleRow, type RuleScope,
 } from './logic';
 import { confirmRead, useRules, useSaveRules, useSettingsHold, type SaveChange, type SettingsAt } from './data';
@@ -21,6 +21,7 @@ import aiStrings from '../../strings.en.json';
 import { useAgents } from '../../agents/data';
 import { useCatalogue } from '../../agents/toolsData';
 import toolNames from '../../agents/toolNames.strings.en.json';
+import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { NamesPicker } from './NamesPicker';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -39,6 +40,8 @@ interface Row {
 }
 
 const word = (t: T, k: string): string => t(k as never);
+/** A rule's kind at a glance: not allowed, asks first, advice, steps. The Type column says it in words. */
+const KIND_ICON: Record<RuleKind, IconName> = { limit: 'lock', check_in: 'help', guidance: 'info', playbook: 'workflow' };
 /** What the table's search box matches: the rule text it shows (the columns are display columns, so a list of column
  *  ids would give the search nothing to read and every typed word would empty the table). */
 const searchOf = (r: Row): readonly string[] => [r.rule.text];
@@ -98,11 +101,10 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         : block === null
           ? { kind: 'unknown', text: t('unreadable'), onRecheck: reload }
           : { kind: 'ready' };
-  // A complete realm reports its counts beside the description. A folder lists the counts for each place.
-  // A partial list shows a warning and no number.
-  const capsNote = state.kind === 'ready' && at !== null && at.cwd === undefined && block !== null && block.complete
-    ? t('caps.note', capsOf(scopeRules(block, 'user', undefined)))
-    : undefined;
+  // How many more rules fit is said only when the place is nearly full (nearCap). A complete realm says it in a band above
+  // the list, a folder under the list, for each place. A partial list shows a warning and no number.
+  const realmRules = state.kind === 'ready' && at !== null && at.cwd === undefined && block !== null && block.complete ? scopeRules(block, 'user', undefined) : null;
+  const capsNote = realmRules !== null && nearCap(realmRules) ? t('caps.note', capsOf(realmRules)) : undefined;
 
   return (
     <>
@@ -110,10 +112,13 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         id="ai-rules"
         title={t('title')}
         description={t('description')}
-        notices={<HeldNotice change={change} t={t} onStop={() => { const shown = change.held; if (shown) stop.ask(() => change.stopWaiting(shown)); }} />}
+        notices={
+          <>
+            <HeldNotice change={change} t={t} onStop={() => { const shown = change.held; if (shown) stop.ask(() => change.stopWaiting(shown)); }} />
+            {capsNote !== undefined && <Band tone="neutral" size="table" /* noDetails: this page's own count, nothing failed */>{capsNote}</Band>}
+          </>
+        }
         state={state}
-        note={capsNote}
-        notePlacement="header"
       >
         {/* How the settings chat is used is the card's FAQ answer, linked here rather than said on the card. */}
         <p><FaqLink item={byId.rulesHooks}>{t('more')}</FaqLink></p>
@@ -188,11 +193,12 @@ type Dlg = { kind: 'add' } | { kind: 'edit'; row: Row } | { kind: 'remove'; row:
 
 function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setSaved, reload }: ListingProps) {
   const folderPlace = at.cwd !== undefined;
-  // A folder's counts per place, only from a whole list (a partial one keeps its warning alone). The grants row is wide (its
-  // own list) only beside those counts: alone, it is the labelled list's one row.
-  const placeCounts = folderPlace && block.complete;
   const place = `${at.realm}\u0000${at.cwd ?? ''}`;
   const scopes: readonly RuleScope[] = folderPlace ? ['user', 'project', 'local'] : ['user'];
+  // A folder's counts per place, only from a whole list (a partial one keeps its warning alone): folded, and open from the start
+  // once one of the places is nearly full.
+  const placeCounts = folderPlace && block.complete;
+  const placesNear = scopes.filter((s) => nearCap(scopeRules(block, s, at.cwd))).length;
   const edit = useMemo(() => {
     const m = new Map<RuleScope, ReturnType<typeof canEdit>>();
     for (const s of scopes) m.set(s, canEdit(block, s, at.cwd));
@@ -269,11 +275,34 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
     () => [
       col.display({
         // The rule text is pinned and the condition ranks first, so a narrow table drops other columns, and then
-        // turns into the list, before it drops the condition; the Type takes the list's status slot, so adding the
+        // turns into the list, before it drops the condition; the Type is the list's status (kindInList), so adding the
         // condition does not push Saved in off a list row.
-        id: 'rule', header: t('col.rule'), meta: { minWidth: 220, pinned: true, list: 'primary', wraps: true, listWraps: true },
-        cell: (c) => c.row.original.rule.text,
+        id: 'rule', header: t('col.rule'), meta: { ...TABLE_NAME, minWidth: 220 },
+        // What the rule says, and under it what it covers.
+        cell: (c) => (
+          <MarkCell mark={<Icon name={KIND_ICON[c.row.original.rule.kind]} size="sm" />}>
+            <CellLines>
+              {c.row.original.rule.text}
+              <RowNote>{appliesText(c.row.original.rule, t)}</RowNote>
+            </CellLines>
+          </MarkCell>
+        ),
       }),
+      col.display({
+        id: 'ruleInList', header: t('col.rule'), meta: LIST_NAME,
+        // The type starts the line under the rule: beside it, it left a long rule half a phone's width.
+        cell: (c) => (
+          <MarkCell gutter={false}>
+            <CellLines>
+              {c.row.original.rule.text}
+              <RowNote><span>{word(t, `kind.${c.row.original.rule.kind}`)}</span>{' · '}<span>{appliesText(c.row.original.rule, t)}</span></RowNote>
+            </CellLines>
+          </MarkCell>
+        ),
+      }),
+      // Draws nothing (the type stands under the rule): it keeps the table until the Type column no longer fits.
+      col.display({ id: 'kindInList', header: t('col.kind'), meta: { table: false, list: 'status', statusOf: 'kind' }, cell: () => null }),
+      col.display({ id: 'mark', header: t('col.kind'), meta: LEAD, cell: (c) => <Icon name={KIND_ICON[c.row.original.rule.kind]} tone="muted" /> }),
       // The condition column appears for any rule with a condition, including one the page cannot show.
       ...(hasWhen ? [col.display({
         id: 'when', header: t('col.when'), meta: { minWidth: 200, priority: 1, list: 'meta', wraps: true, listWraps: true },
@@ -282,9 +311,8 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
           return r.whenBad ? t('when.unreadable') : r.rule.when.length > 0 ? t('when.line', { atoms: whenShown(r.rule.when) }) : '';
         },
       })] : []),
-      col.display({ id: 'kind', header: t('col.kind'), meta: { priority: 1, grow: 0, list: 'status' }, cell: (c) => word(t, `kind.${c.row.original.rule.kind}`) }),
-      col.display({ id: 'applies', header: t('col.applies'), meta: { list: 'meta', wraps: true, listWraps: true }, cell: (c) => appliesText(c.row.original.rule, t) }),
-      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), meta: { list: 'meta' }, cell: (c: { row: { original: Row } }) => scopeText(c.row.original.scope, t) })] : []),
+      col.display({ id: 'kind', header: t('col.kind'), meta: { priority: 1, minWidth: 200, grow: 0, list: false, wraps: true }, cell: (c) => word(t, `kind.${c.row.original.rule.kind}`) }),
+      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), meta: { list: 'meta', wraps: true }, cell: (c: { row: { original: Row } }) => scopeText(c.row.original.scope, t) })] : []),
     ],
     [t, folderPlace, hasWhen],
   );
@@ -302,7 +330,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
 
   return (
     <Stack gap={3}>
-      {reasons.map((why) => <Band key={why} tone="neutral" size="table">{word(t, `readonly.${why}`)}</Band>)}
+      {reasons.map((why) => <Band key={why} tone="neutral" size="table">{why === 'unplaced' ? <RestartLine onReady={reload}>{word(t, `readonly.${why}`)}</RestartLine> : word(t, `readonly.${why}`)}</Band>)}
       {block.warnings.slice(0, 3).map((w) => <Band key={w} tone="warn" size="table" /* noDetails: the agent's own warning about a file, not a rejection */>{t('warnings', { text: w })}</Band>)}
       {confirmed && <OutcomeBanner kind="done" /* noDetails: a success, nothing was rejected */ title={t('saved')} onDismiss={() => setSaved(null)} />}
       {res && dlg === null && <ResBanner res={res} t={t} onDismiss={() => setRes(null)} />}
@@ -320,17 +348,15 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
         toolbarActions={[{ id: 'add', label: t('add'), icon: 'plus', isDisabled: addScopes.length === 0 || waiting || !hold, onPress: () => { setDlg({ kind: 'add' }); } }]}
         toolbarNote={addReason}
         // With no rule the table draws no toolbar, so the empty state carries Add a rule itself, off when the toolbar's is.
-        empty={<EmptyState size="sm" icon={block.complete ? 'lock' : 'warn'} title={t(block.complete ? 'empty.title' : 'empty.partial.title')} body={t(block.complete ? 'empty.body' : 'empty.partial.body')} action={<Button icon="plus" isDisabled={addScopes.length === 0 || waiting || !hold} onPress={() => { setDlg({ kind: 'add' }); }}>{t('add')}</Button>} />}
+        empty={<EmptyState size="sm" icon={block.complete ? 'lock' : 'warn'} picture={block.complete ? <Drawing art={artRules} /> : undefined} title={t(block.complete ? 'empty.title' : 'empty.partial.title')} body={t(block.complete ? 'empty.body' : 'empty.partial.body')} action={<Button icon="plus" isDisabled={addScopes.length === 0 || waiting || !hold} onPress={() => { setDlg({ kind: 'add' }); }}>{t('add')}</Button>} />}
       />
-      {(placeCounts || block.execTrust.length > 0) && (
-        <Facts
-          columns={1}
-          label={placeCounts ? t('caps.label') : t('grants.label')}
-          items={[
-            ...(placeCounts ? scopes.map((s) => ({ label: scopeText(s, t), value: capsText(scopeRules(block, s, at.cwd), t) })) : []),
-            ...(block.execTrust.length > 0 ? [{ label: t('grants.label'), value: listText(block.execTrust.map((g) => g.name || g.containerId)), wide: placeCounts }] : []),
-          ]}
-        />
+      {placeCounts && (
+        <Disclosure title={t('caps.label')} defaultExpanded={placesNear > 0}>
+          <Facts columns={1} label={t('caps.label')} items={scopes.map((s) => ({ label: scopeText(s, t), value: capsText(scopeRules(block, s, at.cwd), t) }))} />
+        </Disclosure>
+      )}
+      {block.execTrust.length > 0 && (
+        <Facts columns={1} label={t('grants.label')} items={[{ label: t('grants.label'), value: listText(block.execTrust.map((g) => g.name || g.containerId)) }]} />
       )}
       {(dlg?.kind === 'add' || dlg?.kind === 'edit') && (
         <RuleDialog
@@ -385,7 +411,7 @@ function appliesText(r: Rule, t: T): string {
   // guidance and playbooks are read as advice and are not tied to tools at all.
   const tools = r.tools.length ? t('applies.tools', { names: listText(r.tools) }) : checkedKind ? t('applies.judged') : '';
   const agents = r.agents.length ? t('applies.agents', { names: listText(r.agents) }) : t('applies.anyAgent');
-  return [tools, agents].filter(Boolean).join('. ');
+  return [agents, tools].filter(Boolean).join(' · ');
 }
 
 function scopeText(s: RuleScope | null, t: T, realmPlace = false): string {
@@ -406,8 +432,15 @@ function resText(res: Res, t: T): string | undefined {
   return undefined;
 }
 
+/** A change that the agent is too old for: its computer's restart behind the words. Nothing is sent again by itself. */
+function OldAgent({ children }: { children: string }) {
+  const [saidAt] = useState(() => Date.now());
+  return <RestartLine saidAt={saidAt}>{children}</RestartLine>;
+}
+
 function ResBanner({ res, t, onDismiss }: { res: Res; t: T; onDismiss: () => void }) {
-  const body = resText(res, t);
+  const text = resText(res, t);
+  const body = res.code === 'CAPABILITY_MISSING' && text ? <OldAgent>{text}</OldAgent> : text;
   return <OutcomeBanner kind={res.outcome} error={res} attempt={res} body={body} onDismiss={onDismiss} />;
 }
 
@@ -464,6 +497,11 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
   // The tools box is shown only for the kinds that use it; a hidden box holds nothing that could be sent.
   const problem = problemOf(scope, rule, replaceId);
   const showProblem = touched && problem !== null;
+  // Which tools and agents it is for is folded: most rules are for all of them. The fold stands open for a rule that names some,
+  // and opens by itself when a name in it is what keeps the rule from being saved.
+  const [some, setSome] = useState(tools.length > 0 || agents.length > 0);
+  const someWrong = toolsRefused || agentsRefused || (showProblem && (problem === 'tools_many' || problem === 'tool_name' || problem === 'agents_many' || problem === 'agent_name'));
+  useEffect(() => { if (someWrong) setSome(true); }, [someWrong]);
   // The last answer of this dialog's press, as its outcome line: the page's words for its own refusals, else the kit's, as the
   // banner gets them from error={res} (the demo's refusal among them).
   const said = res && res.outcome !== 'done' ? resText(res, t) ?? errorSentence(errorInfo(res)) : undefined;
@@ -497,6 +535,7 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
       dirty={dirty}
       busy={busy}
       {...(outcome ? { outcome } : {})}
+      {...(res?.code === 'CAPABILITY_MISSING' && said ? { outcomeDetail: <OldAgent>{said}</OldAgent> } : {})}
       onPrimary={() => {
         setTouched(true);
         if (problem !== null || agentsRefused || (isChecked && toolsRefused)) return;
@@ -507,7 +546,7 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
         <FormSection label={t('dlg.secRule')}>
         <TextField
           label={t('dlg.text')}
-          description={t('dlg.textHint')}
+          placeholder={t('dlg.textEx')}
           value={text}
           onChange={(v) => { setText(v); setTouched(true); }}
           multiline
@@ -516,6 +555,9 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
         />
         <Select label={t('dlg.kind')} options={kindOptions} value={kind} onChange={(v) => { setKind(v); setTouched(true); }} descriptionSlots />
         </FormSection>
+        <FormSection label={t('dlg.some')}>
+        <Disclosure title={t('dlg.some')} isExpanded={some || someWrong} onExpandedChange={setSome}>
+        <Stack gap={0}>
         {isChecked && (
           <FormSection title={t('dlg.tools')} description={t('dlg.toolsHint')}>
           <NamesPicker
@@ -558,6 +600,9 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
           errorMessage={showProblem && (problem === 'agents_many' || problem === 'agent_name') ? word(t, `problem.${problem}`) : undefined}
         />
         </FormSection>
+        </Stack>
+        </Disclosure>
+        </FormSection>
         <FormSection kind="summary" label={t('dlg.where')}>
         {folderPlace && !editing && (
           <Select label={t('dlg.savedIn')} options={addScopes.map((s) => ({ value: s, label: word(t, `dlg.savedIn.${s}`) }))} value={scope} onChange={setScope} />
@@ -572,7 +617,7 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
           items={[
             // Where it goes, said here unless the Saved in field above already shows it.
             ...(folderPlace && !editing ? [] : [{ label: t('dlg.savedIn'), value: scopeText(scope, t, !folderPlace) }]),
-            { label: t('dlg.rulesThere'), value: capsText(scopeList, t) },
+            ...(nearCap(scopeList) ? [{ label: t('dlg.rulesThere'), value: capsText(scopeList, t) }] : []),
           ]}
         />
         </FormSection>

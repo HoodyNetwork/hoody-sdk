@@ -7,13 +7,20 @@ import { Box, OneLine, Pressable, Text, TONE_MARK, colourTier, useBoxSize, useIn
 import type { BoxRenderable } from '../../term/prim/otui';
 import { useSem, StatusCell } from '@term/kit';
 import { cellWidth, cleanText, padCells } from '../../term/prim/TableCells';
-import { ExtLink, Link } from '../controls/Link';
+import { Dom, isInlineComponent } from '../../term/jsx/dom';
+import { CountryFlag } from '../controls/CountryFlag';
+import { ExtLink, Link, holdsId, safeShown, secretShape } from '../controls/Link';
+import { Icon } from '../icons';
+import { Spinner } from '../states/Spinner';
+import { ChatNames } from '../widgets/ChatNames';
 import { Meter } from '../widgets/Widgets';
 import { pieces } from '../layouts/termParts';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import { ComputerMark } from './ComputerMark';
 import { factControls, type Fact } from './Display.pure';
 import { CopyButton, IdChip } from './Ids';
+import { When } from './When';
 import { InfoTip, plainText } from '../overlays/InfoTip';
 import { flagCode } from '../flag';
 import { FactTagsWrap, useFactTagsWrap, useTagShown, useTagsWrap } from './tagYield';
@@ -181,7 +188,58 @@ function SrWords({ words }: { words: string }) {
 // Wraps whole, `cut` too: a terminal has no hover, so it follows the web's `(hover: none)` rule, where a cut note
 // wraps instead of hiding its end behind a tooltip nobody can open (Account > SSH keys' comment). Out of a table cell's
 // one line (OneLine off): the table row takes the lines it needs (ClipRow `onLines`).
-export const RowNote: typeof Web.RowNote = ({ children }) => <OneLine off><Text colour="muted">{children}</Text></OneLine>;
+// A note of words is one run of text. A note that also holds something to press ("Kept by Hoody" with its reason behind
+// it, a link, a button, an id) draws its words as text and each such part beside them: a box inside a run of text ends
+// the page. Where the note itself stands inside a run, only its words can be drawn.
+export const RowNote: typeof Web.RowNote = ({ children }) => {
+  const inText = useInText();
+  const ps = pieces(children);
+  const words = ps.every(isWords);
+  if (inText && !words) return <Text colour="muted">{safeShown(plainText(children))}</Text>;
+  return <OneLine off>{words ? <Text colour="muted">{children}</Text> : <WordsAndParts of={ps} />}</OneLine>;
+};
+
+/** Plain tags that stay in the run of text around them. */
+const RUN_TAGS: ReadonlySet<string> = new Set(['span', 'bdi', 'bdo', 'b', 'strong', 'em', 'i', 'u', 's', 'del', 'ins', 'small', 'code', 'kbd', 'samp', 'mark', 'abbr', 'time', 'q', 'cite', 'sub', 'sup', 'var', 'data', 'dfn', 'br']);
+
+/** True for a piece of a note that draws as words inside a run of text. A part this does not know counts as a box: beside
+ *  the words any part draws, inside them only words do. (The kit parts are compared here, at render, and not in a set made
+ *  at load: the kit's files import each other in circles.) */
+function isWords(x: ReactNode): boolean {
+  if (typeof x === 'string' || typeof x === 'number' || typeof x === 'bigint') return true;
+  if (!isValidElement(x)) return false;
+  if (isInlineComponent(x)) return true;
+  const q = x.props as { tag?: unknown; tip?: unknown; onRemove?: unknown; onClick?: unknown; url?: string | null; secret?: boolean; size?: unknown; children?: ReactNode };
+  const inside = (): boolean => pieces(q.children).every(isWords);
+  switch (x.type) {
+    case When: case Icon: case ChatNames: case Spinner: case ComputerMark: return true;
+    // A link whose address stays hidden is a button, and a meter that fills its row is a box.
+    case ExtLink: return q.secret !== true && !secretShape(q.url ?? '') && !holdsId(q.url ?? '');
+    case Meter: return q.size !== 'fill';
+    case Tag: case StatusPill: return !q.tip && !q.onRemove;
+    case Text: case RowNote: case CountryFlag: return inside();
+    case Dom: return typeof q.tag === 'string' && RUN_TAGS.has(q.tag) && q.onClick === undefined && inside();
+    default: return false;
+  }
+}
+
+/** Words and parts of a note side by side, wrapping: each stretch of words is one text, each part keeps its own box. */
+function WordsAndParts({ of }: { of: readonly ReactNode[] }): ReactElement {
+  const out: ReactNode[] = [];
+  let run: ReactNode[] = [];
+  const flush = (): void => {
+    if (run.length > 0) out.push(<Text key={`words${out.length}`} colour="muted" shrink={1}>{run}</Text>);
+    run = [];
+  };
+  of.forEach((x, i) => {
+    const piece = <Fragment key={i}>{x}</Fragment>;
+    if (isWords(x)) { run.push(piece); return; }
+    flush();
+    out.push(piece);
+  });
+  flush();
+  return <Box dir="row" wrap shrink={1} minWidth={0} align="start">{out}</Box>;
+}
 
 // A bold letter in the accent, no inverse block: a filled cell outweighs the name beside it (and OpenTUI's inverse on a
 // cell with no background draws fg = bg). Same mark as the model chooser's ProviderMark.

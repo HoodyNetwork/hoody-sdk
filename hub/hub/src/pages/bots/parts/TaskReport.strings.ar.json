@@ -1,0 +1,17 @@
+{
+  "report.done": "تم",
+  "report.failed": "فشل",
+  "report.stopped": "متوقف",
+  "report.showAll": "أظهر الكل",
+  "report.showAllOne": "أظهر الكل: {{title}}",
+  "report.showLess": "أظهر أقل",
+  "report.showLessOne": "أظهر أقل: {{title}}",
+  "report.open": "افتح المهمة",
+  "report.openOne": "افتح المهمة: {{title}}",
+  "report.newTab": "افتح في علامة تبويب جديدة",
+  "report.newTabOne": "افتح في علامة تبويب جديدة: {{title}}",
+  "report.copy": "انسخ التقرير",
+  "report.cut": "التقرير مقطوع هنا.",
+  "report.cutOpen": "التقرير مقطوع هنا. افتح المهمة لقراءة الباقي.",
+  "report.key": "أظهر أحدث تقرير كاملا أو مختصرا"
+}

@@ -2,8 +2,8 @@
 import { AddressText, AnatomySection, CopyButton, Disclosure, Icon, QrButton, qrReachOf, useStrings, type IconName, openOutside } from '@kit';
 import { computerSel } from '@core';
 import { useMountEntry, links as filesLinks } from '../../files/links';
-import { KIT_PROGRAMS, type KitProgramKey } from '../links';
-import { bucket } from '../logic';
+import { boardSession, KIT_PROGRAMS, type KitProgramKey } from '../links';
+import { bucket, withoutKit } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { kitProgramUrl } from '../urls';
@@ -15,18 +15,18 @@ import { Row, RowActions } from './TabRows';
 const ICON: Record<KitProgramKey, IconName> = {
   terminal: 'terminal',
   screen: 'display',
-  files: 'files',
+  files: 'kit-files',
   browser: 'browser',
-  code: 'hoody-code',
-  notes: 'notes',
+  code: 'kit-code',
+  notes: 'kit-notes',
   workspaces: 'apps',
-  sqlite: 'database',
-  pipe: 'share',
-  cron: 'schedules',
-  notifications: 'bell',
-  exec: 'scripts',
-  curl: 'globe',
-  watch: 'eye',
+  sqlite: 'kit-sqlite',
+  pipe: 'kit-pipe',
+  cron: 'kit-cron',
+  notifications: 'kit-notifications',
+  exec: 'kit-exec',
+  curl: 'kit-curl',
+  watch: 'kit-watch',
 };
 
 // Workspaces is not offered here: it is reached from its own page, not as a link of one computer.
@@ -61,7 +61,7 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
             address={address}
             meta={running ? <>{t('use.newTab')}<Icon name="external" size="sm" /></> : t(`state.${state}`)}
             actions={
-              <ProgramActions c={c} url={u} what={what} reach={qrReachOf(slug)} board={{ program: p }} off={off} extra={p === 'files' ? mount.entries : []}>
+              <ProgramActions c={c} url={u} what={what} reach={qrReachOf(slug)} board={{ program: p, session: boardSession(p) }} off={off} extra={p === 'files' ? mount.entries : []}>
                 {p === 'files' ? mount.dialog : null}
               </ProgramActions>
             }
@@ -84,6 +84,14 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
     </Rows>
   );
 
+  // Without the Hoody Kit there is no program to link to: the section says so in place of both lists.
+  if (withoutKit(c))
+    return (
+      <TabColumn>
+        <ConnectSsh c={c} canSshKey={canSshKey} onSshKey={onSshKey} />
+        <AnatomySection headingStyle="group" id="connect-links" title={t('connect.links')} description={t('connect.noKit')} />
+      </TabColumn>
+    );
   return (
     <TabColumn>
       <ConnectSsh c={c} canSshKey={canSshKey} onSshKey={onSshKey} />

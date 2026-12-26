@@ -20,7 +20,7 @@ On atlas ▾             │ │ weather.ts                                     
  VMs                   │ │ it.                                                                │                       █
                        │ │                                                                    │                       █
                        │ │                                              [Cancel]   Make link  │                       █
-                       │ └────────────────────────────────────────────────────────────────────┘       [◷ Set schedule]█
+                       │ └────────────────────────────────────────────────────────────────────┘         [Set schedule]█
                        │  Runs  No schedule. It runs only when something calls it.                                    █
                        │                                                                                              █
                        │                                                                                              █

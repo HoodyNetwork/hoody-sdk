@@ -11,14 +11,14 @@
  3000 · Stopped                                                            [⋯]█
    Not running yet                                                            █
    Aliases  shop-front                                                        █
-
+                                                                              ▀
  ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
  Limits what this program can reach: files, network and resources.
 
  Saved policy
- Files are read-only except /hoody/storage/apps/web/data
- Ports named: 8000 (listening is not limited in this network mode)
- New inbound IPv4 TCP connections from outside to its listening ports only fr…
+ Files      Files are read-only except /hoody/storage/apps/web/data
+ Network    Ports named: 8000 (others allowed)
+            New IPv4 TCP connections from outside: only from 203.0.113.0/24
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

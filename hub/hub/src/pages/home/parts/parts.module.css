@@ -100,9 +100,8 @@
   justify-content: flex-start;
   min-inline-size: 0;
   max-inline-size: 100%;
-  block-size: auto;
   min-block-size: calc(var(--sp-5) + var(--sp-2));
-  padding-inline: var(--sp-1);
+  padding: var(--sp-1); /* above and below too: an idea on two lines never touches its edge */
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -118,9 +117,13 @@
     grid-column: 1 / -1;
   }
 
+  /* Both of a row are as tall as the taller one. */
+  .chips > li {
+    display: grid;
+  }
+
   .chips .ideaButton {
     inline-size: 100%;
-    block-size: 100%;
   }
 }
 
@@ -222,6 +225,11 @@
 
   .customizeMenu {
     display: inline-flex;
+  }
+
+  /* The header's actions keep the title's line, so the ⋯ stays where it is when "What is Hoody?" comes or goes under it. */
+  :has(> .customizeMenu) {
+    align-self: flex-start;
   }
 
   .reopenPhone {

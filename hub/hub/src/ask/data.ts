@@ -9,7 +9,7 @@
 // The agent sign-in is core's (signInAgent): the same key, refusals and proof as every other place that signs an
 // agent in; Ask never sends the bootstrap or holds the key itself. Its own status reads are noted in core
 // (noteAgentStatus), so they end core's hold on an unknown sign-in as every place's Check again does.
-import { agent, agentComputerOwner, alive, api, capture, defineRoute, noteAgentStatus, partitioned, replaceAgentLogin, signInAgent, signInOffered, signInShared, signInUnsure, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
+import { agent, agentComputerOwner, alive, api, capture, defineRoute, noteAgentStatus, partitioned, plan, replaceAgentLogin, signInAgent, signInOffered, signInShared, signInUnsure, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
 import type { WireImage } from './attach';
 import * as L from './logic';
 import { publishPauseFrame } from './pauseBus';
@@ -75,7 +75,7 @@ export const routes = {
   replay: defineRoute({ method: 'GET', path: '/sessions/:id/replay', scope: 'agent', maxBytes: 8388608, timeoutMs: 20000 }),
   transcript: defineRoute({ method: 'GET', path: '/sessions/:id/transcript', scope: 'agent', query: ['after_turn'], maxBytes: 16777216 }),
   confirm: defineRoute<unknown, L.ConfirmBody>({ method: 'POST', path: '/sessions/:id/confirm', scope: 'agent', tickets: DECIDED, body: ['gate_id', 'generation', 'approved', 'remember', 'request_id', 'session_scope', 'reason', 'lease_generation'] }),
-  answer: defineRoute<unknown, L.AnswerBody>({ method: 'POST', path: '/sessions/:id/answer', scope: 'agent', tickets: DECIDED, body: ['gate_id', 'generation', 'answer', 'answers'] }),
+  answer: defineRoute<unknown, L.AnswerBody>({ method: 'POST', path: '/sessions/:id/answer', scope: 'agent', tickets: DECIDED, body: ['gate_id', 'generation', 'answer', 'text', 'answers'] }),
   approval: defineRoute({ method: 'GET', path: '/sessions/:id/approval', scope: 'agent' }),
   yolo: defineRoute<unknown, { enabled: boolean }>({ method: 'PATCH', path: '/sessions/:id/yolo', scope: 'agent', body: ['enabled'] }),
   cancel: defineRoute<unknown, { turn_id: string }>({ method: 'POST', path: '/sessions/:id/cancel', scope: 'agent', body: ['turn_id'] }),
@@ -149,6 +149,10 @@ export interface AgentIO {
   withdraw(sid: string, commandId: string, realm: string): Promise<unknown>;
   /** The realm's default backend: `{delegated_agent: <backend name> | ''}` (GET /acp/default). Read only; the dock's create asks it. */
   acpDefault(realm: string): Promise<unknown>;
+  /** What the computer says of the person's plans in this realm (GET /acp/agents: signed in, on, startable). Read only. */
+  planAgents(realm: string): Promise<unknown>;
+  /** Switches a plan on for this realm. It repeats without harm, so it needs no key; asked only where the read says it is off. */
+  planOn(member: plan.PlanMember, realm: string): Promise<unknown>;
   /** Read back by the idempotency key (ask/journal/recover.ts is the only caller). A read admits, reserves and waits for nothing; a miss proves nothing. */
   createKeyGet(key: string, realm: string): Promise<unknown>;
   /** Fences a create key (nothing can be admitted with it afterwards); answers what the key already admitted instead. Never runs the create. */
@@ -285,6 +289,8 @@ export function liveIO(target: Target): AgentIO {
     commandGet: (id, cmd, realm) => api(routes.commandGet, { ...base, ...realmOf(realm), params: { id, cmd } }),
     withdraw: (id, cmd, realm) => api(routes.withdraw, { ...base, ...realmOf(realm), params: { id, cmd }, body: {} }),
     acpDefault: (realm) => api(routes.acpDefault, { ...base, ...realmOf(realm) }),
+    planAgents: (realm) => api(plan.planRoutes.acp, { ...base, ...realmOf(realm) }),
+    planOn: (member, realm) => api(member === 'claude' ? plan.planRoutes.acpEnabled : plan.planRoutes.acpAgyEnabled, { ...base, ...realmOf(realm), body: { enabled: true } }),
     createKeyGet: (key, realm) => api(routes.createKeyGet, { ...base, ...realmOf(realm), params: { key } }),
     createKeyRetire: (key, realm) => api(routes.createKeyRetire, { ...base, ...realmOf(realm), params: { key }, body: {} }),
     turnByKey: (id, key, realm) => api(routes.turnByKey, { ...base, ...realmOf(realm), params: { id, key } }),

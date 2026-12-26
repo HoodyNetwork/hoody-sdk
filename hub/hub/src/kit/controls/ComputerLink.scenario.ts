@@ -12,6 +12,7 @@ const computerLink = scenarios('ComputerLink', ComputerLink, {
   cases: [
     { name: 'with a handle the name is a link', props: { name: 'ember', handle: 'ember.4567' }, steps: [], expect: { nodes: [{ target: { role: 'link', name: 'ember' } }] } },
     { name: 'with an id the name is a link and the id is never shown', props: { name: 'ember', id: ID }, steps: [], expect: { nodes: [{ target: { role: 'link', name: 'ember' } }], neverShown: [ID] } },
+    { name: 'with a flag the name is still one link', props: { name: 'ember', id: ID, flag: 'DE' }, steps: [], expect: { nodes: [{ target: { role: 'link', name: /ember/ } }], neverShown: [ID] } },
     { name: 'plain: the name is text, not a link', props: { name: 'ember', handle: 'ember.4567', plain: true }, steps: [], expect: { nodes: [{ target: { text: /ember/ } }, { target: { role: 'link' }, absent: true }] } },
     { name: 'no handle and no id: the name is text', props: { name: 'ember', cut: true }, steps: [], expect: { nodes: [{ target: { text: /ember/ } }, { target: { role: 'link' }, absent: true }] } },
   ],

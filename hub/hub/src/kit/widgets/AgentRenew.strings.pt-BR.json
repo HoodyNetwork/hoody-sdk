@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent em {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent neste computador",
+  "renew.line": "Se o Hoody Agent disser que não tem permissão, renove o login dele. Ele passa a ter o mesmo acesso de um novo login, por exemplo a e-mails e domínios. A chave que ele usa agora é substituída, mesmo que você mesmo a tenha fornecido. Os chats e os Bots continuam, mas uma etapa que esteja usando a Hoody ou outro computador nesse momento pode falhar.",
+  "renew.press": "Renovar login",
+  "renew.done": "Login renovado. Peça de novo ao Hoody Agent.",
+  "renew.refused": "O login não foi renovado. Nada foi alterado.",
+  "renew.busy": "Outro login ainda está em andamento. Tente novamente em instantes.",
+  "renew.unknown": "O login pode ter sido renovado, mas não foi possível confirmar. Você pode renová-lo de novo."
+}

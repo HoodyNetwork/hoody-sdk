@@ -30,8 +30,8 @@ Account                │                             │                      
  Keys and tokens       │                             │       Telegram chat.                                           █
  API                   │                             │                                                                █
  Notifications      26 │                             │   The code         Works once, for 15 minutes                  █
- Account               │                             │   How you send it  Any way you like                            █
-                       │                             │   Once it is used  They show up in this list                   ▀
+ Account               │                             │   How you send it  Any way you like
+                       │                             │   Once it is used  They show up in this list
  + Rent servers        │                             │
  Guide                 │                             │   Rights
  Support             2 │                             │   [x] Talk to the Bot

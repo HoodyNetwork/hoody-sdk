@@ -66,10 +66,10 @@ describe('MailFrame takes the reader\'s free height', () => {
     expect(ruleOf(frameCss, '.root')).not.toMatch(/block-size:\s*100%/);
   });
 
-  it('a DetailPage grows its pane body only when a part asks (opt-in), and the parts down to it grow', () => {
+  it('a DetailPage grows its pane body only when a part asks (opt-in) or it ends in questions, and the parts down to it grow', () => {
     // The pane body itself stays a plain block: other pages' panes are unchanged.
     expect(ruleOf(layoutCss, '.paneBody')).not.toMatch(/display|flex/);
-    const asked = ruleOf(layoutCss, '.paneBody:has([data-detail-fill])');
+    const asked = ruleOf(layoutCss, '.paneBody:has([data-detail-fill]),\n.paneBody:has(.faq)');
     expect(asked).toMatch(/display:\s*flex;/);
     expect(asked).toMatch(/flex:\s*1 0 auto;/);
     expect(asked).toMatch(/flex-direction:\s*column;/);

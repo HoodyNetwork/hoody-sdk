@@ -68,6 +68,7 @@
     "domainCheckSoon",
     "domainCheckWait",
     "failedOps",
+    "login",
     "memberComputers",
     "memberComputersNoState",
     "memberComputersRefused",

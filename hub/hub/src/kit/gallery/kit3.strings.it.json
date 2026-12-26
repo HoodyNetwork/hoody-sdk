@@ -80,6 +80,7 @@
   "tile.fill": "Un riquadro con bordo tratteggiato, sfondo e contenuto in colonna",
   "tile.plain": "Semplice e centrato, con il solo bordo",
   "problems.title": "Problemi trovati nel codice",
+  "stateRow.title": "Righe con stato",
   "problems.label": "Problemi",
   "problems.labelPlain": "Problemi, sola lettura",
   "problems.notDefined": "'fetch' non è definito",

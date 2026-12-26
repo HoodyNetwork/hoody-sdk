@@ -3,8 +3,9 @@
 // overlay owns the keyboard (overlayOpen), while a field has it, during IME composition, or when
 // something earlier already took it (defaultPrevented: a popover closing on Escape). Enter, Space and
 // the arrows stay with a focused control (a button, tab, divider, menu item) that has its own meaning
-// for them. The keys that apply right now are listed in the `?` sheet and offered in the palette
-// (useCurrentPageShortcuts).
+// for them, and a single printed key does nothing on the page while the keyboard is in a card that
+// waits for an answer. The keys that apply right now are listed in the `?` sheet and offered in the
+// palette (useCurrentPageShortcuts).
 //
 // A single key matches KeyboardEvent.key with no ⌘/Ctrl/Alt held (Shift only for a printed key: `H`).
 // A chord lists its `mods` and matches KeyboardEvent.code, so the keyboard layout does
@@ -28,6 +29,7 @@ import { frameOwnsKeys, overlayOpen, typing } from './keygate';
 import {
   addPageShortcutList,
   findPageShortcut,
+  isPrinted,
   pageShortcutGroups as groupsOf,
   pageShortcutId as idOf,
   pageShortcutKeys as keysOf,
@@ -57,9 +59,12 @@ export function pageShortcutId(s: PageShortcut): string {
 const NAV_KEYS = new Set(['Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const CONTROL = 'button, a[href], summary, [role="button"], [role="link"], [role="tab"], [role="separator"], [role="slider"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="treeitem"], [role="gridcell"], [role="row"]';
 
-/** A focused control that has its own meaning for Enter, Space or an arrow keeps it. */
+/** A focused control that has its own meaning for Enter, Space or an arrow keeps it. Anywhere in a card that waits for an
+ *  answer, a printed key is not the page's. */
 function controlKeeps(e: KeyboardEvent): boolean {
-  return NAV_KEYS.has(e.key) && e.target instanceof Element && e.target.closest(CONTROL) !== null;
+  if (!(e.target instanceof Element)) return false;
+  if (NAV_KEYS.has(e.key)) return e.target.closest(CONTROL) !== null;
+  return isPrinted(e.key) && e.target.closest('[data-ask-gate]') !== null;
 }
 
 /** Run the page key for this event, if one applies; claims the event when it does. */
@@ -70,7 +75,7 @@ export function runPageKeys(e: KeyboardEvent): boolean {
   const hit = findPageShortcut(e, { typing: typing(e.target), frame: frameOwnsKeys(e.target), controlKeeps: controlKeeps(e) });
   if (!hit) return false;
   e.preventDefault();
-  hit.run();
+  if (!(hit.once && e.repeat)) hit.run();
   return true;
 }
 

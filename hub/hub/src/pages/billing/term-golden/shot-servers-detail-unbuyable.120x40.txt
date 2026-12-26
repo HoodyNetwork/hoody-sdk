@@ -14,26 +14,26 @@ On atlas ▾             │  CPU                Memory      Storage    Bandwidt
  Schedules             │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
  Scripts               │                                                                                              █
  Logs                  │                                                                                              █
- Tunnels               │  Full hardware details                                                                       █
- Notes                 │                                                                                              █
- AI    Waiting for you │  Processor                                                                                   █
- VMs                   │  Geekbench multi-core  8,000                                                                 █
-                       │                                                                                              █
-                       │                                                                                              █
+ Tunnels               │  Processor                                                                                   █
+ Notes                 │  Geekbench multi-core  8,000                                                                 █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
                        │  Memory                                                                                      █
                        │  Size and type  4 GB DDR4 ECC                                                                █
                        │  Speed          3,200 MHz                                                                    █
                        │                                                                                              █
-Account                │                                                                                              █
-▌Plans & Billing       │  Network                                                                                     ▀
- Referrals             │  Bandwidth        1 Gbit/s
- Keys and tokens       │  Monthly traffic  Unlimited
- API                   │  IPv4 addresses   1
- Notifications      26 │
- Account               │
-                       │  Machine
- + Rent servers        │  Machine           A whole machine with Hoody, only yours
- Guide                 │  Built for         General use
+                       │                                                                                              █
+                       │  Network                                                                                     █
+Account                │  Bandwidth        1 Gbit/s                                                                   █
+▌Plans & Billing       │  Monthly traffic  Unlimited                                                                  █
+ Referrals             │  IPv4 addresses   1                                                                          █
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Machine
+ Account               │  Machine           A whole machine with Hoody, only yours
+                       │  Built for         General use
+ + Rent servers        │  Computers         By default, as many as it holds
+ Guide                 │  Virtual machines  With KVM, on supported machines
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  This server isn't for sale right now.
 hub.example.test       │                                                                          [See similar servers]

@@ -68,7 +68,7 @@ export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more
     <Box dir="row" wrap gapX={1} gapY={0} shrink={0} {...(group ? { sem: { role: 'group' as const, ...(label ? { name: label } : {}) } } : {})}>
       {actions.map((a) => <ActionControl key={a.id} action={a} variant="secondary" size={size} />)}
       {primary ? <ActionControl action={primary} variant="primary" size={size} /> : null}
-      {more.length > 0 ? <ActionMenu items={more} label={t('action.more')} size={size} /> : null}
+      {more.length > 0 ? <ActionMenu items={more} label={(count === 0 && label) || t('action.more')} size={size} /> : null}
     </Box>
     </ButtonWrap.Provider>
     </AnswersRequest.Provider>
@@ -101,6 +101,9 @@ export const SuggestionActions: typeof Web.SuggestionActions = ({ label, actions
   );
 };
 
+/** The key of the control in the primary's place, whatever its action's id. */
+const LEAD = 'the lead';
+
 /** Terminal ActionBar — group the actions that apply to the current selection. */
 export const ActionBar: typeof Web.ActionBar = ({ label, size = 'md', withoutPrimary, ...actions }) => {
   if (import.meta.env.DEV) assertDistinct(actions);
@@ -109,10 +112,16 @@ export const ActionBar: typeof Web.ActionBar = ({ label, size = 'md', withoutPri
   const { primary, shown, menu } = splitActions(actions, narrow, withoutPrimary);
   const drawn = withoutPrimary ? undefined : primary;
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
+  // The primary's place is one control whatever action it holds, and in a bar without a primary the secondary that leads
+  // stands in that place: a press that turns one into the other (Resume into Pause, Start into Stop) keeps the focus.
+  const lead = drawn ? undefined : shown.find((a) => !isLinkSpec(a) && a.leads === true);
+  const controls = [
+    ...shown.map((a) => ({ key: a === lead ? LEAD : a.id, action: a, variant: 'secondary' as const })),
+    ...(drawn ? [{ key: LEAD, action: drawn, variant: 'primary' as const }] : []),
+  ];
   return (
     <Box dir="row" wrap gapX={1} gapY={0} shrink={0} sem={{ role: 'group', name: label }}>
-      {shown.map((a) => <ActionControl key={a.id} action={a} variant="secondary" size={size} />)}
-      {drawn ? <ActionControl action={drawn} variant="primary" size={size} /> : null}
+      {controls.map((c) => <ActionControl key={c.key} action={c.action} variant={c.variant} size={size} />)}
       {menu.length > 0 ? <ActionMenu items={menu} label={t('action.more')} size={size} /> : null}
     </Box>
   );

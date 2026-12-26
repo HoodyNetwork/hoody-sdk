@@ -1,6 +1,7 @@
 // Files' Storage tab shows the computer's own disk in its glance: read from the API's stats while the computer runs,
 // "used of total" in the page's byte words with a meter; "Reading…" before the answer; "Can't tell" when the read
-// fails (never 0); no disk at all for a stopped computer.
+// fails (never 0); what is used of the server's disk when the computer has no size of its own; no disk at all for a
+// stopped computer.
 import { bootFixtureCore, queryClient } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the panel, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -46,8 +47,15 @@ describe("Files' Storage tab: the computer's own disk", () => {
     expect(within(f).queryByText(/0 B/)).toBeNull();
   });
 
-  it('an answer without a size says Can\'t tell', async () => {
+  it('without a size of its own (a dedicated server): what is used of the server\'s disk, no meter', async () => {
     mount('running', { usage: 3 * GB, total: 0 });
+    const f = await fact();
+    expect(await within(f).findByText(strings['glance.disk.ofServer'].replace('{{used}}', '3 GB'))).toBeInTheDocument();
+    expect(within(f).queryByRole('meter')).toBeNull();
+  });
+
+  it('0 of 0 was not measured: Can\'t tell', async () => {
+    mount('running', { usage: 0, total: 0 });
     const f = await fact();
     expect(await within(f).findByText(strings['glance.cantTell'])).toBeInTheDocument();
   });

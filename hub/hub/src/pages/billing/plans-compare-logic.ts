@@ -4,8 +4,8 @@
 // "Not listed", never a number copied from the website. The website's words are used only for what no read carries
 // (the kind of hardware, virtual machines). The Email row is GET /mail/plans' own answer for each kind of purchase.
 import { LEGAL, PLAN_REALMS, type commerceRules } from '@core';
-import { formatMemory, formatStorage } from '@kit/pure';
-import { cardTerm, cardTermLines, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
+import { formatMemory, formatNumber, formatStorage } from '@kit/pure';
+import { cardTerm, cardTermLines, isolate, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
 import { type MailPlanLimits, type MailPlans, type PurchaseKind, paidPlanLimits } from './mail-plans';
 import type { BareFacts, Span } from './plans-next';
 import type { PlanRegion, PlanRegions } from './plans-regions';
@@ -17,11 +17,58 @@ type FactId = commerceRules.PlanFactId;
 /** A row of the table: the price, a catalogue fact, or one of the rows only the website words. */
 export type CmpRowId = 'price' | FactId | 'hardware' | 'regions' | 'email' | 'realms' | 'vms';
 
-/** The sentence a plan's value shows on hover or focus: its key, with the value it is about as `{{speed}}` (a string,
- *  or a sentence the page words first). */
+/** The headings the rows stand under, in their order. The price has none: it leads the table. */
+export const CMP_GROUPS = [
+  { id: 'hardware', label: 'plans.cmp.group.hardware' },
+  { id: 'ai', label: 'plans.cmp.group.ai' },
+  { id: 'email', label: 'plans.cmp.group.email' },
+  { id: 'account', label: 'plans.cmp.group.account' },
+] as const satisfies readonly { id: string; label: Key }[];
+export type CmpGroupId = (typeof CMP_GROUPS)[number]['id'];
+
+/** Each row's heading and its place under it. The record is exhaustive, so a new fact in core fails to compile here until
+ *  it is placed. Disk speed is no row of its own while the catalogue has a Disk row: each plan's speed is the tip of its
+ *  Disk value. */
+const ROW_PLACE: Record<Exclude<CmpRowId, 'price'>, { group: CmpGroupId; n: number }> = {
+  computers: { group: 'hardware', n: 0 },
+  hardware: { group: 'hardware', n: 1 },
+  cores: { group: 'hardware', n: 2 },
+  ram: { group: 'hardware', n: 3 },
+  disk: { group: 'hardware', n: 4 },
+  io: { group: 'hardware', n: 5 },
+  net: { group: 'hardware', n: 6 },
+  snapshots: { group: 'hardware', n: 7 },
+  vms: { group: 'hardware', n: 8 },
+  regions: { group: 'hardware', n: 9 },
+  ai: { group: 'ai', n: 0 },
+  boturls: { group: 'ai', n: 1 },
+  email: { group: 'email', n: 0 },
+  aliases: { group: 'email', n: 1 },
+  realms: { group: 'account', n: 0 },
+};
+
+/** The heading a row stands under; none for the price. */
+export const groupOfRow = (id: CmpRowId): CmpGroupId | undefined => (id === 'price' ? undefined : ROW_PLACE[id].group);
+
+/** What a rented server (Bare metal) allows by default: the ONE place these numbers stand in the billing pages, for the web
+ *  and the terminal. No read before buying gives them (the catalogue lists shared plans only), so they are public plan
+ *  terms, as core's PLAN_REALMS. Each is the platform's default, and a test in app/ compares them with it: when a default
+ *  changes, change its line here and nothing else (no text and no test repeats a number). One server
+ *  can have a limit of its own: the value's tip says so. */
+export const BARE_LIMITS: Readonly<Record<'snapshots' | 'boturls' | 'aliases', number>> = {
+  snapshots: 1000, // snapshots of one computer
+  boturls: 5000, // Bot URLs of one server
+  aliases: 5000, // custom URLs of one server
+};
+
+/** One of them as Bare metal's cell: "Up to 1,000", with "per server" where the row's label does not say of what. */
+const bareLimit = (id: keyof typeof BARE_LIMITS, k: Key): CmpCell => ({ kind: 'word', word: { k, v: { n: formatNumber(BARE_LIMITS[id]) } }, tip: { k: 'plans.cmp.bareLimitTip' } });
+
+/** The sentence a value shows on hover or focus: its key, with the value it is about as `{{speed}}` (a string, or a
+ *  sentence the page words first) when it names one. */
 export interface CmpTip {
   k: Key;
-  speed: string | Word;
+  speed?: string | Word;
 }
 
 /** One column's answer in one row. `none` says which it is in words: not included, or not listed (no live value). A
@@ -33,7 +80,8 @@ export type CmpCell =
   | { kind: 'regions'; regions: readonly PlanRegion[] }
   /** The email a kind of purchase includes, as GET /mail/plans answers it (the page words it as the plan cards do). */
   | { kind: 'email'; limits: MailPlanLimits }
-  /** A price with its lines under it (how the term is billed, what it saves): each a whole sentence or a standalone offer. */
+  /** A value with its lines under it (a price: how the term is billed, what it saves; the machines' countries: how one is
+   *  picked): each a whole sentence or a standalone offer. */
   | { kind: 'priced'; word: Word; notes: Word[] }
   | { kind: 'none'; why: 'notIncluded' | 'notListed' };
 
@@ -98,21 +146,9 @@ const text = (s: string): CmpCell => ({ kind: 'text', text: s });
 const NOT_LISTED: CmpCell = { kind: 'none', why: 'notListed' };
 const NOT_INCLUDED: CmpCell = { kind: 'none', why: 'notIncluded' };
 
-/** The catalogue facts in the table's order, before and after the two rows about hardware and regions. Every fact id
- *  has a place (the record is exhaustive, so a new fact in core fails to compile here until it is placed). Disk speed
- *  is no row of its own while the catalogue has a Disk row: each plan's speed is the tip of its Disk value. */
-const FACT_PLACE: Record<FactId, { at: 'top' | 'bottom'; n: number }> = {
-  computers: { at: 'top', n: 0 },
-  cores: { at: 'top', n: 1 },
-  ram: { at: 'top', n: 2 },
-  disk: { at: 'top', n: 3 },
-  io: { at: 'top', n: 4 },
-  net: { at: 'top', n: 5 },
-  snapshots: { at: 'bottom', n: 0 },
-  boturls: { at: 'bottom', n: 1 },
-  aliases: { at: 'bottom', n: 2 },
-  ai: { at: 'bottom', n: 3 },
-};
+/** A whole number of four digits or more inside a value, written as every other number is (1,000 as well as 2,000); a
+ *  value the kit already wrote (its separators and decimals) stays as it is. */
+const grouped = (s: string): string => s.replace(/(?<![\d.,])\d{4,}(?![\d.,])/g, (d) => formatNumber(Number(d)));
 
 /** The rows' labels for facts the catalogue has no row for (an empty catalogue): the labels comparison() would give. */
 const FACT_LABEL: Record<FactId, Key> = {
@@ -132,17 +168,19 @@ const fromCompare = (c: CompareCell | undefined): CmpCell => {
   if (!c) return NOT_LISTED;
   if (c.kind === 'none') return c.why === 'notIncluded' ? NOT_INCLUDED : NOT_LISTED;
   if (c.kind === 'ai') return { kind: 'ai', tier: c.tier, mult: c.mult };
-  return typeof c.value === 'string' ? text(c.value) : { kind: 'word', word: c.value };
+  return typeof c.value === 'string' ? text(grouped(c.value)) : { kind: 'word', word: c.value };
 };
 
 /** The facts Bare metal's column reads from the market: only these draw a row the catalogue has no row for. */
 const BARE_MARKET: ReadonlySet<FactId> = new Set<FactId>(['cores', 'ram', 'disk', 'net']);
 
-/** A market span in words: a range as it is ("32 GB–512 GB", "500–1000 Mbps" with `unit` once at the end); one value
+/** A market span in words: a range as it is ("32 GB–512 GB", "500–1,000 Mbps" with `unit` once at the end); one value
  *  worded "From", as the column's price is, since one machine on sale is no fixed size (the next listing may be larger)
- *  and a bare "32 GB" reads as a plan's spec. */
-const bareSpan = ([a, b]: Span, f: (n: number) => string, unit = ''): CmpCell =>
-  a === b ? word('plans.cmp.bareFrom', { value: `${f(a)}${unit}` }) : text(`${f(a)}–${f(b)}${unit}`);
+ *  and a bare "32 GB" reads as a plan's spec. A range with one unit is one piece in a right-to-left language (isolate). */
+const bareSpan = ([a, b]: Span, f: (n: number) => string, unit = ''): CmpCell => {
+  const one = (s: string) => (unit ? isolate(`${s}${unit}`) : s);
+  return a === b ? word('plans.cmp.bareFrom', { value: one(f(a)) }) : text(one(`${f(a)}–${f(b)}`));
+};
 
 /** Bare metal's cell for a fact, when one whole market read gave it. Its cores are a machine's own physical cores, so
  *  the cell names them dedicated, as the plans' cells name theirs vCPU. */
@@ -161,9 +199,14 @@ function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
       return bare?.diskGb ? bareSpan(bare.diskGb, (n) => formatStorage(n)) : NOT_LISTED;
     case 'net':
       // In the plans' own unit (their cells read "500 Mbps").
-      return bare?.netMbps ? bareSpan(bare.netMbps, String, ' Mbps') : NOT_LISTED;
+      return bare?.netMbps ? bareSpan(bare.netMbps, formatNumber, ' Mbps') : NOT_LISTED;
     case 'ai':
       return { kind: 'ai', tier: 'bare_metal', mult: null };
+    case 'snapshots':
+      return bareLimit(id, 'plans.cmp.upTo');
+    case 'boturls':
+    case 'aliases':
+      return bareLimit(id, 'plans.cmp.upToServer');
     default:
       return NOT_LISTED;
   }
@@ -172,8 +215,8 @@ function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
 /** The realms an account on this plan may use: a plan that costs nothing is the free one, a plan with a price is a
  *  paid one; a plan without a price shows no number. */
 function planRealms(p: PlanCard): CmpCell {
-  if (p.priceCents === 0) return text(String(PLAN_REALMS.free));
-  if (p.priceCents !== null && p.priceCents > 0) return text(String(PLAN_REALMS.paid));
+  if (p.priceCents === 0) return text(formatNumber(PLAN_REALMS.free));
+  if (p.priceCents !== null && p.priceCents > 0) return text(formatNumber(PLAN_REALMS.paid));
   return NOT_LISTED;
 }
 
@@ -200,7 +243,15 @@ const vcpuCell = (c: CmpCell): CmpCell => (c.kind === 'text' && /^\d+$/.test(c.t
 const withTip = (c: CmpCell, tip: CmpTip | null): CmpCell => (tip && (c.kind === 'text' || c.kind === 'word') ? { ...c, tip } : c);
 
 /** A catalogue value as the tip's `{{speed}}`; null for a dash. */
-const speedOf = (c: CompareCell | undefined): string | Word | null => (c && c.kind === 'value' ? c.value : null);
+const speedOf = (c: CompareCell | undefined): string | Word | null => (c && c.kind === 'value' ? (typeof c.value === 'string' ? grouped(c.value) : c.value) : null);
+
+/** How many plan columns a row's first cell answers for: all of them where every plan has the same locations (or the same
+ *  words about them), so a list of places is said once and not down each column; else its own. */
+export function sharedSpan(row: CmpRow, plans: number): number {
+  if (row.id !== 'regions' || plans < 2) return 1;
+  const [first, ...rest] = row.cells.slice(0, plans).map((c) => JSON.stringify(c.kind === 'regions' ? c.regions.map((r) => r.id).sort() : c));
+  return rest.every((x) => x === first) ? plans : 1;
+}
 
 /** An AI allowance's multiple as the page draws it: the catalogue's multiple; without one, the Free tier's is 1 by
  *  definition (every multiple is of Free's allowance) and any other tier has none (its tier alone, no scale). */
@@ -266,12 +317,7 @@ export function compareTable({ cmp, bare, regions, term = null, mail = null }: C
       cells: across((_p, i) => withTip(fromCompare(own?.cells[i]), tipOf(id, own?.cells[i], i)), last),
     };
   };
-  const facts = (at: 'top' | 'bottom'): CmpRow[] =>
-    (Object.keys(FACT_PLACE) as FactId[])
-      .filter((id) => FACT_PLACE[id].at === at)
-      .sort((a, b) => FACT_PLACE[a].n - FACT_PLACE[b].n)
-      .map(factRow)
-      .filter((r): r is CmpRow => r !== null);
+  const facts = (Object.keys(FACT_LABEL) as FactId[]).map(factRow).filter((r): r is CmpRow => r !== null);
 
   const price: CmpRow = {
     id: 'price',
@@ -285,26 +331,47 @@ export function compareTable({ cmp, bare, regions, term = null, mail = null }: C
   const where: CmpRow = {
     id: 'regions',
     label: 'plans.regions',
-    cells: across((p) => regionsCell(regions[p.id]), word('plans.regionsBare')),
+    // A machine's place is its listing's: how many countries the whole market read holds, once it is in.
+    cells: across(
+      (p) => regionsCell(regions[p.id]),
+      bare && bare.countries > 0
+        ? { kind: 'priced', word: { k: 'story.where', v: { count: bare.countries } }, notes: [{ k: 'plans.regionsBare' }] }
+        : word('plans.regionsBare'),
+    ),
   };
   // Realms are counted per account, not per server, so the catalogue's plan rows carry no figure for them: the row
   // reads core's one table of the realms each plan includes (public plan terms).
-  const realms: CmpRow = { id: 'realms', label: 'plans.cmp.realms', cells: across((p) => planRealms(p), text(String(PLAN_REALMS.bareMetal))) };
+  const realms: CmpRow = { id: 'realms', label: 'plans.cmp.realms', cells: across((p) => planRealms(p), text(formatNumber(PLAN_REALMS.bareMetal))) };
   const vms: CmpRow = { id: 'vms', label: 'plans.cmp.vms', cells: across(() => NOT_INCLUDED, word('plans.cmp.vmsBare')) };
   // The cards' own label and kinds of purchase: every plan column is a plan on sale (Free is no column: the catalogue
   // reads only plans with a price), so that plan's own email (else a subserver plan's); Bare metal's is a rented server's.
   const email: CmpRow = { id: 'email', label: 'plans.email', cells: across((p) => planEmailCell(mail, p.tier), emailCell(mail, 'server_rental')) };
 
-  return { columns, rows: [price, ...facts('top'), hardware, where, ...facts('bottom'), email, realms, vms] };
+  // The price leads; the other rows stand under their headings, each heading's in its own order.
+  const group = (r: CmpRow): number => CMP_GROUPS.findIndex((g) => g.id === groupOfRow(r.id));
+  const place = (r: CmpRow): number => (r.id === 'price' ? 0 : ROW_PLACE[r.id].n);
+  const rows = [...facts, hardware, where, email, realms, vms].sort((a, b) => group(a) - group(b) || place(a) - place(b));
+  return { columns, rows: [price, ...rows] };
 }
 
 /** The least width (px) at which the table keeps every column as a column; below it the page asks the kit for cards,
  *  which keep every plan's value on its own line. */
 export const CMP_LABEL_MIN = 190;
 export const CMP_COLUMN_MIN = 132;
-/** The page gutters around the table (the measure is the page region, wider than the table by its padding). */
-const CMP_GUTTER = 64;
-export const compareMinWidth = (columns: number): number => CMP_LABEL_MIN + columns * CMP_COLUMN_MIN + CMP_GUTTER;
+/** Bare metal's column where the table has no plan heads (the terminal): its longest value, "Up to 5,000 per server", on
+ *  one line. */
+export const CMP_BARE_MIN = 208;
+/** A column whose head holds the plan's button (the web's table): the longest button whole, inside the column's inset. */
+export const CMP_HEAD_MIN = 184;
+/** The page gutters around the table (the measure is the page region, wider than the table by its padding), and the two
+ *  cells (16 px) by which the terminal's table sets a group's rows in: without them its last plan could be dropped. */
+const CMP_GUTTER = 64 + 16;
+/** The page's own padding on both sides of the web's table. */
+const CMP_PAGE_PAD = 48;
+/** `leads`: the heads hold name, price and button, and the label column is a third of the table, so the plans share two
+ *  thirds. */
+export const compareMinWidth = (columns: number, leads = false): number =>
+  leads ? Math.max(3 * CMP_LABEL_MIN, 1.5 * columns * CMP_HEAD_MIN) + CMP_PAGE_PAD : CMP_LABEL_MIN + (columns - 1) * CMP_COLUMN_MIN + CMP_BARE_MIN + CMP_GUTTER;
 
 /** The plans on sale as "name is price a month" facts for the page to word; a plan without a title or a price is left out. */
 export function planPrices(cmp: Comparison | null): { plan: string; price: string }[] {

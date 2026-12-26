@@ -4,7 +4,7 @@
 // While this tab's own send waits for its answer the box is locked and Send reads busy. On the web the status sentence
 // folds into the field description, refusals appear on the field itself with Details beside Send, and Send stays live
 // to validate on press rather than sitting disabled on every open thread.
-import { Button, DetailFooter, ErrorDetails, OutcomeBanner, StatusLine as KitStatusLine, TextField, formatNumber, useStrings } from '@kit';
+import { Button, DetailFooter, ErrorDetails, LeaveGuard, OutcomeBanner, StatusLine as KitStatusLine, TextField, formatNumber, useStrings } from '@kit';
 import { hostEnv } from '@core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { draftOf, keepAnswer, replyLock, sendReply, useHeld, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
@@ -17,6 +17,9 @@ import { busyUntil, fieldError, refusalWords } from './words';
 
 export type ReplyEnd = 'messageCap' | 'closedForGood' | 'notFound';
 
+/** The search value that opens another ticket on the same page. */
+const TICKET = ['sel'] as const;
+
 export function ReplyBox({
   ticket,
   onEnd,
@@ -24,7 +27,8 @@ export function ReplyBox({
   onDraft,
 }: {
   ticket: Ticket;
-  onEnd: (end: ReplyEnd) => void;
+  /** The ticket takes no reply any more: this box goes, and `text` is the reply it refused. */
+  onEnd: (end: ReplyEnd, text: string) => void;
   onShowMessage?: (messageId: string) => void;
   /** Whether the box holds words not sent yet: the thread keeps the box while it does. */
   onDraft?: (has: boolean) => void;
@@ -102,7 +106,7 @@ export function ReplyBox({
       return;
     }
     if (r.verdict === 'messageCap' || r.verdict === 'closedForGood' || r.verdict === 'notFound') {
-      onEnd(r.verdict);
+      onEnd(r.verdict, draft?.body ?? text);
       return;
     }
     if (draft) setText(draft.body);
@@ -171,6 +175,11 @@ export function ReplyBox({
       : t('field.help', { counter: t('field.counter', { n: formatNumber(size.chars) }), hint: t('field.hint') });
   const webFailError = isBrowser && result && (words || otherFail) && result.error != null ? result.error : null;
   return (
+    <>
+    {/* A typed reply not sent yet: another ticket or another page asks first. A reply that is out needs no question: its
+        answer waits for the next box of this ticket (useUnclaimed), its text with it (draftOf). A reply held by another
+        window knows nothing of the text typed here, so that text still asks. */}
+    <LeaveGuard active={!empty && !sending && (!first || draftOf(first.id)?.body !== text)} params={TICKET} />
     <DetailFooter
       {...(webFailError ? { start: <ErrorDetails error={webFailError} mode="button" /> } : {})}
       body={
@@ -209,5 +218,6 @@ export function ReplyBox({
         {t('action.send')}
       </Button>
     </DetailFooter>
+    </>
   );
 }

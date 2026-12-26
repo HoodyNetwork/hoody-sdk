@@ -71,6 +71,17 @@ describe('the Inbox counts', () => {
     expect(screen.queryByText(fill(strings.showing, { n: 26, total: 312 }))).toBeNull();
   });
 
+  // The page looked at the newest ones only, so a filter or a search that finds nothing there never says plainly "0 notices".
+  it.each([['a filter', '/notifications?look=1'], ['a search', '/notifications?q=zzzz']])('the newest only, with %s: the count still says of how many', async (_n, path) => {
+    await renderPage(page, { state: 'capped', path });
+    expect(await screen.findByText(/^\d+ of 352 notices · newest shown$/, undefined, T)).toBeInTheDocument();
+  });
+
+  it('"Read" with every read one listed: a plain count, though older unread ones are not listed', async () => {
+    await renderPage(page, { state: 'capped', path: '/notifications?box=archive' });
+    expect(await screen.findByText(fill(strings['count.archive_other'], { count: 40 }), undefined, T)).toBeInTheDocument();
+  });
+
   it('the newest only under "Unread": "26 of 312 unread · newest shown"', async () => {
     await renderPage(page, { state: 'capped', path: '/notifications?box=unread' });
     expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();

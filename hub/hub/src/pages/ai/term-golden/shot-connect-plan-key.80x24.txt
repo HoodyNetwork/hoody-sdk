@@ -5,7 +5,7 @@
 
  How do you want to use Claude on atlas?
  ( ) Use your Claude account
-     via Claude Code on atlas
+     on atlas
  (•) Use an API key
      Pay as you go on your own key
 

@@ -54,11 +54,12 @@ function BrandMarks({ kind, label }: { kind: Method; label: string }) {
  * How the buyer picks on the provider's page, under its marks. The card group adds that the wallets appear only where
  * the device supports them, so a buyer who does not see one on the card page knows why.
  */
-function MethodNotes({ kind }: { kind: Method }) {
+function MethodNotes({ kind, alone = false }: { kind: Method; alone?: boolean }) {
   const f = useStrings(strings);
   return (
     <>
-      <RowNote>{f(kind === 'crypto' ? 'coinOptions' : 'cardOptions')}</RowNote>
+      {/* Beside a second way to pay the sheet's subtitle says where the card is chosen; the coin's network is said here only. */}
+      {(kind === 'crypto' || alone) && <RowNote>{f(kind === 'crypto' ? 'coinOptions' : 'cardOptions')}</RowNote>}
       {/* Isolated: the sentence starts with brand names, and read in English on a right-to-left page until it is
           translated, its full stop must stay at its own end. */}
       {kind === 'card' && (
@@ -71,8 +72,8 @@ function MethodNotes({ kind }: { kind: Method }) {
 }
 
 /**
- * The payment provider selector (card or crypto): two ChoiceCards holding each provider's accepted marks and handoff
- * line inside the selected card, or a single clean summary card when only one provider is enabled.
+ * The payment provider selector (card or crypto): two ChoiceCards, the selected one holding its provider's accepted
+ * marks, or a single clean summary card when only one provider is enabled.
  */
 export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
   const f = useStrings(strings);
@@ -89,7 +90,7 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
             <RowNote>{payPage}</RowNote>
           </div>
           <BrandMarks kind={only.key} label={label} />
-          <MethodNotes kind={only.key} />
+          <MethodNotes kind={only.key} alone />
         </div>
       </div>
     );
@@ -99,8 +100,8 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
     return {
       value: key,
       name: label,
-      line: f(key === 'card' ? 'cardHint' : 'coinHint'),
-      cue: <RowNote>{f(key === 'card' ? 'cardPage' : 'cryptoPage')}</RowNote>,
+      // The closed card names what it takes; the open one shows the marks of the same names.
+      ...(key === value ? {} : { line: f(key === 'card' ? 'cardHint' : 'coinHint') }),
       detailWide: true,
       detail: (
         <>

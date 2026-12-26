@@ -39,7 +39,7 @@ describe('files page', () => {
   });
 
   it('is in the main nav after Computers and links in by handle', () => {
-    expect(page.nav).toMatchObject({ group: 'main', order: 25, icon: 'files' });
+    expect(page.nav).toMatchObject({ group: 'main', order: 25, icon: 'page-files' });
     expect(links.at('atlas.00a1')).toBe('/files?computer=atlas.00a1');
     expect(links.at('atlas.00a1', '/srv/app')).toBe('/files?computer=atlas.00a1&path=%2Fsrv%2Fapp');
   });
@@ -176,6 +176,14 @@ describe('files page', () => {
     expect(await screen.findByText(strings['pr.access'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['action.openComputers'] })).toBeInTheDocument();
     expect(screen.getByText(strings['pr.accessBody'])).toBeInTheDocument();
+  });
+
+  it('a computer that asks for a user name and password: it says so with Sign in, in place of the way to the computer', async () => {
+    await renderPage(page, { path: A, state: 'login' });
+    expect(await screen.findByText('This computer asks for a user name and password.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByText(strings['pr.access'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['action.openComputers'] })).toBeNull();
   });
 
   it('says access rules keep the Hub out (403 with rules set)', async () => {

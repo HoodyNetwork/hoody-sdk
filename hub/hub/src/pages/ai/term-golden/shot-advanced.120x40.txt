@@ -5,36 +5,36 @@
  Bots                  │  Models & keys                                                           + Connect an account
  Email               3 │  atlas uses Hoody Free for everything.
  Domains               │
- Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  Demo                  │  ─────────────────────────────────────────────────────────────────━━━━━━━━━━──────────────────
- Vault                 │  ▾ Other models · 2
-                       │      gpt-4-turbo          OpenAI                   3          66%                  $0.11
-On atlas ▾             │      gpt-3.5-turbo        OpenAI                   9         100%       No cost recorded
- Programs              │
- Schedules             │
- Scripts               │  ── Advanced ─────────────────────────────────────────────────────────────────────────────
- Logs                  │  ▾ Hide advanced
- Tunnels               │    ───────────────────────────────────────────────────────────────────────────────────────
- Notes                 │
-▌AI    Waiting for you │    Helper model                              Follows the default
- VMs                   │    Set on the general agent
+ Vault                 │  Live status                                                                      [■ on ]
+                       │  Short phrases about what your Bots are doing, and about how long it takes. To
+On atlas ▾             │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Programs              │  tool names, the kinds of files, counts and times, and never your messages, file
+ Schedules             │  contents, commands or addresses.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+▌AI    Waiting for you │  What each model has cost, as this computer recorded it.
+ VMs                   │  (•) 7 days  ( ) 30 days  ( ) All time
                        │
-                       │    Bot model                                 Follows the default
-                       │    Set on the bot agent
+                       │  / Search                                                            5 models  [↻ Refresh]
+                       │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
                        │
-                       │    reviewer uses its own model               openai/gpt-5-mini
-                       │    GPT-5 mini
-Account                │
- Plans & Billing       │    Ensembles                                 Duo ensemble                                 ▄
- Referrals             │    Combined models. Read only.                                                            █
- Keys and tokens       │                                                                                           █
- API                   │    Safety checker                                                                 [■ on ] █
- Notifications      26 │    On and ready. 1 Bot has guardrails the checker enforces.                               █
+                       │      Model                   Provider             Calls      Success       Recorded cost
+                       │      Hoody Free              Hoody AI               412          99%    No cost recorded
+Account                │      GPT-5                   OpenAI                  63          97%               $4.82
+ Plans & Billing       │      GPT-5 mini              OpenAI                 130         100%         Under $0.01  ▄
+ Referrals             │                                                                                           █
+ Keys and tokens       │  ▾ Other models · 2                                                                       █
+ API                   │      gpt-4-turbo             OpenAI                   3          66%               $0.11  █
+ Notifications      26 │      gpt-3.5-turbo           OpenAI                   9         100%    No cost recorded  █
  Account               │                                                                                           █
-                       │    Checker model                             │ Hoody safety checker ▾                     █
- + Rent servers        │
- Guide                 │    Account ids                               hoody-ai, openai
- Support             2 │    The names these accounts have on the
-                       │    computer.
-hub.example.test       │
+                       │                                                                                           █
+ + Rent servers        │  ── ▾ Advanced ───────────────────────────────────────────────────────────────────────────
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │  Helper model                         Follows the default
+hub.example.test       │  Set on the general agent
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -55,6 +55,7 @@ export function mintPhaseView(
       body: (
         <PendingPanel
           candidates={phase.candidates}
+          undated={phase.undated === true}
           named={phase.named}
           failed={phase.failed}
           checked={phase.checked}

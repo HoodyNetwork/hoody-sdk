@@ -10,9 +10,9 @@
                                                                               █
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ ⇗ The free-server check runs in a web browser. When it's done, press      │█
- │ Check again.                                                              │▀
- │ Open the free-server check on the web:                                    │
- │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1          │
+ │ Check again.                                                              │█
+ │ Open the free-server check on the web:                                    │█
+ │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1          │█
  │ [c Copy link] [r QR code]                                                 │
  └───────────────────────────────────────────────────────────────────────────┘
 

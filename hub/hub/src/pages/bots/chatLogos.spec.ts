@@ -1,7 +1,7 @@
 // Playwright: wherever the Bots page names Telegram, Slack or Discord in text (the
 // empty page's intro (its line naming the doors), the Chat apps tab's description, the table's Chat apps column, the webhook notice and its dialog, the
-// People add dialog, the add flow's setup steps), each app's official mark sits right before its name, on the same line, in
-// light and dark, at 1440 and 390.
+// People add dialog, the add flow's setup steps), each app's official mark sits right before its name, on the same line (in
+// the Chat apps tab's rows: in the middle of the row), in light and dark, at 1440 and 390.
 import { expect, test, type Locator } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import strings from './strings.en.json';
@@ -61,22 +61,26 @@ for (const theme of ['light', 'dark'] as const) {
       for (const [label, name] of [['Support chat', 'Telegram'], ['Team workspace', 'Slack'], ['Community server', 'Discord']] as const) {
         const mark = apps.getByRole('row', { name: new RegExp(label) }).getByRole('img', { name, exact: true });
         await expect(mark).toBeVisible();
-        // The mark and the connection's name in the same cell, read in one frame: on one line, the mark right before the name.
+        // The mark and the connection's name in the same row, read in one frame: the mark right before the name, in the middle of the
+        // row's height (its words take several lines).
         const at = await mark.evaluate((svg, text) => {
-          const own = [...(svg.parentElement?.childNodes ?? [])].find((x) => x.nodeType === 3 && (x.textContent ?? '').includes(text));
+          const words = document.createTreeWalker(svg.parentElement ?? svg, NodeFilter.SHOW_TEXT);
+          let own = words.nextNode();
+          while (own && !(own.textContent ?? '').includes(text)) own = words.nextNode();
           if (!own) return null;
           const r = document.createRange();
           r.setStart(own, (own.textContent ?? '').indexOf(text));
           r.setEnd(own, (own.textContent ?? '').indexOf(text) + text.length);
           const m = svg.getBoundingClientRect();
           const c = r.getBoundingClientRect();
-          return { width: m.width, gap: c.x - (m.x + m.width), offLine: Math.abs(m.y + m.height / 2 - (c.y + c.height / 2)) };
+          const row = (svg.parentElement ?? svg).getBoundingClientRect();
+          return { width: m.width, gap: c.x - (m.x + m.width), offMiddle: Math.abs(m.y + m.height / 2 - (row.y + row.height / 2)) };
         }, label);
         expect(at, `${label}: its name stands beside the mark`).not.toBeNull();
         expect(at?.width).toBeGreaterThan(0);
         expect(at?.gap).toBeGreaterThan(0);
-        expect(at?.gap).toBeLessThan(12);
-        expect(at?.offLine).toBeLessThan(4);
+        expect(at?.gap).toBeLessThan(13); // the row's own gap (--sp-3), the same in all three tabs
+        expect(at?.offMiddle).toBeLessThan(1);
       }
       await noSideScroll(page);
       await apps.screenshot({ path: info.outputPath(`bots-apps-mark-${theme}-${width}.png`) });

@@ -10,8 +10,10 @@
 // placed against the slot's body, not the button: centred under its top edge (inside the slot when it fits, else
 // flipping to the larger side; the screen edge pushes it in). Add names its key (N) in its tooltip only, as the bar's
 // Add does (no key cap in the label), and only on the slot N opens (the Board's first empty slot, addKey).
-import { Button, CardScope, EmptyState, IconButton, Row, useIsPhone, Popover, Stack, Tooltip, cx, pressClasses } from '@kit';
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useRef } from 'react';
+// A form filled in inside the picker (SSH, a browser with options, a new page) is never dropped by a press beside it or Escape: the kit's
+// "Discard changes?" is asked first.
+import { Button, CardScope, ConfirmDialog, Drawing, EmptyState, IconButton, Row, useIsPhone, Popover, Stack, Tooltip, artBoard, cx, overlayWords, pressClasses, useStrings } from '@kit';
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
 import type { Tile, TileRef } from '../model/boards';
 import { useT } from './text';
 import s from './board.module.css';
@@ -33,7 +35,7 @@ export interface EmptySlotProps {
   addKey?: boolean;
   pickerOpen: boolean;
   onPickerOpen: (open: boolean) => void;
-  picker: Omit<PickerProps, 'onPick'>;
+  picker: Omit<PickerProps, 'onPick' | 'onDirty'>;
   recents: ReadonlyArray<{ tile: TileRef; label: string }>;
   onPick: (t: Tile) => void;
   onClose: () => void;
@@ -50,6 +52,10 @@ export function EmptySlot(p: EmptySlotProps) {
   const t = useT();
   const phone = useIsPhone();
   const body = useRef<HTMLSpanElement>(null);
+  const ask = useStrings(overlayWords);
+  // A form in the picker holds what the person typed, and whether closing it was asked for.
+  const [filled, setFilled] = useState(false);
+  const [asking, setAsking] = useState(false);
   const key = p.keys && !!p.addKey;
   // One tree whether or not the slot names N (a slot's activation on pointer down must not remount the pressed Add):
   // only the tooltip's shortcut and aria-keyshortcuts change.
@@ -67,21 +73,32 @@ export function EmptySlot(p: EmptySlotProps) {
       width="browse"
       phone="sheet"
       isOpen={p.pickerOpen}
-      onOpenChange={p.onPickerOpen}
+      // A form filled in asks first; the pick itself closes the picker without a question.
+      onOpenChange={(o) => { if (!o && filled) setAsking(true); else p.onPickerOpen(o); }}
       anchor={body}
+      underDialog={asking && filled}
       placement="bottom"
       trigger={button}
     >
-      {(close) => (
-        <Picker
-          {...p.picker}
-          roomy
-          onPick={(x) => {
-            close();
-            p.onPick(x);
-          }}
-        />
-      )}
+      <Picker
+        {...p.picker}
+        roomy
+        onDirty={setFilled}
+        onPick={(x) => {
+          p.onPickerOpen(false);
+          p.onPick(x);
+        }}
+      />
+      <ConfirmDialog
+        overlayId="board-picker-discard"
+        isOpen={asking && filled}
+        onOpenChange={(o) => { if (!o) setAsking(false); }}
+        title={ask('discardAsk')}
+        cancelLabel={ask('keepEditing')}
+        confirmLabel={ask('discard')}
+        tone="danger"
+        onConfirm={() => { setAsking(false); p.onPickerOpen(false); }}
+      />
     </Popover>
   );
   // The welcome's one quick action, under Add: a secondary button, off with its reason while the computer is not running.
@@ -103,6 +120,8 @@ export function EmptySlot(p: EmptySlotProps) {
     <EmptyState
       place="center"
       icon="hoody-canvas"
+      // A phone shows one tile at a time, so the picture of tiles side by side would not be true there.
+      picture={phone ? undefined : <Drawing art={artBoard} />}
       title={t('empty.first')}
       body={t(phone ? 'empty.phoneHint' : 'empty.hint')}
       action={

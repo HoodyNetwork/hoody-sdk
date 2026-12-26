@@ -1,12 +1,13 @@
-// AI → Knowledge → Skills → Import: copy skills that Claude Code or Codex keep on this computer into
+// AI → Knowledge → Skills → Bring over: copy skills that Claude or Codex keep on this computer into
 // this realm's skills. Scan → read each one (its description, files, the commands it runs once trusted, files that look like
-// secrets) → Import it. One skill per request, each sent once: the agent answers each skill's own result, and a lost answer
+// secrets) → Bring it over. One skill per request, each sent once: the agent answers each skill's own result, and a lost answer
 // is held until the list shows that folder with this import's record and a new install time, or Stop waiting. An imported
 // skill lands off and not trusted, said before and after. No path is sent: the agent finds the folder again itself.
-// Each skill is one kit ItemList row: its state as one pill (cannot be read > check first > built in), what it brings
-// as facts, Import, Replace or Open it as the row's action; its commands and files in one Disclosure under it, then the unknown-outcome
-// outcomes of its import.
-import { Band, CodeBlock, ConfirmDialog, Disclosure, Drawer, EmptyState, ErrorState, ItemList, Outcome, SegmentedControl, Skeleton, Stack, TextButton, useStrings, type Fact, type ItemProps } from '@kit';
+// Each skill is one kit ItemList row: its name (with a pill only when it cannot be read, is to be checked first or is built
+// into Codex), what it does, and Bring over, Replace or Open it as the row's action. Its facts are only the exceptions a person
+// has to know before the press (another folder name, same name, secrets, commands); its commands and files are one Disclosure
+// under it, then the outcomes of its import.
+import { CodeBlock, ConfirmDialog, Disclosure, Drawer, EmptyState, ErrorState, ItemList, Outcome, SegmentedControl, Skeleton, Stack, SubSection, TextButton, useStrings, type Fact, type ItemProps } from '@kit';
 import { refusal } from '@core';
 import { useState } from 'react';
 import { type SkillsAt, useImport, useImportScan, usePress, useSkills } from './data';
@@ -18,7 +19,7 @@ const TOOLS: readonly ImportSource[] = ['claude', 'codex'];
 
 export function SkillImport({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; isOpen: boolean; onOpenChange: (open: boolean) => void; onOpen: (id: string) => void }) {
   const t = useStrings(strings);
-  // Claude Code first (the scan is only a read of that tool's folder).
+  // Claude first (the scan is only a read of that tool's folder).
   const [tool, setTool] = useState<ImportSource>('claude');
   return (
     <Drawer overlayId="ai-skill-import" resizeKey="ai-skill-import" isOpen={isOpen} onOpenChange={onOpenChange} title={t('imp.title')} subtitle={t('imp.subtitle')} size="md">
@@ -28,13 +29,6 @@ export function SkillImport({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt
         onChange={(k) => setTool(k === 'codex' ? 'codex' : 'claude')}
         items={TOOLS.map((s) => ({ id: s, label: t(`imp.tool.${s}`) }))}
       />
-      <Band
-        // noDetails: advice before an import, not a rejection.
-        tone="warn"
-        icon="lock"
-      >
-        {t('imp.lands')}
-      </Band>
       <Found key={tool} at={at} tool={tool} t={t} onOpen={onOpen} />
     </Drawer>
   );
@@ -52,12 +46,11 @@ function Found({ at, tool, t, onOpen }: { at: SkillsAt; tool: ImportSource; t: T
       size="compact"
     />
   );
-  if (scan.data.length === 0) return <EmptyState icon="sparkle" title={t('imp.none')} body={t(`imp.where.${tool}`)} size="sm" />;
+  if (scan.data.length === 0) return <EmptyState icon="skill" title={t('imp.none')} body={t(`imp.where.${tool}`)} size="sm" />;
   return (
-    <>
-      <p>{t(`imp.where.${tool}`)}</p>
+    <SubSection title={t(`imp.where.${tool}`)} description={t('imp.lands')} state={{ kind: 'ready' }}>
       {scan.data.map((e) => <Entry key={e.relDir} at={at} e={e} t={t} onOpen={onOpen} />)}
-    </>
+    </SubSection>
   );
 }
 
@@ -98,7 +91,7 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
   const busy = run.busy || held || unknown || list.data === undefined;
   const answered: ImportResult | undefined = result ? result : proved ? { ok: true, name: '', kind: '' } : undefined;
   const row0 = list.data?.items.find((r) => r.root === WRITE_ROOT && r.relDir === e.destRelDir && !r.origin?.tampered && r.origin?.provider === e.source && r.origin.refSource === e.relDir);
-  // Its one state: cannot be read, then what to check before importing, then built into Codex (a meta note when not shown).
+  // Its one state: cannot be read, then what to check before importing, then built into Codex. A plain skill has none.
   const warn = e.sensitive.length > 0 || e.commands.length > 0;
   const status: ItemProps['status'] = e.parseErr
     ? { tone: 'danger', label: t('imp.st.broken') }
@@ -107,11 +100,11 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
       : e.system
         ? { tone: 'neutral', label: t('imp.system') }
         : undefined;
+  const about = e.parseErr ? t('imp.broken') : e.description;
+  // Under it only the exceptions: what a person has to know before the press, never what is the same for every skill.
   const facts: Fact[] = [
-    ...(e.parseErr ? [{ label: t('imp.f.file'), value: t('imp.broken'), wide: true }] : []),
-    ...(e.description ? [{ label: t('imp.f.about'), value: e.description, wide: true }] : []),
-    // The folder in a sentence, never alone: a bare folder name reads as the skill's own name.
-    ...(ok ? [{ label: t('imp.f.into'), value: t('imp.into', { folder: e.destRelDir }) }] : []),
+    // The folder in a sentence, and only when it is not the skill's own name.
+    ...(ok && e.destRelDir !== e.name ? [{ label: t('imp.f.into'), value: t('imp.into', { folder: e.destRelDir }), wide: true }] : []),
     ...(e.collision ? [{ label: t('imp.f.collision'), value: t('imp.collision', { where: t(`where.${rootOf(e.collision)}`) }), wide: true }] : []),
     ...(e.sensitive.length > 0 ? [{ label: t('imp.f.sensitive'), value: t('imp.sensitive', { files: e.sensitive.join(', ') }), wide: true }] : []),
     ...(e.commands.length > 0 ? [{ label: t('hub.commandsLabel'), value: t('hub.commands', { count: e.commands.length }), wide: true }] : []),
@@ -129,77 +122,80 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
         : taken
           ? { inline: [{ id: `replace-${e.relDir}`, label: t('hub.replace'), tone: 'danger', opens: 'dialog', onPress: () => setAsked('replace'), ...wait }] }
           : { inline: [{ id: `import-${e.relDir}`, label: t('imp.go'), onPress: () => void send(false), ...wait }] };
+  const built = e.system && status?.label !== t('imp.system') ? t('imp.system') : '';
   const item: ItemProps = {
     id: e.relDir,
     title: e.name,
     ...(status ? { status } : {}),
-    ...(e.system && status?.label !== t('imp.system') ? { meta: [t('imp.system')] as const } : {}),
+    ...(about ? { meta: built ? ([about, built] as const) : ([about] as const) } : built ? { meta: [built] as const } : {}),
     ...(facts.length > 0 ? { details: facts } : {}),
     ...(action ? { actions: action } : {}),
   };
   return (
-    <Stack gap={2}>
-      <ItemList label={e.name} items={[item]} />
-      {(e.commands.length > 0 || e.files.length > 0) && (
-        <Disclosure title={e.commands.length > 0 ? t('imp.cmdsFiles', { count: e.files.length }) : t('imp.files', { count: e.files.length })}>
-          {e.commands.length > 0 && <CodeBlock label={t('hub.commandsLabel')} code={e.commands.join('\n')} wrap lang="shell" />}
-          {e.files.length > 0 && (
-            <CodeBlock label={t('imp.filesLabel')} code={e.files.join('\n')} wrap lang="plain" // reason: the file paths of the imported skill
+    <>
+      <Stack gap={2}>
+        <ItemList label={e.name} items={[item]} />
+        {(e.commands.length > 0 || e.files.length > 0) && (
+          <Disclosure title={e.commands.length > 0 ? t('imp.cmdsFiles', { count: e.files.length }) : t('imp.files', { count: e.files.length })}>
+            {e.commands.length > 0 && <CodeBlock label={t('hub.commandsLabel')} code={e.commands.join('\n')} wrap lang="shell" />}
+            {e.files.length > 0 && (
+              <CodeBlock label={t('imp.filesLabel')} code={e.files.join('\n')} wrap lang="plain" // reason: the file paths of the imported skill
+              />
+            )}
+          </Disclosure>
+        )}
+        {readFailed && (
+          <Outcome
+            // noDetails: nothing was sent; the list could not be read first.
+            outcome={{ kind: 'not_sent' }}
+            detail={t('add.readFirst')}
+          />
+        )}
+        {notTaken && (
+          <Outcome
+            // noDetails: nothing was sent; the folder no longer holds a skill.
+            outcome={{ kind: 'not_sent' }}
+            detail={t('add.notTaken', { folder: e.destRelDir })}
+          />
+        )}
+        {unknown && (
+          <>
+            <Outcome
+              // noDetails: the request was answered without this skill's result; there is no rejection. Check again reads the list.
+              outcome={{ kind: 'pending' }}
+              onCheck={async () => { await list.refetch(); }}
+              detail={t('imp.noResult')}
             />
-          )}
-        </Disclosure>
-      )}
-      {readFailed && (
-        <Outcome
-          // noDetails: nothing was sent; the list could not be read first.
-          outcome={{ kind: 'not_sent' }}
-          detail={t('add.readFirst')}
-        />
-      )}
-      {notTaken && (
-        <Outcome
-          // noDetails: nothing was sent; the folder no longer holds a skill.
-          outcome={{ kind: 'not_sent' }}
-          detail={t('add.notTaken', { folder: e.destRelDir })}
-        />
-      )}
-      {unknown && (
-        <>
+            <TextButton onPress={() => setAsked('stop')}>{t('use.dismiss')}</TextButton>
+          </>
+        )}
+        {answered?.ok === true && (
           <Outcome
-            // noDetails: the request was answered without this skill's result; there is no rejection. Check again reads the list.
-            outcome={{ kind: 'pending' }}
-            onCheck={async () => { await list.refetch(); }}
-            detail={t('imp.noResult')}
+            // noDetails: a done import has no rejection.
+            outcome={{ kind: 'done' }}
+            doneText={t('imp.done', { name: answered.name || e.name })}
           />
-          <TextButton onPress={() => setAsked('stop')}>{t('use.dismiss')}</TextButton>
-        </>
-      )}
-      {answered?.ok === true && (
-        <Outcome
-          // noDetails: a done import has no rejection.
-          outcome={{ kind: 'done' }}
-          doneText={t('imp.done', { name: answered.name || e.name })}
-        />
-      )}
-      {answered && !answered.ok && (
-        <Outcome
-          // noDetails: the agent's result for this one skill, not a refusal of the request; its own text is never shown (Errors rule).
-          outcome={{ kind: 'failed' }}
-          detail={answered.kind === 'exists' ? t('imp.exists', { folder: e.destRelDir }) : answered.kind === 'dup_in_batch' ? t('imp.dupInBatch') : t('imp.failedPlain')}
-        />
-      )}
-      {held && (
-        <>
+        )}
+        {answered && !answered.ok && (
           <Outcome
-            // noDetails: an import whose answer never came has no rejection; Check again reads the skills list.
-            outcome={run.outcome}
-            onCheck={run.check}
-            detail={run.elsewhere ? t('imp.heldElsewhere') : t('imp.held', { name: e.name })}
+            // noDetails: the agent's result for this one skill, not a refusal of the request; its own text is never shown (Errors rule).
+            outcome={{ kind: 'failed' }}
+            detail={answered.kind === 'exists' ? t('imp.exists', { folder: e.destRelDir }) : answered.kind === 'dup_in_batch' ? t('imp.dupInBatch') : t('imp.failedPlain')}
           />
-          {!run.elsewhere && <TextButton onPress={() => setAsked('stop')}>{t('use.dismiss')}</TextButton>}
-        </>
-      )}
-      {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' && <Outcome outcome={run.outcome} error={refusal(run.outcome)} />}
+        )}
+        {held && (
+          <>
+            <Outcome
+              // noDetails: an import whose answer never came has no rejection; Check again reads the skills list.
+              outcome={run.outcome}
+              onCheck={run.check}
+              detail={run.elsewhere ? t('imp.heldElsewhere') : t('imp.held', { name: e.name })}
+            />
+            {!run.elsewhere && <TextButton onPress={() => setAsked('stop')}>{t('use.dismiss')}</TextButton>}
+          </>
+        )}
+        {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' && <Outcome outcome={run.outcome} error={refusal(run.outcome)} />}
+      </Stack>
       <ConfirmDialog
         overlayId="ai-skill-import-replace"
         isOpen={asked === 'replace'}
@@ -224,6 +220,6 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
           void run.dismiss();
         }}
       />
-    </Stack>
+    </>
   );
 }

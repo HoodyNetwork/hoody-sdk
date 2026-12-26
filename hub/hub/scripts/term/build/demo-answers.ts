@@ -275,7 +275,6 @@ export const DEMO_VAULT_VALUES: Readonly<Record<string, string>> = {
 export const DEMO_ANSWERS: readonly DemoAnswer[] = Object.freeze([
   A('/wallet/balances', () => ({ general_balance: '42.50', referral_credit: '12.40', referral_credit_owed: '0.00', ai_limit: '10.00', ai_usage: '3.18', ai_remaining: '6.82', ai_reserved: '0.00', ai_usage_status: 'live' })),
   A('/wallet/payment-availability', () => ({ card: { enabled: true, min_usd: 5, max_usd: 2000 }, crypto: { enabled: true, min_usd: 10, max_usd: 5000 }, ai_credit_fee_bps: 0 })),
-  A('/wallet/github-bonus', () => ({ enabled: false, repo: '', amount_usd: '0.00', github_linked: false, github_username: null, claimed: false, identity_claimed_elsewhere: false, claim: null, hold: null })),
   A('/subserver-plans', catalogue),
   A('/meta/subserver-plans', catalogue),
   A('/subserver-subscriptions', subscriptions, { total: 2, limit: 50, offset: 0 }),

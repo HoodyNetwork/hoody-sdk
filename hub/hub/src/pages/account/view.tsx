@@ -2,9 +2,10 @@
 // security checklist; every change is a kit Drawer, every confirmation a centred dialog, and the open one
 // is kept in the URL (?sheet=…, ?end=…) so Back closes it. A suspended account sees only its sessions.
 import { capture, hostEnv, lockSupport, lockView, useCan, useCore, useLockVersion, type HeldRow } from '@core';
-import { Button, ConfirmDialog, Dialog, FormFooter, NoAccessState, OutcomeBanner, SettingGroup, SettingsPage, TextButton, ThemeDesignerEntry, designerWiring, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { Button, ConfirmDialog, Dialog, FormFooter, LeaveGuard, NoAccessState, OutcomeBanner, SettingGroup, SettingsPage, TextButton, ThemeDesignerEntry, designerWiring, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SettingsSection } from '@kit';
+import { chatLink, links as aiLinks } from '../ai/links';
 import type { Session } from './data';
 import { pageFaq } from './faq';
 import {
@@ -31,6 +32,7 @@ import { KeysSection } from './parts/KeysSection';
 import { LanguageRow } from './parts/LanguageRow';
 import { LockSection } from './parts/LockSection';
 import { LockSheet } from './parts/LockSheet';
+import { MyThemes } from './parts/MyThemes';
 import { WipeDialog, WipeRow } from './parts/WipeSection';
 import { EmailSheet } from './parts/EmailSheet';
 import { EmailsSection, useEmailsOffered } from './parts/EmailsSection';
@@ -81,6 +83,7 @@ function AccountSettings() {
   const known = identity.data !== undefined || (identity.isError && core !== null);
   const [sheetParam, setSheet] = useSearchParam('sheet');
   const [endParam, setEnd] = useSearchParam('end');
+  const [make, setMake] = useSearchParam('make');
   // Not before the identity answered: a suspended account must never see a change sheet flash open. Set up opens only
   // while two-step sign-in reads off; once open (as last drawn) it stays while its link does, whatever the status says since.
   const twofa = useTwoFactor();
@@ -130,6 +133,9 @@ function AccountSettings() {
   // Where a suspended account reads why and what to do next: its notifications (the one other place it can open).
   const inbox = usePageLink('notifications');
   const go = useGo();
+  // The theme designer's way to connect a model: none where this session cannot open the AI page.
+  const ai = usePageLink('ai');
+  const connectModel = __HUB_DESIGNER__ && ai ? () => (ai.kind === 'hub' ? go(aiLinks.connect()) : followPageLink(ai, go)) : undefined;
   const emailsOffered = useEmailsOffered();
   const turnOff = useTurnOff();
   const newCodes = useNewCodes();
@@ -229,12 +235,15 @@ function AccountSettings() {
     });
     return () => { active = false; unsubscribe?.(); };
   }, [web, suspended]);
+  // No security read answered (SecuritySummary's own rule): its first line says so once, the lines below only "Unknown".
+  const allUnread =
+    !profile.isPending && !twofa.isPending && !sessions.isPending && (Boolean(profile.error) || !profile.data) && (Boolean(twofa.error) || !twofa.data) && (Boolean(sessions.error) || !sessions.data);
   const security = (
     <>
       <SecuritySummary onOpen={(x) => setSheet(x)} />
       <SettingGroup label={t('sum.railTitle')}>
         <PasswordSection onOpen={() => setSheet('password')} />
-        <TwoFactorSection onOpen={(x) => setSheet(x)} />
+        <TwoFactorSection onOpen={(x) => setSheet(x)} allUnread={allUnread} />
         {tokenPage ? null : <LockSection onOpen={openLock} />}
         <SessionsLine />
       </SettingGroup>
@@ -247,6 +256,7 @@ function AccountSettings() {
     id: 'sessions',
     wide: true,
     title: t('s.title'),
+    icon: 'devices' as const,
     description: t('s.lead'),
     content: (
       <SessionsSection
@@ -261,7 +271,7 @@ function AccountSettings() {
 
   // The description says what the list holds: sign-ins, or (Everything) the other security events too. The filter that
   // picks it can be folded away, so the words under the title are what tells.
-  const historyBlock = { id: 'history', wide: true, title: t('h.title'), description: t(historyAll ? 'h.leadAll' : 'h.lead'), content: <HistorySection /> };
+  const historyBlock = { id: 'history', wide: true, title: t('h.title'), icon: 'history' as const, description: t(historyAll ? 'h.leadAll' : 'h.lead'), content: <HistorySection /> };
 
   const agentFooter =
     !suspended && (daysDirty || daysOutcome) ? (
@@ -284,8 +294,8 @@ function AccountSettings() {
   const sections: SettingsSection[] = suspended
     ? [sessionsBlock, historyBlock]
     : [
-        ...(web ? [{ id: 'security', title: t('sum.railTitle'), also: ['password', 'two-step', 'passcode'], content: security }] : []),
-        { id: 'profile', title: t('p.title'), content: <ProfileSection onRename={() => setSheet('name')} onEmail={() => setSheet('email')} onSay={say} /> },
+        ...(web ? [{ id: 'security', title: t('sum.railTitle'), icon: 'shield' as const, also: ['password', 'two-step', 'passcode'], content: security }] : []),
+        { id: 'profile', title: t('p.title'), icon: 'account', content: <ProfileSection onRename={() => setSheet('name')} onEmail={() => setSheet('email')} onSay={say} /> },
         // The terminal's sections of their own. Jump to lists these places from here on the web too: its card holds them (`also`).
         ...(web ? [] : [{ id: 'password', title: t('pw.title'), content: <PasswordSection onOpen={() => setSheet('password')} /> }]),
         ...(web ? [] : [{ id: 'two-step', title: t('2fa.title'), content: <TwoFactorSection onOpen={(x) => setSheet(x)} /> }]),
@@ -294,6 +304,9 @@ function AccountSettings() {
         {
           id: 'agent-sign-in',
           title: t('ag.title'),
+          icon: 'agent',
+          // The terminal says it in the row itself, in its own words for this device.
+          description: web ? t('ag.rowHelp') : undefined,
           content: (
             <>
               <AgentSection
@@ -311,16 +324,17 @@ function AccountSettings() {
           ),
         },
         historyBlock,
-        { id: 'ssh', wide: true, title: t('k.title'), description: t('k.lead'), content: <KeysSection /> },
+        { id: 'ssh', wide: true, title: t('k.title'), icon: 'key', description: t('k.lead'), content: <KeysSection /> },
         // What Hoody also emails: only where the account's profile offers the setting.
-        ...(emailsOffered ? [{ id: 'emails', title: t('mail.title'), description: t('mail.lead'), content: <EmailsSection /> }] : []),
-        { id: 'elsewhere', title: t('rel.title'), description: t('rel.lead'), content: <RelatedSection /> },
+        ...(emailsOffered ? [{ id: 'emails', title: t('mail.title'), icon: 'mail' as const, description: t('mail.lead'), content: <EmailsSection /> }] : []),
+        { id: 'elsewhere', title: t('rel.title'), icon: 'arrow-right', description: t('rel.lead'), content: <RelatedSection /> },
         ...(appSection ? [appSection] : []),
         // The AI theme designer's one entry: folded away while __HUB_DESIGNER__ is off (every build today).
-        ...(__HUB_DESIGNER__ ? [{ id: 'theme', title: t('theme.title'), description: t('theme.lead'), content: group(<ThemeDesignerEntry wiring={designerWiring()} />) }] : []),
+        ...(__HUB_DESIGNER__ ? [{ id: 'theme', title: t('theme.title'), description: t('theme.lead'), content: <>{group(<ThemeDesignerEntry wiring={designerWiring()} onAiSettings={connectModel} chatHref={chatLink} openNow={make !== undefined} onOpened={() => setMake(undefined, { replace: true, keepScroll: true })} />)}<MyThemes /></> }] : []),
         {
           id: 'browser',
           title: t('w.section'),
+          icon: 'pane-single',
           description: t('w.sectionLead'),
           content: group(
             <>
@@ -412,6 +426,8 @@ function AccountSettings() {
 
   return (
     <>
+      {/* The one value typed into the page itself (every other change is a side panel with its own question). */}
+      <LeaveGuard active={!suspended && daysDirty} />
       <SettingsPage
         // The notice below says the account is suspended; the subtitle says what the page still shows.
         header={{ title: t('title'), subtitle: suspended ? t('suspended.subtitle') : t('subtitle') }}

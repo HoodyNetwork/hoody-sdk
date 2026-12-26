@@ -38,7 +38,7 @@ export default [
   {
     name: 'find-quote',
     path: '/new',
-    act: [{ fill: 'role=textbox[name="Names"s]', text: 'ada-labs.shop' }, { click: 'role=button[name="Check"s]' }, { click: 'role=button[name="See the price"s]' }, { waitFor: 'text=Buy ada-labs.shop for $2.99' }],
+    act: [{ fill: 'role=textbox[name="Names"s]', text: 'ada-labs.shop' }, { click: 'role=button[name="Check"s]' }, { click: 'role=button[name="Buy"s]' }, { waitFor: 'text=Buy ada-labs.shop for $2.99' }],
     waitForText: 'Check up to 10 names at once',
   },
   {
@@ -185,7 +185,7 @@ export default [
   { name: 'addresses-create', state: 'addresses', path: '/addresses?new=1', waitForText: 'is free', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'addresses-create-taken', state: 'addresses', path: '/addresses?new=1', act: [{ fill: 'role=textbox[name="Name"s]', text: 'taken-shop' }, { waitFor: 'text=This name is already taken' }], waitForText: 'Get a free address' },
   { name: 'addresses-create-apps', state: 'addressesApps', path: '/addresses?new=1', act: [{ waitFor: 'role=dialog >> role=button[name=/node, port 3000/]' }, { click: 'role=dialog >> role=button[name=/node, port 3000/]' }, { waitFor: 'role=option[name=/streamlit/]' }], waitForText: 'Get a free address' },
-  { name: 'addresses-create-port', state: 'addresses', path: '/addresses?new=1', act: [{ fill: 'role=textbox[name="Port the app listens on"s]', text: '8501' }, { waitFor: 'text=A built-in program of the computer uses this port' }], waitForText: 'Get a free address' },
+  { name: 'addresses-create-port', state: 'addresses', path: '/addresses?new=1', act: [{ waitFor: 'role=dialog >> role=button[name=/node, port 3000/]' }, { click: 'role=dialog >> role=button[name=/node, port 3000/]' }, { click: 'role=option[name="Another app, by port"]' }, { fill: 'role=textbox[name="Port the app listens on"s]', text: '8501' }, { waitFor: 'text=A built-in program of the computer uses this port' }], waitForText: 'Get a free address' },
   { name: 'addresses-create-closed', state: 'addressesClosed', path: '/addresses?new=1', act: [{ waitFor: 'role=dialog >> text=No new addresses are possible right now' }], waitForText: 'Get a free address' },
   { name: 'addresses-no-new', state: 'addressesNoNew', path: '/addresses', waitForText: 'corner-bakery.link.example' },
   { name: 'addresses-switched-off', state: 'addressesOffHave', path: '/addresses', waitForText: 'corner-bakery.link.example', extra: ['1350-light', '1350-dark', '390-dark'] },

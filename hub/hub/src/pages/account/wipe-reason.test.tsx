@@ -36,7 +36,8 @@ describe('a reason known when the dialog opens', () => {
       if (!x) throw new Error('no dialog');
       return x;
     });
-    expect(await within(d).findByText(strings['w.reason.tick'])).toBeInTheDocument();
+    // The polite line, and the words beside the greyed button.
+    expect(await within(d).findAllByText(strings['w.reason.tick'])).toHaveLength(2);
     await waitFor(() => expect(late.length).toBeGreaterThan(0));
     seen.disconnect();
   });

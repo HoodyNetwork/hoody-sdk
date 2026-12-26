@@ -52,19 +52,35 @@ describe('the whole tree', () => {
   // ones belong to web parts (a terminal draws BoardView.term; FrameBody's fade never shows there, it reads no size),
   // and FirstRun is the web sign-in screen
   // (standalone/entry.tsx only): touch-target pulls inside a narrow-screen media rule.
+  // Pulls into the padding of the box around them, so here they keep that padding's row and cover nothing: a table that
+  // ends a settings card (.settingsSectionBody) or a part (anatomy .part) and the agent panel's sticky tabs (AgentHint
+  // .tabs). The agent's message field (Conversation .input) reaches into the padding of its own box. The palette's .guide is the web's
+  // (a terminal draws its own command palette), and so is the panel beside a Bot's conversation (pane .inspector: Details
+  // and the Feed, only drawn in a browser), which reaches out to the pane's own edges. A Bot's rows and its address (link .rows, .setup) pull into the gap under
+  // their card's head, which a terminal keeps. A settings card's head band (.settingsSectionHead) fills its card's padding on
+  // the web; the terminal draws that head itself (Layouts.term, TermSection).
   test('exactly these classes carry a clamped negative block margin', () => {
     const clamped = new Set<string>();
     for (const w of ['narrow', 'medium', 'wide'])
       for (const e of buildTable({ width: w }).results.flatMap((r) => r.entries))
         if (JSON.stringify(e).includes('would draw over the neighbouring row')) clamped.add(e.id);
     expect([...clamped].sort()).toEqual([
+      'kit/agent/Conversation.module.css#input',
       'kit/data/DataTable.module.css#cardBottom',
       'kit/forms/FormSection.module.css#docked',
+      'kit/layouts/Layouts.module.css#settingsSectionBody',
+      'kit/layouts/Layouts.module.css#settingsSectionHead',
       'kit/layouts/Layouts.module.css#settingsWide',
+      'kit/layouts/anatomy/anatomy.module.css#part',
+      'kit/widgets/AgentHint.module.css#tabs',
       'pages/apps/launch/launch.module.css#fade',
       'pages/board/parts/board.module.css#formFoot',
       'pages/board/parts/board.module.css#moreBelow',
+      'pages/bots/parts/link.module.css#rows',
+      'pages/bots/parts/link.module.css#setup',
+      'pages/bots/parts/pane.module.css#inspector',
       'pages/scripts/new/Flow.module.css#lead',
+      'shell/CommandPalette.module.css#guide',
       'standalone/FirstRun.module.css#labelAction',
       'standalone/FirstRun.module.css#legal',
     ]);

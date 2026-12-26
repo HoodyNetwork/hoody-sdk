@@ -38,12 +38,23 @@ export interface EditDrawerProps {
   /** Replace: start with "Encrypt with a password" ticked (opened from an entry's Encrypt… row). Only the box's first
    *  state: the person may untick it, and the save reads the box as it stands at the press. */
   encryptFirst?: boolean;
+  /** Replace: the entry is marked encrypted now, so the box starts ticked: a new value never becomes readable without the
+   *  person choosing it. */
+  wasEncrypted?: boolean;
+  /** Replace: the entry's version (updated_at) as listed; undefined while the list loads, or when it has no such entry. */
+  version?: string;
+  /** Replace: read the page's list (again), for a Save pressed before it is there. A read already out is not started anew. */
+  onReadList?: () => void;
   onClose: () => void;
   onSaved: (key: string) => void;
 }
 
+/** The address value this drawer lives in (view.tsx). This page's address without it (the command palette's "Vault") would
+ *  close a form half written, so it counts as leaving: "Discard changes?" comes first, as for Close. */
+const OWN_GUARD = ['edit'] as const;
+
 /** Collect a new value or replacement in the selected partition. */
-export function EditDrawer({ partition, partitionName, entryKey, metadata, encryptFirst = false, onClose, onSaved }: EditDrawerProps) {
+export function EditDrawer({ partition, partitionName, entryKey, metadata, encryptFirst = false, wasEncrypted = false, version, onReadList, onClose, onSaved }: EditDrawerProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const isNew = entryKey === undefined;
@@ -51,7 +62,23 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   const [epoch] = useState(() => currentEpoch());
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
-  const [encrypt, setEncrypt] = useState(encryptFirst);
+  // The person's own choice once they make one; before that, ticked for an entry that is encrypted. Ticked once, it stays
+  // so for this draft: a later list that shows the entry plain (replaced elsewhere) never makes this value readable.
+  const [encryptChosen, setEncrypt] = useState<boolean | null>(null);
+  const [encryptKept, setEncryptKept] = useState(false);
+  if (!encryptKept && (encryptFirst || wasEncrypted)) setEncryptKept(true);
+  const encrypt = encryptChosen ?? (encryptKept || encryptFirst || wasEncrypted);
+  // Replace: the version of the entry the person saw, the first one listed while this drawer is open. A later read of the
+  // list never moves it; only a save refused as "changed since" does, so the next press replaces the newer value knowingly.
+  const [seen, setSeen] = useState(version);
+  if (seen === undefined && version !== undefined) setSeen(version);
+  // The version such a refusal named. It counts as seen once the list shows it: the box for encrypting follows the list, so
+  // until then the next press is refused the same way and reads the list again.
+  const [told, setTold] = useState<string>();
+  if (told !== undefined && told === version) {
+    setTold(undefined);
+    setSeen(told);
+  }
   // A browser that cannot encrypt here (no secure context) says so on the box, briefly (the form's explanation budget),
   // before any password is typed; an entry already encrypted keeps its box (turning it off is still the person's choice).
   const [cryptoOk] = useState(canEncrypt);
@@ -103,7 +130,8 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   const discard = () => {
     setName('');
     setValue('');
-    setEncrypt(encryptFirst);
+    setEncrypt(null);
+    setEncryptKept(false);
     setPassword('');
     setRepeat('');
     setChangeMeta(false);
@@ -127,10 +155,18 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
     if (setsMeta && !metaParsed.ok) setAdvChosen(true);
     if ((isNew && keyProblem(name)) || !value || pwProblem || (setsMeta && !metaParsed.ok)) return;
     const metaOut = setsMeta && metaParsed.ok ? { metadata: metaParsed.value } : {};
+    // Replace before the list is there: neither the entry's version nor whether it is encrypted is known, so nothing is
+    // sent. The press asks for the list, and one after it is in goes on.
+    if (!isNew && metadata === undefined) {
+      setResult({ outcome: 'not_sent', why: 'unread' });
+      onReadList?.();
+      return;
+    }
     sending.current = true;
     setBusy(true);
     try {
-      const c = await savePut({ partition, key, mode: isNew ? 'new' : 'replace', value, password: pw, epoch, ...metaOut });
+      const c = await savePut({ partition, key, mode: isNew ? 'new' : 'replace', value, password: pw, epoch, ...(!isNew ? { seen: seen ?? '' } : {}), ...metaOut });
+      if ((c.outcome === 'not_sent' || c.outcome === 'refused') && c.now !== undefined) setTold(c.now);
       setResult(c);
       setUntil(rateUntil(c));
       if (c.outcome === 'not_sent' && (c.why === 'metadata' || c.why === 'unwritable' || c.why === 'unwritableOwn')) setAdvChosen(true);
@@ -196,7 +232,8 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
     : null;
   // A refusal's one line, or the held save's lines: changeText is null for a pending change, so only one of them shows.
   const refusal = text && !rateOver ? text : null;
-  const showFooter = dirty || pending || busy || left > 0 || !!refusal;
+  // A new entry has its Save and Cancel from the start; an entry that is there gets them with its first change.
+  const showFooter = isNew || dirty || pending || busy || left > 0 || !!refusal;
   return (
     <Drawer overlayId="vault-edit" resizeKey="vault-edit-drawer"
       isOpen
@@ -210,6 +247,8 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
       size="md" height="fit"
       dirty={dirty && !pending}
       busy={busy}
+      // Only while there is text to lose: during a save, or with one held, this page may be opened again as before.
+      {...(dirty && !pending && !busy ? { guardParams: OWN_GUARD } : {})}
       {...(showFooter
         ? {
             footer: (

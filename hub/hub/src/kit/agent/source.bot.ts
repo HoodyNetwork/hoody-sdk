@@ -111,8 +111,9 @@ export function tailOf(sid: string | null, session: ConversationSource | null, s
 
 /** A reply this source saw: the mark the host's log had when it started, and its text (final once `done`). `owes`: how many
  *  replies before it had ended with their rows still to come: that many rows come first and are not its own. `unread`: it
- *  started before the log's first page was read; that page is what was there, not its row. */
-interface Seen { src: string; sid: string; key: string; text: string; done: boolean; mark: number; owes: number; unread: boolean }
+ *  started before the log's first page was read; that page is what was there, not its row. `top`: the newest reply row the log
+ *  has held since: a log that holds none that new any more was emptied (the conversation cleared) or has moved past it. */
+interface Seen { src: string; sid: string; key: string; text: string; done: boolean; mark: number; owes: number; unread: boolean; top: number }
 
 /** What shows: nothing once the reply's own row is in the log (`landed`: it takes its place, whether or not the session has
  *  said the reply ended: a closed or reconnecting stream can still read "streaming"); else the streaming tail; else the
@@ -144,7 +145,10 @@ export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | n
   // computer unknown, another session), it is dropped in that render and the effect below discards it.
   const [seen, setSeen] = useState<Seen | null>(null);
   const srcKey = ref && session ? `${ref.computer}|${ref.realm}|${ref.sid}` : null;
-  const cur = seen && srcKey !== null && seen.src === srcKey && seen.sid === sid ? seen : null;
+  // Clearing the conversation can keep the session (Claude Code does): the replies before it went with their rows. They are neither
+  // shown again nor owed a row, or the next reply would wait for a row that never comes and stay beside its own.
+  const left = seen !== null && page !== undefined && mark < seen.top;
+  const cur = seen && !left && srcKey !== null && seen.src === srcKey && seen.sid === sid ? seen : null;
   const ended = cur && !cur.done ? endedReply(snap, cur.key) : null;
   const since = (m: number) => (replies ? replies.filter((q) => q > m).length : mark > m ? 1 : 0);
   let now: Seen | null = null;
@@ -152,9 +156,9 @@ export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | n
     // Another reply starts: the rows the ones before it still owe (the last one's too, if it ended and gets one) come before its own.
     const lastOwes = cur && (cur.done || ended !== null) && !rowless(snap, cur.key) ? 1 : 0;
     const owes = cur && !cur.unread ? Math.max(0, cur.owes + lastOwes - since(cur.mark)) : 0;
-    now = { src: srcKey ?? '', sid: live.sid, key: live.key, text: live.text, done: false, mark, owes, unread: page === undefined };
+    now = { src: srcKey ?? '', sid: live.sid, key: live.key, text: live.text, done: false, mark, owes, unread: page === undefined, top: mark };
   } else if (cur) {
-    now = { ...cur, text: live?.text ?? ended ?? cur.text, done: !live && (cur.done || ended !== null) };
+    now = { ...cur, text: live?.text ?? ended ?? cur.text, done: !live && (cur.done || ended !== null), top: Math.max(cur.top, mark) };
     if (cur.unread && page !== undefined) now = { ...now, unread: false, mark: now.done ? cur.mark : mark };
   }
   const landed = now !== null && since(now.mark) > now.owes;
@@ -170,6 +174,7 @@ export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | n
   const seenRef = useRef<Seen | null>(seen);
   const nOwes = now?.owes ?? 0;
   const nUnread = now?.unread ?? false;
+  const nTop = now?.top ?? -1;
   // A reply's end is told when the session says it (also when the next one is already being written), and once more only when a
   // row came before that: a row never stands for the session's own word.
   const over = live && cur && cur.key !== live.key && ended !== null ? `${cur.src}|${cur.key}|done`
@@ -187,11 +192,11 @@ export function useBotSource<P>(bot: string, feed: BotFeed<P>, home: BotHome | n
       if (prev !== null) { seenRef.current = null; setSeen(null); }
       return;
     }
-    if (prev && prev.src === nSrc && prev.sid === nSid && prev.key === nKey && prev.text === nText && prev.done === nDone && prev.mark === nMark && prev.owes === nOwes && prev.unread === nUnread) return;
-    const next: Seen = { src: nSrc, sid: nSid, key: nKey, text: nText, done: nDone, mark: nMark, owes: nOwes, unread: nUnread };
+    if (prev && prev.src === nSrc && prev.sid === nSid && prev.key === nKey && prev.text === nText && prev.done === nDone && prev.mark === nMark && prev.owes === nOwes && prev.unread === nUnread && prev.top === nTop) return;
+    const next: Seen = { src: nSrc, sid: nSid, key: nKey, text: nText, done: nDone, mark: nMark, owes: nOwes, unread: nUnread, top: nTop };
     seenRef.current = next;
     setSeen(next);
-  }, [nSrc, nSid, nKey, nText, nDone, nMark, nOwes, nUnread]);
+  }, [nSrc, nSid, nKey, nText, nDone, nMark, nOwes, nUnread, nTop]);
   const tail = shownTail(live, now, sid, landed);
   const tSid = tail?.sid ?? null;
   const tKey = tail?.key ?? null;

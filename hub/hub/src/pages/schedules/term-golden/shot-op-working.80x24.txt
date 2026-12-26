@@ -8,7 +8,7 @@
                                                                               █
  Schedule  Every 15 minutes                                                   █
                                                                               █
- Status                              [■ on ]                                  ▀
+ Status                              [■ on ]                                  █
 
 
  Next 5 runs

@@ -7,21 +7,21 @@
  Domains               │  / Search opened apps            (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3                                                              8 apps  [↻ Refresh]
  Board                 │
  Demo                  │    Name                                               State                          Opens in              Started                                 Action
- Vault                 │  ▌ J JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                    ⋯
+ Vault                 │  ▌   JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                    ⋯
                        │      Registry
-On atlas ▾             │    H htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                    ⋯
+On atlas ▾             │      htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                    ⋯
 ▌Programs              │      Installed
- Schedules             │    F Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open display]            ⋯
+ Schedules             │      Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open]                    ⋯
  Scripts               │      Installed
- Logs                  │    V VS Code                                          ● Starting                     Web                   20 seconds ago                                                    ⋯
+ Logs                  │      VS Code                                          ● Starting                     Web                   20 seconds ago                                                    ⋯
  Tunnels               │      Registry
- Notes                 │    S Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]              ⋯
+ Notes                 │      Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]              ⋯
  AI    Waiting for you │      Registry
- VMs                   │    B btop                                             ✗ Error                        Terminal              yesterday                               [Open again]              ⋯
+ VMs                   │      btop                                             ✗ Error                        Terminal              yesterday                               [Open again]              ⋯
                        │      Installed
-                       │    S sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]             ⋯
+                       │      sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]             ⋯
                        │      pkgx
-                       │    O Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]           ⋯
+                       │      Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]           ⋯
                        │      Registry
                        │
                        │

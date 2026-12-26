@@ -11,41 +11,58 @@
 //   2. Typed text never decides. On arrival (the person is not typing) focus goes to the card itself, never to Deny or
 //      Allow: characters typed there do nothing at all, here or on the page, so "yes, but ..." allows nothing (the web's rule,
 //      focusCard.ts). Tab moves on to the card's controls; Deny is first in the row. A question that is answered in a field
-//      starts in that field. While the person types in the composer, focus stays there.
+//      starts in that field. While the person types in the composer, focus stays there. On the card's buttons a letter answers
+//      only when it stands alone (useAnswerKeys): with letters around it, it is text.
 //   3. A new card ignores presses for GATE_ARM.ms (gateArm.ts) after it first draws, and after it can be decided again (the
 //      approvals were taken over): a key already on its way (Enter typed into the composer a moment before, a second Enter meant
-//      for Take over, a held key) cannot answer it. The card says so while it lasts.
-// Keys on the card's buttons: y = Allow once, n = Deny (bare keys only; a held key's repeats never decide), Enter / Space
-// press the focused button. Nothing else (the card itself, the composer, the transcript) answers it.
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+//      for Take over, a held key) cannot answer it. Text typed or pasted at a card, outside its fields, starts that moment again,
+//      and so does an Enter or Space it refused. The card says so while it lasts. At a question such text holds back Enter and
+//      Space alone, never a click, and the card says so once it refused one.
+// Keys on the card's buttons: y = Allow once, n = Deny (bare keys only, each without Enter; held down, it answers once, after it is
+// let go), Enter / Space press the focused button. Nothing else (the card itself, the composer, the transcript) answers it.
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { GateAsker, type GateAskerView } from './gateAsker';
 import { GateComputer } from './gateComputer';
 import type * as Web from './GateCard';
 import type { CardProps, GateChoice, DecidedView, GateView } from './GateCard';
-import { Box, Text } from '@term/prim';
-import { Pressable, focusInk, mergeRefs, useFocusable, useFocusControl, useSem, type Key } from '@term/kit';
+import { Box, Text, useBoxSize } from '@term/prim';
+import { Pressable, focusInk, mergeRefs, useFocusable, useFocusControl, useKeySeen, usePaneSize, usePasteText, useSem, type FocusId, type Key } from '@term/kit';
+import { addWaitingCard } from './waitingCard.pure';
+import { onceTime } from '../onceTimer';
+import { Disclosure } from '../controls/Disclosure';
 import { TextButton } from '../controls/Link';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from '../states/stopQuestion';
+import { jumpTakes } from '../jumpWait';
 import kitStrings from '../strings.en.json';
 import { Checkbox, TextField } from '../forms/fields';
 import { formatNumber } from '../format';
 import { RadioGroup } from '../forms/more';
+import { ScrollRegion } from '../layouts/ScrollRegion';
 import { useStrings } from '../strings';
-import { asLine, clean, gateInput, scrubSecrets, type InputPart, type WfName } from './code';
+import { asLine, clean, gateInput, isLong, lineCount, scrubSecrets, type InputPart, type WfName } from './code';
+import { partRuns } from './fileRuns';
+import { FoldsContext, foldCounts, foldKey, useFoldReport, useFolds } from './folds';
 import { GATE_ARM, gateArmed } from './gateArm';
 import { GateAskedContext } from './gateBring';
+import { typedAnswers } from './notUsed';
+import { NotUsedCard } from './NotUsedCard';
+import { useGateDraft } from './gateDraft';
 import { useDecline } from './useDecline';
 import { ELSE, questionChoices } from './questionChoices';
+import { choiceValue, useChoices } from './useChoices';
 import { FoldedCode, Prose } from './Reply';
 import modeStrings from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
-export type { GateQuestionView, GateView, GateChoice, DecidedView, CardProps } from './GateCard';
+export type { GateQuestionView, GateChoiceView, GatePart, GateView, GateChoice, DecidedView, CardProps } from './GateCard';
 // The web card's "Allow everything" context, from its shared module: the terminal card offers no such choice, but the kit
 // barrel exports it from './agent/GateCard', which this file is in the terminal build.
 export { GateAllowAll } from './gateAllowAll';
 // The computer the card acts on, named in its heading as on the web (gateComputer.ts, shared with the web card).
 export { GateComputer } from './gateComputer';
+// Who asks, by name (gateAsker.ts, shared with the web card).
+export { GateAsker, type GateAskerView } from './gateAsker';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
@@ -68,7 +85,39 @@ function wfName(t: T, x: WfName): string {
   return t(x.why ? ODD_KEY[x.why] : 'agent.workflow.odd', { text: x.text });
 }
 
-function Part({ p }: { p: InputPart }): ReactElement {
+/** Whether the lines of a file are open: held by the card, so that a call that is read again leaves them as they are. `mode`: the rights
+ *  the call gives the file, if it names any. */
+type FileOpen = { open: boolean; turn: (open: boolean) => void; mode: unknown };
+
+/** The changes to a file, or the whole text it gets: how many lines they are, and the lines themselves. A few lines stand open; more
+ *  show once a person opens them, in a region of its own (one Tab stop, arrows and Page keys) as tall as they are and never taller than
+ *  half the pane. `runs`: the file may run, or decide what runs (fileRuns.ts): a press that allows opens the lines first, once for each `text`. */
+function FileLines({ lines, text, chars, left, runs, show, file, children }: { lines: string; text: string; chars: number; left: number; runs: boolean; show: 'agent.file.show' | 'agent.file.showAll'; file: FileOpen; children: ReactNode }): ReactElement {
+  const t = useStrings(strings);
+  const { rows } = usePaneSize();
+  const [size, onText] = useBoxSize();
+  const said = chars ? t('agent.file.chars', { lines, n: formatNumber(chars) }) : lines;
+  const [seen, setSeen] = useState<string | null>(null);
+  if (file.open && seen !== text) setSeen(text);
+  const short = !isLong(text);
+  useFoldReport(runs && !short && !file.open && seen !== text ? left : 0, () => file.turn(true));
+  return (
+    <Box dir="column" shrink={0}>
+      {runs && left > 0 ? <Text colour="warn">{'! ' + t('agent.file.runs')}</Text> : null}
+      <Box dir="row" gap={2} shrink={0}>
+        <Text>{said}</Text>
+        {short ? null : <TextButton aria-expanded={file.open} onPress={() => file.turn(!file.open)}>{(file.open ? '▾ ' : '▸ ') + t(file.open ? 'agent.file.hide' : show)}</TextButton>}
+      </Box>
+      {short ? (left > 0 ? children : null) : file.open ? (
+        <Box dir="column" shrink={0} height={Math.max(3, Math.min(Math.floor(rows / 2), size?.height ?? 3))}>
+          <ScrollRegion label={said}><Box dir="column" shrink={0} onSize={onText}>{children}</Box></ScrollRegion>
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+function Part({ p, file }: { p: InputPart; file: FileOpen }): ReactElement {
   const t = useStrings(strings);
   switch (p.k) {
     case 'wfNote': return <Text>{t(`agent.workflow.${p.note}`)}</Text>;
@@ -85,12 +134,22 @@ function Part({ p }: { p: InputPart }): ReactElement {
     }
     case 'wfMore': return <Text colour="muted">{t('agent.workflow.more', { n: p.n })}</Text>;
     case 'warn': return <Text colour="warn">{'! ' + p.text}</Text>;
+    case 'once': return <><Text bold>{t('agent.once', { at: onceTime(p.due) })}</Text><Text colour="muted">{t('agent.once.why')}</Text></>;
     case 'path': return <Text colour="acc">{p.text}</Text>;
-    case 'code': return <FoldedCode text={clean(p.src, undefined, { code: true }).text.replace(/\n+$/, '')} lang={p.tag} path={p.path} whole={p.marked} />;
+    // The long text of a file is closed until it is opened, unless it is marked (folds.ts foldCounts: it never counts at Allow once).
+    // Blank lines at its end are lines of the file; the last break is not.
+    case 'code': {
+      const closes = p.key === 'content' && !p.marked;
+      const text = clean(p.src, undefined, { code: true }).text.replace(closes ? /\n$/ : /\n+$/, '');
+      const code = <FoldedCode text={text} lang={p.tag} path={p.path} whole={p.marked || closes} />;
+      const n = text === '' ? 0 : lineCount(text);
+      return closes ? <FileLines lines={t('agent.file.lines', { n: formatNumber(n) })} text={text} chars={p.size ?? 0} left={n} runs={partRuns(p, file.mode)} show="agent.file.showAll" file={file}>{code}</FileLines> : code;
+    }
     case 'kv': return <Text><Text colour="muted">{p.name + ': '}</Text>{p.value}</Text>;
     case 'rich': return <Prose text={p.text} />;
     case 'diff': {
       const text = p.parts.rows.map((r) => (r.t === '=' ? ' ' : r.t) + ' ' + r.s).join('\n');
+      if (p.key === 'edit' && !p.marked) return <FileLines lines={t('agent.file.changed', { added: formatNumber(p.parts.added), removed: formatNumber(p.parts.removed) })} text={text} chars={p.size ?? 0} left={p.parts.added + p.parts.removed} runs={partRuns(p, file.mode)} show="agent.file.show" file={file}><FoldedCode text={text} lang="diff" whole /></FileLines>;
       return (
         <Box dir="column" shrink={0}>
           <FoldedCode text={text} lang="diff" whole={p.marked} />
@@ -101,23 +160,32 @@ function Part({ p }: { p: InputPart }): ReactElement {
   }
 }
 
-/** A card button: `[Label k]`, on the focus plate while focused (focusInk; bold and underlined in mono), `…` while busy, faint when it cannot act. */
-function CardButton({ label, keyHint, busy, disabled, primary, onPress, onKey }: {
-  label: string; keyHint?: string; busy?: boolean; disabled?: boolean; primary?: boolean; onPress: () => void; onKey?: (k: Key) => boolean;
+/** How a card button was pressed: by a click, by Enter or Space, or by one of those before the button was drawn focused (a key
+ *  that arrived together with the Tab). */
+type By = 'click' | 'key' | 'early';
+
+/** A card button: `[Label k]`, on the focus plate while focused (focusInk; bold and underlined in mono), `…` while busy or while
+ *  its own letter waits, faint when it cannot act. */
+function CardButton({ label, keyHint, busy, waiting, disabled, primary, onPress, onKey, onLeave }: {
+  label: string; keyHint?: string; busy?: boolean; waiting?: boolean; disabled?: boolean; primary?: boolean; onPress: (by: By) => void; onKey?: (k: Key, early: boolean) => boolean; onLeave?: () => void;
 }): ReactElement {
   const off = !!disabled || !!busy;
+  const fc = useFocusControl();
+  const drawn = useRef(false);
+  const early = (): boolean => !drawn.current && !fc.clicked();
   return (
     <Pressable
       // An answer to a waiting request: the keyboard never lands here by itself (a focus handed on from a removed control).
       guarded
       disabled={!!disabled}
-      onPress={() => { if (!off) onPress(); }}
-      onKey={onKey}
+      onFocusChange={(on) => { drawn.current = on; if (!on) onLeave?.(); }}
+      onPress={(at) => { if (!off) onPress(at ? 'click' : early() ? 'early' : 'key'); }}
+      onKey={onKey ? (k) => onKey(k, early()) : undefined}
       sem={{ name: label, disabled: !!disabled, busy: !!busy }}
     >
       {({ focused }) => (
         <Text bold={primary} colour={disabled ? 'faint' : primary ? 'acc' : 'ink'} {...focusInk(focused)}>
-          {'[' + (busy ? '… ' : '') + label + (keyHint ? ' ' + keyHint : '') + ']'}
+          {'[' + (busy || waiting ? '… ' : '') + label + (keyHint ? ' ' + keyHint : '') + ']'}
         </Text>
       )}
     </Pressable>
@@ -159,22 +227,122 @@ function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
   return <Text colour="muted">{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</Text>;
 }
 
+interface Arm { armed: () => boolean; holding: boolean; text: () => void }
 /** When the card first drew, or could be decided again (`shut` ended), and whether it takes presses yet; re-renders once when the
- *  window ends. */
-function useArm(shut: boolean): { armed: () => boolean; holding: boolean } {
+ *  window ends. `text`: something was typed at the card, or a key it refused came, so the window starts again, GATE_ARM.textMs long. */
+function useArm(shut: boolean): Arm {
   const since = useRef(GATE_ARM.now());
   const [holding, setHolding] = useState(!gateArmed(since.current));
   const was = useRef(shut);
   useLayoutEffect(() => {
-    if (was.current && !shut) { since.current = GATE_ARM.now(); setHolding(!gateArmed(since.current)); }
+    // Never earlier than text typed a moment before has it.
+    if (was.current && !shut) { since.current = Math.max(since.current, GATE_ARM.now()); setHolding(!gateArmed(since.current)); }
     was.current = shut;
   }, [shut]);
   useEffect(() => {
     if (!holding) return undefined;
-    const id = setTimeout(() => setHolding(false), Math.max(0, GATE_ARM.ms - (GATE_ARM.now() - since.current)));
+    let id: ReturnType<typeof setTimeout> | undefined;
+    // Asked again when the time is up: letters typed meanwhile moved the end.
+    const look = (): void => {
+      const left = GATE_ARM.ms - (GATE_ARM.now() - since.current);
+      if (left > 0) id = setTimeout(look, left);
+      else setHolding(false);
+    };
+    look();
     return () => clearTimeout(id);
   }, [holding]);
-  return { armed: () => gateArmed(since.current), holding };
+  const text = useCallback(() => {
+    since.current = GATE_ARM.now() + GATE_ARM.textMs - GATE_ARM.ms;
+    setHolding(!gateArmed(since.current));
+  }, []);
+  return { armed: () => gateArmed(since.current), holding, text };
+}
+
+const LETTER = { y: 'once', n: 'deny' } as const;
+type Letter = keyof typeof LETTER;
+const isLetter = (name: string): name is Letter => name === 'y' || name === 'n';
+
+/**
+ * The keyboard on an approval's buttons. `y` and `n` answer only when they stand alone: nothing typed at the card in the moment
+ * before, and nothing after them for GATE_ARM.ms. Any other letter, and `y` or `n` beside one, is text: it answers nothing, and
+ * the card takes no answer (Enter and Space included) until the person has stopped typing for GATE_ARM.textMs. A letter that is
+ * waiting is dropped by every other key, whoever takes that key (useKeySeen), by a paste, when the focus leaves the button and when
+ * `shown`, what the card shows, changes. An Enter or Space the card refused starts the moment again too, so a key held down answers
+ * nothing until it is let go. `alone` is the letter Enter came after: the card then says that it answers without one.
+ * `keys` returns true for a letter the card keeps. The letters of a word that starts with another one go on to the shell, so its
+ * own keys work from a button (`g`, then a page's letter).
+ */
+function useAnswerKeys(arm: Arm, shown: string, decide: (c: GateChoice) => void) {
+  const fc = useFocusControl();
+  const [waits, setWaits] = useState<GateChoice | null>(null);
+  const [alone, setAlone] = useState<Letter | null>(null);
+  const wait = useRef<{ key: Letter; at: FocusId | null; id: ReturnType<typeof setTimeout> } | null>(null);
+  // Whose word is being typed: it starts with one of the card's letters, or with another key.
+  const word = useRef<'card' | 'shell' | null>(null);
+  const latest = useRef(decide);
+  latest.current = decide;
+  const drop = useCallback((): boolean => {
+    if (!wait.current) return false;
+    clearTimeout(wait.current.id);
+    wait.current = null;
+    setWaits(null);
+    return true;
+  }, []);
+  useLayoutEffect(() => () => { drop(); setAlone(null); }, [shown, drop]);
+  const { armed, text } = arm;
+  const typed = (): void => { drop(); text(); setAlone(null); };
+  /** The letter that waits, pressed again on its button (or held down). */
+  const again = (k: Key): boolean => wait.current !== null && k.name === wait.current.key && !chord(k) && wait.current.at === fc.current();
+  const start = (key: Letter): void => {
+    const at = fc.current();
+    if (wait.current) clearTimeout(wait.current.id);
+    const due = GATE_ARM.now() + GATE_ARM.ms;
+    const answer = (): void => {
+      drop();
+      // Long overdue, as after a stop from outside (SIGSTOP): nobody waits for this answer.
+      if (GATE_ARM.now() - due > GATE_ARM.lateMs) return;
+      if (at !== null && fc.active() && fc.current() === at) latest.current(LETTER[key]);
+    };
+    // One turn more when the time is up: after a busy moment a timer runs before the keys that arrived meanwhile are read.
+    const w = { key, at, id: setTimeout(() => { w.id = setTimeout(answer, GATE_ARM.turnMs); }, GATE_ARM.ms) };
+    wait.current = w;
+    setWaits(LETTER[key]);
+    setAlone(null);
+  };
+  useKeySeen((k) => {
+    const w = wait.current;
+    if (!w || again(k)) return;
+    typed();
+    if (k.name === 'return' || k.name === 'linefeed') setAlone(w.key);
+  });
+  const keys = (k: Key, early: boolean): boolean => {
+    if (erases(k)) { typed(); return false; }
+    if (!character(k)) { drop(); return false; }
+    // The letter after `g` is the jump's, however late it comes.
+    if (jumpTakes(k.name)) { typed(); word.current = 'shell'; return false; }
+    // The same letter again, or the key held down: still the one answer.
+    if (wait.current && !early && again(k)) { start(wait.current.key); return true; }
+    if (!wait.current && armed()) {
+      word.current = null;
+      if (!early && isLetter(k.name) && bare(k, k.name)) {
+        if (GATE_ARM.ms <= 0) { decide(LETTER[k.name]); return true; }
+        word.current = 'card';
+        start(k.name);
+        return true;
+      }
+    }
+    word.current ??= isLetter(k.name) ? 'card' : 'shell';
+    typed();
+    return word.current === 'card';
+  };
+  /** Enter, Space or a click on the button for `c`. */
+  const press = (c: GateChoice, by: By): void => {
+    // Enter or Space right after a letter ends a word; one that came with the Tab was typed before the button was in view.
+    const waited = drop();
+    if (by !== 'click' && (waited || by === 'early' || !armed())) { text(); return; }
+    decide(c);
+  };
+  return { keys, press, typed, drop, waits, alone };
 }
 
 /** Runs `go` each time the card is asked for again after it was drawn (GateAskedContext). A number that falls is another
@@ -202,11 +370,19 @@ const character = (k: Key): boolean => {
   return [...c].length === 1 && c > ' ' && c !== '\u007f';
 };
 
-/** The first thing the question asks for is written in a field (no listed options). */
-const startsInField = (g: GateView): boolean => (g.questions?.length ? (g.questions[0]?.options.length ?? 0) : (g.options?.length ?? 0)) === 0;
+/** Backspace and Delete: a person who takes text back is still typing. */
+const erases = (k: Key): boolean => k.name === 'backspace' || k.name === 'delete';
+
+/** The first thing the question asks for is written in a field (no listed options, no choices of its own). */
+const startsInField = (g: GateView): boolean => !g.choices && (g.questions?.length ? (g.questions[0]?.options.length ?? 0) : (g.options?.length ?? 0)) === 0;
 
 /** Terminal GateCard — collect a decision or answer and keep pending recovery actions available. */
-export const GateCard: typeof Web.GateCard = (p) => {
+export const GateCard: typeof Web.GateCard = (p) =>
+  p.notUsed ? <NotUsedCard typed={typedAnswers(p.gate, p.notUsed.answer)} typing={p.typing} onClose={p.notUsed.onClose} />
+    : p.asked === undefined ? <OpenCard {...p} />
+    : <GateAskedContext.Provider value={p.asked}><OpenCard {...p} /></GateAskedContext.Provider>;
+
+const OpenCard = (p: CardProps): ReactElement => {
   const t = useStrings(strings);
   const kt = useStrings(kitStrings);
   const blocked = p.gate.blocked === 'policy' || !!p.gate.invalid;
@@ -219,10 +395,16 @@ export const GateCard: typeof Web.GateCard = (p) => {
   const asked = { ...p, onDismiss: dismiss ? () => stop.ask(dismiss) : undefined };
   const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   const confirm = p.gate.kind === 'confirm';
+  const place = useContext(GateAsker)?.place;
   const title = (p.helper ? t('agent.helperGate') : t('agent.needsYou'));
+  // Text typed or pasted at the card, outside its fields (Approval and Question set it).
+  const typedAt = useRef<(() => void) | null>(null);
   // The card itself: a place for the keyboard that is no Tab stop and decides nothing.
-  const self = useFocusable({ tabStop: false, onKey: character });
+  const self = useFocusable({ tabStop: false, onKey: (k) => { if (!character(k) && !erases(k)) return false; typedAt.current?.(); return character(k); } });
   const fc = useFocusControl();
+  usePasteText(true, () => { if (fc.active() && !fc.inField() && fc.containsFocus(self.ref.current)) typedAt.current?.(); });
+  // While the keyboard is in the card, a printed key is not the page's (its `n` for New), as on the web.
+  useEffect(() => addWaitingCard(() => fc.active() && fc.containsFocus(self.ref.current)), [fc, self.ref]);
   const semRef = useSem({ name: confirm ? t('agent.needsApproval') : t('agent.needsAnswer') }, { role: 'region', focus: self });
   const boxRef = useMemo(() => mergeRefs(self.ref, semRef), [self.ref, semRef]);
   // Arrival: the card takes the focus unless the person is typing. A question that starts in a field gives it to that (Question);
@@ -258,7 +440,10 @@ export const GateCard: typeof Web.GateCard = (p) => {
       shrink={0}
       boxRef={boxRef}
     >
-      {confirm ? <Approval {...q} blocked={blocked} t={t} /> : <Question {...q} blocked={blocked} toCard={self.focus} t={t} />}
+      {/* In a row of its own: a frame too narrow for a longer title drops the whole title. */}
+      {p.waits && idle ? <Text colour="muted">{p.waits}</Text> : null}
+      {place ? <GatePlace place={place} /> : null}
+      {confirm ? <Approval {...q} blocked={blocked} typedAt={typedAt} t={t} /> : <Question {...q} blocked={blocked} typedAt={typedAt} toCard={self.focus} t={t} />}
       {p.addressing && !blocked ? <Text colour="muted">{t('agent.gateAddressing')}</Text> : null}
       {!p.addressing && p.held === 'full' && !blocked ? <Text colour="muted">{t('agent.gateHeldFull')}</Text> : null}
       {hold ? (
@@ -279,18 +464,43 @@ export const GateCard: typeof Web.GateCard = (p) => {
   );
 };
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, t }: CardProps & { blocked: boolean; t: T }) {
-  const [reasonOpen, setReasonOpen] = useState(false);
-  const [reason, setReason] = useState('');
+/** Which of several requests this is, and the ways to the others (the web's row). */
+export function GatePlace({ place }: { place: NonNullable<GateAskerView['place']> }): ReactElement {
+  const t = useStrings(strings);
+  return (
+    <Box dir="row" gapX={2} wrap>
+      <Text colour="muted">{t('agent.asker.place', { n: formatNumber(place.n), of: formatNumber(place.of) })}</Text>
+      <TextButton onPress={place.onPrevious}>{t('agent.asker.previous')}</TextButton>
+      <TextButton onPress={place.onNext}>{t('agent.asker.next')}</TextButton>
+    </Box>
+  );
+}
+
+/** A name the host gives, as the card shows it (the web's rule). */
+const askerName = (raw: string): string => clean(scrubSecrets(raw), 80).text.replace(/\s+/g, ' ').trim();
+const WANTS = { 'agent.act.bash': 'agent.asker.bash', 'agent.act.file': 'agent.asker.file', 'agent.act.workflow': 'agent.asker.workflow', 'agent.act.tool': 'agent.asker.tool' } as const;
+
+/** The task a named asker asks for. */
+function AskedFor({ asker, t }: { asker: GateAskerView; t: T }): ReactElement | null {
+  const task = askerName(asker.task ?? '');
+  return task ? <Text colour="muted">{t('agent.asker.task', { task })}</Text> : null;
+}
+
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, part, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; t: T }) {
+  const [reasonOpen, setReasonOpen] = useGateDraft('reasonOpen', false);
+  const [reason, setReason] = useGateDraft('reason', '');
+  const [fileOpen, setFileOpen] = useGateDraft('fileOpen', false);
+  const file: FileOpen = { open: fileOpen, turn: setFileOpen, mode: gate.params?.mode };
   const [pressed, setPressed] = useState<GateChoice | null>(null);
-  const arm = useArm(!!unavailable);
+  const arm = useArm(!!unavailable || !!part);
   const ts = useStrings(modeStrings);
   const on = useContext(GateComputer);
+  const asker = useContext(GateAsker);
   const tool = gate.tool ?? '';
   const cwd = gate.params && typeof gate.params.cwd === 'string' && gate.params.cwd ? asLine(gate.params.cwd, 600) : null;
   // The folder shows once, as its own "in <folder>" line: its "cwd" row is left out (the web card shows both).
   // Its as-written mark is kept through `cwd` below.
-  const parts = gateInput({ tool, params: gate.params, detail: gate.detail }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd'));
+  const parts = gateInput({ tool, params: gate.params, detail: gate.detail, text: gate.text }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd'));
   const dir = cwd ? cwd.text : '';
   const dirs = (gate.dirs ?? []).map((d) => ({ raw: d, ...asLine(d, 300) }));
   const asShown = [...parts.flatMap((x) => ((x.k === 'code' || x.k === 'path' || x.k === 'kv' || x.k === 'diff' || x.k === 'wfMore') && x.marked ? [x] : [])), ...(cwd?.marked ? [cwd] : []), ...dirs.filter((d) => d.marked)];
@@ -298,38 +508,50 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onD
   const onlyLong = marked && asShown.every((x) => 'long' in x && !!x.long);
   const sig = JSON.stringify([tool, gate.risk, !!gate.offerSession, !!helper, parts, dir, dirs.map((d) => d.text)]);
   const [seenSig, setSeenSig] = useState<string | null>(null);
-  const allowShut = blind || (marked && seenSig !== sig);
+  const allowShut = !!part || blind || (marked && seenSig !== sig);
   const busy = pending || unknown || !!unavailable;
   const session = gate.offerSession;
+  const covers = t(session ? 'agent.coversSession' : 'agent.coversCall');
   const busyOn = (c: GateChoice) => pending && (pressed ?? 'once') === c;
+  const folds = useFolds();
+  const [openedSig, setOpenedSig] = useState<string | null>(null);
+  // A file that may run says its number of lines, and why they are asked for, in its own row.
+  const fileAsks = parts.some((x) => partRuns(x, file.mode));
+  const foldLine = allowShut || (fileAsks && folds.left > 0) ? null : folds.left > 0 ? t('agent.linesLeft', { n: folds.left }) : openedSig === sig && !pending ? t('agent.openedAll') : null;
   // Every decision goes through here: the arming window and the card's own state are checked at the press.
   const decide = (c: GateChoice) => {
     if (!arm.armed() || busy || blocked) return; // @guard:arm
     if (c !== 'deny' && allowShut) return;
+    // While a command is folded, the first press on a choice that allows opens it; only one after the card's moment allows.
+    if (c !== 'deny' && folds.left > 0) {
+      setOpenedSig(sig);
+      folds.openAll();
+      arm.text();
+      return;
+    }
     setPressed(c);
     if (c === 'deny') onDecide(c, reason.trim() || undefined);
     else onDecide(c);
   };
   // y / n while the focus is on one of the card's buttons.
-  const keys = (k: Key): boolean => {
-    if (bare(k, 'y')) { decide('once'); return true; }
-    if (bare(k, 'n')) { decide('deny'); return true; }
-    return false;
-  };
+  const { keys, press, typed, drop, waits, alone } = useAnswerKeys(arm, `${sig} ${busy} ${blocked} ${allowShut} ${folds.left}`, decide);
+  typedAt.current = typed;
   return (
     <Box dir="column" shrink={0}>
       <Box dir="row" gapX={1} wrap>
-        <Text bold inverse colour="warn">{' ' + (on ? t('agent.allowTitleOn', { computer: clean(on, 60).text }) : t('agent.allowTitle')) + ' '}</Text>
-        <Text bold>{t(actionKey(tool))}</Text>
+        <Text bold inverse colour="warn">{' ' + (asker ? t(tool ? WANTS[actionKey(tool)] : 'agent.asker.any', { who: askerName(asker.name) }) : on ? t('agent.allowTitleOn', { computer: clean(on, 60).text }) : t('agent.allowTitle')) + ' '}</Text>
+        {asker ? null : <Text bold>{t(actionKey(tool))}</Text>}
         {gate.risk ? <Text colour="warn">{'(' + clean(scrubSecrets(gate.risk), 60).text + ')'}</Text> : null}
       </Box>
+      {asker ? <AskedFor asker={asker} t={t} /> : null}
       <Box dir="column" shrink={0} pad={{ top: 1 }}>
         {marked ? <Text colour="warn">{'! ' + t(blind ? (onlyLong ? 'agent.longBlind' : 'agent.asWrittenBlind') : onlyLong ? 'agent.longShown' : 'agent.asWritten')}</Text> : null}
-        {parts.map((x, i) => <Part key={i} p={x} />)}
+        {/* What is folded is counted at Allow once, a file's text is not (foldCounts). */}
+        {parts.map((x, i) => <FoldsContext.Provider key={foldKey(x, i)} value={foldCounts(x) || partRuns(x, file.mode) ? folds.put : null}><Part p={x} file={file} /></FoldsContext.Provider>)}
         {dir ? <Text colour="muted">{t('agent.inFolder', { dir })}</Text> : null}
         {dirs.length > 0 ? <Text colour="acc">{dirs.map((d) => d.text).join('  ')}</Text> : null}
         <AskedBy helper={helper} t={t} />
-        {!blocked && !unknown ? <Text colour="muted">{t(session ? 'agent.coversSession' : 'agent.coversCall')}</Text> : null}
+        {!asker && !blocked && !unknown ? <Text colour="muted">{covers}</Text> : null}
         {/* What the wider choice covers, said before the press as on the web card. */}
         {session && !blocked && !unknown ? (
           <Text colour="muted">
@@ -339,28 +561,44 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onD
       </Box>
       {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <Box dir="column" shrink={0}>
-          {marked && !blind ? <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} /> : null}
+          {part ? <Text colour="warn">{'! ' + part.text}</Text> : null}
+          {part?.ways?.length ? <Box dir="row" gapX={2} wrap>{part.ways.map((w) => <TextButton key={w.label} onPress={w.onPress}>{w.label}</TextButton>)}</Box> : null}
+          {marked && !blind && !part ? <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} /> : null}
+          {foldLine ? <Text colour="muted">{foldLine}</Text> : null}
           <Box dir="row" gapX={2} wrap>
-            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} disabled={busy} onPress={() => decide('deny')} onKey={keys} />
-            <CardButton label={t('agent.allowOnce')} keyHint="y" primary busy={busyOn('once')} disabled={busy || allowShut} onPress={() => decide('once')} onKey={keys} />
-            {session ? <CardButton label={t('agent.allowSession')} busy={busyOn('session')} disabled={busy || allowShut} onPress={() => decide('session')} onKey={keys} /> : null}
+            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} waiting={waits === 'deny'} disabled={busy} onPress={(by) => press('deny', by)} onKey={keys} onLeave={drop} />
+            <CardButton label={t('agent.allowOnce')} keyHint="y" primary busy={busyOn('once')} waiting={waits === 'once' && !allowShut} disabled={busy || allowShut} onPress={(by) => press('once', by)} onKey={keys} onLeave={drop} />
+            {session ? <CardButton label={t('agent.allowSession')} busy={busyOn('session')} disabled={busy || allowShut} onPress={(by) => press('session', by)} onKey={keys} onLeave={drop} /> : null}
             {!reasonOpen ? <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton> : null}
           </Box>
+          {alone && !busy && !(alone === 'y' && allowShut) ? <Text colour="warn">{t('agent.gateAlone', { key: alone })}</Text> : null}
           {arm.holding && !busy ? <Text colour="faint">{t('agent.gateArming')}</Text> : null}
           {reasonOpen ? <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} autoFocus /> : null}
+          {asker ? (
+            <Disclosure title={t('agent.asker.why')} heading={false}>
+              {asker.why ? <Text colour="muted">{asker.why}</Text> : null}
+              <Text colour="muted">{covers}</Text>
+            </Disclosure>
+          ) : null}
         </Box>
       )}
     </Box>
   );
 }
 
-function Question({ gate, pending, unknown, gone, helper, unavailable, typing, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, toCard, t }: CardProps & { blocked: boolean; toCard: () => void; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, typing, onAnswer, answerRefused, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, toCard, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; toCard: () => void; t: T }) {
   const kt = useStrings(kitStrings);
+  const asker = useContext(GateAsker);
   const attempt = useDecline(unknown);
   const { comment, setComment } = attempt;
   const declining = comment !== null && (!!onDecline || pending || unknown || attempt.outcome === 'sending');
   const commentRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { if (declining) commentRef.current?.focus(); }, [declining]);
+  const { opened } = attempt;
+  useEffect(() => {
+    if (!declining || !opened.current) return;
+    opened.current = false;
+    commentRef.current?.focus();
+  }, [declining, opened]);
   // Arrival on a question that starts in a field: that field, unless the person is typing elsewhere.
   const fieldRef = useRef<HTMLInputElement>(null);
   const first = useRef(true);
@@ -380,8 +618,8 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
-  const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
-  const [other, setOther] = useState<ReadonlyMap<string, string>>(new Map());
+  const [picked, setPicked] = useGateDraft<ReadonlyMap<string, string>>('picked', new Map());
+  const [other, setOther] = useGateDraft<ReadonlyMap<string, string>>('other', new Map());
   const arm = useArm(!!unavailable);
   const put = (m: ReadonlyMap<string, string>, id: string, v: string): ReadonlyMap<string, string> => new Map(m).set(id, v);
   const value = (g: { id: string; options: string[] }): string => {
@@ -389,25 +627,60 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
     if (g.options.length === 0 || v === ELSE) return (other.get(g.id) ?? '').trim();
     return v?.startsWith('o') ? v.slice(1) : '';
   };
-  const ready = groups.every((g) => value(g));
+  // A question that takes only its own choices has no Something else, as on the web.
+  const own = gate.choices ?? null;
+  const chosen = useChoices(own ?? []);
+  const ready = own ? chosen.answer !== null : groups.every((g) => value(g));
   const busy = pending || unknown || !!unavailable || attempt.outcome === 'sending';
+  // Why the last answer was refused.
+  const reason = clean(scrubSecrets(answerRefused ?? ''), 300).text.trim();
+  const refusal = answerRefused !== undefined && !declining && !unknown && !pending ? <Text colour="warn">{'! ' + (reason ? t('agent.answerRefusedWhy', { why: reason }) : t('agent.answerRefused'))}</Text> : null;
   const decline = () => {
     if (busy || blocked || !declining || !arm.armed()) return;
     if (onDecline) void attempt.send(onDecline);
   };
   const send = () => {
     if (!ready || busy || !arm.armed()) return;
-    if (groups.length === 1 && !groups[0]?.id) onAnswer(value(groups[0] as { id: string; options: string[] }));
+    if (chosen.answer) onAnswer(chosen.answer);
+    else if (groups.length === 1 && !groups[0]?.id) onAnswer(value(groups[0] as { id: string; options: string[] }));
     else onAnswer(Object.fromEntries(groups.map((g) => [g.id, value(g)])));
+  };
+  // The buttons take Enter and Space as an approval's do (useAnswerKeys): one that ends text typed at the card, or came with
+  // the Tab, presses nothing. Text in the answer's own field is no such text: Tab and Enter after it send the answer. Text
+  // holds back the keys alone, never a click, so it has a moment of its own beside the card's first one.
+  const after = useArm(false);
+  const [refused, setRefused] = useState(false);
+  useEffect(() => { if (!after.holding) setRefused(false); }, [after.holding]);
+  typedAt.current = after.text;
+  const keys = (k: Key): boolean => { if (character(k) || erases(k)) after.text(); return false; };
+  const press = (go: () => void) => (by: By): void => {
+    if (by === 'click' || (by === 'key' && arm.armed() && after.armed())) { go(); return; }
+    after.text();
+    setRefused(true);
   };
   return (
     <Box dir="column" shrink={0}>
-      <Text bold inverse colour="warn">{' ' + t('agent.questionTitle') + ' '}</Text>
+      <Text bold inverse colour="warn">{' ' + (asker ? t('agent.asker.question', { who: askerName(asker.name) }) : t('agent.questionTitle')) + ' '}</Text>
+      {asker ? <AskedFor asker={asker} t={t} /> : null}
       <Box dir="column" shrink={0} gap={1} pad={{ top: 1, bottom: 1 }}>
         {declining ? <TextField label={t('agent.comment')} multiline rows={2} maxLength={500} value={comment} onChange={setComment} isDisabled={busy || blocked} inputRef={commentRef} /> : groups.map((g, gi) => (
           <Box key={g.id || gi} dir="column" shrink={0}>
             <Prose text={(groups.length > 1 ? `${gi + 1}. ` : '') + clean(scrubSecrets(g.text), 4000).text} />
-            {g.options.length > 0 ? (
+            {own && gi === 0 ? (
+              <RadioGroup
+                label={t('agent.questionTitle')}
+                isDisabled={busy || blocked}
+                value={chosen.value}
+                onChange={chosen.pick}
+                options={own.map((c, i) => ({
+                  value: choiceValue(i),
+                  label: clean(scrubSecrets(c.title), 300).text,
+                  description: clean(scrubSecrets(c.description), 600).text.trim() || undefined,
+                  reveal: c.input ? <TextField label={t('agent.somethingElseField')} multiline rows={3} value={chosen.text} onChange={chosen.setText} isDisabled={busy || blocked} /> : undefined,
+                }))}
+              />
+            ) : null}
+            {!own && g.options.length > 0 ? (
               <RadioGroup
                 label={groups.length > 1 ? t('agent.questionN', { n: gi + 1 }) : t('agent.questionTitle')}
                 isDisabled={busy || blocked}
@@ -416,7 +689,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
                 options={questionChoices(g.options, (o) => clean(scrubSecrets(o), 300).text, t('agent.somethingElse'))}
               />
             ) : null}
-            {g.options.length === 0 || picked.get(g.id) === ELSE ? (
+            {!own && (g.options.length === 0 || picked.get(g.id) === ELSE) ? (
               <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} {...(gi === 0 ? { inputRef: fieldRef } : {})} />
             ) : null}
           </Box>
@@ -424,20 +697,24 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
         <AskedBy helper={helper} t={t} />
       </Box>
       {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending ? <Text colour="warn">{t('agent.declineRefused')}</Text> : null}
+      {refusal}
       {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
-        <Box dir="row" gap={1}>
-          {onDecline ? <CardButton label={kt(declining ? 'action.back' : 'action.cancel')} disabled={busy} onPress={attempt.toggle} /> : null}
-          {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} onPress={decline} />
-            : <CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={send} />}
+        <Box dir="column" shrink={0}>
+          <Box dir="row" gap={1}>
+            {onDecline ? <CardButton label={kt(declining ? 'action.back' : 'action.cancel')} disabled={busy} onPress={press(attempt.toggle)} onKey={keys} /> : null}
+            {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} onPress={press(decline)} onKey={keys} />
+              : <CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={press(send)} onKey={keys} />}
+          </Box>
+          {refused && after.holding && !busy ? <Text colour="faint">{t('agent.gateArming')}</Text> : null}
         </Box>
       )}
     </Box>
   );
 }
 
-const D_MARK = { once: '✓', session: '✓', deny: '✗', answered: '→', declined: '✗', elsewhere: '→', ended: '✗' } as const;
-/** Terminal DecidedLine — summarise a completed approval or answer. */
-export const DecidedLine: typeof Web.DecidedLine = ({ d }: { d: DecidedView }) => {
+const D_MARK = { once: '✓', session: '✓', deny: '✗', answered: '→', declined: '✗', elsewhere: '→', notUsed: '✗', ended: '✗' } as const;
+/** Terminal DecidedLine — summarise a completed approval or answer. With `next` (what happens now) it wraps: that is its last word. */
+export const DecidedLine: typeof Web.DecidedLine = ({ d, next }: { d: DecidedView; next?: string }) => {
   const t = useStrings(strings);
   const act = d.tool ? t(actionKey(d.tool)) : '';
   const text = d.text ? clean(scrubSecrets(d.text), 200).text.split('\n')[0] : '';
@@ -450,8 +727,9 @@ export const DecidedLine: typeof Web.DecidedLine = ({ d }: { d: DecidedView }) =
     else if (d.typed) bits.push(t('agent.d.ownAnswer'));
     if (d.more) bits.push(t('agent.d.moreAnswers', { count: d.more, n: formatNumber(d.more) }));
   }
+  if (next) bits.push(next);
   return (
-    <Text colour={d.kind === 'deny' ? 'danger' : 'muted'} truncate>
+    <Text colour={d.kind === 'deny' ? 'danger' : 'muted'} truncate={!next}>
       {D_MARK[d.kind] + ' ' + bits.join(' · ')}
     </Text>
   );

@@ -13,7 +13,7 @@ import { beginTermSession, type TermSession } from '../../../term/env/session';
 import { FocusRoot, PaneSize } from '../../../term/prim';
 import { OverlayHost } from '../../../term/prim/Overlay';
 import { parseSearch, stringifySearch } from '../../../term/app/router';
-import { act, queryAllByRole, semanticsOf, type SemRoot } from '../../../term/prim/semantics';
+import { act, focusedNode, queryAllByRole, semanticsOf, type SemRoot } from '../../../term/prim/semantics';
 import { drawTest, type TestTerm } from '../../../term/prim/testing';
 import { ReviewModel } from './ReviewModel.term';
 import strings from './FileSettings.strings.en.json';
@@ -24,16 +24,19 @@ const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'],
 
 let t: TestTerm | null = null;
 let session: TermSession | null = null;
+/** The computer says which providers it has only once this opens: until then the chooser has read no models. */
+let gate: Promise<void> = Promise.resolve();
 beforeEach(() => {
   session = beginTermSession();
+  gate = Promise.resolve();
   bootFixtureCore({
     rules: [
       reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null })),
-      reply(providers.providerRoutes.providers, answers.ok({ providers: [
+      reply(providers.providerRoutes.providers, () => gate.then(() => answers.ok({ providers: [
         { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
         { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('ready') },
         { id: 'fusion', prefix: 'fusion/', display_name: 'Model Fusion', status: st('ready') },
-      ] })),
+      ] }))),
       reply(providers.providerRoutes.models, (req) => answers.ok({
         models: req.query.ready === 'true'
           ? [{ spec: FREE }, { spec: GPT }, { spec: 'hoody-ai/hoody-decide' }, { spec: 'fusion/team' }]
@@ -45,10 +48,11 @@ beforeEach(() => {
 afterEach(() => { t?.renderer.destroy(); t = null; bump('signout'); session?.end(); session = null; });
 
 const calls = { pick: [] as Array<[string, string, boolean]>, refused: [] as Array<[string, string, string]>, closed: 0 };
+let held = '';
 function Page() {
   const target = useCurrentComputer();
   return (
-    <ReviewModel member="reviewer_model" name="helper" value="" target={target} realm="global"
+    <ReviewModel member="reviewer_model" name="helper" value={held} target={target} realm="global"
       onClose={() => { calls.closed += 1; }}
       onPick={(m, spec, unknown) => { calls.pick.push([m, spec, unknown]); }}
       onRefused={(m, spec, why) => { calls.refused.push([m, spec, why]); }} />
@@ -92,4 +96,53 @@ test('a ready pick reaches the caller once, judged ready, and the drawer closes'
   expect(calls.pick, f).toEqual([['reviewer_model', GPT, false]]);
   expect(calls.refused).toEqual([]);
   expect(calls.closed).toBeGreaterThan(0);
+}, 30_000);
+
+// mutant: only "Current: …" and a placeholder until the models were read: the person had to wait to go back to Automatic.
+test("Automatic needs no model list: it is offered before the computer's models are read, and Enter on it is taken", async () => {
+  gate = new Promise<void>(() => {});
+  held = 'openai/other';
+  calls.pick.length = 0; calls.refused.length = 0; calls.closed = 0;
+  try {
+    t = await drawTest(mounted(), { width: 120, height: 50 });
+    let f = await settle();
+    for (let i = 0; i < 20 && !f.includes(strings['review.reviewer_model.pick'].replace('{{name}}', 'helper')); i++) f = await settle();
+    expect(queryAllByRole(sem(), 'option').map((o) => o.name), f).toEqual([strings['review.auto']]);
+    t!.mockInput.pressTab();
+    await settle();
+    expect(focusedNode(sem())?.name).toBe(strings['review.auto']);
+    t!.mockInput.pressEnter();
+    f = await settle();
+    expect(calls.pick, f).toEqual([['reviewer_model', '', false]]);
+    expect(calls.refused).toEqual([]);
+    expect(calls.closed).toBeGreaterThan(0);
+  } finally {
+    held = '';
+  }
+}, 30_000);
+
+// mutant: Automatic was the drawer's first control while the models were read, so it had the focus: a quick Enter gave up
+// the model in use.
+test('the drawer opens on its heading, so Enter chooses nothing, before the models are read and after', async () => {
+  let open!: () => void;
+  gate = new Promise<void>((r) => { open = r; });
+  held = GPT;
+  calls.pick.length = 0; calls.refused.length = 0; calls.closed = 0;
+  try {
+    t = await drawTest(mounted(), { width: 120, height: 50 });
+    let f = await settle();
+    for (let i = 0; i < 20 && queryAllByRole(sem(), 'option').length === 0; i++) f = await settle();
+    await new Promise((r) => setTimeout(r, 700)); // longer than the moment in which a key does not press what just opened
+    expect(focusedNode(sem())?.role, f).toBe('heading');
+    t!.mockInput.pressEnter();
+    await settle();
+    open();
+    for (let i = 0; i < 20 && queryAllByRole(sem(), 'option').length < 2; i++) f = await settle();
+    expect(focusedNode(sem())?.role, f).toBe('heading');
+    t!.mockInput.pressEnter();
+    await settle();
+    expect(calls).toEqual({ pick: [], refused: [], closed: 0 });
+  } finally {
+    held = '';
+  }
 }, 30_000);

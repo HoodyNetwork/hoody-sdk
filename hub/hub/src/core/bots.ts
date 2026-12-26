@@ -13,6 +13,7 @@ import { queryClient, useCore } from './query';
 import { coreSource, sourceReads } from './source';
 import { defineRoute } from './routes';
 import { useCan } from './token';
+import type { Reading } from '../kit/tiles/tile.read';
 
 /** GET /bots on one computer (agent; realm kind 'list'). */
 export const botsListRoute = defineRoute<unknown>({ method: 'GET', path: '/bots', scope: 'agent', realm: 'list', query: ['page', 'limit'] });
@@ -27,10 +28,30 @@ export function botWaiting(raw: unknown): boolean {
   return !!g && typeof g.gate_id === 'string' && g.gate_id !== '';
 }
 
-/** True when this Bot (a row of GET /bots) needs a person: it waits (botWaiting), or a group asks one of its chat apps to be let
- * in. A paused app asks nothing (pages/bots chatsWaitingOf's rule). */
+/** How many of this Bot's tasks wait for a person (a row of GET /bots: the agent's `waiting_delegates`, each task once whatever
+ *  it asks): an approval or a question in a task's own conversation, which `pending_gate` (the Bot's own) never names.
+ *  undefined: the agent does not say, or says no whole number from 0. */
+export function botTasksWaiting(raw: unknown): number | undefined {
+  const n = rec(raw)?.waiting_delegates;
+  return isCount(n) ? (n as number) : undefined;
+}
+
+/** True when this Bot stopped at the limit of what it does on its own: it goes on once the person writes. */
+export function botAtLimit(raw: unknown): boolean {
+  const a = rec(rec(raw)?.autonomy);
+  return !!a && count(a.max) > 0 && count(a.used) >= count(a.max);
+}
+
+/** True when another agent program serves this Bot: this Hub has no actions on it, so its approval is not this Hub's to show. */
+const botServedElsewhere = (raw: unknown): boolean => rec(raw)?.owned_elsewhere === true;
+
+/** True when this Bot (a row of GET /bots) needs a person: it waits (botWaiting), one of its tasks does (botTasksWaiting), it
+ * stopped at its limit, or a group asks one of its chat apps to be let in. A paused app asks nothing (pages/bots
+ * chatsWaitingOf's rule), and a Bot another program serves needs nothing here. The Bots page counts the same (pages/bots
+ * needsYou), so the side bar, Home and the page never name different Bots. */
 export function botNeedsYou(raw: unknown): boolean {
-  if (botWaiting(raw)) return true;
+  if (botServedElsewhere(raw)) return false;
+  if (botWaiting(raw) || (botTasksWaiting(raw) ?? 0) > 0 || botAtLimit(raw)) return true;
   const chans = rec(raw)?.channels;
   return Array.isArray(chans) && chans.some((c) => {
     if (rec(c)?.state === 'paused') return false;
@@ -38,9 +59,6 @@ export function botNeedsYou(raw: unknown): boolean {
     return typeof n === 'number' && Number.isFinite(n) && n > 0;
   });
 }
-
-/** True when another agent program serves this Bot: this Hub has no actions on it, so its approval is not this Hub's to show. */
-const botServedElsewhere = (raw: unknown): boolean => rec(raw)?.owned_elsewhere === true;
 
 /** Running computers with a routing address, skipping malformed rows. */
 export function runningTargets(rows: readonly unknown[] | undefined): Target[] {
@@ -91,7 +109,9 @@ function useRunningBotLists(away?: BotsAway) {
   const retryAt = missing ? computersRetryAt() : 0;
   // Judged once per draw: the read below and the timer that ends the wait never disagree about it.
   const waiting = missing && retryAt > Date.now();
-  const rows = computersPage.use(undefined, { enabled: on && (visible || (missing && !waiting)) });
+  // A page that knew them keeps this read enabled while hidden, which asks nothing: turned off and on again it would read them on
+  // every return, under an open dialog too. The return's own read is the shell's, with its rules (shell/returnWatch.ts).
+  const rows = computersPage.use(undefined, { enabled: on && (visible || (missing ? !waiting : known.current === place)) });
   const [looks, lookAgain] = useState(0); // counted, so that a look that came too early (the clock was set back) waits again
   const failedAt = rows.errorUpdatedAt; // read here, so that a failure draws again and retryAt is known
   useEffect(() => {
@@ -134,19 +154,24 @@ export interface BotWaits {
   readonly at: number;
   /** The Bots this answer lists (botKeyOf): what it says nothing about is unknown (a realm's list has only its Bots). */
   readonly bots: ReadonlySet<string>;
-  /** Each thing that waits, by its identity (the Bot's botKeyOf, then `~gate:` with the gate's id and generation, or
-   *  `~chat:` with the chat app), with how many: 1 for an approval, the number of groups that ask for a chat app. A new
-   *  gate, or the same gate asked again, is a new identity; one more group is a higher number. */
+  /** Each thing that waits, by its identity (the Bot's botKeyOf, then `~gate:` with the gate's id and generation, `~tasks:`
+   *  for its tasks, or `~chat:` with the chat app), with how many: 1 for an approval, the number of tasks that wait, the
+   *  number of groups that ask for a chat app. A new gate, or the same gate asked again, is a new identity; one more task or
+   *  group is a higher number. */
   readonly states: ReadonlyMap<string, number>;
 }
 
-/** What waits on one Bot (a row of GET /bots), under botNeedsYou's rule; `bots` gets the Bot itself. */
+/** What waits on one Bot (a row of GET /bots), under botNeedsYou's rule but its limit (reaching it alerts nobody); `bots`
+ *  gets the Bot itself. */
 function waitStatesOf(computer: string, bot: Record<string, unknown>, bots: Set<string>, into: Map<string, number>): void {
   if (!botIdOk(bot.id) || !botRealmOk(bot.realm)) return;
   const key = botKeyOf(computer, bot.realm, bot.id);
   bots.add(key);
+  if (botServedElsewhere(bot)) return;
   const gate = botGateIdOf(bot);
   if (gate) into.set(`${key}~gate:${gate}`, 1);
+  const tasks = botTasksWaiting(bot) ?? 0;
+  if (tasks > 0) into.set(`${key}~tasks:`, tasks);
   if (!Array.isArray(bot.channels)) return;
   bot.channels.forEach((c, i) => {
     const ch = rec(c);
@@ -422,6 +447,41 @@ export function useBotsWaitingRead(): BotsWaitingRead | undefined {
   return total === 0 && !whole ? undefined : { count: total, atLeast: !whole };
 }
 
+/** A Bot as a dashboard's tiles name it. `waits`: it needs the person (botNeedsYou). */
+export interface DashboardBot { readonly key: string; readonly name: string; readonly waits: boolean; /** What it waits for, in the Bot's own line. */ readonly asks?: string }
+/** The line of the approval a Bot waits for, cut to a row's length; undefined where its row has none. */
+const asksOf = (raw: unknown): string | undefined => {
+  const line = rec(rec(raw)?.pending_gate)?.summary;
+  return typeof line === 'string' && line.trim() !== '' ? line.trim().slice(0, 120) : undefined;
+};
+/** The Bots of the running computers for a dashboard, from the badge's own reads (none of its own). `part`: a running
+ *  computer did not answer or was not read, so there may be more. With no answer at all it is loading or not known, never
+ *  "no Bots". `off`: computers that do not run were left out: no Bot waits there, but there may be Bots on them. */
+export function useDashboardBots(on: boolean): { read: Reading<readonly DashboardBot[]>; off: boolean; /** Reads again what failed. */ again: () => void } {
+  const read = useRunningBotLists();
+  const again = () => { for (const q of [read.rows, ...read.lists]) if (q.isError) void q.refetch(); };
+  return { read: dashboardBots(on, read), off: read.rows.data !== undefined && read.rows.data.rows.length > read.targets.length + read.unaddressed, again };
+}
+function dashboardBots(on: boolean, read: ReturnType<typeof useRunningBotLists>): Reading<readonly DashboardBot[]> {
+  if (!on || !read.on) return { s: 'loading' };
+  const { rows, targets, unaddressed, lists } = read;
+  if (!rows.data) return rows.isError ? { s: 'no', why: { w: 'unreachable' } } : { s: 'loading' };
+  const answered = lists.filter((l) => l.data !== undefined);
+  if (lists.some((l) => l.data === undefined && !l.isError)) return { s: 'loading' };
+  if (targets.length + unaddressed > 0 && answered.length === 0) return { s: 'no', why: { w: 'unreachable' } };
+  const out = new Map<string, DashboardBot>();
+  for (const l of answered) {
+    const needy = new Map(l.data!.items.filter(botNeedsYou).map((b) => [`${String(b.realm)}~${String(b.id)}`, asksOf(b)] as const));
+    for (const b of l.data!.bots) {
+      const key = botKeyOf(l.data!.computerId ?? '', b.realm, b.id);
+      const asks = needy.get(`${b.realm}~${b.id}`);
+      out.set(key, { key, name: b.name, waits: needy.has(`${b.realm}~${b.id}`), ...(asks ? { asks } : {}) });
+    }
+  }
+  const whole = !rows.isError && rows.data.complete && unaddressed === 0 && answered.length === targets.length && lists.every((l) => !l.isError && l.data?.hasMore !== true);
+  return { s: 'ok', v: [...out.values()], at: Math.min(...answered.map((l) => l.dataUpdatedAt), Date.now()), ...(whole ? {} : { part: true as const }) };
+}
+
 /** Stable key shared by the Bots page and Board tiles. */
 export const botKeyOf = (computerId: string, realm: string, botId: string): string => `${computerId}~${realm}~${botId}`;
 /** Accept global scope or a realm id. */
@@ -430,7 +490,14 @@ export const botRealmOk = (v: unknown): v is string => typeof v === 'string' && 
 export const botIdOk = (v: unknown): v is string =>
   typeof v === 'string' && v.length >= 1 && v.length <= 64 && !/[~\s\u0000-\u001f\u007f-\u009f]/.test(v);
 
-export interface ComputerBot { readonly id: string; readonly realm: string; readonly name: string }
+export interface ComputerBot {
+  readonly id: string;
+  readonly realm: string;
+  readonly name: string;
+  /** The agents this Bot's helpers may work as (the row's `allowed_agents`): empty means any agent. Not there: the row does not
+   *  say, or says it in a shape this Hub does not read, so nothing is known about it (never "any", never "none"). */
+  readonly allowedAgents?: readonly string[];
+}
 export interface BotList {
   readonly items: readonly Record<string, unknown>[];
   readonly bots: readonly ComputerBot[];
@@ -446,6 +513,11 @@ export interface BotList {
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
+/** A row's `allowed_agents`: a list of names, read whole or not at all (one entry that is no name makes it unknown). */
+function allowedAgentsOf(v: unknown): readonly string[] | undefined {
+  return Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim() !== '') ? [...(v as string[])] : undefined;
+}
+
 /** Preserve raw row objects but omit ambiguous keys from the picker. */
 export function parseBotList(raw: unknown): BotList | null {
   const top = rec(raw);
@@ -459,7 +531,8 @@ export function parseBotList(raw: unknown): BotList | null {
     items.push(r);
     if (!botIdOk(r.id) || !botRealmOk(r.realm)) continue;
     const name = typeof r.name === 'string' && r.name.trim() !== '' ? r.name.trim() : r.id;
-    rows.push({ id: r.id, realm: r.realm, name });
+    const allowedAgents = allowedAgentsOf(r.allowed_agents);
+    rows.push({ id: r.id, realm: r.realm, name, ...(allowedAgents ? { allowedAgents } : {}) });
   }
   const seen = new Map<string, number>();
   for (const b of rows) seen.set(b.realm + '~' + b.id, (seen.get(b.realm + '~' + b.id) ?? 0) + 1);
@@ -489,15 +562,18 @@ export const WAITING_POLL_MS = 10_000;
  *  all while the computer has no Bot. Browsers let a page that has been hidden for some minutes run its timers only once a
  *  minute, at fixed moments; the poll is counted from the last answer, so a full minute would miss every second one. */
 export const AWAY_POLL_MS = 57_000;
-/** A computer's list shows a Bot waiting for a person here (a readable gate, not served elsewhere). */
+/** A listed Bot waits for a decision here: its own (a readable gate) or one of its tasks' (not served elsewhere). */
+const rowWaits = (b: Record<string, unknown>): boolean =>
+  (gateReadable(b) && evidenceOf(b, 0).waiting) || (!botServedElsewhere(b) && (botTasksWaiting(b) ?? 0) > 0);
+/** A computer's list shows a Bot waiting for a person here. */
 function listWaits(d: unknown): boolean {
   const items = (d as BotList | null)?.items;
-  return Array.isArray(items) && items.some((b) => gateReadable(b) && evidenceOf(b, 0).waiting);
+  return Array.isArray(items) && items.some(rowWaits);
 }
 /** A computer's list shows this very Bot waiting for a person. */
 function listShowsWaiting(d: unknown, realm: string, id: string): boolean {
   const items = (d as BotList | null)?.items;
-  return Array.isArray(items) && items.some((b) => b.id === id && b.realm === realm && gateReadable(b) && evidenceOf(b, 0).waiting);
+  return Array.isArray(items) && items.some((b) => b.id === id && b.realm === realm && rowWaits(b));
 }
 export const computerBotsRead = {
   route: botsListRoute,

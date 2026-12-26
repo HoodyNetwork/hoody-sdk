@@ -12,10 +12,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { LogPage, LogRow } from './data';
 import page from './page';
 import { ActivityLog } from './parts/ActivityTab';
-import { useGateSent } from './parts/gate-sent';
+import { focusGate } from './parts/GateCard';
+import { newestSaid, useDecided, useGateSent } from './parts/gate-sent';
 import { renderHook } from '@testing-library/react';
 import S from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import N from '@kit/agent/NeedsBar.strings.en.json';
 
 // The hint's own rules are shell/notify/NotifyHint.test.tsx's: here it is a marker that records its kind (as notify-hint.test.tsx).
 vi.mock('@kit', async (orig) => {
@@ -225,6 +227,17 @@ describe('the log in one scroll', () => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     }],
     ['Space on a focused button (it presses)', () => inThread('button').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))],
+    ['the page putting the keyboard on the waiting card itself', () => {
+      const wrap = inThread('div');
+      const card = document.createElement('div');
+      card.setAttribute('data-ask-gate', '');
+      wrap.appendChild(card);
+      const heard = vi.fn();
+      card.addEventListener('focusin', heard);
+      focusGate(wrap);
+      expect(card).toHaveFocus();
+      expect(heard).toHaveBeenCalledTimes(1);
+    }],
   ])('a short move up after %s is not leaving: the next row is followed', (_how, fire) => {
     // The input heard by the tests before this one is seconds old here (the clock moved on), so only this one's counts.
     const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 5_000);
@@ -263,6 +276,28 @@ describe('the log in one scroll', () => {
     act(() => jump.current!());
     expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
     expect(onBehind).toHaveBeenLastCalledWith(false);
+  });
+
+  it('the person\'s own message brings the log to its newest from the middle of an old answer, and what follows it is followed; the same one said again does not', () => {
+    const onBehind = vi.fn();
+    const at = (to: number, saidAt: number | null) => <InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, to)} saidAt={saidAt} />;
+    const r = render(at(20, null));
+    const up = () => { sc().scrollTop = 200; act(() => { sc().dispatchEvent(new Event('scroll')); }); };
+    up();
+    r.rerender(at(21, null));
+    expect(sc().scrollTop, 'somebody else\'s row moves nothing').toBe(200);
+    r.rerender(at(21, 5000));
+    expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
+    expect(onBehind).toHaveBeenLastCalledWith(false);
+    r.rerender(at(23, 5000));
+    expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
+    // They read on above: only the next message of theirs moves the log.
+    up();
+    r.rerender(at(24, null));
+    r.rerender(at(24, 5000));
+    expect(sc().scrollTop).toBe(200);
+    r.rerender(at(24, 9000));
+    expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
   });
 
   it('Load older keeps the row being read where it was, and is not a reason to say behind', () => {
@@ -399,8 +434,73 @@ describe('the decision sent for the open gate', () => {
   });
 });
 
+describe('what the decision was, once the approval is gone', () => {
+  type P = Parameters<typeof useDecided>[0];
+  const open: P = { botKey: 'a', gateKey: '1:0', now: null, newest: 7, over: false };
+  const gone: P = { ...open, gateKey: '' };
+  const decide = (kind: 'once' | 'deny', at: Partial<P> = {}) => {
+    const h = renderHook((p: P) => useDecided(p), { initialProps: { ...open, ...at } });
+    h.rerender({ ...open, ...at, now: kind });
+    // The card says it itself while it stands.
+    expect(h.result.current).toBeNull();
+    h.rerender({ ...gone, ...at });
+    return h;
+  };
+  it.each(['once', 'deny'] as const)('stays while the Bot works on (%s), and ends with the thread\'s next message', (kind) => {
+    const h = decide(kind);
+    expect(h.result.current).toBe(kind);
+    h.rerender(gone);
+    expect(h.result.current).toBe(kind);
+    h.rerender({ ...gone, newest: 9 });
+    expect(h.result.current).toBeNull();
+    h.rerender(gone);
+    expect(h.result.current).toBeNull();
+  });
+  it('ends with the turn, with a new request and with another Bot, and does not come back', () => {
+    for (const next of [{ ...gone, over: true }, { ...open, gateKey: '2:0' }, { ...gone, botKey: 'b' }]) {
+      const h = decide('once');
+      expect(h.result.current).toBe('once');
+      h.rerender(next);
+      expect(h.result.current).toBeNull();
+      h.rerender(gone);
+      expect(h.result.current).toBeNull();
+    }
+  });
+  it('an approval that goes without a decision taken here says nothing', () => {
+    const h = renderHook((p: P) => useDecided(p), { initialProps: open });
+    h.rerender(gone);
+    expect(h.result.current).toBeNull();
+  });
+  it('a thread not read at the decision is news only from its first page on', () => {
+    const h = decide('once', { newest: null });
+    expect(h.result.current).toBe('once');
+    h.rerender({ ...gone, newest: 7 });
+    expect(h.result.current).toBe('once');
+    h.rerender({ ...gone, newest: 8 });
+    expect(h.result.current).toBeNull();
+  });
+  it('only a message, or a turn that ended without one, is the thread going on', () => {
+    expect(newestSaid(undefined)).toBeNull();
+    expect(newestSaid([])).toBe(-1);
+    expect(newestSaid([{ seq: 3, kind: 'user' }, { seq: 5, kind: 'bot' }, { seq: 6, kind: 'note' }, { seq: 7, kind: 'report' }, { seq: 8, kind: 'channel' }])).toBe(5);
+    expect(newestSaid([{ seq: 3, kind: 'user' }, { seq: 4, kind: 'error' }])).toBe(4);
+  });
+});
+
+describe('the decision in the thread', () => {
+  const log = (p: Partial<Parameters<typeof ActivityLog>[0]>) => <ActivityLog {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 2)} {...p} />;
+  it('stands under the newest row and above the reply that follows from it, and above the next card', () => {
+    const { rerender } = render(log({ decided: <p>decided</p>, tail: 'Building now' }));
+    const said = screen.getByText('decided');
+    expect(screen.getByText('Reply 2').compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(said.compareDocumentPosition(document.querySelector('[data-live-reply]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(log({ decided: <p>decided</p>, card: <p>card</p> }));
+    expect(screen.getByText('decided').compareDocumentPosition(screen.getByText('card')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe('the waiting card at the end of the thread', () => {
-  it('says whether the card is wholly on screen: at the end it is; scrolled up it is not', () => {
+  it('says whether the card is in sight: at the end it is; scrolled up to the oldest messages it is not', () => {
     const onCardSeen = vi.fn();
     render(<InScroller {...logProps} onLoadOlder={() => undefined} onCardSeen={onCardSeen} card={<p>Card</p>} page={pageOf(1, 20)} />);
     expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
@@ -462,16 +562,12 @@ describe('the waiting card on the Activity tab', () => {
     expect(screen.getAllByRole('region', { name: K['agent.needsApproval'] })).toHaveLength(1);
   });
 
-  it('on another tab the card stays above the tabs, the hint still its last line', async () => {
+  it('on another tab there is no card: one line under the tabs says what waits', async () => {
     await renderPage(page, { state: 'waitingApprove', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
-    const card = await screen.findByRole('region', { name: K['agent.needsApproval'] });
-    const tabs = screen.getByRole('tablist');
-    expect(card.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const wrap = card.closest<HTMLElement>('[data-gate-wrap]')!;
-    const hint = document.querySelector('[data-testid="notify-hint"][data-kind="bot"]');
-    expect(hint).not.toBeNull();
-    expect(wrap.contains(hint)).toBe(true);
-    expect(wrap.lastElementChild?.contains(hint)).toBe(true);
+    const line = await screen.findByRole('region', { name: N['needs.aria'] });
+    expect(screen.getByRole('tablist').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
+    expect(document.querySelector('[data-gate-wrap]')).toBeNull();
   });
 });
 

@@ -83,26 +83,35 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
   const put = (col: number, y: number): void => {
     const c = Math.max(0, Math.min(col, right - 1) - box.x);
     const r = y - box.y;
-    if (c >= (at.get(r) ?? 0)) blanks.delete(r);
     at.set(r, Math.max(at.get(r) ?? 0, c));
   };
-  // A right-edge cut whose last shown cell before the mark is a blank: the mark goes right after the words (as clipCells:
-  // "atlas stopped…", never "atlas stopped …") and the cells from there to the edge are drawn blank.
-  const putEdge = (line: string | undefined, x: number, y: number): void => {
+  // The text lines that show in the box, each up to `end` (the tightest right edge around it). No `line`: the text is
+  // wrapped, so only its width is known and it counts as words all through.
+  const drawn: { x: number; y: number; end: number; line?: string }[] = [];
+  // Where the mark of a right-edge cut goes: right after the words (as clipCells: "atlas stopped…", never
+  // "atlas stopped …"), over the blanks the texts themselves draw before the edge, whichever part they stand in ("2" and
+  // " · 3 failed" cut after its first blank: "2…", never "2 …"). A gap no text draws, or a line of blanks alone, keeps
+  // the mark at the edge.
+  const afterWords = (y: number): number => {
     const edge = right - 1;
-    if (line !== undefined) {
-      let shown = '';
-      let w = 0;
-      for (const ch of line) { const cw = cellWidth(ch); if (x + w + cw > edge) break; shown += ch; w += cw; }
-      const words = shown.trimEnd();
-      if (words.length > 0 && words.length < shown.length) {
-        const col = x + cellWidth(words);
-        const r = y - box.y;
-        if (col - box.x >= (at.get(r) ?? 0)) { at.set(r, col - box.x); blanks.set(r, edge - col); }
-        return;
+    const words = new Set<number>();
+    const empty = new Set<number>();
+    for (const t of drawn) {
+      if (t.y !== y) continue;
+      const end = Math.min(t.end, edge);
+      let x = t.x;
+      for (const ch of t.line ?? '') {
+        if (x >= end) break;
+        const next = x + cellWidth(ch);
+        // A wide character that only half fits shows nothing.
+        const cells = next > end || !ch.trim() ? empty : words;
+        for (; x < Math.min(next, end); x++) cells.add(x);
       }
+      if (t.line === undefined) for (; x < end; x++) words.add(x);
     }
-    put(edge, y);
+    let col = edge;
+    while (empty.has(col - 1) && !words.has(col - 1)) col--;
+    return words.has(col - 1) ? col : edge;
   };
   // `r`, `b`: the tightest right and bottom edges of the clipping boxes between the text and this box; only a text whose
   // boxes reach this box's edge (or past it) is cut by it. A clipping box that only SHRANK to the edge (no width of its
@@ -129,7 +138,12 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
     // edge, it put a "…" over the last letter of what stands before it (a tunnel's address before its empty "seen").
     if (n.visible === false) return;
     if (typeof n.plainText === 'string') {
-      if (!n.plainText.trim() || n.y + n.height <= box.y) return;
+      if (n.y + n.height <= box.y) return;
+      if (!n.plainText.trim()) {
+        // Blanks alone lose nothing and need nothing; they only stand before a mark.
+        if (b > n.y && r > n.x) drawn.push({ x: n.x, y: n.y, end: r, line: n.plainText });
+        return;
+      }
       if (n.y >= bottom) {
         // Dropped by THIS box's bottom edge (no tighter box inside already hid it), and not dropped sideways.
         if (b > n.y && r > n.x) dropped = true;
@@ -151,7 +165,11 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
       // The words of line i when the text is unwrapped (its lines are its own): else only its width is known.
       const own_lines = n.plainText.split('\n');
       const lineOf = (i: number): string | undefined => (own_lines.length === widths.length ? own_lines[i] : undefined);
-      if (r >= right && own > right) for (let i = first; i < shownEnd; i++) if (n.x + (widths[i] ?? 0) > right) putEdge(lineOf(i), n.x, n.y + i);
+      for (let i = first; i < shownEnd && n.y + i < b; i++) {
+        const line = lineOf(i);
+        drawn.push(line === undefined ? { x: n.x, y: n.y + i, end: Math.min(r, n.x + (widths[i] ?? 0)) } : { x: n.x, y: n.y + i, end: r, line });
+      }
+      if (r >= right && own > right) for (let i = first; i < shownEnd; i++) if (n.x + (widths[i] ?? 0) > right) put(right - 1, n.y + i);
       if (b > bottom && shownEnd > first && widths.length > shownEnd && widths.slice(shownEnd).some((w) => w > 0)) {
         const last = shownEnd - 1;
         put(n.x + (widths[last] ?? 0) > right ? right - 1 : n.x + (widths[last] ?? 0), n.y + last);
@@ -182,6 +200,11 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
   };
   for (const k of box.getChildren?.() ?? []) if (!k.__clipMark) walk(k, Infinity, Infinity, Infinity, Infinity);
   if (dropped) put(ink >= 0 ? ink : box.x, bottom - 1);
+  for (const [row, col] of at) {
+    if (col !== box.width - 1) continue;
+    const next = afterWords(box.y + row) - box.x;
+    if (next < col) { at.set(row, next); blanks.set(row, col - next); }
+  }
   return { marks: [...at].map(([row, col]) => ({ col, row, ...(blanks.get(row) ? { blank: blanks.get(row) } : {}) })).sort((a, b) => a.row - b.row), dropped, natural: Math.max(natural + (dropped ? 1 : 0), unwrapped), roomy: dropped && unwrapped > 0 && natural + 1 <= unwrapped && box.width >= unwrapped };
 }
 

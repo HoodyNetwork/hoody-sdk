@@ -6,8 +6,8 @@
  │
  │  [Sign the agent in]
  │
- │  It signs in to your Hoody account and stays signed in until you sign out
- │  of the Hub. Its key is on the Keys page.
+ │  It then stays signed in to your Hoody account until you sign out with
+ │  hoody logout on this device or its key ends (Keys page).
  │
  / Search schedules     Filters ▾
  At least 13 schedules  [↻ Refresh]  View options ▾

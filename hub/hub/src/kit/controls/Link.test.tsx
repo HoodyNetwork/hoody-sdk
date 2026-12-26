@@ -90,4 +90,44 @@ describe('TextButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  // What it looks like: an action among text, a name with a chevron, or a whole row. Read as the rules of the classes it carries.
+  it('look: text is underlined, a name only under the pointer, a row never and it takes the font and colour around it', () => {
+    render(
+      <>
+        <TextButton>Text</TextButton>
+        <TextButton look="name">Name</TextButton>
+        <TextButton look="row">Row</TextButton>
+      </>,
+    );
+    const has = (name: string, cls: string) => screen.getByRole('button', { name }).classList.contains(cls);
+    expect([has('Text', 'ink'), has('Text', 'name'), has('Text', 'row')]).toEqual([true, false, false]);
+    expect([has('Name', 'ink'), has('Name', 'name'), has('Name', 'row')]).toEqual([true, true, false]);
+    expect([has('Row', 'ink'), has('Row', 'name'), has('Row', 'row')]).toEqual([false, false, true]);
+    const rule = (sel: string) => {
+      const at = linkCss.indexOf(`\n${sel} {`);
+      return at < 0 ? '' : linkCss.slice(linkCss.indexOf('{', at) + 1, linkCss.indexOf('}', at)).replace(/\s+/g, ' ').trim();
+    };
+    expect(rule('.textButton')).toContain('text-decoration: underline;');
+    expect(rule('.textButton.name:not([data-hovered], [data-focus-visible], [data-pressed])')).toBe('text-decoration: none;');
+    expect(rule('.textButton.row')).toContain('color: inherit; font-weight: inherit; text-align: start; text-decoration: none;');
+    expect(rule('.textButton.row[data-hovered]')).toBe('background: var(--hx-hover);');
+    expect(rule('.textButton.row[data-focus-visible]')).toBe('box-shadow: var(--focus-ring-inset);');
+  });
+
+  // Measured by eye at 390 px: happy-dom lays nothing out. Pinned here: who takes the class, and what it does.
+  it('look="sentence" reads as text; its margin takes back what the touch minimum adds, for a coarse pointer only', () => {
+    render(
+      <>
+        <TextButton>Text</TextButton>
+        <TextButton look="sentence">Sentence</TextButton>
+      </>,
+    );
+    const has = (name: string, cls: string) => screen.getByRole('button', { name }).classList.contains(cls);
+    expect([has('Text', 'sentence'), has('Sentence', 'sentence'), has('Sentence', 'ink')]).toEqual([false, true, true]);
+    const css = linkCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+    expect(css.split('.sentence')).toHaveLength(2);
+    const coarse = css.slice(css.indexOf('@media (pointer: coarse) {'), css.indexOf(' } }', css.indexOf('@media (pointer: coarse) {')));
+    expect(coarse).toContain('.textButton.sentence { margin-block: calc((1lh - var(--touch-min)) / 2); }');
+  });
 });

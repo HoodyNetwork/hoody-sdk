@@ -9,10 +9,10 @@
  Demo                  │  ▌• Computer will not start after resize  Computers         9 days ago  ! Waiting for you
  Vault                 │
                        │
-On atlas ▾             │  Questions
- Programs              │  ▸ What should I never put in a ticket?
- Schedules             │  ▸ Why does my message look plain?
- Scripts               │  ▸ Why is there a limit on tickets?
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
 ▌Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

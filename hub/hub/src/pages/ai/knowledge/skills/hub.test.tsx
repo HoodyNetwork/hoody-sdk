@@ -14,8 +14,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { forgetPresses } from './data';
 import { skillRules, skillSeed, type SkillOpts } from './fixtures';
 import SkillsView from './List';
+import add from './add.strings.en.json';
 import strings from './strings.en.json';
 import aiStrings from '../../strings.en.json';
+import { answerParts } from '../../faq.testing';
+import kitStrings from '@kit/strings.en.json';
 
 let sent: FixtureRequest[] = [];
 const posts = () => sent.filter((r) => r.method === 'POST');
@@ -34,15 +37,23 @@ async function show(o: SkillOpts = {}) {
   return router;
 }
 const drawer = () => screen.getByRole('dialog', { name: strings['hub.title'] });
+/** Add a skill, then its Skill Hub way. */
+async function openHub() {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${add.add}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(add['way.hub']) }));
+  await screen.findByRole('dialog', { name: strings['hub.title'] });
+}
+/** The preview's fold with where it was read from, its version, its digest and its header fields. */
+const openPackage = () => userEvent.click(within(drawer()).getByRole('button', { name: new RegExp(strings['hub.package']) }));
 async function openPreview(o: SkillOpts = {}) {
   const router = await show(o);
-  await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+  await openHub();
   await userEvent.type(within(drawer()).getByRole('searchbox', { name: strings['hub.search'] }), 'change');
   await userEvent.click(within(drawer()).getByRole('button', { name: strings['hub.searchGo'] }));
   await within(drawer()).findByText('changelog');
   await userEvent.click(readBtn());
-  // The preview is in: its facts name the package digest.
-  await within(drawer()).findByText(strings['hub.f.digest']);
+  // The preview is in: it offers the package's details.
+  await within(drawer()).findByRole('button', { name: new RegExp(strings['hub.package']) });
   return router;
 }
 const readBtn = (name = 'changelog') => within(drawer()).getByRole('button', { name: fill(strings['hub.read'], { name }) });
@@ -55,18 +66,47 @@ afterEach(() => {
 });
 
 describe('Skill Hub: search and read', () => {
-  it('the starts-off line links to the trust question (faq-ai), which peeks over the drawer', async () => {
+  it('before Install one sentence says it lands off and not trusted; what that means is a fold with the trust question (faq-ai)', async () => {
     await openPreview();
-    await userEvent.click(within(drawer()).getByRole('link', { name: strings['trust.more'] }));
-    expect(await screen.findByText(aiStrings['faq.skillTrust.a'])).toBeInTheDocument();
+    const d = drawer();
+    expect(within(d).getByText(strings['hub.installHelp'])).toBeInTheDocument();
+    expect(installBtn()).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: strings['trust.more'] }));
+    await userEvent.click(await within(d).findByRole('link', { name: strings['trust.moreLink'] }));
+    // Inside the drawer the answer comes in a small window: the Skills page behind it holds the same question, out of reach here.
+    const peek = await screen.findByRole('dialog', { name: kitStrings['faq.peek'] });
+    for (const part of answerParts(aiStrings['faq.skillTrust.a'], peek)) expect(part).toBeVisible();
   });
 
-  it('before any search: the trust band (with its question) and a start state; no table, nothing sent', async () => {
-    await show();
-    await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+  it('the preview says the name once, then what it does, who made it, the commands warning and what installing does with Install; what to read follows', async () => {
+    await openPreview();
     const d = drawer();
-    expect(within(d).getByText(strings['hub.trust'])).toBeInTheDocument();
-    expect(within(d).getByRole('link', { name: strings['trust.more'] })).toBeInTheDocument();
+    // In view: the header field `name` waits in the closed fold with the package's details.
+    const names = within(d).getAllByText('changelog').filter((el) => !el.closest('[hidden]'));
+    expect(names).toHaveLength(1);
+    // Each stands after the one before it on the page.
+    const order = [
+      names[0]!,
+      within(d).getByText(strings['hub.f.about']),
+      within(d).getByText(strings['hub.filter.publisher']),
+      within(d).getByText(fill(strings['hub.commands_one'], { count: 1 })),
+      within(d).getByText(strings['hub.installWhat']),
+      within(d).getByText(strings['hub.installHelp']),
+      installBtn(),
+      within(d).getByRole('figure', { name: strings['hub.commandsLabel'] }),
+      within(d).getByRole('region', { name: strings['hub.body'] }),
+      within(d).getByRole('table', { name: fill(strings['hub.files_other'], { count: 2 }) }),
+      within(d).getByRole('button', { name: new RegExp(strings['hub.package']) }),
+    ];
+    order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    expect(within(d).getByText('atlas')).toBeInTheDocument();
+  });
+
+  it('before any search: whose skills these are and a start state; no table, nothing sent', async () => {
+    await show();
+    await openHub();
+    const d = drawer();
+    expect(within(d).getByText(strings['hub.subtitle'])).toBeInTheDocument();
     expect(within(d).getByText(strings['hub.startTitle'])).toBeInTheDocument();
     expect(within(d).getByText(strings['hub.startBody'])).toBeInTheDocument();
     expect(within(d).queryByRole('table')).toBeNull();
@@ -75,14 +115,13 @@ describe('Skill Hub: search and read', () => {
 
   it('searches without a realm into a DataTable: one search bar, a view menu, Published at links, installs say what they count; nothing is sent', async () => {
     await show();
-    await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+    await openHub();
     await userEvent.type(within(drawer()).getByRole('searchbox', { name: strings['hub.search'] }), 'change{Enter}');
     expect(await within(drawer()).findByText('changelog')).toBeInTheDocument();
     const d = drawer();
     const table = within(d).getByRole('table', { name: strings['hub.label'] });
     expect(within(d).getAllByRole('searchbox')).toHaveLength(1);
     expect(within(d).getByRole('button', { name: /view options/i })).toBeInTheDocument();
-    expect(within(d).getByText(strings['hub.trust'])).toBeInTheDocument();
     expect(within(table).getByText(fill(strings['hub.installs_other'], { n: '1,200' }))).toBeInTheDocument();
     const pub = within(table).getByRole('link', { name: /atlas\/skills/ });
     expect(pub).toHaveAttribute('href', 'https://github.com/atlas/skills');
@@ -96,7 +135,7 @@ describe('Skill Hub: search and read', () => {
 
   it('a new search starts without the last results\' filters (a publisher picked before never hides the new hits)', async () => {
     const router = await show();
-    await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+    await openHub();
     const box = within(drawer()).getByRole('searchbox', { name: strings['hub.search'] });
     await userEvent.type(box, 'change{Enter}');
     expect(await within(drawer()).findByText('changelog')).toBeInTheDocument();
@@ -112,7 +151,7 @@ describe('Skill Hub: search and read', () => {
 
   it('an older cached answer says it may be out of date; no match says so', async () => {
     await show({ hubOld: true });
-    await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+    await openHub();
     await userEvent.type(within(drawer()).getByRole('searchbox', { name: strings['hub.search'] }), 'zzz{Enter}');
     expect(await within(drawer()).findByText(strings['hub.old'])).toBeInTheDocument();
     await within(drawer()).findByText(fill(strings['hub.none'], { query: 'zzz' }));
@@ -128,8 +167,13 @@ describe('Skill Hub: search and read', () => {
     await openPreview();
     const d = drawer();
     expect(within(d).getByText(/Write a changelog entry from the merged changes\./)).toBeInTheDocument();
-    const fm = within(d).getByRole('heading', { name: strings['hub.frontmatter'] }).closest('section')!;
-    expect(within(fm).getAllByRole('term').map((x) => x.textContent)).toEqual(['description', 'name']);
+    // What it does stands at the top; its header fields wait in the fold, by key, after the package's own facts.
+    expect(within(d).getByText(strings['hub.f.about'])).toBeInTheDocument();
+    expect(within(d).queryByRole('term', { name: 'description' })).toBeNull();
+    await openPackage();
+    const terms = within(d).getAllByRole('term').map((x) => x.textContent);
+    expect(terms.slice(-2)).toEqual(['description', 'name']);
+    expect(terms).toContain(strings['hub.f.digest']);
     expect(within(d).getByText(fill(strings['hub.commands_one'], { count: 1 }))).toBeInTheDocument();
     const files = within(d).getByRole('table', { name: fill(strings['hub.files_other'], { count: 2 }) });
     const tpl = within(files).getByText('template.md').closest('tr')!;
@@ -145,7 +189,7 @@ describe('Skill Hub: search and read', () => {
 
   it('a preview without a package digest offers no install', async () => {
     await show({ previewBad: true });
-    await userEvent.click(screen.getByRole('button', { name: strings['list.hub'] }));
+    await openHub();
     await userEvent.type(within(drawer()).getByRole('searchbox', { name: strings['hub.search'] }), 'change{Enter}');
     await within(drawer()).findByText('changelog');
     await userEvent.click(readBtn());
@@ -157,6 +201,7 @@ describe('Skill Hub: search and read', () => {
 describe('Skill Hub: where it comes from, and the reader', () => {
   it('Published at, Read from and Version are web links when they are web addresses', async () => {
     await openPreview({ hubOrigin: 'https://github.com/atlas/skills/tree/abcdef0123/changelog', hubCommit: 'abcdef0123456789abcdef0123456789abcdef01' });
+    await openPackage();
     const d = drawer();
     expect(within(d).getByRole('link', { name: /^https:\/\/github\.com\/atlas\/skills \(/ })).toHaveAttribute('href', 'https://github.com/atlas/skills');
     expect(within(d).getByRole('link', { name: /^https:\/\/github\.com\/atlas\/skills\/tree\/abcdef0123\/changelog/ })).toHaveAttribute('target', '_blank');
@@ -169,10 +214,12 @@ describe('Skill Hub: where it comes from, and the reader', () => {
 
   it('an http origin is a link; a git+ssh origin and a non-hex commit stay plain text', async () => {
     await openPreview({ hubOrigin: 'http://skills.example.com/.well-known/skills/changelog/' });
+    await openPackage();
     expect(within(drawer()).getByRole('link', { name: /^http:\/\/skills\.example\.com\// })).toBeInTheDocument();
     cleanup();
     queryClient.clear();
     await openPreview({ hubOrigin: 'git+ssh://git@example.com/atlas/skills.git' });
+    await openPackage();
     const d = drawer();
     const plain = within(d).getByText('git+ssh://git@example.com/atlas/skills.git');
     expect(plain.closest('a')).toBeNull();
@@ -180,11 +227,10 @@ describe('Skill Hub: where it comes from, and the reader', () => {
     expect(within(d).getByText('fixture0commit').closest('a')).toBeNull();
   });
 
-  it('the reader is the "Markdown body", downloaded as <skill>-body.md, never as SKILL.md; its images are not fetched', async () => {
+  it('the reader holds its instructions, downloaded as <skill>-body.md, never as SKILL.md; its images are not fetched', async () => {
     await openPreview({ hubBody: '# Changelog\n\nWrite a changelog entry from the merged changes.\n\n![logo](https://img.example.com/logo.png)\n' });
     const d = drawer();
     expect(within(d).getByRole('region', { name: strings['hub.body'] })).toBeInTheDocument();
-    expect(within(d).getByText(strings['hub.bodyNote'])).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: /download changelog-body\.md/i })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: /download skill\.md/i })).toBeNull();
     expect(d.querySelector('img[src*="img.example.com"]')).toBeNull();
@@ -207,6 +253,7 @@ describe('Skill Hub: install', () => {
     await userEvent.click(await within(drawer()).findByRole('button', { name: strings['hub.openIt'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['hub.title'] })).toBeNull());
     expect(await screen.findByRole('heading', { name: 'changelog' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: strings['use.switch'] })).not.toBeChecked();
     expect(screen.getAllByText(strings['trust.untrusted']).length).toBeGreaterThan(0);
     expect(posts()).toHaveLength(1);
   });

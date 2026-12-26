@@ -14,6 +14,7 @@ import {
   Row,
   RowNote,
   Stack,
+  formatBinaryBytes,
   formatDateTime,
   formatMemory,
   formatStorage,
@@ -66,6 +67,7 @@ import type { Computer, Project, Realm } from '../types';
 import { links } from '../links';
 import { AccessLock, ColourButton, Flag, ServerLabel } from './Bits';
 import { OnThis } from './Elsewhere';
+import { LoginRow } from './LoginRow';
 import { OpenOn } from './OpenOn';
 import { RealmsLine } from './RealmsLine';
 import { Environment } from './Env';
@@ -174,7 +176,14 @@ export function Overview({
   // The dot of the state's pill in the header above it.
   const leadTone = state === 'running' ? 'ok' : state === 'failed' || state === 'expired' ? 'danger' : state === 'unknown' ? 'warn' : 'neutral';
   const readings = reading ? usageReadings(reading) : [];
+  // A total of 0 with a use is a computer with no disk size set of its own (on a dedicated server): its server's disk is the
+  // limit, so the figure is the part of it in use. With a use of 0 too the host could not measure: nothing is said. Never
+  // "of 0 GB".
+  const diskRead = reading?.diskBytes ?? null;
+  const unsized = diskRead !== null && diskRead.total === 0;
+  const ofServer = unsized && diskRead.used > 0 ? formatBinaryBytes(diskRead.used) : null;
   const readingOf = (id: UsageId): ReactNode => {
+    if (id === 'disk' && unsized) return disk === null || ofServer === null ? undefined : <span className={s.tileBars}>{ofServer}</span>;
     const r = readings.find((x) => x.id === id);
     if (!r) return undefined;
     const size = id === 'cpu' ? null : reading?.[id];
@@ -195,9 +204,18 @@ export function Overview({
   const addFigure = (id: 'cpu' | 'memory' | 'disk', label: string, value: string | null, detail: ReactNode) => {
     if (value !== null || detail) figures.push({ id, label, value: value === null ? '—' : withUp(id, value), detail });
   };
-  addFigure('cpu', t('ov.cpu'), sz.cores === null ? null : coresText(sz.cores, sz.kind, t), readingOf('cpu'));
+  // A whole machine's figure is its number of cores, as short as the memory and disk beside it ("4 dedicated cores" broke
+  // into two large lines); "dedicated cores" is the quiet line under it, above the live reading, as on the server's card.
+  const dedicated = sz.cores !== null && sz.kind === 'dedicated' && web;
+  const cpuNow = readingOf('cpu');
+  addFigure(
+    'cpu',
+    t('ov.cpu'),
+    sz.cores === null ? null : dedicated ? String(sz.cores) : coresText(sz.cores, sz.kind, t),
+    dedicated ? <Stack gap={0}><RowNote>{t('card.dedicated', { count: sz.cores ?? 0 })}</RowNote>{cpuNow}</Stack> : cpuNow,
+  );
   addFigure('memory', t('ov.memory'), sz.ramGb === null ? null : formatMemory(sz.ramGb), readingOf('mem'));
-  addFigure('disk', t('ov.disk'), disk === null ? null : formatStorage(disk), readingOf('disk'));
+  addFigure('disk', t('ov.disk'), disk !== null ? formatStorage(disk) : ofServer === null ? null : t('usage.ofServer', { used: ofServer }), readingOf('disk'));
   const leadFacts: Fact[] = [
     ...(upFor !== null ? [{ label: t('ov.upFor'), value: upText(upFor, t) }] : []),
     ...(reading && typeof reading.processes === 'number' ? [{ label: t('ov.processes'), value: String(reading.processes) }] : []),
@@ -273,6 +291,7 @@ export function Overview({
       >
         {t(`access.word.${acc.state}`)}
       </FactRow>
+      <LoginRow computer={c} />
       <FactRow lead={<Icon name="key" />} name={t('ssh.fact.key')} end={toKey}>
         {fingerprint ? (
           <InfoTip text={fingerprint} subject={t('ov.fingerprint')}>
@@ -303,14 +322,14 @@ export function Overview({
       label: t('fact.server'),
       // A known server goes to its panel in Servers (links.server, by its id); its id is copy-only, never shown raw.
       value: (
-        <End>
+        <End beside>
           {shown.href ? (
             // No own name known yet (a paid plan's server): the link still opens its panel, named "Server".
             <Link variant="nav" href={shown.href}>
-              {server ? <ServerLabel computer={c} place={false} name={server} /> : t('fact.server')}
+              {server ? <ServerLabel computer={c} place={false} name={server} whole /> : t('fact.server')}
             </Link>
           ) : (
-            <ServerLabel computer={c} place={false} name={server} />
+            <ServerLabel computer={c} place={false} name={server} whole />
           )}
           {serverId ? <CopyButton text={serverId} size="md" label={t('copy.what', { what: t('fact.serverId') })} /> : null}
         </End>
@@ -415,7 +434,8 @@ export function Overview({
         {/* What the switch shows when there is no reading to draw under the figures. Loading and failure stay here,
             under the figures, never in place of them. */}
         {!usageOn ? (
-          <RowNote>{t('usage.off')}</RowNote>
+          // The switch on the title line says it on the web; a terminal's reader meets the switch after the figures.
+          web ? null : <RowNote>{t('usage.off')}</RowNote>
         ) : !running ? (
           <Row gap={1} wrap>
             <Icon name="stop" size="sm" />
@@ -429,7 +449,7 @@ export function Overview({
           upLink && upAtUsage ? upLink : null
         ) : (
           <Row gap={1} wrap>
-            <Icon name="clock" size="sm" />
+            <Icon name="hourglass" size="sm" />
             {t('usage.none')}
           </Row>
         )}

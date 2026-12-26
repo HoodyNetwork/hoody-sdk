@@ -15,7 +15,7 @@ On atlas ▾             │  ── Point at a computer ───────�
  Scripts               │  │ Choose a computer ▾
  Logs                  │
  Tunnels               │  Port
- Notes                 │  │ [−] 80                                                                                  [+]
+ Notes                 │  │ [−] 80                   [+]
  AI    Waiting for you │  Usually 80 or 3000.
  VMs                   │
                        │  [x] Also send acme-storefront.com to www.acme-storefront.com

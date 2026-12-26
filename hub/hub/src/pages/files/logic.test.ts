@@ -111,6 +111,8 @@ describe('pane problems', () => {
     expect(problemOf(new SourceError('forbidden', null, 401), 'open')).toBe('access');
     expect(problemOf(new SourceError('forbidden', null, 403), 'set')).toBe('access');
     expect(problemOf(new SourceError('forbidden', null, 403), 'open')).toBe('refused');
+    // A login that is let in, but not into Files (core/computer-login.ts): the login is what is missing.
+    for (const status of [401, 403]) expect(problemOf(new SourceError('forbidden', 'COMPUTER_LOGIN', status), 'open')).toBe('access');
     // Access rules not known for sure: a 403 is not blamed on them, nor on the folder.
     expect(problemOf(new SourceError('forbidden', null, 403), 'unknown')).toBe('denied');
     expect(problemOf(new SourceError('not_found', null, 404), 'open')).toBe('gone');

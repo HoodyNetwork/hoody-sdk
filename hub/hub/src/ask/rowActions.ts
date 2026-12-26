@@ -25,8 +25,9 @@ export const fileCount = (u: C.UserMsg): number => (u.imgs?.length ?? 0) + (u.fi
  *  is pending or known to be refused (`wd`); the row goes only when the agent answers withdrawn. */
 export const canWithdraw = (u: C.UserMsg): boolean => u.state === 'queued' && u.via === 'command' && !!u.commandId && u.wd === undefined;
 
-/** Send again: a message the agent definitely refused (Not sent), with its text, unless the refusal is one sending again cannot help (NO_RESEND). */
-export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !u.decline && !NO_RESEND.has(u.reason);
+/** Send again: a message the agent definitely refused (Not sent), with its text, unless the refusal is one sending again cannot help (NO_RESEND),
+ *  or it is a start whose own choices (Strict, a folder, an agent) this chat does not have (`otherChat`). */
+export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !u.decline && !u.otherChat && !NO_RESEND.has(u.reason);
 
 /** Refusals that sending the same message again cannot help: its files (Edit fixes them), an auto-approve pick on a Strict chat, and a
  *  message taken back (its key keeps answering the withdrawn receipt: a changed message goes under a new key, through Edit). */

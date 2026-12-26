@@ -57,7 +57,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
 
   let body;
   if (q.isPending && !q.isError) body = <Skeleton variant="text" rows={6} />;
-  else if (tooBig) body = <EmptyState size="sm" icon="warn" title={t('look.tooBig')} body={t('look.tooBigBody')} />;
+  else if (tooBig) body = <EmptyState size="sm" icon="file-archive" title={t('look.tooBig')} body={t('look.tooBigBody')} />;
   else if (q.isError || !q.data) body = <ErrorState size="sm" title={t('look.failed')} error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   // Empty only when the program left nothing out: entries it could not name make the list incomplete, never empty.
   else if (q.data.entries.length === 0) {

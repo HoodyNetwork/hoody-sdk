@@ -35,6 +35,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', prefix: 'hub_agent_index:', purge: true },
   { area: 'local', key: 'hub_realm_v1', purge: true },
   { area: 'local', prefix: 'hub_active_computer:', purge: true },
+  // Computers whose programs ask for no login (core/computer-login.ts openNow): ids only, so their pages open at once.
+  { area: 'local', prefix: 'hub_open_computers:', purge: true },
   // Held changes that survive a reload (core/change-store.ts): per-account digests, keys and
   // sending stamps, never variables or secrets; they leave with the account.
   { area: 'local', key: 'hub.v3.changes', purge: false, forget: true },
@@ -84,6 +86,9 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_ai_new_v1', purge: true },
   // The model picker's favourites, recent picks and remembered filters (kit/pickers/useModelPrefs), per account; purged at sign-out.
   { area: 'local', key: 'hub_models_v1', purge: true },
+  // Computers that ask for a login (core/computer-login.ts): the logins the person asked the Hub to remember, encrypted, per
+  // account; purged at sign-out.
+  { area: 'local', key: 'hub_logins_v1', purge: true },
   // The AI tab's journal (ask/journal): request evidence, migrated Ask evidence, session leases and chat records. Kept at
   // sign-out (a request may be in flight at the agent); removed only by Forget this browser. Equal to shared.js.
   { area: 'local', key: 'hub_ai_req_v1', purge: false, forget: true },
@@ -104,6 +109,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   // Files Transfers: the routes (project, server) of the computers something moves on, per account (core
   // holds store the same addressing), newest 50; purged at sign-out.
   { area: 'local', key: 'hub_files_routes_v1', purge: true },
+  // Feed (pages/feed/keep.ts): answers the computer has not confirmed yet, with their cards, per account and computer; purged at sign-out.
+  { area: 'local', key: 'hub_feed_v1', purge: true },
   { area: 'local', key: 'hub_sched_ui_v1', purge: true },
   { area: 'local', key: 'hub_ask_v1', purge: true },
   { area: 'local', prefix: 'hub.v3.table.', purge: true },
@@ -114,6 +121,14 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub.v3.ai.details.tab', purge: false },
   // "Use with your agent": hidden pages and the last picked kind of agent (names only). Equal to shared.js.
   { area: 'local', prefix: 'hub.v3.agentHint.', purge: false },
+  // Live status (kit/agent/live): its switch, the book of its brakes, the answers it keeps, and the allowance's last
+  // reading (counts, times, short hashes and activity names only). Only the switch is kept at sign-out. The book holds
+  // short hashes of a person's Bots, so it never stays for the next person at this browser; that the day's count begins
+  // again after a new sign-in is fine, the server has its own limit. Equal to shared.js.
+  { area: 'local', key: 'hub.v3.live.on', purge: false },
+  { area: 'local', key: 'hub.v3.live.book', purge: true },
+  { area: 'local', key: 'hub.v3.live.notes', purge: true },
+  { area: 'local', key: 'hub.v3.live.used', purge: true },
   { area: 'session', prefix: 'hub_agent_index:', purge: true },
   { area: 'session', key: 'hub_buy_resume', purge: true },
   // The browser-settings band was hidden for this tab session by the account that is leaving.

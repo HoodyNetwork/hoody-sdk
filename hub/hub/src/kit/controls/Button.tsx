@@ -15,6 +15,7 @@ import {
   TooltipTriggerStateContext,
 } from 'react-aria-components';
 import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
+import { openTab } from '../../core/host-env';
 import { allowNextNavigation } from '../overlays/shared';
 import { Icon, PxIcon, type IconName, type PxIconName } from '../icons';
 import { chipGlyph } from './chipGlyph';
@@ -32,8 +33,9 @@ export { SOFT_DISABLED_PROPS, TOOLTIP_DELAY_MS, anchorProps, buttonLook, chipFor
 export type { ButtonSize, ButtonTone, ButtonVariant, ChipVariant, SoftOwn } from './Button.pure';
 
 /**
- * `chip={false}` leaves the end glyph out (Cancel, an input-filling suggestion); `chipIcon` names it (else the end
- * icon's pixel twin, else the plus for a "New …" label, else the arrow). Only the glyph variants take them.
+ * `chip={false}` leaves the end glyph out (Cancel, an input-filling suggestion); `chipIcon` names it (else the plus for
+ * `icon="plus"`, else the end icon's pixel twin, else the arrow; the label's words never decide). Only the glyph variants
+ * take them.
  */
 // Two members, split by variant only, so a caller's variant that is itself a union ('primary' | 'ghost') still type-checks
 // (TS splits a union-typed prop only across a union it can discriminate by that prop). A danger tone never draws the glyph
@@ -96,6 +98,8 @@ interface ButtonBaseProps extends Omit<AriaButtonProps, 'children' | 'className'
    * down to its parent's width, and the label ends in an ellipsis. The touch floor stays (`data-shrink`).
    */
   shrink?: boolean;
+  /** The words may take more than one line and the plate grows with them (a suggestion written out). The caller gives the width. */
+  wrap?: boolean;
   /**
    * The tooltip is the button's own accessible name (`aria-label`), so a page adds no tooltip text (for example
    * the Board's counted options button). `{ shortcut }` adds a key hint in the tooltip only, never a cap in the button
@@ -126,10 +130,18 @@ export function ButtonFace({ chipped, children }: { chipped: boolean; children: 
   return (
     <>
       <span className={s.label} data-btn-label="">{children}</span>
-      {chipped && <Glyph glyph={chipGlyph(undefined, undefined, children)} />}
+      {chipped && <Glyph glyph={chipGlyph(undefined, undefined, undefined)} />}
     </>
   );
 }
+
+/**
+ * The direction of a data label that may be cut: its own words', so a name is cut at its end whichever way the page runs
+ * (a Latin name on an Arabic page lost its first letters). Only a label that is one plain text: with a mark, a dot or bars
+ * beside the words, the parts would change sides.
+ */
+const cutDir = (literal: boolean | undefined, shrink: boolean | undefined, children: ReactNode): 'auto' | undefined =>
+  literal && shrink && typeof children === 'string' ? 'auto' : undefined;
 
 const restoreAttr = (node: Element, name: string, value: string | null) => {
   if (value === null) node.removeAttribute(name);
@@ -332,6 +344,7 @@ export function Button({
   chipIcon,
   literal,
   shrink,
+  wrap,
   nameTooltip,
   pressed,
   'aria-keyshortcuts': keyshortcuts,
@@ -371,7 +384,7 @@ export function Button({
       isPending={busy}
       {...softProps}
       aria-pressed={pressed ?? rest['aria-pressed']}
-      className={cx(buttonClass({ variant: look, size }), fullWidth && s.full, strip && s.inStrip, isOn(pressed, rest['aria-pressed']) && s.pressed, !glyphed && icon && !iconEnd && children !== undefined && s.iconStart, busySlot === 'over' && s.busyOver, shrink && s.shrink, className)}
+      className={cx(buttonClass({ variant: look, size }), fullWidth && s.full, strip && s.inStrip, isOn(pressed, rest['aria-pressed']) && s.pressed, !glyphed && icon && !iconEnd && children !== undefined && s.iconStart, busySlot === 'over' && s.busyOver, shrink && s.shrink, wrap && s.wrapped, className)}
       data-variant={look}
       data-literal={literal ? '' : undefined}
       data-shrink={shrink ? '' : undefined}
@@ -380,11 +393,11 @@ export function Button({
       data-words={children !== undefined ? '' : undefined}
     >
       {lead}
-      {children !== undefined && <span className={s.label} data-btn-label="">{children}</span>}
+      {children !== undefined && <span className={s.label} dir={cutDir(literal, shrink, children)} data-btn-label="">{children}</span>}
       {busySlot === 'end' && <ButtonSpinner slot="end" />}
       {!glyphed && iconEnd && !busy && <Icon name={iconEnd} />}
       {shortcut && <Shortcut keys={shortcut} className={s.shortcut} aria-hidden />}
-      {glyphed && <Glyph busy={busy} glyph={chipGlyph(chipIcon, iconEnd, children)} />}
+      {glyphed && <Glyph busy={busy} glyph={chipGlyph(chipIcon, icon, iconEnd)} />}
       {busySlot === 'over' && <ButtonSpinner slot="over" />}
     </AriaButton>
   );
@@ -430,6 +443,8 @@ interface LinkButtonBaseProps extends Omit<AriaLinkProps, 'children' | 'classNam
    * down to its parent's width, and the label ends in an ellipsis. The touch floor stays (`data-shrink`).
    */
   shrink?: boolean;
+  /** The words may take more than one line and the plate grows with them, as a Button's `wrap`. The caller gives the width. */
+  wrap?: boolean;
   /** Why a disabled link cannot go anywhere (only read with `isDisabled`): it stays focusable, never navigates, and says why. */
   disabledReason?: string;
   /**
@@ -464,7 +479,7 @@ export function LinkButton({ secret, ...props }: LinkButtonProps) {
  * no href, so nothing of the address is in the page. A press opens it. The anchor's own props (ref, target, aria-*,
  * onPress) are dropped: the element is a button, and it opens the address itself.
  */
-function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconEnd, literal, shrink, disabledReason, isDisabled, className, children, chip, chipIcon }: Omit<LinkButtonProps, 'secret'>) {
+function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconEnd, literal, shrink, wrap, disabledReason, isDisabled, className, children, chip, chipIcon }: Omit<LinkButtonProps, 'secret'>) {
   const web = webAddress(href);
   const mask = web ? maskedLabel(web) : BULLETS;
   const plain = typeof children === 'string' || typeof children === 'number' ? safeShown(String(children), mask) : mask;
@@ -478,12 +493,13 @@ function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconE
       iconEnd={iconEnd}
       literal={literal}
       shrink={shrink}
+      wrap={wrap}
       isDisabled={isDisabled}
       disabledReason={disabledReason}
       className={className}
       data-secret-link=""
       onPress={() => {
-        if (web) window.open(web, '_blank', 'noopener');
+        if (web) openTab(web, 'noopener');
       }}
     >
       {words}
@@ -491,7 +507,7 @@ function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconE
   );
 }
 
-function AnchorButton({ href, leaveDrawer, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: Omit<LinkButtonProps, 'secret'>) {
+function AnchorButton({ href, leaveDrawer, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, wrap, disabledReason, ref, className, children, chip, chipIcon, ...rest }: Omit<LinkButtonProps, 'secret'>) {
   const soft = softDisabled(disabledReason, rest.isDisabled);
   const anchor = anchorProps(href, rest);
   // The href React Aria renders for it: its router's useHref, which in the Hub is hubHref (app/hrefs.ts: a refused href
@@ -513,7 +529,7 @@ function AnchorButton({ href, leaveDrawer, variant = 'secondary', tone, size = '
       } : rest.onPress}
       {...softProps}
       ref={elRef}
-      className={cx(buttonClass({ variant: look, size }), lead !== null && !iconEnd && children !== undefined && s.iconStart, shrink && s.shrink, className)}
+      className={cx(buttonClass({ variant: look, size }), lead !== null && !iconEnd && children !== undefined && s.iconStart, shrink && s.shrink, wrap && s.wrapped, className)}
       data-variant={look}
       data-literal={literal ? '' : undefined}
       data-shrink={shrink ? '' : undefined}
@@ -521,9 +537,9 @@ function AnchorButton({ href, leaveDrawer, variant = 'secondary', tone, size = '
       data-words={children !== undefined ? '' : undefined}
     >
       {lead}
-      {children !== undefined && <span className={s.label} data-btn-label="">{children}</span>}
+      {children !== undefined && <span className={s.label} dir={cutDir(literal, shrink, children)} data-btn-label="">{children}</span>}
       {!glyphed && iconEnd && <Icon name={iconEnd} />}
-      {glyphed && <Glyph glyph={chipGlyph(chipIcon, iconEnd, children)} />}
+      {glyphed && <Glyph glyph={chipGlyph(chipIcon, icon, iconEnd)} />}
     </AriaLink>
   );
   return (

@@ -182,6 +182,12 @@ describe('lackOf answers as the server checks', () => {
   it('the API\'s refusal of addresses names their right', () => {
     expect(LACKS_SENTENCES['This token does not have permission to manage addresses']).toBe('resources.addresses');
   });
+  // The API's whole sentences, word for word: the Hub finds the missing right by them.
+  it('the API\'s refusals of a computer with AI name the right, for a new computer and for a copy', () => {
+    for (const wayOut of ['Send "ai": false for a computer without AI, or use a token that may use AI.', 'A copy takes AI over from its source, which has it on: use a token that may use AI.']) {
+      expect(LACKS_SENTENCES[`This token does not have permission to create AI-enabled computers. ${wayOut}`]).toBe('computers.features.ai');
+    }
+  });
   it('billing details: the server-dependent leaf is a known leaf, and its exact 403 sentence names it', () => {
     expect(SERVER_DEPENDENT_LEAVES).toEqual(['financial.billing.read_details']);
     expect(routeLeaves()).toContain('financial.billing.read_details');

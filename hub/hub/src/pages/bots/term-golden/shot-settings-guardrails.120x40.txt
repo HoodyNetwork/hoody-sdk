@@ -5,28 +5,28 @@
 ▌Bots                  │
  Email               3 │ │ The Bot itself            │
  Domains               │ │ Model                     │   ── Guardrails and limits ───────────────────────────────────
- Board                 │ │ Behaviour                 │   Limits on the work this Bot and its new tasks may do. They
- Demo                  │ │ Voice                     │   aren't instructions to the Bot.
- Vault                 │ │ The helpers it starts     │   ── Task rules ──────────────────────────────────────────────
-                       │ │ Helpers                   │
-On atlas ▾             │ │▌Guardrails and limits     │   Rules                           │ Never delete data without
- Programs              │ │                           │   One rule per line. Tasks          asking.
- Schedules             │ │                           │   already running keep the          Stay inside the shop
- Scripts               │ │ Advanced                  │   limits they started with.         repository.
- Logs                  │                             │
- Tunnels               │                             │   Check
- Notes                 │                             │   Work that may break a rule is refused, and so is work that
- AI    Waiting for you │                             │   can't be checked.
- VMs                   │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
-                       │                             │
+ Board                 │ │ Behaviour                 │   What your Bot must never do, and where its tasks may run.
+ Demo                  │ │ Voice                     │   ────────────────────────────────────────────────────────────
+ Vault                 │ │ The helpers it starts     │
+                       │ │ Helpers                   │   Rules                           │ Never delete data without
+On atlas ▾             │ │▌Guardrails and limits     │   One rule per line. Tasks          asking.
+ Programs              │ │                           │   already running keep the rules    Stay inside the shop
+ Schedules             │ │                           │   they started with.                repository.
+ Scripts               │ │ Advanced                  │
+ Logs                  │                             │   How strictly to check
+ Tunnels               │                             │   Work that may break a rule is refused, and so is work that
+ Notes                 │                             │   can't be checked.
+ AI    Waiting for you │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
+ VMs                   │                             │
                        │                             │   ── Where tasks can run ─────────────────────────────────────
                        │                             │
                        │                             │   Tasks may use any computer                          [■ on ]
                        │                             │   Turn it off to limit its tasks to the computers
                        │                             │   you list.
+                       │                             │
 Account                │                             │
  Plans & Billing       │                             │
- Referrals             │                             │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │

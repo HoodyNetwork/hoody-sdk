@@ -3,8 +3,8 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    /var   │ 7,275
  Demo                  │    /root  │ 3,260
  Vault                 │    /home  │ 2,736
@@ -20,21 +20,21 @@ On atlas ▾             │    /etc   │ 1,561
  VMs                   │    Chief 19 days ago [Copy]
                        │    Starting both now on atlas. The size scan needs one more approval, below.
                        │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
-                       │    │  Allow this action?  Use a tool                                                      │
-                       │    │                                                                                      │
-                       │    │ Run a command on atlas: sudo find / -xdev -type f -size +100M -printf "%s %p\n" |    │  █
-                       │    │ sort -rn | head -20                                                                  │  █
-Account                │    │ Applies to this call only.                                                           │  █
+                       │    │ 1 of 2  Previous request  Next request                                               │
+                       │    │  Chief wants to run a command  (write)                                               │
+                       │    │                                                                                      │  ▄
+                       │    │ Shell [copy]                                                                         │  █
+Account                │    │  sudo find / -xdev -type f -size +100M -printf "%s %p\n" | sort -rn | head -20       │  █
  Plans & Billing       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
- Referrals             │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Keys and tokens       │                                                                                              █
- API                   │    ◷ Waiting for you                                                                 [Stop]  █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Referrals             │    │ ▸ Why am I asked?                                                                    │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    ◷ Waiting for you ! 1 task needs approval · 1 working                             [Stop]  █
+ Notifications      26 │                                                                                              █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
  Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
- Support             2 │    Sending a message declines the Bot's approval request.                                    █
+ Support             2 │    If you write now, the waiting step won't run. The Bot can ask again.                      █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

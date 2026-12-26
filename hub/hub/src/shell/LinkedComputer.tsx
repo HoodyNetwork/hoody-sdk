@@ -7,13 +7,12 @@
 //   - None: said, with a way on to the computer in the top bar. Never that computer without a word.
 import { useEffect, useState } from 'react';
 import { chooseComputer, computerChoiceRev, computerPresentation, computerSel, computersByHandle, computerShownState, namesOneComputer, noteComputerRows, pickComputer, serverDisplay, useComputersAll, useCore, useCurrentComputer } from '@core';
-import { Button } from '@kit/controls/Button';
 import { ComputerRows, type ComputerRowItem } from '@kit/data/ComputerRow';
 import { AnatomySection } from '@kit/layouts/anatomy/Section';
+import { StateBody } from '@kit/layouts/anatomy/StateBody';
 import { PageFrame } from '@kit/layouts/Layouts';
 import { PageHeader, type PageHeaderProps } from '@kit/layouts/PageHeader';
 import { usePathname, useSearch, useSearchParam } from '@kit/nav';
-import { EmptyState, ErrorState, Skeleton } from '@kit/states/States';
 import { useStrings } from '@kit/strings';
 import { useShellData } from './context';
 import strings from './strings.en.json';
@@ -121,8 +120,8 @@ export function LinkedComputerPage({ link, header }: { link: LinkedComputer; hea
   return (
     <PageFrame>
       <PageHeader {...header} />
-      {link.k === 'reading' ? <Skeleton rows={4} /> : null}
-      {link.k === 'failed' ? <ErrorState title={t('top.computerNotLoaded')} body={t('cr.list.failedBody')} error={link.error} onRetry={link.retry} /> : null}
+      {link.k === 'reading' ? <StateBody state={{ kind: 'loading', rows: 4 }} /> : null}
+      {link.k === 'failed' ? <StateBody state={{ kind: 'failed', title: t('top.computerNotLoaded'), body: t('cr.list.failedBody'), error: link.error, onRetry: link.retry }} /> : null}
       {link.k === 'pick' ? (
         <PickLinked
           partial={link.partial}
@@ -130,7 +129,16 @@ export function LinkedComputerPage({ link, header }: { link: LinkedComputer; hea
         />
       ) : null}
       {link.k === 'none' ? (
-        <EmptyState icon="computer" title={t('lc.none.title')} body={t('lc.none.body')} action={<Button literal={!!name} onPress={link.stay}>{name ? t('lc.none.stay', { name }) : t('lc.none.go')}</Button>} />
+        <StateBody
+          state={{
+            kind: 'notHere',
+            icon: 'computer',
+            title: t('lc.none.title'),
+            body: t('lc.none.body'),
+            quiet: true,
+            action: { id: 'linked-computer-stay', label: name ? t('lc.none.stay', { name }) : t('lc.none.go'), literal: !!name, onPress: link.stay },
+          }}
+        />
       ) : null}
     </PageFrame>
   );

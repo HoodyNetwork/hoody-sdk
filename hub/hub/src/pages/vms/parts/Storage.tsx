@@ -5,8 +5,8 @@
 // swapped in place has no read that proves it, so it stays held until the person stops tracking it.
 import { isFramed } from '@core';
 import {
-  AnatomySection, Band, ConfirmDialog, Drawer, Facts, FormFooter, formatBinaryBytes, HeldBand, ItemList, NumberField, Outcome,
-  useStrings, type ItemProps, type MenuList,
+  AnatomySection, Band, ConfirmDialog, Drawer, FormFooter, formatBinaryBytes, HeldBand, ItemList, NumberField, Outcome, SubSection,
+  useStrings, type AnyAction, type ItemProps, type MenuList,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import type { Host } from '../data';
@@ -71,21 +71,41 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
       { id: 'disc', label: t(d.path ? 'storage.disc.change' : 'storage.disc.insert'), opens: true, onAction: () => { ch.clearResult(); setDisc(d.slot); }, ...off },
       ...(d.path ? [{ id: 'eject', label: t('storage.disc.eject'), opens: true, onAction: () => { ch.clearResult(); setEject(d.slot); }, ...off }] : []),
     ];
+    const slot = t('storage.slot', { n: d.slot + 1 });
+    const holds = d.path ?? t('storage.slot.empty');
     return {
       id: String(d.slot),
-      title: `${t('storage.slot', { n: d.slot + 1 })} · ${d.path ?? t('storage.slot.empty')}`,
+      leading: 'file-archive',
+      title: slot,
+      // The row is still read out as the drive with what it holds, as when both stood in its title.
+      name: `${slot} · ${holds}`,
+      meta: [holds],
       actions: { menu },
     };
   }), [drives, unread, vm, ch, framed, t]);
   const shareQuota = vm.spec.shareQuotaBytes ?? share?.quotaBytes ?? null;
   const shareUsed = share ? (share.partial ? t('storage.share.partial', { used: formatBinaryBytes(share.bytes) }) : formatBinaryBytes(share.bytes)) : null;
-  const facts = [
-    { label: t('storage.disk.size'), value: diskBytes === null ? t('storage.disk.unknown') : formatBinaryBytes(diskBytes) },
+  // It adds no thing, it enlarges the one there is: the arrow, not the plus (chipGlyph).
+  const growAction: AnyAction = { id: 'disk-grow', label: t('storage.grow'), icon: 'plus', chipIcon: 'arrow', opens: 'dialog', onPress: () => { ch.clearResult(); setGrow(true); }, ...(growWhy ? { disabledReason: t(growWhy) } : {}) };
+  // What the VM keeps its files on: its disk with the one change it takes, then the folder it shares with the computer.
+  const keeps: ItemProps[] = [
+    {
+      id: 'disk',
+      leading: 'database',
+      title: t('vm.fact.disk'),
+      meta: [diskBytes === null ? t('storage.disk.unknown') : formatBinaryBytes(diskBytes)],
+      // Make the disk bigger stays in place when it cannot be used now: greyed, with the reason (growWhy).
+      actions: { inline: [growAction] },
+    },
     ...(vm.spec.fileSharing
-      ? [{ label: t('storage.share.used'), value: shareUsed === null ? t('storage.disk.unknown') : shareQuota !== null ? t('storage.share.usedValue', { used: shareUsed, quota: formatBinaryBytes(shareQuota) }) : t('storage.share.usedNoLimit', { used: shareUsed }) }]
+      ? [{
+          id: 'share',
+          leading: 'files' as const,
+          title: t('create.share'),
+          meta: [shareUsed === null ? t('storage.disk.unknown') : shareQuota !== null ? t('storage.share.usedValue', { used: shareUsed, quota: formatBinaryBytes(shareQuota) }) : t('storage.share.usedNoLimit', { used: shareUsed })] as const,
+        }]
       : []),
   ];
-  const growAction = { id: 'disk-grow', label: t('storage.grow'), icon: 'plus' as const, opens: 'dialog' as const, onPress: () => { ch.clearResult(); setGrow(true); }, ...(growWhy ? { disabledReason: t(growWhy) } : {}) };
 
   const sendEject = () => {
     if (eject === null) return;
@@ -105,10 +125,7 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
       id="vm-storage"
       title={t('storage.title')}
       headless
-      description={t('storage.about')}
       state={{ kind: 'ready' }}
-      // Make the disk bigger stays in place when it cannot be used now: greyed, with the reason (growWhy).
-      actions={{ secondary: [growAction] }}
       notices={
         <>
           {held ? (
@@ -134,8 +151,10 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
         </>
       }
     >
-      <Facts label={t('storage.facts', say)} items={facts} layout="spec" />
-      <ItemList label={t('storage.discs.label', say)} items={driveItems} />
+      <ItemList label={t('storage.facts', say)} items={keeps} />
+      <SubSection title={t('storage.discs')} state={{ kind: 'ready' }}>
+        <ItemList label={t('storage.discs.label', say)} items={driveItems} />
+      </SubSection>
       {grow && diskBytes !== null && <GrowDrawer vm={vm} diskBytes={diskBytes} ch={ch} free={free} onClose={() => setGrow(false)} />}
       {disc !== null && <DiscDrawer host={host} vm={vm} ch={ch} slot={disc} live={live} onClose={() => setDisc(null)} />}
       <ConfirmDialog

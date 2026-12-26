@@ -1,6 +1,6 @@
 // The Setup panel's pure command builder: inputs → checked values, CLI and SDK text, warnings.
 import { describe, expect, it } from 'vitest';
-import { RISKY_PORTS, buildSetup, checkSetup, kitUserErrorKey, placeKey, shq, type SetupInput } from './setup';
+import { RISKY_PORTS, buildSetup, checkSetup, kitUserErrorKey, openRow, placeKey, shq, type SetupInput } from './setup';
 import strings from './strings.en.json';
 
 const CID = '6a00c0a7e1f2a3b4c5d6e7f8';
@@ -163,6 +163,22 @@ describe('placeKey', () => {
     const a = placeKey({ id: 'r~~pull~127.0.0.1~5432~1', sessionId: '', bindId: 1 });
     const b = placeKey({ id: 'r~~pull~127.0.0.2~5432~1', sessionId: '', bindId: 1 });
     expect(a).not.toBe(b);
+  });
+});
+
+describe('openRow', () => {
+  const live = { id: 'S-1~4', sessionId: 'S-1', bindId: 4 };
+  const held = { id: 'r~S-1~4', sessionId: 'S-1', bindId: 4 };
+  const other = { id: 'S-2~4', sessionId: 'S-2', bindId: 4 };
+  it('finds the open place under its other id once its device dropped or came back', () => {
+    expect(openRow([other, held], 'S-1~4')).toBe(held);
+    expect(openRow([other, live], 'r~S-1~4')).toBe(live);
+    expect(openRow([other, live], 'S-1~4')).toBe(live);
+  });
+  it('finds nothing for a place that is gone, and never a listener of another address', () => {
+    expect(openRow([other], 'S-1~4')).toBeUndefined();
+    expect(openRow([live], undefined)).toBeUndefined();
+    expect(openRow([{ id: 'r~pull-127.0.0.2-5432~1', sessionId: '', bindId: 1 }], 'r~pull-127.0.0.1-5432~1')).toBeUndefined();
   });
 });
 

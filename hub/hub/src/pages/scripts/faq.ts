@@ -9,33 +9,29 @@ type T = Translate<typeof strings>;
 
 export function pageFaq(t: T): {
   items: FaqItem[];
-  byId: Record<'whatIsScript' | 'needCode' | 'whatCan' | 'assistant' | 'schedule' | 'publicLink' | 'accessKey' | 'secrets' | 'settingsAtTop' | 'versionsAndDelete', FaqItem>;
+  byId: Record<'whatCan' | 'assistant' | 'schedule' | 'publicLink' | 'accessKey' | 'secrets' | 'settingsAtTop' | 'versionsAndDelete', FaqItem>;
 } {
   const items = [
-    { id: 'whatIsScript', q: t('faq.whatIsScript.q'), a: t('faq.whatIsScript.a') },
-    { id: 'needCode', q: t('faq.needCode.q'), a: t('faq.needCode.a') },
-    { id: 'whatCan', q: t('faq.whatCan.q'), a: t('faq.whatCan.a') },
-    { id: 'assistant', q: t('faq.assistant.q'), a: t('faq.assistant.a') },
-    { id: 'schedule', q: t('faq.schedule.q'), a: t('faq.schedule.a') },
-    { id: 'publicLink', q: t('faq.publicLink.q'), a: t('faq.publicLink.a') },
-    { id: 'accessKey', q: t('faq.accessKey.q'), a: t('faq.accessKey.a') },
-    { id: 'secrets', q: t('faq.secrets.q'), a: t('faq.secrets.a') },
-    { id: 'settingsAtTop', q: t('faq.settingsAtTop.q'), a: t('faq.settingsAtTop.a') },
-    { id: 'versionsAndDelete', q: t('faq.versionsAndDelete.q'), a: t('faq.versionsAndDelete.a') },
+    { id: 'whatCan', q: t('faq.whatCan.q'), a: t('faq.whatCan.a'), group: t('faq.group.start') },
+    { id: 'assistant', q: t('faq.assistant.q'), a: t('faq.assistant.a'), group: t('faq.group.start') },
+    { id: 'schedule', q: t('faq.schedule.q'), a: t('faq.schedule.a'), group: t('faq.group.start') },
+    { id: 'publicLink', q: t('faq.publicLink.q'), a: t('faq.publicLink.a'), group: t('faq.group.access') },
+    { id: 'accessKey', q: t('faq.accessKey.q'), a: t('faq.accessKey.a'), group: t('faq.group.access') },
+    { id: 'secrets', q: t('faq.secrets.q'), a: t('faq.secrets.a'), group: t('faq.group.access') },
+    { id: 'settingsAtTop', q: t('faq.settingsAtTop.q'), a: t('faq.settingsAtTop.a'), group: t('faq.group.settings') },
+    { id: 'versionsAndDelete', q: t('faq.versionsAndDelete.q'), a: t('faq.versionsAndDelete.a'), group: t('faq.group.settings') },
   ];
   return {
     items,
     byId: {
-      whatIsScript: items[0]!,
-      needCode: items[1]!,
-      whatCan: items[2]!,
-      assistant: items[3]!,
-      schedule: items[4]!,
-      publicLink: items[5]!,
-      accessKey: items[6]!,
-      secrets: items[7]!,
-      settingsAtTop: items[8]!,
-      versionsAndDelete: items[9]!,
+      whatCan: items[0]!,
+      assistant: items[1]!,
+      schedule: items[2]!,
+      publicLink: items[3]!,
+      accessKey: items[4]!,
+      secrets: items[5]!,
+      settingsAtTop: items[6]!,
+      versionsAndDelete: items[7]!,
     },
   };
 }

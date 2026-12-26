@@ -86,7 +86,10 @@ const outcomeOf = (o: unknown): SendOutcome => {
     const k = (o as { k?: unknown }).k;
     if (k === 'done') return { k: 'done' };
     if (k === 'unknown') return { k: 'unknown' };
-    if (k === 'refused' && typeof (o as { code?: unknown }).code === 'string') return { k: 'refused', code: (o as { code: string }).code };
+    if (k === 'refused' && typeof (o as { code?: unknown }).code === 'string') {
+      const { code, why, pick, inChat } = o as { code: string; why?: unknown; pick?: unknown; inChat?: unknown };
+      return { k: 'refused', code, ...(typeof why === 'string' && why ? { why } : {}), ...(pick === true ? { pick } : {}), ...(inChat === true ? { inChat } : {}) };
+    }
   }
   return { k: 'unknown' };
 };

@@ -51,7 +51,7 @@ export interface LocationFieldProps {
  *  read, only where to choose. */
 export function LocationAtCheckout({ read }: Pick<LocationFieldProps, 'read'>) {
   const { label, name, note } = usePlaceAtCheckout(read);
-  return <PurchaseItem label={label} icon="globe" name={name}>{note}</PurchaseItem>;
+  return <PurchaseItem label={label} icon="place" name={name}>{note}</PurchaseItem>;
 }
 
 /** The words of LocationAtCheckout: the one-file Hub's plate and the terminal's table (PlanTable) say the same. */

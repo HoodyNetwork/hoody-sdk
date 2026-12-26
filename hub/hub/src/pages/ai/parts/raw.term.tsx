@@ -2,7 +2,6 @@
 // - Points / Point: one "• " line per point, wrapped under its text.
 // - CodeLeaf shows an id on one line with an ellipsis when it runs out of room.
 // - Bidi: the text as it is (a terminal line has one direction).
-// - GroupBox: a group node named by its label.
 // - Block: a cell of the new-chat strip, a column with the cell's padding (the web's 14 px is two columns and one row).
 // - FormBlock: a column with an empty line between fields.
 import type { ReactNode } from 'react';
@@ -25,8 +24,6 @@ export const CodeLeaf: typeof Web.CodeLeaf = ({ children }) => (
 );
 
 export const Bidi: typeof Web.Bidi = ({ children }) => <>{leaf(children)}</>;
-
-export const GroupBox: typeof Web.GroupBox = ({ label, children }) => <Box dir="column" sem={{ role: 'group', name: label }}>{children}</Box>;
 
 export const Block: typeof Web.Block = ({ children }) => <Box dir="column" grow={1} shrink={1} padX={2} padY={1} align="start">{children}</Box>;
 

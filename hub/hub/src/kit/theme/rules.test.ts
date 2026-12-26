@@ -310,8 +310,9 @@ describe('the lists the look tests read', () => {
     expect(btn).toMatch(/\n\.ghost\[data-pressed\] \{\n {2}--plate: var\(--words-plate-press, var\(--hx-press\)\);/);
     expect(btn).toMatch(/\n\.ghost:is\(\[data-hovered\], \[data-pressed\]\) \{[^}]*--plate: var\(--words-plate-hover, var\(--hx-hover\)\);/);
     for (const [step, t] of [['plate', '--hx-btn-plate'], ['plate-hover', '--hx-btn-plate-hover'], ['plate-press', '--hx-btn-plate-press']] as const) expect(btn, step).toContain(`--words-${step}: var(${t});`);
-    expect(btn).toMatch(/\[data-hovered\] \{\n {2}--plate: var\(--hx-btn-plate\);[^}]*color: var\(--ghost-text, var\(--hx-ink\)\);/);
-    expect(btn).toMatch(/\[data-pressed\] \{\n {2}--plate: var\(--hx-btn-plate-hover\);[^}]*color: var\(--ghost-text, var\(--hx-ink\)\);/);
+    // A place that shows no plate under an icon button (Copy under a message) says so through the same --words-plate-*.
+    expect(btn).toMatch(/\[data-hovered\] \{\n {2}--plate: var\(--words-plate-hover, var\(--hx-btn-plate\)\);[^}]*color: var\(--ghost-text, var\(--hx-ink\)\);/);
+    expect(btn).toMatch(/\[data-pressed\] \{\n {2}--plate: var\(--words-plate-press, var\(--hx-btn-plate-hover\)\);[^}]*color: var\(--ghost-text, var\(--hx-ink\)\);/);
     // Ask toggled on (pressed while its dock is open) takes the pressed plate; on a wide window the AI slot keeps a
     // plate of its own under it.
     expect(btn).toMatch(/\n\.button\.pressed:not\(\.iconOnly\) \{\n {2}--plate: var\(--hx-btn-plate-press\);/);

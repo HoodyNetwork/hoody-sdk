@@ -80,7 +80,7 @@ export function ScreenSection({ vm, host, children }: { vm: VmReady; host: Host;
     block === 'notRunning' || block === 'headless' || block === 'noAddress'
       ? {
           kind: 'notHere',
-          icon: 'computer',
+          icon: 'display',
           title: t(block === 'notRunning' ? 'screen.none.notRunning.title' : block === 'headless' ? 'screen.none.headless.title' : 'screen.title'),
           body: t(`screen.none.${block}`),
         }

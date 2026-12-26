@@ -61,6 +61,9 @@ export interface ModelPickerProps {
   /** Without onSetup: providers for this choice are set up on another computer than the one this page's setup reaches (the
    *  chat's own, named here). A needs-setup model's reason then says to pick that computer first, never "the AI page" alone. */
   setupElsewhere?: string;
+  /** Providers (their ids) the caller connects in rows of its own beside this list: the line under the list leaves them out. A search
+   *  still finds their models. */
+  connectedAbove?: readonly string[];
   /** Rows shown before the list scrolls inside itself (default 5). */
   maxRows?: number;
   /** The last stop ("Connect another provider"). */
@@ -76,7 +79,7 @@ export interface ModelPickerProps {
 }
 
 /** Open model selection from a field. */
-export function ModelPicker({ label, showLabel, summary = true, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, setupElsewhere, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
+export function ModelPicker({ label, showLabel, summary = true, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, setupElsewhere, connectedAbove, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
   const t = useStrings(strings);
   const [query, setQuery] = useState('');
   const { listed, setup, away, bySpec } = useMemo(() => {
@@ -95,7 +98,7 @@ export function ModelPicker({ label, showLabel, summary = true, models, value, c
         const needs = m.ready === 'needs_key';
         // Kept in the list whatever its state: what runs now, and what is picked.
         const held = m.spec === current || m.spec === value;
-        if (needs && !held && !away.has(g.id)) away.set(g.id, g.fusion ? null : m);
+        if (needs && !held && !away.has(g.id) && !connectedAbove?.includes(m.providerId)) away.set(g.id, g.fusion ? null : m);
         (needs && !held ? setup : listed).push({
           id: m.spec,
           label: m.label,
@@ -110,18 +113,23 @@ export function ModelPicker({ label, showLabel, summary = true, models, value, c
       }
     }
     return { listed, setup, away, bySpec: map };
-  }, [models, value, current, defaultSpec, fusion, onSetup, setupElsewhere, t]);
+  }, [models, value, current, defaultSpec, fusion, onSetup, setupElsewhere, connectedAbove, t]);
 
   // A search also finds models that need setup: the first few matches, after the ones that can be picked.
   const matches = useMemo(() => (query.trim() === '' ? [] : filterItems(setup, query)), [setup, query]);
   const items = useMemo(() => (listed ? [...listed, ...matches.slice(0, SETUP_MATCHES)] : undefined), [listed, matches]);
   const over = matches.length - SETUP_MATCHES;
 
-  // One provider holds every model left out: the line names it and sets that one up.
-  const lone = away.size === 1 ? [...away.values()][0] : null;
+  // One provider holds every model left out: the line names it and sets that one up. A line that counts a search's further matches
+  // speaks of those alone.
+  const further = over > 0 ? matches.slice(SETUP_MATCHES).map((m) => bySpec.get(m.id)) : [];
+  const first = further[0];
+  const lone = over > 0
+    ? (first && first.source !== 'fusion' && further.every((m) => m?.providerId === first.providerId) ? first : null)
+    : away.size === 1 ? [...away.values()][0] : null;
   const more = () => (
     <>
-      {setup.length > 0 && (
+      {(away.size > 0 || over > 0) && (
         <p className={s.more}>
           {over > 0 ? t('mp.moreMatches', { count: over }) : lone ? t('mp.moreOne', { provider: lone.providerLabel }) : t('mp.more')}
           {lone && onSetup ? (
@@ -177,7 +185,7 @@ export function ModelPicker({ label, showLabel, summary = true, models, value, c
         searchable
         searchLabel={t('mp.search')}
         emptyText={setup.length > 0 ? t('mp.noneReady') : t('mp.empty')}
-        renderCreate={setup.length > 0 || renderCreate ? more : undefined}
+        renderCreate={away.size > 0 || over > 0 || renderCreate ? more : undefined}
         status={status && status.error !== undefined ? { error: status.error, onRetry: status.onRetry, title: t('mp.error'), details: status.details } : undefined}
         isDisabled={isDisabled}
         className={className}

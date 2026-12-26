@@ -111,6 +111,41 @@ describe('Send waits for the "/" list', () => {
     expect(go).toHaveBeenCalledTimes(1);
   });
 
+  // "/clear" asks its own question first: neither other way to send may hand it to the agent as text.
+  const clear = (answer?: false) => {
+    const run = vi.fn((): false | void => answer);
+    return { run, slash: { items: [{ name: 'clear', description: '', hidden: true, run }], reading: false } satisfies ComposerSlash };
+  };
+  it('a command the host carries out itself runs from the Send menu too, and its item does nothing else', async () => {
+    const go = vi.fn();
+    const { run, slash } = clear();
+    render(<Host slash={slash} onSend={() => {}} sendMenu={[{ id: 'aat', label: 'Auto-approve this reply', onAction: go }]} />);
+    type('/clear');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: S['agent.sendMenu'] })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: /Auto-approve this reply/ })); });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+    expect(box().value).toBe('');
+  });
+
+  it('a command the host carries out itself runs from a note\'s Send it now too; one the host declines is sent as typed', () => {
+    const again = vi.fn();
+    const notes: ComposerNote[] = [{ key: 'send', text: 'Not sent.', warn: true, sends: { label: 'Send it now', onPress: again } }];
+    const press = () => fireEvent.click(screen.getByRole('button', { name: /^Send it now/ }));
+    const taken = clear();
+    const { unmount } = render(<Host slash={taken.slash} onSend={() => {}} notes={notes} />);
+    type('/clear');
+    press();
+    expect(taken.run).toHaveBeenCalledTimes(1);
+    expect(again).not.toHaveBeenCalled();
+    expect(box().value).toBe('');
+    unmount();
+    render(<Host slash={clear(false).slash} onSend={() => {}} notes={notes} />);
+    type('/clear');
+    press();
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+
   it('a note\'s Send it now waits too: held while the "/" draft is, it sends once the list is read', () => {
     const again = vi.fn();
     const notes: ComposerNote[] = [{ key: 'send', text: 'Not sent.', warn: true, sends: { label: 'Send it now', onPress: again } }];

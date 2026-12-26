@@ -4,7 +4,10 @@ import { CellLines, MarkCell, ProgressCell, UnknownCell, checkAgainAction, progr
 import { Box, FocusRoot, Text, setColourTier } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { semanticsOf, type SemNode } from '../../term/prim/semantics';
+import { TRUECOLOR } from '../../term/prim/tokens';
 import { Tag } from './Display';
+
+const TINT = [1, 3, 5].map((i) => parseInt(TRUECOLOR.dark.raised.slice(i, i + 2), 16)); // the tag tint
 
 test('ProgressCell: a ten-block meter and the words; words alone without a total', async () => {
   const t = await drawTest(<><ProgressCell name="a.zip" done={38_000_000} total={50_000_000} /><ProgressCell name="b" done={5} /><UnknownCell /><CellLines>{'name'}{null}{'sub'}</CellLines></>, { width: 50, height: 6 });
@@ -64,7 +67,7 @@ test('a Tag is a tinted cell (the raised tint), "(…)" in mono: never a stand-i
   const tag = spans.find((s) => s.text.includes('Command'))!;
   t.renderer.destroy();
   expect(tag.text).toContain(' Command ');
-  expect(tag.bg.toInts().slice(0, 3)).toEqual([0x20, 0x20, 0x23]); // tokens.ts raised
+  expect(tag.bg.toInts().slice(0, 3)).toEqual(TINT);
   setColourTier('mono');
   t = await drawTest(<Box dir="row"><Text>name </Text><Tag>Command</Tag></Box>, { width: 30, height: 1 });
   const f = await t.settle();
@@ -100,7 +103,7 @@ test('a Tag around elements (realm swatch + name) is tinted end to end, pads and
   let x = 0;
   for (const s of spans) {
     for (let i = 0; i < s.text.length; i++, x++) {
-      if (x >= from && x <= to) expect([x, s.bg.toInts().slice(0, 3)]).toEqual([x, [0x20, 0x20, 0x23]]);
+      if (x >= from && x <= to) expect([x, s.bg.toInts().slice(0, 3)]).toEqual([x, TINT]);
     }
   }
 });

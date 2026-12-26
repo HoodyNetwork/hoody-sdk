@@ -12,25 +12,35 @@
 // failure or still opening, never as absence. A task shown from an out-of-date list, or kept after it left the open list, is
 // read only: nothing acts on it (Message, Stop, Allow everything, its conversation's cards).
 import {
-  Stack, AnatomySection, Band, Checkbox, ConfirmDialog, DataTable, EmptyState, Facts, formatNumber, OutcomeBanner, Skeleton, StatusPill, TextButton, When, createColumnHelper,
-  statusPillMetrics, formatRelative, useDataView, useDrawerParam, useGo, useNow, usePathname, useSearch, useSearchParam, useStrings, type BotHome, type RowActionEntry,
+  Stack, AnatomySection, Band, Checkbox, ConfirmDialog, DataTable, EmptyState, Facts, formatNumber, LinkButton, OutcomeBanner, Skeleton, StatusPill, TextButton, When, createColumnHelper,
+  statusPillMetrics, formatRelative, useContainerNarrow, useDataView, useDrawerParam, useGo, useNow, usePathname, useSearch, useSearchParam, useStrings, type BotHome, type RowActionEntry,
   type Tone,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { heldAttempt, type Change, type Computer, type Delegate, type FinishedList } from '../data';
+import { heldAttempt, type Change, type Computer, type Delegate, type FinishedList, type StopLeft } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
 import { stateWordOf, type StateWord } from '../task.logic';
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
 import { focusSearchNear } from './paneFocus';
+import { FACTS_IN_CELL } from './RowFacts';
 import { taskCell } from './TaskCell';
+import { TaskRow } from './TaskRow';
 import { TaskView, type TaskLookup } from './TaskView';
 import { taskTitle } from './taskWords';
 import { useOnline } from './useBotActivity';
+import l from './link.module.css';
 import s from './pane.module.css';
 
 const TONE: Record<StateWord, Tone> = { working: 'info', waiting: 'warn', question: 'warn', needsYou: 'warn', idle: 'neutral', stopping: 'warn', closed: 'neutral' };
 const col = createColumnHelper<Delegate>();
+/** The web's list leaves the table's columns to its one row (TaskRow). */
+const LISTED = FACTS_IN_CELL ? { list: false as const } : {};
+/** Up to this many open tasks are seen at a glance: the list needs no search, no headings between its rows and no bar over
+ *  them, only the card's head. The terminal keeps its bar at every count. */
+const GLANCE_MAX = 8;
+/** Below this width a row's actions are all in its ⋯ and the row itself opens the task (the head's fold line). */
+const FOLD_BELOW = 600;
 /** Older finished pages read by themselves for one task asked for. */
 const LOOKUP_PAGES = 8;
 /** How long a task that left the open list stays shown while it is looked for among the finished ones. */
@@ -53,7 +63,7 @@ export interface TaskViewHost {
 interface Props {
   delegates: readonly Delegate[];
   computers: readonly Computer[];
-  stop: Change<void, { sessionId: string; close: boolean }>;
+  stop: Change<StopLeft | void, { sessionId: string; close: boolean }>;
   canStop: boolean;
   /** The finished tasks: their count always, the tasks themselves only once they are opened (`finished=1`). */
   finished: FinishedList & { open: boolean };
@@ -77,9 +87,20 @@ interface Props {
   view?: TaskViewHost;
   /** Only the open task's view (and its Stop confirm), over another tab (the Messages tab): no tables. */
   drawerOnly?: boolean;
+  /** The task whose Stop was pressed elsewhere (the conversation's line): asked for here, as its own Stop asks, once its list
+   *  is read; `onStopAsked` then takes it back. */
+  stopAsked?: string | null;
+  onStopAsked?: () => void;
+  /** A stop of this Bot's went through, and a background program of its task may still run: said until it is closed. Held by the
+   *  caller, so it is still said after another tab or another Bot was looked at. */
+  left?: StoppedTask | null;
+  onLeft?: (task: StoppedTask | null) => void;
 }
 
-export function WorkTab({ delegates, computers, stop, canStop, finished, loading, error, staleError, readAt, readFrom = readAt, fetching = false, onRefresh, onMessageTask, view: host, drawerOnly = false }: Props) {
+/** A stopped task, as its notice names it. `computer`: the name of the computer it ran on, when that is not the Bot's own. */
+export interface StoppedTask { sessionId: string; title: string; computer?: string }
+
+export function WorkTab({ delegates, computers, stop, canStop, finished, loading, error, staleError, readAt, readFrom = readAt, fetching = false, onRefresh, onMessageTask, view: host, drawerOnly = false, stopAsked = null, onStopAsked, left = null, onLeft }: Props) {
   const t = useStrings(strings);
   const go = useGo();
   const [closeToo, setCloseToo] = useState(false);
@@ -119,28 +140,40 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   const openOf = useCallback((d: Delegate) => (host ? { href: hrefOf(d), open: () => openTask(d.sessionId) } : undefined), [host, hrefOf, openTask]);
 
   const started = useMemo(
-    () => col.accessor('startedAt', { header: t('work.col.started'), meta: { width: '110px', priority: 3, size: 'fit', fitText: (d: Delegate) => formatRelative(d.startedAt) }, cell: (c) => <When at={c.getValue()} /> }),
+    () => col.accessor('startedAt', { header: t('work.col.started'), meta: { width: '110px', priority: 3, size: 'fit', fitText: (d: Delegate) => formatRelative(d.startedAt), ...LISTED }, cell: (c) => <When at={c.getValue()} /> }),
     [t],
   );
   const columns = useMemo(
     () => [
+      // A list on the web is one row of its own (TaskRow), so the columns are left out of it; the terminal's list keeps them.
+      ...(FACTS_IN_CELL ? [col.display({
+        id: 'row',
+        header: '',
+        meta: { table: false, list: 'primary', listWraps: true },
+        cell: ({ row: { original: d } }) => {
+          const lost = unknown && lastStop === d.sessionId;
+          const word = stateWordOf(d);
+          const elsewhere = d.computerId && host && d.computerId !== host.botComputerId ? where(d) : '';
+          return <TaskRow task={d} t={t} state={lost ? { text: t('work.unknown'), tone: 'warn' } : { text: t(`work.state.${word}`), tone: TONE[word] }} elsewhere={elsewhere} open={openOf(d)} now={now} />;
+        },
+      })] : []),
       col.accessor('title', {
         header: t('work.col.task'),
         // Measured columns: Where, State and Started take their words' width (their widths stay their floors), the
         // task takes the rest.
-        meta: { pinned: true, size: 'fill' },
+        meta: { pinned: true, size: 'fill', ...LISTED },
         cell: (c) => taskCell(c.row.original, t, openOf(c.row.original), now),
       }),
       col.accessor(where, {
         id: 'computer',
         header: t('work.col.where'),
         // Gives way before State (priority 3): on a narrow screen a task's state is what the row is for.
-        meta: { width: '160px', priority: 3, size: 'fit' },
+        meta: { width: '160px', priority: 3, size: 'fit', ...LISTED },
       }),
       col.accessor('state', {
         header: t('work.col.state'),
         // A state is never cut ("Needs approval", not "Needs…"): a pill column takes its widest words.
-        meta: { width: '170px', size: 'fit', cut: 'never', fitMetrics: statusPillMetrics(true), fitText: (d: Delegate) => (unknown && lastStop === d.sessionId ? t('work.unknown') : t(`work.state.${stateWordOf(d)}`)) },
+        meta: { width: '170px', size: 'fit', cut: 'never', fitMetrics: statusPillMetrics(true), fitText: (d: Delegate) => (unknown && lastStop === d.sessionId ? t('work.unknown') : t(`work.state.${stateWordOf(d)}`)), ...LISTED },
         cell: (c) => {
           if (unknown && lastStop === c.row.original.sessionId) return <StatusPill tone="warn">{t('work.unknown')}</StatusPill>;
           const word = stateWordOf(c.row.original);
@@ -154,7 +187,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
       }),
       started,
     ],
-    [t, where, unknown, lastStop, started, openOf, now],
+    [t, where, unknown, lastStop, started, openOf, now, host],
   );
   // The Finished table has no row actions but its open, so Started is its last cell, which ends 16 px in, not 12: the kit pads
   // it (DataTable Edges). The open table's Started is followed by its actions cell.
@@ -184,6 +217,18 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   });
   // A search kept from before can hide a task that waits on the person ("1 task needs approval" leads to this tab): said
   // above the list (beside any other notice), with Show all tasks, so the request is never out of sight here.
+  // The bar (search, count, reload) comes with the ninth task or a search kept in the address, and then stays for this Bot, so
+  // it never goes from under the hand of someone who is typing in it.
+  const [barFor, setBarFor] = useState<string | null>(null);
+  const botInView = sel ?? '';
+  if ((!FACTS_IN_CELL || open.length > GLANCE_MAX || view.isFiltered) && barFor !== botInView) setBarFor(botInView);
+  const bar = barFor === botInView;
+  // Rows or a table is decided once for a Bot, by its first read: a ninth task brings the bar, but never another shape, which
+  // would close an open ⋯ and take the keyboard off its row.
+  const [shape, setShape] = useState<{ bot: string; rows: boolean } | null>(null);
+  if (!loading && shape?.bot !== botInView) setShape({ bot: botInView, rows: !bar && open.length <= GLANCE_MAX && !view.isFiltered });
+  const asRows = FACTS_IN_CELL && (shape?.bot === botInView ? shape.rows : !bar);
+  const { groups: _groups, groupOf: _groupOf, ...plainView } = view;
   const waitsHidden = anyWaits && view.isFiltered ? open.filter((d) => d.state === 'waiting' && !view.matchedRows.includes(d)).length : 0;
   // Show all tasks goes with its note: the keyboard goes to the search it cleared (the tasks that wait are listed first under it).
   // (paneFocus: the terminal's own focus system keeps the keyboard there.)
@@ -205,6 +250,17 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
     setCloseToo(false);
     stop.reset();
   };
+  // Asked for on the conversation's line. Never beside a stop whose outcome is not known, nor for a task that is no longer open.
+  const askNow = useRef(ask);
+  useEffect(() => { askNow.current = ask; });
+  const stopReady = stopAsked !== null && !loading;
+  const stopThere = open.some((d) => d.sessionId === stopAsked && d.state !== 'stopping') && !stale && !unknown && canStop;
+  useEffect(() => {
+    if (!stopReady || stopAsked === null) return;
+    if (stopThere) askNow.current(stopAsked);
+    onStopAsked?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each task asked for
+  }, [stopReady, stopAsked]);
   // The dialog is bound to its task: once that task is not in this Bot's open list (another Bot shown, the task gone), or that
   // list's last refresh failed (the task may have ended since), it is not drawn; a stop already on its way stays to its answer.
   const task = open.find((d) => d.sessionId === target);
@@ -228,6 +284,9 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
       if (r.outcome !== 'done' && r.outcome !== 'pending') return;
       setTarget(null);
       setCloseToo(false);
+      if (!r.data?.programMayRun) return;
+      const elsewhere = host && task.computerId && task.computerId !== host.botComputerId ? nameOf(task.computerId) : undefined;
+      onLeft?.({ sessionId: target, title: task.title, ...(elsewhere ? { computer: elsewhere } : {}) });
     });
   };
   // A row of a list whose last refresh failed acts on nothing (its task may have ended): no Message, and Stop says why it is off.
@@ -236,13 +295,17 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   const stopWhy = (d: Delegate) => (d.state === 'stopping' ? t('work.state.stopping') : unknown ? t(lastStop === d.sessionId ? 'work.unknown' : 'work.checkFirst') : !online ? t('line.offline') : stale ? t('bg.stale') : undefined);
   const messageTask = stale ? undefined : onMessageTask;
 
-  // The row's own open (a click on the row, Enter, the touch chevron); Message inline; Open in AI and Stop in the row menu.
+  // The row's own open (a click on the row, Enter, the touch chevron); Message inline (on a phone in the menu, where no button
+  // stands alone on a line and the row's title is the open); Open in AI and Stop in the row menu.
+  const narrow = useContainerNarrow(FOLD_BELOW) && FACTS_IN_CELL;
   const entries = (d: Delegate): RowActionEntry[] => {
     const title = taskTitle(d, t);
     const ai = host?.aiHref(d.sessionId) ?? '';
     return [
-      ...(host ? [{ id: 'open', label: t('work.openOne', { title }), rowOpen: true as const, onAction: () => openTask(d.sessionId) }] : []),
-      ...(messageTask ? [{ id: 'message', label: t('task.messageOne', { title }), short: t('task.message'), inline: true, opens: true, onAction: () => messageTask(d) }] : []),
+      ...(host && !narrow ? [{ id: 'open', label: t('work.openOne', { title }), rowOpen: true as const, onAction: () => openTask(d.sessionId) }] : []),
+      ...(messageTask ? [narrow
+        ? { id: 'message', label: t('task.message'), icon: 'message' as const, opens: true, onAction: () => messageTask(d) }
+        : { id: 'message', label: t('task.messageOne', { title }), short: t('task.message'), inline: true, opens: true, onAction: () => messageTask(d) }] : []),
       ...(ai ? [{ id: 'ai', label: t('task.view.openAI'), icon: 'external' as const, onAction: () => go(ai) }, '-' as const] : messageTask ? ['-' as const] : []),
       { id: 'stop', label: t('work.stopMenu'), icon: 'stop', tone: 'danger', isDisabled: stopOff(d), ...(stopWhy(d) ? { disabledReason: stopWhy(d) } : {}), onAction: () => ask(d.sessionId) },
     ];
@@ -431,6 +494,21 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   ) : leftRefusal ? (
     <OutcomeBanner kind={leftRefusal} error={{ outcome: leftRefusal, code: stop.code }} attempt={leftRefusal} onDismiss={() => stop.reset()} />
   ) : null;
+  // A program of a stopped task may still run: its chat on the AI page lists the task's background programs, each with its Stop.
+  // Over the open task the way there is the view's own Open in AI, in its head.
+  const leftAi = left ? host?.aiHref(left.sessionId) ?? '' : '';
+  const leftName = left ? plainLine(scrubSecrets(left.title), 80) : '';
+  const leftInTask = left !== null && left.sessionId === wsel;
+  const leftNote = left ? (
+    <Band
+      size="table"
+      tone="warn" /* noDetails: the stop went through; the sentence is the whole fact */
+      actions={leftAi && !leftInTask ? <LinkButton size="sm" href={leftAi} iconEnd="external">{t('work.programLeftSee')}</LinkButton> : undefined}
+      onDismiss={() => onLeft?.(null)}
+    >
+      {left.computer ? t('work.programLeftOn', { name: leftName, computer: left.computer }) : t('work.programLeft', { name: leftName })}
+    </Band>
+  ) : null;
   // One Stop at a time per Bot, so the task shown may not be the one it was asked for: only that task says it may have been stopped
   // (or that its stop was refused). Any other, or one a reload no longer tells apart, says to check that stop first, as its own
   // Stop does (stopWhy).
@@ -441,7 +519,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   const taskView = host && (
     <TaskView
       sessionId={wsel}
-      stopNote={taskStopNote}
+      stopNote={taskStopNote ?? (leftInTask ? leftNote : null)}
       // Replaced for a while by the task's Message form or the Bot's Settings: one drawer at a time (Stop's confirm stands
       // over it, as every confirm does).
       shown={msg === undefined && settings === undefined}
@@ -495,17 +573,21 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   if (drawerOnly) return <>{taskView}{stopDialog}</>;
 
   return (
-    <Stack gap={6}>
+    <Stack gap={4}>
       <AnatomySection
         id="bot-work"
-        title={t('work.title')}
-        description={t('work.descOpen')}
+        title={!loading && !error && open.length > 0 ? `${t('work.title')} · ${formatNumber(open.length)}` : t('work.title')}
+        actions={!bar && onRefresh ? { secondary: [{ id: 'work-refresh', label: t('action.refresh'), icon: 'reload', compact: 'always', onPress: onRefresh }] } : undefined}
+        // The table's own loading and error stand in it, under the head that stays.
+        state={{ kind: 'ready' }}
+        flush
         // The rows (their elapsed times too), or no rows, after a failed refresh are the last ones read: said, beside a Stop's
         // outcome when there is one, never shown as current.
         notices={
-          stopNote || staleError || waitsHidden > 0 ? (
+          stopNote || leftNote || staleError || waitsHidden > 0 ? (
             <>
               {stopNote}
+              {leftNote}
               {staleError ? <Band size="table" tone="warn" error={staleError}>{t('bg.stale')}</Band> : null}
               {waitsHidden > 0 && (
                 <Band tone="warn" size="table" actions={<TextButton onPress={showAll}>{t('work.clearSearch')}</TextButton>} /* noDetails: the page's own search hides a task; no request was refused */>
@@ -516,28 +598,27 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
           ) : undefined
         }
       >
-        {!loading && !error && !unknown && open.length > 0 ? (
-          <Facts layout="spec" featured={3} label={t('work.title')} items={[
-            { label: t('work.needYou'), value: formatNumber(open.filter((d) => d.state === 'waiting').length) },
-            { label: t('work.running'), value: formatNumber(open.filter((d) => d.state === 'working').length) },
-            { label: t('work.open'), value: formatNumber(open.length) },
-          ]} />
-        ) : null}
+        <div className={bar ? undefined : l.rows}>
+          <DataTable
+            bare={!bar}
+            fill={false}
+            label={t('work.title')}
+            // A few tasks are rows, as in the Bot's other tabs; more than a glance holds are a table where it fits (columns to sort).
+            {...(asRows ? { presentation: 'list' as const } : {})}
+            view={bar ? view : plainView}
+            columns={columns}
+            search={bar ? t('work.search') : undefined}
+            noViewMenu
+            onRefresh={onRefresh}
+            onRetry={onRefresh}
+            countLabel={(n) => t('work.count', { count: n })}
+            noMatch={t('work.noMatch')}
+            empty={<EmptyState size="sm" icon="programs" title={t('work.empty')} body={t('work.emptyBody')} />}
+            {...(narrow && host ? { onRowAction: (d: Delegate) => openTask(d.sessionId) } : {})}
+            actions={entries}
+          />
+        </div>
       </AnatomySection>
-      <DataTable
-        fill={false}
-        label={t('work.title')}
-        view={view}
-        columns={columns}
-        search={t('work.search')}
-        noViewMenu
-        onRefresh={onRefresh}
-        onRetry={onRefresh}
-        countLabel={(n) => t('work.count', { count: n })}
-        noMatch={t('work.noMatch')}
-        empty={<EmptyState size="sm" icon="programs" title={t('work.empty')} body={t('work.emptyBody')} />}
-        actions={entries}
-      />
       {/* The button shows unless the agent's count says there is nothing finished (and the list is closed); the count is the agent's, not the open list's. */}
       {(finished.count !== 0 || finished.open) && (
         <div className={s.finishedBar}>
@@ -548,7 +629,11 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
       )}
       {finished.open && finished.loading && finished.rows.length === 0 && <Skeleton rows={3} />}
       {finished.open && finished.rows.length > 0 && (
-        <DataTable bare fill={false} label={t('work.finishedTitle')} data={finished.rows} columns={columns} getRowId={(d) => d.sessionId} noViewMenu {...(finishedEntries ? { actions: finishedEntries } : {})} />
+        <AnatomySection id="bot-work-finished" title={t('work.finishedTitle')} state={{ kind: 'ready' }} flush>
+          <div className={l.rows}>
+            <DataTable bare fill={false} {...(FACTS_IN_CELL ? { presentation: 'list' as const } : {})} label={t('work.finishedTitle')} data={finished.rows} columns={columns} getRowId={(d) => d.sessionId} noViewMenu {...(finishedEntries ? { actions: finishedEntries } : {})} />
+          </div>
+        </AnatomySection>
       )}
       {finished.open && !finished.loading && !finished.error && finished.count === 0 && <p className={s.help}>{t('work.finishedNone')}</p>}
       {finished.open && finished.error && (

@@ -5,19 +5,19 @@
                                                                               █
  https://login-helper.link.example/  [copy]                                   █
                                                                               █
- ✗ Stopped by Hoody                                                           █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ State                               ✗ Stopped by Hoody            [Turn off] █
+                                                                              █
                                                                               █
  Computer                                                                     █
  │ ● atlas ▾                                                                  █
-                                                                              █
- What it opens (unavailable)                                                  █
- │ Another app, by port ▾                                                     █
-                                                                              █
- Port the app listens on (unavailable)                                        █
- │ 3000                                                                       █
-                                                                              █
- [ ] The app serves HTTPS itself                                              █
-                                                                              █
+                                                                              ▀
+ What it opens (unavailable)
+ │ node, port 3000 ▾
+
+ [ ] The app serves HTTPS itself
+
  ─────────────────────────────────────────────────────────────────────────────
  This address
  ──────────────────────────────────────────────────────────────────────────────

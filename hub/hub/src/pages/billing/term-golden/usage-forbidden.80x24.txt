@@ -8,17 +8,17 @@
  │                                    │  │ Next renewals and end dates       │█
  │    Available balance               │  │                                   │█
  │   $42.50                           │  │ T Tokyo Workshop                  │█
- │                                    │  │   Rental ends Nov 14, 2026        │
- │                                    │  │                                   │
- │   Pays for servers and domains.    │  │ S Swift Otter                     │
- │   Bonus and Referral credit        │  │   Renews Nov 22, 2026             │
- │   normally pay for servers only.   │  │                                   │
- │   Review AI usage                  │  │ Manage servers and renewals       │
- │                                    │  │                                   │
+ │                                    │  │   Rental ends Nov 14, 2026        │█
+ │   Pays for servers and domains.    │  │                                   │█
+ │   Bonus and Referral credit        │  │ S Swift Otter                     │
+ │   normally pay for servers only.   │  │   Renews Nov 22, 2026             │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │ Manage servers and renewals       │
  │   Your reservations                │  │                                   │
  └────────────────────────────────────┘  └───────────────────────────────────┘
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │  GitHub bonus                                                             │
- │ Claim $10.00 in wallet credit.                                            │
+
+ Your servers                                           How to cancel a server
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -24,8 +24,8 @@ export type RouteQuery = Readonly<Record<string, unknown>>;
 const INCARNATION = /^[0-9a-f]{32}$/;
 /** Where a launch creates terminal N and display N (run-open-core.js LIMITS.bandMin/bandMax, the band
  *  hoody-run suggests). Terminal and display ids are valid only up to 9999. Not reserved: the proxy's
- *  desktop-6401..8399 (terminal and display 1600 + N) and browser-7501..9499 (display 500 + N) address the same
- *  ids. */
+ *  browser-7501..9499 (display 500 + N) address the same ids. Its desktops end below the band (terminal and display
+ *  1600 + N, N up to 2900). */
 export const BAND = [8001, 9999] as const;
 /** Where launches made before the 9999 ceiling live: still read, signalled and deleted, never created. */
 export const LEGACY_BAND = [15001, 19999] as const;

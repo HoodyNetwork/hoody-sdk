@@ -5,7 +5,7 @@
 // the person chose "Attach the first part", and the file then ends with a line saying the rest was left out.
 import { useEffect, useRef, useState } from 'react';
 import type { Target } from '@core';
-import { Band, Dialog, RadioGroup, Stack, TextButton, TextField, formatBinaryBytes, useStrings } from '@kit';
+import { Band, Dialog, SegmentedControl, Stack, TextButton, TextField, formatBinaryBytes, useStrings } from '@kit';
 import { attach as A } from '@ask/io';
 import { fileFrom } from './attachOrigin';
 import { checkAddress, fitText, readUrl, type UrlMode, type UrlRead } from './attachUrl';
@@ -114,16 +114,16 @@ export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
           isInvalid={bad !== null}
           errorMessage={bad ? t(`conv.add.url.bad.${bad}`) : undefined}
         />
-        <RadioGroup<UrlMode>
-          variant="cards"
-          columns={2}
+        {/* Two small choices, and what the chosen one gives in one line under them. */}
+        <SegmentedControl<UrlMode>
           label={t('conv.add.url.how')}
           value={mode}
           onChange={edit(setMode)}
           isDisabled={busy}
-          options={[
-            { value: 'markdown', label: t('conv.add.url.markdown'), description: t('conv.add.url.markdown.desc') },
-            { value: 'asis', label: t('conv.add.url.asis'), description: t('conv.add.url.asis.desc', { max }) },
+          description={mode === 'markdown' ? t('conv.add.url.markdown.desc') : t('conv.add.url.asis.desc', { max })}
+          items={[
+            { id: 'markdown', label: t('conv.add.url.markdown') },
+            { id: 'asis', label: t('conv.add.url.asis') },
           ]}
         />
         {line}

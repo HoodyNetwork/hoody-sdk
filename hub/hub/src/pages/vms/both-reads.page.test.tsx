@@ -77,8 +77,9 @@ describe.each([['list', 'power.stop'], ['own', 'power.resume']] as const)('the V
       expect(since.some((q) => q.route === 'vms')).toBe(true);
       expect(since.some((q) => q.route === 'vm' && q.path.endsWith('/vms/web-1'))).toBe(true);
     }, WAIT);
-    // The header's action is the one the VM's own read offers, off, with the reason.
+    // The header's action is the one the VM's own read offers, off, with the reason. Resume has the accent, Shut down not.
     await waitFor(() => expect(isOff(screen.getByRole('button', { name: strings[primary] }))).toBe(true), WAIT);
+    expect(screen.getByRole('button', { name: strings[primary] })).toHaveAttribute('data-variant', primary === 'power.resume' ? 'primary' : 'secondary');
     expect(screen.getByRole('button', { name: strings[primary] })).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.unread']));
     expect(screen.getAllByText(strings['power.why.unread']).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole('button', { name: strings[primary] }));

@@ -9,12 +9,12 @@
  █ borealis › ● Running   █ ember › ✗ Failed                                  █
                                                                               █
  ── About this server ────────────────────────────────────────────────────────█
- Technical name                                                   fra-7 [copy]█
- Server ID           5e00…0007 [copy]                                         █
  Plan                Paid                                                     █
  Place               DE Frankfurt                                             █
- Kind                Shared hardware                                          ▀
- Allowed to run VMs  No
+ Kind                Shared hardware                                          █
+ Allowed to run VMs  No                                                       █
+ Technical name                                                   fra-7 [copy]▀
+ Server ID           5e00…0007 [copy]
 
  ── Plan limits ──────────────────────────────────────────────────────────────
  The plan's limits can't be shown right now.

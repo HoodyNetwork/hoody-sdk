@@ -4,10 +4,11 @@
 // Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
-import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, Tag, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';
+import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, MarkCell, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';
 import { refusal, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts } from './data';
+import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { factsFor, type GhAccount, type GhStatus, type Health } from './logic';
 import strings from './strings.en.json';
 
@@ -55,7 +56,7 @@ export default function GitHubAccounts() {
   );
 }
 
-/** The section's one primary: the add flow needs the accounts read, so none before it (a failed read offers Try again,
+/** The section's one head action: the add flow needs the accounts read, so none before it (a failed read offers Try again,
  *  never Add). While a sign-in of this place is out it waits, and says so: its lines are in the section. Its own component:
  *  the status read exists only with a computer and one place. */
 function AddStart({ at, t, waits, onPress }: { at: GitHubAt; t: T; waits: boolean; onPress: () => void }) {
@@ -64,8 +65,18 @@ function AddStart({ at, t, waits, onPress }: { at: GitHubAt; t: T; waits: boolea
   // An answer that did not list the accounts: the add flow needs the list, so Add waits for a read that has one.
   const unread = !status.data.known;
   const off = waits || unread;
-  return <Button variant="primary" icon="github" isDisabled={off} {...(off ? { disabledReason: t(waits ? 'add.waits' : 'unknown.addWaits') } : {})} onPress={onPress}>{t('add.start')}</Button>;
+  // The page's one accent, and only while there is no account: then adding one is what the page waits for.
+  return (
+    <>
+      {inOneList(status.data) ? <IconButton icon="reload" label={t('unknown.retry')} isDisabled={status.isFetching} onPress={() => void status.refetch()} /> : null}
+      <Button variant={status.data.known && status.data.accounts.length === 0 ? 'primary' : 'secondary'} icon="plus" isDisabled={off} {...(off ? { disabledReason: t(waits ? 'add.waits' : 'unknown.addWaits') } : {})} onPress={onPress}>{t('add.start')}</Button>
+    </>
+  );
 }
+
+const PAGE = 6;
+/** A list that fits one page is drawn without a bar of its own: its Read again stands in the card's head. */
+const inOneList = (s: GhStatus | undefined): boolean => s !== undefined && s.accounts.length > 0 && s.accounts.length <= PAGE;
 
 // This realm or Global. Global is offered under any top-bar realm (data.ts useAccountsPlace);
 // in a shared-access session it is off and the row's help says why (the help describes the choice).
@@ -73,10 +84,10 @@ function PlacePick({ t }: { t: T }) {
   const { globalOk, shown } = useAccountsPlace();
   return (
     <SettingRow label={t('place')} help={globalOk ? (shown === 'global' ? t('place.globalNote') : t('place.globalOk')) : t('place.globalOff')}>
-      {(ids) => (
+      {({ helpId }) => (
         <SegmentedControl<AccountsPlace>
           label={t('place')}
-          {...(ids.helpId ? { 'aria-describedby': ids.helpId } : {})}
+          aria-describedby={helpId}
           items={[{ id: 'realm', label: t('place.realm') }, { id: 'global', label: t('place.global'), isDisabled: !globalOk }]}
           value={shown}
           onChange={pickAccountsPlace}
@@ -94,6 +105,12 @@ interface OutState { readonly busy: boolean; readonly held: boolean }
 const OUT_IDLE: OutState = { busy: false, held: false };
 
 const accountCol = createColumnHelper<GhAccount>();
+/** The words under an account's name: its host when it is not github.com, and what GitHub answered about it. A logged-out
+ *  row shows no health: those facts were read before the log-out. */
+function helpOf(t: T, s: GhStatus | undefined, goneKeys: readonly string[], a: GhAccount): string {
+  const facts = s && !goneKeys.includes(a.key) ? factsFor(s, a) : null;
+  return [a.host !== 'github.com' ? a.host : '', facts ? t(`health.help.${facts.health}`) : '', facts?.noPush ? t('noPush') : ''].filter(Boolean).join(' ');
+}
 
 function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; adding: boolean; onAdding: (open: boolean) => void; onFlowOut: (out: boolean) => void }) {
   const status = useGitHubStatus(at);
@@ -126,31 +143,42 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
   const columns = useMemo(() => [
     accountCol.accessor('login', {
       header: t('col.account'),
-      cell: (c) => {
-        const a = c.row.original;
-        // A logged-out row shows no health: those facts were read before the log-out.
-        const facts = s && !goneKeys.includes(a.key) ? factsFor(s, a) : null;
-        const help = [a.host !== 'github.com' ? a.host : '', facts ? t(`health.help.${facts.health}`) : '', facts?.noPush ? t('noPush') : ''].filter(Boolean).join(' ');
-        return help ? <CellLines>{a.login}<RowNote>{help}</RowNote></CellLines> : a.login;
-      },
-      meta: { pinned: true, list: 'primary', listWraps: true },
+      meta: TABLE_NAME,
+      cell: (c) => (
+        <MarkCell weight="strong" mark={<Icon name="github" size="sm" />}>
+          <CellLines>
+            {c.row.original.login}
+            {helpOf(t, s, goneKeys, c.row.original) && <RowNote>{helpOf(t, s, goneKeys, c.row.original)}</RowNote>}
+          </CellLines>
+        </MarkCell>
+      ),
     }),
+    accountCol.display({
+      id: 'loginInList',
+      header: t('col.account'),
+      meta: LIST_NAME,
+      cell: (c) => (
+        <MarkCell weight="strong" gutter={false}>
+          <CellLines>
+            {c.row.original.login}
+            {helpOf(t, s, goneKeys, c.row.original) && <RowNote>{helpOf(t, s, goneKeys, c.row.original)}</RowNote>}
+          </CellLines>
+        </MarkCell>
+      ),
+    }),
+    accountCol.display({ id: 'mark', header: t('col.account'), meta: LEAD, cell: () => <Icon name="github" tone="muted" /> }),
     accountCol.display({
       id: 'state',
       header: t('col.state'),
+      // One state per account, said once: in use (and what is wrong with it, if anything), not in use, or logged out.
       cell: (c) => {
         const a = c.row.original;
-        const isGone = goneKeys.includes(a.key);
-        const facts = s && !isGone ? factsFor(s, a) : null;
-        return (
-          <CellLines>
-            {isGone && <StatusPill tone="neutral">{t('logout.gone')}</StatusPill>}
-            {a.active && !isGone && <Tag>{t('active')}</Tag>}
-            {facts && <StatusPill tone={HEALTH_TONE[facts.health]}>{t(`health.${facts.health}`)}</StatusPill>}
-          </CellLines>
-        );
+        if (goneKeys.includes(a.key)) return <StatusPill tone="neutral">{t('logout.gone')}</StatusPill>;
+        if (!a.active) return <StatusPill tone="neutral">{t('notActive')}</StatusPill>;
+        const facts = s ? factsFor(s, a) : null;
+        return <StatusPill tone={facts ? HEALTH_TONE[facts.health] : 'neutral'}>{t(facts && facts.health !== 'ok' ? `health.${facts.health}` : 'active')}</StatusPill>;
       },
-      meta: { list: 'status', listWraps: true },
+      meta: { priority: 1, list: 'meta', listWraps: true },
     }),
   ], [t, s, goneKeys]);
   const view = useDataView<GhAccount>({
@@ -159,7 +187,7 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
     getRowId: (a) => a.key,
     search: false,
     param: 'github',
-    pageSize: 6,
+    pageSize: PAGE,
     more: true,
     isLoading: status.isPending,
     error: status.error ?? undefined,
@@ -200,6 +228,7 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
             {...(listed ? {} : { action: <Button variant="secondary" size="sm" busy={status.isFetching} onPress={() => void status.refetch()}>{t('unknown.retry')}</Button> })}
           />
         }
+        bare={inOneList(s)}
         noViewMenu
         sortParam={false}
       />
@@ -328,7 +357,7 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
   const lines = (
     <>
       {(start.busy || earlier) && (
-        <Band tone="neutral" size="table" icon="clock" /* noDetails: a wait in progress, nothing was rejected */>
+        <Band tone="neutral" size="table" icon="hourglass" /* noDetails: a wait in progress, nothing was rejected */>
           {start.busy ? t('add.starting') : t('add.earlier')}
         </Band>
       )}

@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} meminta nama pengguna dan kata sandi.",
+  "line.lapsed": "Info masuk tersimpan untuk {{name}} tidak berfungsi lagi.",
+  "line.signIn": "Masuk",
+  "line.notNow": "Nanti saja",
+  "form.title": "Masuk ke {{name}}",
+  "form.titleUnnamed": "Masuk ke komputer ini",
+  "form.body": "Pengaturan akses komputer ini meminta nama pengguna dan kata sandi. Hub memakainya untuk semua programnya.",
+  "form.again": "Info masuk yang tersimpan tidak berfungsi lagi. Masukkan yang baru.",
+  "form.user": "Nama pengguna",
+  "form.password": "Kata sandi",
+  "form.remember": "Ingat di perangkat ini",
+  "form.rememberHelp": "Disimpan terenkripsi di browser ini sampai Anda keluar dari Hub.",
+  "form.project": "Pakai juga untuk komputer lain di proyek ini",
+  "form.projectHelp": "Hanya jika komputernya meminta info masuk.",
+  "form.ownerUnread": "Hub tidak dapat memeriksa siapa pemilik proyek ini. Jika gagal lagi saat Anda masuk, info masuk ini hanya berlaku untuk komputer ini.",
+  "form.signIn": "Masuk",
+  "form.missing": "Masukkan nama pengguna dan kata sandi.",
+  "try.wrong": "Nama pengguna atau kata sandi salah.",
+  "try.closed": "Info masuk ini benar, tetapi tidak membuka program ini.",
+  "try.busy": "Terlalu banyak info masuk yang salah. Tunggu 10 menit, lalu coba lagi.",
+  "try.unreachable": "Komputer tidak menjawab, jadi Hub tidak dapat memeriksa info masuk. Coba lagi."
+}

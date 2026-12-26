@@ -1,6 +1,6 @@
-// A page that throws shows its error and a [ Try again ] that holds the focus. It painted its focus blue and nothing
-// else, and it is always bold, so with NO_COLOR (the mono tier) the focused button looked like the rest of the page.
-// In mono it is underlined while focused, as every kit control is (focusInk); the colour tiers draw as before.
+// A page that throws shows its error and a Try again that holds the focus: the screen's one main action, drawn with the
+// shared button face (prim ButtonFace: its words with a cell of pad each side, no brackets). In mono it is underlined
+// while focused, as every kit control is (focusInk); on the colour tiers the focus plate is the mark.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
 import { queryClient } from '@core';
@@ -43,7 +43,8 @@ async function retryAttrs(): Promise<[number, number]> {
   let f = await t.settle();
   while (!f.includes('could not be drawn') && performance.now() < end) { await new Promise((r) => setTimeout(r, 30)); f = await t.settle(); }
   expect(f).toContain('could not be drawn');
-  const label = '[ Try again ]';
+  const label = ' Try again ';
+  expect(f).not.toContain('[ Try again ]');
   const y = f.split('\n').findIndex((l) => l.includes(label));
   expect(y, f).toBeGreaterThanOrEqual(0);
   const spans = t.captureSpans().lines[y]!.spans;
@@ -61,7 +62,7 @@ test('mono: the page error\'s focused Try again is underlined', async () => {
   expect(await retryAttrs()).toEqual([UNDERLINE, UNDERLINE]);
 });
 
-test('truecolor: Try again keeps its look (the blue fill is the mark, no underline)', async () => {
+test('truecolor: Try again stands on the focus plate, no underline', async () => {
   setColourTier('truecolor');
   expect(await retryAttrs()).toEqual([0, 0]);
 });

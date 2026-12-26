@@ -5,12 +5,12 @@
 
  How do you want to use Claude on atlas?
  (•) Use your Claude account
-     via Claude Code on atlas
+     on atlas
      Anthropic's terms for Claude Code
 
-     ── Claude Code on atlas ──────────────────────────────────────────────────
+     ── Claude on atlas ───────────────────────────────────────────────────────
 
-     Not signed in to Claude Code
+     Not signed in to Claude
       Open a terminal to sign in  Do it myself
 
  ( ) Use an API key

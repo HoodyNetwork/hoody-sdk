@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ work@ada.hoody.email
+ Files                 │  ▌@ Addresses           │ │ ! This mailbox is being deleted. You can restore it   [↻ Restore]
+ Bots                  │     Domains             │ │   until Oct 29, 2026, 9:00 AM.
+▌Email               3 │     Forwarding          │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
+ Domains               │     Webhooks            │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
+ Board                 │     Senders             │ ── Name and signature ─────────────────────────────────────────────█
+ Demo                  │     Usage               │ Display name (unavailable)                                         █
+ Vault                 │                         │ │ Ada at work                                                      █
+                       │   Inboxes               │ The name people see next to your address.                          █
+On atlas ▾             │   A ada@hoody.email  2  │ Signature (unavailable)                                            █
+ Programs              │   O orders@hoodymail.…  │ │ Ada                                                              █
+ Schedules             │                         │   Sent from Hoody                                                  █
+ Scripts               │                         │                                                                    █
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │ ───────────────────────────────────────────────────────────────────█
+ Notes                 │                         │                                                                    █
+ AI    Waiting for you │                         │ Plus addressing                                            [■ on ] █
+ VMs                   │                         │ This mailbox is being deleted.                                     ▀
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │ ── AI filter ──────────────────────────────────────────────────────
+                       │                         │ AI checks email by your rules. Uses AI credit.
+                       │                         │ Model (unavailable)
+Account                │                         │ │ Choose a model ▾
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │ ── Auto-reply ─────────────────────────────────────────────────────
+ API                   │                         │ ───────────────────────────────────────────────────────────────────
+ Notifications      26 │                         │
+ Account               │                         │ Reply automatically                                        [□ off]
+                       │                         │ Answer everyone who emails this mailbox with a message
+ + Rent servers        │                         │ you write.
+ Guide                 │                         │
+ Support             2 │                         │ Never sent to mailing lists, automated mail or spam.
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

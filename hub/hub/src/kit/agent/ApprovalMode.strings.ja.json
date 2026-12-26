@@ -46,7 +46,7 @@
   "am.card.session.tool": "このセッションで許可：以降、このチャットのすべての{{tool}}呼び出しを確認せずに実行します。",
   "am.risk.read": "読み取り専用",
   "am.risk.write": "変更あり",
-  "am.risk.destructive": "削除可能",
+  "am.risk.destructive": "削除の可能性あり",
   "am.risk.high": "高リスク",
   "am.risk.credential_access": "認証情報の読み取り"
 }

@@ -77,6 +77,26 @@ describe('New while a message is on its way', () => {
     expect(rows(t.eng)[0].state).not.toBe('unknown');
   });
 
+  it('a chat picked in Recent while a first message is on its way: the pick waits, the message stays and is sent; then the chat opens', async () => {
+    const t = await setup({ script: [say('one'), say('two')] as any });
+    t.eng.send('first');
+    await t.flush(2000);
+    const first = t.eng.record!.k1;
+    t.eng.newConversation();
+    const h = hold(t.agent, 'create');
+    expect(t.eng.send('a long second request')).toBe(true);
+    await t.flush(50);
+    expect(t.eng.openConversation(first)).toBe(false);
+    expect(rows(t.eng)).toMatchObject([{ text: 'a long second request', state: 'sending' }]);
+    h.release();
+    await t.flush(2000);
+    expect(calls(t.agent, 'create')).toBe(2);
+    expect(rows(t.eng)).toMatchObject([{ text: 'a long second request', state: 'sent' }]);
+    expect(t.eng.openConversation(first)).toBe(true);
+    await t.flush(2000);
+    expect(t.eng.record?.k1).toBe(first);
+  });
+
   it('a later message after a turn ended, its turn on its way: New goes at once (the session keeps its turn), and newWaits() is false', async () => {
     const t = await setup({ script: [say('one'), say('two')] as any });
     t.eng.send('first');

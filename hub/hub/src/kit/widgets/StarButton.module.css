@@ -1,0 +1,60 @@
+/* StarButton (widgets/StarButton.tsx): the kit's secondary plate with a divider and a number after the words. Tokens only,
+   so it follows the theme and the highlight. */
+.root {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The number: at least three digits wide, in digits of one width. The same box, unseen, keeps the number's room beside
+   the button until it comes (.room), so it sets its own type and does not take the button's. */
+.count {
+  display: inline-block;
+  box-sizing: content-box;
+  min-inline-size: var(--star-count-w);
+  margin-inline-start: var(--sp-3);
+  padding-inline-start: var(--sp-3);
+  border-inline-start: var(--bw) solid var(--hx-btn-line);
+  color: var(--hx-muted-text);
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Before the button, so the button keeps its place at the end of a header's line. */
+.room {
+  order: -1;
+  flex: none;
+  visibility: hidden;
+}
+
+/* Under the title of a narrow header the line reads from the start: there the room follows the button. */
+@container pagehead (width < 600px) {
+  .room {
+    order: 1;
+  }
+}
+
+/* The button lights up in the primary button's plate and ink, and its star fills: that is its whole hover, so the words take
+   no link underline. */
+.root > a:is([data-hovered], [data-focus-visible], [data-pressed]) {
+  --plate: var(--hx-acc);
+  --plate-line: var(--hx-btn-primary-line);
+
+  color: var(--hx-acc-ink);
+  text-decoration: none;
+}
+
+.root > a[data-pressed] {
+  --plate: var(--hx-acc-press);
+}
+
+.root > a:is([data-hovered], [data-focus-visible], [data-pressed]) .count {
+  border-color: currentcolor;
+  color: inherit;
+}
+
+.root > a:is([data-hovered], [data-focus-visible], [data-pressed]) svg path {
+  fill: currentcolor;
+}

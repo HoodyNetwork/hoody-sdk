@@ -9,9 +9,10 @@ import { requestLog, resetFixtureVaults } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
-const IDS = ['vaultFor', 'scope', 'showValue', 'encrypt', 'valueInput', 'metadata', 'export'] as const;
+const IDS = ['vaultFor', 'showValue', 'valueInput', 'scope', 'encrypt', 'metadata', 'export'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
-const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
+/** The answer's words as the page draws them: bold words and lists split it over several elements. */
+const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const].replaceAll('**', '').replace(/^(- |\d+\. )/gm, '').replace(/\n+/g, '');
 
 beforeEach(() => {
   resetChanges();
@@ -30,9 +31,12 @@ const peekOf = async () => {
 };
 
 describe('vault questions', () => {
-  it('the list pane lists the seven questions, each closed, under the kit "Questions" heading', async () => {
+  it('the list pane has one closed "Questions" row; opened, it lists the seven questions, each closed', async () => {
     await renderPage(page, { path: '/vault' });
-    await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+    const row = await screen.findByRole('button', { name: kitStrings['faq.title'] });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: q('vaultFor') })).toBeNull();
+    await userEvent.click(row);
     for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -46,13 +50,13 @@ describe('vault questions', () => {
     await userEvent.click(why);
     expect(within(dlg).getByText(strings['edit.why.a'])).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('link', { name: strings['edit.valueMore'] }));
-    expect(within(await peekOf()).getByText(a('valueInput'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('valueInput'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(within(dlg).getByRole('link', { name: strings['edit.encryptMore'] }));
-    expect(within(await peekOf()).getByText(a('encrypt'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('encrypt'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await within(dlg).findByRole('link', { name: strings['edit.metaMore'] }));
-    expect(within(await peekOf()).getByText(a('metadata'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('metadata'));
   });
 
   it('Replace folds what happens to the old value into the drawer subtitle', async () => {
@@ -72,9 +76,9 @@ describe('vault questions', () => {
     await userEvent.click(why);
     expect(screen.getByText(strings['value.why.a'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: strings['value.more'] }));
-    expect(within(await peekOf()).getByText(a('showValue'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('showValue'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('link', { name: strings['value.encryptedMore'] }));
-    expect(within(await peekOf()).getByText(a('encrypt'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('encrypt'));
   });
 });

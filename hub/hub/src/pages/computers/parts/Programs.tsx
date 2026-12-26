@@ -5,7 +5,7 @@
 // through stays marked until the list is read again.
 import { TabColumn } from './TabA';
 import { chooseComputer, reachOf, useCurrentComputer } from '@core';
-import { AnatomySection, Button, ConfirmDialog, DataTable, EmptyState, FeaturePlate, IconMark, Link, Row, RowNote, StatusPill, TextButton, UnreachableState, useDataView, createColumnHelper, statusPillMetrics, followPageLink, useGo, usePageLink, usePageVisible, useStrings, type PlateStat, type RowActionEntry, type Tone } from '@kit';
+import { AnatomySection, artPrograms, Button, ConfirmDialog, DataTable, Drawing, EmptyState, FeaturePlate, IconMark, Link, Row, RowNote, StatusPill, TextButton, UnreachableState, useDataView, createColumnHelper, statusPillMetrics, followPageLink, useGo, usePageLink, usePageVisible, useStrings, type PlateStat, type RowActionEntry, type Tone } from '@kit';
 import { useMemo, useState } from 'react';
 import { links as appsLinks } from '../../apps/links';
 import { logsLinkFor } from '../../logs/links';
@@ -294,7 +294,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
           railTextWord
           groupBy={groupOf}
           groups={groups}
-          empty={<EmptyState icon="programs" size="sm" title={t('prog.empty')} body={t('prog.emptyBody')} action={emptyLaunch} secondary={emptyAdd} />}
+          empty={<EmptyState icon="programs" size="sm" picture={<Drawing art={artPrograms} />} title={t('prog.empty')} body={t('prog.emptyBody')} action={emptyLaunch} secondary={emptyAdd} />}
           noViewMenu
         />
       </AnatomySection>

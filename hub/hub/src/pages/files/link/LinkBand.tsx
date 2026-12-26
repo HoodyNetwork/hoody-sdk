@@ -6,7 +6,7 @@ import { Band, Dialog, Meter, formatBytes as fmt, TextButton, useSearchParam, us
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { FilesComputer } from '../data';
 import { displayName, partsOf } from '../logic';
-import { forget, ownsHold, settle, stopTracking, useFollowed, useHeldLinks, useLinkEntries, type CheckResult, type HeldLink, type LinkEntry } from './data';
+import { forget, noRecord, ownsHold, settle, settleGone, stopTracking, useFollowed, useHeldLinks, useLinkEntries, waitsUntil, type CheckResult, type HeldLink, type LinkEntry } from './data';
 import type { LinkRecord } from './logic';
 import strings from './link.strings.en.json';
 import s from '../files.module.css';
@@ -40,11 +40,15 @@ export function useLinkLines(c: FilesComputer): LinkLines {
   const held = useHeldLinks(c.id);
   const followed = mine.filter((e) => e.state === 'accepted');
   // Judged by the clock at each draw, so a download followed late (Check again) or left alone when a newer one ended is
-  // slow as soon as its minute is past. A draw is due at the earliest minute still to come.
+  // slow as soon as its minute is past. A draw is due at the earliest minute still to come, or at the moment another
+  // tab's waiting download can no longer be expected (waitsUntil), whichever is first.
   const [, setTick] = useState(0);
   const now = Date.now();
   const fast = followed.some((e) => now - e.at < FAST_MS);
-  const due = followed.reduce((n, e) => (e.at + FAST_MS > now ? Math.min(n, e.at + FAST_MS) : n), Infinity);
+  const due = Math.min(
+    followed.reduce((n, e) => (e.at + FAST_MS > now ? Math.min(n, e.at + FAST_MS) : n), Infinity),
+    held.reduce((n, h) => Math.min(n, waitsUntil(h.meta, now) ?? Infinity), Infinity),
+  );
   // The timer is re-armed while the clock still reads before `due`: set back while it waited, the clock would otherwise
   // leave the band fast with nothing left to draw it at its minute (the redraw finds the same `due`).
   useEffect(() => {
@@ -61,6 +65,9 @@ export function useLinkLines(c: FilesComputer): LinkLines {
   reads.forEach((q) => { if (q.data) records.set(q.data.id, q.data); });
   // A followed download whose record cannot be read now (by its index in `followed`): it stays running, never ended.
   const unread = new Map(followed.map((e, i) => [e.id, reads[i]?.isError ? () => void reads[i]?.refetch() : null] as const));
+  // One the computer has no record of any more: that is an end (settleGone), unless the last record read had ended itself.
+  const gone = followed.filter((e, i) => reads[i]?.isError && noRecord(reads[i]?.error) && (records.get(e.id)?.status ?? 'downloading') === 'downloading').map((e) => e.id).join(',');
+  useEffect(() => { if (gone) for (const id of gone.split(',')) settleGone(id); }, [gone]);
   const ended = [...records.values()].filter((r) => r.status !== 'downloading').map((r) => `${r.id}:${r.status}`).join(',');
   // An end status settles its line (completed is checked against a fresh listing of the folder).
   useEffect(() => { for (const r of records.values()) if (r.status !== 'downloading') void settle(c, r); }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,7 +94,7 @@ export function LinkBand({ c }: { c: FilesComputer }) {
     else if (e.state !== 'unknown') attention += 1;
   }
   for (const h of held) {
-    if (h.meta && h.hold.inFlight) running += 1;
+    if (h.meta && (h.hold.inFlight || waitsUntil(h.meta, Date.now()) !== null)) running += 1;
     else attention += 1;
   }
   if (running + attention + ended === 0) return null;

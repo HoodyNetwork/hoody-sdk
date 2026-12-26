@@ -1,8 +1,9 @@
 // A read only. The page owns the action and target. Neither a failed send nor an unknown
 // outcome belongs here. A 404 alone proves neither an old service nor a stopped computer.
-import type { ErrorInfo, Reach } from '@core';
+import { edgeSays, type EdgeSays, type ErrorInfo, type Reach } from '@core';
+import { agentLogin, type AgentLoginSays } from '../agent';
 
-export type ReadReason = 'stopped' | 'starting' | 'attention' | 'address' | 'signedOut' | 'signIn' | 'realm' | 'chooseRealm'
+export type ReadReason = 'stopped' | 'starting' | 'attention' | 'address' | 'signedOut' | 'signInUnsure' | 'hoodyAway' | 'signIn' | 'realm' | 'chooseRealm'
   | 'locked' | 'password' | 'access' | 'permission' | 'paused' | 'update' | 'timeout' | 'unreachable' | 'service' | 'rate' | 'unknown';
 
 /** The page's own diagnosis words for a reason it can say more precisely (Tunnels' access settings, Programs' old
@@ -31,15 +32,27 @@ export interface ComputerReadFailure {
   /** Additional recovery, such as the computer's own Start or Open action. Never retried in bulk. */
   /** `autoFocus`: the page's first focus when the notice is the whole state (a state whose one way out is this action). */
   action?: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; autoFocus?: boolean };
+  /** For `reason: 'update'` of a program on the computer: its restart (RestartLine) stands behind the words. Without a
+   *  computer of its own: the top bar's. */
+  restart?: { computer?: { id: string; name?: string }; onReady?: () => unknown };
   retry?: () => unknown;
   busy?: boolean;
   /** Stable time of the rejection, when the query exposes it. */
   at?: number;
 }
 
-type Facts = Pick<ErrorInfo, 'code' | 'status' | 'outcome' | 'perm'>;
+type Facts = Pick<ErrorInfo, 'code' | 'status' | 'outcome' | 'perm' | 'loginCause'>;
 
 const ACCESS_CODES: readonly string[] = ['FORBIDDEN', 'forbidden', 'PERMISSION_DENIED', 'INSUFFICIENT_PERMISSIONS', 'ACCESS_FORBIDDEN', 'COMPUTER_ACCESS_SUSPENDED'];
+
+/** The reason behind each answer of the proxy (core edgeCodes.ts). A paused computer is not "stopped" ('paused' here is the
+ *  Hoody service's own pause): its state stands in Computers. */
+const EDGE: Readonly<Record<EdgeSays, ReadReason>> = {
+  stopped: 'stopped', paused: 'attention', starting: 'starting', settingUp: 'starting', rulesPending: 'service',
+  noAnswer: 'unreachable', slow: 'timeout', password: 'password', locked: 'locked',
+};
+
+const LOGIN: Readonly<Record<AgentLoginSays, ReadReason>> = { signedOut: 'signedOut', unsure: 'signInUnsure', away: 'hoodyAway' };
 
 /** Use only checked error facts. reachOf must see the original rejection, before its facts are copied. `source` says
  *  who refused: a 401 is "sign in again" only from the Hoody API (core handles the Hoody session's own 401 before a
@@ -52,7 +65,13 @@ export function readReason(info: Facts, reach: Reach, source: ReadSource = null)
   if (code === 'NO_AGENT_URL' || code === 'NO_KIT_URL') return 'address';
   if (code === 'AGENT_REALM_REQUIRED') return 'chooseRealm';
   if (outcome === 'not_sent') return 'unknown';
-  if (code === 'restriction_unknown') return 'signedOut';
+  if (code === 'COMPUTER_LOGIN') return 'password';
+  // The proxy answered in the computer's place: its code says which case it is, whatever the status.
+  const says = edgeSays(code);
+  if (says) return EDGE[says];
+  // The agent on its own Hoody login: gone, not known (an older agent names no cause), or Hoody could not be asked about it.
+  const login = agentLogin(info);
+  if (login) return LOGIN[login];
   if (code === 'daemon_paused') return 'paused';
   if (code === 'needs_update' || status === 426) return 'update';
   if (code === 'REALM_SCOPE_FORBIDDEN' || code === 'realm_not_allowed' || code === 'realm_blocked') return 'realm';

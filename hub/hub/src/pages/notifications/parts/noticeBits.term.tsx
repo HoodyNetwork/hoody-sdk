@@ -7,7 +7,7 @@
 // same place.
 import { Fragment, type ReactNode } from 'react';
 import { noticeTextLink, officialPageSite } from '@core';
-import { Facts, Link, useStrings } from '@kit';
+import { Link, useStrings } from '@kit';
 import { Box, Br, Text } from '@term/prim';
 import { noticeSegments } from '../logic';
 import strings from '../strings.en.json';
@@ -30,10 +30,6 @@ export const metaWord: typeof Web.metaWord = (text) => <Text>{text}</Text>;
 
 export const hintRow: typeof Web.hintRow = (hint) => <Box dir="column">{hint}</Box>;
 
-// The section is titled "Reply" already: the box is named for a screen reader and draws no second label. While the box
-// is read only (a reply is out) the line under it says so first: the field frame says it only on a label line.
-export const REPLY_LABEL_DRAWN: typeof Web.REPLY_LABEL_DRAWN = false;
-
 // The answer and Stop tracking are one block: no blank row between them, one after.
 export const AckGroup: typeof Web.AckGroup = ({ children }) => (
   <Box dir="column" shrink={0}>
@@ -41,9 +37,8 @@ export const AckGroup: typeof Web.AckGroup = ({ children }) => (
   </Box>
 );
 
-// A label column and the value after it, two facts to a row where the drawer has the room: a ruled row per fact took
-// two lines each and pushed the messages and the reply box off an 80x24 screen.
-export const NoticeFacts: typeof Web.NoticeFacts = ({ items }) => <Facts items={items} layout="plain" columns={2} />;
+// The web's lines over the messages; the terminal's drawer lists the same as facts of its first part.
+export const NoticeHead: typeof Web.NoticeHead = ({ children }) => <Box dir="column">{children}</Box>;
 
 // Each message: "Hoody · Oct 22, 2026, 3:00 AM" on one line, its words under it (a line break the person typed is
 // kept). No "Message" label on every turn.

@@ -1,18 +1,18 @@
  Upgrade a server                                                     [× Close]
  1 Choose plan │ 2 Review │ 3 Confirm
  ──────────────────────────────────────────────────────────────────────────────
+ ↑ New plan                                                                   █
+ Upgrade Swift Otter to Pro                                                   █
+ Plan rate · $25.00 / month                                                   █
+ This plan doesn't offer yearly billing. Your current rate runs until Nov 22, █
+ 2026; after that it renews monthly ($59.00 at today's rate).                 █
+ Swift Otter stops, changes and starts again. That takes a few minutes.       █
+ Upgrades can't be undone: Swift Otter can't move back to a smaller plan      █
+ later.                                                                       █
                                                                               █
-   ↑ New plan                                                    Charged now  █
-   Upgrade Swift Otter to Pro                                    $17.20       █
-   Plan rate · $25.00 / month                                                 █
-   This plan doesn't offer yearly billing. Your current rate runs until Nov   █
-   22, 2026; after that it renews monthly ($59.00 at today's rate).           █
-   Swift Otter stops, changes and starts again. That takes a few minutes.     █
-   Upgrades can't be undone: Swift Otter can't move back to a smaller plan    █
-   later.                                                                     █
-                                                                              █
-                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
  Charged now                                                            $17.20█
+                                                                              █
  Wallet balance                                                         $42.50█
                                                                               █
  ▸ What you get                                                               █

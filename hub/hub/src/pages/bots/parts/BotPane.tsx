@@ -1,22 +1,24 @@
-import { serverDisplay } from '@core';
-// One Bot's page: a header with its facts as links, the waiting card pinned above the tabs, and
-// four tabs (Activity, Link and keys, Chat apps, Work). Settings and the other forms are drawers
+import { edgeSays, errorInfo, plan, serverDisplay } from '@core';
+// One Bot's page: a header with its facts as links and four tabs (Messages, Tasks, Chat apps, Link and keys). What waits for the
+// person is a card among the messages, counted on that tab; the other tabs name it in one line, with the way there. Settings and the other forms are drawers
 // that live in the URL (?settings=, ?drawer=), so Back closes them. Every fact is a link to where
 // it lives.
 import { BotMark } from './BotMark';
 import {
   Button,
   CardScope,
+  ComputerLink,
   ConfirmDialog,
-  CountryFlag,
   DetailHeader,
   EmptyState,
   ErrorState,
   formatDateTime,
+  formatNumber,
   Band,
   Icon,
   IconButton,
   Link,
+  NeedsBar,
   NotifyHint,
   OutcomeBanner,
   PageLinkTo,
@@ -29,8 +31,10 @@ import {
   Tag,
   TextButton,
   lazyPanel,
+  showToast,
   useContainerNarrow,
   useGateArm,
+  useIsPhone,
   useSearchParam,
   useSelection,
   useStringParts,
@@ -44,7 +48,7 @@ import {
   useSearch,
   useWipeOn,
 } from '@kit';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   useBotAction,
   useHeldLinkDeletes,
@@ -62,6 +66,7 @@ import {
   useFinishedDelegates,
   useKeyAccessCap,
   useKeyChange,
+  useKeyFilesCap,
   useLinkOffer,
   useLoadOlder,
   useLog,
@@ -81,41 +86,57 @@ import {
   useBotModelSpec,
   computerTarget,
   heldAttempt,
+  isFreeSwitch,
+  rereadBotFeeds,
   taskHome,
+  useGateWhole,
   type BotRow,
+  type Channel,
   type Computer,
   type ModelRow,
   type RealmInfo,
   type LogRow,
 } from '../data';
 import { appMarks } from '../tabApps';
-import { botLinks } from '../links';
-import { computerHandle, computerHref, computerSel, hostEnv } from '@core';
+import { botLinks, feedOfSide, feedSide } from '../links';
+import { computerHandle, hostEnv } from '@core';
 import { links as computerLinks } from '../../computers/links';
-import { useBotSource, usePageLink, useStopQuestion, type BotHome } from '@kit';
+import { AgentTooOld } from './AgentTooOld';
+import { GateDraftKey, GateDrafts, keepDrafts, useBotSource, usePageLink, useStopQuestion, type BotHome, type GateDraftStore } from '@kit';
 import { chatLink } from '../../ai/links';
-import { claudeSessionOf, decisionWasOurs, dialogOwnOutcome, gateStateOf, heldAfter, leadAgentWaiting, leadDiffersFromNow, leadModelNow, leadModelWaiting, leadNow, leadWaiting, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
+import { activityBotName, DEFAULT_MODEL, claudeSessionOf, decisionWasOurs, dialogOwnOutcome, gateStateOf, heldAfter, leadAgentWaiting, leadDiffersFromNow, leadModelNow, leadModelWaiting, leadNow, leadPatch, leadWaiting, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
+import { useDropDraft } from '../sayDrafts';
 import strings from '../strings.en.json';
 import { ActivityTab, bringTopIntoView, type RowPlaceView } from './ActivityTab';
+import type { UseFree } from './PlanCard';
+import { LISTED_COMPUTERS, type Away, type Instead } from './computerAway';
+import awayWords from './ComputerAway.strings.en.json';
 import { HeldDangerConfirm, STATUS_TONE, useComputerGoes } from './Bits';
 import { queuedLabel } from './queuedLabel';
-import { focusGate, GateCard } from './GateCard';
+import { FACTS_IN_CELL } from './RowFacts';
+import { waitingOf } from '../chatFlow';
+import { Decision, focusGate, GateCard, KeptAnswer } from './GateCard';
 import { notesInDock } from './paneLayout';
-import { detailsPanel, detailsToggle, focusLost, hiddenByPage, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen, takesKeyboard } from './paneFocus';
+import { detailsPanel, detailsToggle, focusLost, foldedInto, hiddenByPage, holdsFocus, keyboardHeld, onDocumentFocus, openerNow, overlayOpen, tabNow, takesKeyboard } from './paneFocus';
+import { TaskAskCard } from './TaskAskCard';
+import { askGate, besideWait, leaveOut, notLeft, shownWait, stillWaits, taskWaitKey, waitItems, waitWhat, type LeftOut } from '../waits';
 import { gateShowOf, gateViewOf } from '../model-adapters';
-import { useGateSent } from './gate-sent';
+import { ordinaryNow, ordinaryRestart, specLabel } from '../models.logic';
+import { newestSaid, useDecided, useGateSent, useUnusedAnswers, type UnusedAnswers } from './gate-sent';
 import { MessageTaskHost, PendingMessages, openTaskOf } from './MessageTask';
+import { FeedToggle, focusFeed, useFeedBeside } from './InFeed';
 import { keysCueFor, LinkTab, type FreshKey, type KeysCue } from './LinkTab';
 import { AutoApprove, AutoApproveNote, autoStateOf } from './AutoApprove';
 import { useSettingsLastSaves } from './settingsLastSave';
-import { Say } from './Say';
-import { WorkTab } from './WorkTab';
-import { lineOf, stopPlace } from '../activityState';
+import { Say, type SentNow } from './Say';
+import { useAloneLogin, WorkAlone } from './WorkAlone';
+import { WorkTab, type StoppedTask } from './WorkTab';
+import { lineOf, stopPlace, turnStartOf } from '../activityState';
 import { markStop, useStoppedTurn } from '../stopMarks';
-import { replyCut, useConn, useOnline, useReconciled, useSteadyLine } from './useBotActivity';
-import { BackgroundWork } from './BackgroundWork';
+import { replyCut, RUN_TAKEN, useConn, useOnline, useReconciled, useRunStart, useSteadyLine } from './useBotActivity';
 import { backgroundWords, plainPress } from './taskWords';
 import { backgroundWordsOf } from '../task.logic';
+import { botRunsOn, taskFactsOf } from '../taskAbout.logic';
 import s from './pane.module.css';
 
 // Bot-to-Bot permissions (the section, its reads and the SDK helper) only show on Link and keys: their own chunk, loaded
@@ -139,11 +160,29 @@ interface Props {
   computers: readonly Computer[];
   realms: readonly RealmInfo[];
   models: readonly ModelRow[];
+  /** The list of the Bot's computer was read: a Bot with no row is then really gone. */
   listLoaded: boolean;
+  /** What the page shows while the Bot's computer cannot be reached through the list of computers: the list or its address could not be
+   *  read, or it is not in the list. The Bot is not read then. The list says some of it too, but where the Bot's page is the only
+   *  pane (a phone, a narrow terminal) nobody sees the list. */
+  instead?: Instead;
+  /** What a person has written on each Bot's waiting card and not sent, by Bot; the page holds it. */
+  cardDrafts: Map<string, GateDraftStore>;
+  /** The answers that were not used and are not closed yet, by Bot; the page holds them. */
+  unusedAnswers: UnusedAnswers;
+  /** The line about the missing sign-in is on this page, for that computer; null: it is not (parts/WorkAlone.tsx). */
+  onAloneLine?: (computerId: string | null) => void;
 }
 
 type Confirm = 'stop' | 'reset' | 'forget' | 'purge' | 'delete';
 const CONFIRMS: readonly string[] = ['stop', 'reset', 'forget', 'purge', 'delete'];
+
+/** Below this width the header is a phone's (the kit's own fold line for actions). */
+const PHONE_BELOW = 600;
+/** From this width the Feed stands beside the conversation; under it, over it. Its 400 px leave the thread a phone's width at least. */
+const FEED_BESIDE_FROM = 860;
+/** From this width the Feed's button in the header has its word and its number also where the others are icons. */
+const FEED_WORD_FROM = 1140;
 
 /** Where a Bot's own session lives (its computer, as the shown record and handle, and the Bot's realm); null until known. */
 function botHome(key: string, computer: Computer | undefined): BotHome | null {
@@ -161,15 +200,81 @@ function refusedForGood(e: unknown): boolean {
   return kind === 'forbidden' || kind === 'not_found' || status === 403 || status === 404 || status === 410;
 }
 
-export function BotPane({ row, botKey, computers, realms, models, listLoaded }: Props) {
+/** How soon a request its task's conversation no longer names is asked for again when the list still names it. */
+const ASK_GONE_MS = 5000;
+/** The store of a card's unsent words and its request, under plain names the page-anatomy walk reads as providers. */
+const DraftStore = GateDrafts.Provider;
+const DraftKey = GateDraftKey.Provider;
+
+/** What this page takes from the Bot's row in the list. */
+type PaneRow = Pick<BotRow, 'computerId' | 'realm'> & Partial<Pick<BotRow, 'chatApps' | 'chatsWaiting' | 'lastActivityAt'>>;
+
+/** What its list says of a Bot that it named before and names no more. `rests`: its computer's sign-in changed, so the list only counts
+ *  it, and counts more resting Bots than when it last named this one. `gone`: the whole list was read again and that count is no
+ *  higher, so the Bot was deleted, also while others rest there. `stopped`: its computer does not run. `unread`: the list is not read again yet.
+ *  null: listed, or never named here. */
+function useLeftOut(listed: BotRow | undefined, botKey: string, computers: readonly Computer[]): 'rests' | 'gone' | 'stopped' | 'unread' | null {
+  const at = computers.find((c) => c.id === parseBotKey(botKey)?.computerId);
+  const seen = useRef<{ key: string; resting: number } | null>(null);
+  if (listed && at) seen.current = { key: botKey, resting: at.suspended };
+  if (listed || !at) return null;
+  if (at.state === 'stopped') return 'stopped';
+  if (seen.current?.key !== botKey) return null;
+  if (at.suspended > seen.current.resting) return 'rests';
+  return at.state === 'running' && at.listState === 'ok' && !at.reading && !at.hasMore ? 'gone' : 'unread';
+}
+
+/** The Bot's row; without one, while its computer's list was not read (it just started, or the read fails) or the Bot only rests, what
+ *  the Bot's key and its own chat apps say: the page then needs only the Bot's own answer, and never says for want of a row that the
+ *  Bot is gone. */
+function usePaneRow(listed: BotRow | undefined, botKey: string, computers: readonly Computer[], listLoaded: boolean, apps: readonly Channel[] | undefined): PaneRow | undefined {
+  const at = parseBotKey(botKey);
+  const computerId = !listLoaded && computers.some((c) => c.id === at?.computerId) ? at?.computerId : undefined;
+  const realm = at?.realm;
+  const own = useMemo<PaneRow | undefined>(() => (computerId !== undefined && realm !== undefined ? { computerId, realm, ...(apps ? { chatApps: [...new Set(apps.map((c) => c.kind))] } : {}) } : undefined), [computerId, realm, apps]);
+  return listed ?? own;
+}
+
+/** The page of a Bot that is not there. `away`: its computer is not in this page's list; that is said then, not that the Bot is gone. */
+function NoBot({ away, onBack }: { away: Away | undefined; onBack: () => void }) {
+  const t = useStrings(strings);
+  const w = useStrings(awayWords);
+  const retry = away?.is === 'unsure' ? away.onRetry : undefined;
+  const open = away?.is === 'later' ? away.onOpen : undefined;
+  return (
+    <div className={s.centeredState}>
+      <CardScope>
+        <EmptyState
+          icon={away ? 'not-found' : 'warn'}
+          title={away?.is === 'gone' ? w('gone') : away?.is === 'unsure' ? w('unsure') : away?.is === 'later' ? w('later') : t('bot.gone')}
+          body={away?.is === 'gone' ? (away.everyRealm ? w('goneEverywhereBody') : w('goneBody')) : away?.is === 'unsure' ? w('unsureBody') : away?.is === 'later' ? w('laterBody', { name: away.name, max: formatNumber(LISTED_COMPUTERS) }) : t('bot.goneBody')}
+          action={retry ? <Button onPress={retry}>{t('action.tryAgain')}</Button>
+            : open ? <Button onPress={open}>{t('row.openComputer')}</Button>
+              : <Button onPress={onBack}>{t('bot.backToList')}</Button>}
+          secondary={retry || open ? <Button variant="ghost" onPress={onBack}>{t('bot.backToList')}</Button> : undefined}
+        />
+      </CardScope>
+    </div>
+  );
+}
+
+export function BotPane({ row: listed, botKey, computers, realms, models, listLoaded: listRead, instead, cardDrafts, unusedAnswers, onAloneLine }: Props) {
+  const leftOut = useLeftOut(listed, botKey, computers);
+  const resting = leftOut === 'rests';
+  // A Bot that was listed before is judged by that; one opened by its link, by whether its computer's list was read.
+  // `gone` is told by counts, which can be wrong (one Bot wakes while this one begins to rest): it waits while a form is open over the
+  // page (Settings, a message to a task, a link or key drawer), whose unsaved text would go with it.
+  const [settings, setSettings] = useSearchParam('settings');
+  const [drawer, setDrawer] = useSearchParam('drawer');
+  const [msgParam, openMsg, closeMsg] = useDrawerParam('msg');
+  const formOpen = settings !== undefined || drawer !== undefined || msgParam !== undefined;
+  const listLoaded = leftOut === null ? listRead : leftOut === 'gone' && !formOpen;
   const t = useStrings(strings);
   const tp = useStringParts(strings);
   const [, select] = useSelection();
-  const [drawer, setDrawer] = useSearchParam('drawer');
   // Settings opens through the kit's drawer opener and closes through its closer, so closing it steps back over the history entry
   // its opening pushed (Back afterwards never reopens it, and a task view under it keeps its own entry); a section changed inside it
   // takes that entry's place.
-  const [settings, setSettings] = useSearchParam('settings');
   const [, openSettings, closeSettings] = useDrawerParam('settings');
   const [tabParam, setTabParam] = useSearchParam('tab');
   const tab: BotTab = tabOf(tabParam);
@@ -178,10 +283,19 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const [detailsParam, setDetailsParam] = useSearchParam('details');
   const detailsOpen = detailsParam === '1';
   const sheet = useContainerNarrow(1140);
+  // The Bot's Feed stands in the same place (links.ts feedSide), so one of the two is open, never both. It stays beside the
+  // conversation as long as a line of the thread keeps its length: one answers here while the Bot works there.
+  const feedHere = feedOfSide(detailsParam);
+  const canFeed = useFeedBeside(botKey);
+  const feedSheet = useContainerNarrow(FEED_BESIDE_FROM);
+  const feedAsIcon = useContainerNarrow(FEED_WORD_FROM);
   const [list, setList] = useSearchParam('list');
   const foldedList = useRef(false);
   const detailsGo = useRef<'panel' | 'toggle' | null>(null);
   const paneRef = useRef<HTMLDivElement>(null);
+  // The web's own header (the terminal keeps its one button), and its phone form: icons beside the ⋯ (kit DetailHeader tools).
+  const web = FACTS_IN_CELL;
+  const phone = useContainerNarrow(PHONE_BELOW) && web;
   const revealDetails = useRef<((el: HTMLElement | null) => void) | null>(null);
   // How often the panel was closed on this Bot (by the header's button or the panel's own Close): after a close the header's
   // Details button asks for the keyboard back (paneFocus takesKeyboard: the terminal, where nothing else would take it). Its
@@ -195,6 +309,15 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     // keepScroll: the router's scroll reset would move the reader off their place in the thread.
     setDetailsParam(open ? '1' : undefined, { replace: true, keepScroll: true });
   }, [setDetailsParam, botKey]);
+  const feedGo = useRef<'panel' | 'toggle' | null>(null);
+  const setFeed = useCallback((open: boolean, feed?: string) => {
+    feedGo.current = open ? 'panel' : 'toggle';
+    // The line over the chat box comes back with what was answered in the panel already counted.
+    if (!open) rereadBotFeeds();
+    setDetailsParam(open ? feedSide(feed) : undefined, { replace: true, keepScroll: true });
+  }, [setDetailsParam]);
+  /** Another Feed was chosen in the open panel: the keyboard stays where it is. */
+  const showFeed = useCallback((feed: string) => setDetailsParam(feedSide(feed), { replace: true, keepScroll: true }), [setDetailsParam]);
   const viewQ = useBotView(botKey);
   const bv = viewQ.bot;
   const fileCap = useFileCap(botKey, bv?.files !== undefined);
@@ -228,9 +351,12 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const logQ = useLog(botKey, { stream: true });
   const loadOlder = useLoadOlder(botKey);
   const [older, setOlder] = useState<{ key: string; rows: LogRow[]; hasOlder: boolean } | null>(null);
-  const olderNow = older && older.key === botKey ? older : null;
+  // Older rows belong to the conversation they were loaded in: after Restart, Clear or a Bot made again none of them stands in the new one.
+  const olderKey = `${botKey}|${bv?.uid ?? ''}|${bv?.sessionId ?? ''}`;
+  const olderNow = older && older.key === olderKey ? older : null;
   const logPage = logQ.page ? withOlder(logQ.page, olderNow) : undefined;
   const chanQ = useChannels(botKey);
+  const row = usePaneRow(listed, botKey, computers, listLoaded, chanQ.chat?.channels);
 
   const ctx = {botKey, uid: bv?.uid ?? '', revision: bv?.guardrailRevision };
   const linkId = linkQ.link?.id ?? '';
@@ -244,10 +370,15 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const stopStop = useStopQuestion(heldAttempt(stopTurn), stopTurn.outcome === 'pending');
   const [acted, setActed] = useState<string | null>(null);
   const [held, setHeld] = useState<string | null>(null);
+  // Another of these actions may have gone through: nothing more is sent before that one is checked (its notice has Check again), so
+  // this one's dialog says so and never shows that answer as its own.
+  const otherHeld = (k: string) => action.outcome === 'pending' && acted !== k;
+  const dropDraft = useDropDraft();
   const runAction = (k: 'reset' | 'forget' | 'purge' | 'delete') => {
     setActed(k);
     return action.run({ action: k, ...(actUid !== undefined ? { uid: actUid } : {}) }).then((r) => {
       setHeld((h) => heldAfter(h, k, r.outcome));
+      if (k === 'delete' && r.outcome === 'done') dropDraft(botKey, actUid ?? '');
       return r;
     });
   };
@@ -274,7 +405,6 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const rotate = useRotateKey(linkId);
   const keyChange = useKeyChange(linkId, parseBotKey(botKey)?.computerId);
   const stopDelegate = useStopDelegate(botKey, [delegatesQ]);
-  const [msgParam, openMsg, closeMsg] = useDrawerParam('msg');
   // The setting the Allow everything button opened Settings at: the drawer focuses it once (its switch, never changed).
   const [settingsFocus, setSettingsFocus] = useState<'allow-everything' | undefined>(undefined);
   const msgTask = openTaskOf(msgParam, delegatesQ.delegates);
@@ -351,9 +481,38 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // desktop widths. Give back only a list we folded. The header's list control stays independent.
   const inspecting = hostEnv().browserPage === true && detailsOpen && tab === 'activity' && !sheet;
   const inspectable = !!row && !!bot;
+  const feedOpen = feedHere !== null && canFeed && tab === 'activity';
+  const feeding = feedOpen && !feedSheet;
+  // One of the two stands beside the conversation.
+  const besides = inspecting || feeding;
+  const closeBeside = useCallback(() => { if (feeding) setFeed(false); else setDetails(false, 'toggle'); }, [feeding, setFeed, setDetails]);
+  // Only somebody who opened it here gets the keyboard into it: an address that opens it leaves the chat box alone.
+  useEffect(() => {
+    const what = feedGo.current;
+    if (!what || (what === 'panel') !== feedOpen) return;
+    feedGo.current = null;
+    if (paneRef.current && !(feedOpen && feedSheet)) focusFeed(paneRef.current, what);
+  }, [feedOpen, feedSheet]);
+  // Another Bot picked in the list opens at its top. The pane stays mounted and the pick keeps every scroller where it is
+  // (view.tsx select), and in a low window the pane itself scrolls (pane.module.css), header and name with it. The Messages
+  // tab finds its own place (activityScroll.ts fitThread).
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const drawnBot = useRef(botKey);
   useLayoutEffect(() => {
+    if (drawnBot.current === botKey) return;
+    drawnBot.current = botKey;
+    if (hostEnv().browserPage !== true || tab === 'activity') return;
+    for (const el of [paneRef.current, bodyRef.current]) if (el) el.scrollTop = 0;
+  }, [botKey, tab]);
+  // The page was kept behind another one (its effects end on the hide and run again when it shows): a link that brings the
+  // reader back with the list in it is a new address, not somebody opening the list.
+  const wasAway = useRef(false);
+  useLayoutEffect(() => () => { wasAway.current = true; }, []);
+  useLayoutEffect(() => {
+    if (wasAway.current && list !== '0') foldedList.current = false;
+    wasAway.current = false;
     if (hostEnv().browserPage !== true) return;
-    if (!inspecting) {
+    if (!besides) {
       if (foldedList.current && list === '0') setList(undefined, { replace: true, keepScroll: true });
       foldedList.current = false;
       return;
@@ -361,7 +520,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     if (foldedList.current && list !== '0') {
       // Explicitly showing the list while the inspector owns its space.
       foldedList.current = false;
-      setDetails(false, 'toggle');
+      closeBeside();
       return;
     }
     const pane = paneRef.current;
@@ -369,7 +528,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       foldedList.current = true;
       setList('0', { replace: true, keepScroll: true });
     }
-  }, [inspecting, inspectable, list, setList, setDetails]);
+  }, [besides, inspectable, list, setList, closeBeside]);
   // A linked inspector can arrive after the route, once the Bot finishes loading.
   // Give it the keyboard then too, without taking focus from a linked dialog.
   useEffect(() => {
@@ -391,13 +550,47 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // wait itself (GateCard.term.tsx); a second one here would start later and hold a key back that the card takes.
   // The Bot belongs to the key: each counts its approvals from 1, so another Bot's can have the same number.
   const cardKey = gateKey && `${botKey}:${gateKey}`;
-  const swapped = useGateArm(cardKey);
-  const armed = hostEnv().browserPage === true ? swapped : undefined;
   // The decision sent for the open gate outlives a tab change's remount of the card, and ends with its gate (gate-sent.ts).
   const [cardSent, onCardSent] = useGateSent(botKey, gateKey, bot != null);
-  const waiting: GateEntry | null = bot?.gate
-    ? { key: gateKey, ref: { id: bot.gate.id, generation: bot.gate.generation ?? 0 }, gate: gateViewOf(bot.gate), helper: false, addressing: false, held: null, decision: null }
-    : null;
+  // Words typed for a question that was already answered: their card stands in the question's place, also once the question is gone.
+  const { unused, keep: keepUnused, close: closeUnused } = useUnusedAnswers(unusedAnswers, botKey);
+  const unusedKeys = unused.map((a) => a.n).join(' ');
+  // Only while the answer sent for it is known here: a later question of the same name (gate-sent.ts) is a new one and is drawn.
+  const asks = hasGate && !(cardSent !== null && unused.some((a) => a.card === cardKey));
+  // The whole call it asks for: its own read names one line of it.
+  const whole = useGateWhole(botKey, bot?.gate ?? null, () => void viewQ.refetch());
+  // Everything that waits for the person here: the Bot's own request, then its tasks' (waits.ts). Messages shows one card at a time.
+  // One that its task's conversation no longer names is left out until the list is read again (askGone), so the next one comes at once.
+  const [askLeft, setAskLeft] = useState<LeftOut>(new Map());
+  const waits = notLeft(waitItems(asks ? cardKey : '', delegatesQ.data ? delegatesQ.delegates : []), askLeft, delegatesQ.dataUpdatedAt);
+  const [cardAt, setCardAt] = useState('');
+  // The request a task's card has gone on to before the list names it, and what a person has written on each card and not sent.
+  const [cardNow, setCardNow] = useState('');
+  const shownKey = shownWait(waits, cardAt, cardNow);
+  if (shownKey !== cardAt) setCardAt(shownKey);
+  const shownWaits = waits.find((x) => x.key === shownKey);
+  const goBeside = (step: 1 | -1) => {
+    setCardNow('');
+    setCardAt(besideWait(waits, shownKey, step));
+  };
+  // One store for each Bot, held by the page: the words are there again after a look at another Bot.
+  const drafts = useMemo<GateDraftStore>(() => {
+    const has = cardDrafts.get(botKey) ?? new Map();
+    cardDrafts.set(botKey, has);
+    return has;
+  }, [cardDrafts, botKey]);
+  // Only by lists that were read: one that is out drops nobody's words.
+  const waitsRead = bot != null && delegatesQ.data !== undefined;
+  useEffect(() => {
+    if (waitsRead) keepDrafts(drafts, (key) => stillWaits(waits, cardNow, key));
+  });
+  const swapped = useGateArm(shownKey);
+  const armed = hostEnv().browserPage === true ? swapped : undefined;
+  const waiting: GateEntry | null = shownWaits?.k === 'task'
+    ? { key: shownWaits.key, ref: { id: shownWaits.ask.id, generation: 0 }, gate: gateViewOf(askGate(shownWaits.ask)), helper: false, addressing: false, held: null, decision: null }
+    : bot?.gate
+      ? { key: gateKey, ref: { id: bot.gate.id, generation: bot.gate.generation ?? 0 }, gate: gateViewOf(bot.gate, whole?.read), helper: false, addressing: false, held: null, decision: null }
+      : null;
 
   // A secret never outlives its Bot or the page; nor does a cue owed to another Bot. A cue not yet shown ends here (its
   // watch of the person's own moves with it); once shown, LinkTab holds it and ends it.
@@ -468,8 +661,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     };
     return onDocumentFocus(on);
   }, []);
-  // A header button that folds into the ⋯ while it has the keyboard (a running Bot starts to need a fix) leaves the
-  // keyboard on the ⋯, where the button went. Any later commit checks: the fold has no event of its own.
+  // A header button that folds while it has the keyboard (a running Bot starts to need a fix) leaves the keyboard where it
+  // went: on its icon beside the ⋯, else on the ⋯. Any later commit checks: the fold has no event of its own.
   const foldFocused = useRef<Element | null>(null);
   useEffect(() => {
     const on = (e: FocusEvent) => {
@@ -491,20 +684,71 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     const was = foldFocused.current;
     if (!was || was.isConnected || !focusLost()) return;
     foldFocused.current = null;
-    moreTrigger(paneRef.current)?.focus({ preventScroll: true });
+    foldedInto(paneRef.current, was)?.focus({ preventScroll: true });
   });
+  // So does the card of an answer that was not used, in the question's place. Closed, with no other card there, it leaves the
+  // keyboard on the tab on screen.
+  const cardClosed = useRef(false);
   useEffect(() => {
-    if (gateKey === '') return;
+    const closed = cardClosed.current;
+    cardClosed.current = false;
+    if (shownKey === '' && unusedKeys === '' && !closed) return;
     const id = setTimeout(() => {
       const card = gateRef.current;
-      if (card && cardHadFocus.current && focusLost() && !hiddenByPage(card) && !overlayOpen()) focusGate(card);
+      if (!cardHadFocus.current || !focusLost() || overlayOpen()) return;
+      if (card) { if (!hiddenByPage(card)) focusGate(card); } else if (closed) tabNow(paneRef.current)?.focus({ preventScroll: true });
     }, 80);
     return () => clearTimeout(id);
-  }, [gateKey]);
+  }, [shownKey, unusedKeys]);
 
-  usePageShortcuts([{ key: 's', label: t('shortcut.settings'), run: () => openSettings('model') }]);
+  // The person asked for the card (Show, `w`): a terminal's card takes the keyboard on that count (GateCard `asked`).
+  const [cardAsked, setCardAsked] = useState(0);
+  const askCard = () => setCardAsked((n) => n + 1);
+  // Show on another tab: Messages opens, and once its card is drawn the keyboard goes to it, never to an answer. A task's card is
+  // drawn when its conversation has opened (`cardReady`).
+  // The wish is for the request in turn at the press: it ends with that request, with another tab, and once the person writes elsewhere.
+  const cardWanted = useRef('');
+  const [cardReady, setCardReady] = useState('');
+  const cardDrawn = useCallback(() => setCardReady(shownKey), [shownKey]);
+  const shownTask = shownWaits?.k === 'task' ? shownWaits.task.sessionId : '';
+  const cardShows = useCallback((id: string) => setCardNow(taskWaitKey(shownTask, id)), [shownTask]);
+  // A task's request that its conversation no longer names: the open list is read again. A list that still names it then shows it
+  // again; it is not asked for in a loop.
+  const askGone = useCallback(() => {
+    const next = leaveOut(askLeft, shownKey, Date.now(), ASK_GONE_MS);
+    if (!next) return;
+    setAskLeft(next);
+    askTasks.current();
+  }, [shownKey, askLeft]);
+  const showCard = () => {
+    if (tab === 'activity') { askCard(); return; }
+    cardWanted.current = shownKey;
+    setTabParam(undefined);
+  };
+  useEffect(() => {
+    const card = gateRef.current;
+    if (cardWanted.current === '') return;
+    if (tab !== 'activity' || cardWanted.current !== shownKey) { cardWanted.current = ''; return; }
+    if (!card || (shownWaits?.k === 'task' && cardReady !== shownKey)) return;
+    cardWanted.current = '';
+    if (keyboardHeld(card)) return;
+    focusGate(card);
+    askCard();
+  }, [tab, shownKey, shownWaits?.k, cardReady]);
+  usePageShortcuts([
+    { key: 's', label: t('shortcut.settings'), run: () => openSettings('model') },
+    // Tab reaches the card only after the page's own controls. In the thread the Activity tab has this key (its Show).
+    { key: 'w', label: t('shortcut.waiting'), run: showCard, enabled: waits.length > 0 && tab !== 'activity' },
+  ]);
 
   const computer = computers.find((c) => c.id === row?.computerId);
+  const alone = useAloneLogin(computer);
+  const onPhone = useIsPhone();
+  // Closed at a phone's chat box, the line about the sign-in stands above the tabs, until the next visit or the next lost sign-in.
+  const [aloneClosed, setAloneClosed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!alone.out) setAloneClosed(null);
+  }, [alone.out]);
   // The Activity tab reads the Bot through BotSource: the log page unchanged, and the live reply of the session the view names
   // now (never cached: a reset names another one). Off the Activity tab no session is held.
   const home = botHome(botKey, computer);
@@ -521,7 +765,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   );
   const tail = botSource.tail();
 
-  // ── What is in flight (activityState.ts): one line above the chat box (the header's status stays the view's own) ──
+  // ── What is in flight (activityState.ts): one line at the conversation's end (the header's status stays the view's own) ──
   const online = useOnline();
   const connNow = useConn(botKey, { online, streamLive: logQ.live, viewFailed: viewQ.isError && bv !== undefined, logReadAt: logQ.dataUpdatedAt, logFailed: logQ.isError });
   // Back after the connection was lost: `reconnecting` until a view read since answers (a reopened stream or one log read
@@ -612,22 +856,46 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // of the connection.
   const refused = online && viewQ.isError && refusedForGood(viewQ.error);
   // The card says "Allowed once" as soon as the answer is accepted, before the Bot is read again: nothing waits for the person then.
-  const gateDecided = gateShowOf(gateStateOf(decide.outcome, decide.code, cardSent !== null), cardSent, decisionWasOurs(decide.details, decide.idem)).k === 'decided';
+  const gateShow = gateShowOf(gateStateOf(decide.outcome, decide.code, cardSent !== null), cardSent, decisionWasOurs(decide.details, decide.idem));
+  const gateDecided = gateShow.k === 'decided';
+  // Once that read shows the approval gone, the line that says the decision stays, with what the Bot does now, until the thread goes on.
+  const decided = useDecided({
+    botKey,
+    gateKey,
+    now: bv?.gate?.type === 'confirm' && gateShow.k === 'decided' && (gateShow.kind === 'once' || gateShow.kind === 'deny') ? gateShow.kind : null,
+    newest: newestSaid(logPage?.rows),
+    over: bv != null && !bv.gate && !bv.turnRunning,
+  });
+  // The message the Bot has just taken (Say): the line says the Bot works on it before a read names its turn, unless its reply
+  // has ended meanwhile; one that waits says so itself, in the thread.
+  const [sent, setSent] = useState<SentNow | null>(null);
+  const taken = sent?.state === 'posted' && viewQ.dataUpdatedAt <= sent.at && replyNow.at <= sent.at;
+  const turnOn = (bv?.turnRunning === true && !oldTurn) || taken;
+  // The Bot's tasks at work or waiting: the open list once read, else the Bot's own count.
+  const taskList = delegatesQ.data ? delegatesQ.delegates : undefined;
+  const bgWords = backgroundWordsOf(taskList, bv?.tasksBusy);
   const lineTarget = refused ? null : bv
     ? lineOf({
       // A fixture's log page can say it reconnects (shots); a live page's connection is useConn's.
       conn: conn === 'ok' && logPage?.live === 'reconnecting' ? 'reconnecting' : conn,
-      turnRunning: bv.turnRunning && !oldTurn,
+      turnRunning: turnOn,
       writing,
       gate: !!bv.gate && !gateDecided,
       stopping: stoppingNow,
       queued: bv.queued,
-      // The tasks themselves are BackgroundWork's to say; here only whether work may go on while the connection is gone.
-      tasksBusy: backgroundWordsOf(delegatesQ.data ? delegatesQ.delegates : undefined, bv.tasksBusy) !== null,
+      tasksBusy: bgWords !== null,
+      tasksWait: bgWords?.kind === 'tasks' && bgWords.bg.working === 0,
     })
     : undefined;
   // Per Bot and per Bot under its key: a replaced Bot never shows the old one's settling words.
   const line = useSteadyLine(`${botKey}|${bv?.uid ?? ''}`, lineTarget);
+  const turnAt = useRunStart(botKey, turnOn ? (!taken && bv?.turnId) || RUN_TAKEN : null, turnStartOf(logPage?.rows));
+  // The task whose Stop was pressed on the line: its view opens over the messages and asks there (WorkTab), where every answer
+  // of that Stop has its place.
+  const [stopAsked, setStopAsked] = useState<{ bot: string; task: string } | null>(null);
+  // A stopped task whose background program may still run (WorkTab says it): kept here, where it outlives the Tasks tab.
+  const stoppedOf = `${botKey}|${bv?.uid ?? ''}`;
+  const [stopLeft, setStopLeft] = useState<{ bot: string; task: StoppedTask } | null>(null);
   // A runtime row joins its task by session id: the chat lives on the Bot's computer, in the Bot's realm.
   const aiLink = usePageLink('ai');
   const placeOf = (r: LogRow): RowPlaceView | null => {
@@ -643,12 +911,17 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // A Bot that follows the AI page names the model it gives: never a blank chip.
   const modelLabel = useBotModelLabel(botKey, bot);
   const modelSpec = useBotModelSpec(botKey, bot);
+  // Each open task's card (parts/TaskAbout), by its session; made again only when a read brought something new.
+  const openRows = delegatesQ.data ? delegatesQ.delegates : undefined;
+  const taskFacts = useMemo(() => {
+    const own = bot ? botRunsOn(bot, modelSpec) : null;
+    return new Map((openRows ?? []).map((d) => [d.sessionId, taskFactsOf(d, own, computer, computers)]));
+  }, [openRows, bot, modelSpec, computer, computers]);
   // What the Bot's conversation runs on now (Claude Code: with its model, '' for the default), and what a saved Runs on switches it to at the next conversation.
   // A view whose Runs on the Hub cannot read says so (never a guessed Hoody AI models tag).
   const runsUnread = bot !== undefined && bot.lead === undefined;
   const runsNow = bot?.lead ? (leadNow(bot) ?? bot.lead.backend) : 'llm';
   const onClaude = runsNow === 'acp';
-  // The current Claude Code conversation's model as it reported it; with no conversation, the saved one the next takes.
   // The current Claude Code conversation's model as it reported it (null: not reported, said as Claude Code alone); with no
   // conversation, the saved one the next conversation takes.
   const claudeModel: string | null = bot ? (leadNow(bot) === 'acp' ? leadModelNow(bot) : (bot.lead?.delegatedModel ?? '')) : '';
@@ -658,43 +931,143 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // A model-only save while a Claude Code conversation runs: the model the next conversation takes.
   const agentNext = bot && switchesTo === null ? leadAgentWaiting(bot) : null;
   const modelNext = bot && switchesTo === null && agentNext === null ? leadModelWaiting(bot) : null;
+  // The ordinary model the conversation runs where another one is saved: said as the model now, and the saved one as the next.
+  const ordinary = bot ? ordinaryNow(bot, modelSpec) : null;
   // Settings' save is running or may have gone through: a restart now could start the conversation before the choice lands.
   const settingsBusy = save.running || save.outcome === 'pending';
   // A restart asked for from Settings > Runs on is for the conversation it saw and a choice that waited: checked again at the
   // confirm, so one already restarted (another conversation now) or a choice that no longer waits is not restarted for nothing.
   const [restartFor, setRestartFor] = useState<{ sessionId: string | null } | null>(null);
-  const restartGone = restartFor !== null && bot !== undefined && ((bot.sessionId ?? null) !== restartFor.sessionId || !bot.lead || !leadDiffersFromNow(bot, bot.lead));
+  // A conversation that has not said its model keeps the restart, as Settings does.
+  const ordinaryWaits = bot ? ['waits', 'cant_tell'].includes(ordinaryRestart(bot, modelSpec) ?? '') : false;
+  const restartGone = restartFor !== null && bot !== undefined && ((bot.sessionId ?? null) !== restartFor.sessionId || !bot.lead || !(ordinaryWaits || leadDiffersFromNow(bot, bot.lead)));
+  // Its plan is at its limit (PlanCard): Hoody Free answers instead. The model is saved, and the running conversation keeps the one it
+  // began with, so the restart is asked for right after, of this Bot alone. A save that may have gone through is never sent again:
+  // it is read back, and what the Bot then says decides. Another save of Settings nobody knows the outcome of is not this one: nothing is
+  // sent, said or let go of for it here, and the card names Settings, which has its Check again.
+  const heldSaves = () => {
+    const all = save.held() ?? [];
+    const free = all.filter((h) => isFreeSwitch(h.identity, bot?.model ?? ''));
+    return { free, onlyOther: all.length > 0 && free.length === 0 };
+  };
+  const useFree = async (check: boolean): Promise<'done' | 'pending' | 'failed'> => {
+    if (!bot?.lead || save.running || (!check && heldSaves().onlyOther)) return 'failed';
+    let unknown = check || save.outcome === 'pending';
+    if (!unknown) {
+      setSettingsLast({ bot: `${bot.key}:${bot.uid}`, hook: 'save', section: 'model' });
+      // The model goes with it also where it reads Hoody Free already: another save may have changed it since, and the read back proves it.
+      const patch = { model: DEFAULT_MODEL, ...leadPatch({ backend: 'llm', model: bot.lead.delegatedModel }, bot.lead) };
+      const r = await save.run({ patch, uid: bot.uid, revision: bot.guardrailRevision });
+      unknown = r.outcome === 'pending' || r.code === 'READ_BACK_FIRST';
+      if (!unknown && (r.outcome !== 'done' || r.data?.leadIgnored)) return 'failed';
+      if (r.code === 'READ_BACK_FIRST' && heldSaves().onlyOther) return 'failed';
+    }
+    if (unknown) {
+      if (!(await save.readBack()) && !heldSaves().onlyOther) return 'pending';
+      const now = await viewQ.refetch();
+      if (now.isError) return 'pending';
+      const is = now.data?.[botKey];
+      if (is?.uid !== bot.uid || is.lead?.backend !== 'llm' || is.model !== DEFAULT_MODEL) return 'failed';
+    }
+    if (live.current.mounted && live.current.botKey === botKey) {
+      setRestartFor(null);
+      setConfirm('reset');
+    }
+    return 'done';
+  };
+  const shownSaves = heldSaves();
+  useFree.attempt = heldAttempt({ held: () => (save.held() ? shownSaves.free : undefined) });
+  // A save that never arrived is never found by reading it back: the person can stop tracking it, as Settings offers.
+  const free: UseFree = Object.assign(useFree, {
+    drop: () => { void save.dismissShown(shownSaves.free); void viewQ.refetch(); },
+    settings: shownSaves.onlyOther ? () => openSettings('model') : undefined,
+    running: save.running,
+  });
   // ?drawer=key opens New key; ?drawer=key:<id> edits that key, and only that key: gone from the list, the drawer says so.
   const keyId = drawer?.startsWith('key:') ? drawer.slice(4) : undefined;
   // Asked of the Bot's computer only where a key's right shows (this tab, the key form) and only when the API knows rights.
   const accessCap = useKeyAccessCap(parseBotKey(botKey)?.computerId, linkQ.link?.keyAccess === true && (tab === 'link' || drawer === 'key' || keyId !== undefined));
+  const filesCap = useKeyFilesCap(parseBotKey(botKey)?.computerId, linkQ.link?.keyFiles === true && (drawer === 'key' || keyId !== undefined));
 
-  if (viewQ.isPending || (!row && !listLoaded)) return <Skeleton variant="detail" rows={6} />;
+  // No computer, or not this one's address: the Bot's own read never starts, so the page neither waits for it nor calls the Bot gone.
+  const lost = !row || !bot ? instead : undefined;
+  if (lost === 'wait' || (!lost && (viewQ.isPending || (!row && !listLoaded)))) return <Skeleton variant="detail" rows={6} />;
   // The error takes the pane only while this Bot was never read. After that a failed refresh (a refused one too) keeps the page as
   // last read, says so (`staleView`, in the notices, the read's own error under its Details), and leaves the message being written
   // and its files where they are. On the Messages tab the activity line says beside it that the browser is offline or the computer
   // not answering, when that is why.
-  if (viewQ.isError && !bot) return <ErrorState title={t('bot.loadError')} error={viewQ.error} onRetry={() => void viewQ.refetch()} />;
-  const staleView = viewQ.isError;
-  if (!row || !bot)
-    return (
-      <div className={s.centeredState}>
-        <CardScope>
-          <EmptyState
-            icon="warn"
-            title={t('bot.gone')}
-            body={t('bot.goneBody')}
-            action={<Button onPress={() => select(undefined)}>{t('bot.backToList')}</Button>}
-          />
-        </CardScope>
-      </div>
-    );
+  const unread = lost ? ('error' in lost ? lost : undefined) : viewQ.isError && !bot ? { error: viewQ.error, onRetry: () => void viewQ.refetch() } : undefined;
+  if (unread) return <ErrorState title={t('bot.loadError')} error={unread.error} onRetry={unread.onRetry} />;
+  // A Bot that rests or whose computer is stopped is shown as it was last read, whatever its own last read said.
+  const staleView = viewQ.isError || resting || leftOut === 'stopped';
+  // Deleting takes the public link away first, and then the Bot itself could not be reached: not while nothing current is known of it.
+  const noDelete = resting ? t('paused.why') : staleView && !listed ? t('bot.stale') : undefined;
+  // The proxy answered in the computer's place: stopped, paused, locked or behind a password. The notice gives that reason and its
+  // way on, as the error page does. One slow or missing answer is no such reason: the notice says the page may be out of date.
+  const edge = viewQ.isError ? edgeSays(errorInfo(viewQ.error).code) : null;
+  const computerSays = edge === 'stopped' || edge === 'paused' || edge === 'locked' || edge === 'password';
+  // Stopped or paused: the line at the message box says that too. On a phone the notice is out of view there.
+  const awayWhy = edge === 'stopped' || edge === 'paused' ? edge : undefined;
+  // It starts again: nothing runs there yet, so the line does not say that work may go on.
+  const comesUp = edge === 'starting' || edge === 'settingUp';
+  if (!row || !bot) return <NoBot away={lost && 'is' in lost ? lost : undefined} onBack={() => select(undefined)} />;
 
-  // The waiting card, drawn once: at the end of the thread on the Activity tab, above the tabs on the others.
+  // The waiting card, drawn once: at the end of the thread on the Messages tab. The other tabs name what waits in one line, with the
+  // way to it (askLine): nothing is allowed where the whole call is not seen.
   // Its choices wait while the page is offline: a decision then could not be sent. Send waits the same (Say). They wait too while
   // the turn that asks is being stopped, also when this page was left and opened again meanwhile; a Stop that failed, is not
   // known or did not match gives them back (stoppingNow).
-  const card = hasGate ? <GateCard key={cardKey} ref={gateRef} bot={bot} change={decide} armed={armed} sent={cardSent} onSent={onCardSent} hint={<NotifyHint kind="bot" />} unavailable={!online ? t('gate.offline') : stoppingNow ? t('line.stopping') : undefined} /> : null;
+  const gate = bot.gate;
+  const gateChat = gate?.session && aiLink && tasksHome ? chatLink({ computer: tasksHome.computer, realm: tasksHome.realm, sid: gate.session, ...(tasksHome.at ? { id: tasksHome.at.id } : {}) }) : '';
+  // The Bot's Allow everything setting itself (Settings > Behaviour, its switch focused, never changed): the header's button and
+  // a task's approval card open it; the change is made, confirmed and read back there only.
+  const openAllowSetting = () => {
+    setSettingsFocus('allow-everything');
+    openSettings('behaviour');
+  };
+  // A task's approval card offers it only while it is confirmed off for the Bot and all its tasks (not mixed or unknown), and the
+  // header's former switch holds no unconfirmed change of it (its old save slot, `autoSave`).
+  const allowOffer = !staleView && autoStateOf(bot) === 'off' && !autoSave.running && autoSave.outcome !== 'pending' ? openAllowSetting : undefined;
+  const place = waits.length > 1 && !(shownWaits?.k === 'own' && gateDecided)
+    ? { n: waits.findIndex((x) => x.key === shownKey) + 1, of: waits.length, onPrevious: () => goBeside(-1), onNext: () => goBeside(1) }
+    : undefined;
+  // The Bot's own request, with its words: a conversation started anew counts from 1 again, so the number alone may be another one's.
+  const ownDraftKey = `${cardKey}:${gate?.summary ?? ''}`;
+  const gateCard = shownWaits?.k === 'task' ? (
+    <TaskAskCard
+      key={`task:${shownWaits.task.sessionId}`}
+      ref={gateRef}
+      task={shownWaits.task}
+      ask={shownWaits.ask}
+      botName={activityBotName(bot)}
+      place={place}
+      home={tasksHome}
+      readOnly={!online || Boolean(delegatesQ.error)}
+      allowAll={allowOffer}
+      onOpen={() => openTaskOver(shownWaits.task.sessionId)}
+      onGone={askGone}
+      onReady={cardDrawn}
+      onShows={cardShows}
+      onNotUsed={(view, answer) => keepUnused({ card: shownWaits.key, bot: botKey, gate: view, answer })}
+      asked={cardAsked}
+      hint={<NotifyHint kind="bot" />}
+    />
+  ) : asks && gate ? <GateCard key={ownDraftKey} place={place} ref={gateRef} bot={bot} change={decide} armed={armed} sent={cardSent} onSent={onCardSent} asked={cardAsked} whole={whole} onOpen={gateChat ? () => go(gateChat) : undefined} onNotUsed={(answer) => keepUnused({ card: cardKey, bot: botKey, gate: gateViewOf(gate), answer })} hint={<NotifyHint kind="bot" />} unavailable={!online ? t('gate.offline') : stoppingNow ? t('line.stopping') : undefined} /> : null;
+  const waitCard = gateCard ? <DraftStore value={drafts}><DraftKey value={shownWaits?.k === 'own' ? ownDraftKey : ''}>{gateCard}</DraftKey></DraftStore> : gateCard;
+  // The keyboard's card (gateRef) is the one that waits, else the last of the kept ones.
+  const card = unused.length === 0 ? waitCard : (
+    <>
+      {unused.map((a, i) => (
+        <KeptAnswer key={`unused:${a.n}`} ref={shownKey === '' && i === unused.length - 1 ? gateRef : undefined} gate={a.gate} answer={a.answer} onClose={() => { cardClosed.current = true; closeUnused(a.n); }} />
+      ))}
+      {waitCard}
+    </>
+  );
+  // How many still wait (one just decided here waits no more), and the one in turn, in one line.
+  const waitCount = waits.length - (asks && gateDecided ? 1 : 0);
+  const inTurn = shownWaits?.k === 'own' && gateDecided ? waits.find((x) => x.k === 'task') : shownWaits;
+  const inTurnView = inTurn?.k === 'task' ? gateViewOf(askGate(inTurn.ask)) : gate ? gateViewOf(gate, whole?.read) : null;
+  const waitingFor = inTurnView ? { who: { name: activityBotName(bot), kind: inTurnView.kind, what: waitWhat(inTurnView) }, count: waitCount } : {};
   const status = statusOf(bot);
   // A paused chat app asks nothing (the Chat apps badge is hidden by the same fact), so its attention rows go while the channel settings
   // say paused: the Bot's view can be a refetch behind the pause (or a second writer's), and its Fix would open a tab with nothing to fix.
@@ -706,25 +1079,15 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const canExpect = bot.caps.botExpect;
   const editingKey = linkQ.link?.keys.find((k) => k.id === keyId) ?? null;
   const openTasks = delegatesQ.delegates.filter((d) => d.state !== 'closed').length;
-  // The Bot's tasks at work (BackgroundWork, above the message bar): the open list once read, else the Bot's own count. An
-  // idle Bot's header says them in place of Idle ("1 task needs approval · 1 working"), still: the dock line is the one live mark.
-  const taskList = delegatesQ.data ? delegatesQ.delegates : undefined;
-  const bgWords = backgroundWordsOf(taskList, bot.tasksBusy);
+  // An idle Bot's header says its tasks at work in place of Idle ("1 task needs approval · 1 working"). What moves in the header
+  // is the Bot's picture alone, as on the conversation's line, smaller, while it or a task of its works as far as can be known.
+  const works = conn === 'ok' && !staleView && (status === 'working' || (status === 'idle' && bgWords !== null && (bgWords.kind === 'active' || bgWords.bg.working > 0)));
   // A plain press on a link to a section opens Settings here, through its opener (one history entry, which closing steps back over).
   const settingsHere = (section: string) => (e: Parameters<typeof plainPress>[0] & { preventDefault: () => void }) => {
     if (!plainPress(e)) return;
     e.preventDefault();
     openSettings(section);
   };
-  // The Bot's Allow everything setting itself (Settings > Behaviour, its switch focused, never changed): the header's button and
-  // a task's approval card open it; the change is made, confirmed and read back there only.
-  const openAllowSetting = () => {
-    setSettingsFocus('allow-everything');
-    openSettings('behaviour');
-  };
-  // A task's approval card offers it only while it is confirmed off for the Bot and all its tasks (not mixed or unknown), and the
-  // header's former switch holds no unconfirmed change of it (its old save slot, `autoSave`).
-  const allowOffer = !staleView && autoStateOf(bot) === 'off' && !autoSave.running && autoSave.outcome !== 'pending' ? openAllowSetting : undefined;
   const fixInApps = attention && attentionRows.every((a) => a.row === 'channels');
   const closeDrawer = () => setDrawer(undefined);
   // The create of a link is done (Give it a link). A Bot with no key yet goes to the Link and keys tab in place of the
@@ -763,14 +1126,30 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // person): the header's main button stays put while turns come and go. Elsewhere, and wherever the line cannot carry it, the header has it: one Stop
   // for a running turn, always (stopPlace). Only a turn the view names can be stopped (the confirm sends that turn, and the
   // Bot says whether it still ran).
+  // On the web Settings keeps its place on every tab, unless Fix goes to the same settings; the terminal has room for one button.
   const stopAt = stopPlace({ online, turn: bot.turnRunning && !!bot.turnId, messages: tab === 'activity', stopping: stoppingNow, line: line?.k ?? null });
   const mainIsStop = stopAt === 'header';
-  const mainIsFix = !mainIsStop && primary === 'fix';
-  const mainIsLink = !mainIsStop && !mainIsFix && primary === 'link' && tab !== 'link';
-  const mainIsSettings = !mainIsStop && !mainIsFix && !mainIsLink;
+  // Groups that ask to join: said in the Chat apps list, its first rows. One count for the button and the menu.
+  const onlyGroups = fixInApps && attentionRows.every((a) => a.key === 'chatwait');
+  const groupsAsk = Math.max(1, row?.chatsWaiting ?? 1);
+  // On the Chat apps tab the list itself says what to fix, with its action, once it does: it is a read of its own, which can
+  // fail or be older than the Bot's. On a phone the ⋯ holds Give it a link, so it takes no line of the header.
+  const listSays = (chanQ.chat?.channels ?? []).some((c) => waitingOf(c, appsPaused).some((w) => !onlyGroups || w.kind === 'requested'));
+  const saidHere = web && fixInApps && tab === 'apps' && listSays;
+  const mainIsFix = !mainIsStop && primary === 'fix' && !saidHere;
+  // Fix opens the settings at the model, where Settings goes too: one button for it.
+  const fixIsSettings = mainIsFix && !fixInApps;
+  const linkOpen = primary === 'link' && tab !== 'link';
+  const mainIsLink = !mainIsStop && !mainIsFix && linkOpen && !phone;
+  // Settings (and Details, on Messages) stands in words while the header has nothing else to say. Beside Stop, a fix, waiting
+  // groups or Give it a link, on every tab of that Bot, and on a phone, both are icons right before the ⋯: the header
+  // keeps its two rows and Settings its place.
+  const asIcons = web && (phone || mainIsStop || primary === 'fix' || primary === 'link');
+  const mainIsSettings = !web && !mainIsStop && !mainIsFix && !mainIsLink;
   const topEntries: MenuEntry[] = [
-    ...(!mainIsSettings ? [{ id: 'settings', label: t('bot.settingsButton'), icon: 'sliders' as const, shortcut: 's', onAction: () => openSettings('model') }] : []),
-    ...(!mainIsFix && primary === 'fix' ? [{ id: 'fix', label: fixInApps ? t('bot.primary.fixApps') : t('bot.primary.fix'), icon: 'warn' as const, onAction: () => (fixInApps ? setTabParam('apps') : openSettings('model')) }] : []),
+    ...(!web && !mainIsSettings ? [{ id: 'settings', label: t('bot.settingsButton'), icon: 'sliders' as const, shortcut: 's', onAction: () => openSettings('model') }] : []),
+    ...(!mainIsFix && primary === 'fix' && !saidHere ? [{ id: 'fix', label: web && onlyGroups ? t('bot.primary.groupWaiting', { count: groupsAsk }) : fixInApps ? t('bot.primary.fixApps') : t('bot.primary.fix'), icon: 'warn' as const, onAction: () => (fixInApps ? setTabParam('apps') : openSettings('model')) }] : []),
+    ...(phone && linkOpen ? [{ id: 'give-link', label: t('link.give'), icon: 'link' as const, onAction: () => setDrawer('link') }] : []),
   ];
   // An agent too old for these says why on each item (the band above says it in full).
   const menu: MenuEntry[] = [
@@ -780,7 +1159,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     { id: 'forget', label: t('conv.forget'), icon: 'x', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('forget') },
     { id: 'purge', label: t('conv.purge'), icon: 'trash', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('purge') },
     '-',
-    { id: 'delete', label: t('danger.delete'), icon: 'trash', tone: 'danger', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('delete') },
+    { id: 'delete', label: t('danger.delete'), icon: 'trash', tone: 'danger', isDisabled: !canExpect || noDelete !== undefined, disabledReason: canExpect ? noDelete : t('menu.needsUpdate'), onAction: () => setConfirm('delete') },
   ];
 
   // What the Fix button is for, on the header's first line: the first attention line of the place the button
@@ -800,11 +1179,11 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // The label is drawn by t() inside the button; count is read only by the waiting-groups plural.
   const fixButton = (full: 'bot.primary.fix' | 'bot.primary.fixApps' | 'bot.primary.groupWaiting', onPress: () => void, count = 1) =>
     why ? (
-      <Button key="primary" onPress={onPress} aria-label={t(full, { count })}>
+      <Button key="primary" data-header-fold="fix" onPress={onPress} aria-label={t(full, { count })}>
         {t('bot.primary.fixShort')}
       </Button>
     ) : (
-      <Button key="primary" onPress={onPress}>{t(full, { count })}</Button>
+      <Button key="primary" data-header-fold="fix" onPress={onPress}>{t(full, { count })}</Button>
     );
   const primaryButton =
     // The waiting card is on screen: it is the one place to decide, so the header offers no second button.
@@ -812,10 +1191,10 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       // A chat app is fixed in the Chat apps tab (the model settings hold nothing for it); anything else in the settings.
       fixInApps ? (
         fixButton(
-          attentionRows.every((a) => a.key === 'chatwait') ? 'bot.primary.groupWaiting' : 'bot.primary.fixApps',
+          onlyGroups ? 'bot.primary.groupWaiting' : 'bot.primary.fixApps',
           () => setTabParam('apps'),
           // One group or several: the count is the list row's, the number its Chat apps cell says (one until the list has it).
-          Math.max(1, row?.chatsWaiting ?? 1),
+          groupsAsk,
         )
       ) : (
         fixButton('bot.primary.fix', () => openSettings('model'))
@@ -826,6 +1205,12 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         {t('link.give')}
       </Button>
     ) : null;
+
+  const settingsButton = (
+    <Button key="settings" data-header-fold="settings" variant="secondary" chip={false} icon="sliders" aria-keyshortcuts="S" aria-label={t('bot.settingsButton')} onPress={() => openSettings('model')}>
+      {t('bot.settings')}
+    </Button>
+  );
 
   // The hosting popover names the server and realm, each a link to where it lives, then the computer in a sentence.
   const hostLabel = computer?.placement ? serverDisplay(computer.placement).label : null;
@@ -866,32 +1251,28 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       {metaMoreBody}
     </Popover>
   );
-  const nextTag = switchesTo
-    ? switchesTo === 'acp' && bot?.lead?.delegatedAgent === 'antigravity' ? t('runs.tag.next.agent.antigravity') : t(`runs.tag.next.${switchesTo}`)
-    : agentNext !== null
-      ? t(`runs.tag.next.agent.${agentNext}`)
-      : modelNext !== null
-        ? t('runs.tag.next.model', { model: modelNext || t('runs.tag.default') })
-        : null;
+  // The model by its one name (core plan.planModelName for a plan's model), as the lists and cards say it.
+  const savedAgy = bot?.lead?.delegatedAgent === 'antigravity';
+  const savedName = plan.planModelName(plan.planSpec(savedAgy ? 'antigravity' : 'claude', bot?.lead?.delegatedModel ?? ''));
+  const savedOrdinary = bot?.lead?.backend === 'llm';
+  const nextTag = switchesTo || agentNext !== null || modelNext !== null || (savedOrdinary && ordinary !== null)
+    ? t('runs.tag.next.model', { model: savedOrdinary ? modelLabel : savedName })
+    : null;
   const modelText = runsUnread
     ? t('runs.tag.unknown')
     : onClaude
-      ? onAgy
-        ? (claudeModel === null ? t('runs.tag.agyNoModel') : t('runs.tag.agy', { model: claudeModel || t('runs.tag.default') }))
-        : claudeModel === null ? t('runs.tag.noModel') : t('runs.tag', { model: claudeModel || t('runs.tag.default') })
-      : modelLabel;
+      ? plan.planModelName(plan.planSpec(onAgy ? 'antigravity' : 'claude', claudeModel ?? ''))
+      : ordinary !== null ? specLabel(ordinary) : modelLabel;
   const meta = (
     <>
       {computer ? (
         <span className={s.metaGroup}>
-          <PageLinkTo href={computerHref(computerSel(computer))} variant="nav" plain>
-            <CountryFlag code={computer.flag}>{computer.name}</CountryFlag>
-          </PageLinkTo>
+          <ComputerLink name={computer.name} id={computer.id} flag={computer.flag} variant="nav" />
           {hosting}
         </span>
       ) : hosting}
       <Link href={botLinks.settings(botKey, runsUnread || onClaude || nextTag ? 'runs' : undefined)} variant="nav" onClick={settingsHere(runsUnread || onClaude || nextTag ? 'runs' : 'model')}>
-        <Icon name="ai" size="sm" /> {modelText}{!runsUnread && !onClaude && <SpeedBars spec={modelSpec} within />}
+        <Icon name="ai" size="sm" /> {modelText}{!runsUnread && !onClaude && <SpeedBars spec={ordinary ?? modelSpec} within />}
       </Link>
       {/* A saved Runs on that waits for the next conversation: what it switches to, beside what runs now. */}
       {nextTag !== null && (
@@ -906,13 +1287,23 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
 
   // The pane's notices: pinned between the header and the tabs, or, on the Activity tab where the pane says so
   // (paneLayout notesInDock: the terminal, whose thread opens at its end), in the tab's dock with the chat box.
-  const hasNotes = staleView || bot.pausedAtLimit || !canExpect || action.outcome === 'pending' || stopTurn.outcome === 'pending' || (stopTurn.outcome === 'done' && stopTurn.data?.matched === false) || autoSave.outcome === 'pending' || autoSave.outcome === 'failed';
+  // A Bot that cannot be read has one notice about its computer already.
+  // A phone opens the messages at their end, with everything above the tabs scrolled away: there the line stands at the chat box,
+  // and can be closed. Not while a request waits: its card needs that room, and is answered first.
+  const aloneDocked = onPhone && tab === 'activity' && waits.length === 0 && aloneClosed !== botKey && !notesInDock(true);
+  const aloneLine = alone.out && !staleView && computer ? <WorkAlone key={computer.id} computer={computer} computers={computers} login={alone} onShown={onAloneLine} onClose={aloneDocked ? () => setAloneClosed(botKey) : undefined} /> : null;
+  const hasNotes = (aloneLine !== null && !aloneDocked) || staleView || bot.pausedAtLimit || !canExpect || action.outcome === 'pending' || stopTurn.outcome === 'pending' || (stopTurn.outcome === 'done' && stopTurn.data?.matched === false) || autoSave.outcome === 'pending' || autoSave.outcome === 'failed';
   const notesDocked = notesInDock(tab === 'activity');
   const notes = (
     <>
-      {staleView && (
+      {resting && (
+        <Band size="table" tone="warn" /* noDetails: nothing failed; the Bot rests, and the list of its computer has Resume */ actions={<TextButton onPress={() => select(undefined)}>{t('bot.backToList')}</TextButton>}>
+          {t('paused.why')}
+        </Band>
+      )}
+      {staleView && !resting && (
         <Band size="table" tone="warn" error={viewQ.error} actions={<TextButton onPress={() => void viewQ.refetch()}>{t('action.tryAgain')}</TextButton>}>
-          {t('bot.stale')}
+          {computerSays ? undefined : t('bot.stale')}
         </Band>
       )}
       {bot.pausedAtLimit && (
@@ -922,39 +1313,29 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           body={bot.autonomy ? t('bot.pausedBodyCount', { used: bot.autonomy.used, max: bot.autonomy.max }) : t('bot.pausedBody')}
         />
       )}
-      {!canExpect && (
-        <Band
-          size="table"
-          actions={
-            computer ? (
-              <PageLinkTo page="computers" href={computerHref(computerSel(computer))} variant="inline">
-                {t('row.openComputer')}
-              </PageLinkTo>
-            ) : undefined
-          }
-        >
-          {t('bot.needsUpdate')}
-        </Band>
-      )}
+      {!canExpect && (computer
+        ? <AgentTooOld computer={computer} words={t('bot.needsUpdate')} onReady={() => void viewQ.refetch()} {...(bot.turnRunning ? { works: bot.name } : {})} />
+        : <Band size="table">{t('bot.needsUpdate')}</Band>)}
       {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => { const rows = action.held() ?? []; stopAction.ask(() => action.dismissShown(rows)); }} dismissWarned />}
       {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => { const rows = stopTurn.held() ?? []; stopStop.ask(() => stopTurn.dismissShown(rows)); }} dismissWarned />}
       {stopTurn.outcome === 'done' && stopTurn.data?.matched === false && <Band size="table">{t('bot.stopEnded')}</Band>}
       <AutoApproveNote save={autoSave} />
+      {!aloneDocked && aloneLine}
     </>
   );
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc is handled before ListDetailPage would leave the Bot. Portalled dialogs own their keys.
     <div ref={paneRef} className={s.pane} data-bot-pane="" {...(hostEnv().browserPage === true ? { onKeyDownCapture: () => { byKeyboard.current = true; }, onPointerDownCapture: () => { byKeyboard.current = false; } } : {})} onKeyDown={(event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !inspecting || !event.currentTarget.contains(event.target as Node) || overlayOpen()) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || !besides || !event.currentTarget.contains(event.target as Node) || overlayOpen()) return;
       event.preventDefault();
       event.stopPropagation();
-      setDetails(false, 'toggle');
+      closeBeside();
     }}>
       <DetailHeader
         className={s.head}
         title={bot.name}
-        leading={<BotMark name={bot.name} size="header" />}
+        leading={<BotMark name={bot.name} size="header" live={works} />}
         status={
           <>
             {/* A live state has a dot; a paused Bot's state is a warning, with its mark (the tone alone reads as neutral in mono). */}
@@ -966,8 +1347,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
                 {backgroundWords(bgWords, t)}
               </StatusPill>
             ) : (
-              // Still while the connection is gone: the status is the last one read, not what goes on now.
-              <StatusPill live={status === 'working' && conn === 'ok'} tone={STATUS_TONE[status]} {...(STATUS_TONE[status] === 'warn' ? { icon: 'warn' as const } : { dot: true })}>
+              <StatusPill tone={STATUS_TONE[status]} {...(STATUS_TONE[status] === 'warn' ? { icon: 'warn' as const } : { dot: true })}>
                 {status === 'queued' ? queuedLabel(t, bot.queued) : t(`status.${status}`)}
               </StatusPill>
             )}
@@ -979,25 +1359,32 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             )}
           </>
         }
-        meta={meta}
+        meta={web ? <span className={s.headFacts}>{meta}</span> : meta}
+        tools={asIcons ? (
+          <>
+            {phone && mainIsStop && <IconButton icon="stop" label={t('bot.stop')} onPress={() => setConfirm('stop')} />}
+            {/* A phone's header has no room for it: there the line over the chat box opens the Feed, and the row in Details. */}
+            {canFeed && tab === 'activity' && !phone && <FeedToggle botKey={botKey} asIcon={feedAsIcon} isOpen={feedOpen} onPress={() => setFeed(!feedOpen)} />}
+            {tab === 'activity' && <IconButton data-header-fold="details" data-details-toggle icon="panel-right" label={detailsOpen ? t('details.close') : t('details.open')} pressed={detailsOpen} onPress={() => setDetails(!detailsOpen, detailsOpen ? 'toggle' : 'panel')} />}
+            {!fixIsSettings && <IconButton data-header-fold="settings" icon="sliders" label={t('bot.settingsButton')} shortcut="S" aria-keyshortcuts="S" onPress={() => openSettings('model')} />}
+          </>
+        ) : undefined}
         actions={
           <>
-            {mainIsStop ? (
+            {mainIsStop ? !phone && (
               <Button key="stop" variant="secondary" chip={false} icon="stop" onPress={() => setConfirm('stop')}>
                 {t('bot.stop')}
               </Button>
             ) : mainIsFix || mainIsLink ? (
               primaryButton
-            ) : (
-              <Button key="settings" data-header-fold variant="secondary" chip={false} icon="sliders" aria-keyshortcuts="S" aria-label={t('bot.settingsButton')} onPress={() => openSettings('model')}>
-                {t('bot.settings')}
-              </Button>
-            )}
+            ) : !asIcons && settingsButton}
+            {canFeed && tab === 'activity' && !asIcons && <FeedToggle botKey={botKey} asIcon={false} isOpen={feedOpen} onPress={() => setFeed(!feedOpen)} />}
             {/* Details stays on the header on the Activity tab, whatever else the header holds: the keyboard comes back to it. */}
-            {tab === 'activity' && (
+            {tab === 'activity' && !asIcons && (
               <Button
                 // A new button per close in the terminal, one persistent button on the web.
                 key={takesKeyboard(true) ? `details-${closedHere}` : 'details'}
+                data-header-fold="details"
                 data-details-toggle
                 variant="ghost"
                 aria-label={detailsOpen ? t('details.close') : t('details.open')}
@@ -1012,12 +1399,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         menu={menu}
       />
 
-      {((hasGate && tab !== 'activity') || (hasNotes && !notesDocked)) && (
-        <div className={s.pinned}>
-          {tab !== 'activity' && card}
-          {!notesDocked && notes}
-        </div>
-      )}
+      {hasNotes && !notesDocked && <div className={s.pinned}>{notes}</div>}
 
       <PendingMessages botKey={botKey} tasks={delegatesQ.delegates} openId={msgTask?.sessionId} />
 
@@ -1027,15 +1409,22 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         sticky
         className={s.tabsInset}
         items={[
-          { id: 'activity', label: t('tab.activity') },
+          { id: 'activity', label: t('tab.activity'), badgeUnit: () => t('tab.appsUnit'), ...(waitCount > 0 ? { badge: waitCount, badgeTone: 'attention' as const } : {}) },
           { id: 'work', label: openTasks > 0 ? `${t('tab.work')} · ${openTasks}` : t('tab.work') },
           // Every chat app the Bot can use as its mark: connected ones in ink with their state, the others grey (tabApps.ts).
-          { id: 'apps', label: t('tab.apps'), marks: appMarks(row.chatApps, chanQ.chat?.channels, appsPaused, t) },
+          { id: 'apps', label: t('tab.apps'), ...(row.chatApps ? { marks: appMarks(row.chatApps, chanQ.chat?.channels, appsPaused, t) } : {}) },
           { id: 'link', label: t('tab.link') },
         ]}
       />
 
-      <div className={s.paneBody}>
+      {/* Off Messages, what waits is one line with the way to its card. */}
+      {tab !== 'activity' && (waitCount > 0 || unused.length > 0) && (
+        <div className={s.askLine}>
+          <NeedsBar gates={[]} {...(waitCount > 0 ? waitingFor : { says: t('gate.notUsedLine', { bot: activityBotName(bot) }) })} onShow={showCard} wide flush={hostEnv().browserPage === true} />
+        </div>
+      )}
+
+      <div ref={bodyRef} className={tab === 'activity' ? s.paneBody : `${s.paneBody} ${s.cards}`}>
         {tab === 'activity' && (
           <ActivityTab
             // One Bot's thread: a Bot change remounts it, so it opens at the end whatever the last Bot's reader did.
@@ -1046,6 +1435,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             // being written: no caret, no "is replying".
             tailDone={!writing || conn !== 'ok'}
             placeOf={placeOf}
+            taskFacts={taskFacts}
             loading={logQ.isPending}
             error={logQ.isError}
             errorDetail={logQ.error}
@@ -1058,10 +1448,12 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
               if (before === undefined) return;
               void loadOlder.run({ before }).then((r) => {
                 const got = r.data;
-                if (r.outcome === 'done' && got) setOlder((cur) => ({ key: botKey, rows: [...got.rows, ...(cur && cur.key === botKey ? cur.rows : [])], hasOlder: got.hasOlder }));
+                if (r.outcome === 'done' && got) setOlder((cur) => ({ key: olderKey, rows: [...got.rows, ...(cur && cur.key === olderKey ? cur.rows : [])], hasOlder: got.hasOlder }));
               });
             }}
             bot={bot}
+            computerName={computer?.name}
+            onUseFree={canExpect && bot.lead ? free : undefined}
             row={row}
             link={linkQ.link}
             onOpenSettings={openSettings}
@@ -1072,33 +1464,41 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             tasks={delegatesQ.data ? delegatesQ.delegates : undefined}
             onMessageTask={(d) => openMsg(d.sessionId)}
             card={card ?? undefined}
-            notes={notesDocked && hasNotes ? notes : undefined}
+            onAskCard={askCard}
+            // Its own card says the decision while it stands; the next request's card has the line above it.
+            decided={decided && shownWaits?.k !== 'own' ? <Decision kind={decided} /> : undefined}
+            notes={notesDocked && hasNotes ? notes : aloneDocked ? aloneLine : undefined}
             waiting={waiting}
+            waitingFor={waitingFor}
             working={bot.turnRunning}
-            line={line}
+            line={(awayWhy || comesUp) && line?.k === 'unreachable' ? { ...line, ...(awayWhy ? { why: awayWhy } : { work: false }) } : line}
+            turnAt={turnAt}
+            work={{
+              tasks: taskList,
+              busyCount: bot.tasksBusy,
+              stale: Boolean(delegatesQ.data && delegatesQ.error),
+              readAt: delegatesQ.dataUpdatedAt,
+              unreadFailed: Boolean(!delegatesQ.data && delegatesQ.error),
+              taskHref: taskOverHref,
+              onOpenTask: openTaskOver,
+              aiHref: (sid) => (aiLink && tasksHome ? chatLink({ computer: tasksHome.computer, realm: tasksHome.realm, sid, ...(tasksHome.at ? { id: tasksHome.at.id } : {}) }) : ''),
+              tasksHref: botLinks.tab(botKey, 'work'),
+            }}
+            waits={sent?.state === 'queued' ? sent : null}
+            saidAt={sent && !sent.found ? sent.at : null}
             onStop={stopAt === 'line' ? () => setConfirm('stop') : undefined}
+            // As its row on the Tasks tab offers it: not offline, not on an out-of-date list, not while a stop's outcome is unknown.
+            onStopTask={online && !delegatesQ.error && stopDelegate.outcome !== 'pending' ? (sid) => { setStopAsked({ bot: botKey, task: sid }); openTaskOver(sid); } : undefined}
             details={detailsOpen}
             detailsSheet={sheet}
             onDetails={(open) => setDetails(open, open ? 'panel' : 'toggle')}
+            feed={feedOpen}
+            feedSheet={feedSheet}
+            onFeed={canFeed ? setFeed : undefined}
+            feedShown={feedHere ?? ''}
+            onShowFeed={showFeed}
             revealRef={revealDetails}
-            composer={
-              <>
-                {/* The Bot's tasks at work, right above the message bar (one more child of the dock, after Jump to newest). */}
-                <BackgroundWork
-                  key={`bg:${botKey}`}
-                  tasks={taskList}
-                  busyCount={bot.tasksBusy}
-                  stale={Boolean(delegatesQ.data && delegatesQ.error)}
-                  readAt={delegatesQ.dataUpdatedAt}
-                  unreadFailed={Boolean(!delegatesQ.data && delegatesQ.error)}
-                  taskHref={taskOverHref}
-                  onOpenTask={openTaskOver}
-                  aiHref={(sid) => (aiLink && tasksHome ? chatLink({ computer: tasksHome.computer, realm: tasksHome.realm, sid, ...(tasksHome.at ? { id: tasksHome.at.id } : {}) }) : '')}
-                  tasksHref={botLinks.tab(botKey, 'work')}
-                />
-                <Say key={`${botKey}:${bot.uid}`} bot={bot} botKey={botKey} fileCap={fileCap} leadFiles={leadFiles} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onReadView={() => void viewQ.refetch()} onOpenVoiceSettings={() => openSettings('voice')} stale={staleView} openingOver={openingOver} />
-              </>
-            }
+            composer={<Say key={`${botKey}:${bot.uid}`} bot={bot} botKey={botKey} fileCap={fileCap} leadFiles={leadFiles} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onReadView={() => void viewQ.refetch()} onOpenVoiceSettings={() => openSettings('voice')} stale={staleView} openingOver={openingOver} onSent={setSent} />}
           />
         )}
         {tab === 'link' && (
@@ -1135,10 +1535,14 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           />
         )}
         {tab === 'apps' && <ChatAppsTab bot={bot} channels={chanQ.chat?.channels} settings={chanQ.chat?.settings} loading={chanQ.isPending} change={chanChange} pause={chanPause} />}
-        {/* The Tasks tab; over the Messages tab, only its task view (taskOver: opened from the background line's panel). */}
+        {/* The Tasks tab; over the Messages tab, only its task view (taskOver: opened from the line's tasks, or its Stop). */}
         {(tab === 'work' || taskOver) && (
           <WorkTab
             drawerOnly={tab !== 'work'}
+            stopAsked={stopAsked?.bot === botKey ? stopAsked.task : null}
+            onStopAsked={() => setStopAsked(null)}
+            left={stopLeft?.bot === stoppedOf ? stopLeft.task : null}
+            onLeft={(task) => setStopLeft(task && { bot: stoppedOf, task })}
             delegates={delegatesQ.delegates}
             computers={computers}
             stop={stopDelegate}
@@ -1197,7 +1601,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           failed a request it waits on may not be shown (any message ends it): Send waits (said). */}
       <MessageTaskHost botKey={botKey} task={msgTask} uid={bot.uid} asked={msgParam} settled={Boolean(delegatesQ.data && !delegatesQ.error && !delegatesQ.isFetching)} onClose={closeMsg} reads={[logQ]} declines={hasGate} question={bot?.gate?.type === 'question'} gateId={bot?.gate ? `${bot.gate.id}~${bot.gate.generation}` : null} stale={Boolean(delegatesQ.data && delegatesQ.error)} botStale={staleView} waitWhy={online ? undefined : t('say.whyOffline')} />
       <GiveLinkDrawer open={drawer === 'link'} onClose={closeDrawer} bot={bot} offer={offerQ.data} create={createLink} onDone={() => linkDone(botKey)} />
-      <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} rights={linkQ.link?.keyAccess === true} accessCap={accessCap} />
+      <KeyDrawer computerId={parseBotKey(botKey)?.computerId} open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} rights={linkQ.link?.keyAccess === true} accessCap={accessCap} filesOffered={linkQ.link?.keyFiles === true && filesCap === true} />
       <LimitsDrawer open={drawer === 'linkset'} onClose={closeDrawer} link={linkQ.link} patch={patchLink} remove={deleteLink} />
       <RepointDrawer open={drawer === 'repoint'} onClose={closeDrawer} bot={bot} computers={computers} repoint={repoint} />
       <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} uid={bot.uid} editable={bot.caps.botExpect} claudeSession={claudeSessionOf(bot)} agyLead={bot.lead?.sessionAgent === 'antigravity'} />
@@ -1259,7 +1663,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           consequences={k === 'reset' && restartGone ? undefined : [t('conv.tasksKeep')]}
           confirmIcon={k === 'reset' ? 'reload' : 'x'}
           confirmLabel={t(`conv.${k}`)}
-          confirmDisabled={held === k || (k === 'reset' && (settingsBusy || restartGone))}
+          confirmDisabled={held === k || otherHeld(k) || (k === 'reset' && (settingsBusy || restartGone))}
+          confirmDisabledReason={otherHeld(k) ? t('conv.checkFirst') : undefined}
           busy={action.running}
           outcome={dialogOwnOutcome(action.outcome, acted, k)}
           onCheck={() => action.readBack()}
@@ -1275,7 +1680,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       ))}
       <HeldDangerConfirm
         overlayId="bots-pane-purge"
-        held={held === 'purge'}
+        held={held === 'purge' || otherHeld('purge')}
+        heldReason={otherHeld('purge') ? t('conv.checkFirst') : undefined}
         isOpen={confirm === 'purge'}
         onOpenChange={(o) => !o && leaveAction()}
         title={t('conv.purge.title')}
@@ -1290,15 +1696,16 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       />
       <HeldDangerConfirm
         overlayId="bots-pane-delete"
-        held={held === 'delete'}
+        held={held === 'delete' || otherHeld('delete') || noDelete !== undefined}
+        heldReason={otherHeld('delete') ? t('conv.checkFirst') : noDelete}
         isOpen={confirm === 'delete'}
         onOpenChange={(o) => !o && leaveAction()}
         title={t('danger.delete.title', { name: bot.name })}
         // The Bot's link goes first (data.ts deleteBotFlow): said before the press when the page knows of one, and as a
         // maybe while the links are not read (the flow reads them fresh either way).
         body={t('delete.loss')}
-        consequences={[...(linkQ.link ? [t('delete.link')] : linkQ.data ? [] : [t('delete.maybeLink')]), t('delete.tasks')]}
-        consequenceIcons={linkQ.link || !linkQ.data ? ['link', 'stop'] : ['stop']}
+        consequences={[...(linkQ.link ? [t('delete.link')] : linkQ.data ? [] : [t('delete.maybeLink')]), t('delete.tasks'), t('delete.files'), t('delete.timers')]}
+        consequenceIcons={[...(linkQ.link || !linkQ.data ? (['link'] as const) : []), 'stop', 'file', 'clock']}
         confirmText={bot.name}
         confirmLabel={t('danger.deleteGo')}
         busy={action.running}
@@ -1309,6 +1716,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             if (r.outcome === 'done') {
               setConfirm(null);
               select(undefined);
+              if (r.data?.timerLeft) showToast({ title: t('delete.timerLeft', { name: bot.name }), tone: 'warn' /* noDetails: the delete worked; this says what may be left */ });
             }
             // The link went and the Bot stayed: the Link tab shows it now, not at its next poll.
             else if (r.code === 'BOT_LINK_GONE_BOT_KEPT') void linkQ.refetch();

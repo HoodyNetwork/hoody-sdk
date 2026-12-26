@@ -26,6 +26,8 @@ const markIn = (el: Element): Kind | null => {
 };
 // The logo comes right before the name: the svg's next sibling holds the name.
 const markBefore = (svg: Element | null | undefined) => (svg?.nextSibling?.textContent ?? '').trim();
+// A row of the kit (StateRow) has all its words in one box right after the logo, and the name comes first in it.
+const markBeforeRow = (svg: Element | null | undefined) => (svg?.nextSibling?.firstChild?.textContent ?? '').trim();
 
 describe('the Chat apps list', () => {
   it('the empty list shows each app with its own logo before its name', async () => {
@@ -35,23 +37,25 @@ describe('the Chat apps list', () => {
       // Each app's own Set up row names it once (the section's description names no app).
       const items = within(tab).getAllByText(NAME[k]);
       expect(items).toHaveLength(1);
+      // The logo stands in the row's icon column, right before the name.
       for (const item of items) {
-        expect([k, markIn(item)]).toEqual([k, k]);
-        expect(markBefore(item.querySelector('svg'))).toBe(NAME[k]);
+        const row = item.closest('li') as HTMLElement;
+        expect([k, markIn(row)]).toEqual([k, k]);
+        expect(markBeforeRow(row.querySelector('svg'))).toBe(NAME[k]);
       }
     }
   });
 
-  it("each row starts with its app's logo, named, before the connection's name, never a letter tile; Kind names the app", async () => {
+  it("each row starts with its app's logo, named, before the connection's name, never a letter tile", async () => {
     await apps();
     const rows: Record<string, Kind> = { 'Support chat': 'telegram', 'Team workspace': 'slack', 'Community server': 'discord' };
     for (const [label, k] of Object.entries(rows)) {
       const row = await screen.findByRole('row', { name: new RegExp(label) });
-      const [app, kind] = row.querySelectorAll('td');
+      // One line per app: the logo says which app it is, by its name, so no second cell repeats it.
+      const [app] = row.querySelectorAll('td');
       expect([label, markIn(app as HTMLElement)]).toEqual([label, k]);
-      expect(markBefore(app?.querySelector('svg'))).toBe(label);
+      expect(markBeforeRow(app?.querySelector('svg'))).toBe(label);
       expect(within(app as HTMLElement).getByRole('img', { name: NAME[k] })).toBeInTheDocument();
-      expect(kind).toHaveTextContent(NAME[k]);
       expect(row.querySelector('[class*="monogram"]')).toBeNull();
     }
   });

@@ -3,6 +3,9 @@
  Manage where your domains point and when they renew.
   Your domains   Find a domain   Prices   Contacts
  ━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
+ │ i From an idea to your own website, without        ⓘ  [Use with your agent]
+ │   leaving Hoody. Ask your agent to find a name,
+ │   build your site and put it on your domain.
  ── Your domains ──────────────────────────────────────────────────────────────
  / Search               Filters ▾        [Sort by]  [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -10,15 +13,12 @@
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 
- Questions
- ▸ Who registers my domain?
- ▸ Is the domain mine, and can I move it elsewhere?
- ▸ How long does registering take, and why is a name unavailable?
- ▸ Will my contact details be public?
- ▸ Does my domain renew by itself?
- ▸ What happens if my domain expires?
- ▸ Can I use my domain with my Hoody computers?
- ▸ How long does pointing a domain take?
- ▸ My domain uses my own nameservers. What changes?
 
+
+
+
+
+
+
+ ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

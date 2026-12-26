@@ -107,10 +107,14 @@ export function titleOf(s: Pick<Session, 'name' | 'firstMessage'>): string {
   return chatTitle(s.name, s.firstMessage);
 }
 
+/** A Bot's own chat, as its row says it. The chat of one of its helpers is not one (its origin names the task, `ref`). */
+export function botsOwn(s: Pick<Session, 'agent' | 'origin'>): boolean {
+  return s.agent === 'bot' || (s.origin !== null && !s.origin.ref);
+}
+
 /** Listed: not the Bot's own session, and the chat has a first message (drafts and settings sessions have none). */
 export function listed(s: Session, botSessions: ReadonlySet<string>): boolean {
-  if (s.agent === 'bot' || botSessions.has(keyOf(s.realm, s.id))) return false;
-  if (s.origin && !s.origin.ref) return false;
+  if (botsOwn(s) || botSessions.has(keyOf(s.realm, s.id))) return false;
   return !!s.firstMessage?.trim();
 }
 

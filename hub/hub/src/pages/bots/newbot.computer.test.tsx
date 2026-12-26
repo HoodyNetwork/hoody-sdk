@@ -4,8 +4,9 @@
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
-import { bootFixtureCore, CoreQueryProvider } from '@core';
+import { answers, bootFixtureCore, containersRoute, CoreQueryProvider, reply } from '@core';
 import pickerStrings from '@kit/pickers/ComputerPicker.strings.en.json';
+import panelStrings from '@kit/pickers/PickerPanel.strings.en.json';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
@@ -118,6 +119,21 @@ describe('New Bot: the computer picker', () => {
     }
   });
 
+  it('a realm with more computers than the page lists: the picker says that it can search only these', async () => {
+    const rows = [{ id: 'c1' }, { id: 'c2' }];
+    bootFixtureCore({ realm: 'all', rules: [reply(containersRoute, () => answers.ok({ data: { computers: rows, pagination: { total: 150, page: 1, limit: 100, totalPages: 2 } } }))] });
+    try {
+      await mount([comp('c1', 'Atlas'), comp('c2', 'Borealis')]);
+      await userEvent.click(trigger());
+      const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
+      expect(await within(list).findByText(new RegExp(panelStrings['pp.moreMissing'].replace('{{total}}', '2')))).toBeInTheDocument();
+      await userEvent.type(within(list).getByRole('searchbox', { name: pickerStrings.search }), 'zephyr');
+      expect(within(list).getByText(new RegExp(panelStrings['pp.noMatchPart'].replace('{{q}}', 'zephyr')))).toBeInTheDocument();
+    } finally {
+      bootFixtureCore({});
+    }
+  });
+
   it('starts on the computer the page opened it for, and creates the Bot there', async () => {
     await mount([comp('c1', 'Atlas'), comp('c2', 'Borealis')], 'c2');
     expect(trigger()).toHaveTextContent('Borealis');
@@ -129,7 +145,8 @@ describe('New Bot: the computer picker', () => {
     await mount([comp('c3', 'Cinder', { state: 'stopped' })]);
     expect(screen.getByText(strings['newBot.host.none'])).toBeInTheDocument();
     expect(trigger()).toHaveTextContent(strings['picker.computer.placeholder']);
-    expect(screen.getByRole('button', { name: strings['newBot.model.changeName'] })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(strings['newBot.model.needComputer'])).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByRole('button', { name: strings['newBot.create'] })).toBeDisabled();
   });
 });
@@ -249,6 +266,40 @@ describe('New Bot: Public link', () => {
     await createBot();
     expect(runs.map((v) => [v.withLink, v.label])).toEqual([[true, 'quiet-heron']]);
   });
+
+  it('a create that may have gone through keeps the address it was sent with, although another name is suggested by then', async () => {
+    runs.length = 0;
+    registerTargets([{ id: 'c1', project_id: 'p-1', server_name: 'srv-c1' }]);
+    let suggest: (label: string) => void = () => undefined;
+    function Host() {
+      const [label, setLabel] = useState('quiet-heron');
+      const [outcome, setOutcome] = useState('idle');
+      suggest = setLabel;
+      h.create = { ...create, outcome, run: async (v: NewBotVars) => { runs.push(v); setOutcome('pending'); setLabel('calm-otter'); return { outcome: 'pending' as const }; }, dismiss: () => setOutcome('idle') };
+      return <NewBotDrawer open onClose={() => undefined} computers={[comp('c1', 'Atlas')]} realms={REALMS} bots={[]} models={[]} offer={{ door: 'ready', suggestedLabel: label, zone: 'bot.example.test' }} initialComputer="c1" onOpenBot={() => undefined} />;
+    }
+    const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
+    await act(async () => {
+      render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
+      await router.load();
+    });
+    await userEvent.click(said());
+    // Before the press the line follows the suggestion.
+    act(() => suggest('brave-ibis'));
+    expect(await screen.findByText(will('brave-ibis.bot.example.test'))).toBeInTheDocument();
+    await createBot();
+    expect(runs.map((v) => v.label)).toEqual(['brave-ibis']);
+    expect(await screen.findByText(strings['newBot.maybe'])).toBeInTheDocument();
+    expect(screen.getByText(will('brave-ibis.bot.example.test'))).toBeInTheDocument();
+    expect(screen.queryByText(/calm-otter/)).toBeNull();
+  });
+
+  it('with a platform domain and no suggested name it says that there is no address yet, not half a sentence', async () => {
+    await mount([comp('c1', 'Atlas')], 'c1', undefined, { door: 'ready', suggestedLabel: '', zone: 'bot.example.test', zoneFrom: 'platform' });
+    await userEvent.click(said());
+    expect(await screen.findByText(strings['link.noZone'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['link.platformPreview'].replace('{{url}}', '').trim(), { exact: false })).toBeNull();
+  });
 });
 
 // Auto-approve Off is the agent's default mode for the Bot's helpers: rules and hooks can let a step run without asking,
@@ -256,18 +307,21 @@ describe('New Bot: Public link', () => {
 describe('Auto-approve Off text promises no asking it cannot keep', () => {
   it('every Off description is qualified', () => {
     const PROMISE = /\b(asks?|ask you)( you)? (before|first)\b/i;
-    const off = [strings['newBot.autoOff'], strings['behaviour.yoloOff'], strings['faq.autoApprove.a'].split('With it off, ')[1]];
+    const off = [strings['newBot.autoOff'], strings['behaviour.yoloOff']];
     for (const s of off) {
       expect(s).not.toMatch(PROMISE);
       expect(s).toMatch(/rules and hooks can let a step run without asking/);
     }
   });
   // Without "Allow everything" the agent asks for its file tools and a short list of dangerous commands; other commands just run.
-  it('the Off words of Settings and New Bot name what asks, that rules can allow it, and that other commands run without asking', () => {
+  it('the Off words of Settings and New Bot name what asks, that rules can allow it, and that other commands run without asking and can change files', () => {
     for (const s of [strings['allow.settingOff'], strings['allow.newOff']]) {
       expect(s).toMatch(/ask before their file tools change files and before some dangerous commands, unless your rules allow it/);
-      expect(s).toMatch(/Other commands run without asking/);
+      expect(s).toMatch(/Other commands run without asking and can change files too/);
     }
+    // What a Bot is says how a new one starts; what Off means stands in the answer about Allow everything alone.
+    expect(strings['faq.whatIsBot.a']).toMatch(/A Bot you make yourself starts with Allow everything on: its tasks run without asking\./);
+    expect(strings['faq.autoApprove.a']).toMatch(/Turned off, file tool changes and some dangerous commands wait for your yes, unless your rules allow it\. Other commands run and can change files/);
   });
   it('no short line promises to ask before every risky step', () => {
     for (const s of [strings['bot.autoApproveOff'], strings['about.behaviour.ask']]) expect(s).not.toMatch(/risky|dangerous|every|any/i);

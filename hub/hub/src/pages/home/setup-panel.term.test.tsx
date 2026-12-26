@@ -12,6 +12,8 @@
 // | 5 | Reinstalled server: title, body, and Open Projects goes to Computers | 'reinstalled: …' |
 // | 6 | On the list: the status in words, how long it can take, the email line; no picture needed to read it | 'waiting: …' |
 // | 7 | Asked for a code: the offers first, "or" on a line of its own, then the code | 'an invite: …' |
+// | 8 | Reinstalled server and a new machine reserved: the reservation, no Rent | 'reserved: …' |
+// | 9 | Ended server and a new machine reserved: the reservation, no Rent, no word of renting; with none, Rent | 'ended: …' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
@@ -54,10 +56,10 @@ const allRealms = async (): Promise<void> => {
   const { switchTo } = (await import('../../core/realm')) as { switchTo(t: string): Promise<boolean> };
   expect(await switchTo('all')).toBe(true);
 };
-async function open(fx: string): Promise<void> {
-  s = await renderPage({ page: 'home', fx, cols: 120, rows: 40, afterBoot: allRealms });
+async function open(fx: string, wrapHoody?: Parameters<typeof renderPage>[0]['wrapHoody']): Promise<void> {
+  s = await renderPage({ page: 'home', fx, cols: 120, rows: 40, afterBoot: allRealms, ...(wrapHoody ? { wrapHoody } : {}) });
   await s.settle();
-  await until(() => says(strings['setup.invite.field']) || says(strings['setup.reinstalled.title']));
+  await until(() => says(strings['setup.invite.field']) || says(strings['setup.reinstalled.title']) || says(strings['setup.expired.title']));
   clean();
 }
 function clean(): void {
@@ -167,6 +169,56 @@ test('reinstalled: the panel says what happened, and Open Projects goes to Compu
   await press(named(strings['setup.reinstalled.go'], 'button')[0]);
   await until(() => top().includes(computers.title));
   expect(top()).toContain(computers.title);
+}, 240_000);
+
+/** The account has reserved a new machine that is not there yet. */
+const reserved: Parameters<typeof open>[1] = (inner) => async (method, url, body, opts, meta) => {
+  const status = { free_eligible: true, free_ineligibility_reason: null, gate_enabled: false, unlocked: false, has_free_server: false, can_claim: true, claim_blocked_reason: 'none', signup_code_failed: false, hold: null, free_server_waiting: false, claim_check: null };
+  if (url.includes('/free-tier-status')) return { statusCode: 200, message: 'Free-tier status retrieved', data: status };
+  if (url.includes('/reservations')) return { data: [{ id: 'a'.repeat(24), state: 'pending' }], total: 1, limit: 200, offset: 0 };
+  return inner(method, url, body, opts, meta);
+};
+
+test('ended: a new machine that is reserved stands in the place of another server to rent; with none reserved Rent is there', async () => {
+  await open('expired', reserved);
+  await until(() => says(kitStates['availability.paidReserved']));
+  expect(says(strings['setup.expired.title'])).toBe(true);
+  expect(says(kitStates['availability.paidReserved'])).toBe(true);
+  expect(named(kitStates['availability.reservations'], 'link')).toHaveLength(1);
+  expect(named(strings['setup.rent'], 'button')).toHaveLength(0);
+  expect(says(strings['setup.expired.bodyReserved'])).toBe(true);
+  expect(says(strings['setup.expired.body'])).toBe(false);
+  s!.close();
+  await open('expired');
+  expect(says(strings['setup.expired.body'])).toBe(true);
+  expect(named(strings['setup.rent'], 'button')).toHaveLength(1);
+  expect(says(kitStates['availability.paidReserved'])).toBe(false);
+}, 240_000);
+
+test('ended, and the reservations cannot be read: that is said with the way to them and Try again, and no server is offered for rent', async () => {
+  const unread: Parameters<typeof open>[1] = (inner) => {
+    const answer = reserved(inner);
+    return async (method, url, body, opts, meta) => {
+      if (url.includes('/reservations')) throw Object.assign(new Error('down'), { status: 500, code: 'SERVER_ERROR' });
+      return answer(method, url, body, opts, meta);
+    };
+  };
+  await open('expired', unread);
+  await until(() => says(kitStates['availability.reservedUnread']));
+  expect(says(strings['setup.expired.title'])).toBe(true);
+  expect(says(kitStates['availability.reservedMaybe'])).toBe(true);
+  expect(named(kitStates['availability.reservations'], 'link')).toHaveLength(1);
+  expect(named(kitStates['availability.retry'], 'button')).toHaveLength(1);
+  expect(named(strings['setup.rent'], 'button')).toHaveLength(0);
+}, 240_000);
+
+test('reserved: a reinstalled server and a new machine that is reserved, the reservation with the way to it and no second server to rent', async () => {
+  await open('reinstalled', reserved);
+  expect(says(strings['setup.reinstalled.title'])).toBe(true);
+  expect(says(kitStates['availability.paidReserved'])).toBe(true);
+  expect(named(kitStates['availability.reservations'], 'link')).toHaveLength(1);
+  expect(named(strings['setup.reinstalled.go'], 'button')).toHaveLength(1);
+  expect(named(strings['setup.rentFirst'], 'button')).toHaveLength(0);
 }, 240_000);
 
 test('an invite: the offers, a line of its own with "or", then the code\'s title, what it gives and its field', async () => {

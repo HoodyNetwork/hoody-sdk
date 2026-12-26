@@ -90,14 +90,66 @@ describe('StaticTable', () => {
     expect(within(container.querySelector('table')!).getAllByRole('rowheader')[2]!.innerHTML).toBe('<b>own/node</b>');
   });
 
+  it('a row without values says so in one cell over all the others', () => {
+    const { container } = render(
+      <StaticTable label="Sites" wideFirst stack columns={[{ id: 'n', label: 'Name' }, { id: 'a', label: 'State' }, { id: 'd', label: 'Disk' }]} rows={[{ id: 'x', cells: ['Shop', 'Running', '40%'] }, { id: 'y', cells: ['Blog'], rest: 'cedar is off' }]} />,
+    );
+    const [full, short] = [...container.querySelectorAll('tbody tr')];
+    expect(full!.querySelectorAll('td')).toHaveLength(2);
+    const cells = [...short!.querySelectorAll('td')];
+    expect(cells.map((c) => [c.textContent, c.colSpan, c.getAttribute('aria-colspan')])).toEqual([['cedar is off', 2, '2']]);
+  });
+
+  // A stacked cell is a grid of its column's name and its value: a value in pieces took several places of that grid.
+  it('a stacked cell holds its value in one element, a cell of any other table as before', () => {
+    const values = ['10:30', 'sha256:0f3c9a7e5b2d4c6e8a1f0b9d7c5e3a2f and more'];
+    const drawn = (stack?: boolean) => {
+      const { container, unmount } = render(
+        <StaticTable label="Runs" stack={stack} columns={[{ id: 'n', label: 'Run' }, { id: 'a', label: 'At' }, { id: 's', label: 'Sum' }]} rows={[{ id: 'x', cells: ['Backup', ...values] }]} />,
+      );
+      const cells = [...container.querySelectorAll('td')].map((c) => ({ text: c.textContent, html: c.innerHTML, children: c.childNodes.length, first: c.firstElementChild, name: c.getAttribute('data-label') }));
+      unmount();
+      return cells;
+    };
+    const plain = drawn();
+    expect(plain.map((c) => c.text)).toEqual(values);
+    expect(plain[0]!.html).toBe('10:<wbr>30');
+    expect(plain.map((c) => c.name)).toEqual([null, null]);
+    const stacked = drawn(true);
+    expect(stacked.map((c) => c.children)).toEqual([1, 1]);
+    expect(stacked.map((c) => c.first?.tagName)).toEqual(['SPAN', 'SPAN']);
+    expect(stacked.map((c) => c.first?.innerHTML)).toEqual(plain.map((c) => c.html));
+    expect(stacked.map((c) => c.name)).toEqual(['At', 'Sum']);
+  });
+
+  it('the columns share a wide place by their parts, and evenly where one has none', () => {
+    const drawn = (parts: (number | undefined)[]) => {
+      const { container, unmount } = render(<StaticTable label="Today" wideFirst columns={parts.map((part, i) => ({ id: String(i), label: `C${i}`, part }))} rows={[{ id: 'x', cells: ['11:00', 'Chess club', 'Café'] }]} />);
+      const { style } = container.querySelector('table')!;
+      unmount();
+      return style.getPropertyValue('--parts');
+    };
+    expect(drawn([4, 14, 7])).toBe('minmax(min-content, 4fr) minmax(min-content, 14fr) minmax(min-content, 7fr)');
+    expect(drawn([4, undefined, 7])).toBe('');
+  });
+
+  it('today’s row is told to a screen reader', () => {
+    const { container } = render(<StaticTable label="Week" columns={[{ id: 'd', label: 'Day' }, { id: 'w', label: 'Who' }]} rows={[{ id: 'a', cells: ['Thu', 'Ada'] }, { id: 'b', cells: ['Fri', 'Ben'], now: true }]} />);
+    expect([...container.querySelectorAll('tbody tr')].map((r) => r.getAttribute('aria-current'))).toEqual([null, 'date']);
+  });
+
   it('CSS: cells break by word (columns share the width by content), fill the width, take tokens only', () => {
     expect(rule('.table')).toMatch(/inline-size: 100%;/);
     expect(rule('.table th,\n.table td')).toMatch(/overflow-wrap: break-word;/);
     expect(rule('.table th,\n.table td')).not.toMatch(/anywhere/);
     expect(rule('.longRun')).toMatch(/overflow-wrap: anywhere;/);
     expect(rule('.table thead th')).toMatch(/font: var\(--t-label\);/);
-    // No raw lengths or colours: every value is a token, 0 or 100%.
+    // No raw lengths or colours: every value is a token, 0 or 100%, or one of these layout words, each by its whole name.
+    const LAYOUT = [
+      'end', 'tabular-nums', 'grid', 'subgrid', 'block', 'contents', 'none', '1 / -1', '2 / -1', 'attr(data-label)', 'static-table / inline-size', 'var(--table-letters, var(--t-small))',
+      'var(--parts, minmax(min-content, 1fr) repeat(var(--others), auto))', 'var(--parts, minmax(min-content, 1.4fr) repeat(var(--others), minmax(min-content, 1fr)))', 'minmax(0, auto) minmax(min-content, 1fr)',
+    ];
     const values = [...css.matchAll(/:\s*([^;{}]+);/g)].map((m) => m[1]!.trim());
-    for (const v of values) expect(v).toMatch(/^(var\(--[a-z0-9-]+\)( var\(--[a-z0-9-]+\))*|0( var\(--[a-z0-9-]+\))?|100%|collapse|anywhere|break-word|start|top|inherit|var\(--bw\) solid var\(--hx-line\))$/);
+    for (const v of values.filter((x) => !LAYOUT.includes(x))) expect(v).toMatch(/^(var\(--[a-z0-9-]+\)( var\(--[a-z0-9-]+\))*|0( var\(--[a-z0-9-]+\))?|100%|collapse|anywhere|break-word|start|top|inherit|var\(--bw\) solid var\(--hx-line\))$/);
   });
 });

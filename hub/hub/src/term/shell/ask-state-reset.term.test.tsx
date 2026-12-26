@@ -15,7 +15,10 @@ test('first: a test opens the dock and leaves it open', async () => {
   s = await renderPage({ page: 'home', cols: 120, rows: 40 });
   await s.settle();
   await s.keys.press('j', ALT);
-  expect(await s.settle()).toContain('Close Agent');
+  // The dock's code is read when it first opens ("Loading Agent…"), however slow the computer.
+  let f = await s.settle();
+  for (const end = performance.now() + 60_000; !f.includes('Close Agent') && performance.now() < end; f = await s.settle()) await new Promise((r) => setTimeout(r, 30));
+  expect(f).toContain('Close Agent');
 }, 240_000);
 
 test('then: the next test starts with the dock closed', async () => {

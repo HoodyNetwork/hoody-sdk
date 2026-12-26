@@ -10,8 +10,8 @@ import { boot, calls, deferred, onFetch, settle } from '@core/test/env';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { registerTargets, type BotView } from './data';
-import { Say } from './parts/Say';
+import { registerTargets, type BotView, type LogRow } from './data';
+import { Say, type SentNow } from './parts/Say';
 import S from './strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -151,7 +151,6 @@ describe('words written after Send are kept when the send finishes', () => {
     expect(posts()).toHaveLength(1);
     expect(posts()[0]!.body).toEqual({ text: 'first' });
     expect(field(box).value).toBe('first and then this');
-    expect(box.getByText(S['say.queued'])).toBeInTheDocument();
     // Sent as written: the box is cleared.
     await u.clear(field(box));
     await u.type(field(box), 'second');
@@ -181,5 +180,69 @@ describe('words written after Send are kept when the send finishes', () => {
     await act(flush);
     expect(held(box)).toBe(false);
     expect(field(box).value).toBe('a new thought');
+  });
+});
+
+describe('a held message, and the thread goes on', () => {
+  const rows = (...seqs: number[]) => seqs.map((seq) => ({ seq, kind: 'user', sessionId: null }) as unknown as LogRow);
+  const reads = () => calls.filter((c) => /\/messages\/by-key\//.test(path(c)));
+  let told: (SentNow | null)[] = [];
+  const el = (r?: readonly LogRow[]) => (
+    <CoreQueryProvider>
+      <section aria-label={KEY}><Say bot={{ gate: null } as unknown as BotView} botKey={KEY} rows={r} onSent={(x) => { told.push(x); }} /></section>
+    </CoreQueryProvider>
+  );
+  const serve = (w: { read?: { status: number; body: unknown } }) => onFetch((c) => {
+    const p = path(c);
+    if (c.method === 'POST' && /\/messages$/.test(p)) return { status: 0, network: true };
+    if (/\/messages\/by-key\//.test(p)) return w.read ?? { status: 404, body: { code: 'message_not_found', message: 'x' } };
+    if (/\/log$/.test(p)) return { status: 200, body: { items: [], meta: {} } };
+    return { status: 200, body: { data: { id: 'chief', uid: 'u1', name: 'Chief' } } };
+  });
+  const box = () => within(screen.getByRole('region', { name: KEY }));
+  beforeEach(() => { told = []; });
+
+  it('the Bot is asked by the message\'s key, and found, the page no longer says that it may have been sent', async () => {
+    const w: { read?: { status: number; body: unknown } } = {};
+    serve(w);
+    const { rerender } = render(el(rows(1, 2)));
+    await act(flush);
+    await write(box(), 'first');
+    expect(held(box())).toBe(true);
+    expect(reads(), 'nothing new in the thread').toHaveLength(0);
+    // The message's own row, and the Bot has it.
+    w.read = { status: 200, body: { message_id: 'm1', state: 'posted', turn_id: 'turn-1' } };
+    rerender(el(rows(1, 2, 3)));
+    await act(flush);
+    expect(reads().map((c) => decodeURIComponent(path(c).split('/').pop()!))).toEqual([keyOf(posts()[0]!)]);
+    expect(held(box())).toBe(false);
+    expect(posts()).toHaveLength(1);
+    // Found, not just sent: the page does not take the person to the end of the thread for it (BotPane saidAt).
+    expect(told.filter((x) => x !== null).map((x) => x.found)).not.toContain(false);
+    expect(told.some((x) => x?.found)).toBe(true);
+  });
+
+  it('a Bot that does not know it: still held, said no more than before, asked once for each new row; Check again still says it', async () => {
+    serve({});
+    const { rerender } = render(el(rows(1, 2)));
+    await act(flush);
+    await write(box(), 'first');
+    rerender(el(rows(1, 2, 3)));
+    await act(flush);
+    rerender(el(rows(1, 2, 3)));
+    await act(flush);
+    expect(reads()).toHaveLength(1);
+    expect(held(box())).toBe(true);
+    const words = S['say.check.missing'];
+    expect(box().queryByText(words)).toBeNull();
+    rerender(el(rows(1, 2, 3, 4)));
+    await act(flush);
+    expect(reads()).toHaveLength(2);
+    expect(box().queryByText(words)).toBeNull();
+    await user().click(box().getByRole('button', { name: /check again/i }));
+    await act(flush);
+    expect(reads()).toHaveLength(3);
+    expect(box().getByText(words)).toBeInTheDocument();
+    expect(posts()).toHaveLength(1);
   });
 });

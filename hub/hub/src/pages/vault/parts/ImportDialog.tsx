@@ -34,7 +34,7 @@ import {
   type ImportParse,
   type ImportRow,
 } from '../importEnv';
-import type { Partition } from '../logic';
+import { looksEncrypted, type Partition, type SeenEncrypted } from '../logic';
 import strings from '../strings.en.json';
 import { changeText, useCountdown, type T } from './words';
 
@@ -43,6 +43,8 @@ export interface ImportDialogProps {
   onOpenChange: (open: boolean) => void;
   partition: Partition;
   partitionName: string;
+  /** What the page has seen of each value it read (looksEncrypted): an envelope another tool saved without its mark. */
+  seen: SeenEncrypted;
   /** A run cut short by a close (the kit closes the dialog when the realm switches, too): its counts, for the page to show.
    *  When the page itself is gone (left mid-run), the report is kept for its next mount instead (keepLeftImportReport). */
   onReport?: (text: string) => void;
@@ -51,7 +53,12 @@ export interface ImportDialogProps {
 type Phase = 'input' | 'preview' | 'running' | 'done';
 type InputProblem = Exclude<ImportParse, { ok: true }> | { ok: false; why: 'file' };
 // 'unread' keeps the read's HubError for the band's Details (status, code, request id: never a value).
-type Exists = { state: 'loading' } | { state: 'unread'; error: HubError } | { state: 'ok'; names: ReadonlySet<string> };
+type Exists =
+  | { state: 'loading' }
+  | { state: 'unread'; error: HubError }
+  | { state: 'ok'; /** Each name with its entry's version. */ names: ReadonlyMap<string, string>; /** The names whose value is encrypted now, as far as the vault says (logic.ts looksEncrypted). */ encrypted: ReadonlySet<string> };
+/** How many names a sentence lists before it only counts the rest. */
+const NAMED = 5;
 type ReadBack = { state: 'reading' } | { state: 'unread'; error: HubError } | { state: 'ok'; confirmed: ReadonlySet<string> };
 /** Why the run ended before its last row: the person's Stop, an epoch move, or a row whose end stops the rest. */
 type Ended = 'stop' | 'moved' | null;
@@ -101,7 +108,7 @@ function tally(rows: readonly ImportRow[], ends: Readonly<Record<number, ImportE
       c.sent++;
       if (saved !== null && confirmed!.has(r.key)) saved++;
     } else if (e.outcome === 'pending') pendingNames.push(r.key);
-    else if (e.outcome === 'failed') c.failed++;
+    else if (e.outcome === 'failed' || e.outcome === 'refused') c.failed++;
     else if (e.outcome === 'refused_busy') c.busy++;
     else if (e.outcome === 'not_sent' && e.why === 'exists') c.skipped++;
     else c.notSent++;
@@ -151,10 +158,14 @@ function endStatus(t: T, end: ImportEnd, key: string, back: ReadBack | null): { 
       return { tone: 'warn', label: t('import.st.held'), tip: t('held.body') };
     case 'failed':
       return { tone: 'danger', label: t('import.st.failed'), tip: changeText(t, end) ?? undefined };
+    case 'refused':
+      return { tone: 'warn', label: t('import.st.failed'), tip: end.why === 'changed' ? t('import.changed') : (changeText(t, end) ?? undefined) };
     case 'not_sent':
       if (end.why === 'exists') return { tone: 'neutral', label: t('import.st.meanwhile') };
       // "Change metadata" is a box of the entry's own editor: from here the way is to open the entry.
       if (end.why === 'unwritable') return { tone: 'neutral', label: t('import.st.notSent'), tip: t('import.unwritable') };
+      // Written since the preview: the newer value stays.
+      if (end.why === 'changed') return { tone: 'warn', label: t('import.st.notSent'), tip: t('import.changed') };
       return { tone: 'neutral', label: t('import.st.notSent'), tip: changeText(t, end) ?? undefined };
     case 'refused_busy':
       return { tone: 'warn', label: t('import.st.busy') };
@@ -164,7 +175,7 @@ function endStatus(t: T, end: ImportEnd, key: string, back: ReadBack | null): { 
   }
 }
 
-export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, onReport }: ImportDialogProps) {
+export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, seen, onReport }: ImportDialogProps) {
   const t = useStrings(strings);
   const [phase, setPhase] = useState<Phase>('input');
   const [text, setText] = useState('');
@@ -281,7 +292,18 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
     // Stale: the context ended or the view moved during the read, so this dialog is closed (the kit closes it at a
     // context end) or unmounted (a view change leaves the page). The answer is dropped and no band is shown.
     if (gen !== readGen.current || got.kind === 'stale') return;
-    setExists(got.kind === 'rows' ? { state: 'ok', names: new Set(got.rows.map((r) => r.key)) } : { state: 'unread', error: got.error });
+    setExists(
+      got.kind === 'rows'
+        ? { state: 'ok', names: new Map(got.rows.map((r) => [r.key, r.updated_at])), encrypted: new Set(got.rows.filter((r) => looksEncrypted(r, seen)).map((r) => r.key)) }
+        : { state: 'unread', error: got.error },
+    );
+  };
+
+  // Overwrite replaces an encrypted value with this file's readable one: choosing it for such an entry ticks the encryption
+  // box, and the box names the entry. The person may still untick it.
+  const chooseOverwrite = (keys: readonly string[]) => {
+    setOverwrite((o) => new Set([...o, ...keys]));
+    if (exists.state === 'ok' && keys.some((k) => exists.encrypted.has(k))) setEncrypt(true);
   };
 
   // Reads what was pasted or picked: the paste box empties first, whatever the parse says.
@@ -328,6 +350,9 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
 
   const plan = rows.map((r, i) => ({ r, i, mode: modeOf(r, exists, overwrite) })).filter((x): x is { r: ImportRow; i: number; mode: 'new' | 'replace' } => x.mode !== null);
   const conflicts = exists.state === 'ok' ? rows.filter((r) => r.status === 'ok' && exists.names.has(r.key)).map((r) => r.key) : [];
+  // The encrypted entries this run would replace, named beside the box that keeps them encrypted.
+  const locked = exists.state === 'ok' ? conflicts.filter((k) => overwrite.has(k) && exists.encrypted.has(k)) : [];
+  const lockedNames = locked.slice(0, NAMED).join(', ') + (locked.length > NAMED ? `, +${locked.length - NAMED}` : '');
 
   const send = () => {
     // Every press clears both password fields, whatever happens next; the checks read the snapshot.
@@ -346,7 +371,9 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
     stop.current = false;
     const ctx = capture();
     const p = partition;
-    const steps: ImportStep[] = plan.map((x) => ({ key: x.r.key, mode: x.mode }));
+    // Overwrite replaces the entry the preview showed: one written since stays, and its row says so.
+    const shown = exists.names;
+    const steps: ImportStep[] = plan.map((x) => ({ key: x.r.key, mode: x.mode, ...(x.mode === 'replace' ? { seen: shown.get(x.r.key) } : {}) }));
     const rowOf = plan.map((x) => x.i);
     const written: { key: string; writeId: string }[] = [];
     // Each row's end, kept here too: a close drops the dialog's state, and the page is told what happened.
@@ -444,7 +471,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
       phase === 'preview' && r.status === 'ok' && exists.state === 'ok' && exists.names.has(r.key)
         ? overwrite.has(r.key)
           ? { id: 'skip', label: t('import.skip'), name: t('import.skipName', { key: r.key }), onPress: () => setOverwrite((o) => new Set([...o].filter((k) => k !== r.key))) }
-          : { id: 'overwrite', label: t('import.overwrite'), name: t('import.overwriteName', { key: r.key }), onPress: () => setOverwrite((o) => new Set(o).add(r.key)) }
+          : { id: 'overwrite', label: t('import.overwrite'), name: t('import.overwriteName', { key: r.key }), onPress: () => chooseOverwrite([r.key]) }
         : null;
     return {
       id: String(i),
@@ -524,7 +551,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
           ? {
               secondary: [
                 { id: 'skip-all', label: t('import.skipAll'), onPress: () => setOverwrite(new Set()) },
-                { id: 'overwrite-all', label: t('import.overwriteAll'), onPress: () => setOverwrite(new Set(conflicts)) },
+                { id: 'overwrite-all', label: t('import.overwriteAll'), onPress: () => chooseOverwrite(conflicts) },
               ],
             }
           : undefined,
@@ -538,7 +565,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
           setPwRefused(null);
         }}
         label={t('import.encrypt')}
-        description={t('import.encryptDesc')}
+        description={locked.length > 0 ? t('import.encryptOver', { names: lockedNames }) : t('import.encryptDesc')}
       />
       {encrypt && (
         <>

@@ -11,14 +11,14 @@
    ● Active                                                                   █
    Renews Dec 10, 2026                                                        █
    AI USE                                                                     █
-   AI use can't be read for this server right now.                            ▀
-   V Vivid Hawk › · Free
-   US Ashburn
-   4 vCPU · 8 GB RAM · 160 GB disk
-   3 computers ›
+   AI use can't be read for this server right now.                            █
+   V Vivid Hawk › · Free                                                      █
+   US Ashburn                                                                 █
+   4 vCPU · 8 GB RAM · 160 GB disk                                            █
+   3 computers ›                                                              ▀
    Get more room
    ● Active
    Nothing to renew
    AI USE
-   Chat            ████░░░░░░ 40%
+   Chat                    ████░░░░░░ 40%
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

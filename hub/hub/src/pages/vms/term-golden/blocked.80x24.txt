@@ -5,20 +5,20 @@
  ━━━━━─────────────────────────────────────────────────────────────────────────
  │ ! This computer's access rules keep the Hub out of the VM program   Details
  │   inside atlas.
- ── VMs ──────────────────────────────────────────────────────────────────────█
- · Let the Hub in to see the VMs inside atlas.                                █
-   Access rules are set on the computer, under                                █
-   Ports & addresses in Computers. Whoever manages                            █
-   the computer can change them. Then check again.                            █
-    Check again                                                               █
- ── This computer ────────────────────────────────────────────────────────────█
- VMs need a bare-metal server, with KVM on for the computer.                  █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Run VMs on this computer                                             [■ on ] █
- Bare metal · KVM is on for this computer.                                    ▀
+ ── VMs ───────────────────────────────────────────────────────────────────────
+ · Let the Hub in to see the VMs inside atlas.
+   Access rules are set on the computer, under
+   Permissions in Computers. Whoever manages the
+   computer can change them. Then check again.
+    Check again
+ ── This computer ─────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer                                              [■ on ]
+ Bare metal · KVM is on for this computer.
 
 
- Questions
- ▸ What is a VM?
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

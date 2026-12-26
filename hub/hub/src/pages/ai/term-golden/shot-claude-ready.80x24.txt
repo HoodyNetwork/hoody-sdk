@@ -3,22 +3,22 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
- atlas chats with Claude Code and runs Bots on Hoody Free.
- ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
- ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
- ── Claude Code ──────────────────────────────────────────────────────────────
- Use your own Claude plan through Claude Code on this computer.
- ─────────────────────────────────────────────────────────────────────────────▄
-                                                                              █
- Claude Code on this computer                                                 ▀
- Signed in to Claude Code and verified
+ atlas chats with Claude and runs Bots on Hoody Free.
+ ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+ ─────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
+ ── Your own plans ───────────────────────────────────────────────────────────
+ Sign in with your own Claude, Google or ChatGPT account. Its models then
+ answer on your own plan, not on Hoody AI credit.                             ▄
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Claude on this computer
+ Signed in to Claude and verified
 
- Use Claude Code                                       [Go back to my models]
- New chats use Claude Code
+ Use Claude                                            [Go back to my models]
+ New chats use Claude
 
  ─────────────────────────────────────────────────────────────────────────────
 
  Sign-in on other computers                                   [Copy sign-in…]
- Copy Claude Code's sign-in from a computer where it works
- to another computer of this realm.
+ Copy Claude's sign-in from a computer where it works to
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

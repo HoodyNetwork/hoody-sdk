@@ -1,0 +1,6 @@
+{
+  "alone.need": "Le Bot ne peut pas travailler avec un minuteur : l’agent sur {{computer}} n’est pas connecté à votre compte Hoody.",
+  "alone.key": "La connexion donne à tout ce qu’il exécute une clé pour tout votre compte. La clé cesse de fonctionner quand vous vous déconnectez du Hub dans ce navigateur ou que vous la supprimez dans « Clés et jetons ».",
+  "alone.press": "Connecter l’agent",
+  "alone.other": "Le Hub passe ensuite à {{computer}}."
+}

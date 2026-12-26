@@ -249,18 +249,22 @@
   --section-row-h: 44px;
   --kbd-h: 22px;
 
-  /* Flat controls and cards. The website's diffuse light is for floating panels. */
+  /* Flat controls and cards: only what floats has a shadow. */
   --sh-control: 0 0 #0000;
   --sh-surface: 0 0 #0000;
   --sh-feature-top: 0 0 #0000;
   --sh-feature-plate: 0 0 #0000;
   --sh-tog: 0 0 #0000;
   --sh-2: 0 14px 30px -18px #1718192b, 0 3px 6px -4px #1b1c1c14;
-  --sh-pop: 0 18px 94px #0003;
+
+  /* A floating panel (menu, tip, list, dialog, toast) lies close over the page: a short shadow, darkest at its lower edge, that ends
+     well inside the space around it. */
+  --sh-pop: 0 1px 2px #17181914, 0 10px 24px -8px #1718192e;
+  --sh-drawer: -1px 0 0 #17181924, -8px 0 24px -8px #1718192e;
   --ease-out: cubic-bezier(.22,.7,.18,1);
   --ease-in-out: var(--ease-out);
 
-  /* Home's lining: a woven pattern in the page's own tone, a 384px tile from the middle outwards, under a veil of the
+  /* The lining: a woven pattern in the page's own tone, a 384px tile from the middle outwards, under a veil of the
      page's ground that thickens down the page. The heights are smaller on a phone. How strong the pattern is stands in
      one place, the opacity of the drawing's outer group (assets/lining); kit/wallpaper.test.ts measures the text on it. */
   --page-wallpaper-clear:
@@ -339,7 +343,8 @@
   --hx-feature-frame: var(--hx-verdict-bg);
   --hx-feature-tile-edge: var(--hx-panel-line);
   --sh-2: 0 14px 30px -18px #0008, 0 3px 6px -4px #0004;
-  --sh-pop: 0 18px 94px #0008;
+  --sh-pop: 0 1px 2px #0006, 0 10px 26px -8px #000a;
+  --sh-drawer: -1px 0 0 #f1ecec1a, -8px 0 26px -8px #000a;
   --page-wallpaper-clear:
     linear-gradient(to bottom, rgb(24 25 26 / 0%) clamp(120px, 96px + 6vw, 150px), rgb(24 25 26 / 24%) clamp(340px, 279px + 15.7vw, 420px),
       rgb(24 25 26 / 56%) clamp(620px, 498px + 31.4vw, 780px), rgb(24 25 26 / 78%) clamp(880px, 666px + 55vw, 1160px), rgb(24 25 26 / 86%) clamp(1120px, 845px + 70.6vw, 1480px)) 0 0 / 100% 100% no-repeat local,

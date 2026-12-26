@@ -98,6 +98,22 @@ export function programOfPortUrl(url: string): { computer: string; program: stri
   return domains.includes(m[4]!) ? { computer: m[1]!, program: m[2]! } : null;
 }
 
+/** The target a program's address was made for (the ids and the server in it), or null for any other address. */
+export function targetOfPortUrl(url: string): Target | null {
+  const m = programOfPortUrl(url) && /^([0-9a-f]{24})-([0-9a-f]{24})-[^.]+\.([^.]+)\./.exec(new URL(url).hostname);
+  return m ? { project: { id: m[1]! }, container: { id: m[2]!, server_name: m[3]! } } : null;
+}
+
+/** The program label (`agent-1`, `files-1`) of a request address, or null unless its origin is exactly the one buildPortUrl
+ *  makes for this target: what a login for this computer may be sent to (computer-login.ts). */
+export function programOf(url: string, t: Target): string | null {
+  let origin: string;
+  try { origin = new URL(url).origin; } catch { return null; }
+  const e = encodeURIComponent, head = `https://${e(t.project.id)}-${e(t.container.id)}-`.toLowerCase();
+  const m = origin.startsWith(head) ? /^([a-z][a-z0-9]*)-(\d{1,5})\./.exec(origin.slice(head.length)) : null;
+  return m && buildPortUrl(t.project, t.container, m[1]!, m[2]!).toLowerCase() === origin ? `${m[1]!}-${m[2]!}` : null;
+}
+
 /** Resolves the agent base address for a target. */
 export function agentBaseFor(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined): string {
   return buildPortUrl(project, container, 'agent', 1);

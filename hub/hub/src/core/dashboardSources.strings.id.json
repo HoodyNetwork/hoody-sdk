@@ -1,0 +1,13 @@
+{
+  "bot.waits": "Menunggu Anda",
+  "program.running": "Berjalan",
+  "program.starting": "Memulai",
+  "program.stopping": "Sedang dihentikan",
+  "program.stopped": "Berhenti",
+  "program.fault": "Tidak berfungsi",
+  "program.unknown": "Status tidak diketahui",
+  "computers.fine_other": "{{count}} komputer, tidak ada gangguan",
+  "computers.fault_other": "{{count}} komputer mengalami gangguan",
+  "bots.fine": "Tidak ada Bot yang menunggu Anda",
+  "bots.waits_other": "{{count}} Bot menunggu Anda"
+}

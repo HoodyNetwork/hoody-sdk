@@ -1,8 +1,9 @@
 // The first computer of a realm becomes the current one once its create is
 // proved, only when nobody chose since the press. The row comes from a fresh read (never the shell's rendered list),
-// a person's pick between press and proof always wins, and All computers chosen before the press is kept.
+// a person's pick between press and proof always wins, and All computers chosen before the press is kept. What the person is
+// told goes by the computer's own state: being made first, ready only once it runs.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answers, bootFixtureCore, capture, chooseComputer, chooseNoComputer, computersPage, fixtureWorld, queryClient, reply } from '@core';
+import { answers, bootFixtureCore, capture, chooseComputer, chooseNoComputer, computersPage, fixtureWorld, nowRunning, queryClient, reply, resetWhenRuns } from '@core';
 import { setRealm } from '@core/ctx';
 import { containersRoute } from '@core/shell';
 import { afterProof, knownEmpty, markPress, resetFirstPick } from './firstPick';
@@ -15,7 +16,7 @@ const W = fixtureWorld;
 const realm = W.realms[0]!.id;
 const pid = W.projects[0]!.id;
 const made = { project: pid, name: 'birch' };
-const NEW = { id: 'c-bbbbbbbbbbbbbbbbbbbbbbb', name: 'birch', project_id: pid, status: 'creating', server_name: 'sv1', realm_ids: [realm] };
+const NEW = { id: 'c-bbbbbbbbbbbbbbbbbbbbbbb', name: 'birch', project_id: pid, status: 'running', server_name: 'sv1', realm_ids: [realm] };
 const X = { id: 'c-xxxxxxxxxxxxxxxxxxxxxxx', name: 'oak', project_id: pid, status: 'stopped', server_name: 'sv1', realm_ids: [W.realms[1]?.id ?? 'zzzzzzzzzzzzzzzzzzzzzzzz'] };
 const t = (k: string, v?: Record<string, string>) => (strings as Record<string, string>)[k]!.replace('{{name}}', v?.name ?? '');
 
@@ -27,6 +28,7 @@ function boot(o: { first?: unknown[] } = {}) {
   bootFixtureCore({ target: null, rules: [reply(containersRoute, () => (fail ? answers.refused(500, 'INTERNAL') : answers.ok({ data: { computers: rows, pagination: { totalPages: 1 } } })))] });
   queryClient.clear();
   resetFirstPick();
+  resetWhenRuns();
   toasts.calls = [];
 }
 /** The top bar's list as cached at the press (computersPage, one entry with the shell's read). */
@@ -169,5 +171,65 @@ describe('firstPick: select the first computer only with proof of no pick since 
     chooseComputer(other, { auto: true });
     expect(await afterProof(made, t)).toBe('ready');
     expect(shown()).toBe(other.id);
+  });
+});
+
+describe('firstPick: "is ready" only of a computer the list shows running', () => {
+  const MAKING = { ...NEW, status: 'creating' };
+  const titles = () => toasts.calls.map((c) => c.title);
+  const said = (key: string) => t(key, { name: 'birch' });
+  /** The list's next answer, as the shell looks at it (shell/startingWatch.ts). */
+  const listNow = (...now: { id: string; status?: string }[]) => { for (const c of nowRunning(capture().account, now)) c.say(); };
+  beforeEach(() => boot());
+
+  it('one still being made: it becomes current and the toast says it is being made; "is ready" follows once it runs, one time', async () => {
+    await cacheList();
+    markPress(made);
+    rows = [MAKING];
+    expect(await afterProof(made, t)).toBe('chosen');
+    expect(shown()).toBe(NEW.id);
+    expect(titles()).toEqual([said('first.making')]);
+    listNow(MAKING);
+    expect(titles()).toEqual([said('first.making')]);
+    listNow(NEW);
+    expect(titles()).toEqual([said('first.making'), said('first.ready')]);
+    expect(toasts.calls[1]!.action).toBeUndefined();
+    listNow(NEW);
+    expect(toasts.calls).toHaveLength(2);
+  });
+
+  it('not the current computer: Make current comes with "is ready", and chooses the row as the list has it by then', async () => {
+    await cacheList();
+    markPress(made);
+    chooseComputer(X);
+    rows = [{ ...MAKING, server_name: undefined }];
+    expect(await afterProof(made, t)).toBe('ready');
+    expect(toasts.calls[0]!.action).toBeUndefined();
+    listNow(NEW);
+    expect(titles()).toEqual([said('first.making'), said('first.ready')]);
+    toasts.calls[1]!.action!.onAction();
+    expect(shown()).toBe(NEW.id);
+    expect(capture().target?.container.server_name).toBe('sv1');
+  });
+
+  it.each(['claiming', 'copying', 'provisioning', 'pending', 'starting'])('%s is not ready either', async (status) => {
+    rows = [{ ...NEW, status }];
+    await afterProof(made, t);
+    expect(titles()).toEqual([said('first.making')]);
+  });
+
+  it.each(['failed', 'stopped', 'deleting', 'a new word'])('one that is %s at the proof is never called ready, now or later', async (status) => {
+    rows = [{ ...NEW, status }];
+    await afterProof(made, t);
+    listNow(NEW);
+    expect(titles()).toEqual([]);
+  });
+
+  it('being made, then failed: a start much later is not said to be the first', async () => {
+    rows = [MAKING];
+    await afterProof(made, t);
+    listNow({ ...NEW, status: 'failed' });
+    listNow(NEW);
+    expect(titles()).toEqual([said('first.making')]);
   });
 });

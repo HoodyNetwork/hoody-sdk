@@ -1,4 +1,4 @@
-// Vitest: where the tunnels questions show up. The list pane lists all eight under "Questions"; the Setup drawer (its two Whys and the
+// Vitest: where the tunnels questions show up. The list pane lists all six under "Questions"; the Setup drawer (its two Whys and the
 // flagged-port band), the reconnecting note and a web address's "Not loading?" link go to single answers, which open in place
 // (the drawer is an overlay, so the link peeks the answer).
 import { describe, expect, it } from 'vitest';
@@ -7,9 +7,10 @@ import kitStrings from '@kit/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
-const IDS = ['what', 'twoWays', 'ports', 'riskyPorts', 'password', 'fails', 'notLoading', 'reconnecting'] as const;
+const IDS = ['what', 'twoWays', 'riskyPorts', 'fails', 'notLoading', 'reconnecting'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
-const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
+/** The answer's words as the page draws them: bold words and lists split it over several elements. */
+const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const].replaceAll('**', '').replace(/^(- |\d+\. )/gm, '').replace(/\n+/g, '');
 
 const openSetup = async () => {
   await userEvent.click(await screen.findByRole('button', { name: strings['setup.open'] }));
@@ -21,9 +22,12 @@ const peekOf = async () => {
 };
 
 describe('tunnels questions', () => {
-  it('the list pane lists the eight questions, each closed, under the kit "Questions" heading', async () => {
+  it('the list pane has one closed "Questions" row; opened, it lists the six questions, each closed', async () => {
     await renderPage(page);
-    await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+    const row = await screen.findByRole('button', { name: kitStrings['faq.title'] });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: q('what') })).toBeNull();
+    await userEvent.click(row);
     for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -33,7 +37,7 @@ describe('tunnels questions', () => {
     for (const lead of ['Port in use', 'Port held by another session', 'Port refused']) expect(within(dlg).queryByText(new RegExp(`^${lead}`))).toBeNull();
     await userEvent.click(within(dlg).getByRole('button', { name: strings['setup.fails'] }));
     await userEvent.click(await within(dlg).findByRole('link', { name: strings['setup.fails.more'] }));
-    expect(within(await peekOf()).getByText(a('fails'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('fails'));
   });
 
   it('the "Which one should I pick?" Why under the choice ends with its answer', async () => {
@@ -41,7 +45,7 @@ describe('tunnels questions', () => {
     const dlg = await openSetup();
     await userEvent.click(within(dlg).getByRole('button', { name: strings['setup.twoWays.more'] }));
     await userEvent.click(await within(dlg).findByRole('link', { name: strings['setup.twoWays.link'] }));
-    expect(within(await peekOf()).getByText(a('twoWays'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('twoWays'));
   });
 
   it('a database port shows the warning and a link to the ports it flags', async () => {
@@ -52,7 +56,7 @@ describe('tunnels questions', () => {
     await userEvent.clear(port);
     await userEvent.type(port, '5432');
     await userEvent.click(await within(dlg).findByRole('link', { name: strings['setup.risky.more'] }));
-    expect(within(await peekOf()).getByText(a('riskyPorts'))).toBeInTheDocument();
+    expect((await peekOf()).textContent).toContain(a('riskyPorts'));
   });
 
   it('a reconnecting address says what that means and links to the answer', async () => {
@@ -63,7 +67,8 @@ describe('tunnels questions', () => {
     if (!row) throw new Error('no :8080 row');
     await userEvent.click(row);
     const link = await screen.findByRole('link', { name: strings['held.more'] });
-    expect(screen.getByRole('button', { name: q('reconnecting') })).toHaveAttribute('aria-expanded', 'false');
+    // The questions are still one closed row; the link opens the row and its answer.
+    expect(screen.queryByRole('button', { name: q('reconnecting') })).toBeNull();
     await userEvent.click(link);
     await waitFor(() => expect(screen.getByRole('button', { name: q('reconnecting') })).toHaveAttribute('aria-expanded', 'true'));
     expect(screen.getByRole('button', { name: q('what') })).toHaveAttribute('aria-expanded', 'false');
@@ -82,7 +87,7 @@ describe('tunnels questions', () => {
     await userEvent.click(why);
     expect(await screen.findByText(strings['note.why'])).toBeInTheDocument();
     const link = await screen.findByRole('link', { name: strings['note.more'] });
-    expect(screen.getByRole('button', { name: q('notLoading') })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: q('notLoading') })).toBeNull();
     await userEvent.click(link);
     await waitFor(() => expect(screen.getByRole('button', { name: q('notLoading') })).toHaveAttribute('aria-expanded', 'true'));
   });

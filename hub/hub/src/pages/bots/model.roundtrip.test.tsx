@@ -1,6 +1,6 @@
 // The real round trip from a Bot drawer to the AI page and back, through the shell. Both
 // pages are mounted in the app's router with the shell (as the app mounts them), the drawer leaves through the chooser's
-// own "Open the AI page", the AI page shows its trip band, and the way back is AI's own Go back button or the
+// own "Your own endpoint" (behind "More models"), the AI page shows its trip band, and the way back is AI's own Go back button or the
 // browser's Back. Both drawers, on a Bot computer that is not the one the shell started on: what was typed comes back,
 // a Settings draft keeps the revision it was typed on, and a trip is taken once.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,8 @@ import type * as Core from '@core';
 import { bootFixtureCore, capture, containersRoute, CoreQueryProvider, fixtureWorld, handoff, queryClient, reply, type providers } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the app's router with the shell, not page code
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import mcStrings from '@kit/pickers/ModelChooser.strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import { buildRouter } from '../../app/router';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
@@ -30,7 +32,7 @@ const BOT_COMPUTER = 'c-cinder';
 
 const W = vi.hoisted(() => ({ catalogueFails: false, sent: [] as { route: string; patch?: Record<string, unknown>; revision?: unknown }[] }));
 
-// The Bot computer's catalogue: it fails while the drawer is open, so the chooser offers "Open the AI page".
+// The Bot computer's catalogue: it fails while the drawer is open; the way to the AI page stands there all the same.
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
   const none = () => Promise.resolve(fail());
@@ -134,7 +136,7 @@ const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strin
  * computer would once set up. Returns the trip id the address carries.
  */
 async function departToAI(app: Awaited<ReturnType<typeof mountApp>>, root: HTMLElement, origin: string): Promise<string> {
-  await userEvent.click(within(root).getByRole('button', { name: 'Open the AI page' }));
+  await userEvent.click(within(root).getByRole('button', { name: mcStrings['dir.endpoint'] }));
   W.catalogueFails = false;
   await waitFor(() => expect(app.loc().pathname.startsWith('/ai')).toBe(true), SLOW);
   const band = aiStrings['ho.band'].replace('{{origin}}', origin).replace('{{computer}}', 'cinder');
@@ -145,10 +147,9 @@ async function departToAI(app: Awaited<ReturnType<typeof mountApp>>, root: HTMLE
   return id;
 }
 
-/** AI's own Go back: the one on the trip band in its Connect drawer, the layer the person sees on top. */
+/** AI's own Go back: the one on the trip band in the drawer it opened, the layer the person sees on top. */
 async function pressGoBack() {
-  const connect = screen.getByRole('dialog', { name: aiStrings['connect.title'] });
-  await userEvent.click(within(connect).getByRole('button', { name: aiStrings['ho.back'] }));
+  await userEvent.click((await screen.findAllByRole('button', { name: aiStrings['ho.back'] }, SLOW)).at(-1)!);
 }
 
 async function startOnAnotherComputer(path: string) {
@@ -165,8 +166,9 @@ describe('New Bot to the AI page and back, through the shell', () => {
     const d = await newBotDialog();
     await userEvent.clear(nameBox(d));
     await userEvent.type(nameBox(d), 'quiet-heron');
-    // The chooser is the drawer's body behind the Model row's Change; the trip leaves from there.
-    await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
+    // The chooser is the drawer's body behind "More models"; the trip leaves from there, by the way it keeps for an endpoint
+    // of the person's own.
+    await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW));
     await failedRead(d);
     const id = await departToAI(app, d, strings['newBot.title']);
     expect(handoff.readHandoff(BOT_COMPUTER, id)?.draft).toMatchObject({ kind: 'newBot', name: 'quiet-heron', computer: BOT_COMPUTER });
@@ -175,9 +177,7 @@ describe('New Bot to the AI page and back, through the shell', () => {
 
   async function expectRestoredOnce(app: Awaited<ReturnType<typeof mountApp>>, id: string) {
     await waitFor(() => expect(app.loc().pathname).toBe('/bots'), SLOW);
-    // The trip lands in the chooser it left from; Back shows the form with what was typed.
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] }, SLOW);
-    await userEvent.click(within(chooser).getByRole('button', { name: strings['newBot.model.back'] }));
+    // The models are read again and the model held before is ready: the form stands there by itself, with what was typed.
     const d = await newBotDialog();
     expect(await within(d).findByDisplayValue('quiet-heron', undefined, SLOW)).toBeInTheDocument();
     await waitFor(() => expect(handoff.readHandoff(BOT_COMPUTER, id), 'taken: the trip is gone from storage').toBeNull(), SLOW);
@@ -201,6 +201,25 @@ describe('New Bot to the AI page and back, through the shell', () => {
     await app.back();
     await expectRestoredOnce(app, id);
   }, 60_000);
+
+  it("a combined model's helpers travel along: their model is always picked, also with nothing unchecked", async () => {
+    const app = await startOnAnotherComputer('/bots');
+    const href = `/bots?drawer=new&initial=${BOT_COMPUTER}`;
+    const ctx = capture();
+    expect(handoff.writeHandoff({
+      v: 1, id: handoff.newHandoffId(), at: Date.now(), scope: { account: String(ctx.account ?? ''), realm: ctx.realm, computer: BOT_COMPUTER, gen: ctx.gen, boot: '' },
+      origin: { page: 'bots', href, label: 'New Bot', focus: 'nb-model' }, target: { computer: BOT_COMPUTER, name: 'cinder' }, dest: 'claude',
+      draft: { kind: 'newBot', name: 'quiet-heron', instructions: '', link: false, computer: BOT_COMPUTER, model: { spec: 'fusion/council', consent: false } },
+    })).toBe(true);
+    await app.go(href);
+    const d = await newBotDialog();
+    expect(await within(d).findByDisplayValue('quiet-heron', undefined, SLOW)).toBeInTheDocument();
+    // The first is the Bot's own model, the second that of its helpers.
+    await userEvent.click((await within(d).findAllByRole('button', { name: pickStrings['row.more'] }, SLOW))[0]!);
+    await failedRead(d);
+    const id = await departToAI(app, d, strings['newBot.title']);
+    expect(handoff.readHandoff(BOT_COMPUTER, id)?.draft).toMatchObject({ model: { spec: 'fusion/council' }, helpers: 'hoody-ai/hoody-free', follow: true });
+  }, 60_000);
 });
 
 describe('Bot Settings to the AI page and back, through the shell', () => {
@@ -213,6 +232,7 @@ describe('Bot Settings to the AI page and back, through the shell', () => {
     await userEvent.clear(box);
     await userEvent.type(box, 'Typed before the trip.');
     await app.go(at('model'));
+    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, SLOW));
     await failedRead(document.body);
     const id = await departToAI(app, document.body, strings['settings.title'].replace('{{name}}', 'Scout'));
     const draft = handoff.readHandoff(BOT_COMPUTER, id)?.draft;

@@ -24,9 +24,12 @@ export function opensInsideModels(to: string | undefined): boolean {
 const INTO_MODELS: string[] = [];
 for (const c of page.commands ?? []) if (opensInsideModels(c.to)) INTO_MODELS.push(c.id);
 
+/** The questions of the tab's other screens (faq.ts `on`): with no computer each of them asks for one too. */
+const QUESTIONS = ['/agents', '/knowledge/skills', '/knowledge/instructions', '/auto/workflows', '/auto/loops', '/auto/todos', '/connections', '/rules'].map((at) => `${at}#faq-`);
+
 /** What the AI page leaves out; null: it draws every place. */
 export function aiHide(s: { computer: boolean; read?: 'loading' | 'unknown' }): SearchHide | null {
-  return s.computer || s.read ? null : { hide: ['/models'], commands: INTO_MODELS };
+  return s.computer || s.read ? null : { hide: ['/models', ...QUESTIONS], commands: INTO_MODELS };
 }
 
 export default function useAiSearchHide(): SearchHide | null {

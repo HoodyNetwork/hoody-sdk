@@ -8,17 +8,17 @@
  ━━━━━━━━━────────────────────────────────────────────────────────────────────█
                                                                               █
  (•) Hoody Agent                                                              █
-     Opens a draft in chat. Press Send when ready.                            █
+     Works in the chat of this Hub.                                           █
  ( ) Your own agent                                                           █
-     Connect once in Set up, then copy and paste.                             █
+     Claude Code, Codex or any other.                                         █
                                                                               █
- Acts on                                                                      ▀
- Realm     ■ Personal f1f1…f1f1 [copy]
- Computer  Every computer in this realm
+ Works in your realm Personal.                                                ▀
+ Realm id f1f1…f1f1 [copy]
 
  Choose a task
 
  Do something through the API
- Your agent asks you what you want before it does anything.
+ It asks you what you want first.
+  ✦ Ask Hoody Agent   [Copy]
  ──────────────────────────────────────────────────────────────────────────────
  Skills in the Guide                                          Hide on this page

@@ -1,0 +1,12 @@
+{
+  "add": "スキルを追加",
+  "way.hub": "Skill Hubで探す",
+  "way.hub.line": "ほかの人が公開したスキルです。インストールする前に内容を読めます。",
+  "way.import": "ClaudeまたはCodexから取り込む",
+  "way.import.line": "このコンピューターにすでにあるスキルをコピーします。",
+  "way.write": "書いてもらう",
+  "way.write.line": "スキルを一緒に書くエージェントとの新しいチャットを始めます。",
+  "empty.title": "ここにはまだスキルがありません",
+  "empty.body": "スキルは、PDFの記入など、1つのタスクのやり方をエージェントに教えます。",
+  "empty.hint": "SKILL.mdを含むフォルダーを、コンピューターの~/.hoody/skillsに置くこともできます。"
+}

@@ -545,13 +545,18 @@ describe('a realm change while the cancelled ask still runs (the real producer)'
   it('no cancel: the new press waits for the old work, then asks anew and signs in its own computer only', async () => {
     boot({ storage: { ['hub_boot_token:' + UID]: OLD_REV() } });
     realProducer();
+    const MADE = 'hdy_' + 'n'.repeat(40);
     let asked = 0;
-    setOtpPrompt({ ask: async () => { asked++; return null; }, cancel: () => {} });
+    setOtpPrompt({ ask: async () => { asked++; return '123456'; }, cancel: () => {} });
     const tpl = deferred();
     onFetch(async (c) => {
       if (/\/auth\/tokens\/templates$/.test(c.url)) { await tpl.p; return { status: 200, body: { data: [{ name: 'full_access', permissions: { computers: { read: true } } }] } }; }
       if (/\/auth\/tokens\/me$/.test(c.url)) return { status: 200, body: { data: { token: { id: 't0', permissions: NEEDED_TREE } } } };
-      if (/\/auth\/tokens$/.test(c.url)) return { status: 400, body: { error: 'OTP_REQUIRED' } };
+      if (/\/auth\/tokens$/.test(c.url)) {
+        return (c.body as { otp_code?: string }).otp_code === '123456'
+          ? { status: 201, body: { data: { id: 't1', token: MADE, expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString() } } }
+          : { status: 400, body: { error: 'OTP_REQUIRED' } };
+      }
       if (c.url.includes('/hoody/auth/')) return c.url.includes('/hoody/auth/bootstrap') ? { status: 201, body: {} } : { status: 200, body: READY };
       return { status: 200, body: {} };
     });
@@ -561,15 +566,18 @@ describe('a realm change while the cancelled ask still runs (the real producer)'
     setTarget(B);
     const b = signInAgent(capture(), B);
     await settle();
+    // The old ask's mint is refused unsent (its context died): no prompt for it. The new press asks, once, for its own key.
+    expect(asked).toBe(0);
     tpl.res();
     expect(await a).toEqual({ kind: 'stale' });
     expect(await b).toEqual({ kind: 'signedIn' });
-    // The old ask's mint was refused unsent (its context died): no prompt for it.
-    expect(asked).toBe(0);
+    expect(asked).toBe(1);
+    expect(calls.filter((c) => /\/auth\/tokens$/.test(c.url)).length).toBe(2);
     // One bootstrap, to B's agent (not A's).
     const boots = calls.filter((c) => c.url.includes('/hoody/auth/bootstrap'));
     expect(boots.length).toBe(1);
     expect(boots[0]?.url.startsWith(BOOT)).toBe(false);
+    expect(boots[0]?.body).toEqual({ token: MADE });
   });
 });
 

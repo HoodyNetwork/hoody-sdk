@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "Bereit",
   "mp.state.needs_key": "Einrichtung nötig",
-  "mp.state.unknown": "Unklar",
+  "mp.state.unknown": "Nicht geprüft, aber du kannst es versuchen",
   "mp.setup": "Richte {{provider}} ein, um das Modell zu nutzen",
   "mp.setupNone": "Verbinde {{provider}} auf der KI-Seite, um das Modell zu nutzen",
   "mp.setupNoneOn": "Um das Modell zu nutzen, wähle oben in der Leiste {{computer}} und verbinde {{provider}} auf der KI-Seite",

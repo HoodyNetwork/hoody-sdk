@@ -1,4 +1,7 @@
 {
+  "run.title": "Commandes exécutées au chargement",
+  "run.ifTrusted": "Si vous l’approuvez, ces commandes s’exécutent sur cet ordinateur avec vos droits chaque fois qu’un agent le charge.",
+  "run.now": "Ces commandes s’exécutent sur cet ordinateur avec vos droits chaque fois qu’un agent le charge.",
   "grant.open": "Examiner et approuver…",
   "grant.title": "Approuver {{name}} ?",
   "grant.confirm": "Approuver",
@@ -12,8 +15,8 @@
   "grant.tools": "Outils demandés",
   "grant.model": "Modèle demandé",
   "grant.changed": "Ses fichiers ont changé depuis l’installation. La liste montre le contenu actuel sur l’ordinateur, pas celui qui a été installé.",
-  "grant.bindInstalled": "L’approbation porte sur les fichiers tels qu’ils ont été installés. S’ils ont changé depuis sur l’ordinateur, l’agent refuse et aucun fichier n’est approuvé.",
-  "grant.bindNow": "L’approbation porte sur les fichiers présents sur l’ordinateur au moment où l’agent l’applique, y compris les modifications apportées depuis l’ouverture de cette fenêtre.",
+  "grant.bindInstalled": "L’approbation porte sur les fichiers tels qu’ils ont été installés. S’ils ont changé depuis sur l’ordinateur, l’approbation est refusée et aucun fichier n’est approuvé.",
+  "grant.bindNow": "L’approbation porte sur les fichiers présents sur l’ordinateur au moment où elle s’applique, y compris les modifications apportées depuis l’ouverture de cette fenêtre.",
   "grant.moved": "Le Skill a changé depuis l’ouverture de cette fenêtre. Rien n’a été envoyé. Examinez-le à nouveau.",
   "revoke.open": "Révoquer l’approbation…",
   "revoke.title": "Révoquer l’approbation de {{name}} ?",
@@ -26,7 +29,7 @@
   "held.revoke": "La révocation de l’approbation de {{name}} a peut-être abouti. « Revérifier » relit la liste. Rien n’est renvoyé.",
   "held.elsewhere": "Une modification de l’approbation de {{name}} envoyée depuis une autre page a peut-être abouti. Vérifiez son résultat sur cette autre page.",
   "err.notFound": "L’ordinateur ne trouve aucune trace d’installation pour ce Skill. Son approbation ne peut donc pas être définie. Rien n’a changé.",
-  "err.refusedGrant": "L’agent a refusé l’approbation. Rien n’a changé. Si les fichiers du Skill ont changé sur l’ordinateur, examinez-le à nouveau.",
+  "err.refusedGrant": "L’approbation a été refusée. Rien n’a changé. Si les fichiers du Skill ont changé sur l’ordinateur, examinez-le à nouveau.",
   "dismiss": "Arrêter le suivi",
   "dismissTitle": "Arrêter le suivi de cette modification ?",
   "dismissBody": "Le Hub arrête les vérifications. La modification a peut-être été appliquée. La liste montre ce qui est présent sur l’ordinateur."

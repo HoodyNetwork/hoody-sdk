@@ -5,17 +5,38 @@
 // Judged by the time of the touch, from the places seen before: read when the card draws, when anything around it changes size,
 // scrolls or ends its movement, never by a timer. A button that has just appeared, or can be pressed again only now, has not
 // stood yet: it stands from when it is drawn, so a page that hangs before it draws does not let the moment pass unseen.
+// Until a button that has just appeared, or just become ready, counts, it carries `data-standing` and looks as it does while it
+// waits (Conversation.module.css): it never looks ready while a press on it does nothing. A refused press is told to the card,
+// which says so. Only that look runs by a timer.
 // Web only: the terminal card has its own guard (gateArm.ts).
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-/** How long the button has to have stood, and by how much it may have moved in that time. */
-export const STANDING = { ms: 500, px: 8 } as const;
+/** How long the button has to have stood, and by how much it may have moved in that time. No less than GATE_ARM.ms, the moment in
+ *  which the host takes no answer to a request that took another's place: a button that looks ready is. */
+export const STANDING = { ms: 600, px: 8 } as const;
 
 interface Spot { left: number; top: number; since: number }
 
-/** `root`: the element around the buttons. */
-export function useStandingPress(root: RefObject<HTMLElement | null>): void {
+/** `root`: the element around the buttons. `onRefused`: a press ended that did not count. */
+export function useStandingPress(root: RefObject<HTMLElement | null>, onRefused?: () => void): void {
   const spots = useRef(new WeakMap<Element, Spot>());
+  const told = useRef(onRefused);
+  useLayoutEffect(() => { told.current = onRefused; });
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Takes the waiting look off every button whose moment is over, and comes back for the others. */
+  const ready = useCallback(() => {
+    clearTimeout(wait.current);
+    let left = Number.POSITIVE_INFINITY;
+    for (const el of root.current?.querySelectorAll('[data-standing]') ?? []) {
+      const since = spots.current.get(el)?.since;
+      // Not drawn yet: the drawing calls this again.
+      if (since === Number.POSITIVE_INFINITY) continue;
+      const more = since === undefined ? 0 : STANDING.ms - (performance.now() - since);
+      if (more <= 0) el.removeAttribute('data-standing');
+      else left = Math.min(left, more);
+    }
+    if (left !== Number.POSITIVE_INFINITY) wait.current = setTimeout(ready, Math.ceil(left));
+  }, [root]);
   const frame = useRef(0);
   /** `new`: only buttons just put in or just ready, which stand from the next frame on. `all`: buttons seen before are read again
    *  too. `frame`: all of them, as the page is drawn. */
@@ -26,6 +47,7 @@ export function useStandingPress(root: RefObject<HTMLElement | null>): void {
       // beside it, it can be pressed as ever.)
       if (el.matches(':disabled, [aria-disabled="true"]') || el.closest('[inert]')) {
         spots.current.delete(el);
+        el.removeAttribute('data-standing');
         continue;
       }
       const was = spots.current.get(el);
@@ -37,9 +59,12 @@ export function useStandingPress(root: RefObject<HTMLElement | null>): void {
       const undrawn = !was || was.since === Number.POSITIVE_INFINITY;
       if (undrawn || Math.abs(left - was.left) > STANDING.px || Math.abs(top - was.top) > STANDING.px) {
         spots.current.set(el, { left, top, since: undrawn && what !== 'frame' ? Number.POSITIVE_INFINITY : performance.now() });
+        // Without a size there is no layout, and no press is refused there.
+        if (undrawn && r.height > 0) el.setAttribute('data-standing', '');
       }
     }
-  }, [root]);
+    if (what === 'frame') ready();
+  }, [root, ready]);
   // Known buttons are read in the next frame: a row that comes above the card moves it until the thread has scrolled back to its
   // end, which nobody sees.
   const lookSoon = useCallback(() => {
@@ -86,7 +111,9 @@ export function useStandingPress(root: RefObject<HTMLElement | null>): void {
       e.stopPropagation();
       // The browser would give it the keyboard, and the click is what a press ends in.
       if (e.type === 'mousedown' || e.type === 'click') e.preventDefault();
-      if (e.type === 'click') refused = null;
+      if (e.type !== 'click') return;
+      refused = null;
+      told.current?.();
     };
     // The press ended elsewhere, became a scroll, or the keyboard goes on: nothing is refused any more.
     const over = (e: Event) => {
@@ -102,6 +129,7 @@ export function useStandingPress(root: RefObject<HTMLElement | null>): void {
       covers.disconnect();
       for (const k of ['scroll', 'resize'] as const) glass?.removeEventListener(k, lookSoon);
       cancelAnimationFrame(frame.current);
+      clearTimeout(wait.current);
       for (const k of MOVES) document.removeEventListener(k, lookSoon, { capture: true });
       window.removeEventListener('resize', lookSoon);
       box.removeEventListener('pointerdown', down, { capture: true });

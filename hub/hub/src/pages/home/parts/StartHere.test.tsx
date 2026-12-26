@@ -92,10 +92,29 @@ describe('a new account with its first computer', () => {
   it('has one primary button on the screen: the card’s, with the Ask strip there', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all' });
     await found();
-    // The first visit shows the Welcome in the strip's place.
-    await userEvent.click((await screen.findAllByRole('button', { name: home['intro.hideLabel'] }))[0]!);
     await screen.findByRole('button', { name: home['ask.submit'] });
+    // The Welcome waits until this card is through or hidden (tour.test.tsx).
+    expect(screen.queryByRole('button', { name: home['intro.hideLabel'] })).toBeNull();
     expect(primaries().map((e) => e.textContent)).toEqual(['Open atlas']);
+  });
+
+  // A real new account carries the marks Home stored while its computer was being made; the sample account has none.
+  it('an account Home saw from its first day has the Ask strip under the card too, while the Welcome waits', async () => {
+    await renderPage(page, { state: 'newAccount', realm: 'all' });
+    render(<Probe />);
+    act(() => { prefs.setFlag('onboarding'); prefs.setFlag('toured'); });
+    const card = await found();
+    // The first-day title proves that Home reads the mark (the sample account has no name to welcome).
+    expect(await screen.findByRole('heading', { level: 1, name: home['ready.title'].replace('{{name}}', atlas.name) })).toBeInTheDocument();
+    const ask = await screen.findByRole('button', { name: home['ask.submit'] });
+    expect(card.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The Welcome is known by its Hide: its first line says what the computer does (Welcome.tsx).
+    expect(screen.queryByRole('button', { name: home['intro.hideLabel'] })).toBeNull();
+    expect(primaries().map((e) => e.textContent)).toEqual(['Open atlas']);
+    // The card put away: the Welcome comes and takes the strip's place, as it always did.
+    act(() => prefs.setStartHidden(true));
+    expect(await screen.findByRole('button', { name: home['intro.hideLabel'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: home['ask.submit'] })).toBeNull();
   });
 
   it('in one realm no Bot there says nothing of the account: no card for an account Home did not see from day one', async () => {

@@ -1,13 +1,15 @@
-import { buyerFixtures } from '@core';
+import { buyerFixtures, loginFixtures } from '@core';
 // Fake-API states of the computers page for hub:dev, hub:shots, tests and specs. Every name comes
 // from core's fixtureWorld (ONE FIXTURE WORLD): atlas is the current computer, the top bar's.
 import { accountContainersRoute, answers, commerce, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
 import { routes } from './routes';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
+import { memoryHereRoute } from './parts/MemoryHere.data';
 import { canonical } from './parts/ServerDetail.rename';
 import { accessRoutes, egressRoutes } from './data';
 import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './snapshots/fixtures';
 import { filesRules } from './snapshots/files-fixtures';
+import { addressStates } from '../domains/fixtures.links';
 import { shareRules, storageRules } from '../files/fixtures.links';
 import { marketRules, plansRule } from '../onboarding/fixtures.links';
 import { kvmSetRoute } from '../vms/fixtures.links';
@@ -83,11 +85,14 @@ function fromWorld(w: WorldComputer, i: number): Computer {
     dev_kit: i % 2 === 0,
     kvm: false,
     autostart: true,
-    ramdisk: i === 0,
+    // On for atlas, which is on a whole machine (a server without a RAM disk), and for borealis, which is on a slice.
+    ramdisk: i < 2,
     computer_image: w.computer_image,
     ...(w.comment ? { comment: w.comment } : {}),
     color: COLORS[i % COLORS.length] as string,
     created_at: w.created_at,
+    // One still being made (dune) is seconds old: the word about a long wait is the state `making`'s, not every page's.
+    ...(w.status === 'creating' ? { owned_since: new Date().toISOString() } : {}),
   };
 }
 
@@ -580,6 +585,7 @@ export function resetAccess(): void {
   accessReadFailLeft.n = 0;
   accessReadFailLeft.gen++;
   accessReadCount.n = 0;
+  accessOnWay.reads = 0;
   accessReadHold.on = false;
   for (const release of accessReadHold.parked.splice(0)) release();
   accessStore.clear();
@@ -761,8 +767,15 @@ const accessDoc = (id: string, group = 'team', shut = false): FixtureAnswer => {
     accessLate.delete(id);
     accessStore.set(id, { doc: late.doc, version: late.version });
   }
-  return ok({ data: accessData(id, group, shut) });
+  return ok({ data: accessData(id, group, shut), propagation: propagationOf(accessOnWay.reads-- > 0) });
 };
+/** What the API says about a computer's saved rules beside them: every server reached, or one still waiting. */
+const propagationOf = (waiting: boolean) => ({
+  committed: false, complete: !waiting, state: waiting ? 'pending' : 'applied', status_scope: 'current', generation: 5, action: 'upsert', file_version: 5,
+  succeeded_count: waiting ? 0 : 1, failed_count: 0, pending_count: waiting ? 1 : 0, target_count: 1, retained_count: 0,
+});
+/** How many of the next reads of a computer's rules say that they are saved and not in force yet (state accessOnWay: all). */
+export const accessOnWay = { reads: 0 };
 const accessData = (id: string, group = 'team', shut = false): Record<string, unknown> => {
   const w = accessStore.get(id);
   if (w) return { ...w.doc, file_version: w.version, etag: `file:v${w.version}` };
@@ -799,7 +812,7 @@ export function accessAddElsewhere(id: string, group: string): void {
   accessStore.set(id, { doc: { ...rest, groups: { ...(was.groups as Record<string, unknown>), [group]: { type: 'token', param: 'hub_key', value: 'another-tab' } }, permissions: { ...(was.permissions as Record<string, unknown>), [group]: { files: true } } }, version: (v as number) + 1 });
 }
 export const accessStepSends: { id: string; path: string; ifMatch: string | undefined; body: unknown }[] = [];
-const STEP_PROGRAMS = new Set(['agent', 'terminal', 'display', 'files', 'browser', 'logs']);
+const STEP_PROGRAMS = new Set(['agent', 'terminal', 'display', 'files', 'browser', 'exec', 'sqlite', 'notifications', 'logs']);
 const accessSteps = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
   const id = cidOf(r);
   accessStepSends.push({ id, path: r.path, ifMatch: r.ifMatch, body: r.body });
@@ -1231,6 +1244,12 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   }),
   // The environments route: a terminal program without it (today's) answers 404; a listing or a failure on request.
   reply(routes.desktopEnvs, o.desktopEnvs === undefined ? answers.refused(404, 'NOT_FOUND') : o.desktopEnvs === 'down' ? answers.refused(500, 'SERVER_ERROR') : ok(o.desktopEnvs)),
+  // The agents' memory of Global is on atlas; the other computers read it from there. (A rule does not see which realm
+  // an agent call names, so every one gets this answer.)
+  reply(memoryHereRoute, (r) => {
+    const self = r.target?.container.id ?? '', host = computers[0]!.id;
+    return ok({ status: 'ok', datahost: { realm: 'global', state: self === host ? 'leader' : 'follower', host, self_id: self, can_use_self: false, hosts: [{ id: host, name: computers[0]!.name, is_current: true, is_self: self === host }] } });
+  }),
   reply(routes.accessRules, accessReads(o)),
   reply(accessRoutes.set, accessWrites(o)),
   reply(accessRoutes.clear, accessClears(o)),
@@ -1253,7 +1272,10 @@ const reads = (o: Opts = {}): FixtureRule[] => [
 const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => {
   const p = o.computers?.length === 0 && !o.subs ? { ...o, subs: { rows: [] } } : o;
   // With no computer the zero state may show the two paid offers: what is on sale, after the page's own answers.
-  return [...reads(p), ...mutations(over, p), ...(o.computers?.length === 0 ? [plansRule(), ...marketRules()] : [])];
+  // The account's list in every realm holds the same computers (core's own setup check asks it for one row, not a page).
+  const rows = p.computers ?? computers;
+  const everyRealm = rows.length === 0 ? [] : [reply(accountContainersRoute, () => ok({ data: { computers: rows, pagination: { totalPages: 1 } } }), { when: (r: FixtureRequest) => String(r.query.limit) === '100' })];
+  return [...everyRealm, ...reads(p), ...mutations(over, p), ...(o.computers?.length === 0 ? [plansRule(), ...marketRules()] : [])];
 };
 /** The reason the API writes on a computer whose server was reinstalled (the API's own text). */
 const REINSTALLED = 'The server this computer ran on was reinstalled. Its files are gone.';
@@ -1291,6 +1313,9 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   projectEmptyPeopleKey: { path: '/projects' },
   projectPendingSlowGone: { path: '/projects' },
   detailExpired: { path: '?sel=atlas.00a1' },
+  unsizedDisk: { path: '?sel=atlas.00a1&tab=storage' },
+  accessOnWay: { path: '?sel=atlas.00a1&tab=permissions' },
+  netSettingBlocks: { path: '?sel=atlas.00a1&tab=network' },
   // A paid server and its subscriptions are seen on Servers; a paid server's panel opens from ?server= (fra-7 by name,
   // or by its id when its subscription is not among those read: servers.paid.test.tsx opens them the same way).
   paidSlice: { path: '/servers?server=fra-7' },
@@ -1311,6 +1336,8 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   subsGrow: { path: '/servers?server=fra-7' },
   subsShortPage: { path: '/servers' },
   subsLateTotal: { path: '/servers' },
+  addresses: { path: '?sel=atlas.00a1' },
+  elsewhere: { path: '/servers?server=n12' },
   portsEmpty: { path: '?sel=atlas.00a1&tab=ports' },
   portsError: { path: '?sel=atlas.00a1&tab=ports' },
   fwError: { path: '?sel=atlas.00a1&tab=network' },
@@ -1484,6 +1511,12 @@ export default defineFixtures({
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     /** 12 computers, mixed states, two servers. */
     many: base(),
+    /** Two new computers: atlas is made since a few seconds, borealis since three minutes (its server is being prepared). */
+    making: base({ computers: computers.map((c, i) => (i > 1 ? c : { ...c, status: 'creating', owned_since: new Date(Date.now() - (i === 0 ? 10_000 : 180_000)).toISOString() })) }),
+    /** atlas has free addresses (Domains' fake API) and none of the person's own names. */
+    addresses: [...addressStates.every, ...base({ computers: computers.map((c) => (c.name === 'atlas' ? { ...c, proxy_domains_count: 0 } : c)) })],
+    /** The picked realm has none of the computers on n12: they are all in the account's other realms. */
+    elsewhere: [list(computers.filter((c) => c.server_id !== servers[0]!.id)), ...base()],
     names: namedServers('save'),
     namesTaken: namedServers('taken'),
     namesStale: namedServers('stale'),
@@ -1942,9 +1975,13 @@ export default defineFixtures({
     /** The programs overview answers 500 (the computer is reachable). */
     programsDown: [reply(routes.programsOverview, () => { lostReads.programsDown++; return answers.refused(500, 'SERVER_ERROR'); }), ...base()],
     programsDenied: [reply(routes.programsOverview, () => answers.refused(403, 'FORBIDDEN')), ...base()],
+    /** The computer asks for a user name and password, as its address answers it (every login typed here is a wrong one). */
+    login: [...[routes.programsOverview, routes.desktopSessions, routes.desktopEnvs].map((r) => reply(r, () => loginFixtures.answer)), ...loginFixtures.check(), ...base()],
     /** The computer lists no program at all (the empty state's actions). */
     programsEmpty: [reply(routes.programsOverview, () => ok({ programs: [] })), ...base()],
     noUsage: [reply(routes.stats, answers.refused(500, 'SERVER_ERROR')), ...base()],
+    /** On a dedicated server, with no disk size of its own: the API answers what it uses, and a total of 0. */
+    unsizedDisk: [reply(routes.stats, ok({ data: { started_at: '2026-10-01T00:00:00Z', processes: 118, cpu: { usage_percent: 3.2, current_usage_percent: 6 }, memory: { usage: 1.4 * GB, total: 64 * GB }, disk: { root: { usage: 46_256_128, total: 0 } } } })), ...base()],
     /** The caller reaches the API over IPv6: "Only my IP" cannot be used from here. */
     accessV6: base({ myIp: '2001:db8::7' }),
     /** A group named after an id (the drawer masks it). */
@@ -1953,6 +1990,8 @@ export default defineFixtures({
     accessScopeMoved: base({ freshScope: 'project' }),
     /** The third computer's rules shut every address (Private). */
     accessShut: base({ accessShut: true }),
+    /** The rules are saved and not in force at the computer's addresses yet, for as long as the page asks. */
+    accessOnWay: [reply(routes.accessRules, (r) => ok({ data: accessData(cidOf(r)), propagation: propagationOf(true) })), ...base()],
     /** Access writes: refused as changed elsewhere (412); answer lost, nothing written; written, answer lost. */
     accessStale: base({ accessPut: 'stale' }),
     accessLost: base({ accessPut: 'lost' }),
@@ -2029,6 +2068,8 @@ export default defineFixtures({
     netNoInternet: [...firewallFixtureRules({ noInternet: 'on' }), ...exitAs({ enabled: false, state: 'direct' })],
     /** Network: No internet partly set: one of its three rules. */
     netNoInternetPartial: [...firewallFixtureRules({ noInternet: 'partial' }), ...exitAs({ enabled: false, state: 'direct' })],
+    /** Network: the computer's own network setting blocks all outgoing traffic; its firewall rules allow it. */
+    netSettingBlocks: [...firewallFixtureRules({ settingBlocks: true }), ...exitAs({ enabled: false, state: 'direct' })],
     /** Network: an exit in use, with a login. */
     netActive: exitAs({ enabled: true, state: 'active', ...socks, auth: true }),
     /** Network: an exit from someone's own machine (hoody egress local start). */
@@ -2051,8 +2092,11 @@ export default defineFixtures({
     netVia: [reply(egressRoutes.upstream, () => ok({ enabled: true, state: 'active', scheme: 'https', host: viaHost(), port: 443, auth: false, config_path: '/hoody/storage/hoody-egress/config/upstream_proxy.txt' })), ...base()],
     /** No computer in this realm, some in others: create, or add one from another realm. */
     emptyElsewhere: importState(),
-    /** The picker's list is a full page with more behind it. */
-    emptyElsewhereMore: importState(ok({ data: { computers: computers, pagination: { totalPages: 2 } } })),
+    /** The picker's list has a second page, and atlas is on it. */
+    emptyElsewhereMore: importState((r) => {
+      const second = String(r.query.page) === '2';
+      return ok({ data: { computers: computers.filter((c) => (c.name === 'atlas') === second), pagination: { totalPages: 2, total: computers.length } } });
+    }),
     /** The picker's list with atlas's colour hostile ('red;x:url()') and borealis's missing; the rest as
      *  the API gives them. */
     emptyElsewhereColours: importState(ok({ data: { computers: computers.map((c) => (c.name === 'atlas' ? { ...c, color: 'red;x:url()' } : c.name === 'borealis' ? withoutColor(c) : c)) } })),

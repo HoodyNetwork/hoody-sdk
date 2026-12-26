@@ -7,14 +7,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
-import { providers } from '@core';
+import { capture, providers } from '@core';
 import kitConv from '@kit/agent/Conversation.strings.en.json';
-import { provideActiveConversations, type ConvRef, type StartAt, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
+import { attemptTarget, attemptsOf, provideActiveConversations, type ConvRef, type StartAt, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
 import type { Catalog } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
 import { computerOf } from '../computers';
 import { newConvTile } from '../links';
-import { NAME_MAX, type RetiredTile, type Tile as BoardTile } from '../model/boards';
+import { NAME_MAX, tileWithTid, type RetiredTile, type Tile as BoardTile } from '../model/boards';
 import strings from '../strings.en.json';
 import type { FrameHandle } from './Frame';
 import { chatName } from './NewConvTile';
@@ -101,7 +101,7 @@ describe('a new conversation tile: what it is', () => {
 
   it('a tile from before that finds another computer with the handle: what was typed for the first one does not go on to it', () => {
     const twin = computerOf({ id: `111111111111111111110${ID.slice(-3)}`, name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
-    const on = (c: ReturnType<typeof comp>) => props(infoFor('s1', fresh(), { ...ctx('running'), computers: [c] }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
+    const on = (c: ReturnType<typeof comp>) => props(infoFor('s1', tileWithTid(fresh(), 'tTwoPcs1'), { ...ctx('running'), computers: [c] }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
     const r = render(<Tile {...on(comp('running'))} />);
     type('for the first one');
     expect(box().value).toBe('for the first one');
@@ -114,11 +114,14 @@ describe('a new conversation tile: what it is', () => {
     expect(screen.getByText(S['newConv.lost']!)).toBeInTheDocument();
     type('n');
     expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
+    // The first computer again: its own words are back.
+    r.rerender(<Tile {...on(comp('running'))} />);
+    expect(box().value).toBe('for the first one');
   });
 
-  it('two computers fit the tile once text is in it: the card says the text was not kept; an empty box says nothing of it', () => {
+  it('two computers fit the tile once text is in it: the words are back once one of them is gone', () => {
     const twin = computerOf({ id: `111111111111111111110${ID.slice(-3)}`, name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
-    const on = (...computers: ReturnType<typeof comp>[]) => props(infoFor('s1', fresh(), { ...ctx('running'), computers }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
+    const on = (...computers: ReturnType<typeof comp>[]) => props(infoFor('s1', tileWithTid(fresh(), 'tTwoPcs2'), { ...ctx('running'), computers }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
     const r = render(<Tile {...on(comp('running'))} />);
     r.rerender(<Tile {...on(comp('running'), twin)} />);
     expect(screen.getByText(S['tile.unsureBody']!)).toBeInTheDocument();
@@ -126,20 +129,59 @@ describe('a new conversation tile: what it is', () => {
     expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
     type('words');
     r.rerender(<Tile {...on(comp('running'), twin)} />);
-    expect(screen.getByText(`${S['newConv.lost']} ${S['tile.unsureBody']}`)).toBeInTheDocument();
+    expect(screen.getByText(S['tile.unsureBody']!)).toBeInTheDocument();
     r.rerender(<Tile {...on(comp('running'))} />);
-    expect(screen.getByText(S['newConv.lost']!)).toBeInTheDocument();
+    expect(box().value).toBe('words');
+    expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
   });
 
-  it('the computer stops with text in the box: its card says so too; another tile in the same place says nothing of it', () => {
+  it('the computer stops with text in the box: the words are back when it runs again, and never in another tile put in the same place', () => {
+    const mine = tileWithTid(fresh(), 'tStops1');
     const on = (tile: BoardTile, status: string) => props(infoFor('s1', tile, ctx(status), { selected: 'global', rows: [] }), { onOpenedConv: () => true });
-    const r = render(<Tile {...on(fresh(), 'running')} />);
+    const r = render(<Tile {...on(mine, 'running')} />);
     type('words');
-    r.rerender(<Tile {...on(fresh(), 'stopped')} />);
-    expect(screen.getByText(new RegExp(`^${S['newConv.lost']}`))).toBeInTheDocument();
-    const other = newConvTile(ORIGIN, { computer: HANDLE, realm: 'a'.repeat(24) }, S['picker.newConv'])!;
-    r.rerender(<Tile {...on(other, 'stopped')} />);
-    expect(screen.queryByText(new RegExp(S['newConv.lost']!))).toBeNull();
+    r.rerender(<Tile {...on(mine, 'stopped')} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    r.rerender(<Tile {...on(mine, 'running')} />);
+    expect(box().value).toBe('words');
+    r.rerender(<Tile {...on(tileWithTid(fresh(), 'tStops2'), 'running')} />);
+    expect(box().value).toBe('');
+    expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
+  });
+
+  it('another Board and back (the tile is drawn anew): the words are there, also those of a start on its way, which is still this tile\'s own', async () => {
+    const opened = vi.fn((_r: ConvRef, _n: string) => true);
+    const p = () => props(info('running', tileWithTid(fresh(), 'tBack1')), { onOpenedConv: opened });
+    const first = render(<Tile {...p()} />);
+    type('Build the dashboard');
+    first.unmount();
+    const second = render(<Tile {...p()} />);
+    expect(box().value).toBe('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    second.unmount();
+    render(<Tile {...p()} />);
+    expect(box().value).toBe('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    expect(fs.starts).toHaveLength(1);
+    const ref: ConvRef = { computer: HANDLE, realm: 'global', sid: 's10' };
+    fs.set({ k: 'opened', ref, from: 'board' });
+    expect(opened).toHaveBeenCalledWith({ ...ref, idEnd: ID.slice(-12) }, 'Build the dashboard');
+  });
+
+  it('what was written after Send goes on in the box of the chat that opened; nothing is handed on when nothing was written', async () => {
+    const draftOf = (sid: string) => attemptsOf(attemptTarget(capture().account ?? '', ID, 'global', sid)).draft;
+    const r = render(<Tile {...props(info('running', tileWithTid(fresh(), 'tAfter1')), { onOpenedConv: () => true })} />);
+    type('first message');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    type('first message\n\nand then the second thought');
+    fs.set({ k: 'opened', ref: { computer: HANDLE, realm: 'global', sid: 's11' }, from: 'board' });
+    expect(draftOf('s11')).toBe('and then the second thought');
+    r.unmount();
+    render(<Tile {...props(info('running', tileWithTid(fresh(), 'tAfter2')), { onOpenedConv: () => true })} />);
+    type('only this');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    fs.set({ k: 'opened', ref: { computer: HANDLE, realm: 'global', sid: 's12' }, from: 'board' });
+    expect(draftOf('s12')).toBe('');
   });
 
   it('while its computer runs: a composer on its own key owner, never an iframe; stopped: the computer\'s card', () => {

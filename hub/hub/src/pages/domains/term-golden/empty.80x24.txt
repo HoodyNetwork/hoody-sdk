@@ -3,22 +3,22 @@
  Manage where your domains point and when they renew.
   Your domains   Find a domain   Prices   Contacts
  ━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
+ │ i From an idea to your own website, without        ⓘ  [Use with your agent]
+ │   leaving Hoody. Ask your agent to find the name,
+ │   buy it and put your site on it.
  ── Your domains ──────────────────────────────────────────────────────────────
  · No domains yet
    Find a name you like and see what it costs. Your domains show here once
    you have one.
     Find a domain
 
- Questions
- ▸ Who registers my domain?
- ▸ Is the domain mine, and can I move it elsewhere?
- ▸ How long does registering take, and why is a name unavailable?
- ▸ Will my contact details be public?
- ▸ Does my domain renew by itself?
- ▸ What happens if my domain expires?
- ▸ Can I use my domain with my Hoody computers?
- ▸ How long does pointing a domain take?
- ▸ My domain uses my own nameservers. What changes?
 
 
+
+
+
+
+
+
+ ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

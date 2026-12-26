@@ -5,19 +5,19 @@
 ▌Bots                  │
  Email               3 │ │ The Bot itself            │
  Domains               │ │ Model                     │   ── Voice ───────────────────────────────────────────────────
- Board                 │ │ Behaviour                 │   Speaking to this Bot and hearing it answer.
- Demo                  │ │▌Voice                     │   ────────────────────────────────────────────────────────────
- Vault                 │ │ The helpers it starts     │
-                       │ │ Helpers                   │   Voice check
-On atlas ▾             │ │ Guardrails and limits     │   Voice has not been checked yet.            [Check it works]
- Programs              │ │                           │
- Schedules             │ │                           │   Choose the models and voice myself                  [□ off]
- Scripts               │ │ Advanced                  │   The Bot uses the default voices. Press Check it
- Logs                  │                             │   works to see if they are ready.
- Tunnels               │                             │
+ Board                 │ │ Behaviour                 │   Talk to your Bot and hear it answer. Keep the standard voice
+ Demo                  │ │▌Voice                     │   or choose your own.
+ Vault                 │ │ The helpers it starts     │   ────────────────────────────────────────────────────────────
+                       │ │ Helpers                   │
+On atlas ▾             │ │ Guardrails and limits     │   Voice check
+ Programs              │ │                           │   Voice has not been checked yet.            [Check it works]
+ Schedules             │ │                           │
+ Scripts               │ │ Advanced                  │   Choose the voice myself                             [□ off]
+ Logs                  │                             │   The Bot uses the standard voice. Press Check it
+ Tunnels               │                             │   works to see if it is ready.
  Notes                 │                             │
  AI    Waiting for you │                             │
- VMs                   │
+ VMs                   │                             │
                        │
                        │
                        │

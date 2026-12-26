@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
+import { answerJumpWait } from '@kit/jumpWait';
 import { resetFiles, sentChanges } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -13,7 +15,7 @@ const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/
 const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const row = async (name: RegExp) => within(await table()).findByRole('row', { name });
-const dialog = () => screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+const dialog = () => findDialog();
 
 async function rowAction(name: RegExp, action: string) {
   const r = await row(name);
@@ -57,6 +59,21 @@ describe('new folder', () => {
     (await row(/projects/)).focus();
     await userEvent.keyboard('{Shift>}N{/Shift}');
     expect(within(await dialog()).getByRole('textbox', { name: strings['name.label'] })).toBeInTheDocument();
+  });
+
+  it('leaves Shift+N to a jump that waits for its letter (g, then N, goes to Notifications)', async () => {
+    let waits = true;
+    const release = answerJumpWait(() => waits);
+    await renderPage(page, { path: ADA });
+    const line = await row(/projects/);
+    line.focus();
+    await userEvent.keyboard('{Shift>}N{/Shift}');
+    expect(screen.queryByRole('textbox', { name: strings['name.label'] })).toBeNull();
+    waits = false;
+    line.focus();
+    await userEvent.keyboard('{Shift>}N{/Shift}');
+    expect(within(await dialog()).getByRole('textbox', { name: strings['name.label'] })).toBeInTheDocument();
+    release();
   });
 
   it('a lost answer may have gone through: Check again reads, and proves it from the listing', async () => {

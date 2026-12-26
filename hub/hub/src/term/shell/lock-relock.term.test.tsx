@@ -85,7 +85,8 @@ test('a second lock in the same mount takes the passcode again', async () => {
   host = await lockedHost();
   expect(host.startLocked).toBe(true);
   t = await drawTest(<FocusRoot><TermLock /></FocusRoot>, { width: 80, height: 30 });
-  expect(await until((f) => f.includes(TITLE))).toContain(TITLE);
+  // Said once, beside the mark (it stood in the frame's top border too).
+  expect((await until((f) => f.includes(TITLE))).split(TITLE).length - 1).toBe(1);
   await unlock();
   // The idle timer (or the menu's Lock) locks again; the same TermLock draws the screen.
   expect(host.lock()).toBe(true);

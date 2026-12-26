@@ -1,0 +1,7 @@
+/* A record's name and value beside each other, as a DNS provider's form asks for them; under each other where narrow. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--sp-2) var(--sp-4);
+  min-inline-size: 0;
+}

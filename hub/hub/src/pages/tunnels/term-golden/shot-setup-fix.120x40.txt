@@ -6,33 +6,33 @@
  Email               3 │
  Domains               │  ✓  What to connect
  Board                 │
- Demo                  │     ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
- Vault                 │     │ (•) Publish an app from your device      │ │ ( ) Give this computer private access to │
-                       │     │     Web pages and WebSockets, at a web   │ │     a service on your device             │
-On atlas ▾             │     │     address.                             │ │     Any TCP service, such as a database. │
- Programs              │     └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
- Schedules             │     ▸ Which one should I pick?
- Scripts               │
- Logs                  │  2  ┌────────────────────────────────────────────────────────────────────────────────────────┐
-▌Tunnels               │     │ On your device                                                                         │
- Notes                 │     │                                                                                        │
- AI    Waiting for you │     │ Host                                        Port                                       │
- VMs                   │     │ │ ________________________________________  ┃ 0                                        │
-                       │     │ Leave blank to use the device running the   ✗ Use a port from 1 to 65535.              │
-                       │     │ tunnel.                                                                                │
+ Demo                  │     (•) Publish an app from your device
+ Vault                 │         Web pages and WebSockets, at a web address.
+                       │     ( ) Reach a service on your device
+On atlas ▾             │         Private to this computer. Any TCP service, such as a database.
+ Programs              │     ▸ Which one should I pick?
+ Schedules             │
+ Scripts               │  2  ┌────────────────────────────────────────────────────────────────────────────────────────┐
+ Logs                  │     │ On your device                                                                         │
+▌Tunnels               │     │                                                                                        │
+ Notes                 │     │ Host                                        Port                                       │
+ AI    Waiting for you │     │ │ ________________________________________  ┃ 0                                        │
+ VMs                   │     │ Leave blank for the device itself.          ✗ Use a port from 1 to 65535.              │
                        │     │                                                                                        │
-                       │     │ ▸ Advanced — A fixed port, or a computer that asks for a password                      │
+                       │     │ ▸ Advanced: fixed port or password                                                     │
                        │     └────────────────────────────────────────────────────────────────────────────────────────┘
                        │  3  Run on your device
-Account                │     Fix the fields above to see the command.
+                       │     Fix the fields above to see the command.
+                       │
+Account                │     ▸ If it fails
  Plans & Billing       │
- Referrals             │     ▸ If it fails
- Keys and tokens       │
- API                   │  4  Online at its web address
- Notifications      26 │     Its address shows in the list when it connects.
- Account               │
-                       │     Anyone with the address can open it, unless this computer's       [Access settings] [Keys]
- + Rent servers        │     access settings say otherwise.
+ Referrals             │  4  Online at its web address
+ Keys and tokens       │     Its address shows in the list when it connects.
+ API                   │
+ Notifications      26 │     Anyone with the address can open it, unless this computer's       [Access settings] [Keys]
+ Account               │     access settings say otherwise.
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

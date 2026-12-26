@@ -4,8 +4,8 @@
  Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
  Bots                  │     Domains             │ ━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │
- Domains               │     Webhooks            │ / Search Inbox                  Mailbox ▾  Unread ▾  Attachments ▾                50 conversations  [Mark all read (3)]  [↻ Refresh]  View options ▾
- Board                 │     Senders             │ Pick one mailbox under Filters to see its +tags.
+ Domains               │     Webhooks            │ │ i you@your-domain, set up by your agent. It can read and sort your email too.                                            ⓘ  [Use with your agent]
+ Board                 │     Senders             │ / Search Inbox                  Mailbox ▾  Unread ▾  Attachments ▾                50 conversations  [Mark all read (3)]  [↻ Refresh]  View options ▾
  Demo                  │     Usage               │
  Vault                 │                         │    [ ] From                                      Subject                                                         To     Emails             When
                        │   Inboxes               │ ▌• [ ] billing@acme.example.test  +1             Your invoice for October  att                                               2     Oct 23, 2026   ⋯█

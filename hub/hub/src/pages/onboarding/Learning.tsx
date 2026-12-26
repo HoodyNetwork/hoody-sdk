@@ -1,7 +1,8 @@
 // Onboarding tour cards and optional questions section.
 import { useEffect, useId, useRef, useState } from 'react';
-import { ActionCards, Button, Heading, Meter, Row, RowNote, Stack, Widget, motionOff, useNow, usePerf, useStrings, type LoadAsk, type ActionCard } from '@kit';
-import type { AnswersLine } from './askCard';
+import { ActionCards, Button, Heading, Meter, Row, RowNote, Stack, Widget, motionOff, useNow, usePerf, useStrings, type ActionCard } from '@kit';
+import { hostEnv } from '@core';
+import type { AnswersLine, AskBlock } from './askCard';
 import strings from './strings.en.json';
 import s from './arrival.module.css';
 
@@ -20,7 +21,7 @@ function TurnBar({ label, held, onTurn }: { label: string; held: boolean; onTurn
   useEffect(() => {
     const from = seen.current;
     seen.current = held ? null : now;
-    if (held || from === null || document.visibilityState === 'hidden') return;
+    if (held || from === null || !hostEnv().visible()) return;
     setPassed((ms) => Math.min(TURN_MS, ms + now - from));
   }, [now, held]);
   const over = passed >= TURN_MS;
@@ -64,7 +65,7 @@ export function Tour({ topics, page, onPage }: { topics: ActionCard[]; page: num
   );
 }
 
-function Question({ ask }: { ask: LoadAsk }) {
+function Question({ ask }: { ask: AskBlock }) {
   const title = useId();
   const hint = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -83,7 +84,7 @@ function Question({ ask }: { ask: LoadAsk }) {
           <Heading id={title}>{ask.title}</Heading>
           {ask.hint && <div id={hint}><RowNote>{ask.hint}</RowNote></div>}
         </Stack>
-        {ask.children?.({ title, hint: ask.hint ? hint : undefined })}
+        {ask.children({ title, hint: ask.hint ? hint : undefined })}
         <Row wrap>{ask.actions}</Row>
         <RowNote>{ask.note}</RowNote>
       </Stack>
@@ -92,7 +93,7 @@ function Question({ ask }: { ask: LoadAsk }) {
 }
 
 /** Optional onboarding questions card and saved answers summary. */
-export function Questions({ ask, answers }: { ask?: LoadAsk; answers?: AnswersLine }) {
+export function Questions({ ask, answers }: { ask?: AskBlock; answers?: AnswersLine }) {
   if (!ask && !answers) return null;
   return (
     <Widget size="l" fit tall>

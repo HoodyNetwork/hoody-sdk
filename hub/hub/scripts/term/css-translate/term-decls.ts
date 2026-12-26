@@ -18,6 +18,34 @@ export const TERM_DECLS: readonly TermDecl[] = [
     why: 'the activity details take a full row after the message',
   },
   {
+    cls: 'pages/bots/parts/tasks.module.css#view',
+    prop: 'block-size',
+    web: '100%',
+    term: 'auto',
+    why: 'the terminal drawer\'s body scrolls, so "all of its height" is no height there: the open task\'s conversation got none, and nothing of it or of what it waits on was drawn. The window is as tall as the body by the minimum below, and grows past it when the facts are long',
+  },
+  {
+    cls: 'pages/bots/parts/tasks.module.css#view',
+    prop: 'min-block-size',
+    web: '0',
+    term: 'calc(100vh - 1rem)',
+    why: 'the rows of the drawer\'s body (100vh is the region it is mounted in), less the blank row the body keeps under its header',
+  },
+  {
+    cls: 'pages/bots/parts/tasks.module.css#conversation',
+    prop: 'block-size',
+    web: '16rem',
+    term: '12rem',
+    why: 'the conversation starts from 12 rows and grows into those the facts leave. Without a height of its own it was as tall as everything said in it (the layout takes no flex basis in a column without a fixed height), and the card that waits stood below the last row',
+  },
+  {
+    cls: 'pages/bots/parts/tasks.module.css#conversation',
+    prop: 'min-block-size',
+    web: '16rem',
+    term: '12rem',
+    why: 'as its height above: 16 rows and the facts are more than the 18 rows the body has at 80x24',
+  },
+  {
     cls: 'pages/scripts/parts/Building.module.css#row',
     prop: 'grid-template-columns',
     web: 'minmax(0, 1fr) fit-content(40rem) auto auto auto',
@@ -44,20 +72,6 @@ export const TERM_DECLS: readonly TermDecl[] = [
     web: 'var(--plate-rail-w) minmax(0, 1fr)',
     term: 'max-content minmax(0, 1fr)',
     why: 'the ways rail is as wide as its names ("Chat apps") and the commands get the rest: 176px is 22 cells of a 62-cell card here, which left a command 17 cells and broke its words in the middle ("ANTHROPIC_BASE_U" / "RL=")',
-  },
-  {
-    cls: 'pages/keys/parts/keys.module.css#frameHead',
-    prop: 'padding',
-    web: 'var(--sp-4) var(--pad-page) 0',
-    term: '0 var(--pad-page) 0',
-    why: 'the page title is the first row under the top bar, as on every other page: the web\'s 16px above the Keys header is a whole blank row here, one of the 22 a page has at 80x24',
-  },
-  {
-    cls: 'pages/computers/parts/parts.module.css#outputPanel',
-    prop: 'min-block-size',
-    web: '240px',
-    term: '0',
-    why: 'the Run tab\'s output panel is as tall as what it holds: 240px is 10 rows here, blank until a command prints, and they pushed the run\'s status ("The command didn\'t go through", "Exit code 127") below the pane: 16 wheel notches away at 80x24, so a refused run looked like nothing happened',
   },
   {
     cls: 'pages/apps/launch/launch.module.css#summary',
@@ -107,6 +121,13 @@ export const TERM_DECLS: readonly TermDecl[] = [
     web: 'var(--sp-3)',
     term: '0',
     why: 'one blank row between the price and the wallet: the 12px on each side of the web\'s rule are a row each here, and the rule itself is not drawn',
+  },
+  {
+    cls: 'pages/vms/parts/Vm.module.css#faultEnd',
+    prop: 'padding-block-start',
+    web: 'var(--sp-6)',
+    term: 'var(--sp-4)',
+    why: 'a field\'s label is one row here: the web\'s 24px are two, and "Remove port" stood a row below the fields it belongs to',
   },
 ];
 

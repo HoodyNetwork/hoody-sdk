@@ -23,9 +23,9 @@ On atlas ▾             │  ◷ Loading…                                    
                        │   @ 3 mailboxes @hoody.email · 5 emails a day                                                █
                        │                                                                                              █
                        │  Without a server: 1 mailbox @hoody.email · receive only                                     █
-                       │
-Account                │  Included with every plan
-▌Plans & Billing       │
+                       │                                                                                              █
+Account                │  Included with every plan                                                                    █
+▌Plans & Billing       │                                                                                              █
  Referrals             │
  Keys and tokens       │    Full Linux computers           The Hoody Kit                 Bots you can share
  API                   │    Each with its own files        Built-in tools for you and    One link per Bot: people

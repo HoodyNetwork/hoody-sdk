@@ -1,6 +1,6 @@
 // Ctrl+K in the terminal: the web palette's sources and matcher (shell/CommandPalette.tsx, shell/search/match.ts).
 // Empty field: Recent (what this session ran from here, newest first; a page's named thing is not kept), This page (its usePageShortcuts rows meant for
-// the palette), Pages (with their g-jump), Commands (Lock now while a passcode is set, Open or close Agent with its Alt+J, manifest commands). Typed text:
+// the palette), Pages (with their g-jump), Commands (Lock now while a passcode is set, Agent with its Alt+J, manifest commands). Typed text:
 // one list, best match first: this page's keys, Lock now, pages, commands, the pages' own named things (Email's
 // mailboxes, a named Board: their navCount reader's items, read only while text is typed, as the web's) and, from two
 // letters, the deep index when this build carries it. Enter runs the active row (the first match after each change), a click runs a row.
@@ -64,7 +64,7 @@ export interface PaletteProps {
   onClose: () => void;
   go: (to: string) => void;
   recents: Recents;
-  /** Open or close Agent (the Ask dock); absent: no Agent row. */
+  /** To Agent (the Ask dock), or back from it to the page; absent: no Agent row. */
   onAsk?: () => void;
 }
 
@@ -159,7 +159,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   const typed = edit.value.trim();
   const keyEntries: Entry[] = pageKeys.map((r) => ({ id: `key:${r.id}`, kind: 'command', label: r.label, to: '', keywords: '', jump: r.alts[0] }));
   const lockEntry: Entry = { id: LOCK_NOW, kind: 'command', label: t('lock.now'), to: '', keywords: 'passcode' };
-  const askEntry: Entry | null = onAsk && askOn() ? { id: ASK_TOGGLE, kind: 'command', label: t('keys.ask'), to: '', keywords: 'agent ask chat', jump: [ASK_CHORD] } : null;
+  const askEntry: Entry | null = onAsk && askOn() ? { id: ASK_TOGGLE, kind: 'command', label: t('keys.ask'), to: '', keywords: 'agent ask chat open close', jump: [ASK_CHORD] } : null;
   const shellCmds = [...(lockable ? [lockEntry] : []), ...(askEntry ? [askEntry] : [])];
   // Not left out by its page's searchHide now (a manifest command or a deep place; every other row always shows).
   const shown = (e: Entry): boolean =>

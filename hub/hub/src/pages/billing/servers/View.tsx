@@ -13,6 +13,7 @@ import {
   Button,
   DataTable,
   DetailHeader,
+  Drawing,
   EmptyState,
   ErrorState,
   FilterChips,
@@ -34,6 +35,8 @@ import {
   StatusPill,
   TextButton,
   useNow,
+  artReceipt,
+  artServer,
   createColumnHelper,
   flagged,
   fitWidth,
@@ -606,39 +609,42 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
           mode={!availability.status ? 'unknown' : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />}
       {tab === 'listings' && !banned ? failedNote : null}
       {tab === 'listings' && !banned && OVERVIEW_FIRST ? overview : null}
-      <div className={shop.controls} ref={pane}>
-        {/* The link to your servers sits beside the tab switch (as on Plans), never on a line of its own: on an 80x24
-            terminal a line more pushes listings off the first screen. */}
-        <Row gap={4} wrap>
-          <div className={shop.selector}>{lists}</div>
-          <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>
+      <div ref={pane}>
+        <Row justify="between" wrap>
+          {/* The link to your servers sits beside the tab switch (as on Plans), never on a line of its own: on an 80x24
+              terminal a line more pushes listings off the first screen. */}
+          <Row gap={4} wrap>
+            <div className={shop.selector}>{lists}</div>
+            <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>
+          </Row>
+          {/* Nothing to sort in an empty list. */}
+          {!sortInTable && (tab === 'reservations' ? !separate && resView.total > 0 : !offers) ? listSort : null}
+          {tab === 'listings' && !banned && showPlaces && (
+            <div className={css.places}>
+              <SegmentedControl
+                label={t('filter.country')}
+                fit="content"
+                value={selectedCountry || 'all'}
+                onChange={(code) => view.setFilter('country', code === 'all' ? undefined : { kind: 'single', value: code })}
+                items={[{ id: 'all', label: t('show.all') }, ...places.map((p) => ({ id: p.code, label: flagged(p.code, p.name) }))]}
+              />
+            </div>
+          )}
+          {tab === 'listings' && !banned && inlineFilters && (
+            <Popover
+              label={t('filter.more')}
+              placement="bottom end"
+              width="lg"
+              trigger={
+                <Button size="toolbar" icon="sliders">
+                  {activeExtra ? t('filter.extra', { count: activeExtra }) : t('filter.more')}
+                </Button>
+              }
+            >
+              <FilterChips filters={advanced} clearOf={view.chips} onClearAll={view.clearAll} />
+            </Popover>
+          )}
         </Row>
-        {!sortInTable && (tab === 'reservations' ? !separate : !offers) ? listSort : null}
-        {tab === 'listings' && !banned && showPlaces && (
-          <div className={css.places}>
-            <SegmentedControl
-              label={t('filter.country')}
-              fit="content"
-              value={selectedCountry || 'all'}
-              onChange={(code) => view.setFilter('country', code === 'all' ? undefined : { kind: 'single', value: code })}
-              items={[{ id: 'all', label: t('show.all') }, ...places.map((p) => ({ id: p.code, label: flagged(p.code, p.name) }))]}
-            />
-          </div>
-        )}
-        {tab === 'listings' && !banned && inlineFilters && (
-          <Popover
-            label={t('filter.more')}
-            placement="bottom end"
-            width="lg"
-            trigger={
-              <Button size="toolbar" icon="sliders">
-                {activeExtra ? t('filter.extra', { count: activeExtra }) : t('filter.more')}
-              </Button>
-            }
-          >
-            <FilterChips filters={advanced} clearOf={view.chips} onClearAll={view.clearAll} />
-          </Popover>
-        )}
       </div>
       {tab === 'reservations' && !banned ? moreNote : null}
     </>
@@ -711,6 +717,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       empty={
         <EmptyState
           icon="market"
+          picture={<Drawing art={artServer} />}
           title={t('empty.title')}
           body={t('empty.body')}
           size="sm"
@@ -748,6 +755,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       empty={
         <EmptyState
           icon="calendar"
+          picture={<Drawing art={artReceipt} />}
           title={t('res.empty.title')}
           body={t('res.empty.body')}
           size="sm"

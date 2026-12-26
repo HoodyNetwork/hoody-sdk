@@ -9,11 +9,10 @@
  │    Available balance                                                      │█
  │   $120.00                                                                 │█
  │                                                                           │█
- │                                                                           │█
- │   Pays for servers and domains. Bonus and Referral credit normally pay    │
- │   for servers only.                                                       │
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
+ │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
 
 
  Your servers
@@ -21,4 +20,5 @@
  / Search               Filters ▾                        1 server  [↻ Refresh]
    DE Bright Lynx                                          ✗ On hold [Pay now]
    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

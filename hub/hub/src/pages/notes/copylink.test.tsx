@@ -102,9 +102,11 @@ describe('Notes: Copy link', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     const written = clipboard();
     const opened = vi.spyOn(window, 'open').mockImplementation(() => null);
-    const reasonItem = await screen.findByRole('menuitem', { name: strings['action.noAddress'] });
+    // One entry stays under its own name, off, with the reason under it: the reason is said once, never as an entry's name.
+    const reasonItem = await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.openNote']}`) });
     expect(reasonItem).toHaveAttribute('aria-disabled', 'true');
-    for (const label of [strings['action.openNote'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
+    expect(screen.getAllByText(strings['action.noAddress'])).toHaveLength(1);
+    for (const label of [strings['action.noAddress'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
       expect(screen.queryByRole('menuitem', { name: new RegExp(`^${label}`) })).toBeNull();
     }
     fireEvent.click(reasonItem);

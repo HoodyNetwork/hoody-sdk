@@ -13,6 +13,72 @@ import { SegmentedControl } from '../controls/SegmentedControl';
 import { SideTabs } from '../controls/SideTabs';
 import { Tabs, type TabsEditHandle } from '../controls/Tabs';
 import { Fragment, useRef, useState } from 'react';
+import { Drawing } from '../drawings/Drawing';
+import { artBackupKeeper } from '../drawings/art/backupKeeper';
+import { artBell } from '../drawings/art/bell';
+import { artBlocked } from '../drawings/art/blocked';
+import { artBoard } from '../drawings/art/board';
+import { artBotHello } from '../drawings/art/botHello';
+import { artCable } from '../drawings/art/cable';
+import { artComputerNone } from '../drawings/art/computerNone';
+import { artComputerOff } from '../drawings/art/computerOff';
+import { artComputerReady } from '../drawings/art/computerReady';
+import { artComputerStarting } from '../drawings/art/computerStarting';
+import { artComputers } from '../drawings/art/computers';
+import { artDailyDesk } from '../drawings/art/dailyDesk';
+import { artDomain } from '../drawings/art/domain';
+import { artDrafts } from '../drawings/art/drafts';
+import { artDrive } from '../drawings/art/drive';
+import { artFeed } from '../drawings/art/feed';
+import { artFolder } from '../drawings/art/folder';
+import { artForward } from '../drawings/art/forward';
+import { artHelpers } from '../drawings/art/helpers';
+import { artHoody } from '../drawings/art/hoody';
+import { artHook } from '../drawings/art/hook';
+import { artInvoiceDesk } from '../drawings/art/invoiceDesk';
+import { artKey } from '../drawings/art/key';
+import { artLogs } from '../drawings/art/logs';
+import { artLoop } from '../drawings/art/loop';
+import { artLostPage } from '../drawings/art/lostPage';
+import { artMailbox } from '../drawings/art/mailbox';
+import { artMeetingNotes } from '../drawings/art/meetingNotes';
+import { artMemory } from '../drawings/art/memory';
+import { artMorningBrief } from '../drawings/art/morningBrief';
+import { artNotebook } from '../drawings/art/notebook';
+import { artPageWatch } from '../drawings/art/pageWatch';
+import { artPeople } from '../drawings/art/people';
+import { artPlug } from '../drawings/art/plug';
+import { artPorts } from '../drawings/art/ports';
+import { artPrograms } from '../drawings/art/programs';
+import { artProjectRemix } from '../drawings/art/projectRemix';
+import { artPullRequest } from '../drawings/art/pullRequest';
+import { artRealms } from '../drawings/art/realms';
+import { artReceipt } from '../drawings/art/receipt';
+import { artRepair } from '../drawings/art/repair';
+import { artRules } from '../drawings/art/rules';
+import { artSchedule } from '../drawings/art/schedule';
+import { artSchoolDigest } from '../drawings/art/schoolDigest';
+import { artScript } from '../drawings/art/script';
+import { artSearch } from '../drawings/art/search';
+import { artSecondBrain } from '../drawings/art/secondBrain';
+import { artServer } from '../drawings/art/server';
+import { artServerCaretaker } from '../drawings/art/serverCaretaker';
+import { artServerCheck } from '../drawings/art/serverCheck';
+import { artServerWait } from '../drawings/art/serverWait';
+import { artShield } from '../drawings/art/shield';
+import { artSiteGuard } from '../drawings/art/siteGuard';
+import { artSkill } from '../drawings/art/skill';
+import { artSnapshot } from '../drawings/art/snapshot';
+import { artSupport } from '../drawings/art/support';
+import { artTeam } from '../drawings/art/team';
+import { artTodo } from '../drawings/art/todo';
+import { artTray } from '../drawings/art/tray';
+import { artTunnel } from '../drawings/art/tunnel';
+import { artUsage } from '../drawings/art/usage';
+import { artVault } from '../drawings/art/vault';
+import { artVm } from '../drawings/art/vm';
+import { artWebsiteBuilder } from '../drawings/art/websiteBuilder';
+import { artWorkflow } from '../drawings/art/workflow';
 import { ContextLine, Facts, Monogram, StatStrip, Tag } from '../data/Display';
 import { IconMark, NeedsMark, UnreadMark } from '../data/Marks';
 import { MessageLineFit, MessageRowBody } from '../data/MessageRows';
@@ -23,14 +89,17 @@ import { ActionMenu } from '../overlays/Menu';
 import { QrButton, QrImage, QrSecret } from '../qr/Qr';
 import { matrixPath, qrTextMatrix } from '../qr/qr';
 import { SectionMenuItem, SectionMenuList } from '../layouts/SectionMenu';
+import { StateBody } from '../layouts/anatomy/StateBody';
 import { Row, Stack } from '../layouts/Stack';
 import { Band, Notice } from '../states/Band';
 import { FreePlanAvailability } from '../states/FreePlanAvailability';
 import { HeldBand } from '../states/HeldBand';
 import { ProviderMark } from '../pickers/ProviderMark';
+import { ProgramDoor } from '../states/ProgramDoor';
 import { FirstUseState, NoAccessState, NoMatchState, OfflineState } from '../states/Recipes';
 import { EmptyState, ErrorState, Skeleton, Spinner } from '../states/States';
 import { HoodyLoader } from '../states/HoodyLoader';
+import { StarButton } from '../widgets/StarButton';
 import { WorldArt } from '../widgets/WorldArt';
 import { showToast } from '../states/Toast';
 import { Sparkline, WidgetActions, WidgetList, WidgetProgress, WidgetRow, WidgetStat, WidgetTitle } from '../widgets/Widgets';
@@ -41,13 +110,32 @@ import s from './kit2.module.css';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** Every drawing of the Hub (kit/drawings), each on whole pixels of the same size. */
+const DRAWINGS = [
+  artBell, artBlocked, artBoard, artBotHello, artCable, artComputerNone,
+  artComputerOff, artComputerReady, artComputerStarting, artComputers, artDomain, artDrafts, artDrive, artFeed, artFolder,
+  artForward, artHelpers, artHoody, artHook, artKey, artLogs, artLoop,
+  artLostPage, artMailbox, artMemory, artNotebook, artPeople, artPlug,
+  artPorts, artPrograms, artPullRequest, artRealms, artReceipt, artRepair,
+  artRules, artSchedule, artScript, artSearch, artServer, artServerCheck, artServerWait, artShield,
+  artSkill, artSnapshot, artSupport, artTeam, artTodo, artTray,
+  artTunnel, artUsage, artVault, artVm, artWorkflow,
+];
+/** The ready-made Bots, each with what it works with. */
+const READY_BOTS = [
+  artSiteGuard, artPageWatch, artBackupKeeper, artServerCaretaker, artMorningBrief, artDailyDesk,
+  artInvoiceDesk, artMeetingNotes, artSchoolDigest, artSecondBrain, artWebsiteBuilder, artProjectRemix,
+];
 // Key names are not translated text.
 const KEY_J = 'J';
 const KEY_N = 'N';
+const DOOR_URL = 'https://atlas-display-1.n12.cloud.example/';
 /** The specimen's six names (string keys), three to a row. */
 const EMPTY_TAGS = ['emptyTags.a', 'emptyTags.b', 'emptyTags.c', 'emptyTags.d', 'emptyTags.e', 'emptyTags.f'] as const;
 const FACT_ID = '64f1a2b3c4d5e6f7a8b9c0d1';
 const FLAG_SG = '🇸🇬';
+const STAR_HREF = 'https://github.com/HoodyNetwork/hoody-sdk';
+const STAR_COUNT = '256';
 // Prop values, shown as their own names.
 const ICON_SIZES = ['sm', 'md', 'lg'] as const;
 const ICON_TONES: (IconTone | undefined)[] = [undefined, 'ink', 'muted', 'faint', 'ok', 'warn', 'danger'];
@@ -85,6 +173,11 @@ function PartsDemo({ t }: { t: T }) {
         <CountryFlag code="SG" />
         <CountryFlag code="de" label={t('parts.flagName')} />
         <CountryFlag code="zz9" />
+      </Row>
+      {/* With its number, and while the number is not known. */}
+      <Row wrap gap={4}>
+        <StarButton href={STAR_HREF} label={t('star.label')} count={STAR_COUNT} name={t('star.named', { n: STAR_COUNT })} />
+        <StarButton href={STAR_HREF} label={t('star.label')} name={t('star.label')} />
       </Row>
     </Stack>
   );
@@ -417,13 +510,23 @@ export function Kit2Feedback() {
           </Row>
         </Panel>
         <Panel title={t('sec.skeleton')} description={t('sec.skeletonDesc')}>
-          <Skeleton variant="widget" immediate />
+          {/* What stands around a program's frame: its content, as here, or Sign in where the computer asks for a login. */}
+          <ProgramDoor href={DOOR_URL}>
+            <Skeleton variant="widget" immediate />
+          </ProgramDoor>
         </Panel>
       </div>
       <Panel title={t('sec.emptyPage')}>
+        <Row gap={6} wrap align="end">
+          {DRAWINGS.map((art, i) => <Drawing key={i} art={art} />)}
+        </Row>
+        <Row gap={6} wrap align="end">
+          {READY_BOTS.map((art, i) => <Drawing key={i} art={art} />)}
+        </Row>
         <div className={s.grid}>
           <EmptyState
             icon="computer"
+            picture={<Drawing art={artComputerNone} />}
             title={t('empty.title')}
             body={t('empty.computer')}
             action={
@@ -443,6 +546,18 @@ export function Kit2Feedback() {
             body={t('error.body')}
             onRetry={() => undefined}
             secondary={<Link href="/guide" variant="nav">{t('error.status')}</Link>}
+          />
+          {/* The whole body of a drawer or a pane that no Section holds: a read that failed, and a thing that is not here. */}
+          <StateBody state={{ kind: 'failed', title: t('error.title'), error: undefined, onRetry: () => undefined }} />
+          <StateBody
+            state={{
+              kind: 'notHere',
+              icon: 'computer',
+              title: t('empty.title'),
+              body: t('empty.computer'),
+              quiet: true,
+              action: { id: 'state-body-get', label: t('empty.action'), onPress: () => undefined },
+            }}
           />
           {/* Tags written inline into the body wrap in rows a line gap apart. */}
           <EmptyState

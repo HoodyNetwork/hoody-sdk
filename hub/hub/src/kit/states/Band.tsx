@@ -5,13 +5,14 @@
 // An attached band is about one field: it sits under that field in the table look,
 // the field names it as its description, and the field's border takes its tone.
 import { type ReactElement, type ReactNode, cloneElement, useId } from 'react';
-import { IconButton, cx } from '../controls/Button';
+import { Button, IconButton, cx } from '../controls/Button';
 import { Icon, type IconName } from '../icons';
 import { OUTCOME_ICON } from '../outcome';
 import { useStrings } from '../strings';
 import { Heading } from '../layouts/anatomy/Heading';
 import { ErrorDetails, errorSentenceNode, pendingFacts, useErrorInfo } from './ErrorDetails';
 import type { ErrorWordsOptions } from './errorWords';
+import { useComputerLogin } from './useComputerLogin';
 import stateStrings from './strings.en.json';
 import kitStrings from '../strings.en.json';
 import s from './Band.module.css';
@@ -77,7 +78,7 @@ export interface BandProps {
   className?: string;
 }
 
-const ICON: Record<BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 'sparkle', warn: 'warn', danger: 'error' };
+const ICON: Record<BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 'check-circle', warn: 'warn', danger: 'error' };
 
 /** A notice's level: calm for information (the Band's neutral), warn for a warning. */
 export type NoticeLevel = 'calm' | 'warn';
@@ -144,7 +145,10 @@ export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, 
   const pending = pendingFacts(info);
   const tone: BandTone = pending ? 'warn' : given;
   const text = (pending ? undefined : children) ?? (info ? errorSentenceNode(info, errorWords, ts) : null);
-  const actions = pending ? pendingActions : givenActions;
+  // A computer that asks for a login: Sign in comes before the page's own actions (useComputerLogin).
+  const signIn = useComputerLogin(pending ? undefined : info?.loginAt);
+  const pageActions = pending ? pendingActions : givenActions;
+  const actions = signIn ? <><Button size="sm" onPress={signIn}>{ts('state.signIn')}</Button>{pageActions}</> : pageActions;
   // A lead (the announcement pill) replaces the tone's icon; flush and attach keep their icon column.
   const led = lead != null && !flush && !attach;
   const mark = led && !pending ? <span className={s.lead}>{lead}</span> : <Icon name={pending || held ? OUTCOME_ICON.pending : (icon ?? ICON[tone])} size="sm" className={s.icon} />;

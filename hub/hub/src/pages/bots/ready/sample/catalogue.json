@@ -1,0 +1,544 @@
+{
+ "schema": 1,
+ "permissions": {
+  "reads_public_pages": "reads public web pages",
+  "reads_your_calendar_link": "reads the calendar whose private link you give it",
+  "reads_this_computer": "reads disk, memory and services of its computer",
+  "reads_a_folder_on_another_computer": "reads one folder on another computer of yours",
+  "reads_papers_you_give_it": "reads the papers you send it or put into its folder",
+  "installs_reading_programs": "installs free programs on its computer that read text off photos and PDFs",
+  "own_folder": "keeps files in its own folder",
+  "runs_on_a_timer": "runs on a timer, also while you are away"
+ },
+ "no_lock": "These limits stand in its instructions; they are not locks. A second check of them runs only if you set up a limits checker for this computer. Without one, its work goes ahead unchecked.",
+ "templates": [
+  {
+   "id": "hoody/backup-keeper",
+   "slug": "backup-keeper",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Backup Keeper",
+   "line": "Copies a folder every night and proves that the copy opens again.",
+   "kind": "keeping_watch",
+   "tags": [
+    "backup",
+    "restore",
+    "database",
+    "safety"
+   ],
+   "also_asked_as": [
+    "save my files",
+    "nightly backup",
+    "restore"
+   ],
+   "ask": [
+    {
+     "id": "source",
+     "text": "Which folder, on which computer?",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 2,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "unzip"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_a_folder_on_another_computer",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    },
+    {
+     "name": "job",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 2
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "keeping the copy on the same computer as the folder"
+   ],
+   "told_not_to": [
+    "write on the other computer",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "The copy of the shop's folder failed tonight: the other computer did not answer. The last good copy: 1,204 files, yesterday 03:17, opened again. I try again every hour, three times a day.",
+   "role": "Keeps daily copies of one folder on a second computer and speaks up when a copy fails.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/contract-keeper",
+   "slug": "contract-keeper",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Contract Keeper",
+   "line": "Reads your contracts and warns you before the last day to cancel.",
+   "kind": "office_and_papers",
+   "tags": [
+    "contracts",
+    "subscriptions",
+    "cancel",
+    "notice",
+    "dates"
+   ],
+   "also_asked_as": [
+    "subscription tracker",
+    "cancellation deadline",
+    "when can I cancel",
+    "insurance dates"
+   ],
+   "ask": [
+    {
+     "id": "country",
+     "text": "Which country do you live in?",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "pdftotext",
+     "pdftoppm",
+     "magick"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_papers_you_give_it",
+    "installs_reading_programs",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "cancel or sign anything",
+    "send anything to anyone but you",
+    "give legal advice"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "Phone: if you want to leave ExampleTel, your cancellation must have ARRIVED by 15 March 2027, in 30 days. Else it runs on. My advice: send it by 8 March 2027, so that the post has time. The paper says: \"Notice must reach us three months before the end of the term.\" (page 2)",
+   "role": "Keeps a list of the person's contracts, works out the last day to cancel each, and warns in time.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/morning-brief",
+   "slug": "morning-brief",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Morning Brief",
+   "line": "Your dates, the weather and at most five new things from your own sources.",
+   "kind": "everyday_life",
+   "tags": [
+    "calendar",
+    "news",
+    "weather",
+    "daily",
+    "feeds"
+   ],
+   "also_asked_as": [
+    "daily summary",
+    "morning news",
+    "my day"
+   ],
+   "ask": [
+    {
+     "id": "sources",
+     "text": "Which sites or feeds do you read?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "time",
+     "text": "When, and on which days?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "place",
+     "text": "Your town, for the weather and the time",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "reads_your_calendar_link",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 5
+    }
+   ],
+   "limits": {
+    "messages_per_day": 2
+   },
+   "ai_when_quiet": "once a day",
+   "asks_before": [],
+   "told_not_to": [
+    "open anything other than your sources, your calendar and the weather service",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "Monday, 28 December. 10:00 Dentist. Berlin 2 to 6 °C, rain likely. New: Tram 4 stops at the station again (City news, link). Not read today: School blog, error 500.",
+   "role": "Sends one short brief at a fixed time, only from the person's own sources.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/page-watch",
+   "slug": "page-watch",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Page Watch",
+   "line": "Tells you when a price, a date or \"sold out\" changes on a page.",
+   "kind": "keeping_watch",
+   "tags": [
+    "price",
+    "stock",
+    "appointment",
+    "notice",
+    "change"
+   ],
+   "also_asked_as": [
+    "price alert",
+    "back in stock",
+    "tell me when this page changes"
+   ],
+   "ask": [
+    {
+     "id": "address",
+     "text": "Which page?",
+     "type": "url",
+     "required": true
+    },
+    {
+     "id": "value",
+     "text": "What on it matters to you, as it stands there now?",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "buy or book anything",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "Red kettle: was 89.00 EUR, now 74.00 EUR. https://shop.example/kettle",
+   "role": "Watches one place on one public page and tells what stood there before and what stands there now.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/paper-clerk",
+   "slug": "paper-clerk",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Paper Clerk",
+   "line": "Turns photos and PDFs of receipts and invoices into a table with sums.",
+   "kind": "office_and_papers",
+   "tags": [
+    "receipts",
+    "invoices",
+    "expenses",
+    "table",
+    "tax"
+   ],
+   "also_asked_as": [
+    "scan my receipts",
+    "expense report",
+    "invoice to excel",
+    "household book"
+   ],
+   "ask": [
+    {
+     "id": "currency",
+     "text": "Which currency do you usually pay in?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "purpose",
+     "text": "What is the table for? (household, business, a club)",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "pdftotext",
+     "pdftoppm",
+     "magick"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_papers_you_give_it",
+    "installs_reading_programs",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 10
+    }
+   ],
+   "limits": {
+    "messages_per_day": 6
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "pay anything",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "Entered: Rewe, 23 Dec, 41.27 EUR (food). Shell, 22 Dec, 58.90 EUR (travel). Please check the second (no. 35): the single amounts make 53.90. December so far: 34 papers, 1012.40 EUR. Not counted until you have checked it: no. 35.",
+   "role": "Enters receipts and invoices into a table, keeps every paper under a clear name, and adds up each month.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/server-caretaker",
+   "slug": "server-caretaker",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Server Caretaker",
+   "line": "Warns you before the disk is full and names what failed.",
+   "kind": "keeping_watch",
+   "tags": [
+    "server",
+    "disk",
+    "memory",
+    "services"
+   ],
+   "also_asked_as": [
+    "disk full",
+    "server monitoring",
+    "service crashed"
+   ],
+   "ask": [],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "systemctl"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_this_computer",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 30
+    }
+   ],
+   "limits": {
+    "messages_per_day": 3
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "every repair"
+   ],
+   "told_not_to": [
+    "change anything before your yes",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "Your disk is 86 % full and will be full in about 6 days. /var/log/shop grows by 2 GB a day. I would delete its logs older than 14 days (31 GB). Shall I?",
+   "role": "Looks after disk, memory and services of its computer, and proposes one repair at a time.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/site-guard",
+   "slug": "site-guard",
+   "version": "1.0.0",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Site Guard",
+   "line": "Tells you when your website is down, and when it is back.",
+   "kind": "keeping_watch",
+   "tags": [
+    "uptime",
+    "certificate",
+    "domain",
+    "broken links",
+    "shop"
+   ],
+   "also_asked_as": [
+    "is my site up",
+    "website down",
+    "monitoring",
+    "ssl"
+   ],
+   "ask": [
+    {
+     "id": "address",
+     "text": "Which website should I watch?",
+     "type": "url",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 15
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "send anything to anyone but you",
+    "sign in or fill in a form on the website"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": null,
+   "example": "shop.example is down since 03:10: the server does not answer. I look again every 15 minutes and tell you when it is back.",
+   "role": "Watches one website and speaks up only when something is wrong or right again.",
+   "auto_approve": true
+  }
+ ]
+}

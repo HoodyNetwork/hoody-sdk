@@ -1,6 +1,6 @@
 // Vitest: explanations get a line of their own, never a place inside a row of controls.
 // Toolbar and Panel have a notice slot under their controls; a page header's actions, once on their own line, let an
-// outcome line among them wrap (OutcomeSlot keeps its swap; kit/layouts/r4fit.spec.ts covers the pages).
+// outcome line among them wrap (OutcomeSlot keeps its swap; kit/layouts/pagesfit.spec.ts covers the pages).
 // AddressList/AddressRow are the kit's address-row composition: name, masked address and actions, laid out by the
 // list's own width (container queries, checked on the stylesheet: jsdom has no layout). Gallery grids clamp their
 // column minimum to the space there is.

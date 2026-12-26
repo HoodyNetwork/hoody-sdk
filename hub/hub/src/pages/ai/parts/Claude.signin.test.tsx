@@ -16,7 +16,7 @@ import type { Api } from '../api';
 import { ATTACH_MS } from '../flows-claude';
 import { claudeOf, COMMANDS } from '../logic';
 import strings from '../strings.en.json';
-import { ClaudePlanStep, ClaudeSection, LINK_MS, LINK_READS, LINK_SLOW_MS } from './Claude';
+import { ClaudePlanStep, ClaudeSection, LINK_MS, LINK_READS, LINK_SLOW_MS, POLL_MAX, POLL_MS } from './Claude';
 import { AiProvider, type AiCtx } from './ctx';
 import { setupCreates, setupKey } from './setupCreates';
 
@@ -314,6 +314,24 @@ describe('the code field', () => {
     expect(write).toHaveBeenCalledTimes(3);
   });
 
+  it('a code sent after the ten minutes of reads: the page looks again, and its line never says that Claude took the code', async () => {
+    const u = await signedInStep();
+    await wait(POLL_MS * (POLL_MAX + 5));
+    acp.mockClear();
+    await wait(POLL_MS * 3);
+    expect(acp).not.toHaveBeenCalled();
+    await u.click(field());
+    await u.paste(CODE);
+    await u.click(sendButton());
+    await wait(1000);
+    const line = screen.getByText(s('claude.codeSent'));
+    expect(line.textContent).toMatch(/shows an error/);
+    // No success: the band is the neutral one.
+    expect(line.closest('[role="status"]')?.className).toMatch(/neutral/);
+    await wait(POLL_MS);
+    expect(acp).toHaveBeenCalled();
+  });
+
   it('two presses in the same tick, nothing drawn between them: the code and Enter are written once', async () => {
     await signedInStep();
     const u = user();
@@ -326,6 +344,38 @@ describe('the code field', () => {
     });
     await wait(1000);
     expect(writes()).toEqual([[COMMANDS.login], [CODE, false], ['\r', false]]);
+  });
+
+  it('Enter in the field sends the code as Send code does, and the keyboard stays in the field', async () => {
+    let release: (v: Settled) => void = () => undefined;
+    const u = await signedInStep();
+    write.mockImplementationOnce(() => new Promise<Settled>((r) => { release = r; }));
+    await u.click(field());
+    await u.paste(CODE);
+    await u.keyboard('{Enter}');
+    await flush();
+    expect(writes()).toEqual([[COMMANDS.login], [CODE, false]]);
+    expect(field()).toHaveFocus();
+    // While the first is out: another Enter and typed letters change nothing.
+    await u.keyboard('{Enter}x{Enter}');
+    await flush();
+    expect(field().value).toBe(CODE);
+    expect(write).toHaveBeenCalledTimes(2);
+    await act(async () => { release(ok()); await Promise.resolve(); });
+    await wait(1000);
+    expect(writes()).toEqual([[COMMANDS.login], [CODE, false], ['\r', false]]);
+    expect(field().value).toBe('');
+    expect(field()).toHaveFocus();
+    expect(screen.getByText(s('claude.codeSent'))).toBeInTheDocument();
+  });
+
+  it('Enter in the empty field sends nothing', async () => {
+    const u = await signedInStep();
+    await u.click(field());
+    await u.keyboard('{Enter}');
+    await wait(1000);
+    expect(writes()).toEqual([[COMMANDS.login]]);
+    expect(screen.getByText(s('claude.codeShape'))).toBeInTheDocument();
   });
 
   it('a key pasted in the code field by mistake is not typed into the terminal', async () => {

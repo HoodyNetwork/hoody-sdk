@@ -11,7 +11,7 @@ describe('cliCommand', () => {
     expect(cliCommand('login', platformHosts('localhost:5173'))).toBe('hoody login');
   });
 
-  it('on another platform it names that platform\'s API, which the CLI from npm would not call by itself', () => {
+  it('with an API address that is not the CLI\'s default it names that address, which the CLI from npm would not call by itself', () => {
     expect(cliCommand('login', platformHosts('api.example.test'))).toBe('hoody --base-url https://api.example.test login');
     expect(cliCommand('computers list', platformHosts('api.example.net'))).toBe('hoody --base-url https://api.example.net computers list');
   });

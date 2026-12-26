@@ -3,6 +3,7 @@
 // buttons, Stop and Resume are on screen and the topmost element at their centre. Query: `details=0|1`, `tab=activity|edits|usage`,
 // `gates=0..3` (waiting approvals), `paused=0|1`, `turns=n` (transcript length), `edits=n` (files under Edits), `usage=0|1`,
 // `links=1` (a last reply with marked links, read against a fixed LinkHost: atlas running, gamma off, one computer not listed),
+// `list=1` (a last reply with numbered lists of one to four digits, which must show every digit),
 // `asked=1` (the chat opens with an Ask the Agent message: its one-line request, "Context sent" folded, and a Markdown answer),
 // `steps=n` (every reply is a finished one with its time, the turns are recent, and the last turn has a step list of n rows before its reply).
 // `pics=1` (the chat opens with a message that carries stored pictures and the step list ends with a step that made two, all read from a fixed
@@ -129,6 +130,11 @@ const linksReply = (): ConvBlock => ({
     'Its config is /etc/nginx/sites-enabled/shop.conf and the failing line is `/srv/shop/src/checkout/payment.ts:42:7`.',
   ].join('\n'),
 } as ConvBlock);
+/** The `list=1` reply: numbered lists that start at one, two, three and four digits. Sample text: not translated. */
+const listReply = (): ConvBlock => ({
+  k: 'reply', key: 'list', at: 9001,
+  text: [5, 57, 157, 1570].map((n) => [`The files from number ${n}:`, '', `${n}. src/checkout/cart.ts rounds the total twice`, `${n + 1}. src/checkout/tax.ts reads the old rate`].join('\n')).join('\n\n'),
+} as ConvBlock);
 const LINK_HOST: LinkHostValue = {
   realm: 'global',
   lives: { id: ATLAS, project: LP, name: 'atlas' },
@@ -179,6 +185,7 @@ export function GalleryAiConversation() {
   const [edits0] = useSearchParam('edits');
   const [usage0] = useSearchParam('usage');
   const [links0] = useSearchParam('links');
+  const [list0] = useSearchParam('list');
   const [asked0] = useSearchParam('asked');
   const [steps0] = useSearchParam('steps');
   const [pics0] = useSearchParam('pics');
@@ -218,11 +225,11 @@ export function GalleryAiConversation() {
   const snap = useMemo<ConvSnapshot>(() => ({
     facts: FACTS,
     title: t('title'),
-    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser(t('picsMessage'))] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? t('picsSummary') : null)), ...(links ? [linksReply()] : []), ...(limit0 ? LIMIT_TURN : [])],
+    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser(t('picsMessage'))] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? t('picsSummary') : null)), ...(links ? [linksReply()] : []), ...(list0 === '1' ? [listReply()] : []), ...(limit0 ? LIMIT_TURN : [])],
     gates: Array.from({ length: gates }, (_, i) => gateAt(i + 1)),
     meta: { computer: 'atlas', realm: 'Work', folder: '~/projects/shop', agent: 'General', model: 'Hoody Free', status: paused ? 'paused' : gates > 0 ? 'needs' : 'running' },
     edits: Array.from({ length: edits }, (_, i) => ({ id: `e${i}`, path: `src/checkout/cart/part-${i}.ts`, verb: i % 3 === 0 ? 'created' as const : 'edited' as const, meta: '+12 -3' })),
-  }), [gates, paused, turns, edits, links, asked, steps, started, pics, limit0, t]);
+  }), [gates, paused, turns, edits, links, list0, asked, steps, started, pics, limit0, t]);
   const source = useMemo<ActiveSource>(() => {
     return {
       reviewReports: async () => ({ ok: true, reports: agent.parseAutoReviewReports(REVIEW_REPORTS, 's1') ?? [] }),

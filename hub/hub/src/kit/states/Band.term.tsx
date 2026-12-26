@@ -28,7 +28,7 @@ import { useContext, useEffect, useRef } from 'react';
 
 export type { BandProps, BandTone, NoticeLevel, NoticeProps } from './Band';
 
-const ICON: Record<Web.BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 'sparkle', warn: 'warn', danger: 'error' };
+const ICON: Record<Web.BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 'check-circle', warn: 'warn', danger: 'error' };
 const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blueText', ok: 'ok', warn: 'warn', danger: 'danger' };
 
 /** The mark's icon: the caller's when the terminal has a sign for it, else the tone's own. An icon that draws nothing

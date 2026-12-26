@@ -549,12 +549,13 @@ describe('auto-renew can be turned off while buying is off', () => {
 });
 
 describe('a lead-time save does not undo auto-renew switched elsewhere', () => {
-  it('auto-renew turned off in another session: a save of the lead alone sends nothing and says so', async () => {
+  it('auto-renew turned off in another session: a save of the lead alone names the setting it opened with, changes nothing and says so', async () => {
     let dom = ada();
     const bodies: unknown[] = [];
     const rules = [
       reply(routes.domain, () => ok(dom)),
-      reply(routes.autoRenew, (req: FixtureRequest) => { bodies.push(req.body); return ok({ auto_renew: true, renew_lead_days: 40, renews_within_hour: false }); }),
+      // As the API: a save that names another setting than the stored one is refused, and nothing changes.
+      reply(routes.autoRenew, (req: FixtureRequest) => { bodies.push(req.body); return refused(409, 'DOMAIN_AUTO_RENEW_CHANGED'); }),
     ];
     await renderPage(page, { path: '/domains/ada.dev?renewal=settings', rules });
     const dialog = await screen.findByRole('dialog', { name: say('renew.settingsTitle', { name: 'ada.dev' }) }, { timeout: 20000 });
@@ -566,7 +567,7 @@ describe('a lead-time save does not undo auto-renew switched elsewhere', () => {
     await user.tab();
     await user.click(lastButton(dialog, strings['renew.save']));
     expect(await within(dialog).findByText(strings['renew.movedElsewhere'], undefined, { timeout: 10000 })).toBeTruthy();
-    expect(bodies).toEqual([]);
+    expect(bodies).toEqual([{ auto_renew: true, renew_lead_days: 40, expected_auto_renew: true }]);
   });
 });
 

@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat
- Computers             │  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
+ Computers             │  ▌  Chats ●     Agents     Automations     Knowledge     Settings
  Files                 │  / Search                   Filters ▾
  Bots                  │  6 chats  (•) This computer  ( ) All computers  [↻ Refresh]
  Email               3 │
@@ -14,7 +14,7 @@ On atlas ▾             │        Build the status page                       
  Schedules             │        Fix the failing checkout tests                                                        ⋯
  Scripts               │        2 minutes ago
  Logs                  │       Review the release notes                                                               ⋯
- Tunnels               │       3 hours ago ·  Claude Code
+ Tunnels               │       3 hours ago ·  Claude
  Notes                 │
 ▌AI                    │  ▾ Yesterday · 1
  VMs                   │       Answer the support ticket                                                              ⋯

@@ -22,7 +22,8 @@ describe('programs list: ports, end times and empty values', () => {
 
   it('an old computer offers the update steps instead of a retry that cannot help', async () => {
     await renderPage(page, { state: 'old' });
-    expect(await screen.findByText(strings['st.old'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    // The page's own sentence, and what a restart does after it (tooOld.test.tsx has the button).
+    expect(await screen.findByText(`${strings['st.old'].replace('{{name}}', 'atlas')} A restart brings the latest version.`)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: strings['st.oldGuide'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
   });

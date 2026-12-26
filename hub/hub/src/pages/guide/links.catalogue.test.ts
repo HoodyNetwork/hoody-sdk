@@ -14,6 +14,8 @@ describe("the Guide's Every link", () => {
   it('lists the computers page catalogue, then the web port', () => {
     expect(LINKS.map((l) => l[0])).toEqual([...KIT_PROGRAMS.map((p) => p.key), 'http']);
     expect(LINKS.map((l) => l[1])).toEqual([...KIT_PROGRAMS.map((p) => p.slug), 'http']);
+    // The Desktop row's address is the desktop's own, never a bare display.
+    expect(LINKS.find((l) => l[0] === 'screen')?.[1]).toBe('desktop');
   });
 
   it('only the code programs offer no Open; exec keeps its hello path', () => {

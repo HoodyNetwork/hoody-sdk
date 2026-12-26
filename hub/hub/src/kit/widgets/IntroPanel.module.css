@@ -1,5 +1,5 @@
-/* IntroPanel: the text column at the start, the dotted map with the computer's card at the end. Tokens only; the
-   stage is laid out in px because it is one picture: the map, the pin, the card and the ways keep their places. */
+/* IntroPanel: the words at the start, the drawing at the end with Hide above it, and the quiet call after it. The panel is as
+   tall as what it says. Tokens only. */
 .card {
   min-height: 0;
   overflow: clip; /* at the border box, where the card's corner edge lies */
@@ -8,19 +8,21 @@
 .root {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 532px;
-  min-block-size: 248px; /* grows when a language wraps the line or the actions */
+  grid-template-columns: minmax(0, 1fr) auto;
   overflow: hidden;
   outline: none;
+}
+
+.root:has(> .callout) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
 .text {
   grid-column: 1;
   grid-row: 1;
-  z-index: var(--z-raised); /* a grid item: stacks over the map without being a positioned box, so Hide below
-                               is placed against .root */
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-inline-size: 0;
   padding-block: var(--sp-6);
   padding-inline: var(--sp-7) 0; /* the start side, which is the right one in a right-to-left language */
@@ -40,6 +42,7 @@
   font: var(--t-intro);
   letter-spacing: var(--tracking-head);
   white-space: pre-line; /* one phrase a line: the text carries the breaks */
+  overflow-wrap: anywhere; /* a computer's name of any length */
 }
 
 .actions {
@@ -47,11 +50,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  margin-block-start: auto;
-  padding-block-start: var(--sp-5); /* the least room under the text, when the text is as tall as the panel */
+  padding-block-start: var(--sp-5);
 }
 
-/* Hide, on its own plate over the map's corner (against .root). */
+/* Hide, on its own plate at the card's top end corner (against .root). */
 .hide {
   position: absolute;
   inset-block-start: var(--sp-4);
@@ -61,46 +63,31 @@
   background: var(--card-body);
 }
 
-/* Right to left the stage takes the left column but is still drawn left to right, so Hide keeps its place in the
-   picture (its top right corner, over land) instead of the outer corner, where it would cover the Terminal way in. */
-.hide:dir(rtl) {
-  inset-inline-start: calc(100% - 532px + var(--sp-4)); /* 532px: the stage column (.root) */
-  inset-inline-end: auto;
-}
-
-/* ── The call on the map side: frameless, anchored at the bottom end of the map column, clear of Hide ── */
-.callout {
-  position: relative;
+/* The drawing stands under Hide, with its end edge and with air between them. */
+.picture {
+  display: grid;
   grid-column: 2;
   grid-row: 1;
+  justify-items: end;
   align-self: end;
-  justify-self: end;
-  z-index: var(--z-raised);
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--sp-2);
-  max-inline-size: calc(100% - var(--sp-6) - var(--sp-7));
-  margin-block: calc(var(--sp-9) + var(--sp-2)) var(--sp-6); /* top guard clears Hide; bottom aligns with .text */
-  margin-inline: var(--sp-6) var(--sp-7); /* matches .text's outer inset and stays clear of the 16 px card cut */
-  text-align: end;
+  padding-block: calc(var(--sp-4) + max(var(--btn-h-sm), var(--touch-min)) + var(--sp-3)) var(--sp-6);
+  padding-inline: var(--sp-5) var(--sp-4);
 }
 
-/* A soft clearing in the card fill behind the caption and button so map dots never cut through the letters,
-   without drawing a box inside the card. */
-.callout::before {
-  position: absolute;
-  inset-block: calc(-1 * var(--sp-7)) calc(-1 * var(--sp-5));
-  inset-inline: calc(-1 * var(--sp-9));
-  background: radial-gradient(closest-side, var(--card-body) 65%, transparent 100%);
-  pointer-events: none;
-  content: "";
+/* The call: frameless, at the bottom end, level with the drawing's ground and clear of Hide. */
+.callout {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding-block: calc(var(--sp-4) + max(var(--btn-h-sm), var(--touch-min)) + var(--sp-3)) var(--sp-6);
+  padding-inline: var(--sp-5) var(--sp-7);
 }
 
 .calloutLine {
-  position: relative;
-  z-index: var(--z-raised);
   margin: 0;
   color: var(--hx-muted-text);
   font: var(--t-label);
@@ -109,213 +96,44 @@
 }
 
 .calloutAction {
-  position: relative;
-  z-index: var(--z-raised);
   display: inline-flex;
 }
 
-/* ── The stage: one picture, always drawn left to right ───────────────────── */
-.stage {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  direction: ltr;
-  min-inline-size: 0;
+/* ── All the room: a wide drawing has half of the panel to itself, in its middle, at three to one ── */
+@container content (width >= 1000px) {
+  .wide:not(:has(> .callout)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide:not(:has(> .callout)) > .picture {
+    justify-items: center;
+    justify-self: center;
+  }
+
+  .wide:not(:has(> .callout)) > .picture > svg {
+    inline-size: calc(var(--drawing-w) * 3px); /* or two to one where that is too much (Drawing.module.css) */
+  }
 }
 
-.stageIn {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 572px;
-}
-
-.map {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: -1px;
-  inline-size: 574px;
-  block-size: 248px;
-}
-
-/* Only the land fades in from the text side; the wires and the pin are drawn whole. */
-.landMap {
-  mask-image: linear-gradient(90deg, transparent 0, var(--hx-frame) 120px);
-}
-
-.land {
-  fill: var(--hx-ink);
-  opacity: 0.19;
-}
-
-/* The ways in, wired to the pin. */
-.wire {
-  fill: none;
-  stroke: var(--hx-ink);
-  stroke-width: 1.6;
-  stroke-dasharray: 5 5;
-  opacity: 0.55;
-}
-
-.pinLine {
-  fill: none;
-  stroke: var(--hx-ink);
-  stroke-width: 1.6;
-  opacity: 0.6;
-}
-
-.pin {
-  fill: var(--hx-selected-bar);
-}
-
-.halo {
-  fill: var(--hx-selected-bar);
-  opacity: 0.16;
-}
-
-.way {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border: var(--bw) solid var(--hx-panel-line);
-  background: var(--card-body);
-  color: var(--hx-ink);
-}
-
-.way0 {
-  inset-block-start: 29px;
-  inset-inline-start: 91px;
-}
-
-.way1 {
-  inset-block-start: 64px;
-  inset-inline-start: 136px;
-}
-
-.way2 {
-  inset-block-start: 36px;
-  inset-inline-start: 270px;
-}
-
-/* The computer's card, small. */
-.mini {
-  position: absolute;
-  inset-block-start: 101px;
-  inset-inline-start: 114px;
-  inline-size: 300px;
-  border: var(--bw) solid var(--hx-panel-line);
-  background: var(--card-body);
-}
-
-.miniHead {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-  block-size: 32px;
-  padding: 0 var(--sp-3);
-  border-block-end: var(--bw) solid var(--hx-line);
-  background: var(--hx-fill);
-}
-
-.miniName {
-  overflow: hidden;
-  color: var(--hx-ink);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: var(--sp-2) var(--sp-3);
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-1);
-  min-inline-size: 0;
-  block-size: 46px;
-  border: var(--bw) solid var(--hx-line);
-  color: var(--hx-ink);
-}
-
-.tile + .tile {
-  border-inline-start: 0;
-}
-
-.tileLit {
-  border-color: var(--hx-acc);
-  background: var(--hx-acc);
-  color: var(--hx-acc-ink);
-}
-
-.tileName {
-  max-inline-size: 100%;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ── Narrower than the two columns: the text above a map strip ─────────────── */
+/* ── Less room: the line a step smaller, the call on a line of its own under the words and the drawing ── */
 @container content (width < 1000px) {
-  .root {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-block-size: 0;
-  }
-
-  /* The eyebrow and Hide share the first row; the line and the actions take the whole width under them. */
-  .text {
-    grid-column: 1;
-    grid-row: 1;
-    display: grid;
-    grid-template-areas:
-      "eyebrow hide"
-      "lead lead"
-      "actions actions";
+  .root:has(> .callout) {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--sp-2);
-    padding: var(--sp-6) var(--sp-6) var(--sp-5);
   }
 
-  .eyebrow {
-    grid-area: eyebrow;
-    margin: 0;
+  .text {
+    padding-inline-start: var(--sp-6);
   }
 
   .lead {
-    grid-area: lead;
-    margin-block-start: var(--sp-3);
     font-size: var(--fs-2xl);
     line-height: var(--lh-tight);
   }
 
-  .actions {
-    grid-area: actions;
-    margin-block-start: var(--sp-5);
-  }
-
-  /* Open and the tour are thumb-sized here whatever the pointer (44 px on a phone). A floor on the
+  /* Open, the tour and the call are thumb-sized here whatever the pointer (44 px on a phone). A floor on the
      buttons themselves: the --btn-* tokens are the kit's own (Button.glyph.css.test.ts). */
-  .actions :is(button, a) {
+  :is(.actions, .calloutAction) :is(button, a) {
     min-block-size: var(--hit-narrow);
-  }
-
-  .hide {
-    position: static;
-    grid-area: hide;
-    justify-self: end;
   }
 
   /* Hide keeps its small plate; its press reaches the same 44 px through the space around it. */
@@ -329,184 +147,85 @@
     content: "";
   }
 
-  /* Over the map strip (row 2), aligned to the headline's start edge. */
   .callout {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
-    align-self: center;
-    justify-self: start;
-    align-items: flex-start;
-    max-inline-size: calc(100% - 2 * var(--sp-6));
-    margin-block: var(--sp-5);
-    margin-inline: var(--sp-6);
-    text-align: start;
-  }
-
-  /* Thumb-sized here, as the first actions are. */
-  .calloutAction :is(button, a) {
-    min-block-size: var(--hit-narrow);
-  }
-
-  .stage {
-    grid-column: 1;
-    grid-row: 2;
-    block-size: 200px;
-    overflow: hidden;
-    container: intro-stage / inline-size;
-  }
-
-  /* With a call on the map, let the strip grow if a long translation or zoom makes the call taller than 200 px. */
-  .root:has(.callout) .stage {
-    block-size: auto;
-    min-block-size: 200px;
-  }
-
-  .stageIn {
-    inset-inline: 0 auto;
-    inline-size: 356px;
-  }
-
-  .map {
-    inset-block-start: -8px;
-    inset-inline-start: -76px;
-    inline-size: 539px;
-    block-size: 233px;
-  }
-
-  .landMap {
-    mask-image: linear-gradient(90deg, transparent, var(--hx-frame) 100px, var(--hx-frame) calc(100% - 80px), transparent), linear-gradient(180deg, transparent 8px, var(--hx-frame) 44px);
-    mask-composite: intersect;
-  }
-
-  .way0 {
-    inset-block-start: 18px;
-    inset-inline-start: 8px;
-  }
-
-  .way1 {
-    inset-block-start: 51px;
-    inset-inline-start: 50px;
-  }
-
-  .way2 {
-    inset-block-start: 24px;
-    inset-inline-start: 177px;
-  }
-
-  .mini {
-    inset-block-start: 88px;
-    inset-inline-start: 20px;
+    align-self: start;
+    padding: 0 var(--sp-6) var(--sp-6);
   }
 }
 
-/* ── Between a phone and the two full columns, with a call on the map: the map and the call keep the end side,
-   beside the line and its actions, so the card is as tall as its text and no strip is added under it. The panel
-   with a computer on its map keeps the strip above (its card needs the strip's width). ── */
-@container content (width >= 600px) and (width < 1000px) {
-  /* The text keeps 420 px for its line; the map takes the rest and is never narrower than the call. */
-  .root:has(.callout) {
-    grid-template-columns: minmax(0, 1fr) minmax(max-content, calc(100% - 420px));
+/* ── A wide drawing on a narrow panel: under the words, from their start edge. The eyebrow and Hide share the first row. ── */
+@container content (width < 720px) {
+  .wide,
+  .wide:has(> .callout) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .root:has(.callout) .text {
-    padding-inline-end: 0;
+  .wide > .text {
+    display: grid;
+    grid-template-areas:
+      "eyebrow hide"
+      "lead lead"
+      "actions actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-2);
+    padding-inline-end: var(--sp-4);
+    padding-block: var(--sp-4) var(--sp-5);
   }
 
-  /* Back on its plate at the card's top end corner, in both directions: no way in is drawn here to keep clear of. */
-  .root:has(.callout) .hide {
-    position: absolute;
-    grid-area: auto; /* placed against .root, whose grid has no such area */
-    inset-inline: auto var(--sp-4);
+  .wide .eyebrow {
+    grid-area: eyebrow;
+    margin: 0;
   }
 
-  .callout {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: end;
-    justify-self: end;
-    align-items: flex-end;
-    max-inline-size: calc(100% - var(--sp-2) - var(--sp-6));
-    margin-block: calc(var(--sp-9) + var(--sp-2)) var(--sp-5); /* top guard clears Hide; bottom aligns with .text */
-    margin-inline: var(--sp-2) var(--sp-6); /* a small start gap: at 600 px the line still fits beside the call */
-    text-align: end;
+  .wide .lead {
+    grid-area: lead;
+    margin-block-start: var(--sp-3);
   }
 
-  /* The desktop picture, cut to the column from its end edge and faded in from the text side. */
-  .root:has(.callout) .stage {
-    grid-column: 2;
-    grid-row: 1;
-    block-size: auto;
-    min-block-size: 0;
-    container: none; /* not a strip: the strip's scale steps below do not apply */
-    mask-image: linear-gradient(to right, transparent, var(--hx-frame) 96px);
+  .wide .actions {
+    grid-area: actions;
   }
 
-  .root:has(.callout) .stage:dir(rtl) {
-    mask-image: linear-gradient(to left, transparent, var(--hx-frame) 96px);
+  .wide .hide {
+    position: static;
+    grid-area: hide;
   }
 
-  .root:has(.callout) .stageIn {
-    inset-inline: auto 0;
-    inline-size: 572px;
+  .wide > .picture {
+    grid-column: 1;
+    grid-row: 2;
+    justify-items: start;
+    padding: 0 var(--sp-6) var(--sp-6);
   }
 
-  .root:has(.callout) .map {
-    inset-block-start: 0;
-    inset-inline-start: -1px;
-    inline-size: 574px;
-    block-size: 248px;
-  }
-
-  .root:has(.callout) .landMap {
-    mask-image: none;
+  .wide > .callout {
+    grid-row: 3;
   }
 }
 
 @container content (width < 600px) {
   .text {
-    padding: var(--sp-5) var(--sp-4) var(--sp-4);
-  }
-
-  .callout {
-    max-inline-size: calc(100% - 2 * var(--sp-4));
-    margin-block: var(--sp-4);
-    margin-inline: var(--sp-4);
+    padding-block: var(--sp-5) var(--sp-4);
+    padding-inline-start: var(--sp-4);
   }
 
   .lead {
     font-size: var(--fs-xl);
   }
-}
 
-/* A strip narrower than the drawing (a phone under 390 px): the whole picture scales down from its start corner, so
-   the pin, the card and the three ways in all stay in it and nothing scrolls sideways. */
-@container intro-stage (width < 356px) {
-  .stageIn {
-    transform-origin: 0 50%; /* the start edge, centred in the strip's height */
-    scale: 0.94;
+  .picture {
+    padding-block-end: var(--sp-4);
+    padding-inline-start: var(--sp-3);
   }
-}
 
-@container intro-stage (width < 335px) {
-  .stageIn {
-    scale: 0.875;
+  .wide > :is(.picture, .callout) {
+    padding: 0 var(--sp-4) var(--sp-5);
   }
-}
 
-@container intro-stage (width < 313px) {
-  .stageIn {
-    scale: 0.82;
-  }
-}
-
-@container intro-stage (width < 292px) {
-  .stageIn {
-    scale: 0.75;
-  }
-}
-
-@container intro-stage (width < 270px) {
-  .stageIn {
-    scale: 0.7;
+  .wide > .picture {
+    padding-inline-end: 0; /* room for two to one on a phone of 360 px */
   }
 }

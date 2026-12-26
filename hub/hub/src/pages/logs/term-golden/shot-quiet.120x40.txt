@@ -9,7 +9,7 @@
  Demo                  │  Terminal: 2 problems ! Problem                                                            [⋯]
  Vault                 │  Screen: 2 problems ! Problem                                                              [⋯]
                        │  Terminal: 1 problem ! Problem                                                             [⋯]
-On atlas ▾             │  4 more kinds
+On atlas ▾             │  [4 more kinds]
  Programs              │
  Schedules             │    Time     Result              From    What happened                                    Took
  Scripts               │    ── Today ──                                                                               █

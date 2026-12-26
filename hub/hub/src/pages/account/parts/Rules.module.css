@@ -8,6 +8,19 @@
   padding-block-end: var(--sp-4);
 }
 
+/* Step 1 of the two-step setup: the code keeps its size, the key's field takes the rest of the line or a line of its own. */
+.scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-2) var(--sp-5);
+}
+
+.key {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
 .current {
   padding-block-end: var(--sp-2);
 }

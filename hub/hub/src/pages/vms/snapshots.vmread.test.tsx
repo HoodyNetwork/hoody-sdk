@@ -2,6 +2,7 @@
 // names another VM id, take, restore and delete are off and nothing is sent, also when it turns so during the list
 // read a take or a confirmed restore makes right before its send.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.snap and calls its states(), so it must start the cycle.
 import './fixtures';
@@ -31,7 +32,7 @@ const STOPPED = '/vms/win11?tab=snapshots';
 const OTHER = '0195c0de0000ffff';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
-const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
+const dialog = (name: string) => findDialog({ name }, WAIT);
 const snapRow = async (label = 'clean-install') => (await screen.findByText(label, undefined, WAIT)).closest('li') as HTMLElement;
 async function openSnapMenu(label = 'clean-install') {
   const row = await snapRow(label);

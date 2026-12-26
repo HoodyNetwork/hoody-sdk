@@ -31,11 +31,11 @@
 // Code's sign-in, and no other code is sent meanwhile. The link watch goes on while the sign-in waits and reads
 // only what was printed since the command was last typed, so a command run again shows its new link, never the old.
 import { capture, hostEnv, useOwnProject } from '@core';
-import { Band, Button, ConfirmDialog, CopyButton, CopyField, Disclosure, EmptyState, ErrorState, formatDateTime, InlineActions, Meter, OutcomeBanner, Row, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
+import { Band, Button, ConfirmDialog, CopyButton, CopyField, Disclosure, EmptyState, ErrorState, formatDateTime, InlineActions, Meter, OutcomeBanner, RestartLine, Row, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties } from 'react';
 import { Frame, useInlineProgramUrls } from '../../board/links';
 import { isStale, type Api, type TermApi, type TermOwned } from '../api';
-import { checkClaude, heldClaudeNow, sendClaude, stopClaude, useHeldClaude, type ClaudeChange } from '../claudeHold';
+import { checkClaude, heldClaudeNow, heldOnRow, sendClaude, stopClaude, useHeldClaude, type ClaudeChange } from '../claudeHold';
 import { attachedCount, checkSetupCreate, closeSetup, readSignInLink, sendCode, setupDone, signInCodeOf, typeSetup, waitAttached, type Delegated, type SetupStep } from '../flows-claude';
 import { agyCodeSpent, agySendOpen, agySpent, readAgyLogin, readAgyLogout, sendAgyCode, type AgyCodeResult } from '../flows-agy';
 import { agyCodeOf, agyCommandsOf } from '../agyLink';
@@ -58,8 +58,9 @@ export const POLL_MAX = 120;
 
 /** While `on` (a typed step waits): reads Claude Code again every POLL_MS, the next read only after the last answered, and
  *  calls `done` once a read says the step is done. Stops on unmount, when `on` or `where` (computer and realm) changes,
- *  after POLL_MAX reads, and once done. A failed or stale read is only "not yet". */
-function useSetupWatch(on: boolean, where: string, api: Api, realm: string | null, step: SetupStep | null, done: () => void, agent: Delegated = 'claude') {
+ *  after POLL_MAX reads, and once done. A failed or stale read is only "not yet". `round`: another number starts the POLL_MAX reads
+ *  anew (a code went in: the page says that it looks, however long the person took to get it). */
+function useSetupWatch(on: boolean, where: string, api: Api, realm: string | null, step: SetupStep | null, done: () => void, agent: Delegated = 'claude', round = 0) {
   const cb = useRef(done);
   cb.current = done;
   useEffect(() => {
@@ -88,7 +89,7 @@ function useSetupWatch(on: boolean, where: string, api: Api, realm: string | nul
       live = false;
       clearTimeout(timer);
     };
-  }, [on, where, api, realm, step, agent]);
+  }, [on, where, api, realm, step, agent, round]);
 }
 
 const noop = () => undefined;
@@ -131,10 +132,24 @@ function SignInLink({ url, primary }: { url: string; primary: boolean | undefine
   );
 }
 
+/** The terminal Hub's code field takes the keyboard when the sign-in's step opens: the button that started it is gone, and in a small
+ *  window the field is drawn below the edge, where nobody finds it. autoFocus scrolls to it, and never takes the keyboard from a field
+ *  the person is typing in. The rows of the link come later and push the field down: one that still has the keyboard is mounted
+ *  again there (`at`), so the page follows it; one the person has left is left alone. In a browser nothing changes. */
+function useCodeField(looking: boolean): { at: string; first?: boolean; onFocusChange?: (on: boolean) => void } {
+  const at = looking ? 'code-looking' : 'code';
+  const has = useRef(false);
+  // Decided once per mounted field and kept: a field whose autoFocus changes loses the keyboard.
+  const first = useRef({ at, on: true });
+  if (first.current.at !== at) first.current = { at, on: has.current };
+  if (hostEnv().browserPage === true) return { at: 'code' };
+  return { at, first: first.current.on, onFocusChange: (on) => { has.current = on; } };
+}
+
 /** While a sign-in waits in the setup terminal: the sign-in link, read from the terminal's output (never its screen),
  *  with Copy link and Open sign-in page; then the field for the code Claude gives back, typed into the terminal once
  *  with Enter. Mounted only while that sign-in waits, so the link, the field and every note go with it. */
-function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: TermOwned; api: TermApi }; primary: boolean; nap: Nap; held: boolean; onUnknown: (owned: TermOwned) => void }) {
+function SignInAssist({ term, primary, nap, held, onUnknown, onCode }: { term: { owned: TermOwned; api: TermApi }; primary: boolean; nap: Nap; held: boolean; onUnknown: (owned: TermOwned) => void; onCode: () => void }) {
   const t = useStrings(strings);
   // The computer and realm this sign-in is on: a read made once core shows another one is not this sign-in's.
   const at = useRef(shownAt());
@@ -204,6 +219,7 @@ function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: 
     if (r === 'stale') return;
     // Nothing was typed: the code stays in the field for the person to send once Claude asks for it.
     if (r !== 'noPrompt') setCode('');
+    if (r !== 'noPrompt' && r !== 'failed') onCode();
     if (r === 'unknown') onUnknown(term.owned);
     else setNote(r);
   };
@@ -212,6 +228,7 @@ function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: 
   // field after a mouse press and out of a short drawer's rows. A row of its own, right under the field, is always
   // where the eye and Tab go next. The line that says "looking" takes a row there only while it has words.
   const stacked = hostEnv().browserPage !== true;
+  const field = useCodeField(link.phase === 'looking');
   return (
     <>
       {(!stacked || link.phase === 'looking') && <StatusLine>{link.phase === 'looking' ? t('claude.linkLooking') : null}</StatusLine>}
@@ -221,6 +238,10 @@ function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: 
         <Band size="table" actions={<TextButton onPress={() => setRound((n) => n + 1)}>{t('claude.linkAgain')}</TextButton>}>{t('claude.linkNone')}</Band>
       ) : null}
       <TextField
+        key={field.at}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the terminal only (useCodeField): the button pressed for this step is gone, the code comes next
+        autoFocus={field.first}
+        onFocusChange={field.onFocusChange}
         label={t('claude.code')}
         value={code}
         onChange={(v) => {
@@ -232,13 +253,16 @@ function SignInAssist({ term, primary, nap, held, onUnknown }: { term: { owned: 
         // Masked, and emptied when the Hub locks or its context ends (the kit's secret entry), on the web as well.
         type="password"
         autoComplete="one-time-code"
-        isDisabled={sending}
+        onEnter={() => void send()}
+        // Read-only while it is sent, not off: an Enter pressed in the field keeps the keyboard there.
+        isReadOnly={sending}
         errorMessage={shape ? t('claude.codeShape') : undefined}
         {...(stacked ? {} : { action: sendAction })}
       />
       {stacked && <InlineActions actions={[sendAction]} />}
       {held ? null : note === 'sent' ? (
-        <Band size="table" tone="ok">{t('claude.codeSent')}</Band>
+        // Sent, not accepted: Claude's own answer stands in the terminal, so the line is no success.
+        <Band size="table">{t('claude.codeSent')}</Band>
       ) : note === 'typed' ? (
         <Band size="table" tone="warn" /* noDetails: the write of Enter was refused with no reason a person can use; the sentence says what to do */>{t('claude.codeTyped')}</Band>
       ) : note === 'noPrompt' ? (
@@ -374,6 +398,7 @@ export function AgySignInAssist({ term, command, nap, held, onUnknown, onEnded, 
   const shownNote = note === 'sent' || note === 'typed' || note === 'ended' || note === 'unread' ? (sendOpen ? null : note) : note;
   const sendAction = { id: 'send-code', label: t('claude.codeSend'), onPress: () => void send(), busy: sending, ...(held ? { disabledReason: t('claude.codeHeld') } : !sendOpen ? { disabledReason: t('agy.codeSpent') } : {}) };
   const stacked = hostEnv().browserPage !== true;
+  const field = useCodeField(link.phase === 'looking');
   const again = onRetry ? (
     <Button size="sm" variant="secondary" busy={retrying} onPress={() => void retry()}>
       {mode === 'import' ? t('agy.signInGoogle') : t('agy.signInAgain')}
@@ -397,6 +422,10 @@ export function AgySignInAssist({ term, command, nap, held, onUnknown, onEnded, 
         <Band size="table" actions={<TextButton onPress={() => setRound((n) => n + 1)}>{t('claude.linkAgain')}</TextButton>}>{t('claude.linkNone')}</Band>
       ) : null}
       <TextField
+        key={field.at}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- as Claude's code field above
+        autoFocus={field.first}
+        onFocusChange={field.onFocusChange}
         label={t('agy.code')}
         value={code}
         onChange={(v) => {
@@ -407,7 +436,9 @@ export function AgySignInAssist({ term, command, nap, held, onUnknown, onEnded, 
         // A one-time code (or the address that carries it): masked, emptied when the Hub locks or its context ends.
         type="password"
         autoComplete="one-time-code"
-        isDisabled={sending}
+        onEnter={() => void send()}
+        // Read-only while it is sent, not off: an Enter pressed in the field keeps the keyboard there.
+        isReadOnly={sending}
         errorMessage={shape ? t('agy.codeShape') : undefined}
         {...(stacked ? {} : { action: sendAction })}
       />
@@ -466,8 +497,8 @@ function AgyLogoutWatch({ term, command, nap, onOutcome }: { term: { owned: Term
 }
 
 /** The watch as a component, so it runs above ClaudeBody's early returns' order (hooks stay unconditional). */
-function SetupWatch(p: { on: boolean; where: string; api: Api; realm: string | null; step: SetupStep | null; done: () => void; agent: Delegated }) {
-  useSetupWatch(p.on, p.where, p.api, p.realm, p.step, p.done, p.agent);
+function SetupWatch(p: { on: boolean; where: string; api: Api; realm: string | null; step: SetupStep | null; done: () => void; agent: Delegated; round: number }) {
+  useSetupWatch(p.on, p.where, p.api, p.realm, p.step, p.done, p.agent, p.round);
   return null;
 }
 
@@ -490,16 +521,16 @@ export function AntigravitySection() {
 }
 
 /** Claude Code's state in words: one literal key per state (the search index and the explain rule read each). */
-function StateWords({ state, verified, agent = 'claude' }: { state: ClaudeState; verified: boolean; agent?: Delegated }) {
+function StateWords({ state, verified, agent = 'claude', onReady }: { state: ClaudeState; verified: boolean; agent?: Delegated; /** Reads the card again after a restart. */ onReady?: () => unknown }) {
   const t = useStrings(strings);
-  if (agent === AGY) return <AgyStateWords state={state} verified={verified} />;
+  if (agent === AGY) return <AgyStateWords state={state} verified={verified} {...(onReady ? { onReady } : {})} />;
   switch (state) {
     case 'unknown':
       return t('cc.unknown');
     case 'unavailable':
       return t('cc.unavailable');
     case 'agent_update':
-      return t('cc.agent_update');
+      return <RestartLine {...(onReady ? { onReady } : {})}>{t('cc.agent_update')}</RestartLine>;
     case 'check_failed':
       return t('cc.check_failed');
     case 'not_installed':
@@ -516,7 +547,7 @@ function StateWords({ state, verified, agent = 'claude' }: { state: ClaudeState;
 }
 
 /** Antigravity's state in words: one literal key per state. */
-function AgyStateWords({ state, verified }: { state: ClaudeState; verified: boolean }) {
+function AgyStateWords({ state, verified, onReady }: { state: ClaudeState; verified: boolean; onReady?: () => unknown }) {
   const t = useStrings(strings);
   switch (state) {
     case 'unknown':
@@ -524,7 +555,7 @@ function AgyStateWords({ state, verified }: { state: ClaudeState; verified: bool
     case 'unavailable':
       return t('agy.unavailable');
     case 'agent_update':
-      return t('agy.agent_update');
+      return <RestartLine {...(onReady ? { onReady } : {})}>{t('agy.agent_update')}</RestartLine>;
     case 'check_failed':
       return t('cc.check_failed');
     case 'not_installed':
@@ -669,6 +700,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
   // is closed (another computer or realm, the section closed). The same object for as long as it lasts: the banner's
   // Stop tracking question is bound to it. What the last Check again found is kept beside it, for that hold only.
   const [codeHold, setCodeHold] = useState<{ owned: TermOwned; at: string } | null>(null);
+  const [codesIn, setCodesIn] = useState(0);
   const [codeStill, setCodeStill] = useState<{ owned: TermOwned } | null>(null);
   const [checkingCode, setCheckingCode] = useState(false);
   const readingCode = useRef(false);
@@ -754,7 +786,8 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
   // Its clipboard grant: only on the account's own project (above the early returns: a hook).
   const own = useOwnProject(m.target?.project.id ?? '') === true;
   // The held change is shown once this tab's own send is done (busy); the change buttons stay off while it is held.
-  const shown = busy !== null && busy !== 'setup' ? null : held;
+  // One the Default model row shows is not said here again.
+  const shown = (busy !== null && busy !== 'setup') || (held !== null && !!m.planDefault && heldOnRow(held)) ? null : held;
 
   const [checking, setChecking] = useState(false);
   // What the last Check again found while the hold stays, for that hold only.
@@ -875,7 +908,11 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
       </>
     );
   }
-  const card = claudeCard(cc, { acpDefault: m.acpDefaultCap });
+  const said = claudeCard(cc, { acpDefault: m.acpDefaultCap });
+  // Where Claude is chosen with its model under Default model, this section has no second switch for the same thing: it keeps
+  // the row only while Claude is chosen and cannot answer. The connect drawer keeps its last step.
+  const chosenAbove = !agy && !plan && !!m.planDefault && (said.sel === null || said.sel === 'claude.inUse');
+  const card = chosenAbove ? { ...said, sel: null, selAct: null } : said;
   const realm = m.realm;
   // Antigravity's own commands on this computer (its sign-in hint checked by agyLink.ts), or null: then nothing is typed.
   const cmds = agy ? agyCommandsOf(cc.loginHint) : null;
@@ -1039,7 +1076,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
           {waiting && step === 'login' && owned.current && !(agy && (opening !== null || busy === 'setup')) && (agy ? (command ? (
             <AgySignInAssist key={`${owned.current.owned.n}:${owned.current.owned.inc}`} term={owned.current} command={command} mode={how} nap={nap} held={codeHeld !== null} primary={plan} onEnded={reload} onRetry={() => open('login', { how: 'signin', again: true })} onUnknown={(o) => { codeAttempt.current = attempt.current; setCodeHold({ owned: o, at: shownAt() }); }} />
           ) : null) : (
-            <SignInAssist term={owned.current} primary={plan} nap={nap} held={codeHeld !== null} onUnknown={(o) => { codeAttempt.current = attempt.current; setCodeHold({ owned: o, at: shownAt() }); }} />
+            <SignInAssist term={owned.current} primary={plan} nap={nap} held={codeHeld !== null} onCode={() => setCodesIn((n) => n + 1)} onUnknown={(o) => { codeAttempt.current = attempt.current; setCodeHold({ owned: o, at: shownAt() }); }} />
           ))}
           {/* Antigravity's sign-out: its own outcome line ends the wait (OK: read the state again; FAILED: Sign out again). */}
           {waiting && step === 'logout' && owned.current && agy && command && (
@@ -1100,11 +1137,11 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
     onTurnOn: () => void run('on', agy ? { kind: 'enabled', v: true, agent: AGY } : { kind: 'enabled', v: true }),
     onCheck: reload,
   };
-  return (
+  const rows = (
     // No box of its own: the card's (or the drawer's) body keeps its gap between this computer's rows, the setup step, the
     // notes and the copies to other computers.
     <>
-      <SetupWatch on={waiting} where={where} api={api} realm={realm} step={step} done={signedIn} agent={agent} />
+      <SetupWatch on={waiting} where={where} api={api} realm={realm} step={step} done={signedIn} agent={agent} round={codesIn} />
       {/* This computer: Claude Code's state and whether chats use it. The typed setup and its commands follow the group.
           In the connect drawer the group is a section of its own, headed with the computer's name; its first row is the
           state in words, with the one action the state asks for as the step's primary. */}
@@ -1112,8 +1149,8 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
         <StatusRow
           agy={agy}
           {...(plan
-            ? { label: <StateWords state={cc.state} verified={card.state === 'cc.signed_in_verified'} agent={agent} /> }
-            : { help: <StateWords state={cc.state} verified={card.state === 'cc.signed_in_verified'} agent={agent} /> })}
+            ? { label: <StateWords state={cc.state} verified={card.state === 'cc.signed_in_verified'} agent={agent} onReady={reload} /> }
+            : { help: <StateWords state={cc.state} verified={card.state === 'cc.signed_in_verified'} agent={agent} onReady={reload} /> })}
           actions={
             card.act === 'check' ? (
               <Button size="sm" variant="secondary" onPress={reload}>
@@ -1221,4 +1258,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
       {copies && <ClaudeTransfer agent={agent} />}
     </>
   );
+  // In a terminal the rows and the setup step each bring an empty line of their own. One plain box keeps the drawer's gap
+  // from adding a third, which pushes Send code out of a short window.
+  return hostEnv().browserPage === true ? rows : <div>{rows}</div>;
 }

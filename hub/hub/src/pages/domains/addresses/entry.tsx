@@ -1,11 +1,11 @@
 // Free addresses for a computer's Ports & aliases tab: "Give it an address" for an open web app, and the computer's own
-// list as a section (its code loads only while free addresses are on).
+// list as a section (its code loads only while free addresses are on). And for its Overview: the newest ones by name.
 import { useOthersProject } from '@core';
-import { useStrings, type RowActionEntry } from '@kit';
+import { CopyButton, Link, Row, RowNote, useStrings, type RowActionEntry } from '@kit';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import type { ComputerAddressesProps } from './Computer';
-import { useAddressesShown } from './limits';
-import { portReserved } from './logic';
+import { namedAddresses, useAddressesShown } from './limits';
+import { portReserved, shownOf, type Address } from './logic';
 import strings from './strings.en.json';
 import { noDomainText } from './words';
 
@@ -17,6 +17,35 @@ export function ComputerAddresses(props: ComputerAddressesProps) {
     <Suspense fallback={null}>
       <Section key={props.computer} {...props} />
     </Suspense>
+  );
+}
+
+/** One computer's free addresses for a line that names them. 'none': it has none, or none can show here (switched off with
+ *  none there, no permission, another account's project). 'reading' and 'unknown' (a read failed): nothing is said of them. */
+export type NamedAddresses = { readonly is: 'none' | 'reading' | 'unknown' } | { readonly is: 'some'; readonly rows: readonly Address[]; readonly more: boolean };
+export function useNamedAddresses({ computer, project }: { computer: string; project: string }): NamedAddresses {
+  const { shown, pending, failed } = useAddressesShown();
+  const { isOthers } = useOthersProject(shown);
+  const on = shown && !isOthers(project);
+  const q = namedAddresses.use({ computer }, { enabled: on });
+  if (!on) return { is: pending ? 'reading' : failed ? 'unknown' : 'none' };
+  if (!q.data) return { is: q.isError ? 'unknown' : 'reading' };
+  return q.data.rows.length ? { is: 'some', ...q.data } : { is: 'none' };
+}
+
+/** One free address in a line: it opens while it is live, its state is said while it is not, and it can be copied. The
+ *  name and its copy button stay together; with no room left the state goes under them whole, never squeezed beside. */
+export function NamedAddress({ a }: { a: Address }) {
+  const t = useStrings(strings);
+  const state = shownOf(a);
+  return (
+    <Row gap={1} wrap>
+      <Row gap={1}>
+        {a.state === 'live' ? <Link href={a.url} variant="nav">{a.host}</Link> : <span>{a.host}</span>}
+        <CopyButton text={a.url} label={t('act.copy', { host: a.host })} size="sm" />
+      </Row>
+      {state === 'live' ? null : <RowNote>{t(state === 'getting_ready' ? 'line.getting_ready' : `state.${state}`)}</RowNote>}
+    </Row>
   );
 }
 
@@ -40,7 +69,7 @@ export function useComputerAddresses({ computer, project, name, appOf }: { compu
   return {
     give: (port) => {
       const off = portReserved(port) ? t('f.portReserved') : noNew;
-      return { id: 'address', label: t('giveName', { port }), short: t('give'), icon: 'globe', opens: true, ...(off ? { isDisabled: true, disabledReason: off } : {}), onAction: () => setAsk({ on: computer, port }) };
+      return { id: 'address', label: t('giveName', { port }), short: t('give'), icon: 'link', opens: true, ...(off ? { isDisabled: true, disabledReason: off } : {}), onAction: () => setAsk({ on: computer, port }) };
     },
     shown: { computer, name, appOf, ask: ask?.on === computer ? ask.port : null, onAsked },
   };

@@ -121,28 +121,29 @@ describe('Jump to newest and the Needs-you bar', () => {
     behind([]);
     expect(screen.getByRole('button', { name: 'Jump to newest' })).toBeTruthy();
   });
-  // The one waiting card is cut off at the log's end (the reason the bar shows).
-  const cardCutOff = () => {
+  // Where the one waiting card stands; the log shows 0 to 400.
+  const cardAt = (cardTop: number, cardBottom: number) => {
     const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute('data-gate-wrap')) return rect(380, 520);
+      if (this.hasAttribute('data-gate-wrap')) return rect(cardTop, cardBottom);
       if (this.getAttribute('role') === 'log') return rect(0, 400);
       return rect(0, 0);
     });
   };
-  it('one card waits and it is drawn last: the Needs-you bar alone is drawn (its Show leads to the newest content)', () => {
-    cardCutOff();
+  it('one card waits out of sight and it is drawn last: the Needs-you bar alone is drawn (its Show leads to the newest content)', () => {
+    cardAt(420, 560);
     behind([gate('a', 'ls')]);
     expect(document.querySelector('[data-needs-bar]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Jump to newest' })).toBeNull();
   });
+  it('part of the one card is in sight: no bar over it, and Jump to newest leads to the rest', () => {
+    cardAt(300, 440);
+    behind([gate('a', 'ls')]);
+    expect(document.querySelector('[data-needs-bar]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Jump to newest' })).toBeTruthy();
+  });
   it('the one card is taller than the log: Show cannot reach the end, so Jump to newest stays beside the bar', () => {
-    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute('data-gate-wrap')) return rect(380, 900);
-      if (this.getAttribute('role') === 'log') return rect(0, 400);
-      return rect(0, 0);
-    });
+    cardAt(420, 940);
     behind([gate('a', 'ls')]);
     expect(document.querySelector('[data-needs-bar]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Jump to newest' })).toBeTruthy();
@@ -209,7 +210,10 @@ describe('the header status pill', () => {
     expect(screen.getByRole('heading', { name: 'Fix the failing checkout tests' }).getAttribute('title')).toBe('Fix the failing checkout tests');
     // Where it runs leads the meta line (the computer is a chip, the realm beside it: one item, read as one line).
     expect(within(screen.getByRole('list', { name: 'Where this chat runs' })).getAllByRole('listitem')[0]?.textContent).toBe('atlas · Work');
-    expect(screen.getByText('/home/ada/shop').classList.contains(hs.folder as string)).toBe(true);
+    // The path itself reads left to right in every language.
+    const folder = screen.getByText('/home/ada/shop');
+    expect(folder.getAttribute('dir')).toBe('ltr');
+    expect(folder.parentElement?.classList.contains(hs.folder as string)).toBe(true);
     expect(body(css('ConvHeader.module.css'), ".head[data-size='xs'] .folder")).toMatch(/display:\s*none/);
   });
   it('on a phone the second row runs under the buttons too: Back, title and buttons are row one, where it runs spans to the end', () => {

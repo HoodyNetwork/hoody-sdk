@@ -140,6 +140,7 @@ const ALLOW: Record<string, readonly [number, string]> = {
   'kit/data/DataTable.module.css|.chipX': [2, "a set filter chip's clear part: one segment of the chip's single plate (name | value | clear), a step darker on hover and press and cut like the plate; a kit IconButton would draw a second plate inside the chip"],
   'kit/data/DataTable.module.css|.expander': [1, "a row's expand toggle inside the table grid: the row's own control, sized by the row (a control-size debt row)"],
   'kit/forms/CodeEditor.module.css|.problem': [1, "a problem line in the editor's problem list: a list row that jumps to the line, not a ghost button"],
+  'kit/layouts/Faq.module.css|.toggle': [1, "the page's questions, closed: one row across their card (chevron, name, count) that opens the list; the fill is the row's, not a ghost action's"],
   'kit/layouts/Layouts.module.css|.stepBtn': [1, 'a wizard step button in the layouts step rail: a list row with its own fill'],
   'kit/pickers/FileChooser.module.css|.sideLink': [1, "a place in the file chooser's side list: a list row that opens a folder and carries the selected fill and bar when it is the one shown, not a ghost action"],
   'kit/pickers/PickerPanel.module.css|.foldToggle': [1, "a picker group's fold toggle, drawn as a heading row across the panel: a row fill, not a ghost action"],

@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  ── Claim your free server ──────────────────────────────────────────────────────────────────█
- Board                 │  Free servers are available. Complete a short check to get in line for one.                  █
- Demo                  │                                                                                              █
- Vault                 │  [↻ Check again]                                                                             █
-                       │                                                                                              █
-On this computer       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.        │█
- Schedules             │  │ Open the free-server check on the web:                                                   │█
- Scripts               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                         │█
- Logs                  │  │ [c Copy link] [r QR code]                                                                │█
- Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │  Prefer a paid server?                                                                       █
- VMs                   │                                                                                              █
-                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
-                       │                                                                                              █
-                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
-                       │  │ Shared plan                        · Plus │  │ Bare metal             · Instant delivery │█
-                       │  │ Your own Computers+Bots on a shared       │  │ A whole machine for you alone.            │█
-                       │  │ machine.                                  │  │ From $29.90 / month                       │█
-Account                │  │ From $10 / month                          │  │ For 30 days, paid from your wallet        │█
- Plans & Billing       │  │ Paid monthly from your wallet             │  │ [Rent a whole machine]                    │█
- Referrals             │  │ [Get a shared plan]                       │  │ Cores                                   4 │█
- Keys and tokens       │  │ vCPU cores                              3 │  │ Memory                              32 GB │█
- API                   │  │ Memory                               6 GB │  │ Disk                        2x 480 GB SSD │▀
- Notifications      26 │  │ Disk                                75 GB │  │ Location                   CA Beauharnois │
- Account               │  │ Computers                        Up to 12 │  │                                           │
-                       │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+ Domains               │  ── Claim your free server ───────────────────────────────────────────────────────────────────
+ Board                 │  Free servers are available. Complete a short check to get in line for one.
+ Demo                  │
+ Vault                 │  [↻ Check again]
+                       │
+On this computer       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
+ Schedules             │  │ Open the free-server check on the web:                                                    │
+ Scripts               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                          │
+ Logs                  │  │ [c Copy link] [r QR code]                                                                 │
+ Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Notes                 │
+ AI                    │  Prefer a paid server?
+ VMs                   │
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+                       │
+                       │  ┌────────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+                       │  │ Shared plan                         · Plus │  │ Bare metal             · Instant delivery │
+                       │  │ Your own Computers+Bots on a shared        │  │ A whole machine for you alone.            │
+                       │  │ machine.                                   │  │ From $29.90 / month                       │
+Account                │  │ From $10 / month                           │  │ For 30 days, paid from your wallet        │
+ Plans & Billing       │  │ Paid monthly from your wallet              │  │ [Rent a whole machine]                    │
+ Referrals             │  │ [Get a shared plan]                        │  │ Cores                                   4 │
+ Keys and tokens       │  │ vCPU cores                               3 │  │ Memory                              32 GB │
+ API                   │  │ Memory                                6 GB │  │ Disk                        2x 480 GB SSD │
+ Notifications      26 │  │ Disk                                 75 GB │  │ Location                   CA Beauharnois │
+ Account               │  │ Computers                         Up to 12 │  │                                           │
+                       │  └────────────────────────────────────────────┘  └───────────────────────────────────────────┘
  + Rent servers        │
  Guide                 │
  Support             2 │
-                       │  Questions
-hub.example.test       │  ▸ What does a new computer come with?
+                       │
+hub.example.test       │  ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

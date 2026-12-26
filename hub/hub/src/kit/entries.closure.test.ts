@@ -16,7 +16,7 @@ const SRC = join(HUB, 'src');
 /** The membership: a name joins an entry only together with this list, and only if the closure stays clean. */
 const MEMBERS: Record<string, readonly string[]> = {
   'kit/pure.ts': [
-    'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'cityAndCountry', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatMemory', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
+    'agentLogin', 'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'cityAndCountry', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatMemory', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
     'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
     // Bots voice: the Talk machine, for pages/bots/voice (pending.ts, runner.ts).
     'VOICE_NOTES_CAP', 'VOICE_NOTE_TTL_MS', 'voiceInitial', 'voicePendingOf', 'voiceRestorePending', 'voiceStep',
@@ -25,10 +25,12 @@ const MEMBERS: Record<string, readonly string[]> = {
     'voiceConnectQuery', 'voiceDecodeOutputAudio', 'voiceEncodeClientFrame', 'voiceEncodeInputAudio', 'voiceParseServerFrame',
     // The type-or-browse path rule, for pages/ai/new/logic.ts.
     'pathSplit',
-    // The Welcome map's land cells, for pages/home/mapPins.test.ts.
-    'introMapHasLand',
+    // A Bot's picture by its name, for pages/bots/parts/BotMark.tsx and pages/feed/parts/Mark.tsx.
+    'botShape',
     // The cron preset model, for pages/schedules/logic.ts and pages/scripts (schedule words and picker).
     'CRON_EVERY', 'cronNextRuns', 'cronRecognise', 'cronToExpr', 'type CronField', 'type CronKit', 'type CronPreset', 'type CronPreview',
+    // An agent's timer that runs once, for pages/schedules (logic.ts, live.ts, parts/words.ts, parts/Detail.tsx).
+    'onceState', 'onceTime', 'onceTimer', 'type OnceState',
     // The usage rollup parser, for pages/ai/logic.ts (spendTable).
     'rollupOf',
     // The chat title rule, for pages/ai/parts/chats.logic.ts (the same title as the Board's picker and Recent).
@@ -39,10 +41,12 @@ const MEMBERS: Record<string, readonly string[]> = {
     'MAX_CLEAN_PASSES', 'cleanOnce', 'cleanText', 'cleanedBodySize', 'textSize',
     // The email address shape check and the address cut, for pages/mail/logic.ts (Send waits while an address is invalid).
     'addressRoom', 'isMailAddress', 'splitAddresses',
+    // Whether a two-key jump waits for its letter, for pages/files/folderKeys.ts.
+    'jumpTakes',
   ],
   'kit/hooks.ts': ['useNow', 'useShellData', 'useStrings'],
   // @core/pure: Node-loaded code (Playwright specs, the links.ts files they import) uses it.
-  'core/pure.ts': ['OTHER_PUBLIC_KEY_TYPES', 'SSH_KEY_TEXT_MAX', 'TOKEN_ID', 'checkSshKey', 'hash53', 'isBlankSshKeyText', 'isRealmId', 'isRealmOrGlobal', 'secretLike', 'startsLikePublicKey', 'tokenListOf', 'type SshCheck', 'utf8Bytes'],
+  'core/pure.ts': ['OTHER_PUBLIC_KEY_TYPES', 'SSH_KEY_TEXT_MAX', 'TOKEN_ID', 'checkSshKey', 'hash53', 'isBlankSshKeyText', 'isRealmId', 'isRealmOrGlobal', 'loginCauseOf', 'secretLike', 'startsLikePublicKey', 'tokenListOf', 'type LoginCause', 'type SshCheck', 'utf8Bytes'],
 };
 
 /** Packages the closures may load. Any other package is a problem until someone audits it and adds it here. */

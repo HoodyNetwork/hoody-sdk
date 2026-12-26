@@ -79,7 +79,8 @@ describe('the renewal settings keep what they opened with', () => {
   it('auto-renew turned off elsewhere and read while the drawer is open: a save of the lead never turns it back on', async () => {
     let dom = ada();
     let reads = 0;
-    const s = seq(routes.autoRenew, ok({ domain: ada(), renews_within_hour: false }));
+    // The API compares the setting the save names with the one it has, and changes nothing when they differ.
+    const s = seq(routes.autoRenew, refused(409, 'DOMAIN_AUTO_RENEW_CHANGED'));
     const domain = reply(routes.domain, () => {
       reads += 1;
       return ok(dom);
@@ -99,12 +100,13 @@ describe('the renewal settings keep what they opened with', () => {
     await new Promise((res) => setTimeout(res, 200));
     await user.click(lastButton(dialog, strings['renew.save']));
     expect(await within(dialog).findByText(strings['renew.movedElsewhere'], undefined, { timeout: 10000 })).toBeTruthy();
-    expect(s.bodies).toEqual([]);
+    // The save names what the drawer opened with, not what was read since: that is what the API refuses it by.
+    expect(s.bodies).toEqual([{ auto_renew: true, renew_lead_days: 40, expected_auto_renew: true }]);
   });
 
   it('after "changed somewhere else", Save stays off: a second press sends nothing', async () => {
     let dom = ada();
-    const s = seq(routes.autoRenew, ok({ domain: ada(), renews_within_hour: false }));
+    const s = seq(routes.autoRenew, refused(409, 'DOMAIN_AUTO_RENEW_CHANGED'));
     await renderPage(page, { path: '/domains/ada.dev?renewal=settings', rules: [reply(routes.domain, () => ok(dom)), s.rule] });
     const dialog = await screen.findByRole('dialog', { name: SETTINGS }, { timeout: 20000 });
     const user = userEvent.setup();
@@ -113,7 +115,9 @@ describe('the renewal settings keep what they opened with', () => {
     await user.click(lastButton(dialog, strings['renew.save']));
     expect(await within(dialog).findByText(strings['renew.movedElsewhere'], undefined, { timeout: 10000 })).toBeTruthy();
     await waitFor(() => expect(isOff(lastButton(dialog, strings['renew.save']))).toBe(true));
-    expect(s.bodies).toEqual([]);
+    await user.click(lastButton(dialog, strings['renew.save']));
+    await new Promise((res) => setTimeout(res, 200));
+    expect(s.bodies).toHaveLength(1);
   });
 
   it('paused (abuse hold) with auto-renew on: Save is off as "not while it\'s paused" and the lead can\'t be changed; turning it off can', async () => {

@@ -86,8 +86,13 @@ test('billing servers at 80x24: no layout fault, the list pane has its scrollbar
   try {
     const f = s.frame.split('\n').slice(0, 24);
     expect(layoutFaults(s.renderer.root as never, { cols: 80, rows: 24 }).map((x) => `${x.kind} ${x.path}: ${x.detail}`)).toEqual([]);
-    // The pane's bar, at its right edge (inside the page's one-cell padding): column 78.
-    expect(f.slice(1, 23).filter((l) => BAR.test(l.padEnd(80)[78]!)).length).toBeGreaterThan(5);
+    // The pane's bar, at its right edge (inside the page's one-cell padding): column 78, beside every row of the list from its
+    // first server down (four at this size, over what a machine of your own gives you).
+    const first = f.findIndex((l) => l.startsWith(' ▌ '));
+    expect(first).toBeGreaterThan(0);
+    const past = f.findIndex((l, i) => i > first && l.trim() === '');
+    expect(past - first).toBeGreaterThan(2);
+    expect(f.slice(first, past).filter((l) => !BAR.test(l.padEnd(80)[78]!))).toEqual([]);
   } finally { s.close(); }
 }, 60_000);
 

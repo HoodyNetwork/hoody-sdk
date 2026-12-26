@@ -197,9 +197,29 @@ describe('ListDetailPage phone footer (< 600)', () => {
     // What the footer keeps clear is the shell's covered strip (bottom bar + safe area; 0 in focus mode), not a copy.
     expect(css).toMatch(/\.page\s*\{[^}]*--ld-footer-bottom:\s*var\(--shell-main-pad-end, 0px\)/);
   });
+
+  it('its ground runs as far out as the bands that scroll under it, and its content stays in place', () => {
+    const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
+    const at = css.indexOf('@container content (width < 600px)');
+    const phone = css.slice(at, css.indexOf('\n}\n', at));
+    const footer = /\.detailFooter\s*\{([^}]*)\}/.exec(phone)?.[1] ?? '';
+    expect(footer).toMatch(/margin-inline:\s*calc\(-1 \* var\(--pane-page\)\)/);
+    expect(footer).toMatch(/padding:\s*var\(--sp-3\) var\(--pane-page\)/);
+    // A DetailPage in the pane draws a footer of its own (a ticket, a script): the same reach, and none beside a list.
+    const own = /\.paneFooter\s*\{([^}]*)\}/.exec(readFileSync(join(import.meta.dirname, 'Layouts.module.css'), 'utf8'))?.[1] ?? '';
+    expect(own).toMatch(/margin-inline:\s*calc\(-1 \* var\(--pane-page, 0px\)\)/);
+    expect(own).toMatch(/padding-inline:\s*var\(--pane-page, var\(--pane-inset\)\)/);
+  });
 });
 
 describe('ListDetailPage page end on phones (< 600)', () => {
+  it("a list's card ends with its last row, never an empty frame down to the bottom bar", () => {
+    const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
+    const at = css.indexOf('@container content (width < 600px)');
+    const phone = css.slice(at, css.indexOf('\n}\n', at));
+    expect(phone).toMatch(/\.listBody > \[data-rail\]\[data-fill\],\s*\.listBody > \* > \[data-rail\]\[data-fill\]\s*\{\s*flex:\s*none;/);
+  });
+
   it('the page box itself clears the bottom bar, so a fixed-height wrapper cannot leave rows under it', () => {
     const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
     const at = css.indexOf('@container content (width < 600px)');

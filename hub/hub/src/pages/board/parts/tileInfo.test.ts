@@ -32,6 +32,15 @@ describe('infoFor', () => {
     expect(infoFor('s', tile('c9'), ctx, one)).toMatchObject({ state: 'gone', url: null, shareUrl: null });
     expect(infoFor('s', tile('c1'), { ...ctx, computers: null, failed: true }, one)).toMatchObject({ state: 'unknown', url: null });
   });
+  it('a number above 9999 (an older launch) is refused and says the highest number that opens; 9999 has its address', () => {
+    for (const program of ['terminal', 'display'] as const) {
+      expect(infoFor('s', { ...tile('c1', 15001), program }, ctx, one)).toMatchObject({ state: 'live', url: null, shareUrl: null, refused: true, maxNumber: 9999 });
+      const last = infoFor('s', { ...tile('c1', 9999), program }, ctx, one);
+      expect([last.refused, last.maxNumber, last.url === null]).toEqual([false, undefined, false]);
+    }
+    // On a stopped computer the tile says that first.
+    expect(infoFor('s', tile('c2', 15001), ctx, one).maxNumber).toBeUndefined();
+  });
   it('the same session three times: the first keeps its plain label and title, the later ones get (2) and (3)', () => {
     let b: Board = freshRealm(() => 0.5).boards[0] as Board;
     for (const x of [tile('c1'), tile('c1'), tile('c1'), tile('c2')]) { const r = addTile(b, x, Math.random); if (!isRefusal(r)) b = r.board; }

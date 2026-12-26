@@ -77,21 +77,22 @@ type Table = Readonly<Record<Colour, string>>;
  *  surface"), `lineStrong` the next step that reaches 4.5:1 on every ground. */
 export const TRUECOLOR: Readonly<Record<ThemeMode, Table>> = {
   dark: {
-    ink: '#ededed', muted: '#9d9d9d', faint: '#939399', bg: '#111112', side: '#0b0b0c', card: '#18181a', raised: '#202023',
-    line: '#6d6d70', lineStrong: '#8a8a8d', selected: '#222223', blue: '#2f5fff', blueText: '#8da6ff', blueInk: '#ffffff',
-    acc: '#eeff22', accInk: '#101010', accText: '#eeff22', ok: '#6bb998', warn: '#eeff22', danger: '#fe7059', dangerInk: '#111111',
-    focus: '#8aa4ff', markPlate: '#eeff22', markCut: '#101010',
-    // hover: the web's --hx-hover (white 4%) flattened over `bg`; a step above `bg` and `side`, a step under `selected`.
-    hover: '#1a1a1b',
+    ink: '#f1ecec', muted: '#bab4b4', faint: '#b0aaaa', bg: '#242121', side: '#1e1b1b', card: '#2d2a2a', raised: '#363232',
+    line: '#868080', lineStrong: '#a39d9d', selected: '#363333', blue: '#2f5fff', blueText: '#89b5ff', blueInk: '#ffffff',
+    acc: '#eeff22', accInk: '#101010', accText: '#eeff22', ok: '#8affcc', warn: '#ffd873', danger: '#ff9e8a', dangerInk: '#111111',
+    focus: '#89b5ff', markPlate: '#eeff22', markCut: '#101010',
+    // hover: the web's --hx-hover (white 5%) flattened over `bg`; a step above `bg` and `side`, a step under `selected`.
+    hover: '#2f2c2c',
   },
   light: {
-    ink: '#272727', muted: '#606060', faint: '#555555', bg: '#f0f0f0', side: '#e8e8e8', card: '#edeaea', raised: '#ffffff',
-    line: '#7a7a7a', lineStrong: '#5e5e5e', selected: '#e0dddd', blue: '#0741ff', blueText: '#0741ff', blueInk: '#ffffff',
+    // line: --hx-btn-line (#878383) one step darker: on the sidebar and on the rows picked or under the pointer the web's value is under 3:1.
+    ink: '#101010', muted: '#575454', faint: '#636060', bg: '#f1f0f0', side: '#e7e5e5', card: '#ffffff', raised: '#ffffff',
+    line: '#7f7b7b', lineStrong: '#5f5b5b', selected: '#e1e0e0', blue: '#0741ff', blueText: '#0741ff', blueInk: '#ffffff',
     // The accent is a fill in both themes; as words on a light ground it is its olive shade (yellow on white cannot be read).
-    acc: '#eeff22', accInk: '#101010', accText: '#5b6300', ok: '#006144', warn: '#5b6300', danger: '#b71902', dangerInk: '#ffffff',
+    acc: '#eeff22', accInk: '#101010', accText: '#5b6300', ok: '#0e5a3a', warn: '#754500', danger: '#a82716', dangerInk: '#ffffff',
     focus: '#0741ff', markPlate: '#101010', markCut: '#eeff22',
-    // hover: --hx-hover (ink 4%) flattened over `side`, the darker of the two grounds it lies on, so it shows on both.
-    hover: '#dfdfdf',
+    // hover: --hx-hover (ink 5%) flattened over `side`, the darker of the two grounds it lies on, so it shows on both; one step lighter, where `faint` reaches 4.5:1.
+    hover: '#dddbdb',
   },
 };
 /** The CSS custom property a class style names -> the role it is drawn with (jsx/css-table.ts reads this; the test
@@ -105,18 +106,19 @@ export const TOKEN_OF: Partial<Record<Colour, string>> = {
  * The 256-colour tier: each role is the fixed 256-palette entry nearest its truecolor value (16-231 the cube, 232-255
  * the greys; never 0-15, which are the user's theme), moved where the nearest entry missed a floor or its hue (light
  * blueText 20 and focus 26: 27 is 4.4:1 on the page, 26 is 4.2:1 on the current row, and 25 is a steel blue that sits
- * beside the green; light ok 22, a green, where the nearest entry, 23, is a teal; dark lines 243 and 246: the
- * nearest greys are 2.9:1 and 4.4:1 on the current row). The test holds every pair to
- * the truecolor floors.
+ * beside the green; light ok 22, a green, where the nearest entry, 23, is a teal; light warn 58: the nearest, 94, is
+ * 4.1:1 under the pointer; light faint 240 and line 243, each one grey darker for the same row; dark card 236, a step above the page, whose
+ * nearest entry it shares; dark raised and selected 237, a step above the card, and with them muted 250, faint 248,
+ * line 245 and lineStrong 249). The test holds every pair to the truecolor floors.
  */
 export const ANSI256: Readonly<Record<ThemeMode, Readonly<Record<Colour, number>>>> = {
   dark: {
-    ink: 255, muted: 247, faint: 246, bg: 233, side: 232, card: 234, raised: 235, line: 243, lineStrong: 246, selected: 235,
-    blue: 27, blueText: 111, blueInk: 231, acc: 226, accInk: 233, accText: 226, ok: 72, warn: 226, danger: 203, dangerInk: 233,
-    focus: 111, markPlate: 226, markCut: 233, hover: 234,
+    ink: 255, muted: 250, faint: 248, bg: 235, side: 234, card: 236, raised: 237, line: 245, lineStrong: 249, selected: 237,
+    blue: 27, blueText: 111, blueInk: 231, acc: 226, accInk: 233, accText: 226, ok: 122, warn: 221, danger: 216, dangerInk: 233,
+    focus: 111, markPlate: 226, markCut: 233, hover: 236,
   },
   light: {
-    ink: 235, muted: 59, faint: 240, bg: 255, side: 254, card: 254, raised: 231, line: 243, lineStrong: 59, selected: 253,
+    ink: 233, muted: 239, faint: 240, bg: 255, side: 254, card: 231, raised: 231, line: 243, lineStrong: 59, selected: 253,
     blue: 27, blueText: 20, blueInk: 231, acc: 226, accInk: 233, accText: 58, ok: 22, warn: 58, danger: 124, dangerInk: 231,
     focus: 26, markPlate: 233, markCut: 226, hover: 253,
   },

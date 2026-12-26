@@ -22,10 +22,11 @@ export interface WiringCore extends Live.CoreSeams {
  *  hides those (client.ts HIDDEN_PREFIX), so none is ever shown. */
 const NO_NAMES: providers.Names = { model: '', provider: '' };
 
-/** The core shown context the watch follows: account, realm, generation and the target computer (not the view). */
+/** The core shown context the watch follows: account (and how many times it changed: A, then B, then A again is a
+ *  change), realm, generation and the target computer with its project (not the view), as the shell names a target. */
 const watchKey = (): string => {
   const s = snapshot();
-  return JSON.stringify([s.account, s.realm, s.gen, s.target?.container.id ?? null]);
+  return JSON.stringify([s.account, identityEpoch(), s.realm, s.gen, s.target?.project.id ?? null, s.target?.container.id ?? null]);
 };
 
 /** The computer Ask would send to now: core's target (the dock's slot computer, ask/AskPanel.tsx useCurrentComputer),
@@ -166,7 +167,7 @@ export function lazySession(loading: Promise<LiveModule>, core: WiringCore): Des
       return s.models();
     },
     computer,
-    estimate: (spec, wish) => (inner ? inner.estimate(spec, wish) : { key: 'estimate.unlisted' }),
+    estimate: (spec, wish) => (inner ? inner.estimate(spec, wish) : { key: 'estimate.agent', vars: { name: computer()?.name ?? '' } }),
     async send(wish, spec) {
       // The account, realm and computer are the ones on screen when the person pressed Send: taken now, before the
       // wait, and checked again after it, so a wish never goes to a scope it was not written in.
@@ -195,6 +196,10 @@ export function lazySession(loading: Promise<LiveModule>, core: WiringCore): Des
       seq++;
       inner?.changed();
     },
+    startOver() {
+      seq++;
+      inner?.startOver();
+    },
     close() {
       closed = true;
       seq++;
@@ -207,6 +212,19 @@ export function lazySession(loading: Promise<LiveModule>, core: WiringCore): Des
       const c = computer();
       return c ? core.start(c.id) : 'failed';
     },
+    chat: () => inner?.chat?.() ?? null,
+    onChat(changed) {
+      let off: (() => void) | undefined;
+      let on = true;
+      ready.then((s) => { if (on) off = s.onChat?.(changed); }, () => undefined);
+      return () => { on = false; off?.(); };
+    },
+    async resume() {
+      const mine = seq;
+      const s = await ready;
+      return mine === seq && !closed ? (await s.resume?.()) ?? null : null;
+    },
+    look: (doc) => inner?.look?.(doc),
   };
 }
 

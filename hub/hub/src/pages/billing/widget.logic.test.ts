@@ -35,7 +35,7 @@ describe('widgetSubs', () => {
   });
   it('two unnamed servers on one plan read apart, with the names the list gives them', () => {
     const twins = ['1', '2'].map((n) => sub('sub-' + n, 'active', {
-      server_id: '0'.repeat(19) + n + 'aaaa', server_name: 'paid-2e0a34ab83ef451127a91b0c', plan: { title: 'Plus' }, region: { city: 'Denver' },
+      server_id: '0'.repeat(19) + n + 'aaaa', server_name: 'paid-aabbccddeeff001122334455', plan: { title: 'Plus' }, region: { city: 'Denver' },
     } as Partial<RawSub>));
     const shown = widgetSubs(twins, undefined, NOW).map((r) => r.host);
     expect(new Set(shown).size).toBe(2);
@@ -48,7 +48,7 @@ describe('widgetSubs', () => {
     expect(new Set(shown.map((s) => s.slice(0, 10))).size).toBe(2);
   });
   it('a server with no twin keeps the list\'s name as it is', () => {
-    const one = [sub('solo', 'active', { server_id: '0'.repeat(19) + '1aaaa', server_name: 'paid-2e0a34ab83ef451127a91b0c', plan: { title: 'Plus' } } as Partial<RawSub>)];
+    const one = [sub('solo', 'active', { server_id: '0'.repeat(19) + '1aaaa', server_name: 'paid-aabbccddeeff001122334455', plan: { title: 'Plus' } } as Partial<RawSub>)];
     expect(widgetSubs(one, undefined, NOW).map((r) => r.host)).toEqual(subRows(one, null, NOW).map((r) => r.host));
   });
 });

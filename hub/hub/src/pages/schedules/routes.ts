@@ -25,10 +25,13 @@ export const routes = {
   execHistory: defineRoute({ method: 'GET', path: '/api/v1/exec/schedules/history', scope: 'kit', kit: 'exec', index: 1, query: ['scriptPath', 'limit', 'idem', 'runId'], framed: false }),
   // web requests (curl kit)
   curlList: defineRoute({ method: 'GET', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, framed: false, maxBytes: 4 * 1048576 }),
+  // The folder its saved schedules stand in, one {id}.json each, through the files program: what is saved while it stands still.
+  curlSaved: defineRoute({ method: 'GET', path: '/api/v1/files/hoody/storage/hoody-curl/schedules', scope: 'kit', kit: 'files', index: 1, maxBytes: 4 * 1048576 }),
+  // How a one-time timer ended, from the file its script keeps (kit/onceTimer.ts). The list waits for it, so not for long.
+  once: defineRoute({ method: 'GET', path: '/api/v1/files/*parts', scope: 'kit', kit: 'files', index: 1, maxBytes: 4096, timeoutMs: 5000 }),
   curlEdit: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1, body: ['cron'] }),
   curlRemove: defineRoute({ method: 'DELETE', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1 }),
   curlToggle: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id/toggle', scope: 'kit', kit: 'curl', index: 1, body: ['enabled'] }),
-  curlJobs: defineRoute({ method: 'GET', path: '/api/v1/curl/jobs', scope: 'kit', kit: 'curl', index: 1, query: ['schedule_id', 'limit'], framed: false }),
   userEntries: defineRoute({ method: 'GET', path: `${ENTRY}`, scope: 'kit', kit: 'cron', index: 1, query: ['page', 'limit'], framed: false, maxBytes: 4 * 1048576 }),
   entryGet: defineRoute({ method: 'GET', path: `${ENTRY}/:id`, scope: 'kit', kit: 'cron', index: 1, framed: false }),
   loopPatch: defineRoute({ method: 'PATCH', path: '/sessions/:sid/loops/:loop', scope: 'agent', realm: 'realm', body: ['paused'] }),

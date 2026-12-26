@@ -11,7 +11,7 @@
  2 of 4 ports running                                                         █
  8000 ✓ Running                                                            [⋯]█
  8001 ✓ Running                                                            [⋯]█
-   Aliases  api-two                                                           ▀
+   Aliases  api-two                                                           █
  8002 · Stopped                                                            [⋯]
    Not running yet
  8003 · Not started                                                        [⋯]

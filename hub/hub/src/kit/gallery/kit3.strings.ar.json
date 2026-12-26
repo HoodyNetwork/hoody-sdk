@@ -80,6 +80,7 @@
   "tile.fill": "مربع بحافة متقطعة وخلفية، ومحتوى مرتب عموديًا",
   "tile.plain": "بسيط وفي الوسط، بالحافة وحدها",
   "problems.title": "مشكلات كشفها فحص الكود",
+  "stateRow.title": "صفوف لها حالة",
   "problems.label": "المشكلات",
   "problems.labelPlain": "المشكلات، للقراءة فقط",
   "problems.notDefined": "الدالة fetch غير معرّفة",

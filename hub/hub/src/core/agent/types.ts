@@ -2,6 +2,7 @@
 // the Bots page and the kit's SessionTab. The value sets below are the ones the agent's session routes accept;
 // the Claude Code models and efforts are never listed here: they come from the computer's agent (claude.ts).
 import type { Outcome } from '../providers/types';
+import type { GoogleSet } from './antigravity';
 
 /** Hoody's own agent (any catalogue model), or Claude Code running the conversation. */
 /** What a conversation runs on. 'antigravity' (a delegated Antigravity chat) switches only among Antigravity's own models and
@@ -26,10 +27,14 @@ export interface ClaudeSet {
   /** ready: on and startable; setup: present but off or not set up (the AI page sets it up); unknown: can't tell;
    *  absent: this agent has no Claude Code. */
   state: 'ready' | 'setup' | 'unknown' | 'absent';
+  /** Whether it is signed in there, where the agent says so: 'in' with state `setup` is a plan that is only not switched on. */
+  login?: 'in' | 'out';
   /** Empty on an agent that does not report its set: only Claude's default model is offered then. */
   models: Array<{ id: string; label: string }>;
   /** Empty on an agent that does not report its set: no effort choice then. */
   efforts: Effort[];
+  /** Google's plan (through Antigravity) from the same answer, where a model list shows it (antigravity.ts googleSetOf). */
+  google?: GoogleSet;
 }
 
 /** One conversation's settings as the agent reports them. null: the agent did not say (not live, or no read). */

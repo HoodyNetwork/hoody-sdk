@@ -10,10 +10,12 @@ import { providers } from '@core';
 import { Button, IconButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { StatusPill, Tag, type Tone } from '../data/Display';
+import { latinDir } from '../data/latinDir';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { SpeedBars } from '../widgets/SpeedBars';
 import { clean, scrubSecrets } from './code';
+import { headName, metaModelName } from './headName';
 import { reachSaidByChip, type ConvMeta } from './source';
 import { isSmall, type SizeClass } from './useSizeClass';
 import strings from './ConvHeader.strings.en.json';
@@ -38,8 +40,10 @@ export interface ConvCapability {
 
 /** The chat's model as the host read it. */
 export interface ConvModel {
-  /** The model as the agent reports it (a picker spec); the header names it by the one rule, providers.modelNameOf. */
+  /** The model as the agent reports it (a picker spec); the header names it by the one rule (headName). */
   spec: string;
+  /** The plan's own label of the model, where the host has read it (Google's ids say little to a person). */
+  label?: string;
   /** The computer's catalogue, for the model's public name; null = not readable (named by the spec alone). */
   catalogue: providers.Catalogue | null;
 }
@@ -74,18 +78,19 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
   const speedId = useId();
   // Keys hidden first, then cleaned and bounded, as Details shows the same fields.
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;
-  const modelName = model ? text(providers.modelNameOf(model.spec, model.catalogue, t('head.model.unnamed')), 80) : '';
+  const modelName = model ? text(headName(model, t('head.model.unnamed')), 80) : '';
   const shown = title && title.trim() ? text(title, 140) : t('head.untitled');
   const folder = meta?.folder ? text(meta.folder, 160) : '';
   const state = meta?.computerState;
   // The realm beside the computer chip, after the same separator the line always had.
-  const realmPart = meta ? `· ${text(meta.realm, 80)}` : '';
+  const realm = meta ? text(meta.realm, 80) : '';
+  const [realmDir, modelDir] = [latinDir(realm), latinDir(modelName)];
   return (
     <header className={s.head} data-size={size}>
       {isSmall(size) && onBack && <IconButton icon="arrow-left" label={t('head.back')} onPress={onBack} className={s.back} />}
       <div className={s.text}>
         {/* Allow two lines on small screens. The tooltip always has the full title. */}
-        <h2 className={s.title} translate="no" title={shown}>{shown}</h2>
+        <h2 className={s.title} dir={latinDir(shown)} translate="no" title={shown}>{shown}</h2>
         {/* Where it runs, then the model chip at the end of the same row (one header row less than a chip on its own row). */}
         {(meta || (model && onModel)) && (
           <div className={s.where}>
@@ -98,22 +103,22 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
                 <li className={s.place}>
                   <Tag className={s.chip}>
                     <Icon name="computer" size="sm" />
-                    <span className={s.chipName} translate="no">{text(meta.computer, 80)}</span>
+                    <span className={s.chipName} dir={latinDir(meta.computer)} translate="no">{text(meta.computer, 80)}</span>
                     {state && <span className={s.dot} data-state={state} aria-hidden="true" />}
                     {state && ' '}
                     {state && <span className={s.srOnly}>{t(`head.computerState.${state}` as 'head.computerState.running')}</span>}
                   </Tag>
                   {' '}
-                  <span className={s.realm} translate="no">{realmPart}</span>
+                  <span className={s.realm} translate="no">{realmDir ? <>{'· '}<span className={s.realmName} dir={realmDir}>{realm}</span></> : `· ${realm}`}</span>
                 </li>
-                {folder && <li className={s.folder} translate="no"><Icon name="files" size="sm" />{folder}</li>}
+                {folder && <li className={s.folder} translate="no"><Icon name="files" size="sm" /><bdi dir="ltr">{folder}</bdi></li>}
                 {meta.agent && <li className={s.opt} translate="no">{meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : text(meta.agent, 80)}</li>}
-                {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(meta.model, 80)}</li>}
+                {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(metaModelName(meta.model), 80)}</li>}
               </ul>
             )}
             {model && onModel && (
               <Button variant="ghost" size="xs" icon="hoody-ai" iconEnd="chevron-down" literal shrink className={s.model} onPress={onModel} aria-label={t('head.model', { name: modelName })} aria-describedby={model.spec === providers.FREE ? speedId : undefined}>
-                {modelName}
+                {modelDir ? <span className={s.modelName} dir={modelDir}>{modelName}</span> : modelName}
                 <SpeedBars spec={model.spec} within wordsId={speedId} />
               </Button>
             )}

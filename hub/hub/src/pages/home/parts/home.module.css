@@ -55,6 +55,7 @@
 
   .fleet {
     font: var(--t-small);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -85,33 +86,10 @@
 }
 
 .idea {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
   min-width: 0;
-}
-
-/* The arrow to the next idea: a hairline from this mark to the next one, ending in a chevron. */
-.idea:not(:last-child)::after {
-  position: absolute;
-  inset-block-start: 20px;
-  inset-inline: 52px calc(var(--sp-4) * -1 + 6px);
-  block-size: var(--bw);
-  background: var(--hx-line-strong);
-  content: "";
-}
-
-.idea:not(:last-child)::before {
-  position: absolute;
-  inset-block-start: 17px;
-  inset-inline-end: calc(var(--sp-4) * -1 + 4px);
-  inline-size: 7px;
-  block-size: 7px;
-  border-block-start: var(--bw) solid var(--hx-line-strong);
-  border-inline-end: var(--bw) solid var(--hx-line-strong);
-  content: "";
-  transform: rotate(45deg);
 }
 
 .ideaMark {
@@ -160,7 +138,7 @@
   line-height: var(--lh-snug);
 }
 
-/* Narrow: the ideas stack, joined by a vertical rail. */
+/* Narrow: the ideas stack. */
 @container content (width < 840px) {
   .ideas {
     grid-template-columns: minmax(0, 1fr);
@@ -171,17 +149,6 @@
     flex-direction: row;
     align-items: flex-start;
     gap: var(--sp-3);
-  }
-
-  .idea:not(:last-child)::after {
-    inset-block: 44px calc(var(--sp-3) * -1 + 2px);
-    inset-inline: 20px auto;
-    inline-size: var(--bw);
-    block-size: auto;
-  }
-
-  .idea:not(:last-child)::before {
-    display: none;
   }
 }
 
@@ -202,6 +169,7 @@
   padding: var(--sp-3) var(--sp-4);
 
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* the corner of every other card on the page */
   background: var(--hx-card);
 }
 
@@ -213,7 +181,6 @@
 
   min-block-size: var(--ctl-h);
   margin: 0;
-  color: var(--hx-ink);
   font: var(--t-group);
 }
 
@@ -248,6 +215,11 @@
 
   .needsList .need > .needText {
     flex: 1 1 160px;
+  }
+
+  /* The realm always takes its own line here, so it stands in the same place under every sentence. */
+  .needsList .needScope {
+    flex-basis: 100%;
   }
 }
 
@@ -285,7 +257,7 @@
 
 .needText {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto; /* takes the line's room, so every action ends at the card's edge */
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--sp-2);
@@ -412,6 +384,12 @@
 
 .tileBody {
   line-height: var(--lh-snug);
+}
+
+/* The small card (a theme's s footprint, 240 px high) holds all four moves with a sentence of two lines among them: the
+   tiles stand close, a name right over its sentence. Each is still 44 px to press. */
+.quick[data-compact] :is(.tiles, .tileText) {
+  gap: 0;
 }
 
 /* More: its own group under a rule. The heading has a line to itself and the links stand on the tiles' two tracks,
@@ -546,10 +524,11 @@
 }
 
 /* A tile under about 205 px would cut All shortcuts' words, so in a narrow card it takes a row of its own, under the
-   fifth key, which takes the row's other half. */
+   fifth key, which takes the row's other half. Its tiles have 6 px above and below: with a description on two lines, the
+   four rows still fit the body beside Your realms (332 px, at 1440 as at 2400), so the two cards end level. */
 @container keys (width < 420px) {
   .keyGrid {
-    --tile-pad-y: var(--sp-1);
+    --tile-pad-y: var(--key-pad, calc(var(--sp-1) + var(--sp-half)));
 
     grid-template-rows: repeat(3, 1fr) auto;
   }
@@ -561,11 +540,18 @@
 }
 
 /* The compact form (a theme's xs footprint: one key and All shortcuts) takes only the rows it fills, not the five keys',
-   each as high as its own tile (not the taller one's), so the two fit the xs body (152 px) without scrolling. */
+   each as high as its own tile (not the taller one's), with the least padding in it, so the two fit the xs body (152 px)
+   without scrolling. */
 .keyCard[data-compact] .keyGrid {
+  --key-pad: var(--sp-1);
+
   grid-template-rows: none;
   grid-auto-rows: auto;
   gap: var(--sp-1);
+}
+
+.keyCard[data-compact] .keyLabel {
+  padding-inline-start: var(--sp-3);
 }
 
 .keyRows {
@@ -585,6 +571,15 @@
   .tile,
   .tileIcon {
     transition: none;
+  }
+}
+
+/* With a mouse, More's links stand under each other on small text: each row is a 24 px target. */
+@media (pointer: fine) {
+  .moreList .touchLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--sp-6);
   }
 }
 

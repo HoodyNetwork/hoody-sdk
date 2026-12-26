@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
+  Chats   Agents  ▌Automations   Knowledge   Settings
+  Workflows  ▌Loops   TODOs
+ ‹ Loops  Esc
+ Check CI on main and fix a red build  ● On               [Run now] [Pause] [⋯]
+                                                ┌─────────────────────────────┐
+                                                │▌ Change end time…           │
+ In the chat        Keep main green       How fa│  Change timing or request…  │
+ How often          Every 30 minutes      Spent │─────────────────────────────│
+ Next run           in 18 minutes         Starte│  Delete                     │
+ Last run           12 minutes ago              └─────────────────────────────┘
+
+ How long it lasts  Until its chat closes or the AI on atlas restarts. It is
+                    not kept after that.
+
+
+
+
+
+
+
+
+
+ Page shortcuts paused

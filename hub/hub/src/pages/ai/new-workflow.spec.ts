@@ -38,7 +38,7 @@ test('@keyboard the question first, then the link and the footer; the switch to 
   await page.keyboard.type('Run the shop tests');
   await expect(question(page)).toHaveValue('Run the shop tests');
   await page.keyboard.press('Tab');
-  await expect(drawer(page).getByRole('link', { name: strings['new.ai.agentEdit'] })).toBeFocused();
+  await expect(drawer(page).getByRole('button', { name: strings['new.ai.more'], exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(drawer(page).getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -47,8 +47,7 @@ test('@keyboard the question first, then the link and the footer; the switch to 
   // question again.
   await question(page).focus();
   await page.keyboard.press('Shift+Tab');
-  await expect(drawer(page).getByRole('radio', { name: strings['new.mode.ask'] })).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
+  // Going back enters the switch at its end, where the form stands.
   await expect(drawer(page).getByRole('radio', { name: strings['new.mode.write'] })).toBeFocused();
   await page.keyboard.press('Space');
   await expect(drawer(page).getByRole('textbox', { name: strings['new.name'] })).toBeVisible();

@@ -119,6 +119,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--pane-*',
     '--hx-btn-*',
     '--hx-bubble-*',
+    '--hx-chart-acc', // a chart's marks in the accent, at a lightness that reads on both cards (kit/widgets/Chart, a dashboard's tile)
     '--hx-count-line', // the accent CountBadge's edge (a grey line under the chalk highlight in light)
     '--hx-mark-needs-edge', // the AI list's Needs you square's inset edge (pages/ai/parts/Pane.module.css): none by default, ink where a look's accent is pale
     '--hx-ask-plate', // Home's Ask card plate over its content box (pages/home/parts/home.module.css): none by default, the card colour where a look's dots are strong
@@ -183,6 +184,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--setting-*',
     '--sidebar-*',
     '--skeleton-*',
+    '--star-count-w', // the least width of StarButton's number
     '--stat-*',
     '--stepper-*',
     '--strip-more-w', // a scrolling strip's chevron
@@ -202,11 +204,11 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--viewer-h-*', // MarkdownViewer and CodeBlock scroll heights
     '--hx-ticket-*', // the kit ticket (CutFrame ticket, PlanCard, DataTable's blank ticket): face, stub, lines, the tickets behind
     '--ticket-*', // the ticket's sizes: owner edge, pip, stack step, compact cut, entry line height
-    '--hx-tour-*', // the setup tour (kit/states/LoadTour): its card, stage and running stripe
-    '--dur-tour-*', // the setup tour's topic time and stripe step (0 under reduced motion and Performance mode)
+    '--hx-tour-*', // the former setup tour's card, stage and running stripe: no rule reads them, the themes still set them
+    '--dur-tour-*', // the former setup tour's topic time and stripe step (0 under reduced motion and Performance mode)
     '--flag-*', // the language marks' fixed colours (kit/pickers/LanguageFlag)
     '--page-wallpaper', // the picture behind the page (shell/AppShell.module.css .main): none unless a look sets one
-    '--page-wallpaper-clear', // the same picture under a thinner veil, for a page that asks for it (Home)
+    '--page-wallpaper-clear', // the same picture under a thinner veil, for a page that asks for it (kit/page.ts wallpaper)
     '--page-plate', // the ground under words that stand on that picture off a card
     '--page-light', // the lit picture for the band under the mouse (shell/BandLight.tsx)
     '--lining-*', // the drawings a look can name for these (kit/assets/lining)

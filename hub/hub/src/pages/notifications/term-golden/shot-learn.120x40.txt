@@ -18,8 +18,8 @@ On atlas ▾             │  A new computer is running, or a computer failed to
  Notes                 │                                                                                           █
  AI    Waiting for you │  Paid servers                                                                             █
  VMs                   │  A paid server renews soon, or was renewed. ✓ Hub and email                               █
-                       │  A paid server stopped because it was not renewed or not paid. ✓ Hub and email            ▀
-                       │  A paid server is about to be deleted, or was deleted. ✓ Hub and email
+                       │  A paid server stopped because it was not renewed or not paid. ✓ Hub and email            █
+                       │  A paid server is about to be deleted, or was deleted. ✓ Hub and email                    ▀
                        │
                        │  Account, keys and projects
                        │  Your password changed, two-step sign-in was turned on or off, or a new sign-in method was

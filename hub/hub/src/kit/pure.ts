@@ -8,7 +8,7 @@ export { bytesToGb, bytesToMemoryGb, countryFlag, formatDate, formatDateTime, fo
 export { matchesSearch } from './data/DataTableViewLogic';
 export { codeLangOfPath } from './data/codeLang';
 export { maskId } from './data/Ids.pure';
-export { agentSignedOut } from './agent';
+export { agentLogin, agentSignedOut } from './agent';
 // The chat title rule (kit/ask.pure.ts), for pages/ai/parts/chats.logic.ts: the AI list titles a chat as the Board's picker and Recent do.
 export { chatTitle } from './ask.pure';
 // The usage rollup parser (kit/agent/usage.ts, no imports), for pages/ai/logic.ts spendTable.
@@ -16,10 +16,12 @@ export { rollupOf } from './agent/usage';
 export { ipDetailsFrom, type IpDetails } from './data/ipDetails';
 export { platformHosts, platformText, type PlatformHosts } from './widgets/platformText';
 export { normalizeHexColor } from './forms/hexColor';
-// The Welcome map's land cells (kit/widgets/worldDots.ts, no imports), for pages/home/mapPins.test.ts: the pin table and the map share one projection.
-export { isLand as introMapHasLand } from './widgets/worldDots';
+// A Bot's block picture by its name (kit/botShape.ts, no imports): the Bots page and the Feed draw the same one.
+export { botShape } from './botShape';
 // The type-or-browse path rule: a page that maps PathField's text to a path reads "outside" the same way.
 export { pathSplit } from './forms/pathPick';
+// An agent's timer that runs once: what its entry and its own file say (Schedules, the approval card).
+export { onceState, onceTime, onceTimer, type OnceState } from './onceTimer';
 // The cron preset model: the Schedules editor and a script's schedule read the same functions.
 export { EVERY as CRON_EVERY, nextRuns as cronNextRuns, recognise as cronRecognise, toExpr as cronToExpr, type CronField, type Kit as CronKit, type Preset as CronPreset, type Preview as CronPreview } from './cron';
 export { initial as voiceInitial, step as voiceStep, pendingOf as voicePendingOf, restorePending as voiceRestorePending, NOTE_TTL_MS as VOICE_NOTE_TTL_MS, NOTES_CAP as VOICE_NOTES_CAP, type Effect as VoiceEffect, type MaybeSent, type Mode as VoiceMode, type PendingIdentity, type VoiceEvent, type VoiceState } from './voice/machine';
@@ -31,3 +33,5 @@ export { cleanOnce, cleanText, cleanedBodySize, MAX_CLEAN_PASSES, textSize } fro
 // The email address shape check, the address cut and the room left (kit/forms/AddressListField.pure.ts, no imports), for
 // the mail page's logic: Send waits while any address is invalid, as AddressListField marks them.
 export { addressRoom, isMailAddress, splitAddresses } from './forms/AddressListField.pure';
+// Whether a two-key jump waits for its letter (kit/jumpWait.ts, no imports), for pages/files/folderKeys.ts.
+export { jumpTakes } from './jumpWait';

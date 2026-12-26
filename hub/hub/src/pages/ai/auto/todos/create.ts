@@ -1,4 +1,4 @@
-// Making a TODO by hand (POST /todos, the agent's createTodo), in the realm shown, under the context the drawer
+// Making a TODO by hand (POST /todos), in the realm shown, under the context the drawer
 // opened in. Pure parts (the form, its limits, the body, a lost answer's look-alikes) and the one store that sends it.
 //   - The limits are the agent's, read from its code: the title is cut at 200 runes and the
 //     details at 1024; tags are trimmed, a leading '#' dropped, empty and repeated

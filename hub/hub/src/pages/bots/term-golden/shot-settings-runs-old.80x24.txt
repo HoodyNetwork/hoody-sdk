@@ -1,23 +1,21 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Settings sections                                                 Model ▾  █
-                                                                              █
-                                                                              █
-   ── Model ────────────────────────────────────────────────────────────────  █
-   Choose a model or use an account on this computer. Account changes apply   █
-   when the conversation restarts.                                            █
-   i Update the agent on atlas to use a membership.                           █
-   ┌───────────────────────────────────────────────────────────────────────┐  █
-   │                                                                       │
-   │         Current                                 Hoody AI · Included   │
-   │         Hoody Free ▂▄___                                              │
-   │                                                                       │
-   └───────────────────────────────────────────────────────────────────────┘
 
-   │ ▸ Do the Bot's helpers use this model?             [Helpers' models ›]
+   Settings sections                                                  Model ▾
 
-   Ready to use                                               Showing 5 of 5
 
-   │ / Search models and providers
+   ── Model ─────────────────────────────────────────────────────────────────
+   What your Bot thinks with when it answers you. A pick is saved at once
+   and counts from the next conversation.
+   i The agent on atlas is too old to answer with your Claude or Google plan.
+     A restart brings the latest version.
+     Restart atlas
+   (•) Hoody Free  Included
+   ( ) Claude  Your key
+   ( ) Gemini  Your key
+   ( ) ChatGPT  Your ChatGPT account
+   More models
+
+   Its helpers use this model too. Change in Helpers
+   ▸ Which model should I pick?

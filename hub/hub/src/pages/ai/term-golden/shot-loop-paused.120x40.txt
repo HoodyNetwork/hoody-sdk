@@ -4,18 +4,18 @@
  Files                 │  ‹ Loops  Esc
  Bots                  │  Look for dependency updates  ● Paused                                  [Run now]  Resume  [⋯]
  Email               3 │
- Domains               │  It no longer keeps its chat open. If nobody has the chat open, the agent may close it, and
- Board                 │  the loop ends with it.
+ Domains               │  A paused loop no longer keeps its chat open. If nobody has the chat open, the chat may be
+ Board                 │  closed, and the loop ends with it.
  Demo                  │
  Vault                 │
                        │
-On atlas ▾             │  Every     30 min                                In chat   Dependency updates
- Programs              │  Runs      3 of 50                               Started   10 hours ago
- Schedules             │  Spent     $0.04                                 Last run  12 minutes ago
+On atlas ▾             │  In the chat        Dependency updates           How far            3 of 50 runs
+ Programs              │  How often          Every 30 minutes             Spent              $0.04
+ Schedules             │  Last run           12 minutes ago               Started            10 hours ago
  Scripts               │
- Logs                  │  Prompt    Look for dependency updates
- Tunnels               │  Kept      Lives in the agent’s memory on atlas: it ends when its chat closes and is lost if
- Notes                 │            the agent restarts.
+ Logs                  │  How long it lasts  Until its chat closes or the AI on atlas restarts. It is not kept after
+ Tunnels               │                     that.
+ Notes                 │
 ▌AI    Waiting for you │
  VMs                   │
                        │

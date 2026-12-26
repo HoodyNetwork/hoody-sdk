@@ -21,7 +21,7 @@ export default [
   {
     name: "new-key-rights",
     click: "New key",
-    keys: ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "ArrowDown"],
+    keys: ["Tab", "Tab", "ArrowDown"],
   },
   // "Start from" select opened to show preset options with right counts.
   {

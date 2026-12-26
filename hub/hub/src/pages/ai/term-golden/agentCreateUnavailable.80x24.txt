@@ -1,10 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats  ▌Agents   Automations   Knowledge   Settings
  Agents
- What each agent does and which tools it may use, on atlas. Pick one to
- see and change it.
- · No agents are defined here.
-   Create an agent with its own instructions for the tasks you do often.
+ An agent is a role: what it is good at and which tools it may use.
+ How do Bots, helpers and agents work together?
+ · No agents yet
+   Write a role once: what it does and which tools it may use. Then start a
+   chat with it, or ask a Bot's helper to work as it.
     + New agent
 
 
@@ -19,6 +20,5 @@
 
 
 
-
-
+ ▸ Questions  1
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -67,8 +67,8 @@ interface FocusStore {
   /** How many times the focused thing was asked for again while this root was inactive. */
   reasks(): number;
   setActive(on: boolean): void;
-  /** The keys come back to this scope: the last layer over it closed, or the lock screen opened or closed over it. The focus stays,
-   *  but not on a guarded action, nor on its way to one. */
+  /** The keys leave this scope or come back to it: a layer opened over it or the last one closed, or the lock screen opened or
+   *  closed over it. The focus stays, but not on a guarded action, nor on its way to one. */
   keysBack(): void;
   /** Esc in a text field: nothing has the focus, and the next Tab goes back to the field. False when none had it. */
   leaveField(): boolean;
@@ -400,7 +400,7 @@ function createFocusStore(guardRef: { current: KeyGuard | undefined } = { curren
   const take = (id: number, by: 'auto' | 'asked'): void => {
     start = null; lost = null; offAsk = null;
     if (current === id) return;
-    current = id; how = by; waited = 0; placed = null; unshown = null; handed = null; quietOn = null;
+    current = id; how = by; waited = 0; placed = null; unshown = null; handed = null; quietOn = null; clickedOn = null;
     if (by === 'asked') revealDue = true;
     emit();
   };
@@ -413,6 +413,7 @@ function createFocusStore(guardRef: { current: KeyGuard | undefined } = { curren
     placed = null;
     unshown = null;
     handed = null;
+    clickedOn = null;
     lastBy = by;
     const from = fromStart(by);
     if (from) { current = from.id; how = 'asked'; emit(); return; }
@@ -434,6 +435,7 @@ function createFocusStore(guardRef: { current: KeyGuard | undefined } = { curren
     lost = null;
     placed = null;
     handed = null;
+    clickedOn = null;
     lastBy = 1;
     // Nothing focused: F6 enters the last region (in the shell the page, as the web's skip link), Shift-F6 the first.
     const at = current === null ? (by === 1 ? regions.length - 2 : 1) : regions.indexOf(items.get(current)?.region ?? NO_REGION);
@@ -978,8 +980,8 @@ export interface FocusControl {
   /** True when the person is in a text field anywhere on this screen: in this scope, or in another one that takes the keys
    *  now (a page's field while the Ask pane beside it stands open). What only arrives leaves the focus there. */
   fieldInUse(): boolean;
-  /** The last layer over this scope closed, or the lock screen opened over it (Overlay.ts, Prompts.tsx): the focus stays, but not
-   *  on a guarded action. */
+  /** A layer opened over this scope or the last one closed, or the lock screen opened over it (Overlay.ts, Prompts.tsx): the
+   *  focus stays, but not on a guarded action. */
   keysBack(): void;
   /** For an Esc that closes what a text field stands in: the first Esc only leaves the field (true), the next one closes. */
   leaveField(): boolean;

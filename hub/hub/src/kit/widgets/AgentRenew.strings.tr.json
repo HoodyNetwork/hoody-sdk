@@ -1,0 +1,10 @@
+{
+  "renew.title": "{{computer}} üzerindeki Hoody Agent",
+  "renew.titleUnnamed": "Bu bilgisayardaki Hoody Agent",
+  "renew.line": "Hoody Agent izni olmadığını söylerse oturumunu yenileyin. Böylece yeni açılmış bir oturumla aynı erişime sahip olur, örneğin e-posta ve alan adlarına. Şu anda kullandığı anahtar, kendiniz vermiş olsanız bile değiştirilir. Sohbetler ve Bot'lar çalışmaya devam eder, ancak o anda Hoody'yi veya başka bir bilgisayarı kullanan bir adım başarısız olabilir.",
+  "renew.press": "Oturumu yenile",
+  "renew.done": "Oturum yenilendi. Hoody Agent'tan yeniden isteyin.",
+  "renew.refused": "Oturum yenilenmedi. Hiçbir şey değişmedi.",
+  "renew.busy": "Başka bir oturum açma işlemi sürüyor. Birazdan yeniden deneyin.",
+  "renew.unknown": "Oturum yenilenmiş olabilir ancak bunu doğrulayamadık. Yeniden yenileyebilirsiniz."
+}

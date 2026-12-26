@@ -21,6 +21,17 @@ describe('asHelperError', () => {
     expect(fields(asHelperError({ kind: 'not_sent', code: 'ROUTE_NOT_DECLARED' }))).toEqual({ status: 400, code: 'ROUTE_NOT_DECLARED' });
     expect(fields(asHelperError({ cancelled: true }))).toEqual({ status: 403, code: 'OTP_REQUIRED' });
   });
+  it('an agent whose Hoody login ended no longer knows its owner; the same code from the account means nothing here', () => {
+    const e = { kind: 'refused', status: 409, code: 'hoody_auth_expired' };
+    for (const method of ['GET', 'PUT', 'POST'] as const) {
+      expect(asHelperError(e, 'agent', method)).toMatchObject({ status: 409, code: 'messaging_unavailable', details: { reason: 'owner_unknown' } });
+    }
+    expect(fields(asHelperError(e, 'api'))).toEqual({ status: 409, code: 'hoody_auth_expired' });
+    // A change whose answer was lost stays "no answer".
+    expect(fields(asHelperError({ ...e, kind: 'pending' }, 'agent', 'PUT'))).toEqual({ status: 0, code: 'hoody_auth_expired' });
+    // The contact write rebuilds its refusal from listed codes only: this one must be among them.
+    expect((PEER_ROUTES.contactPut as { codes?: readonly string[] }).codes).toContain('hoody_auth_expired');
+  });
   it('anything else is no answer', () => {
     expect(fields(asHelperError(new Error('boom')))).toEqual({ status: 0, code: '' });
   });

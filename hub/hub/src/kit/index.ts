@@ -1,9 +1,9 @@
 // The Hub kit: the only UI library pages use. Pages import from '@kit' and never from
 // react-aria-components or TanStack directly (hub/eslint.config.js).
 export { definePage, hidesTail, matchScreen } from './page';
-export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide } from './page';
+export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide, QuestionsAsideProps } from './page';
 
-export { useStrings, useStringParts, makeT, interpolate, unisolateShown } from './strings';
+export { useStrings, useStringParts, makeT, interpolate, shownInOrder, unisolateShown } from './strings';
 export { chooseLanguage, languageChangeReloads } from './chooseLanguage';
 export { HUB_LANGUAGES, byLocale, compareNatural, hubDir, hubLanguage, hubLanguagesBuilt, hubLocale, languageName, type HubLanguage } from './lang';
 export type { PartVars } from './strings';
@@ -26,10 +26,11 @@ export { useSearch, useSearchParam, usePathname, useLocationHash, useGo, useHidd
 export { useRenameRealms, type OpenRenameRealms } from './realmRename';
 
 export { Skeleton, EmptyState, ErrorState, OutcomeBanner, Spinner } from './states/States';
-export { FreePlanAvailability } from './states/FreePlanAvailability';
+export { FreePlanAvailability, useServerStep } from './states/FreePlanAvailability';
+export { RestartFrame, RestartLine, RestartReason, useRestartComputer, useRestartGoesOn, type RestartComputerProps, type RestartFrameProps, type RestartLineProps, type RestartReasonProps, type RestartSays } from './states/RestartComputer';
+export { ownerStep, type ServerStep } from './states/serverStep.pure';
 export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
 export { lazyPanel, type LazyPanelOptions } from './lazyPanel';
-export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState, type LoadTopic, type LoadTourProps, type TourAction, type TourChip, type TourPlay, type TourTile } from './states/LoadScreen';
 export { ActionCards, type ActionCard, type ActionCardsProps } from './data/ActionCards';
 export { LinkRows, type LinkRow, type LinkRowsProps } from './data/LinkRows';
 export { StaticTable, type StaticTableColumn, type StaticTableProps, type StaticTableRow } from './data/StaticTable';
@@ -94,7 +95,10 @@ export type { FormSectionProps } from './forms/FormSection';
 export { Lead, type LeadProps } from './layouts/Lead';
 
 export { Drawer, useDrawerParam, ConfirmDialog, DangerConfirm, ActionMenu, MenuThumb, Popover, Tooltip, InfoTip } from './overlays/Overlays';
+export { NavGuard } from './overlays/Drawer.shared';
 export { LeaveGuard } from './overlays/LeaveGuard';
+/** The overlays' own words ("Discard changes?", "Keep editing"), for a page that asks the same question over an overlay of its own. */
+export { default as overlayWords } from './overlays/strings.en.json';
 export type { LeaveGuardProps } from './overlays/LeaveGuard';
 export type { DrawerProps, ConfirmDialogProps, DangerConfirmProps, OutcomeActions, MenuAction, MenuEntry, MenuGroup, MenuList, ActionMenuProps, PopoverProps, TooltipProps, InfoTipProps } from './overlays/Overlays';
 export { IdChip, CopyField, CodeBlock, copyText, useCopy, maskId } from './data/Ids';
@@ -123,6 +127,7 @@ export type { FileButtonProps } from './controls/FileButton';
 export { PageLinkTo } from './controls/PageLinkTo';
 export { ComputerLink } from './controls/ComputerLink';
 export type { ComputerLinkProps } from './controls/ComputerLink';
+export { useServerTips } from './controls/serverTip';
 export { UpgradeLink, UpgradeScope, useCanUpgrade, upgradeProminence, UPGRADE_NEAR_PCT } from './controls/UpgradeLink';
 export type { UpgradeLinkProps, UpgradeProminence, UpgradeAvailable } from './controls/UpgradeLink';
 export type { PageLinkToProps } from './controls/PageLinkTo';
@@ -156,7 +161,7 @@ export { useWindowTitleDetail } from './windowTitle';
 export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, splitAskContext, agentStartText, askPlain, askStartRoom, ASK_MAX_TEXT, ASK_CONTEXT_MARK } from './ask.pure';
 export type { AskDraft, AskStartOutcome, AgentStart } from './ask.pure';
 export type { AskDock } from './ask';
-export { agentSignedOut } from './agent';
+export { agentLogin, agentSignedOut, type AgentLoginSays } from './agent';
 export { DetailBody, DetailFooter, DetailHeader } from './layouts/ListDetailPage';
 export type { DetailFooterProps, DetailHeaderProps } from './layouts/ListDetailPage';
 export { Section, SettingRow, PageFrame, CanvasPage } from './layouts/Layouts';
@@ -165,10 +170,12 @@ export { AnatomySection, SubSection, focusSection } from './layouts/anatomy/Sect
 export { SectionGroup } from './layouts/anatomy/SectionGroup';
 export { ItemList } from './layouts/anatomy/ItemList';
 export { ProblemList, type Problem, type ProblemListProps } from './data/ProblemList';
+export { StateRow, type StateRowProps } from './data/StateRow';
 export { Glance, type GlanceFact, type GlanceProps, type GlanceRead } from './layouts/anatomy/Glance';
 export { ReasonButton, type ReasonButtonProps } from './layouts/anatomy/ReasonButton';
 export { ActionBar, InlineActions, SuggestionActions, type ActionBarProps, type InlineActionsProps, type SuggestionActionsProps } from './layouts/anatomy/ActionBar';
 export { Heading, type HeadingProps } from './layouts/anatomy/Heading';
+export { StateBody, type StateBodyProps } from './layouts/anatomy/StateBody';
 export type { ActionSpec, AnyAction, EmptyProof, EmptySpec, ItemListProps, ItemProps, LinkSpec, SectionActions, SectionGroupProps, SectionProps, SectionState, SubSectionProps, WholeCount } from './layouts/anatomy/types';
 export { Faq, FaqLink } from './layouts/Faq';
 export type { FaqItem, FaqSpec, FaqProps, FaqLinkProps } from './layouts/Faq';
@@ -197,16 +204,92 @@ export { canQr, qrMatrix, qrReachOf, qrTextMatrix, standInMatrix } from './qr/qr
 export { WidgetTitle, WidgetList, WidgetRow, WidgetStat, WidgetProgress, WidgetActions, Sparkline } from './widgets/Widgets';
 export { Meter, ScaleBar, type MeterProps, type ScaleBarProps } from './widgets/Widgets';
 export { SpeedBars, type SpeedBarsProps } from './widgets/SpeedBars';
+export type { ChartProps } from './widgets/Chart';
+export type { FigureForm } from './widgets/figures.pure';
+export { Tile as DashboardTile, type TileAct, type TileProps as DashboardTileProps, type TileSources } from './tiles/Tile';
+export { choicesOf } from './tiles/tile.read';
+export { ConnectLine, type ConnectLineProps } from './tiles/ConnectLine';
+export { HomeTileBoard, HomeTilePlace, TileBoard, type TileBoardProps } from './tiles/TileBoard';
+export type { ActionId, OwnEntry, OwnShape, Tile as TileDoc } from './theme/v3/tiles';
 export { NodeLink, type NodeLinkEdge, type NodeLinkNode, type NodeLinkProps } from './widgets/NodeLink';
 export { PlanCard, PlanGrid, type PlanCardRow, type PlanCardProps, type PlanGridProps, type PlanCardRegion, type PlanCardRegions } from './widgets/PlanCard';
 export { isFresh, useFresh, PropagatingNote, PROPAGATION_MS, type PropagatingNoteProps } from './widgets/Propagating';
 export { CHAT_SLOTS, ChatNames, markChatApps } from './widgets/ChatNames';
-export { IntroPanel, type IntroPanelComputer, type IntroPanelProps } from './widgets/IntroPanel';
+export { IntroPanel, type IntroPanelProps } from './widgets/IntroPanel';
+export { StarButton, type StarButtonProps } from './widgets/StarButton';
 export { WorldArt, type WorldArtProps } from './widgets/WorldArt';
+// The Hub's drawings: the component, and one module per drawing so that a page's chunk holds only its own.
+export { Drawing, type DrawingProps } from './drawings/Drawing';
+export { artBackupKeeper } from './drawings/art/backupKeeper';
+export { artBell } from './drawings/art/bell';
+export { artBlocked } from './drawings/art/blocked';
+export { artBoard } from './drawings/art/board';
+export { artBotHello } from './drawings/art/botHello';
+export { artCable } from './drawings/art/cable';
+export { artComputerNone } from './drawings/art/computerNone';
+export { artComputerOff } from './drawings/art/computerOff';
+export { artComputerReady } from './drawings/art/computerReady';
+export { artComputerStarting } from './drawings/art/computerStarting';
+export { artComputers } from './drawings/art/computers';
+export { artDailyDesk } from './drawings/art/dailyDesk';
+export { artDomain } from './drawings/art/domain';
+export { artDrafts } from './drawings/art/drafts';
+export { artDrive } from './drawings/art/drive';
+export { artFeed } from './drawings/art/feed';
+export { artFolder } from './drawings/art/folder';
+export { artForward } from './drawings/art/forward';
+export { artHelpers } from './drawings/art/helpers';
+export { artHoody } from './drawings/art/hoody';
+export { artHook } from './drawings/art/hook';
+export { artInvoiceDesk } from './drawings/art/invoiceDesk';
+export { artKey } from './drawings/art/key';
+export { artLogs } from './drawings/art/logs';
+export { artLoop } from './drawings/art/loop';
+export { artLostPage } from './drawings/art/lostPage';
+export { artMailbox } from './drawings/art/mailbox';
+export { artMeetingNotes } from './drawings/art/meetingNotes';
+export { artMemory } from './drawings/art/memory';
+export { artMorningBrief } from './drawings/art/morningBrief';
+export { artNotebook } from './drawings/art/notebook';
+export { artPageWatch } from './drawings/art/pageWatch';
+export { artPeople } from './drawings/art/people';
+export { artPlug } from './drawings/art/plug';
+export { artPorts } from './drawings/art/ports';
+export { artPrograms } from './drawings/art/programs';
+export { artProjectRemix } from './drawings/art/projectRemix';
+export { artPullRequest } from './drawings/art/pullRequest';
+export { artRealms } from './drawings/art/realms';
+export { artReceipt } from './drawings/art/receipt';
+export { artRepair } from './drawings/art/repair';
+export { artRules } from './drawings/art/rules';
+export { artSchedule } from './drawings/art/schedule';
+export { artSchoolDigest } from './drawings/art/schoolDigest';
+export { artScript } from './drawings/art/script';
+export { artSearch } from './drawings/art/search';
+export { artSecondBrain } from './drawings/art/secondBrain';
+export { artServer } from './drawings/art/server';
+export { artServerCaretaker } from './drawings/art/serverCaretaker';
+export { artServerCheck } from './drawings/art/serverCheck';
+export { artServerWait } from './drawings/art/serverWait';
+export { artShield } from './drawings/art/shield';
+export { artSiteGuard } from './drawings/art/siteGuard';
+export { artSkill } from './drawings/art/skill';
+export { artSnapshot } from './drawings/art/snapshot';
+export { artSupport } from './drawings/art/support';
+export { artTeam } from './drawings/art/team';
+export { artTodo } from './drawings/art/todo';
+export { artTray } from './drawings/art/tray';
+export { artTunnel } from './drawings/art/tunnel';
+export { artUsage } from './drawings/art/usage';
+export { artVault } from './drawings/art/vault';
+export { artVm } from './drawings/art/vm';
+export { artWebsiteBuilder } from './drawings/art/websiteBuilder';
+export { artWorkflow } from './drawings/art/workflow';
 export type { CopyButtonProps } from './data/Ids';
 export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps, WidgetProgressProps, SparklineProps } from './widgets/Widgets';
 export { ContextLine } from './data/Display';
 export type { ContextLineProps, RealmColor, StatusPillProps, StatusToggleProps, RowNoteProps, FactsProps, StatTileProps } from './data/Display';
+export { softBreaks } from './data/softBreaks';
 export { SrOnly, Tag, Monogram } from './data/Display';
 export { IconMark, NeedsMark, UnreadMark, type IconMarkProps, type UnreadMarkProps } from './data/Marks';
 export { MessageLineFit, MessageRowBody, messageRowMark,type MessageLineFitProps, type MessageRowBodyProps } from './data/MessageRows';
@@ -219,6 +302,8 @@ export { BrandMark, type BrandMarkProps } from './data/BrandMark';
 export { Disclosure } from './controls/Disclosure';
 export type { DisclosureProps } from './controls/Disclosure';
 export { Band, Notice } from './states/Band';
+export { useSignInAction } from './states/SignInAction';
+export { ProgramDoor, type ProgramDoorProps } from './states/ProgramDoor';
 export { HeldBand } from './states/HeldBand';
 export { useStopQuestion, type StopQuestion } from './states/stopQuestion';
 // Error details: mapped words, Details + Copy for support, the error toast
@@ -233,7 +318,7 @@ export { FirstUseState, NoMatchState, NoAccessState, OfflineState } from './stat
 export type { FirstUseStateProps, NoMatchStateProps, NoAccessStateProps, OfflineStateProps } from './states/Recipes';
 export { UnreachableState, type UnreachableStateProps } from './states/Unreachable';
 // Shell: shell data, cross-page contributions, notification hint and alerts
-export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
+export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, useDestinationHref, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
 
 // Overlays (Dialog, Sheet, drawer footer/guard API)
 export { Dialog, DrawerCancel, useDrawer, Sheet, useIsPhone, runMenuAction, COPIED_MS } from './overlays/Overlays';
@@ -291,7 +376,7 @@ export { fold as foldText, matchesSearch, compareValues } from './data/DataTable
 export type { FilterKind, FilterValue } from './data/DataTableViewLogic';
 export { cliCommand, platformHosts, currentPlatformHosts, platformText, type PlatformHosts, type AgentHintPage, type AgentHintFacts } from './widgets/agentHints'; export { AgentHint, type AgentHintProps } from './widgets/AgentHint';
 export { useAskAgent, withAskAgent, AskAgentButton, AskAgentDrawer, AskAgentPanel, askAgentHeld, resetAskAgentForTests, type AskAgent, type AgentQuestion, type AgentReadPart, type AskAgentKind, type UseAskAgentOptions } from './widgets/AskAgent';
-export { PickerPanel, SEARCH_ABOVE, type PickerItem, type PickerPanelProps } from './pickers/PickerPanel';
+export { PickerPanel, SEARCH_ABOVE, type ListMore, type PickerItem, type PickerPanelProps } from './pickers/PickerPanel';
 export { ComputerPicker, PickerTrigger, PickerPopover, RealmChip, type ComputerChoice, type ComputerPickerProps, type PickerTriggerProps } from './pickers/ComputerPicker';
 export { ProjectPicker, type ProjectChoice, type ProjectPickerProps } from './pickers/ProjectPicker';
 export { ProgramPicker, type ProgramChoice, type ProgramPickerProps } from './pickers/ProgramPicker';
@@ -301,6 +386,8 @@ export { LanguageMenu, type LanguageMenuProps } from './pickers/LanguageMenu';
 // wiring (core seams; the heavy half loads with import() on open; call it only behind the flag). Both come through
 // Entry, whose terminal sibling (Entry.term.tsx) is inert, so the terminal Hub loads nothing else of the designer.
 export { ThemeDesignerEntry, designerWiring, type DesignerWiring } from './theme/designer/Entry';
+// The box in which one page draws a theme document's own colours (behind the same flag; the sheet loads on first use).
+export { OwnLook } from './theme/look/OwnLook';
 export { HUB_LOCALE, HUB_LOCALES, localeName, type HubLocale } from './locales';
 export { PickCard, type PickCardProps } from './pickers/PickCard';
 export { CardGrid, type CardGridProps } from './pickers/CardGrid';
@@ -320,6 +407,13 @@ export { ModelChooser, type ChooserLeave, type ModelChooserProps } from './picke
 export { AccountModelSelect, type AccountModel, type AccountModelSelectProps } from './pickers/AccountModelSelect';
 // The Claude plan beside Anthropic's API key in a model chooser: the rule over GET /acp/agents and a read for callers without one. See kit/pickers/claudePlan.ts.
 export { planOffered, useClaudePlan, type PlanRead } from './pickers/claudePlan';
+// A person's own plan (Claude's, Google's): its models as rows of a form, its one sign-in, and the one name of any model. See kit/pickers/PlanSignIn.tsx.
+export { PlanSignIn, startPlan, usePlanJob, usePlanView, type PlanScreen, type PlanSignInProps } from './pickers/PlanSignIn';
+export { ModelRows, planPick, type ModelRowsProps, type RowPick } from './pickers/ModelRows';
+export { RowSetup, type RowSetupProps } from './pickers/RowSetup';
+export { planAwaitsPick, planName, planSettled } from './pickers/planName';
+export { usePlanNaming, type PlanNaming } from './pickers/usePlanNaming';
+export { formRows, modelName, readyOf, type FormRow, type RowConnect, type RowMark } from './pickers/planRows';
 export { ModelPickChip, ModelPickField, ModelPickPanel, type ModelPickChipProps, type ModelPickFieldProps, type ModelPickPanelProps, type PickDraft, type PickOutcome, type ThinkingStep } from './pickers/ModelPick';
 export { ModelListbox, ModelPager, optionId, type ListGroup, type ListOption, type ModelListboxProps, type ModelPagerProps } from './pickers/ModelListbox';
 export { ProviderDirectory, dirControlId, NO_PAGES, type DirPages, type ProviderDirectoryProps } from './pickers/ProviderDirectory';
@@ -333,7 +427,7 @@ export { ForkPending, type ForkPendingProps } from './agent/ForkPending';
 export { TurnRun, turnArg, type TurnAsk, type TurnAskOf, type TurnProviders } from './agent/TurnRun';
 export { copyReply, pickReplyToCopy, type CopyReplyOutcome, type CopyReplyPick } from './agent/copyReply';
 export { useForkList, provideForkList, type ForkScope, type ForkListOps, type ForkListProvider, type ForkListView, type ForkElsewhereCount } from './agent/forkList';
-export { GateCard, DecidedLine, CardFrame, CardHead, CardBody, type CardProps, type GateView, type GateQuestionView, type GateChoice, type DecidedView } from './agent/GateCard';
+export { GateCard, DecidedLine, CardFrame, CardHead, CardBody, type CardProps, type GatePart, type GateView, type GateQuestionView, type GateChoice, type DecidedView } from './agent/GateCard';
 export { Composer, composerPlain, composerCount, type ComposerProps, type ComposerNote, type ComposerAttachment, type ComposerScreenshot } from './agent/Composer';
 export { shotRoutes } from './agent/displayShot';
 export { useConvComposer, attemptTarget, attemptsOf, takeBackToDraft, subscribeAttempts, CONV_MAX, CONV_AUTO, type ConvComposer, type ComposerFiles, type ChatAttempts, type SendAttempt, type StopAttempt } from './agent/convComposer';
@@ -349,8 +443,11 @@ export { RealmBand, realmBandWords, type RealmBandProps, type RealmBandHost, typ
 export { ApprovalSection, type ApprovalSectionProps } from './agent/ApprovalSection';
 export { useApproval, type ApprovalData, type ApprovalChangeState } from './agent/useApproval';
 export { ApprovalMode, AllowEverythingConfirm, allowEverythingOffered, useApprovalModeNote, type ApprovalModeProps, type ApprovalModeState } from './agent/ApprovalMode';
-export { GateAllowAll, GateComputer } from './agent/GateCard';
+export { GateAllowAll, GateAsker, GateComputer, GatePlace, type GateAskerView } from './agent/GateCard';
+export { GateDraftKey, GateDrafts, keepDrafts, type GateDraftStore } from './agent/gateDraft';
+export { SourceGate, type SourceGateProps } from './agent/SourceGate';
 export { focusCard } from './agent/focusCard';
+export { cardPlace } from './agent/cardPlace';
 export { useGateArm } from './agent/useGateArm';
 export { GATE_SEND, useGateSend } from './agent/gateSend';
 export { useHoldWords } from './agent/useApprovalHold';
@@ -364,6 +461,10 @@ export { RateLimitChip, type RateLimitChipProps } from './agent/RateLimitChip';
 export { useSteadyPhase } from './agent/steadyPhase';
 export { StatusSlot, type StatusSlotProps } from './agent/StatusSlot';
 export { ActivityLine, type ActivityLineProps, type ActivityTone } from './agent/ActivityLine';
+export { LiveMark, type LiveMarkProps } from './agent/LiveMark';
+export { useLiveStatus, useLiveStatusOn, type LiveOptions, type LiveStatus, type LiveTimes } from './agent/live/useLiveStatus';
+export { LiveTime, type LiveTimeProps } from './agent/live/LiveTime';
+export type { LiveInput, PastTask } from './agent/live/engine';
 export { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from './agent/rateLimit';
 export { approvers } from './agent/approver-live';
 export { createApproverManager, tabHolder, tix, approverRefusalOf, useApproverWords, type ApproverHandle, type ApproverManager, type ApproverPhase, type ApproverRef, type ApproverState } from './agent/approver';
@@ -377,6 +478,8 @@ export { sizeClassOf, isSmall, SIZE_BREAKS, useSizeClass, type SizeClass } from 
 export { SplitLayout, splitState, type SplitLayoutProps, type SplitState } from './agent/SplitLayout';
 export { SessionView, type SessionViewProps } from './agent/SessionView';
 export { SessionTab, type SessionTabProps } from './agent/SessionTab';
+// The model list of a chat that is not started yet (New chat, the AI panel), with a plan's sign-in in its row. See kit/agent/ChatModelDrawer.tsx.
+export { ChatModelDrawer, planStands, type ChatModelDrawerProps, type PlanStands } from './agent/ChatModelDrawer';
 export { JumpToNewest } from './agent/JumpToNewest';
 export { NeedsBar, needsWhat, type NeedsBarProps } from './agent/NeedsBar';
 export { ConvHeader, type ConvHeaderProps } from './agent/ConvHeader';
@@ -384,7 +487,7 @@ export { DetailsPanel, type DetailsPanelProps, type DetailsTab } from './agent/D
 export { ConversationView, type ConversationViewProps } from './agent/ConversationView';
 export { takesText, useEditing } from './agent/takesText';
 export { useWhy } from './agent/why';
-export { isActive, convKey, type ForkOutcome, type ForkReason, type ForkRowView, type ConversationSource, type ActiveSource, type ConvRef, type ConvSnapshot, type ConvBlock, type GateEntry, type StepView, type FileView, type ConvMeta, type ConvComputer, type EditView, type SendOutcome, type Watch, type WatchRank, type GateRef, type Decision, type Answer, type Draft, type DraftFile, type PendingRef } from './agent/source';
+export { isActive, convKey, type ForkOutcome, type ForkReason, type ForkRowView, type ConversationSource, type ActiveSource, type ConvRef, type ConvSnapshot, type ConvBlock, type SignInTurn, type GateEntry, type StepView, type FileView, type ConvMeta, type ConvComputer, type EditView, type SendOutcome, type Watch, type WatchRank, type GateRef, type Decision, type Answer, type Draft, type DraftFile, type PendingRef } from './agent/source';
 export { activateSource, approverFactOf, forkGate, type ActivationDeps, type Readiness, type SourceOps } from './agent/activate';
 export { useConversation, useConversationHold, useConversationList, provideConversations, forgetConversation, type ConversationProvider, type ConvList, type ConvListAnswer, type ConvListPart, type ConvListRow, type ShownComputer, type Held } from './agent/conversations';
 export { useBotSource, type BotSource, type BotFeed, type BotHome, type BotTail } from './agent/source.bot';

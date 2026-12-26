@@ -9,7 +9,7 @@ const row = { id: CID, name: 'atlas', status: 'running', project_id: PID, server
 describe('Bots: a containers row on a subserver', () => {
   it('has its remembered target on the parent node', () => {
     for (const server_display_name of ['Bright Lynx', 'Denver Lab']) {
-      const c = { ...row, server_name: 'node-den-1', subserver_name: 'paid-2e0a34ab83ef451127a91b0c', server_display_name };
+      const c = { ...row, server_name: 'node-den-1', subserver_name: 'paid-aabbccddeeff001122334455', server_display_name };
       registerTargets([c]);
       expect(computerOf(c).placement?.display).toBe(server_display_name);
       expect(computerTarget(CID)).toEqual({ project: { id: PID }, container: { id: CID, server_name: 'node-den-1' } });

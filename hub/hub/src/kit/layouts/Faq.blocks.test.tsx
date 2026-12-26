@@ -2,12 +2,14 @@
 // list (every line "- …") or numbered steps (every line "1. …"). The section and the peek draw the same blocks. An answer
 // with no blank line stays the one paragraph it always was, text untouched.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider, useRouter } from '@tanstack/react-router';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { type ReactElement, type ReactNode } from 'react';
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { describe, expect, it } from 'vitest';
 import { hubHref, hubNavigate } from '../../app/hrefs';
 import { Faq, FaqLink, type FaqItem } from './Faq';
+import { openQuestions } from './faq.testkit';
+import { boldRuns, groupsOf } from './faq.pure';
 
 const PLAIN: FaqItem = { id: 'plain', q: 'What is the rate?', a: 'Five percent of what a referral pays. It never changes.' };
 const PARAS: FaqItem = { id: 'paras', q: 'Why is a payout held?', a: 'Payouts are held for 60 days.\n\nA refund in that time takes the payout back.' };
@@ -40,6 +42,7 @@ async function mount(el: () => ReactElement) {
 }
 
 const open = async (item: FaqItem): Promise<HTMLElement> => {
+  openQuestions();
   await act(async () => fireEvent.click(screen.getByRole('button', { name: item.q })));
   return document.getElementById(`faq-${item.id}`)!;
 };
@@ -89,6 +92,50 @@ describe('Faq: an answer in blocks', () => {
     const crlf: FaqItem = { id: 'crlf', q: 'What about CRLF?', a: 'First.\r\n\r\n- one\r\n- two' };
     await mount(() => <Faq faq={{ items: [crlf] }} />);
     expect(shape(await open(crlf))).toEqual([['p', 'First.'], ['ul', 'one', 'two']]);
+  });
+
+  const BOLD: FaqItem = { id: 'bold', q: 'What is bold?', a: 'Kept for **30 days**, then gone.\n\n- a **folder**\n- 5 * 3 ** 2 <b>x</b>' };
+
+  it('**words** are bold in a paragraph and a list line, in the section and in the peek; a star without a partner and a tag stay text', async () => {
+    await mount(() => <Faq faq={{ items: [BOLD] }} />);
+    const root = await open(BOLD);
+    expect([...root.querySelectorAll('strong')].map((el) => el.textContent)).toEqual(['30 days', 'folder']);
+    expect(shape(root)).toEqual([['p', 'Kept for 30 days, then gone.'], ['ul', 'a folder', '5 * 3 ** 2 <b>x</b>']]);
+    cleanup();
+    await mount(() => <FaqLink item={BOLD}>More</FaqLink>);
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'More' })));
+    const peek = await screen.findByRole('dialog', { name: 'Answer' });
+    expect([...peek.querySelectorAll('strong')].map((el) => el.textContent)).toEqual(['30 days', 'folder']);
+  });
+
+  it('boldRuns: the stars touch the words on both sides, anything else is text as written', () => {
+    const bold = (text: string) => boldRuns(text).map((r) => (r.bold ? `[${r.text}]` : r.text)).join('');
+    expect(bold('**a** and **b c**')).toBe('[a] and [b c]');
+    for (const plain of ['no stars', '** a **', '**a', 'a**', '****', '2 ** 3 ** 4', '*a*', '']) expect(bold(plain)).toBe(plain);
+  });
+
+  it('groups: each heading once, where its first question stands, one level below the title and above its questions; ungrouped questions come first', async () => {
+    const at = (id: string, group?: string): FaqItem => ({ id, q: `Q ${id}?`, a: 'A.', ...(group ? { group } : {}) });
+    const mixed = [at('one', 'Access'), at('two', 'Files'), at('three', 'Access'), at('four')];
+    expect(groupsOf(mixed).map((g) => [g.title, g.items.map((i) => i.id)])).toEqual([[undefined, ['four']], ['Access', ['one', 'three']], ['Files', ['two']]]);
+    await mount(() => <Faq faq={{ items: mixed.slice(0, 3) }} />);
+    openQuestions();
+    expect(screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`)).toEqual(['H2 Questions', 'H3 Access', 'H4 Q one?', 'H4 Q three?', 'H3 Files', 'H4 Q two?']);
+  });
+
+  it('without headings: one list up to three questions, two halves in reading order from four on, one level below the title', async () => {
+    const some = (n: number) => Array.from({ length: n }, (_, i): FaqItem => ({ id: `n${i}`, q: `Q ${i}?`, a: 'A.' }));
+    const lists = () => {
+      openQuestions();
+      const parents = [...new Set([...document.querySelectorAll('#faq [id^="faq-"]')].map((e) => e.parentElement!))];
+      return parents.map((p) => [...p.children].map((e) => e.id.replace('faq-', '')));
+    };
+    await mount(() => <Faq faq={{ items: some(3) }} />);
+    expect(lists()).toEqual([['n0', 'n1', 'n2']]);
+    cleanup();
+    await mount(() => <Faq faq={{ items: some(5) }} />);
+    expect(lists()).toEqual([['n0', 'n1', 'n2'], ['n3', 'n4']]);
+    expect(screen.getAllByRole('heading').map((h) => h.tagName)).toEqual(['H2', 'H3', 'H3', 'H3', 'H3', 'H3']);
   });
 
   it('the peek draws the same blocks as the section', async () => {

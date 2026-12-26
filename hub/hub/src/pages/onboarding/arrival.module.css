@@ -26,10 +26,11 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 }
 
-/* With the two paid offers in it the text column holds two cards side by side: more room for them, less for the art. */
+/* With the two paid offers in it the text column holds two cards side by side: more room for them, less for the art, which
+   keeps 252 px: the widest waiting picture (126 pixels) at two to one. */
 @container arrival (width >= 760px) {
   .hero[data-art]:has([data-offers]) {
-    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2.3fr) minmax(252px, 1fr);
   }
 
   .hero[data-art="offers"]:has([data-offers]) {
@@ -210,11 +211,12 @@
     display: none;
   }
 
-  /* The waiting picture stays on a narrow hero, as a small band above the words. */
+  /* The waiting picture stays on a narrow hero, above the words, at two to one. */
   .artWait {
     display: grid;
     order: -1;
-    inline-size: min(100%, 272px);
+    inline-size: min(100%, 252px);
+    padding-block-end: var(--sp-4);
   }
 }
 

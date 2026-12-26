@@ -1,9 +1,8 @@
 // Playwright (the Wallet card's stacked readout): the Billing wallet card reads like the kit
 // StatStrip cell: 14 / 20 px padding, the label over the 28/34 balance over the 12/16 note, 4 px apart, the
 // label in the strip's muted text token (the design's #6b6b6b is 4.46:1 on the card fill, under the 4.5:1 floor, the
-// same call as the strip's). Through the real page at 2400, 1350 and 390 in both themes. The GitHub bonus heading under
-// the balance takes the same label colour. Nothing is cut with the Referral credit and owed lines shown, nor with
-// seven-figure amounts on every line at phone width.
+// same call as the strip's). Through the real page at 2400, 1350 and 390 in both themes. Nothing is cut with
+// the Referral credit and owed lines shown, nor with seven-figure amounts on every line at phone width.
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 
@@ -27,12 +26,18 @@ const look = (page: Page) =>
       const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       return (x! + 0.05) / (y! + 0.05);
     };
-    const cs = getComputedStyle(card);
-    const face = card.querySelector<HTMLElement>('[class*="walletFace"]') ?? card;
+    // The ground the label really stands on: the nearest box around it that paints one (the card's face paints none).
+    const ground = (x: Element | null): string => {
+      for (let a = x; a; a = a.parentElement) {
+        const bg = getComputedStyle(a).backgroundColor;
+        const alpha = bg.startsWith('rgba') ? Number(bg.match(/[\d.]+/g)?.[3] ?? 1) : 1;
+        if (bg !== 'transparent' && alpha > 0) return bg;
+      }
+      return 'rgb(255, 255, 255)';
+    };
     const label = card.querySelector('h2#bill-wallet')!;
     const balance = card.querySelector<HTMLElement>('[data-balance]')!;
     const lc = getComputedStyle(label).color;
-    const faceBg = getComputedStyle(face).backgroundColor;
     // Cut either way, measured on the text itself. For every element holding text, each line of that text (its text-node
     // range rects) must lie inside every box that clips it: the element itself when it clips, each clipping ancestor up
     // to the root (the card's own box included even though it does not clip), so a zero-height or one-line-short box is
@@ -78,7 +83,7 @@ const look = (page: Page) =>
     const cut = [...overflows, ...outside];
     const order = label.getBoundingClientRect().bottom <= balance.getBoundingClientRect().top + 1;
     return {
-      labelContrast: ratio(lc, faceBg === 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : faceBg),
+      labelContrast: ratio(lc, ground(label)),
       balance: `${getComputedStyle(balance).fontSize}/${getComputedStyle(balance).lineHeight}`,
       order,
       cut,

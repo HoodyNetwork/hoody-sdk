@@ -14,7 +14,12 @@ import strings from './strings.en.json';
 import { onboardingStrings } from '../onboarding/fixtures.links';
 import './testWaits';
 
-const gate = vi.hoisted(() => ({ purchase: true, framed: false }));
+const gate = vi.hoisted(() => ({ purchase: true, framed: false, startHidden: false }));
+vi.mock('./parts/start', async (orig) => {
+  const start = await orig<Record<string, unknown>>();
+  const real = start.startHidden as (prefs: unknown) => boolean;
+  return { ...start, startHidden: (prefs: unknown) => gate.startHidden || real(prefs) };
+});
 vi.mock('@core', async (orig) => {
   const core = await orig<Record<string, unknown>>();
   const can = core.useCan as (cap: string) => boolean;
@@ -34,6 +39,7 @@ const counting: FixtureRule[] = [
 afterEach(() => {
   gate.purchase = true;
   gate.framed = false;
+  gate.startHidden = false;
   posts.retry = 0;
   posts.redeem = 0;
 });
@@ -67,7 +73,26 @@ describe('home: on the list for a free server', () => {
     expect(screen.getAllByText(strings['intro.guide'])).toHaveLength(1);
   });
 
-  it('shows the state as a live active milestone in words, with the email line and no-estimate line', async () => {
+  it('one row of steps on the page: the Start here card\'s, and none in the panel under it', async () => {
+    await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
+    await screen.findByText(strings['setup.waiting.title']);
+    const panel = document.querySelector('[data-setup="waiting"]') as HTMLElement;
+    const step = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-step="server"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(panel.contains(step)).toBe(false);
+    expect(step.getAttribute('aria-current')).toBe('step');
+    expect(document.querySelectorAll('[data-step="server"]')).toHaveLength(1);
+    expect(panel.querySelector('[data-step]')).toBeNull();
+    // Reading order: the step, what happens, the email, no wait estimate, then the ways to spend the wait.
+    const order = [step, ...[strings['setup.waiting.body'], strings['setup.waiting.email'], strings['setup.waiting.when']].map((words) => within(panel).getByText(words)), link(strings['setup.waiting.guide'])!];
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('with the Start here card hidden: a live active milestone in words, with the email line and no-estimate line', async () => {
+    gate.startHidden = true;
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     const panel = document.querySelector('[data-setup="waiting"]') as HTMLElement;
@@ -97,12 +122,12 @@ describe('home: on the list for a free server', () => {
     const said = card.cloneNode(true) as HTMLElement;
     said.querySelector('[data-offers]')?.remove();
     expect(said.textContent).not.toMatch(/\d/);
-    const art = card.querySelector('[data-wait-art="list"]') as HTMLElement;
+    const art = card.querySelector('[data-art="list"] [data-drawing]') as HTMLElement;
     expect(art).not.toBeNull();
     expect(art.getAttribute('aria-hidden')).toBe('true');
     expect(art.textContent).toBe('');
     expect(art.querySelector('a, button, [tabindex], [style]')).toBeNull();
-    expect(art.querySelector('animate, animateTransform')).not.toBeNull();
+    expect(art.querySelector('[class*="wave"]')).not.toBeNull();
     // The panel is the page's one card here: it shows all of itself, nothing scrolls inside it.
     expect(card.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
   });

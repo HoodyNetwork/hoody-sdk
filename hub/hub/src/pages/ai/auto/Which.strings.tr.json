@@ -1,0 +1,12 @@
+{
+  "q": "İş akışı mı, döngü mü, görev mi?",
+  "workflow": "İş akışı",
+  "workflow.what": "Aynı adımlar, aynı sırayla. İhtiyacınız olduğunda siz başlatırsınız.",
+  "loop": "Döngü",
+  "loop.what": "Bir sohbette tekrarlanan tek bir istek. O sohbet kapanınca veya bilgisayardaki yapay zeka yeniden başlayınca sona erer. Siz değiştirmezseniz 50 tekrardan sonra da biter. Bir bilgisayarda aynı anda en fazla {{max}} döngü çalışır.",
+  "todo": "Görev",
+  "todo.what": "Sonraya bırakılan tek bir iş. Siz söyleyince bir ajan yapar.",
+  "schedule": "Zamanlamalar",
+  "schedule.what": "Günün belirli bir saatinde yapılacak veya her şey kapalıyken de sürmesi gereken işler için. Bir Bot'tan bunu belirli bir saatte yapmasını da isteyebilirsiniz.",
+  "more": "Bunlar hakkında daha fazla bilgi"
+}

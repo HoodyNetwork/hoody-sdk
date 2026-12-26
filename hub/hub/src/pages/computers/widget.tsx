@@ -1,6 +1,6 @@
 // Home widget "Your computer": the selected computer at a glance, with its five programs one click away.
-import { computerLifecycle, computersPage, hostEnv, reachOf, useChangesVersion } from '@core';
-import { ComputerReads, Button, EmptyState, ErrorState, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, UnreachableState, compactFootprint, openOutside, useCardFootprint, usePageLink, useStrings, type IconName, type OutcomeKind } from '@kit';
+import { computerBeingMade, computerLifecycle, computersPage, reachOf, useChangesVersion } from '@core';
+import { ComputerReads, Button, EmptyState, ErrorState, OutcomeBanner, PageLinkTo, Row, RowNote, Skeleton, StatusPill, UnreachableState, compactFootprint, openOutside, useCardFootprint, usePageLink, useStrings, type IconName, type OutcomeKind } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { forgetCpuReads, subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
 import { PROGRAMS, PROGRAM_ATTENTION, bucket, uptimeParts, type ProgramLink } from './logic';
@@ -19,7 +19,7 @@ import { links as programsLinks } from '../programs/links';
 import type { Computer } from './types';
 import s from './parts/parts.module.css';
 
-const PROGRAM_ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+const PROGRAM_ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'kit-files', browser: 'browser' };
 
 export default function YourComputer() {
   const t = useStrings(strings);
@@ -37,8 +37,11 @@ export default function YourComputer() {
   }, [page.data]);
   const currentId = useCurrentComputerId();
   const c = computers.data?.find((x) => x.id === currentId);
+  // Made without the Hoody Kit: the four programs and the daemon that lists programs were never installed there, so the
+  // card says so in place of links that lead nowhere. Only a clear false: an answer without the field hides nothing.
+  const noKit = c?.hoody_kit === false;
   // Programs are read only while the computer runs (as the Programs tab does): a stopped one's daemon answers nothing.
-  const programs = usePrograms(c, c ? bucket(c.status) === 'running' : false);
+  const programs = usePrograms(c, c ? bucket(c.status) === 'running' && !noKit : false);
   // The foot's Programs link (null where the Programs page is not shown): its pill stands beside the link, never alone.
   const programsPage = usePageLink('programs');
   // Home mounts this widget: its presses are Home's (core's sender per page), so Computers shows them read-only
@@ -135,7 +138,9 @@ export default function YourComputer() {
         {startButton}
       </Row>
       {banner}
-      {compact ? (
+      {noKit ? (
+        <RowNote>{t('widget.noKit')}</RowNote>
+      ) : compact ? (
         launch.length > 0 && (
           <Row wrap gap={2}>
             {launch.map((p) => {
@@ -152,8 +157,8 @@ export default function YourComputer() {
         /* The five programs as one launch strip: joined cells over one darker actions band. */
         <ProgramStrip computer={c} running={running} />
       )}
-      {compact ? null : <div className={s.widgetFoot}>
-        {running && programs.data ? (
+      {compact ? null : <div className={s.widgetFoot} data-card-foot="">
+        {noKit && b !== 'starting' ? null : running && programs.data ? (
           // The link is the words; the pill beside it is a status of its own, not part of the link's underline. With no
           // Programs page to link to, neither shows (the pill would stand alone, with nothing to open).
           programsPage ? <span className={s.footLink}>
@@ -162,7 +167,7 @@ export default function YourComputer() {
           </span> : null
         ) : !running ? (
           // Still starting (or being made): nothing to start, so it says it is on its way, never "Start …".
-          <span className={s.faint}>{b === 'starting' ? t('state.starting.note') : t('widget.stopped', { name: c.name })}</span>
+          <span className={s.faint}>{b === 'starting' ? t(computerBeingMade(c.status) ? 'making.note' : 'state.starting.note') : t('widget.stopped', { name: c.name })}</span>
         ) : !subjectOf(c).server ? (
           // Running, but with no known server its programs are never read (usePrograms): say why, never "Start".
           <span className={s.faint}>{t('prog.noServer.body')}</span>
@@ -174,9 +179,8 @@ export default function YourComputer() {
             <ComputerReads failures={[{ id: c.id, context: t('widget.programsUnread'), error: programs.error, retry: programs.refetch, busy: programs.isFetching }]} />
           )
         ) : null}
+        {/* The card's header already leads to Computers ("View all"): no second link to it here. */}
         {bots !== undefined ? <PageLinkTo page="bots" href={botsLinks.list} variant="inline">{t('widget.bots', { count: bots })}</PageLinkTo> : null}
-        {/* A terminal card's header already leads to Computers ("View all"): one link to it per card there. */}
-        {hostEnv().browserPage === true ? <Link href={links.list}>{t('widget.all')}</Link> : null}
       </div>}
     </div>
   );

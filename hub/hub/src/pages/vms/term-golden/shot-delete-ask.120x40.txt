@@ -6,11 +6,11 @@
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐ VirtIO
- Vault                 │ │ ! Delete win11?                                              Esc × │ On ›
-                       │ │ ────────────────────────────────────────────────────────────────── │ 0 ›
-On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │ No
- Programs              │ │                                                                    │
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
+ Vault                 │ │ ! Delete win11?                                              Esc × │
+                       │ │ ────────────────────────────────────────────────────────────────── │ VirtIO
+On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │ UEFI with Secure Boot
+ Programs              │ │                                                                    │ Yes
  Schedules             │ │ • Its disk and everything on it are deleted.                       │
  Scripts               │ │ • Its snapshots are deleted.                                       │
  Logs                  │ │ • This cannot be undone.                                           │

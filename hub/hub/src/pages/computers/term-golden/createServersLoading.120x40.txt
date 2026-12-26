@@ -10,29 +10,29 @@
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │ Name                                      ┃ plucky-ruby-cobra   [Suggest another name]
- Programs              │ Leave this blank to use the suggested
- Schedules             │ name.
- Scripts               │
- Logs                  │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
- Tunnels               │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
- Notes                 │                                           ( ) ██ Mint  (•) ██ Sunflower
- AI    Waiting for you │                                           Hex code
- VMs                   │                                           │ #F7DC6F                      ████
-                       │
+ Programs              │ Keep this name or type your own.
+ Schedules             │
+ Scripts               │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
+ Logs                  │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
+ Tunnels               │                                           ( ) ██ Mint  (•) ██ Sunflower
+ Notes                 │                                           Hex code
+ AI    Waiting for you │                                           │ #F7DC6F                      ████
+ VMs                   │
                        │ Where it runs                             ◷ Loading…
                        │                                           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │                                           ▁▁▁▁▁▁▁▁▁▁▁
                        │                                           ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │                                           [+ Get a new server]
-Account                │
- Plans & Billing       │ Project and realm                         │ █ Home base ▾
- Referrals             │ Its people and rules apply.               [+ New project in this realm]
- Keys and tokens       │                                           Realm  █   Personal
- API                   │                                                  Added automatically
- Notifications      26 │
- Account               │
                        │
- + Rent servers        │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │ Project and realm                         │ █ Home base ▾
+Account                │ Its people and rules apply.               [+ New project in this realm]
+ Plans & Billing       │                                           Realm  █   Personal
+ Referrals             │                                                  Added automatically
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

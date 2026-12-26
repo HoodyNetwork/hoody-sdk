@@ -325,8 +325,8 @@ export function Images({ host }: { host: Host }) {
         title={t('images.title')}
         headless={bothEmpty}
         description={bothEmpty ? undefined : t('images.about')}
-        note={bothEmpty ? undefined : t('images.note')}
-        notePlacement="header"
+        // Where an own file goes is behind the title's ⓘ: beside the first sentence it made a paragraph of the head.
+        info={bothEmpty ? undefined : t('images.note')}
         actions={bothEmpty ? (filesLink ? { secondary: [filesLink] } : undefined) : { secondary: filesLink ? [addAction, filesLink] : [addAction] }}
         state={imagesState}
         notices={

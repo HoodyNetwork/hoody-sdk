@@ -120,9 +120,10 @@ function RenameRealmsDialog({ isOpen, onOpenChange, first, holds }: DialogProps)
                 <span className={cx(s.dot, r.tint && `rc-${r.tint}`)} aria-hidden="true" />
                 <span className={s.names}>
                   <span className={s.name}>{shownName}</span>
-                  <span className={s.short}>{realmShortId(r.id)}</span>
                   {isHeld && <span className={s.held}>{t('rename.held')}</span>}
                 </span>
+                {/* Tells two realms of one name apart: quiet at the row's end, not a second line under every name. */}
+                <span className={s.short}>{realmShortId(r.id)}</span>
                 {editing !== r.id && (
                   <IconButton icon="pen" label={t('rename.pen', { name: shownName })} variant="ghost" isDisabled={!!hold || sending} onPress={() => edit(r.id)} />
                 )}

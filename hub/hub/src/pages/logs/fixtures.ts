@@ -56,6 +56,21 @@ function visits(count: number, spanMin = 58, o: { burst?: number; burstAgoMin?: 
   return rows;
 }
 
+/** A healthy computer's hour with the Hub open: visits that went well, and three minutes ago the refusals Hoody's own programs gave
+ *  their callers (a deleted note, comments not there yet) and visits whose caller left (499). None is a problem (rules.ts answered). */
+function refusals(): Row[] {
+  const note = '/api/v1/notes/notebooks/a1b2c3d4e5f6a7b8c9d0e1f2/nodes/a1b2c3d4e5f6a7b8c9d0e1f1';
+  const told: [number, string, string][] = [
+    ...Array.from({ length: 7 }, (): [number, string, string] => [409, 'notes', `${note}/comment-anchors`]),
+    [404, 'notes', note], [499, 'agent', '/api/v1/agent/acp/agents'], [499, 'notes', '/api/v1/notes/notebooks'],
+  ];
+  const row = (tsMs: number, i: number, status: number, serviceName: string, url: string): Row => ({
+    id: 0, tsMs, level: 'info', status, source: 'edge', kind: 'request', serviceName, method: 'GET', url, durationMs: 4 + i, traceId: hex(i, 32), clientIp: '93.184.216.34',
+  });
+  const rows = Array.from({ length: 40 }, (_, i) => row(NOW - (55 - i) * MIN, i, 200, 'notes', '/api/v1/notes/notebooks')).concat(told.map((x, i) => row(NOW - 3 * MIN + i * 100, 40 + i, ...x)));
+  return rows.map((r, i) => ({ ...r, id: i + 1 }));
+}
+
 /** Bot calls (data.bot_label and the door and result the Bot call row names). */
 function botCalls(from: number, n: number): Row[] {
   const out: Row[] = [];
@@ -193,6 +208,7 @@ export default defineFixtures({
   states: {
     many: state(world(many)),
     quiet: state(world(merged(visits(40)))),
+    refusals: state(world(refusals(), { changes: [] })),
     long: state(world(merged(visits(120, 58, { long: true })))),
     manyRows: state(world(merged(visits(1900, 58, { burst: 60 })), { delayMs: 60 })),
     empty: state(world([], { changes: [], account: [], helper: [] })),

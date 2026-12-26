@@ -34,6 +34,8 @@ export interface TileInfo {
   readonly shareUrl: string | null;
   /** The catalogue refused this tile's address (a bad session or option). */
   readonly refused: boolean;
+  /** Refused for its number alone (an older launch's terminal-15001): the program's highest number that opens. */
+  readonly maxNumber?: number;
   readonly parentKeys: boolean;
   /** The computer's own colour, `#RRGGBB` (core computerColor), or null: no computer, or no usable colour. */
   readonly color: string | null;

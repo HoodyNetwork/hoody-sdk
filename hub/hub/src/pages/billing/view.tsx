@@ -10,7 +10,7 @@ import { useCore, useFreePlanStatus } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { takeBuyIntent, useBalance, useIdentity, useSubs, useUnknownCheckouts } from './data';
 import { links, viewOf } from './links';
-import { centsFromUsd, planQuestions, subByWholeId, upgradeState } from './logic';
+import { centsFromUsd, planQuestions, subByWholeId, upgradeState, walletQuestions } from './logic';
 import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from './parts/Bands';
 import { HeldTopUpSlot } from './parts/HeldTopUp';
 import { pageFaq } from './faq';
@@ -73,7 +73,9 @@ export default function BillingPage() {
   const faqs = pageFaq(t, status?.policy === 'legacy');
   const view = viewOf(q.view, hash);
   const selectQuestions = (all: readonly string[]) => {
-    const ids = view === 'plans' && !anchor?.startsWith('faq') ? planQuestions : all;
+    // Each view asks its own questions; a link to one that stands on the other view shows them all.
+    const own: readonly string[] = view === 'plans' ? planQuestions : view === 'wallet' ? walletQuestions : all;
+    const ids = anchor?.startsWith('faq-') && !own.includes(anchor.slice(4)) ? all : own;
     return ids.filter(id => id === 'freeServer' ? owns : id !== 'planFree' || showFree);
   };
   const waitingForAnswer = pending && (anchor === 'faq-freeServer' || anchor === 'faq-planFree');

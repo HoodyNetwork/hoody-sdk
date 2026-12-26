@@ -1,0 +1,1621 @@
+/* The Feed: places and sizes. Colours, type and controls are the kit's.
+   The page measures itself (room.ts) and says what it is: data-wide or data-narrow, data-compact, data-low, data-tiny. The
+   sizes below follow from that.
+
+   THE MEASURES OF A CARD, all of them here. A card is one composition: who asks, the question, the answers, the last row.
+   - The question is the first thing one sees: the card begins at the top of its frame, and what is free lies below it.
+   - The answers begin on one line on most cards: --say-h is kept above them, for who asks, the question and its sentence. It is
+     little, so a short question leaves no hole before its answers, and a longer text pushes them down.
+   - The answers keep the height of three (--answers-h), also when there are fewer; four stand two by two in the same height.
+     So the last row (Not sure, In my words, Skip) keeps its line too, right below them, and a hand that skips stays there.
+     Only a card with a list or a finished draft has its last row right below its one or two answers.
+   - What the last answer led to (the note) stands right below the last row, near the hand that takes it back. */
+.page {
+  --edge: var(--sp-6);
+  --note-h: 56px;
+  --bar-h: 48px;
+  --who-h: 36px;
+  --say-h: 120px;
+  --answer-h: 60px; /* an answer with its small words below it has room in it, so it is as high as one without */
+  --answers-h: calc(3 * var(--answer-h) + 2 * var(--sp-2));
+  --place-h: 44px;
+  --foot: var(--sp-5);
+  --frame-pad: var(--sp-6);
+
+  /* The line of small text that may take two lines, and of a line that shares its height with a mark. */
+  --line-small: 18px;
+  --line-mark: 22px;
+
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: clip; /* not "hidden": that can still be scrolled by a field that gets the focus, and nobody can scroll it back */
+  color: var(--hx-ink);
+  container: feedpage / size;
+}
+
+.page[data-wide] {
+  padding: var(--sp-6);
+}
+
+.page[data-wide][data-low] {
+  --say-h: 112px;
+  --answer-h: 48px;
+  --place-h: 36px;
+  --foot: var(--sp-4);
+  --frame-pad: var(--sp-4);
+}
+
+.page[data-narrow] {
+  --edge: var(--sp-4);
+  --what-h: 24px; /* the line under the Feed's name that says what it does */
+  --foot: var(--sp-3);
+}
+
+.page[data-narrow][data-low] {
+  --note-h: 44px;
+  --who-h: 28px;
+  --say-h: 96px;
+  --answer-h: 44px;
+  --foot: var(--sp-2);
+}
+
+.page[data-narrow][data-tiny] {
+  --note-h: 40px;
+  --who-h: 24px;
+}
+
+/* What of the page is seen: all of it, or what the keyboard of a phone leaves free (room.ts says how high). */
+.shown {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* ── the head of a wide page ── */
+.head,
+.name,
+.pageName {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.head {
+  min-block-size: 44px;
+}
+
+.titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+/* Little height: what the Feed does stands beside its name, and the line is no higher. */
+.page[data-wide][data-low] .titles {
+  flex-direction: row;
+  gap: var(--sp-4);
+  align-items: center;
+}
+
+.title {
+  flex: none;
+  font: var(--t-title);
+  letter-spacing: var(--tracking-head);
+}
+
+/* What this Feed does and which Bots do it: one sentence for everybody, quiet for somebody who knows it. */
+.what {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-wrap: pretty; /* long names take a second line: never one word alone in it */
+}
+
+/* The sentence, and behind it the small i. */
+.whatLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.page[data-narrow] .whatLine {
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: var(--what-h);
+  padding-inline: var(--edge);
+}
+
+/* Nothing over it (a Feed that is not started): it keeps the page's space above. */
+.page[data-narrow] .whatLine:first-child {
+  padding-block: var(--sp-3) var(--sp-2);
+}
+
+.page[data-narrow] .what {
+  font: var(--t-small);
+}
+
+.whatBot {
+  color: var(--hx-ink);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+/* A box of its own, so it is exactly as high as its words: room.ts useLines counts their lines by that. */
+.whatAll {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: fit-content;
+}
+
+.whatAll svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.whatBot > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: var(--sp-1);
+  vertical-align: -2px;
+}
+
+.faces {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--sp-1);
+  vertical-align: middle;
+}
+
+.faces > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* All realms: one line over the page, and the page has the room below it. */
+.all {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* It begins where the page's name does. Its height is the same in both: whether the page is wide also follows from its height. */
+.realmLine {
+  flex: none;
+  padding: var(--sp-2) var(--sp-4) 0;
+}
+
+.all:has(> .page[data-wide]) > .realmLine {
+  padding-inline: var(--sp-6);
+}
+
+.feeds {
+  flex: none;
+  margin-block-start: var(--sp-2);
+}
+
+.small {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* ── the one line of a phone ── */
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-block: var(--sp-1);
+
+  /* The first one is a bare word: with its own frame and padding it stands on the page's edge, 16 px. The last one is framed. */
+  padding-inline: var(--sp-px) var(--edge);
+}
+
+/* The Feed's name, and the short word that belongs to it right after. */
+.name {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* ── the two frames ── */
+.frames {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-4);
+  min-block-size: 0;
+}
+
+.page[data-wide] .frames,
+.page[data-wide] .begin {
+  margin-block-start: var(--sp-4);
+}
+
+.left,
+.right {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.left {
+  flex: 1;
+  background: var(--hx-card);
+}
+
+.page[data-wide] .left {
+  flex: 0 1 480px;
+  margin-inline: auto;
+}
+
+.page[data-wide][data-compact] .left {
+  flex-basis: 400px;
+}
+
+.page[data-wide] .left,
+.page[data-wide] .begin,
+.right {
+  overflow: clip;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+}
+
+.right {
+  flex: 1;
+  background: var(--hx-bg);
+}
+
+.tabs {
+  --tabs-h: var(--note-h);
+
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* The bar of the views: the same height as the note beside it. */
+.tabs > :first-child {
+  flex: none;
+  padding-inline: var(--edge);
+  background: var(--hx-card);
+}
+
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.now {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-block-size: var(--bar-h);
+  padding-inline: var(--edge);
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.live {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-round);
+  background: var(--hx-ok);
+}
+
+.nowText {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.work {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-block-size: 0;
+  padding: var(--frame-pad);
+}
+
+/* ── a part of the Map, or a draft ── */
+.part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding: var(--sp-5) var(--part-edge);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+
+  --part-edge: var(--sp-6);
+}
+
+.page[data-low] .part {
+  padding-block: var(--sp-3);
+
+  --part-edge: var(--sp-5);
+}
+
+/* Its rows go from edge to edge, so their lines and the ground of the question's row end together, and their words begin under
+   its title. */
+.part :is(.rows, .others) {
+  margin-inline: calc(-1 * var(--part-edge));
+}
+
+.part :is(.row, .rowAll, .other) {
+  padding-inline: var(--part-edge);
+}
+
+/* The beginning of the newest draft: the first thing in the frame, and always as high, so the places below it keep still. */
+.part[data-beginning] {
+  flex: none;
+  block-size: clamp(168px, 100cqh - 620px, 280px);
+}
+
+/* Little height: its title and two lines, so the question's own place below it stays whole. */
+.page[data-low] .part[data-beginning] {
+  block-size: 120px;
+}
+
+/* All the room beside the question; the part of the Map in it ends with its content. */
+.partRoom {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.part[data-ends] {
+  position: relative;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.part[data-ends] .partBody {
+  flex: none;
+}
+
+.partArt {
+  flex: none;
+  padding-block: var(--sp-2) var(--sp-4);
+}
+
+.partHead {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding-block-end: var(--sp-2);
+}
+
+.partName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.partCount {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.partBody {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* All rows once more, unseen: how many have room is counted with their heights. */
+.rows.probe,
+.areas.probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.rows,
+.others,
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The ring, the name, and the answer with its Change at the end edge. A long name or answer takes a second line, then it ends
+   with "…"; the answer never takes more than half. */
+.row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) fit-content(48%) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-block-size: var(--place-h);
+  padding-block: var(--sp-1);
+  border-block-start: var(--bw) solid var(--hx-line);
+  font: var(--t-body);
+  line-height: var(--lh-box-body);
+}
+
+.page[data-low] .row {
+  padding-block: 0;
+}
+
+.row > .rowValue:last-child {
+  grid-column: 3 / -1;
+}
+
+.row[data-now] {
+  background: var(--hx-fill);
+  font-weight: var(--fw-semibold);
+}
+
+/* The new answer lights up once, where it landed. The soft accent is grey in the Hub's own look, so the yellow is the accent
+   itself on the card's ground; its words stay readable on it in light and dark. */
+.row[data-fresh] {
+  animation: feed-fresh 900ms var(--ease-out);
+}
+
+@keyframes feed-fresh {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--hx-acc) 35%, var(--hx-card));
+  }
+}
+
+.ring {
+  flex: none;
+  justify-self: center;
+  box-sizing: border-box;
+  inline-size: 10px;
+  block-size: 10px;
+  border: var(--bw) solid var(--hx-btn-line);
+  border-radius: var(--r-round);
+}
+
+.ring[data-full] {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+}
+
+.row[data-now] .ring {
+  outline: calc(2 * var(--bw)) solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.rowName,
+.rowValue {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rowValue {
+  color: var(--hx-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--line-small);
+  text-align: end;
+}
+
+/* What the row would say: only while a mouse moves over an answer. */
+.rowValue[data-peek] {
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-1);
+  outline: var(--bw) solid var(--hx-btn-line);
+  outline-offset: -1px;
+  opacity: 0.64;
+}
+
+.rowNote {
+  display: block;
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+}
+
+.rowValue[data-set],
+.row[data-now] .rowValue {
+  color: var(--hx-ink);
+}
+
+.rowAll {
+  display: flex;
+  align-items: center;
+  block-size: 44px;
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The other areas of the Map: each its name with its number, and its places in the same rows as above. */
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  margin: 0;
+  padding: var(--sp-5) 0 0;
+  list-style: none;
+}
+
+.areas > li {
+  flex: none;
+}
+
+.otherLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding-block-end: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+:is(.otherLine, .other) > .otherName {
+  font: var(--t-body-strong);
+}
+
+/* ── the Map as a view ── */
+.mapRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-block: var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+  font: var(--t-body);
+}
+
+.mapText {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The whole answer: it is short by its own limit (VALUE_MOST), and a cut one could be read nowhere else on a phone. */
+.mapValue {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* An area that keeps only its number: one row each, right under the rows above, a line between them. */
+.other {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  block-size: var(--place-h);
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.otherName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draftBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* A text that is longer than its place fades out at the lower edge: no line is cut through its middle. At its end the free
+   space below it lies in the fade, so the last line is whole. */
+.fill {
+  flex: 1;
+  min-block-size: 0;
+  padding-block-end: var(--sp-7);
+  overflow-y: auto;
+  mask-image: linear-gradient(to bottom, var(--hx-ink) calc(100% - var(--sp-7)), transparent);
+}
+
+/* ── below the card of a phone ── */
+
+/* All the room the card and the note leave: how far the Map is, and the beginning of the newest draft. What is free lies at the
+   page's end. */
+.strip {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  overflow: hidden;
+  padding-inline: var(--edge);
+  border-block-start: var(--bw) solid var(--hx-line);
+  container: feedstrip / size;
+}
+
+.strip .part {
+  flex: 0 1 280px;
+  block-size: auto;
+  margin-block-end: var(--sp-4);
+  overflow: hidden;
+  padding: var(--sp-2) var(--sp-4) 0;
+  background: var(--hx-bg);
+}
+
+.strip .partName,
+.strip .partName :is(h2, h3) {
+  overflow: hidden;
+  font: var(--t-body-strong);
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A Feed that stands still until somebody does something says so in dark words with a dot before them; where something is wrong,
+   on the kit's warning ground. Never higher than its line: longer words are left out (room.ts useLines). */
+.now:is([data-look='stopped'], [data-look='paused']),
+.stand:is([data-look='stopped'], [data-look='paused']) {
+  color: var(--hx-ink);
+  font: var(--t-group);
+  line-height: var(--lh-box-small);
+}
+
+.now[data-look='stopped'],
+.stand[data-look='stopped'] {
+  /* The notice recipe (kit states/Band.module.css). The stripe lies in the line's own edge, so its words stay in line. */
+  background: var(--hx-warn-stripe) 0 0 / var(--bw-notice) 100% no-repeat, var(--hx-notice-warn);
+}
+
+.now[data-look='stopped']:dir(rtl),
+.stand[data-look='stopped']:dir(rtl) {
+  background-position-x: 100%;
+}
+
+.standDot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-round);
+  background: var(--hx-muted);
+}
+
+[data-look='stopped'] > .standDot {
+  background: var(--hx-warn-fill);
+}
+
+.standMore {
+  font-weight: var(--fw-regular);
+}
+
+/* On a phone its ground goes from edge to edge right below the card, and what is decided stays at the end of the page. */
+.strip:has(> .stand[data-look='stopped']) {
+  padding-inline: 0;
+}
+
+.strip:has(> .stand[data-look='stopped']) > * {
+  padding-inline: var(--edge);
+}
+
+/* No height for a line of the draft below its name: the name and the way to it stay, whole; with less height they go too. */
+@container feedstrip (height < 176px) {
+  .strip .part {
+    flex: none;
+    padding-block: var(--sp-2);
+  }
+
+  .strip .partHead {
+    padding-block-end: 0;
+  }
+
+  .strip .draftBody {
+    display: none;
+  }
+}
+
+@container feedstrip (height < 116px) {
+  .strip .part {
+    display: none;
+  }
+}
+
+/* The Bot is in no Feed: the panel beside its conversation scrolls by itself. */
+.besideNone {
+  box-sizing: border-box;
+  block-size: 100%;
+  overflow-y: auto;
+  padding: var(--edge);
+}
+
+.besideHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.besideHead :is(h2, h3) {
+  font: var(--t-section);
+}
+
+.besideArt {
+  padding-block-end: var(--sp-3);
+}
+
+/* With little height the Feeds one can choose come before the drawing. */
+@container feedpage (height < 620px) {
+  .besideArt {
+    display: none;
+  }
+}
+
+/* Hardly any height: the lines below the card go, unless they say what stands still or what the last press led to. The Map is in
+   the menu at the top, and there one changes what is decided. */
+@container feedpage (height < 420px) {
+  .strip:not(:has(> .stand)),
+  .note:has(> [data-stands]) {
+    display: none;
+  }
+}
+
+/* Even less (beside a Bot in a laptop's low window): the answers and the last row would leave the question one line. The card
+   then scrolls as one, from its question on. */
+@container feedpage (height < 340px) {
+  .page[data-tiny] .body {
+    overflow-y: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  .page[data-tiny] .say {
+    flex: none;
+  }
+}
+
+/* What stands still, and what is decided: one line each. */
+.decidedLine,
+.stand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  font: var(--t-small);
+}
+
+.decidedLine {
+  box-sizing: border-box;
+  min-block-size: var(--note-h);
+  color: var(--hx-muted);
+}
+
+/* Its button and the line over it: with less the card would push the button half out of the page. */
+.page[data-low] .strip {
+  min-block-size: calc(44px + var(--bw));
+}
+
+.standText {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Above a card that stands alone it has no strip around it that would give it the page's edge. */
+.left > .stand {
+  padding-inline: var(--edge);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* ── the note below the card: what the last answer led to ── */
+.note {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding-inline: var(--edge);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The frame goes on below it: the line says where the note ends. */
+.page[data-wide] .note {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.page .note:empty {
+  border: 0;
+}
+
+.noteRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-block-size: var(--note-h);
+  min-inline-size: 0;
+  padding-block: var(--sp-2);
+  font: var(--t-body);
+  line-height: var(--lh-box-body);
+}
+
+.page[data-low] .noteRow {
+  padding-block: var(--sp-1);
+}
+
+.noteRow + .noteRow {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.noteRow[data-quiet] {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.noteText {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* At most two lines: a small one that says what it is, and the answer; or one sentence. */
+.noteWords {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.noteWhat {
+  display: block;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page[data-low] .noteWhat + .noteWords {
+  -webkit-line-clamp: 1;
+}
+
+.strong {
+  font-weight: var(--fw-semibold);
+}
+
+/* ── the card ── */
+
+/* The place a finger and the wheel work on: a swipe is the card's, never the page's. As high as its card, so the note stands
+   right below it. */
+.place {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: pan-x pinch-zoom;
+}
+
+/* The questions of a new Feed take no swipe, and on a small phone their page scrolls: the finger is its. */
+.place[data-scrolls],
+.place[data-scrolls] .say {
+  touch-action: auto;
+}
+
+.place:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.move,
+.leaving {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.leaving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* One movement: the card that was answered stands 160 ms (useLeaving.ts), then both glide. */
+.move[data-from='below'] {
+  animation: feed-from-below var(--dur-3) var(--ease-out) both;
+}
+
+.move[data-from='above'] {
+  animation: feed-from-above var(--dur-3) var(--ease-out) both;
+}
+
+.leaving[data-to='above'] {
+  animation: feed-to-above var(--dur-3) var(--ease-out) both;
+}
+
+.leaving[data-to='below'] {
+  animation: feed-to-below var(--dur-3) var(--ease-out) both;
+}
+
+.move[data-late],
+.leaving[data-late] {
+  animation-delay: var(--dur-2);
+}
+
+@keyframes feed-from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes feed-from-above {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes feed-to-above {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes feed-to-below {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* The first card on its way (parts/ComingCard.tsx): the card's own boxes, with lines where its words will stand. They keep
+   still: the words above them say what is going on. */
+.comingLine {
+  display: block;
+  inline-size: 70%;
+  block-size: 12px;
+  margin-block: var(--sp-2);
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--hx-ink) 12%, transparent);
+}
+
+.comingLine[data-of='question'] {
+  inline-size: 90%;
+  block-size: 20px;
+}
+
+.comingLine[data-short] {
+  inline-size: 50%;
+}
+
+.comingAnswer {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--answer-h);
+  padding-inline: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  background: var(--hx-card);
+}
+
+.who {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-block-size: var(--who-h);
+  font: var(--t-small);
+}
+
+.mark {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.page[data-low] .mark {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.whoName {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.whoArea {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.needsDot {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: var(--sp-2);
+  border-radius: var(--r-round);
+  background: var(--hx-warn-fill);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--sp-4) var(--edge) var(--foot);
+}
+
+.page[data-narrow] .body {
+  padding-block-start: var(--sp-3);
+}
+
+.page[data-low] .body {
+  padding-block-start: var(--sp-2);
+}
+
+/* The text: the same least height on every card (the measures at the top of this file). What is longer takes the room below
+   the last row, then scrolls here. The space before the answers stands outside of it, so it is there also when the text is
+   long or cut. */
+.say {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--sp-1);
+  box-sizing: border-box;
+  min-block-size: calc(var(--say-h) - var(--sp-4));
+  margin-block-end: var(--sp-4);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  touch-action: pan-x pinch-zoom;
+}
+
+/* A drawing over the words, for the cards that say that nothing is asked now; only where there is height for it. */
+.sayArt {
+  display: none;
+  flex: none;
+  padding-block-end: var(--sp-2);
+}
+
+@container feedpage (height >= 720px) {
+  .sayArt {
+    display: block;
+  }
+}
+
+.page[data-low] .say {
+  min-block-size: calc(var(--say-h) - var(--sp-2));
+  margin-block-end: var(--sp-2);
+}
+
+/* Less height than the measures need: the text takes what the answers and the last row leave, so these are never cut. */
+.page[data-tiny] .say {
+  min-block-size: 0;
+}
+
+/* A part that scrolls asks for the finger only while something of it is cut. */
+.say[data-cut] {
+  touch-action: pan-y pinch-zoom;
+}
+
+.question {
+  flex: none;
+  font: var(--t-heading);
+  letter-spacing: var(--tracking-head);
+}
+
+/* The kit's heading takes plain text only, so its words get their own direction here (elsewhere: Said.tsx). Inline, so the
+   line stays on the page's side. */
+.question :is(h2, h3) {
+  display: inline;
+  font: inherit;
+  letter-spacing: inherit;
+  unicode-bidi: plaintext;
+}
+
+.page[data-low][data-narrow] .question {
+  font: var(--t-section);
+}
+
+.sentence {
+  flex: none;
+  font: var(--t-body);
+}
+
+.why {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Little height: where the question comes from is the first to go. */
+.page[data-low][data-narrow] .question ~ .why {
+  display: none;
+}
+
+.told {
+  flex: none;
+  font: var(--t-small);
+}
+
+.told:empty {
+  display: none;
+}
+
+/* What is said about the card stands where its source stood, so the question keeps its place when it comes. */
+.say:not([data-whole]):has(> .told:not(:empty)) > .why {
+  display: none;
+}
+
+/* On the smallest screen what is said about the card takes the place of its sentence, as a reason does. Never on the card of
+   a finished draft: its sentence can end with a warning. */
+.page[data-tiny] .say:not([data-whole]):has(.told:not(:empty)) .sentence {
+  display: none;
+}
+
+.answers {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-block-size: var(--answers-h);
+}
+
+/* A card with a list or a finished draft has one or two answers and is no question: its last row follows them. An answer with
+   a field below it takes only its own height. */
+.say:is([data-long], [data-whole]) + .answers,
+.answers:has(+ .answers) {
+  min-block-size: 0;
+}
+
+.answers:empty {
+  display: none;
+}
+
+/* The field below the answer that opened it. */
+.answers + .answers {
+  margin-block-start: var(--sp-3);
+}
+
+/* Four answers: two by two, as high as three. */
+.answers[data-many] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(calc((3 * var(--answer-h) + var(--sp-2)) / 2), auto);
+}
+
+/* An answer: the kit's button for words that may wrap, in the shape of this page. Nothing on it looks chosen, not under
+   the pointer either: only its ground changes a little. A card that was answered shows its answer pressed. */
+.card .answers .choice,
+.card .answers .plate {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--answer-h);
+  padding: var(--sp-1) var(--sp-4);
+  border: var(--bw) solid var(--hx-btn-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  text-align: start;
+}
+
+.card .answers .choice[data-hovered],
+.card .answers .choice[data-pressed] {
+  border-color: var(--hx-btn-line);
+  background: var(--hx-fill);
+}
+
+.card .answers .plate[data-picked] {
+  border-color: var(--hx-ink);
+  background: var(--hx-fill);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-ink);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.answerText {
+  font: var(--t-body-strong);
+  font-size: var(--fs-md);
+  line-height: var(--lh-box-body);
+  overflow-wrap: anywhere;
+}
+
+.answerSub,
+.suggested {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* A suggested answer is as high as the others: who suggested it stands beside its small words, not in a third line. */
+.page:not([data-low]) .answer:has(.suggested) {
+  flex-flow: row wrap;
+  gap: 0 var(--sp-3);
+}
+
+.page:not([data-low]) .answer:has(.suggested) .answerText {
+  flex: 1 0 100%;
+}
+
+/* Low rows: the small words stand beside the answer, not under it. */
+.page[data-low] .answers:not([data-many]) .answer {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+}
+
+/* Two by two with little height: the small words keep to one line, so the last row stays where it is. */
+.page[data-low] .answers[data-many] .answerSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On the smallest screen a suggested answer is as high as the others: "Suggested" takes the place of its small words. */
+.page[data-tiny] .answers[data-many] .answerSub,
+.page[data-tiny] .answer:has(.suggested) .answerSub {
+  display: none;
+}
+
+.page[data-tiny] .suggested {
+  line-height: var(--lh-box-small);
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.message {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  font: var(--t-small);
+}
+
+.items {
+  flex: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 32px;
+  font: var(--t-body);
+}
+
+.itemText {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.wishes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* ── the last row ── */
+.last {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 44px;
+  margin-block-start: var(--sp-3);
+}
+
+.page[data-low] .last {
+  margin-block-start: var(--sp-2);
+}
+
+.on {
+  margin-inline-start: auto;
+}
+
+/* ── much width, hardly any height: a phone on its side, a page at 200 % ──
+   The question on the left with the last row below it, its answers on the right. */
+.page[data-flat] .place {
+  flex: 1;
+}
+
+.page[data-flat] .body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sp-5);
+}
+
+.page[data-flat] .say {
+  grid-area: 1 / 1;
+  min-block-size: 0;
+  margin-block-end: 0;
+}
+
+.page[data-flat] .answers {
+  grid-area: 1 / 2 / -1;
+  align-self: end; /* the lowest answer ends on the line of the last row */
+  box-sizing: border-box;
+  min-block-size: 0;
+  max-block-size: calc(100% + var(--sp-1));
+
+  /* Room for the ring around a field or an answer: a part that scrolls would cut it. */
+  margin: 0 calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1));
+  padding: var(--sp-1);
+  overflow-y: auto;
+}
+
+/* The card after a while away has two answers and a question of three comes next: they begin on the same line. */
+.page[data-flat] .answers[data-three] {
+  min-block-size: calc(var(--answers-h) + 2 * var(--sp-1));
+}
+
+/* The answer that opened a field stands below the question, the field where the answers were. */
+.page[data-flat] .answers:has(+ .answers) {
+  grid-area: 2 / 1;
+  padding-block-start: var(--sp-2);
+}
+
+.page[data-flat] .last {
+  grid-area: 3 / 1;
+}
+
+/* Only what stands still is there, as high as its line: the rest is the card's. */
+.page[data-flat] .strip {
+  flex: none;
+}
+
+/* ── the keyboard of a phone lies over the page ──
+   The question, the field and its buttons share what is left; what stands around them is there again after it. */
+.page[data-typing] :is(.head, .feeds, .top, .whatLine, .note, .strip) {
+  display: none;
+}
+
+.page[data-typing] :is(.say, .answers) {
+  min-block-size: 0;
+}
+
+.page[data-typing='tight'] .who {
+  display: none;
+}
+
+/* "Not sure" after its press: filled with ink, like a pressed answer in the drawing. */
+.card .body .last .asked {
+  --plate: var(--hx-ink);
+  --plate-line: var(--hx-ink);
+
+  color: var(--hx-on-ink);
+}
+
+/* "In my words" is a pencil where the row is short; its name stays for those who hear it. */
+.page[data-compact] .pen > :not(svg, :has(svg)),
+.last[data-tight] .pen > :not(svg, :has(svg)) {
+  display: none;
+}
+
+.page:not([data-compact]) .last:not([data-tight]) .pen svg {
+  display: none;
+}
+
+/* ── a view in the right frame ── */
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  background: var(--hx-card);
+}
+
+.panelHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 44px;
+  padding: var(--sp-2) var(--edge) 0;
+}
+
+/* The arrow itself stands on the edge the text below has; its press area reaches out to the side. */
+.panelHead > button:first-child {
+  margin-inline-start: calc(-1 * (var(--sp-3) + var(--sp-half)));
+}
+
+.panelTitle {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* It holds its own hidden inputs (a radio's, a checkbox's): without `relative` they lie in a box around it, and the focus
+   scrolled that one. */
+.panelBody {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  padding: var(--frame-pad) var(--edge);
+  overflow-y: auto;
+}
+
+.panelFoot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--edge);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.panelDo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+/* Who gives the Bots work, over Start, and its small i beside it: on a phone that is as high as a finger. */
+.workLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.workLine > span {
+  min-inline-size: 0;
+  text-wrap: pretty;
+}
+
+.dayRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+/* Room for a name on one line. Where a fifth button leaves less than that, the control goes below the name. */
+.dayName {
+  flex: 1 1 88px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The groups of Settings: a line between two of them, no titles. */
+.setGroup {
+  padding-block: var(--sp-5);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.setGroup:first-child {
+  padding-block-start: 0;
+}
+
+.setMore {
+  padding-block-start: var(--sp-3);
+}
+
+/* The fold sets its content in under its title; here the names and controls keep the two columns of the rows above. */
+.moreRows {
+  margin-inline-start: calc(-1 * (var(--icon-sm) + var(--sp-1)));
+}
+
+/* ── the three questions of a start, and the start page ── */
+.begin {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  inline-size: 100%;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  background: var(--hx-card);
+}
+
+/* The kit's banner measures its own width, so in the row of a drawer's foot it has none by itself. */
+.refused {
+  inline-size: 100%;
+}
+
+.said {
+  padding-inline: var(--sp-4);
+}
+
+.page[data-narrow] .said {
+  padding-block: var(--sp-6);
+}
+
+/* The sentence of a card beside a Bot's conversation. */
+.sideText {
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.frame {
+  display: block;
+  box-sizing: border-box;
+  block-size: 60vh;
+  inline-size: 100%;
+  border: var(--bw) solid var(--hx-line);
+  background: var(--hx-paper);
+}
+
+.frame[data-fill] {
+  flex: 1;
+  block-size: auto;
+  min-block-size: 0;
+  border: 0;
+}
+
+/* ── the row on Home ── */
+.homeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+}
+
+.homeText {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

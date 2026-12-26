@@ -1,7 +1,7 @@
 // The registry files (Table R and S) hold what the detector's built-in DEFAULT_REGISTRY holds, plus only the
 // strict anatomy's own entries, the DetailHeader slots, the page banner slots and
 // PlanCard's, the Composer's Talk slots, the list-detail panes, a DetailPage's footer (and its DetailFooter's body) and the overlay
-// and banner props, the menu trigger and the tab strip's controls, the page header's actions and the HeaderReadout's text: once they exist the detector reads them instead, so any other difference would change the
+// and banner props, a settings row's end, the menu trigger and the tab strip's controls, the page header's actions and the HeaderReadout's text: once they exist the detector reads them instead, so any other difference would change the
 // layout test's count. They stay plain data the detector can evaluate without imports.
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -26,7 +26,7 @@ function slotHits(page: string): string[] {
   const kit: Record<string, string> = {
     'kit/index.ts': "export * from './layouts/ListDetailPage';\nexport * from './misc/Misc';",
     'kit/layouts/ListDetailPage.tsx': [
-      'export function DetailHeader(p: any) { return <header>{p.title}{p.status}{p.meta}{p.actions}</header>; }',
+      'export function DetailHeader(p: any) { return <header>{p.title}{p.status}{p.meta}{p.actions}{p.tools}</header>; }',
       'export function ListDetailPage(p: any) { return <div>{p.toolbar}{p.list}{p.detail}</div>; }',
       'export function DetailBody(p: any) { return <div>{p.children}</div>; }',
       'export function DetailFooter(p: any) { return <footer>{p.body}{p.children}</footer>; }',
@@ -85,6 +85,11 @@ function slotHits(page: string): string[] {
       'export function SessionView(p: any) { return <div>{p.empty}{p.limitOffer}</div>; }',
       'export function ConversationView(p: any) { return <div>{p.limitOffer}</div>; }',
       'export function ContinueOnHoody(p: any) { return <div />; }',
+      'export function SettingRow(p: any) { return <div>{p.label}{p.help}{p.children}{p.actions}</div>; }',
+      'export function PauseControl(p: any) { return <span />; }',
+      'export function StopAllButton(p: any) { return <button />; }',
+      'export function ConfirmEffect(p: any) { return <div>{p.note}</div>; }',
+      'export function softBreaks(text: string, dir?: string): any { return text; }',
     ].join('\n'),
   };
   const r = A.scan({ ...kit, 'pages/x/view.tsx': page }, { registry: A.loadRegistry(join(import.meta.dirname)) });
@@ -96,7 +101,7 @@ describe('kit/layouts/anatomy registries', () => {
     const loaded = A.loadRegistry(join(import.meta.dirname));
     const base = structuredClone(A.DEFAULT_REGISTRY);
     expect(loaded.slots.AnatomySection).toEqual({ notices: 'notices' });
-    expect(loaded.slots.DetailHeader).toEqual({ title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions' });
+    expect(loaded.slots.DetailHeader).toEqual({ title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions', tools: 'header-actions' });
     expect(loaded.slotTypes.actions).toEqual([...base.slotTypes.actions!, 'ActionBar']);
     expect(loaded.slots.PanelFrame).toEqual({ actions: 'actions', tabs: 'panel-tabs', footer: 'panel-status' });
     expect(loaded.slotTypes['panel-tabs']).toEqual(['Tabs']);
@@ -126,14 +131,25 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.Dialog).toEqual({ titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions', footer: 'actions' });
     expect(loaded.slots.ConfirmDialog).toEqual({ titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' });
     expect(loaded.slots.DangerConfirm).toEqual({ titleMark: 'mark', body: 'inline-text' });
+    expect(loaded.slots.ConfirmEffect).toEqual({ note: 'inline-text' });
+    // A settings row's end takes the actions, the Pause and Stop controls, or a state with no control here; SettingSwitch keeps the plain actions.
+    expect(loaded.slots.SettingRow).toEqual({ ...base.slots.SettingRow, actions: 'row-end' });
+    expect(loaded.slotTypes['row-end']).toEqual([...loaded.slotTypes.actions!, 'StatusPill', 'PauseControl', 'StopAllButton']);
     expect(loaded.slots.OutcomeBanner).toEqual({ ...base.slots.OutcomeBanner, body: 'inline-text' });
     // A Drawer's foot `reason` is words or the one line that leads to what is missing, `primaryOnPhone` the open step's primary the foot mirrors under 600 px.
     expect(loaded.slots.Drawer).toEqual({ subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'foot-reason', primaryOnPhone: 'actions' });
     expect(loaded.slotTypes['foot-reason']).toEqual([...loaded.slotTypes['inline-text']!, 'ReasonLine']);
-    // The Bot's picture on a chat's activity line, and a toolbar's start control.
-    expect(loaded.slots.ActivityLine).toEqual({ mark: 'line-mark', ...base.slots.ActivityLine });
+    // The Bot's picture and the opener of its tasks on a chat's activity line, and a toolbar's start control.
+    expect(loaded.slots.ActivityLine).toEqual({ mark: 'line-mark', more: 'line-more', ...base.slots.ActivityLine });
     expect(loaded.slotTypes['line-mark']).toEqual(['BotMark']);
+    expect(loaded.slotTypes['line-more']).toEqual(['Row']);
     expect(loaded.slots.Toolbar).toEqual({ start: 'toolbar' });    expect(loaded.slotTypes.outcome).toEqual(['Outcome']);
+    // The offer of an account with no server: its one action, as an EmptyState's.
+    expect(loaded.slots.FreePlanAvailability).toEqual({ action: 'actions' });
+    // An empty place's picture is one of the Hub's own drawings, nothing else.
+    expect(loaded.slots.EmptyState).toEqual({ ...base.slots.EmptyState, picture: 'picture' });
+    expect(loaded.slots.FirstUseState).toEqual({ ...base.slots.FirstUseState, picture: 'picture' });
+    expect(loaded.slotTypes.picture).toEqual(['Drawing', 'ShellPicture']);
     expect(loaded.slotTypes.mark).toEqual(['ComputerMark']);
     expect(loaded.slots.ActionMenu).toEqual({ trigger: 'menu-trigger' });
     expect(loaded.slots.Tabs).toEqual({ before: 'tabs-control', after: 'tabs-control', end: 'tabs-end' });
@@ -149,12 +165,17 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes['toolbar-note']).toEqual([...loaded.slotTypes.text!, 'Row', 'RowNote', 'TextButton']);
     expect(loaded.slotTypes.card).toEqual([...base.slotTypes.body!, 'CutFrame']);
     expect(loaded.slotTypes.expanded).toEqual([...base.slotTypes.body!, 'AddressField']);
-    // The text list is the detector default plus the kit's ComputerLink; a cell takes every text part, RowNote, CellLines,
+    // The restart of a computer that is too old: the words of the frame and of the line, and the way beside the restart.
+    expect(loaded.slots.RestartFrame).toEqual({ body: 'text', secondary: 'actions' });
+    expect(loaded.slots.RestartLine).toEqual({ children: 'text' });
+    expect(loaded.slots.Outcome).toEqual({ detail: 'inline-text' });
+    // The text list is the detector default plus the kit's ComputerLink and RestartLine; a cell takes every text part, RowNote, CellLines,
     // MarkCell (a leading mark before the words), ProviderMark (an AI account's row names its provider after the provider's mark) and ScaleBar (a plan beside the others) and SrOnly (words only a screen reader gets, beside a row's mark).
-    expect(loaded.slotTypes.text).toEqual([...base.slotTypes.text!, 'ComputerLink']);
-    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars']);
+    expect(loaded.slotTypes.text).toEqual([...base.slotTypes.text!, 'ComputerLink', 'RestartLine']);
+    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars']);
     expect(loaded.slots.CellLines).toEqual({ children: 'cell' });
     expect(loaded.slots.MarkCell).toEqual({ mark: 'cell', children: 'cell', after: 'cell' });
+    expect(loaded.slots.StateRow).toEqual({ name: 'cell', state: 'inline-text', facts: 'text', children: 'cell' });
     expect(loaded.slotTypes['conv-usage']).toEqual(['UsageTab']);
     expect(loaded.slotTypes['conv-reviews']).toEqual(['ReviewReports']);
     expect(loaded.slotTypes['conv-session']).toEqual(['SessionView', 'SessionTab']);
@@ -162,6 +183,9 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.SessionView).toEqual({ empty: 'empty', limitOffer: 'limit-offer' });
     expect(loaded.slots.ConversationView!.limitOffer).toBe('limit-offer');
     expect(loaded.slotTypes['limit-offer']).toEqual(['ContinueOnHoody']);
+    // What connects the chosen row of a form's list of models, right under it.
+    expect(loaded.slots.ModelRows).toEqual({ under: 'row-setup' });
+    expect(loaded.slotTypes['row-setup']).toEqual(['PlanSignIn', 'RowSetup']);
     // The Session tab's `extra`: the host's own sections of the chat's settings, a list-detail pane's parts.
     expect(loaded.slots.SessionTab).toEqual({ extra: 'pane' });
     expect(loaded.slots.FeaturePlate).toEqual({ identity: 'plate-identity', tools: 'plate-tools', footer: 'plate-footer' });
@@ -195,7 +219,14 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.portals;
     rest.slots.ActivityLine = base.slots.ActivityLine!;
     delete rest.slots.Toolbar;
-    for (const k of ['foot-reason', 'line-mark']) delete rest.slotTypes[k];
+    delete rest.slots.FreePlanAvailability;
+    rest.slots.EmptyState = base.slots.EmptyState!;
+    rest.slots.FirstUseState = base.slots.FirstUseState!;
+    delete rest.slotTypes.picture;
+    delete rest.slots.RestartFrame;
+    delete rest.slots.RestartLine;
+    delete rest.slots.Outcome;
+    for (const k of ['foot-reason', 'line-mark', 'line-more']) delete rest.slotTypes[k];
     rest.slots.DataTable = base.slots.DataTable!;
     rest.slots.ConversationView = base.slots.ConversationView!;
     for (const k of ['toolbar', 'toolbar-note', 'card', 'expanded', 'cell', 'conv-usage', 'conv-session', 'conv-reviews']) delete rest.slotTypes[k];
@@ -210,11 +241,15 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.Dialog;
     delete rest.slots.ConfirmDialog;
     delete rest.slots.DangerConfirm;
+    delete rest.slots.ConfirmEffect;
+    rest.slots.SettingRow = base.slots.SettingRow!;
+    delete rest.slotTypes['row-end'];
     delete rest.slots.Drawer;
     delete rest.slots.ActionMenu;
     delete rest.slots.Tabs;
     delete rest.slots.CellLines;
     delete rest.slots.MarkCell;
+    delete rest.slots.StateRow;
     delete rest.slots.FeaturePlate;
     delete rest.slots.SessionTab;
     delete rest.slotTypes['plate-identity'];
@@ -471,6 +506,23 @@ describe('kit/layouts/anatomy registries', () => {
     expect(slotHits(page('<Drawer footer={<div><Button /></div>} />'))).toEqual(['Drawer.footer: a raw <div> in a footer slot']);
     expect(slotHits(page('<Drawer outcome={<Button />} />'))).toEqual(['Drawer.outcome: <Button> in a outcome slot']);
     expect(slotHits(page('<Drawer primary={<p>Go</p>} />'))).toEqual(['Drawer.primary: a raw <p> in a actions slot']);
+  });
+
+  it('a settings row ends in actions, the Pause and Stop controls or a state; a mark or raw markup there is the hit', () => {
+    const page = (el: string) =>
+      `import { SettingRow, StatusPill, PauseControl, StopAllButton, Button, ComputerMark } from '@kit';\nexport function V(p: any) { return ${el}; }`;
+    expect(slotHits(page('<SettingRow label="a" actions={<StatusPill>On</StatusPill>} />'))).toEqual([]);
+    expect(slotHits(page('<SettingRow label="a" actions={({ helpId }: any) => <PauseControl describedBy={helpId} />} />'))).toEqual([]);
+    expect(slotHits(page('<SettingRow label="a" actions={p.run ? <StopAllButton /> : <Button />} />'))).toEqual([]);
+    expect(slotHits(page('<SettingRow label="a" actions={<ComputerMark />} />'))).toEqual(['SettingRow.actions: <ComputerMark> in a row-end slot']);
+    expect(slotHits(page('<SettingRow label="a" actions={<span />} />'))).toEqual(['SettingRow.actions: a raw <span> in a row-end slot']);
+  });
+
+  it("ConfirmEffect's note: a sentence or a command from the kit's softBreaks passes; raw markup from a helper is the hit", () => {
+    const page = (helper: string) =>
+      `import { ConfirmEffect, softBreaks } from '@kit';\nconst shown = (x: string) => ${helper};\nexport function V() { return <ConfirmEffect note={shown('a')} />; }`;
+    expect(slotHits(page("softBreaks(x, 'ltr')"))).toEqual([]);
+    expect(slotHits(page('<bdi dir="ltr">{x}</bdi>'))).toEqual(['ConfirmEffect.note: a raw <bdi> in a inline-text slot']);
   });
 
   it('MarkCell in a DataTable cell: a mark, words and an after part pass as cell content; a block part in any of them is the hit', () => {

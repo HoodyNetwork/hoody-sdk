@@ -1,25 +1,28 @@
-// A page's FAQ: explanations live in a "Questions" section at the bottom of
+// A page's FAQ: explanations live in a "Questions" section, the last thing on
 // the page; a dialog, card or empty state keeps one short line and a FaqLink.
-//   Faq      the section: one Disclosure per item (anchor `#faq-<id>`), and the landing that opens, scrolls to and focuses
-//            the item a `#faq-<id>` location names.
-//   FaqLink  on the page: a link to the item's anchor when the item can be reached; otherwise, and always inside an
-//            overlay, a peek (a Popover with the whole answer). Targets are found by their anchor id in the DOM, never
-//            through a registry, so a FaqLink works beside any archetype.
+//   Faq      the section: closed, one row with the number of questions; open, one Disclosure per item (anchor `#faq-<id>`)
+//            under the items' headings. A `#faq-<id>` location opens it, and the landing opens, scrolls to and focuses the
+//            item it names. Every page starts with it closed.
+//   FaqLink  on the page: a link to the item's anchor when the item (or the closed row that holds it) can be reached;
+//            otherwise, and always inside an overlay, a peek (a Popover with the whole answer). Targets are found by their
+//            anchor id in the DOM, never through a registry, so a FaqLink works beside any archetype.
 // An answer is plain text. A blank line in it starts a new block: a paragraph, a list (every line starts "- ") or numbered
-// steps (every line starts "1. ", "2. "…). The section and the peek draw the blocks the same way; an answer with no blank
-// line is one paragraph, as it always was.
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../controls/Button';
-import { Disclosure } from '../controls/Disclosure';
+// steps (every line starts "1. ", "2. "…); `**words**` are bold. The section and the peek draw them the same way.
+import { type MouseEvent, type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { Button as AriaButton, Disclosure as AriaDisclosure, DisclosurePanel } from 'react-aria-components';
+import { useDisabledPressRef } from '../controls/disabledPress';
+import { Disclosure, type DisclosureProps } from '../controls/Disclosure';
 import { Link, type LinkProps } from '../controls/Link';
+import { Icon } from '../icons';
 import { useFaqHref, useFaqPush, useGo, useLandedMark, useLocationEntry, useLocationHash } from '../nav';
 import { Popover } from '../overlays/Popover';
-import { afterFrames, onOverlayClosed, onOverlaysIdle, overlaysBusy, useIsPhone } from '../overlays/shared';
+import { afterFrames, onOverlayClosed, onOverlaysIdle, overlaysBusy } from '../overlays/shared';
 import { motionOff } from '../perf';
 import strings from '../strings.en.json';
 import { useStrings } from '../strings';
-import { isFaqHash, targetOf, validate } from './faq.pure';
+import { answerBlocks, boldRuns, groupsOf, isFaqHash, itemsOf, targetOf, validate } from './faq.pure';
 import { clearHere, markHere } from './hereMark';
+import { QuestionsAsideContext } from './questionsAside';
 import s from './Faq.module.css';
 
 export { isFaqHash };
@@ -29,26 +32,41 @@ export interface FaqItem {
   id: string;
   /** A question the person would ask; ends with "?". */
   q: string;
-  /** The answer, plain text. A blank line starts a new block: a paragraph, a list (each line "- …") or steps (each line "1. …"). */
+  /** The answer, plain text. A blank line starts a new block: a paragraph, a list (each line "- …") or steps (each line
+   *  "1. …"). `**words**` are bold. */
   a: string;
   /** One optional navigation link after the answer (program rules, a Guide topic). */
   action?: { label: string; href: LinkProps['href'] };
+  /** The screen this question stands on, where one list serves several screens (the AI tab): FaqSpec.on names it.
+   *  'link': it stands on none, a FaqLink shows it where it is asked. */
+  on?: string;
+  /** The small heading it stands under ("Access"): questions with the same words are one group. A page gives every
+   *  question one, or none. */
+  group?: string;
 }
 
 /** Descriptors only, never a ReactNode. An empty `items` throws in dev. */
 export interface FaqSpec {
   items: readonly FaqItem[];
+  /** Only the questions of this screen (FaqItem.on). Without it, every item. */
+  on?: string;
   /** `quiet`: a calmer well for a page that already leads with its own marks (Referrals): roomier question rows, the
    *  question underlined in ink on hover and keyboard focus instead of the accent hover bar, a muted chevron while
-   *  closed. The open card keeps its ink bar. Look only; the terminal draws the same questions. */
-  appearance?: 'quiet';
+   *  closed. The open card keeps its ink bar.
+   *  `panel`: one more card on a page of cards (Models & keys, Rules & hooks): the title in a card title's type and at its
+   *  inset, the rows kept off the frame. Look only; the terminal draws the same questions. */
+  appearance?: 'quiet' | 'panel';
 }
 
 export interface FaqProps {
   /** Questions and answers for this page. */
   faq: FaqSpec;
-  /** Heading levels: the section title and its questions. 2 and 3 on a page root; 3 and 4 in a ListDetail list pane or inspector. */
+  /** Heading levels: the section title and its questions, one lower under group headings. 2 and 3 on a page root; 3 and 4
+   *  in a ListDetail list pane or inspector. */
   titleLevel?: 2 | 3;
+  /** How often the section was asked for by something beside it (a settings rail's "Questions" entry): each new number
+   *  opens it. 0, the default: not yet. */
+  asked?: number;
   /** Extra class for the section (the archetype's width/placement). */
   className?: string;
 }
@@ -64,37 +82,21 @@ const anchorId = (id: string): string => `faq-${id}`;
 
 // ── Answer ────────────────────────────────────────────────────────────────────────────
 
-type AnswerBlock = { kind: 'p'; text: string } | { kind: 'ul' | 'ol'; items: string[] };
-
-const BULLET = /^- +/;
-const STEP = /^[0-9]{1,2}\. +/;
-
-/** The blocks of an answer: split at blank lines; a block is a list or steps only when every line of it is marked, else a
- *  paragraph (its lines joined by a space). Markers are dropped: the list draws its own. */
-function answerBlocks(a: string): AnswerBlock[] {
-  const out: AnswerBlock[] = [];
-  for (const raw of a.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)) {
-    const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 0) continue;
-    const mark = lines.every((l) => BULLET.test(l)) ? BULLET : lines.every((l) => STEP.test(l)) ? STEP : null;
-    if (mark) out.push({ kind: mark === BULLET ? 'ul' : 'ol', items: lines.map((l) => l.replace(mark, '')) });
-    else out.push({ kind: 'p', text: lines.join(' ') });
-  }
-  return out;
-}
+/** A block's words, the `**bold**` ones as <strong>. */
+const inked = (text: string): ReactNode => boldRuns(text).map((r, i) => (r.bold ? <strong key={i} className={s.strong}>{r.text}</strong> : r.text));
 
 /** An item's answer: one paragraph as it is written, or its blocks in order. */
 function FaqAnswer({ text }: { text: string }): ReactNode {
   const blocks = answerBlocks(text);
-  if (blocks.length <= 1 && blocks[0]?.kind !== 'ul' && blocks[0]?.kind !== 'ol') return <p className={s.answer}>{text}</p>;
+  if (blocks.length <= 1 && blocks[0]?.kind !== 'ul' && blocks[0]?.kind !== 'ol') return <p className={s.answer}>{inked(text)}</p>;
   return (
     <div className={s.blocks}>
       {blocks.map((b, i) => {
-        if (b.kind === 'p') return <p key={i} className={s.answer}>{b.text}</p>;
+        if (b.kind === 'p') return <p key={i} className={s.answer}>{inked(b.text)}</p>;
         const List = b.kind;
         return (
           <List key={i} className={`${s.answerList} ${b.kind === 'ul' ? s.bullets : s.steps}`}>
-            {b.items.map((it, j) => <li key={j}>{it}</li>)}
+            {b.items.map((it, j) => <li key={j}>{inked(it)}</li>)}
           </List>
         );
       })}
@@ -123,7 +125,7 @@ function triggerOf(id: string): HTMLElement | null {
   return document.getElementById(anchorId(id))?.querySelector<HTMLElement>('button[aria-expanded]') ?? null;
 }
 
-/** The "all questions" button that holds the item `id` back on a phone: its anchor opens the list, so a link goes there. */
+/** The closed "Questions" row that holds the item `id`: its anchor opens the section, so a link goes there. */
 function foldOf(id: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>('[data-faq-folded]')].find((el) => el.dataset.faqFolded?.split(' ').includes(id)) ?? null;
 }
@@ -151,6 +153,33 @@ function scrollToItem(el: HTMLElement): void {
   else parent.scrollTop = top;
 }
 
+/** After a press opened the section, or a question of it, at the page's end: scrolls just far enough to show it whole, or
+ *  from its row down when it is taller than the view. In view already, nothing moves. */
+function showOpened(el: HTMLElement | null): void {
+  if (!el) return;
+  const parent = scrollParentOf(el);
+  const base = parent === document.documentElement || parent === document.scrollingElement ? 0 : parent.getBoundingClientRect().top;
+  const box = el.getBoundingClientRect();
+  const end = base + parent.clientHeight - (parseFloat(getComputedStyle(parent).paddingBottom) || 0);
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const by = Math.min(box.bottom + margin - end, box.top - base - margin);
+  if (by <= 0) return;
+  if (typeof parent.scrollTo === 'function') parent.scrollTo({ top: parent.scrollTop + by, behavior: motionOff() ? 'auto' : 'smooth' });
+  else parent.scrollTop += by;
+}
+
+/** On a page shorter than the window the section stands at the bottom edge, under the page's free height. An answer that
+ *  opens there would push its own question up, away from the pointer: from the first one on the free height stays as it is
+ *  (--faq-free, read by the layouts' margin above the section), and the page grows downwards. */
+function holdPlace(el: HTMLElement | null): void {
+  const host = el?.parentElement;
+  if (!el || !host) return;
+  // The margin is the section's own, or that of the box a layout wraps around it alone.
+  const free = parseFloat(getComputedStyle(el.previousElementSibling ? el : host).marginTop) || 0;
+  if (free > 0) host.style.setProperty('--faq-free', `${free}px`);
+}
+const letGo = (host: HTMLElement | null | undefined): void => void host?.style.removeProperty('--faq-free');
+
 // ── Landing ───────────────────────────────────────────────────────────────────────────
 
 /** Inside a dialog, drawer or sheet (the kit's, or any with the role). */
@@ -166,37 +195,48 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], [data-hub-overlay]';
 const behindOverlay = (): boolean => overlaysBusy();
 
 
-/** A phone folds a list of seven questions or more to its first four: fewer would save a line or two for one more press. */
-const LONG = 7;
-const FIRST = 4;
-
 /** List expandable questions and support links to individual answers. */
-export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
-  if (import.meta.env.DEV) validate(faq.items);
+export function Faq({ faq, titleLevel = 2, asked = 0, className }: FaqProps) {
+  const items = itemsOf(faq);
+  if (import.meta.env.DEV) validate(items);
   const t = useStrings(strings);
+  const aside = useContext(QuestionsAsideContext);
   const hash = useLocationHash();
   const entry = useLocationEntry();
   const titleId = useId();
+  const countId = useId();
   const section = useRef<HTMLElement>(null);
+  const toggle = useDisabledPressRef<HTMLButtonElement>();
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const items = faq.items;
   const ids = items.map((i) => i.id).join('|');
   const target = targetOf(hash);
-  // On a phone a long list shows its first questions and a button for all of them; a link to a question further down
-  // opens the whole list. From a 600 px viewport up every question is in the page, as in the terminal.
-  const phone = useIsPhone();
-  const [all, setAll] = useState(false);
-  const wanted = target?.kind === 'item' && items.findIndex((i) => i.id === target.id) >= FIRST;
-  if (wanted && !all) setAll(true);
-  const folded = phone && !all && !wanted && items.length >= LONG;
-  const showAll = () => {
-    setAll(true);
-    // The button goes away with the press: the focus goes on to the first question it brought.
-    const next = items[FIRST]!.id;
-    afterFrames(() => triggers.current.get(next)?.focus({ preventScroll: true }));
-  };
   const key = `${entry}|${hash}`;
+  // The section starts closed. A location naming it or one of its questions opens it, once per history entry (so the
+  // person can close it again there), Back to one included; so does each press of a settings rail's entry (`asked`).
+  const [shown, setShown] = useState(false);
+  const names = target !== null && (target.kind === 'section' || items.some((i) => i.id === target.id)) ? key : null;
+  const [opened, setOpened] = useState<{ by: string | null; asked: number }>({ by: null, asked: 0 });
+  if (opened.by !== names || opened.asked !== asked) {
+    setOpened({ by: names, asked });
+    if ((names !== null && names !== opened.by) || asked !== opened.asked) setShown(true);
+  }
+  const press = (isOpen: boolean) => {
+    setShown(isOpen);
+    if (isOpen) afterFrames(() => showOpened(section.current));
+    else letGo(section.current?.parentElement);
+  };
+  // The held height is that view's and that window's: another view of the page (its address, its questions), another
+  // window size, or the section's end lets it go.
+  useEffect(() => {
+    const host = section.current?.parentElement;
+    const release = () => letGo(host);
+    window.addEventListener('resize', release);
+    return () => {
+      window.removeEventListener('resize', release);
+      release();
+    };
+  }, [ids, entry]);
   // Without a history key (a router that gives none) the section remembers for itself.
   const own = useRef<string | null>(null);
   // The mark lives on the history entry itself (its state), however many entries the person has been through.
@@ -290,7 +330,7 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
     }
     return () => cleanups.forEach((c) => c());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `attempt` and `landed` read the latest render through refs
-  }, [hash, entry, ids, open]);
+  }, [hash, entry, ids, open, shown]);
 
   // The mark belongs to the section: it goes with it. The section is read when the effect runs: by the time the cleanup
   // runs React has already let go of the ref, so a read then would leave the mark and its timer behind.
@@ -302,43 +342,65 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
   }, []);
 
   const H = `h${titleLevel}` as 'h2' | 'h3';
-  const level = (titleLevel + 1) as 3 | 4;
-  return (
-    <section id="faq" ref={section} className={[s.faq, faq.appearance === 'quiet' ? s.quiet : '', className].filter(Boolean).join(' ')} aria-labelledby={titleId}>
-      <H id={titleId} className={s.title} data-faq-title="" tabIndex={-1}>
-        {t('faq.title')}
-      </H>
-      <div className={s.items}>
-        {(folded ? items.slice(0, FIRST) : items).map((item) => (
-          <Disclosure
-            key={item.id}
-            id={anchorId(item.id)}
-            level={level}
-            title={item.q}
-            className={s.item}
-            isExpanded={open.has(item.id)}
-            onExpandedChange={(isOpen) => setItemOpen(item.id, isOpen)}
-            triggerRef={(el) => {
-              if (el) triggers.current.set(item.id, el);
-              else triggers.current.delete(item.id);
-            }}
-          >
-            <div className={s.body}>
-              <FaqAnswer text={item.a} />
-              {item.action && (
-                <Link variant="nav" href={item.action.href} iconEnd="chevron-right">
-                  {item.action.label}
-                </Link>
-              )}
-            </div>
-          </Disclosure>
-        ))}
+  const GroupH = `h${titleLevel + 1}` as 'h3' | 'h4';
+  const groups = groupsOf(items);
+  const grouped = groups.some((g) => g.title !== undefined);
+  // Without headings: two halves from four questions on, side by side where the card is wide, else one list.
+  const half = Math.ceil(items.length / 2);
+  const columns: ReturnType<typeof groupsOf> = grouped || items.length < 4 ? groups : [{ items: items.slice(0, half) }, { items: items.slice(half) }];
+  const question = (item: FaqItem, level: DisclosureProps['level']) => (
+    <Disclosure
+      key={item.id}
+      id={anchorId(item.id)}
+      level={level}
+      title={item.q}
+      className={s.item}
+      isExpanded={open.has(item.id)}
+      onExpandedChange={(isOpen) => {
+        if (isOpen) holdPlace(section.current);
+        setItemOpen(item.id, isOpen);
+        if (isOpen) afterFrames(() => showOpened(document.getElementById(anchorId(item.id))));
+      }}
+      triggerRef={(el) => {
+        if (el) triggers.current.set(item.id, el);
+        else triggers.current.delete(item.id);
+      }}
+    >
+      <div className={s.body}>
+        <FaqAnswer text={item.a} />
+        {item.action && (
+          <Link variant="nav" href={item.action.href} iconEnd="chevron-right">
+            {item.action.label}
+          </Link>
+        )}
       </div>
-      {folded ? (
-        <div className={s.all} data-faq-folded={items.slice(FIRST).map((i) => i.id).join(' ')}>
-          <Button literal variant="secondary" fullWidth onPress={showAll}>{t('faq.all', { total: items.length })}</Button>
+    </Disclosure>
+  );
+  return (
+    <section id="faq" ref={section} className={[s.faq, faq.appearance === 'quiet' ? s.quiet : faq.appearance === 'panel' ? s.panel : '', className].filter(Boolean).join(' ')} aria-labelledby={titleId}>
+      <AriaDisclosure isExpanded={shown} onExpandedChange={press} className={s.fold}>
+        {/* The whole row is the press area. The number stands beside the heading, so the heading reads "Questions". */}
+        <div className={s.title} data-faq-folded={shown ? undefined : items.map((i) => i.id).join(' ')}>
+          <H id={titleId} className={s.heading}>
+            <AriaButton ref={toggle} slot="trigger" className={s.toggle} data-faq-title="" aria-describedby={countId}>
+              <Icon name="chevron-right" size="sm" className={s.chevron} />
+              {t('faq.title')}
+            </AriaButton>
+          </H>
+          <span id={countId} className={s.count}>{items.length}</span>
+          {shown && aside && <div className={s.aside}>{aside}</div>}
         </div>
-      ) : null}
+        <DisclosurePanel className={s.panelBody}>
+          <div className={s.groups} data-groups={columns.length} data-plain={grouped ? undefined : ''}>
+            {columns.map((g, i) => (
+              <div key={g.title ?? i} className={s.group}>
+                {g.title !== undefined && <GroupH className={s.groupTitle}>{g.title}</GroupH>}
+                <div className={s.list}>{g.items.map((item) => question(item, (titleLevel + (grouped ? 2 : 1)) as 3 | 4 | 5))}</div>
+              </div>
+            ))}
+          </div>
+        </DisclosurePanel>
+      </AriaDisclosure>
     </section>
   );
 }
@@ -370,7 +432,7 @@ export function FaqLink({ item, children }: FaqLinkProps): ReactNode {
   const onPressCapture = (e: MouseEvent<HTMLSpanElement>) => {
     if (!plain(e)) return;
     const from = e.target instanceof Element ? e.target : null;
-    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(triggerOf(item.id) ?? foldOf(item.id)) ? null : 'page';
+    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(triggerOf(item.id)) || reachable(foldOf(item.id)) ? null : 'page';
     if (!mode && !atAnchor) return;
     e.preventDefault();
     e.stopPropagation();

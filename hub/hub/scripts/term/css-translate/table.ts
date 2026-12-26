@@ -24,7 +24,14 @@ export { createStyleLookup, moduleKey };
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const HUB_SRC = path.resolve(HERE, '../../../src');
 
-/** Every *.module.css under src, relative to src, sorted. */
+/**
+ * Stylesheets the terminal can never read: only X.tsx imports them, and in the terminal X.term.tsx takes its place
+ * without them. Their rules would only fill the packed tables, once per band. table.term.test.ts holds each entry to
+ * that. Most of the kit's own stylesheets are of this kind: more can go here when the tables need room again.
+ */
+export const WEB_ONLY: readonly string[] = ['kit/drawings/Drawing.module.css', 'kit/widgets/PlanCard.module.css'];
+
+/** Every *.module.css under src that the terminal can read, relative to src, sorted. */
 export function listModules(src: string = HUB_SRC): string[] {
   const out: string[] = [];
   const walk = (d: string): void => {
@@ -36,7 +43,7 @@ export function listModules(src: string = HUB_SRC): string[] {
     }
   };
   walk(src);
-  return out.sort();
+  return out.filter((m) => !WEB_ONLY.includes(m)).sort();
 }
 
 export function widthClassOf(w: string | WidthClass | undefined): WidthClass {

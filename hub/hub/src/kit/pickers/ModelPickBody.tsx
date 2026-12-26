@@ -54,10 +54,11 @@ import {
   type PriceBand,
   type WindowBand,
 } from './modelPickLogic';
-import { activationOf, fallbackRows, heldRow, inUseOf, midSentence, modelLabel, pickBaseOf, providerLabel, type FallbackRow, type ViewOptions } from './modelViews';
+import { activationOf, fallbackRows, heldRow, inUseOf, isClaudeSpec, isPlanSpec, midSentence, modelLabel, pickBaseOf, providerLabel, type FallbackRow, type ViewOptions } from './modelViews';
 import { ageText } from './ProviderDirectory';
 import { MembershipOptions, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
+import { useTurn } from './useTurn';
 import strings from './ModelPick.strings.en.json';
 import mcStrings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
@@ -65,6 +66,10 @@ import m from './ModelPick.module.css';
 
 type Evidence = providers.Evidence;
 type Choice = providers.Choice;
+
+/** The mark of a group. A person's own plan is listed under its agent's id: 'claude-code' has Claude's mark, 'antigravity'
+ *  Google's (as in the accounts table). */
+const markOf = (id: string): string => (id === 'claude-code' ? 'claude' : id === 'antigravity' ? 'google' : id);
 
 /** What the one picker adds to ModelBrowser's props. */
 export interface PickExtras {
@@ -113,6 +118,8 @@ export interface ModelPickBodyProps {
   onSetup: (req: SetupRequest) => void;
   /** Open another way to connect a model. */
   onOtherWay: (way: OtherWayOrAi) => void;
+  /** A plan's model whose plan cannot answer yet was picked: its sign-in takes the list's place (ModelChooser `planSignIn`). */
+  onPlan?: (spec: string) => void;
   /** Retry the last unsuccessful read. */
   onRetry: () => void;
   /** A retry is already in progress. */
@@ -175,18 +182,19 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     () => ({ rules: p.rules, purpose: p.purpose, value: p.value, defaultSpec: p.defaultSpec, offer: p.offer, providerWord: word, modelWord, fallback: p.fallback }),
     [p.rules, p.purpose, p.value, p.defaultSpec, p.offer, word, modelWord, p.fallback],
   );
-  const words = useMemo(() => ({ ensembles: kt('mc.ensembles'), claude: kt('mc.claude'), claudeDefault: kt('mc.claudeDefault') }), [kt]);
+  const words = useMemo(() => ({ ensembles: kt('mc.ensembles'), claude: t('mp.claude'), claudeDefault: t('mp.claudeDefault'), google: kt('mc.account.title.antigravity') }), [kt, t]);
 
   // Rows and their index: once per evidence (readiness changes with it), never per keystroke. After a settled failure
   // the caller's fallback rows stand in (can't tell, usable with consent).
-  // Claude Code's rows take a thinking level when its read lists efforts.
+  // A plan's rows take a thinking level when its read lists efforts.
   const claudeEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
+  const googleEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.google?.efforts : undefined;
   // A good read's rows take only the rules and the words (pickBaseOf): the caller's value, offer, default and fallback
   // never rebuild them (a page passing a fresh `offer` each render, or a draft click, rebuilt 7,000 rows).
   const rowOptions: ViewOptions = useMemo(() => ({ rules: p.rules, purpose: p.purpose, value: '', providerWord: word, modelWord }), [p.rules, p.purpose, word, modelWord]);
   const okIx = useMemo(
-    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts }), fold) : null),
-    [ev, cat, rowOptions, words, claudeEfforts, fold],
+    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts, googleEfforts }), fold) : null),
+    [ev, cat, rowOptions, words, claudeEfforts, googleEfforts, fold],
   );
   // After a failed read the caller's fallback rows (and its value) stand in.
   const failedIx = useMemo(
@@ -203,6 +211,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     [failed, o, fold, word],
   );
   const ix = okIx ?? failedIx;
+  const turn = useTurn(ix);
 
   const [filters, setFiltersState] = useState<PickFilters | null>(null);
   // The search typed while a read is failed (null: none): it is the person's search after the next good read too, over
@@ -263,11 +272,13 @@ export function ModelPickBody(p: ModelPickBodyProps) {
 
   const recent = useMemo(() => recentList(prefs.recent, p.pick.inUse), [p.pick.inUse, prefs.recent]);
   const inheritLabel = p.pick.inherit?.label ?? kt('mc.inherit');
+  // Picking a plan's model signs in right here, so its rows stand among those that can be used.
+  const plans = p.onPlan !== undefined;
   const view = useMemo(
-    () => (ix ? pickView(ix, { ...f, query: deferredQuery }, { current: p.value, favourites: prefs.fav, recent, inherit: p.rules.inherit ? { label: inheritLabel } : null, fold }) : null),
+    () => (ix ? pickView(ix, { ...f, query: deferredQuery }, { current: p.value, favourites: prefs.fav, recent, inherit: p.rules.inherit ? { label: inheritLabel } : null, plans, fold }) : null),
     // f is rebuilt each render from stable parts; its fields are the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ix, deferredQuery, f.readiness, f.providers, f.thinking, f.images, f.tools, f.window, f.price, f.favourites, f.recent, p.value, prefs.fav, recent, p.rules.inherit, inheritLabel, fold],
+    [ix, deferredQuery, f.readiness, f.providers, f.thinking, f.images, f.tools, f.window, f.price, f.favourites, f.recent, p.value, prefs.fav, recent, p.rules.inherit, inheritLabel, plans, fold],
   );
 
   // The live region: the count once the results settle, LIVE_DELAY_MS after they commit, never on every key.
@@ -299,6 +310,10 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   const activate = (spec: string, from: string) => {
     if (p.locked) return;
     const a = activationOf(ev, spec, p.rules);
+    if (p.onPlan && isPlanSpec(spec) && (a.do === 'claude' || a.do === 'consent')) {
+      setBar(null);
+      return p.onPlan(spec);
+    }
     switch (a.do) {
       case 'inherit':
         setBar(null);
@@ -389,6 +404,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     if (own) return own;
     const out: string[] = [];
     if (r.source === 'claude_code') out.push(t('mp.claudePlan'));
+    if (r.source === 'google_plan') out.push(t('row.antigravity'));
     if (r.members !== null) out.push(t('mp.members', { count: r.members }));
     if (r.window !== null) out.push(windowText(r.window));
     if (r.priceIn !== null && r.source === 'provider') out.push(r.priceIn === 0 && r.priceOut === 0 ? t('mp.free') : r.priceOut !== null ? t('mp.price', { in: money(r.priceIn), out: money(r.priceOut) }) : t('mp.priceIn', { in: money(r.priceIn) }));
@@ -411,7 +427,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     let state: string | undefined;
     let hint: string | undefined;
     if (r.ready === 'needs_key') {
-      state = t('mp.setupState', { provider: r.providerLabel });
+      state = t(p.onPlan && isPlanSpec(r.spec) ? 'mp.signState' : 'mp.setupState', { provider: r.providerLabel });
       if (r.source === 'provider') hint = t('mp.setupHint', { provider: r.providerLabel });
     } else if (r.ready === 'unknown') state = t('mp.cantTell');
     return { spec: r.spec, label: r.label, tags, state, hint, facts: factsOf(r) || undefined, selected: r.spec === p.value, tone: r.ready === 'needs_key' ? 'warn' : undefined };
@@ -430,7 +446,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     const named = [g.label, facts].join(' · ');
     return (
       <>
-        {g.id !== 'fusion' && g.id !== 'claude-code' && <ProviderMark id={g.id} name={g.label} />}
+        {g.id !== 'fusion' && <ProviderMark id={markOf(g.id)} name={g.label} />}
         <span className={s.groupName} aria-hidden="true">
           {g.label}
         </span>
@@ -466,7 +482,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
         label: t('f.provider'),
         kind: 'multi',
         value: f.providers.length ? f.providers.join(',') : undefined,
-        options: fc.providers.map((pv) => ({ value: pv.id, label: pv.label, count: pv.count, mark: pv.id === 'fusion' || pv.id === 'claude-code' ? undefined : <ProviderMark id={pv.id} name={pv.label} /> })),
+        options: fc.providers.map((pv) => ({ value: pv.id, label: pv.label, count: pv.count, mark: pv.id === 'fusion' ? undefined : <ProviderMark id={markOf(pv.id)} name={pv.label} /> })),
         onChange: (v) => setFilters({ ...f, providers: v ? v.split(',').filter(Boolean) : [] }),
       },
       {
@@ -630,14 +646,20 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   );
 
   // The held value the list cannot show: one this computer does not list (it may still run: Use it anyway) or no
-  // longer offers. A held value that needs setup or can't tell is in the list itself (pinned as current).
+  // longer offers, or a Claude model while the person is signed out of Claude. Any other held value that needs setup or can't tell is in
+  // the list itself (pinned as current).
   const inUse = ev && !loading ? inUseOf(ev, o) : null;
-  const inUseCard = inUse && (inUse.why === 'unlisted' || inUse.why === 'gone') && (
+  const inUseCard = inUse && (inUse.why === 'unlisted' || inUse.why === 'gone' || inUse.signIn) && (
     <div className={s.consent} data-mp-inuse="">
-      <p className={s.consentText}>{kt(inUse.why === 'gone' ? 'mc.gone' : 'mc.unlisted', { model: inUse.label })}</p>
+      <p className={s.consentText}>{kt(inUse.signIn === 'antigravity' ? 'mc.inUseSign.antigravity' : inUse.signIn ? 'mc.inUseSign' :inUse.why === 'gone' ? 'mc.gone' : 'mc.unlisted', { model: inUse.label })}</p>
       {inUse.why === 'unlisted' && (
         <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => activate(inUse.spec, `${base}-inuse`)}>
           {kt('unk.use')}
+        </Button>
+      )}
+      {inUse.signIn && (
+        <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => activate(inUse.spec, `${base}-inuse`)}>
+          {kt(p.onPlan ? `mc.account.sign.${inUse.signIn}` : 'setup.onAiGo')}
         </Button>
       )}
     </div>
@@ -687,6 +709,8 @@ export function ModelPickBody(p: ModelPickBodyProps) {
             labelledBy={headingId}
             describedBy={countId}
             view={view}
+            // The rules are part of it too: rows go when a computer turns out to be too old for a plan.
+            read={ev ? `${ev.catalogue.state} ${ev.seq} ${turn} ${p.value}` : undefined}
             value={p.value}
             option={option}
             optionKey={optionKey}
@@ -710,6 +734,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
             }}
             focusSpec={focusAsk.spec}
             focusToken={focusAsk.token}
+            onFocusServed={() => setFocusAsk((a) => ({ ...a, spec: null }))}
             renderProbe={p.renderProbe}
           />
         </div>
@@ -717,7 +742,8 @@ export function ModelPickBody(p: ModelPickBodyProps) {
     );
 
   const current = p.pick.current ?? p.value;
-  const currentProvider = rowBySpec.get(current)?.providerLabel;
+  const currentRow = rowBySpec.get(current);
+  const currentProvider = currentRow?.providerLabel;
   const listShown = !p.setup && !!view && view.total > 0;
   // One filter row that never wraps: the readiness switch is the row; the facets (provider, can, window, price) sit
   // behind one Filters button beside the search, each value with its count (zero included).
@@ -728,7 +754,8 @@ export function ModelPickBody(p: ModelPickBodyProps) {
       {!p.setup && !loading && (current || p.pick.inherit) && (
         <PanelSummary
           tone="selection"
-          icon="hoody-ai"
+          // The model's own provider; the Hoody AI mark while the list does not name it.
+          mark={<ProviderMark id={markOf(currentRow?.providerId ?? (isClaudeSpec(current) ? 'claude-code' : isPlanSpec(current) ? 'antigravity' : providers.HOODY))} name={currentProvider ?? ''} size="md" />}
           label={kt('mc.current')}
           value={current ? labelFor(current) : inheritLabel}
           beside={<SpeedBars spec={current} />}

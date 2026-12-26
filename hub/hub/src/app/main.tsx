@@ -30,6 +30,9 @@ import { startPrefs } from '../shell/prefs';
 import { adoptResetParam } from '../shell/resetLoad';
 import { recordReadyThemes } from '../shell/readyTheme';
 import { startThemeSwitch } from '../shell/themeSwitch';
+import { provideDashboards } from '@core/dashboards';
+import { startHubThemes } from '@core/hubThemes';
+import { createDashboardStore } from '../shell/myDashboards';
 import { installThemeApply } from '../shell/themePreview';
 import { installStaleChunk } from '../shell/staleChunk';
 import { hubLocale } from '@kit/lang';
@@ -60,6 +63,11 @@ adoptResetParam();
 // switching it, and a signed-in page's read of it on focus and online (shell/themeSwitch.ts).
 recordReadyThemes();
 startThemeSwitch();
+// The person's own themes and dashboards (core/hubThemes.ts): one small read once an account is shown.
+if (__HUB_DESIGNER__) {
+  startHubThemes();
+  provideDashboards(createDashboardStore());
+}
 // The theme apply seam (core/themeApply.ts): a theme editor previews in this shell through it.
 installThemeApply();
 

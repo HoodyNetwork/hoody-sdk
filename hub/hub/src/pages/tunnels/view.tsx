@@ -12,6 +12,7 @@ import {
   ConfirmDialog,
   DataTable,
   ComputerReads,
+  Drawing,
   EmptyState,
   FaqLink,
   Icon,
@@ -23,6 +24,7 @@ import {
   Tag,
   TextButton,
   When,
+  artTunnel,
   byLocale,
   createColumnHelper,
   followPageLink,
@@ -45,14 +47,14 @@ import { portViewPath } from '../board/links';
 import { links as computersLinks } from '../computers/links';
 import { links as keysLinks } from '../keys/links';
 import { links as logsLinks } from '../logs/links';
-import { firstSeen, useComputer, useTunnels } from './data';
+import { firstSeen, keepSeen, useComputer, useTunnels } from './data';
 import { useDisconnect, type SessionDisconnect } from './disconnect';
 import { pageFaq } from './faq';
 import { RECONNECTING, failOf, hostPort, joinRows, maskIp, portOf, shortSession, stillListed, type DisconnectState, type Joined, type TunnelRow } from './logic';
 import { Detail } from './parts/Detail';
 import { Setup } from './parts/Setup';
 import s from './parts/Tunnels.module.css';
-import { placeKey } from './setup';
+import { openRow, placeKey } from './setup';
 import strings from './strings.en.json';
 
 const col = createColumnHelper<TunnelRow>();
@@ -108,6 +110,11 @@ function Tunnels() {
   }, [cid, running, snap]);
   const asked = ask && ask.computer === cid && (askable(ask) || disc.of(ask.id).state === 'sending') ? ask : null;
   const joined: Joined | undefined = useMemo(() => (running && snap ? joinRows(snap.tunnels, snap.sessions, snap.bindings.list) : undefined), [running, snap]);
+  // A place that came back forgets when it dropped (data.pure.ts keepSeen). Only whole lists say so: one cut at its bound,
+  // or without the bindings, calls nothing reconnecting.
+  useEffect(() => {
+    if (joined && snap?.tunnels.full && snap.bindings.list) keepSeen(cid, new Set(joined.rows.filter((row) => row.reconnecting).map((row) => row.id)));
+  }, [joined, snap, cid]);
   const readError = r.tunnels.error ?? r.sessions.error ?? r.bindings.error ?? null;
   const fail = readError ? failOf(readError) : null;
   const handle = c?.handle ?? '';
@@ -165,7 +172,7 @@ function Tunnels() {
           const isNew = marks && !marks.has(placeKey(row));
           return (
             <MarkCell
-              mark={<Icon tone={row.kind === 'expose' ? 'ok' : row.kind === 'pull' ? 'warn' : 'muted'} name={row.kind === 'expose' ? 'globe' : row.kind === 'pull' ? 'computer' : 'link'} size="sm" />}
+              mark={<Icon tone={row.kind === 'expose' ? 'ok' : 'muted'} name={row.kind === 'expose' ? 'link' : row.kind === 'pull' ? 'port' : 'hourglass'} size="sm" />}
               after={isNew ? <Tag>{t('new')}</Tag> : undefined}
             >
               {x.getValue()}
@@ -317,10 +324,13 @@ function Tunnels() {
   // wrapping subtitle string on terminal so PageHeader wraps cleanly at 80 cols.
   const web = hostEnv().browserPage === true;
   const summaryLine = joined && !hideZeroForOrphans ? t(snap?.tunnels.full === false ? 'summary.more' : 'summary', { count: joined.groups.length, name: shownName }) : null;
+  // With addresses in the list the head says only how it stands: the list itself shows what a tunnel does, and the first
+  // question under it says what it is for. With nothing listed the intro leads.
+  const lead = joined && joined.rows.length > 0 ? '' : `${intro} `;
   const withSessions =
     summaryLine ? (
       <span>
-        {intro} {summaryLine}
+        {lead}{summaryLine}
         {started && (
           <>
             {' · '}
@@ -331,16 +341,17 @@ function Tunnels() {
     ) : null;
   const plainSessions =
     summaryLine
-      ? `${intro} ${summaryLine}${started ? ` · ${t('summary.runningSince')} ${formatRelative(started)}` : ''}`
+      ? `${lead}${summaryLine}${started ? ` · ${t('summary.runningSince')} ${formatRelative(started)}` : ''}`
       : null;
 
-  // What the confirm says the session shares (from the rows shown; a reconnecting listener of it counts too).
+  // What the confirm says the session shares (from the rows shown; a reconnecting listener of it counts too). A place
+  // inside the computer is named with its address, as in the list: two addresses may listen on one port, and both end.
   const placesOf = (id: string): string => {
     const places = [
       ...new Set(
         (joined?.rows ?? [])
           .filter((x) => x.sessionId === id && x.port !== null)
-          .map((x) => (x.kind === 'expose' ? t('disc.place.expose', { port: x.port as number }) : x.kind === 'pull' ? t('disc.place.pull', { port: x.port as number }) : ''))
+          .map((x) => (x.kind === 'expose' ? t('disc.place.expose', { port: x.port as number }) : x.kind === 'pull' ? t('disc.place.pull', { address: x.addr ? hostPort(x.addr, x.port as number) : `:${x.port}` }) : ''))
           .filter(Boolean),
       ),
     ];
@@ -350,7 +361,7 @@ function Tunnels() {
     <>
       {node}
       {setupOpen && canMountSetup && (
-        <Setup isOpen onClose={closeSetup} computerId={cid} computerName={shownName} target={target} loginLikely={fail === 'forbidden' || overviewForbidden} access={links.access} keys={links.keys} />
+        <Setup key={cid} isOpen onClose={closeSetup} computerId={cid} computerName={shownName} target={target} loginLikely={fail === 'forbidden' || overviewForbidden} access={links.access} keys={links.keys} />
       )}
       {asked && (
         <ConfirmDialog
@@ -463,7 +474,7 @@ function Tunnels() {
     );
   }
   if (r.overview.data === 'stopped') {
-    return frame(<EmptyState place="frame" icon="hoody-services" title={t('st.title.stopped')} body={t('st.stopped')} secondary={howLink} />);
+    return frame(<EmptyState place="frame" icon="hoody-network" title={t('st.title.stopped')} body={t('st.stopped')} secondary={howLink} />);
   }
 
   // Running. Nothing kept and the read failed: the failure, never "nothing connected".
@@ -520,7 +531,8 @@ function Tunnels() {
 
   // The open session carries its own notices and actions. Every other session keeps a named
   // banner, even if its row is off the page or filtered out.
-  const current = joined?.rows.find((x) => x.id === view.activeId);
+  // The open place stays open while its device drops and comes back (its row id changes each time).
+  const current = joined ? openRow(joined.rows, view.activeId) : undefined;
   const outsideDetail = (id: string) => id !== current?.sessionId;
   const failNotes = disc.failed.filter(outsideDetail).map((id) => {
     const d = disc.of(id);
@@ -563,7 +575,8 @@ function Tunnels() {
     return page(
       <EmptyState
         place="frame"
-        icon="hoody-services"
+        icon="hoody-network"
+        picture={<Drawing art={artTunnel} />}
         title={t('st.title.idle')}
         body={joined.orphanNote > 0 ? t('orphans', { count: joined.orphanNote }) : t('st.idle')}
         // The act the empty page waits for is its one primary (the header drops its own); Refresh stays beside it, quiet.
@@ -594,6 +607,7 @@ function Tunnels() {
       density="compact"
       columns={columns}
       view={view}
+      {...(current ? { activeId: current.id } : {})}
       search={t('search')}
       noMatch={t('noMatch')}
       countLabel={(n) => t('count', { count: n })}
@@ -621,7 +635,7 @@ function Tunnels() {
       detail:
         view.activeId === undefined ? null : current ? (
           <Detail
-            key={current.id}
+            key={placeKey(current)}
             row={current}
             {...(group ? { group } : {})}
             address={addressOf(current)}
@@ -643,7 +657,7 @@ function Tunnels() {
           />
         ) : joined ? (
           // A bare state has no inspector header, so no close: it offers the way back itself.
-          <EmptyState icon="warn" title={t('detail.notFound')} size="sm" action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
+          <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
         ) : null,
     },
   );

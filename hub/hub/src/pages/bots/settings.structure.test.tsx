@@ -1,7 +1,7 @@
 // Vitest: the Bot settings drawer keeps its form and its section menu, and each section is a kit Section (a title, one description),
-// a "needs an update" line is a notice (a Band), Helpers is two sections (Who does the work, Routing; Routing only while Hoody-model
-// helpers are allowed) and Advanced is a Facts list. Inside a section every field is a row of a kit setting group: no hand-made
-// heading, landmark or loose paragraph; a long explanation is a Why and the voice check is a Verdict.
+// a "needs an update" line is a notice (a Band), Helpers asks one question and folds the rest, and Advanced only shows its three
+// values. Inside a section every field is a row of a kit setting group: no hand-made heading, landmark or loose paragraph; a long
+// explanation is a Why and the voice check is a Verdict.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
@@ -67,7 +67,7 @@ describe('each settings section is a kit Section with a title and one descriptio
   const rows: Array<[string, string, string, string]> = [
     ['model', 'bot-set-model', 'model.title', 'model.explainer'],
     ['behaviour', 'bot-set-behaviour', 'behaviour.title', 'behaviour.desc'],
-    ['workers', 'bot-set-workers', 'workers.who.title', 'workers.desc'],
+    ['workers', 'bot-set-workers', 'workers.title', 'workers.desc'],
     ['guardrails', 'bot-set-guard', 'guard.title', 'guard.desc'],
     ['voice', 'bot-set-voice', 'voice.title', 'voice.desc'],
     ['advanced', 'bot-set-advanced', 'advanced.title', 'advanced.desc'],
@@ -87,50 +87,57 @@ describe('"this computer\'s agent is too old" is a notice, not a loose line', ()
     ['voice', 'voice.needsUpdate', { caps: { botExpect: false, botGateHttp: false } }],
   ])('%s', async (section, key, extra) => {
     await show(section, botWith(extra as Partial<BotView>));
-    const line = screen.getByText(strings[key as keyof typeof strings]);
+    const line = screen.getByText(strings[key as keyof typeof strings], { exact: false });
     expect(line.closest('[role="status"]'), 'inside a Band').not.toBeNull();
     expect(line.closest('p')).toBeNull();
   }, 30_000);
 });
 
-describe('Helpers holds Routing under Hoody model settings', () => {
-  it('Routing lives inside the Hoody model settings group when Hoody models are allowed', async () => {
-    await show('workers', botWith());
-    const workers = sectionOf('bot-set-workers');
-    const who = within(workers).getByRole('group', { name: strings['workers.allow'] });
-    const llm = within(workers).getByRole('group', { name: strings['workers.llm.title'] });
-    expect(within(llm).getByRole('radiogroup', { name: strings['routing.mode'] })).toBeInTheDocument();
-    // What routing is stays said, as the help of its row.
-    expect(within(llm).getByText(strings['workers.routing.desc'])).toBeInTheDocument();
-    expect(within(who).queryByRole('radiogroup', { name: strings['routing.mode'] })).toBeNull();
-    // Who may work comes first.
-    expect(who.compareDocumentPosition(llm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // One section: Routing has no section of its own.
+const options = { model: '', thinking: '' as const, effort: '' as const };
+/** Opens "More for experts"; its fields are in the page either way, hidden while it is closed. */
+const openFold = async (el: HTMLElement): Promise<void> => {
+  const fold = within(el).getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
+  if (fold.getAttribute('aria-expanded') === 'false') await userEvent.click(fold);
+};
+
+describe('Helpers holds a model per task in its fold', () => {
+  it('it stands under the one question, closed, and has no section of its own', async () => {
+    await show('workers', botWith({ routingSet: { mode: 'suggest', light: null, heavy: null }, workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options } }));
+    const el = sectionOf('bot-set-workers');
+    const question = within(el).getByText(strings['helpers.which']);
+    const fold = within(el).getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(question.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Closed, it still says that something is set in it (this Bot has a note of what suits each task).
+    expect(fold).toHaveAccessibleName(new RegExp(strings['experts.title']));
+    expect(within(el).getByText(strings['experts.set'].replace('{{list}}', strings['helpers.set.perTask']))).toBeInTheDocument();
     expect(document.getElementById('bot-set-routing')).toBeNull();
   }, 30_000);
 
-  it('Routing is not offered while Hoody-model helpers are not allowed', async () => {
-    await show('workers', botWith({ workers: { known: true, backend: 'acp', allowed: ['acp'], agent: 'claude', model: '' } }));
-    sectionOf('bot-set-workers');
-    expect(screen.queryByRole('radiogroup', { name: strings['routing.mode'] })).toBeNull();
+  it('helpers on a plan\'s model alone: the note of what suits each task is not offered', async () => {
+    await show('workers', botWith({ routing: 'off', workers: { known: true, backend: 'acp', allowed: ['acp'], agent: 'claude', model: '', options } }));
+    const el = sectionOf('bot-set-workers');
+    await openFold(el);
+    await userEvent.click(within(el).getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) }));
+    expect(screen.getByRole('option', { name: strings['routing.mode.auto'] })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: strings['routing.mode.suggest'] })).toBeNull();
   }, 30_000);
 });
 
-describe('Advanced is a Facts list', () => {
-  it('shows the four read-only values as terms and values; the way to Helpers is the section\'s action, not inside a fact', async () => {
+describe('Advanced only shows', () => {
+  it('its three values, each with one sentence that says what it does, and nothing to press', async () => {
     await show('advanced', botWith());
     const el = sectionOf('bot-set-advanced');
-    const dl = el.querySelector('dl') as HTMLElement | null;
-    expect(dl, 'a definition list').not.toBeNull();
-    const terms = Array.from((dl as HTMLElement).querySelectorAll('dt')).map((x) => x.textContent);
-    expect(terms).toEqual([strings['advanced.routing'], strings['advanced.async'], strings['advanced.wait'], strings['advanced.items']]);
-    const values = Array.from((dl as HTMLElement).querySelectorAll('dd')).map((x) => x.textContent);
-    expect(values).toEqual([strings['advanced.routing.suggest'], strings['ui.on'], strings['advanced.seconds_other'].replace('{{count}}', '30'), '40']);
-    // Facts hold no controls: the button is outside the list, and it still goes to Helpers.
-    const go = within(el).getByRole('button', { name: strings['advanced.routing.seeHelpers'] });
-    expect((dl as HTMLElement).contains(go)).toBe(false);
-    await userEvent.click(go);
-    expect(went).toEqual(['workers']);
+    const values = { 'advanced.async': strings['ui.on'], 'advanced.wait': strings['advanced.seconds_other'].replace('{{count}}', '30'), 'advanced.items': '40' } as const;
+    for (const [k, value] of Object.entries(values)) {
+      const label = within(el).getByText(strings[k as keyof typeof values]);
+      const row = label.closest('[data-sg-row]') as HTMLElement;
+      expect(row.textContent, k).toContain(value);
+      expect(within(row).getByText(strings[`${k as keyof typeof values}.help`])).toBeInTheDocument();
+    }
+    expect(within(el).queryByRole('switch')).toBeNull();
+    expect(within(el).queryByRole('textbox')).toBeNull();
+    expect(went).toEqual([]);
   }, 30_000);
 });
 
@@ -141,7 +148,7 @@ describe('the notices are only there when the agent is too old', () => {
     ['voice', 'voice.needsUpdate'],
   ])('%s: none when the agent supports it', async (section, key) => {
     await show(section, botWith());
-    expect(screen.queryByText(strings[key as keyof typeof strings])).toBeNull();
+    expect(screen.queryByText(strings[key as keyof typeof strings], { exact: false })).toBeNull();
   }, 30_000);
 });
 
@@ -162,59 +169,53 @@ describe('Model keeps its two links', () => {
 
 /** The setting groups (kit SettingGroup) inside a section. */
 const groupsIn = (el: HTMLElement): HTMLElement[] => Array.from(el.querySelectorAll<HTMLElement>('[data-setting-group]'));
-/** Nothing hand-made in a section body: no landmark of the page's own inside the section, no loose help paragraph. */
+/** Nothing hand-made in a section body: no landmark of the page's own inside the section (a kit SubSection is none), no loose help paragraph. */
 const noLooseParts = (el: HTMLElement): void => {
-  expect(el.querySelectorAll('section').length, 'hand-made landmarks').toBe(0);
+  expect(el.querySelectorAll('section:not([data-hub-section="sub"])').length, 'hand-made landmarks').toBe(0);
   expect(Array.from(el.querySelectorAll('p[class*="help"]')).map((p) => p.textContent), 'loose help paragraphs').toEqual([]);
 };
 
 describe('every field is a row of a setting group', () => {
-  it('Behaviour: identity text fields and access switches are two titled groups', async () => {
+  it('Behaviour: who it is and when it asks are two groups; what a tool says of itself is in the fold', async () => {
     await show('behaviour', botWith({ mcpHints: true } as Partial<BotView>));
     const el = sectionOf('bot-set-behaviour');
-    expect(groupsIn(el)).toHaveLength(2);
+    expect(groupsIn(el)).toHaveLength(3);
+    // The words on what Allow everything does, and on what neither choice changes, are in full view.
+    expect(within(el).getByText(`${strings['allow.settingOff']} ${strings['allow.scope']}`)).toBeVisible();
+    await openFold(el);
     const idGroup = within(el).getByRole('group', { name: strings['behaviour.identity'] });
     const accessGroup = within(el).getByRole('group', { name: strings['behaviour.access'] });
     for (const k of ['behaviour.name', 'behaviour.role', 'behaviour.instructions'] as const) expect(idGroup.contains(within(el).getByRole('textbox', { name: strings[k] }))).toBe(true);
-    for (const k of ['behaviour.yolo', 'behaviour.mcpHints'] as const) expect(accessGroup.contains(within(el).getByRole('switch', { name: strings[k] }))).toBe(true);
+    expect(accessGroup.contains(within(el).getByRole('switch', { name: strings['behaviour.yolo'] }))).toBe(true);
+    expect(accessGroup.contains(within(el).getByRole('switch', { name: strings['behaviour.mcpHints'] }))).toBe(false);
     noLooseParts(el);
   }, 30_000);
 
-  it('Helpers: who may work, Hoody models and Claude account are three groups; the long story is one Why', async () => {
-    await show('workers', botWith({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: '', model: '' } }));
+  it('Helpers: the fold\'s fields are in titled groups; when a change applies is in view; the long story is one Why', async () => {
+    await show('workers', botWith({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: '', model: '', options } }));
     const el = sectionOf('bot-set-workers');
-    for (const k of ['workers.allow', 'workers.llm.title', 'model.member.claude'] as const) {
-      const g = within(el).getByRole('group', { name: strings[k] });
-      expect(g.closest('[data-setting-group]'), k).not.toBeNull();
-    }
-    const who = within(el).getByRole('group', { name: strings['workers.allow'] });
-    expect(within(who).getByRole('switch', { name: strings['model.helperOrdinary'] })).toBeChecked();
-    expect(within(who).getByRole('switch', { name: strings['model.helperAccounts'] })).toBeChecked();
-    expect(within(who).getByRole('button', { name: strings['model.helperChange'] })).toBeInTheDocument();
     // When a saved change applies is shown, not behind the Why: new helpers only, helpers already working keep theirs, and
-    // the Bot hears of it with its next message. It is the help of "Model for new helpers", in the who-may-work group.
-    expect(within(who).getByText(`${strings['model.helperPolicy']} ${strings['workers.applies']}`)).toBeInTheDocument();
+    // the Bot hears of it with its next message.
+    expect(within(el).getByText(strings['workers.applies'])).toBeVisible();
     expect(strings['workers.applies']).toMatch(/new helpers after you save/);
     expect(strings['workers.applies']).toMatch(/at work keep theirs/);
     expect(strings['workers.applies']).toMatch(/next message/);
-    // What they run on is one short line; the rest is behind the section's one Why.
-    const line = within(el).getByText(/run on the AI helper's model/);
-    expect((line.textContent ?? '').length).toBeLessThanOrEqual(150);
     expect(within(el).getByRole('button', { name: strings['workers.why.q'] })).toHaveAttribute('aria-expanded', 'false');
     expect(within(el).getByText(strings['workers.why.a'])).toBeInTheDocument();
+    await openFold(el);
+    for (const k of ['helpers.x.model', 'helpers.x.agents'] as const) {
+      const g = within(el).getByRole('group', { name: strings[k] });
+      expect(g.closest('[data-setting-group]'), k).not.toBeNull();
+    }
     noLooseParts(el);
   }, 30_000);
 
-  it('Helpers: a kind that is not allowed omits its settings group and says how to set it', async () => {
-    await show('workers', botWith());
+  it('Helpers that follow the Bot: nothing about a change, because there is none to save', async () => {
+    await show('workers', botWith({ routing: 'off', workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options, follows: true } }));
     const el = sectionOf('bot-set-workers');
-    expect(within(el).queryByRole('group', { name: strings['model.member.claude'] })).toBeNull();
-    // How to set it: the who-may-work switch for accounts, off and free to turn on, with its help.
-    const who = within(el).getByRole('group', { name: strings['workers.allow'] });
-    const accounts = within(who).getByRole('switch', { name: strings['model.helperAccounts'] });
-    expect(accounts).not.toBeChecked();
-    expect(accounts).toBeEnabled();
-    expect(within(who).getByText(strings['model.helperAccountHint'])).toBeInTheDocument();
+    expect(within(el).queryByText(strings['workers.applies'])).toBeNull();
+    await userEvent.click(within(el).getByRole('checkbox'));
+    expect(within(el).getByText(strings['workers.applies'])).toBeVisible();
   }, 30_000);
 
   it('Guardrails: rules + check and computers are two groups; "pick one" is the help of the list it is about', async () => {

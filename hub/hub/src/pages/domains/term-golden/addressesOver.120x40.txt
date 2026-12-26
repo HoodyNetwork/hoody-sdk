@@ -17,21 +17,21 @@ On atlas ▾             │  Free with your plan    Of 25 in any 24 hours    Of
  Tunnels               │    Address                             Opens                             State
  Notes                 │  ▌ corner-bakery.link.example          App on port 3000, on atlas        ● Live              ⋯
  AI    Waiting for you │    still-river-falcon-42.link.example  App on port 8001, on atlas        ● Getting ready     ⋯
- VMs                   │                                        This page shows it as soon as
-                       │                                        it's ready.
+ VMs                   │                                        Usually 3 to 5 minutes. This
+                       │                                        page shows it as soon as it's
+                       │                                        ready.
                        │    team-dashboard.link.example         App on port 8443, on atlas        ● Moving            ⋯
                        │                                        Moving to atlas. It opens on
                        │                                        cedar until atlas is ready.
                        │    signup-form.link.example            Script /hooks/signup, on cedar    ● Live              ⋯
-                       │
-Account                │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │  ▸ Who can open it?
- Referrals             │  ▸ What counts as a change?
- Keys and tokens       │  ▸ Does turning it off stop everyone at once?
- API                   │  ▸ Can I move it to another computer?
- Notifications      26 │  ▸ What happens to the name when I delete it?
- Account               │  ▸ Is it the same as an alias or my own domain?
-                       │
+Account                │
+ Plans & Billing       │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
+ Referrals             │  ▸ Who can open it?
+ Keys and tokens       │  ▸ What counts as a change?
+ API                   │  ▸ Does turning it off stop everyone at once?
+ Notifications      26 │  ▸ Can I move it to another computer?
+ Account               │  ▸ What happens to the name when I delete it?
+                       │  ▸ Is it the same as an alias or my own domain?
  + Rent servers        │
  Guide                 │
  Support             2 │

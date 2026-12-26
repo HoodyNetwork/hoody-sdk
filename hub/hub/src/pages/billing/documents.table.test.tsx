@@ -3,6 +3,7 @@
 // total); the number search, the kind and status filters run on the server and the search text never reaches the address;
 // an older number shows masked; an empty account and a failed read say so, and Try again reads again.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findByEitherRole, findTable } from '@app/testing.either';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { docRules, docsSent, resetDocsFixture } from './documents/fixtures';
@@ -14,7 +15,7 @@ const PATH = '/billing?view=documents';
 const lists = () => docsSent.filter((x) => x.route === 'list');
 const lastList = () => lists()[lists().length - 1]!.query;
 const search = () => screen.findByPlaceholderText(s['doc.search'], undefined, T);
-const table = () => screen.findByRole('grid', { name: s['doc.list.title'] }, T).catch(() => screen.findByRole('table', { name: s['doc.list.title'] }, T));
+const table = () => findTable({ name: s['doc.list.title'] }, T);
 
 beforeEach(() => {
   resetChanges();
@@ -24,7 +25,7 @@ beforeEach(() => {
 describe('Documents: the list', { timeout: 90_000 }, () => {
   it('the view bar offers Documents, and the list reads its first page from the server', async () => {
     await renderPage(page, { path: PATH });
-    expect(await screen.findByRole('radio', { name: s['view.documents'] }, T).catch(() => screen.findByRole('tab', { name: s['view.documents'] }, T))).toBeTruthy();
+    expect(await findByEitherRole(['radio', 'tab'], { name: s['view.documents'] }, T)).toBeTruthy();
     const grid = await table();
     await within(grid).findByText('INV-20261217-000001', undefined, T);
     expect(lastList()).toMatchObject({ page: '1', limit: '20', sort_by: 'issue_date', sort_order: 'desc' });
@@ -91,7 +92,7 @@ describe('Documents: the list', { timeout: 90_000 }, () => {
     await renderPage(page, { path: `${PATH}&docpage=2` });
     const grid = await table();
     await waitFor(() => expect(lastList().page).toBe('2'), T);
-    await within(grid).findByText(/^RCPT-/, undefined, T).catch(async () => within(grid).findAllByText(/^RCPT-/, undefined, T));
+    await within(grid).findAllByText(/^RCPT-/, undefined, T);
   });
 
   it('nothing yet: the empty state', async () => {

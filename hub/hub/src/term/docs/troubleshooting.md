@@ -70,6 +70,7 @@ Every code on this page occurs in the source. `bun scripts/term/docs-check.ts` f
 | `TERM_WEB_NEIGHBOUR` | Strict load or ship build: an `X.web.ts` reached the terminal, so its `X.web.term.ts` is missing. | Write `X.web.term.ts` beside it (same exports). |
 | `TERM_WEB_ONLY_PACKAGE` | A file in the bundle imports a browser package. | Port the file. |
 | `TERM_FIXTURE_INPUT` | A fixture-only file is an input of the ship build. Fixture-only means fixture or test code is the only thing that reaches it in the import graph, whatever its name (architecture.md, ship build). | Remove the run-time import of it. A shared helper that live code needs: import it from the live module, so the web app or the terminal entry reaches it. |
+| `TERM_VIRTUAL_MODULE` | A file in the bundle imports a `virtual:` module the ship build does not make. Bun would keep the import without a word, and it would fail in use. | Make it in `scripts/term/build/plugin.ts` from the generator the web build uses, or give the importer a terminal sibling without it. |
 | `TERM_STUB_INPUT` | Ship build: a sibling still holds a `// term-stub: <Name>` marker from `new.ts`. | Port the stub, then delete its marker. |
 | `TERM_LOAD` | A module failed to load during the build. | Read the message. |
 

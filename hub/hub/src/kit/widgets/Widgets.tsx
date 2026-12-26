@@ -56,6 +56,11 @@ export function WidgetList({ label, children, className }: WidgetListProps) {
 export interface WidgetRowProps {
   /** The row's name. */
   label: ReactNode;
+  /** The label is a person's own text (a name they chose): its writing direction stays with it and does not turn the row. */
+  own?: boolean;
+  /** With little room a long name takes a second line, and the context goes under it, in place of being cut. The terminal
+   *  does so with every row. */
+  wraps?: boolean;
   /** Opens the item (the label becomes a link). */
   href?: string;
   /** A leading status dot in this tone (`accent` = needs you). Ignored when `icon` is set. */
@@ -73,9 +78,10 @@ export interface WidgetRowProps {
 }
 
 /** One widget row, as high as the look's --widget-row-h: dot or icon, label, meta, pill, inline action. */
-export function WidgetRow({ label, href, tone, icon, meta, pill, action, className }: WidgetRowProps) {
+export function WidgetRow({ label: name, own, wraps, href, tone, icon, meta, pill, action, className }: WidgetRowProps) {
+  const label = own ? <bdi>{name}</bdi> : name;
   return (
-    <li className={cx(s.row, className)}>
+    <li className={cx(s.row, wraps && s.wraps, className)}>
       {icon ? (
         <Icon name={icon} size="sm" className={cx(s.icon, tone && s[`t_${tone}`])} />
       ) : (
@@ -140,17 +146,23 @@ export interface SparklineProps {
   label: string;
   /** Semantic treatment of the content. */
   tone?: 'neutral' | 'danger' | 'warn' | 'ok';
+  /** Values that lie close together far from 0 (a temperature, a price) are drawn from a little under the lowest of them, as
+   *  the Chart does: from 0 they would be a flat line over a block. */
+  near?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
 
 /** A small line chart of a value over time (24 points is typical); decorative detail with an accessible label. Use
  *  Meter instead when there is one current level against a limit. */
-export function Sparkline({ points, label, tone = 'neutral', className }: SparklineProps) {
+export function Sparkline({ points, label, tone = 'neutral', near = false, className }: SparklineProps) {
   const w = 120;
   const h = 32;
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
+  const low = Math.min(...points);
+  const high = Math.max(...points);
+  const close = near && low > 0 && high > low && high - low < 0.25 * high;
+  const max = close ? high : Math.max(high, 1);
+  const min = close ? low - (high - low) / 2 : Math.min(low, 0);
   const span = max - min || 1;
   const step = points.length > 1 ? w / (points.length - 1) : 0;
   const xy = points.map((p, i) => [i * step, h - 2 - ((p - min) / span) * (h - 4)] as const);
@@ -207,6 +219,8 @@ export interface MeterProps {
   label: string;
   /** Default: neutral, warn from 75, danger from 90. */
   tone?: 'neutral' | 'warn' | 'danger';
+  /** The level in words where the meter's own do not fit ("8%, very low": a stock, a battery). */
+  words?: string;
   /** Work under way with no known amount (a computer being set up). */
   indeterminate?: boolean;
   /** `sm` (60 px wide: ten 4 px blocks in a table cell or tile hint) or `fill` (the width of its container). */
@@ -219,7 +233,7 @@ export interface MeterProps {
  *  exactly one and any use above 0 lights at least one; aria-valuenow keeps the exact value. Ink blocks; warn and danger,
  *  only past their thresholds, light the one toned look; aria-valuetext names the level ("95%, very high"). Use
  *  WidgetProgress instead for counted steps ("2 of 4"), and ProgressCell for a transfer in a table cell. */
-export function Meter({ value = 0, label, tone, indeterminate, size = 'sm', className }: MeterProps) {
+export function Meter({ value = 0, label, tone, words, indeterminate, size = 'sm', className }: MeterProps) {
   const t = useStrings(strings);
   if (indeterminate) {
     return <span className={cx(s.meter, s.meterBusy, size === 'fill' && s.meterFill, className)} role="progressbar" aria-label={label} title={label} />;
@@ -232,7 +246,7 @@ export function Meter({ value = 0, label, tone, indeterminate, size = 'sm', clas
   // In words: one decimal at most; a use under 0.1 still reads as a use, never as 0.
   const pct = v > 0 && v < 0.1 ? '<0.1' : String(Math.round(v * 10) / 10);
   // Warn and danger draw alike, so the value in words names the level for assistive tech.
-  const valueText = t(shown === 'danger' ? 'meterVeryHigh' : shown === 'warn' ? 'meterHigh' : 'meterValue', { pct });
+  const valueText = words ?? t(shown === 'danger' ? 'meterVeryHigh' : shown === 'warn' ? 'meterHigh' : 'meterValue', { pct });
   // --meter-lit: how much of the track the lit blocks cover. The bar is always the track's full width, clipped to
   // the lit blocks (Widgets.module.css), so its toned edges repeat on the very box the track's mask does.
   const bar = { '--meter-lit': `${blocks * 10}%` } as CSSProperties;

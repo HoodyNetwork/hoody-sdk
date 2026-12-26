@@ -8,7 +8,7 @@
 // this drawer holds words, on the form or in the ask box, waits behind Open it, which leaves through the drawer's guard, so it asks first;
 // a start pressed here goes at once (the press set the form aside) until it ends without a chat.
 import {
-  Band, Button, Link, ReasonButton, Row, RowNote, Stack, TextField, useGo, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
+  Band, Button, Disclosure, Link, ReasonButton, Row, RowNote, Stack, TextField, useGo, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { hostEnv } from '@core';
@@ -109,6 +109,7 @@ export function AskBody({ ask, computer, moved }: { ask: NewAsk; computer: strin
       <div ref={field}>
         <TextField
           label={t('new.ai.ask')}
+          placeholder={t('new.ai.askEx')}
           value={ask.text}
           onChange={ask.setText}
           multiline
@@ -118,10 +119,15 @@ export function AskBody({ ask, computer, moved }: { ask: NewAsk; computer: strin
         />
       </div>
       {!moved && <StartBand ask={ask} computer={computer} />}
-      <Row gap={1} wrap>
-        <RowNote>{t('new.ai.agent', { agent: WORKFLOW_AGENT })}</RowNote>
-        <Link href={links.agent(WORKFLOW_AGENT)}>{t('new.ai.agentEdit')}</Link>
-      </Row>
+      <Disclosure title={t('new.ai.more')}>
+        <Stack gap={2}>
+          <RowNote>{t('new.ai.save')}</RowNote>
+          <Row gap={1} wrap>
+            <RowNote>{t('new.ai.agent', { agent: WORKFLOW_AGENT })}</RowNote>
+            <Link href={links.agent(WORKFLOW_AGENT)}>{t('new.ai.agentEdit')}</Link>
+          </Row>
+        </Stack>
+      </Disclosure>
     </Stack>
   );
 }

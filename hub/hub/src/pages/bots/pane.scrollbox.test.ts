@@ -1,5 +1,5 @@
-// Vitest: the Bot pane's scroll boxes (the Activity thread; the pane body beside the list) are the containing blocks of
-// what they hold. The pane is a size container, so it is a containing block itself: an absolute box in the thread (Copy's
+// Vitest: the Bot pane's scroll boxes (the Activity thread; the pane body beside the list; the pane itself while it is low)
+// are the containing blocks of what they hold. The pane is a size container, so it is a containing block itself: an absolute box in the thread (Copy's
 // visually hidden status line beside an address, a checkbox's input) that no scroll box between claims is placed against
 // the pane, at its unscrolled place far down a long thread, outside the thread's scroll. The kit's detail scroll box then
 // scrolled that far past the chat box, and fitThread opened it at that end with the header and tabs scrolled away (a Bot with
@@ -24,7 +24,7 @@ describe('the Bot pane: each scroll box is the containing block of what it holds
     expect(bodies(css, '.pane').join('\n')).toMatch(/container:\s*bot-pane\s*\/\s*inline-size;/);
   });
 
-  for (const sel of ['.thread', '.paneBody']) {
+  for (const sel of ['.pane', '.thread', '.paneBody']) {
     it(`${sel}: every rule that makes it scroll also makes it positioned`, () => {
       const scrolling = bodies(css, sel).filter(scrolls);
       expect(scrolling.length, `${sel} scrolls somewhere`).toBeGreaterThan(0);

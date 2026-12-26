@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { ActionMenu, type MenuAction } from '../overlays/Overlays';
+import { openOutside } from '../states/openOutside';
 import { useStrings } from '../strings';
 import { useLinkHost } from './linkHost';
 import { markLabel } from './markLabel';
@@ -27,7 +28,7 @@ export interface ResultRowProps {
 
 // A computer's address holds its ids: it is never put in the page (the Link rule), so Open is a button, as a mark's Open is.
 const openTab = (href: string) => {
-  window.open(href, '_blank', 'noopener,noreferrer');
+  openOutside(href);
 };
 
 export function ResultRow({ text, files, onReview }: ResultRowProps) {

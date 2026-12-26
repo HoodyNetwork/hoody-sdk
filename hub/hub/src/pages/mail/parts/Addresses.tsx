@@ -2,8 +2,8 @@
 // alias, throwaway, subdomain). Each create carries its own key; an answer that never came is held and Check again reads
 // the create's receipt. Retiring an address and deleting a mailbox ask first: an address is never used again.
 import {
-  ActionBar, AnatomySection, Band, Button, ConfirmDialog, CopyField, DataTable, Drawer, EmptyState, FormSection, Link, Notice, RadioGroup, Row, RowNote, Select, SettingGroup, SettingRow, SettingSwitch,
-  Stack, StatStrip, StatusPill, TablePage, Tag, TextField, createColumnHelper, formatBinaryBytes, formatDate, showToast, useDataView, useDrawerParam, useGo, useShellData, useStrings, type RowActionEntry, type Stat,
+  ActionBar, AnatomySection, artTray, Band, Button, ConfirmDialog, CopyField, DataTable, Drawer, Drawing, EmptyState, FormSection, Link, Notice, RadioGroup, Row, RowNote, Select, SettingGroup, SettingRow, SettingSwitch,
+  Stack, StatStrip, StatusPill, TablePage, Tag, TextField, createColumnHelper, fitWidth, formatBinaryBytes, formatDate, showToast, statusPillMetrics, tagMetrics, textWidth, useDataView, useDrawerParam, useDrawnType, useGo, useShellData, useStrings, type RowActionEntry, type Stat,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { source, useAllPages, useWrite, type WriteResult } from '../data';
@@ -13,7 +13,8 @@ import {
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
-import { DomainsFailed, FreeServerButton, HeldWrites, LimitBand, NotYetState, ShowAllRealms, StoppedBand, Upgrade, boxesElsewhere, domainsDown, freeMailboxesRefusal, limitReason, mailNotYet, mailboxCapRefused, mailboxesOn, noServerRefusal, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { DomainsFailed, FreeServerButton, HeldWrites, LimitBand, NEW_PARAM, NotYetState, ShowAllRealms, StoppedBand, Upgrade, boxesElsewhere, domainsDown, freeMailboxesRefusal, limitReason, mailNotYet, mailboxCapRefused, mailboxesOn, noServerRefusal, sameSet, tell, useFreeServerWay, useMailCtx, useRestoreMailbox, when } from './common';
+import { Breakable } from './Breakable';
 import { SubdomainFold } from './SubdomainFold';
 import { useUpgrade } from './upgrade';
 
@@ -21,6 +22,36 @@ const col = createColumnHelper<AddressRow>();
 type T = ReturnType<typeof useStrings<typeof strings>>;
 /** The table's first order: mailboxes, then aliases, then throwaways (a second mailbox is never buried among them). */
 const KIND_RANK: Record<AddressRow['kind'], number> = { mailbox: 0, alias: 1, throwaway: 2, other: 3 };
+
+/** The last day of an address with an end that still works; '' for every other one. */
+const untilWords = (t: T, r: AddressRow): string => (r.state === 'active' && r.entry?.expiresAt ? t('addr.until', { date: formatDate(r.entry.expiresAt) }) : '');
+/** A row's state in words: an address with an end that still works says until which day. */
+const stateWords = (t: T, r: AddressRow): string => untilWords(t, r) || t(`addr.state.${r.state}` as never);
+const stateTone = (r: AddressRow) => (r.state === 'active' ? 'ok' : r.state === 'deleting' ? 'warn' : 'neutral');
+/** The least the Kind, State and Storage columns take: the words these rows show, whole ("Throwaway", "Until Dec 25, 2026",
+ *  "182 MB of 2.1 GB"). In a narrow table another column gives way before a state is cut. The kit measures a pill and a tag
+ *  at 12 px and the look draws them at 13 px (Japanese and Chinese words grow by all of it); then the cell's own padding
+ *  (12 px each side). The storage is plain cell text, measured in the type the look draws it in. */
+function leastWidths(t: T, rows: readonly AddressRow[], drawn: ReturnType<typeof useDrawnType>): { readonly kind: number; readonly state: number; readonly storage: number } {
+  const room = (width: number) => Math.max(104, Math.ceil((width * 13) / 12) + 24);
+  return {
+    kind: room(textWidth(rows.map((r) => t(`addr.kind.${r.kind}`)), tagMetrics())),
+    state: room(textWidth(rows.map((r) => stateWords(t, r)), statusPillMetrics(true))),
+    storage: fitWidth(rows.map((r) => storageWords(t, r)), { drawn }),
+  };
+}
+/** The moment behind it: until when a mailbox being deleted can be restored, or when an address stops working. */
+function stateTip(t: T, r: AddressRow): string | undefined {
+  if (r.state === 'deleting') return r.mailbox?.restorable && r.mailbox.restoreUntil ? t('box.restoreUntil', { when: when(r.mailbox.restoreUntil) }) : undefined;
+  return (r.state === 'active' || r.state === 'paused') && r.entry?.expiresAt ? t('addr.stopsOn', { when: when(r.entry.expiresAt) }) : undefined;
+}
+
+/** A mailbox's storage in words ("182 MB of 2.1 GB"); '' for an alias or a throwaway, which have none of their own. */
+function storageWords(t: T, { mailbox: m }: AddressRow): string {
+  if (!m) return '';
+  if (m.storageUsed === null) return m.storageMax > 0 ? t('usage.upTo', { max: formatBinaryBytes(m.storageMax) }) : t('usage.unknown');
+  return m.storageMax > 0 ? t('usage.of', { used: formatBinaryBytes(m.storageUsed), max: formatBinaryBytes(m.storageMax) }) : formatBinaryBytes(m.storageUsed);
+}
 
 /** What a create drawer held when its Show all realms was pressed: the realm switch mounts the page again, and the
  *  drawer its ?new= opens again starts from these fields. Dropped when a create drawer closes. */
@@ -55,9 +86,11 @@ export function Addresses() {
   const setAddr = useWrite<{ id: string; state?: 'active' | 'paused' }>('addressSet');
   const burnW = useWrite<{ id: string; mailbox: string }>('addressBurn');
   const removeW = useWrite<{ id: string }>('mailboxRemove');
-  const restoreW = useWrite<{ id: string }>('mailboxRestore');
+  const restoreBox = useRestoreMailbox();
   const exportW = useWrite<{ mb: string }>('exportStart');
   const rows = useMemo(() => (ctx.mailboxes && addrs.data ? addressRows(ctx.mailboxes, addrs.data) : undefined), [ctx.mailboxes, addrs.data]);
+  const drawn = useDrawnType();
+  const least = useMemo(() => leastWidths(t, rows ?? [], drawn), [t, rows, drawn]);
   const columns = useMemo(() => {
     // Only aliases and throwaways have a separate delivery address.
     const landsOn = (r: AddressRow): string => (r.kind === 'mailbox' ? '' : ctx.mailboxes?.find((m) => m.id === r.mailboxId)?.address ?? '');
@@ -66,17 +99,18 @@ export function Addresses() {
       // so a narrower table drops Storage before it cuts the address.
       // A mailbox opens its settings: its address is a link at rest (an alias or a throwaway opens nothing, plain text).
       col.accessor('address', {
-        header: t('col.address'), meta: { pinned: true, listWraps: true, minWidth: 270 },
+        header: t('col.address'), meta: { pinned: true, listWraps: true, minWidth: 290 },
         cell: (c) => { const r = c.row.original; return r.kind === 'mailbox' && r.mailbox ? <Link href={`/mail/addresses/${encodeURIComponent(r.mailbox.id)}`} variant="nav">{r.address}</Link> : r.address; },
       }),
       col.accessor('kind', {
-        header: t('col.kind'), meta: { size: 'fit', minWidth: 104, priority: 1, list: 'meta', fitText: (r) => t(`addr.kind.${r.kind}`) }, cell: (c) => <Tag>{t(`addr.kind.${c.getValue()}`)}</Tag>,
+        header: t('col.kind'), meta: { size: 'fit', minWidth: least.kind, priority: 1, list: 'meta', fitMetrics: tagMetrics(), fitText: (r) => t(`addr.kind.${r.kind}`) }, cell: (c) => <Tag>{t(`addr.kind.${c.getValue()}`)}</Tag>,
         sortingFn: (a, b) => KIND_RANK[a.original.kind] - KIND_RANK[b.original.kind] || a.original.address.localeCompare(b.original.address),
       }),
       col.accessor(landsOn, {
         id: 'lands', header: t('col.lands'),
-        meta: { size: 'fit', minWidth: 150, priority: 2, list: 'meta', listLabel: true, listWraps: true, fitText: landsOn },
-        cell: (c) => c.getValue() || null,
+        // Too narrow for the whole address, it goes on two lines, never cut: the space tells the kit where it may break.
+        meta: { size: 'fit', minWidth: 150, priority: 2, list: 'meta', listLabel: true, listWraps: true, wraps: true, fitText: (r) => landsOn(r).replace('@', ' @') },
+        cell: (c) => (c.getValue() ? <Breakable text={c.getValue()} email /> : null),
       }),
       col.accessor((r) => r.label ?? '', {
         id: 'label', header: t('col.label'),
@@ -86,21 +120,24 @@ export function Addresses() {
       col.accessor((r) => r.createdAt ?? 0, { id: 'created', header: t('col.created'), meta: { width: '120px', priority: 4 }, cell: (c) => (c.getValue() ? formatDate(c.getValue()) : '') }),
       col.accessor('state', {
         // Kept with the kind (priority 1): a paused alias or a mailbox being deleted must read at a glance.
-        header: t('col.state'), meta: { width: '104px', priority: 1, list: 'status' },
-        cell: (c) => <StatusPill tone={c.getValue() === 'active' ? 'ok' : c.getValue() === 'deleting' ? 'warn' : 'neutral'} dot>{t(`addr.state.${c.getValue()}` as never)}</StatusPill>,
+        // As wide as its longest words in every language ("Being deleted", "Until Dec 25, 2026"): never cut.
+        header: t('col.state'), meta: { size: 'fit', minWidth: least.state, priority: 1, list: false, fitMetrics: statusPillMetrics(true), fitText: (r) => stateWords(t, r) },
+        cell: (c) => <StatusPill tone={stateTone(c.row.original)} dot tip={stateTip(t, c.row.original)}>{stateWords(t, c.row.original)}</StatusPill>,
       }),
+      // A list row has the state beside the address, so there it stays the short word and the last day stands on line 2:
+      // a dated state took the room of the address, which then broke inside a word.
+      col.display({
+        id: 'stateShort', meta: { table: false, list: 'status', statusOf: 'state' },
+        cell: ({ row: { original: r } }) => <StatusPill tone={stateTone(r)} dot tip={stateTip(t, r)}>{t(`addr.state.${r.state}` as never)}</StatusPill>,
+      }),
+      col.display({ id: 'until', meta: { table: false, list: 'meta', listWraps: true }, cell:({ row }) => untilWords(t, row.original) || null }),
       col.accessor((r) => (r.mailbox && r.mailbox.storageUsed !== null && r.mailbox.storageMax > 0 ? r.mailbox.storageUsed / r.mailbox.storageMax : -1), {
-        id: 'storage', header: t('col.storage'), meta: { width: '132px', priority: 3, list: 'meta' },
-        // The amount in words ("182 MB of 2.1 GB"); aliases and throwaways have no storage of their own, so the cell is empty.
-        cell: (c) => {
-          const m = c.row.original.mailbox;
-          if (!m) return null;
-          if (m.storageUsed === null) return m.storageMax > 0 ? t('usage.upTo', { max: formatBinaryBytes(m.storageMax) }) : t('usage.unknown');
-          return m.storageMax > 0 ? t('usage.of', { used: formatBinaryBytes(m.storageUsed), max: formatBinaryBytes(m.storageMax) }) : formatBinaryBytes(m.storageUsed);
-        },
+        // As wide as its longest amount in every language: a fixed width cut "182 MB of 2.1 GB".
+        id: 'storage', header: t('col.storage'), meta: { size: 'fit', minWidth: least.storage, fitText: (r) => storageWords(t, r), priority: 3, list: 'meta' },
+        cell: (c) => storageWords(t, c.row.original) || null,
       }),
     ];
-  }, [t, ctx.mailboxes]);
+  }, [t, ctx.mailboxes, least]);
   const view = useDataView<AddressRow>({
     rows,
     columns,
@@ -144,12 +181,7 @@ export function Addresses() {
       };
       if (m.state === 'deleting') {
         const restoreOff = offOwn ?? (m.restorable === false ? t('addr.restoreGone') : !manage ? mOff : undefined);
-        out.push({ id: 'restore', label: t('addr.restore'), icon: 'reload', isDisabled: restoreOff !== undefined, disabledReason: restoreOff, onAction: async () => {
-          const result = await restoreW.run({ id: m.id });
-          const missing = noServerRefusal(t, result);
-          if (missing) ctx.refetch();
-          tell(t, t('addr.restoreFailed'), result, () => restoreW.check(), () => missing);
-        } });
+        out.push({ id: 'restore', label: t('addr.restore'), icon: 'reload', isDisabled: restoreOff !== undefined, disabledReason: restoreOff, onAction: async () => void await restoreBox.restore(m.id) });
         out.push(exportIt);
       } else {
         // Export comes first: a deleted mailbox's email is erased once the restore window ends.
@@ -227,7 +259,7 @@ export function Addresses() {
           <>
             <HeldWrites write={burnW} text={t('held.burn')} overlay="mail-burn-held" />
             <HeldWrites write={removeW} text={t('held.remove')} overlay="mail-remove-held" />
-            <HeldWrites write={restoreW} text={t('held.restore')} overlay="mail-restore-held" />
+            <HeldWrites write={restoreBox.write} text={t('held.restore')} overlay="mail-restore-held" />
             <HeldWrites write={setAddr} text={t('held.setting')} overlay="mail-addrset-held" />
             <HeldWrites write={exportW} text={t('held.create')} overlay="mail-export-held" />
             <StoppedBand />
@@ -260,6 +292,7 @@ export function Addresses() {
             <EmptyState
               size="sm"
               icon="mail"
+              picture={!elsewhere ? <Drawing art={artTray} /> : undefined}
               title={t(elsewhere ? 'empty.realm.title' : 'empty.addresses.title')}
               body={t(elsewhere ? 'empty.realm.body' : 'empty.addresses.body')}
               action={<Button variant="primary" icon="plus" isDisabled={mbOff !== undefined} disabledReason={mbOff} onPress={() => openNew('mailbox')}>{t('empty.mail.action')}</Button>}
@@ -501,8 +534,10 @@ function verdictText(t: T, local: string, v: NameVerdict | null): { error?: stri
   const p = local ? localPartProblem(local) : null;
   if (p) return { error: t(`addr.problem.${p}`), ok: false };
   if (!v) return { ok: false };
-  return v.available ? { ok: true } : { error: t(`addr.verdict.${v.reason}`), ok: false };
+  return v.available ? { ok: true } : { error: verdictError(t, v), ok: false };
 }
+/** Why the API does not take a name (a mailbox's, an alias's or a subdomain's). */
+const verdictError = (t: T, v: Exclude<NameVerdict, { available: true }>): string => (v.reason === 'short' ? t('addr.verdict.short', { min: v.min }) : t(`addr.verdict.${v.reason}`));
 
 /** Where a new address lives: an offered domain (picker hidden when there is one), own subdomain, or a routing domain. */
 interface Where {
@@ -666,6 +701,7 @@ function NewMailbox({ onClose }: { onClose: () => void }) {
   }
   return (
     <Drawer resizeKey="mail-mailbox-new" overlayId="mail-mailbox-new" size="md" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('addr.newMailbox')} subtitle={t('addr.newMailboxSub')} dirty={local !== '' || name !== '' || (where !== null && where !== (first ? whereKey(first) : null))} busy={add.running || activate.running}
+      {...(add.running || activate.running ? {} : { guardParams: NEW_PARAM })}
       reasonIcon="info" reason={off === undefined && !local ? t('addr.problem.empty') : undefined}
       primary={<Button variant="primary" icon="inbox" busy={add.running || activate.running} isDisabled={off !== undefined || !local || Boolean(vt.error) || mbHeld} disabledReason={off ?? (mbHeld ? t('held.create') : undefined)} onPress={() => void submit()}>{t('addr.create')}</Button>}
     >
@@ -705,7 +741,8 @@ function NewAddress({ kind, onClose }: { kind: 'alias' | 'throwaway'; onClose: (
   const [note, setNote] = useState(draft.note ?? '');
   const [days, setDays] = useState<string>(draft.days ?? 'never');
   const keep = () => carry(kind, { local, note, days, ...(picked ? { mailbox: picked } : {}) });
-  const [made, setMade] = useState<string | null>(null);
+  // The throwaway made, and when it stops working (null: never).
+  const [made, setMade] = useState<{ address: string; until: number | null } | null>(null);
   // A throwaway lands on the person's own subdomain when it is offered, also when that is read after the drawer opened.
   const w = options.find((o) => whereKey(o) === where) ?? (kind === 'throwaway' ? sdFirst : undefined) ?? first;
   const verdict = useNameVerdict(kind === 'alias' && w?.usable ? local : '', w?.kind ?? 'base', w?.pd, w?.did);
@@ -713,10 +750,10 @@ function NewAddress({ kind, onClose }: { kind: 'alias' | 'throwaway'; onClose: (
   const add = useWrite<{ mailbox: string; kind: 'alias' | 'throwaway'; local?: string; domain?: string; pd?: string; did?: string; note?: string; expires?: number }, unknown>('addressAdd');
   // Check again proved a lost create made: an alias is done; a throwaway shows its address, read by the receipt's id.
   const all = useAllPages<Address, undefined>('addresses', undefined);
-  const proved = add.lastCheck?.verdict === 'applied' ? (kind === 'alias' ? true : all.data?.find((a) => a.id === add.lastResource)?.address) : undefined;
+  const proved = add.lastCheck?.verdict === 'applied' ? (kind === 'alias' ? true : all.data?.find((a) => a.id === add.lastResource)) : undefined;
   useEffect(() => {
     if (proved === true) onClose();
-    else if (typeof proved === 'string') setMade(proved);
+    else if (proved) setMade({ address: proved.address, until: proved.expiresAt });
   }, [proved, onClose]);
   const k = kind === 'alias' ? 'max_aliases' : 'max_throwaways';
   // A chosen alias name on a Hoody domain also counts against the names there (a generated throwaway does not).
@@ -727,18 +764,17 @@ function NewAddress({ kind, onClose }: { kind: 'alias' | 'throwaway'; onClose: (
   const addState = limitOff === undefined ? off ?? (!mb ? t('compose.noBoxYet') : undefined) : undefined;
   const submit = async () => {
     if (!mb || !w || !w.usable) return;
-    const r = await add.run({
-      mailbox: mb, kind, local: kind === 'alias' ? local : undefined, domain: w.kind, pd: w.pd, did: w.did, note: note || undefined,
-      expires: days === 'never' ? undefined : Math.floor(Date.now() / 1000) + Number(days) * 86_400,
-    });
+    const expires = days === 'never' ? undefined : Math.floor(Date.now() / 1000) + Number(days) * 86_400;
+    const r = await add.run({ mailbox: mb, kind, local: kind === 'alias' ? local : undefined, domain: w.kind, pd: w.pd, did: w.did, note: note || undefined, expires });
     if (!tell(t, t('addr.createFailed'), r, () => add.check(), nameRule(t, r))) return;
     const a = (r.data as { address?: unknown } | undefined)?.address;
-    if (kind === 'throwaway' && typeof a === 'string') setMade(a);
+    if (kind === 'throwaway' && typeof a === 'string') setMade({ address: a, until: expires === undefined ? null : expires * 1000 });
     else onClose();
   };
   return (
     <Drawer resizeKey="mail-address-new" overlayId="mail-address-new" size="md" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())}
       title={t(kind === 'alias' ? 'addr.newAlias' : 'addr.newThrowaway')} subtitle={t(kind === 'alias' ? 'addr.newAliasSub' : 'addr.newThrowawaySub')} dirty={!made && (local !== '' || note !== '')} busy={add.running}
+      {...(add.running ? {} : { guardParams: NEW_PARAM })}
       // Made: Done closes, and no Cancel beside it (there is nothing to cancel).
       cancel={made ? false : undefined}
       // An alias with no name yet: the footer says what Create waits for (touch has no hover).
@@ -754,7 +790,7 @@ function NewAddress({ kind, onClose }: { kind: 'alias' | 'throwaway'; onClose: (
       <LimitBand usage={ctx.usage} k={k} />
       {!made && kind === 'alias' && w?.kind === 'base' && <LimitBand usage={ctx.usage} k="max_base_addresses" />}
       {made ? (
-        <CopyField label={t('addr.made')} value={made} description={t('guide.throwaway.body')} />
+        <CopyField label={t('addr.made')} value={made.address} description={[...(made.until === null ? [] : [t('addr.stopsOn', { when: when(made.until) })]), t('guide.throwaway.body')].join(' ')} />
       ) : (
         <>
         {/* The offered domains did not load: said with Try again, in place of "no domain is available". */}
@@ -826,11 +862,12 @@ function SubdomainDrawer({ onClose }: { onClose: () => void }) {
   // short at its page bound still lists what it has (the warning above the name says every address stops working).
   const addrsOff = current == null ? undefined : addrs.error ? t('subdomain.addressesFailed') : addrs.isPending || !addrs.data ? t('subdomain.addressesReading') : undefined;
   const others = oldAt === null ? [] : (addrs.data ?? []).filter((a) => a.kind !== 'primary' && (a.state === 'active' || a.state === 'paused') && a.address.toLowerCase().endsWith(oldAt)).map((a) => a.address);
-  const send = async (withMailboxes: boolean) => {
+  const send = async () => {
     // The mailboxes confirmed go along by id: the API renames only when they are still the ones on the old name.
-    // An empty confirmed list sends no ids (nothing to compare): mailboxes go along only with a list to compare.
+    // An empty confirmed list sends no ids (nothing to compare): mailboxes go along only with a list to compare. Ids the
+    // API named count too when none of them is listed here.
     const ids = apiIds ?? oldIds;
-    const r = await setW.run({ label, pd, withMailboxes: (withMailboxes && ids.length > 0) || (forceWith && apiIds === null), mailboxIds: ids });
+    const r = await setW.run({ label, pd, withMailboxes: ids.length > 0 || (forceWith && apiIds === null), mailboxIds: ids });
     if (r.outcome === 'failed' && r.code === 'MAIL_DOMAIN_IN_USE') {
       // The old name's mailboxes are not the ones shown (one came, went, or is not listed here): read them again and
       // ask once more; that confirm sends the ones the API named.
@@ -862,7 +899,7 @@ function SubdomainDrawer({ onClose }: { onClose: () => void }) {
       setChanged(false);
       return;
     }
-    await send(false);
+    await send();
   };
   const confirm = async () => {
     if (onOld === undefined) return;
@@ -871,7 +908,7 @@ function SubdomainDrawer({ onClose }: { onClose: () => void }) {
       setChanged(true);
       return;
     }
-    await send(onOld.length > 0);
+    await send();
   };
   const heldAny = setW.held.length > 0 || activate.held.length > 0;
   // Why Save is off, said where touch reads it (no hover) and on the button; a held save says it above, and a name that
@@ -888,6 +925,7 @@ function SubdomainDrawer({ onClose }: { onClose: () => void }) {
   const renameBody = forceWith && (apiIds === null || apiIds.some((id) => !oldIds.includes(id))) ? t('remove.hiddenToo', { text: withBody }) : withBody;
   return (
     <Drawer resizeKey="mail-subdomain" overlayId="mail-subdomain" size="md" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t(current ? 'subdomain.rename' : 'subdomain.choose')} subtitle={t('subdomain.sub')} dirty={label !== (current?.label ?? '') || pd !== def?.id} busy={setW.running || activate.running}
+      {...(setW.running || activate.running ? {} : { guardParams: NEW_PARAM })}
       // No name, or the name it has now: the footer says what Save waits for (touch has no hover); the key, the realm
       // view, the domain or a read still coming are said in a band above.
       reasonIcon="info" reason={subState === undefined ? subName : undefined}
@@ -910,7 +948,7 @@ function SubdomainDrawer({ onClose }: { onClose: () => void }) {
         {/* The catch-all goes along to the new name: one that delivers to a shared mailbox asks for the authenticator code. */}
         {current && ctx.account?.catchAll && typeof ctx.mailboxes?.find((m) => m.id === ctx.account?.defaultMailboxId)?.projectId === 'string' && <Notice level="calm">{t('addr.otpMay')}</Notice>}
         {/* Locked while the change can't be made here (the band above says why): no typing toward a Confirm that stays off. */}
-        <TextField label={t('subdomain.label')} isDisabled={subAccess !== undefined} value={label} onChange={(x) => setLabel(x.trim().toLowerCase())} suffix={domain ? `.${domain}` : undefined} errorMessage={v && !v.available ? t(`addr.verdict.${v.reason}`) : undefined} description={v?.available ? t('addr.verdict.available') : undefined} />
+        <TextField label={t('subdomain.label')} isDisabled={subAccess !== undefined} value={label} onChange={(x) => setLabel(x.trim().toLowerCase())} suffix={domain ? `.${domain}` : undefined} errorMessage={v && !v.available ? verdictError(t, v) : undefined} description={v?.available ? t('addr.verdict.available') : undefined} />
         {offered.length > 1 && <RadioGroup variant="cards" columns={2} label={t('pdomain.label')} isDisabled={subAccess !== undefined} value={pd} onChange={setPd} options={offered.map((d) => ({ value: d.id, label: `.${d.name}`, ...(d.usable ? {} : { isDisabled: true, description: t(`pdomain.reason.${d.reason ?? 'unavailable'}`) }) }))} />}
       </FormSection>
       <ConfirmDialog

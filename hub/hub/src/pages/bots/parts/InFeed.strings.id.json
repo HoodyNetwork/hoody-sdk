@@ -1,0 +1,14 @@
+{
+  "waits_other": "Di Feed {{feed}}: {{count}} pertanyaan menunggu",
+  "in": "Di Feed {{feed}}",
+  "open": "Buka",
+  "openOne": "Buka Feed {{feed}}",
+  "row": "Feed",
+  "put": "Masukkan ke Feed",
+  "begin": "Mulai Feed",
+  "visitors": "Tidak bisa selama ada pengunjung",
+  "beside": "Tampilkan Feed di samping percakapan",
+  "besideWaits_other": "Tampilkan Feed di samping percakapan: {{count}} pertanyaan menunggu",
+  "close": "Tutup Feed",
+  "page": "Buka halaman Feed"
+}

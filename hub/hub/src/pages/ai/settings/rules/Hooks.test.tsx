@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { heldChanges, queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
+import { installLanguage } from '@kit/lang';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HooksSection } from './Hooks';
 import { HOOKS_LOCK, HOOKS_SOURCE } from './hooksData';
@@ -217,7 +218,8 @@ describe('hooks: opening and listing', () => {
   it('shows what each hook runs on and its state, in words', async () => {
     await show();
     expect(await screen.findByText('Before a tool runs (Bash)')).toBeInTheDocument();
-    expect(screen.getByText('When the agent finishes a turn (any tool)')).toBeInTheDocument();
+    // An event that is not about a tool names none.
+    expect(screen.getByText('When an agent finishes an answer')).toBeInTheDocument();
     expect(screen.getAllByText(strings['state.on']).length).toBeGreaterThan(0);
     expect(screen.getAllByText(strings['state.off']).length).toBeGreaterThan(0);
   });
@@ -578,6 +580,63 @@ describe('hooks: the place', () => {
   });
 });
 
+describe('hooks: a long path', () => {
+  it('breaks after its separators, with the exact command as its text', async () => {
+    hooks = [{ event: 'PreToolUse', matcher: 'Bash', command: 'bash .hoody/hooks/check-dangerous.sh', source: U, label: '' }];
+    await show();
+    const cell = await screen.findByText('bash .hoody/hooks/check-dangerous.sh');
+    expect(cell.textContent).toBe('bash .hoody/hooks/check-dangerous.sh');
+    // Never inside a word: every break point stands after a '/', '-', '.' or '@'.
+    const breaks = [...cell.querySelectorAll('wbr')];
+    expect(breaks.length).toBeGreaterThan(2);
+    for (const b of breaks) expect(b.previousSibling?.textContent).toMatch(/[./@-]$/);
+    // The file's ending stays with its name.
+    expect(cell.lastChild?.previousSibling?.nodeName).not.toBe('WBR');
+  });
+
+  it('on an Arabic page the command and the list of tools each keep their left-to-right order; elsewhere they are plain text', async () => {
+    hooks = [{ event: 'PreToolUse', matcher: 'Bash|Write|Edit|MultiEdit', command: '/home/ada/guard.sh --log "$LOG"', source: U, label: '' }];
+    installLanguage('ar', {}, ['ar']);
+    try {
+      await show();
+      // Broken over two lines, the list's last "|" stood at the line's other end.
+      for (const text of ['/home/ada/guard.sh --log "$LOG"', 'Bash|Write|Edit|MultiEdit']) {
+        const run = await screen.findByText((_, el) => el?.tagName === 'BDI' && el.textContent === text);
+        expect(run).toHaveAttribute('dir', 'ltr');
+      }
+    } finally {
+      cleanup();
+      installLanguage('en', null, []);
+    }
+    await show();
+    await screen.findByText('/home/ada/guard.sh --log "$LOG"');
+    expect(document.querySelector('bdi')).toBeNull();
+  });
+
+  it('on an Arabic page the review and the delete question keep the same order for the tools and the command', async () => {
+    const command = '/home/ada/guard.sh --log "$LOG"';
+    hooks = [{ event: 'PreToolUse', matcher: 'Bash|Write|Edit|MultiEdit', command, source: U, label: 'Guard' }];
+    trust = { state: 'pending', hash: 'hp', reason: 'a hook changed', unverifiable: null, acked_by: '' };
+    installLanguage('ar', {}, ['ar']);
+    try {
+      await show();
+      await screen.findByText('Guard');
+      await userEvent.click(screen.getByRole('button', { name: strings['trust.action'] }));
+      const review = within(await screen.findByRole('dialog', { name: trustStrings.title }));
+      expect(review.getByText(/\u2066Bash\|Write\|Edit\|MultiEdit\u2069/)).toBeInTheDocument();
+      expect(review.getByText(command)).toHaveAttribute('dir', 'ltr');
+      await userEvent.click(review.getByRole('button', { name: 'Cancel' }));
+      await rowMenu('Guard', strings.delete.replace('…', ''));
+      const ask = within(await screen.findByRole('alertdialog'));
+      expect(ask.getByText(/\u2066Bash\|Write\|Edit\|MultiEdit\u2069/)).toBeInTheDocument();
+      expect(ask.getByText((_, el) => el?.tagName === 'BDI' && el.textContent === command)).toHaveAttribute('dir', 'ltr');
+    } finally {
+      cleanup();
+      installLanguage('en', null, []);
+    }
+  });
+});
+
 // ---- identity, refusals, the kill switch and holds ----
 describe('hooks: identity, what a write may name', () => {
   it('a hook with an empty command is read-only and sends nothing; its sibling in the same group is changeable', async () => {
@@ -858,7 +917,7 @@ describe('hooks: trusting the hooks', () => {
     expect(d.getByText('./guard.sh')).toBeInTheDocument();
     expect(d.getByText('Before a tool runs (Bash)')).toBeInTheDocument();
     expect(d.getByText('notify-send done')).toBeInTheDocument();
-    expect(d.getByText(/When the agent finishes a turn \(any tool\) · off/)).toBeInTheDocument();
+    expect(d.getByText(/When an agent finishes an answer · off/)).toBeInTheDocument();
     expect(d.getByText('Once trusted, these hooks run on atlas, as you, each time their event happens.')).toBeInTheDocument();
     expect(d.getByText('Reviewed set')).toBeInTheDocument();
     expect(d.getByText('hp')).toBeInTheDocument();
@@ -1068,21 +1127,38 @@ describe('a narrow hooks table keeps the condition and the state', () => {
   // 584 px is the least the table needs here (Hook 220 + Condition 200 + State 120 + actions 44); below it the list.
   const drawnAsTable = () => document.querySelector('table colgroup') !== null;
   for (const width of [300, 360, 450, 560, 583]) {
-    it(`at ${width} px (the list) the condition, what each hook runs on, where it is saved and its On/Off state all still show`, async () => {
+    it(`at ${width} px (the list) the condition, what each hook runs, when, and its On/Off state all still show; where it is saved is not said under This realm`, async () => {
       vi.stubGlobal('ResizeObserver', atWidth(width));
       conditioned();
       await show();
       const r = within(row(await screen.findByText('Check tests')));
       expect(drawnAsTable()).toBe(false);
       expect(r.getByText(whenLine('+edit_file'))).toBeInTheDocument();
-      expect(r.getByText(/^When the agent finishes a turn/)).toBeInTheDocument();
+      expect(r.getByText(/^When an agent finishes an answer/)).toBeInTheDocument();
       expect(r.getByText(strings['state.on'])).toBeInTheDocument();
-      expect(r.getByText(strings['scope.user'])).toBeInTheDocument();
+      // A named hook shows its command under its name.
+      expect(r.getByText('./check.sh')).toBeInTheDocument();
+      // Every hook here is the realm's own: a fact that is the same in every row is not a fact of a row.
+      expect(r.queryByText(strings['scope.user'])).toBeNull();
       // A hook with no condition keeps its own fields too.
       const g = within(row(screen.getByText('Guard shell')));
       expect(g.getByText('Before a tool runs (Bash)')).toBeInTheDocument();
       expect(g.getByText(strings['state.on'])).toBeInTheDocument();
-      expect(g.getByText(strings['scope.user'])).toBeInTheDocument();
+      expect(g.getByText('./guard.sh')).toBeInTheDocument();
+      // The state starts the line under the hook: in a column beside it, a long command had half a phone's width.
+      expect(g.getByText(strings['state.on']).compareDocumentPosition(g.getByText('Before a tool runs (Bash)')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    it(`at ${width} px (the list) a hook with a condition in a folder still says where it is saved, beside its state`, async () => {
+      vi.stubGlobal('ResizeObserver', atWidth(width));
+      hooks = [
+        { event: 'Stop', command: './check.sh', source: U, label: 'Check tests', when: ['+edit_file'] },
+        { event: 'PreToolUse', matcher: 'Bash', command: './own.sh', source: P, label: 'Own guard' },
+      ];
+      await show();
+      await goFolder();
+      const r = within(row(await screen.findByText('Check tests')));
+      expect(drawnAsTable()).toBe(false);
+      for (const words of [strings['state.on'], whenLine('+edit_file'), strings['scope.user']]) expect(r.getByText(words)).toBeInTheDocument();
     });
   }
   for (const width of [584, 700]) {
@@ -1224,7 +1300,7 @@ describe('hooks the agent turned off for hidden characters', () => {
     hooks = [{ ...hiddenHook, index: -1 } as unknown as H];
     await show();
     // its own reason, on the action and in a band: the agent did not say where it is, never "it can only be deleted"
-    expect(await screen.findByText(strings['readonly.noPlace'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['readonly.noPlace'], { exact: false })).toBeInTheDocument();
     await userEvent.click(row(await screen.findByText(`Fetch${ZW}`)).querySelector('[data-row-menu] button') as HTMLElement);
     expect(await screen.findByRole('menuitem', { name: delName })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('menuitem', { name: delName })).toHaveAccessibleDescription(strings['readonly.short.noPlace']);

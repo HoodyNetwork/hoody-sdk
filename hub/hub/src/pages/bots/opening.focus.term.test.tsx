@@ -13,7 +13,9 @@ const inBox = (): boolean => { const n = focusedNode(tree()); return n?.role ===
 async function openChief(fx: string, cols: number, rows: number): Promise<void> {
   s = await renderPage({ page: 'bots', fx, path: '/bots', cols, rows });
   await s.settle();
-  for (let i = 0; i < 60 && !/chief/i.test(focusedNode(tree())?.name ?? ''); i++) await s.keys.press('tab');
+  // The list has the keyboard from the start, and its rows are gone through with the arrows; Tab leaves it.
+  for (let i = 0; i < 30 && !/chief/i.test(focusedNode(tree())?.name ?? ''); i++) { await s.keys.press('down'); await s.settle(); }
+  expect(focusedNode(tree())?.name).toMatch(/chief/i);
   await s.keys.press('enter');
   await s.settle();
   await new Promise((r) => setTimeout(r, 300));

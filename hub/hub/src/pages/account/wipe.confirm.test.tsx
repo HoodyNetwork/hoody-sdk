@@ -53,9 +53,13 @@ describe('remove all local data', () => {
     // Sends still out are named as such.
     expect(within(d).getAllByText(strings['w.sending']).length).toBe(1);
     const go = within(d).getByRole('button', { name: strings['w.confirm'] });
-    expect(go).toBeDisabled();
+    // Greyed with its reason (the kit's soft-disabled state): it stays focusable, and a press does nothing.
+    expect(go).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(go);
+    expect(router.state.location.search).toMatchObject({ sheet: 'wipe' });
     await userEvent.click(within(d).getByRole('checkbox', { name: strings['w.tick'] }));
     expect(go).toBeEnabled();
+    expect(go).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go);
     await waitFor(() => expect(router.state.location.search).not.toMatchObject({ sheet: 'wipe' }));
   });
@@ -73,7 +77,7 @@ describe('remove all local data', () => {
     expect(d.querySelector('[data-outcome="pending"]')).toBeNull();
     expect(d.querySelector('[data-outcome="not_sent"]')).not.toBeNull();
     expect(within(d).getByRole('checkbox', { name: strings['w.tick'] })).not.toBeChecked();
-    expect(within(d).getByRole('button', { name: strings['w.confirm'] })).toBeDisabled();
+    expect(within(d).getByRole('button', { name: strings['w.confirm'] })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('the confirm asks to close the other Hub tabs first', async () => {
@@ -152,12 +156,20 @@ describe('the wipe confirm says why it is off, and its question link is the dial
   it('with things named, the off confirm says to tick the box, in a polite status line, and the line empties once ticked', async () => {
     await renderPage(page, { state: 'wipe-items', path: '/account?sheet=wipe' });
     const d = await dialog();
-    const reason = await within(d).findByText(strings['w.reason.tick']);
-    const line = reason.closest('[role="status"]')!;
+    const line = await waitFor(() => {
+      const el = within(d).getAllByText(strings['w.reason.tick']).map((x) => x.closest('[role="status"]')).find(Boolean);
+      expect(el).toBeTruthy();
+      return el!;
+    });
     expect(line).toHaveAttribute('aria-live', 'polite');
-    expect(within(d).getByRole('button', { name: strings['w.confirm'] })).toBeDisabled();
+    // The button says it too: beside it on the screen, and as its description when it has the focus.
+    const go = within(d).getByRole('button', { name: strings['w.confirm'] });
+    expect(go).toHaveAttribute('aria-disabled', 'true');
+    expect(go).toHaveAccessibleDescription(strings['w.reason.tick']);
+    go.focus();
+    expect(go).toHaveFocus();
     await userEvent.click(within(d).getByRole('checkbox', { name: strings['w.tick'] }));
-    await waitFor(() => expect(within(d).queryByText(strings['w.reason.tick'])).toBeNull());
+    await waitFor(() => expect(within(d).queryAllByText(strings['w.reason.tick'])).toEqual([]));
     expect(line).toBeInTheDocument();
     expect(line).toHaveTextContent('');
   });

@@ -27,7 +27,8 @@ test('the sidebar names the tab AI and it opens the AI pane', async ({ page }) =
 test('an old /ai?connect= link opens the Connect drawer on Models & keys', async ({ page }) => {
   await gotoHub(page, '/ai?connect=google');
   await expect(page).toHaveURL(/#\/ai\/models/);
-  await expect(page.getByLabel(/API key/)).toHaveAttribute('type', 'password');
+  await page.getByRole('radio', { name: strings['connect.apikey'], exact: true }).click();
+  await expect(page.getByLabel(/^Google Gemini API key/)).toHaveAttribute('type', 'password');
 });
 
 test('New chat and a conversation link stay on their route with the AI pane', async ({ page }) => {

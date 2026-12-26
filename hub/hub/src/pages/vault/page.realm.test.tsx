@@ -3,13 +3,14 @@
 // dropped, never obeyed; a realm switch closes the open entry and the drawer as a partition change always did.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { queryClient } from '@core';
+import { answers, reply } from '@core';
 import { bump, setRealm } from '@core/ctx';
 import { resetChanges } from '@core/changes';
 import page from './page';
 import strings from './strings.en.json';
 import { REALM_A, REALM_B, requestLog, resetFixtureVaults } from './fixtures';
 import { ALIAS_KEY } from './logic';
+import { routes } from './routes';
 import type * as CryptoModule from './crypto';
 import type * as DataModule from './data';
 
@@ -147,25 +148,28 @@ describe('a save being prepared when the top-bar realm changes', () => {
     await waitFor(() => expect(screen.queryByLabelText(strings['edit.value'])).toBeNull());
     expect(screen.queryByDisplayValue('late-value')).toBeNull();
   };
-  /** Holds the save's own list read (core's fresh read, not the page's list) until released. */
+  /** Once `hold` was called, the next list read (the save's own: the page's list is in by then) waits for `release`. */
   const holdListRead = () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
-    const real = queryClient.fetchQuery.bind(queryClient);
-    const spy = vi.spyOn(queryClient, 'fetchQuery').mockImplementation(async (o: Parameters<typeof real>[0]) => {
+    let on = false;
+    let reads = 0;
+    const rule = reply(routes.list, async () => {
+      reads++;
       await gate;
-      return real(o);
-    });
-    return { release, reads: () => spy.mock.calls.length };
+      return answers.ok({ statusCode: 200, data: [] });
+    }, { when: () => on && reads === 0 });
+    return { rule, hold: () => { on = true; }, release, reads: () => reads };
   };
 
   it.each([
     ['another realm', REALM_B],
     ['All realms', 'all'],
   ])('switched to %s while the list read is out: nothing is sent, and the encryption is never started', async (_n, to) => {
-    await renderPage(page, { path: '/vault?edit=new', realm: REALM_A });
-    await fill('pw-late');
     const list = holdListRead();
+    await renderPage(page, { path: '/vault?edit=new', realm: REALM_A, rules: [list.rule] });
+    await fill('pw-late');
+    list.hold();
     await save();
     await waitFor(() => expect(list.reads()).toBeGreaterThan(0));
     await switchRealm(to);

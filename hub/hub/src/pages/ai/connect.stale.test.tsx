@@ -78,6 +78,13 @@ describe('Connect after a failed refresh', () => {
     expect(within(dialog).queryByRole('button', { name: chooser['read.retry'] })).toBeNull();
   });
 
+  it('Claude and OpenAI have their account card and stand in no list below it', async () => {
+    const { dialog } = await mount({ at: Date.now(), refreshFailed: false });
+    expect(within(dialog).getByRole('radio', { name: chooser['mc.account.claude'] })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: chooser['mc.account.openai'] })).toBeInTheDocument();
+    expect([...dialog.querySelectorAll('[data-provider]')].map((x) => x.getAttribute('data-provider'))).toEqual(['hoody-ai']);
+  });
+
   it('Hoody AI is included: its card says so and offers View, never a setup', async () => {
     const { dialog } = await mount({ at: Date.now(), refreshFailed: false });
     const card = dialog.querySelector<HTMLElement>('[data-provider="hoody-ai"]')!;

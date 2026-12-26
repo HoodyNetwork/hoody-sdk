@@ -2,7 +2,7 @@
 // SecretField, SecretInput and TextField type="password"; it never reads or keeps a value.
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from '@tanstack/react-router';
-import { capture, holdSecret, hostEnv, isLocked, onLockChange, type Ctx } from '@core';
+import { capture, holdSecret, hostEnv, lockCount, onLockChange, type Ctx } from '@core';
 
 export function safeCapture(): Ctx | null {
   try {
@@ -43,7 +43,15 @@ export function useWipeOn(wipe: () => void, resetKey?: unknown, enabled = true):
     const onHide = () => latest.current();
     const offHide = hostEnv().onLifecycle('pagehide', onHide);
     // The passcode lock covers the page; a secret on screen or in a field must not wait under it.
-    const offLock = onLockChange(() => { if (isLocked()) latest.current(); });
+    // At every lock, also of a tab locked already (a secret can arrive under the lock). Not when only the record changed
+    // (another tab's try): the passcode being typed on the lock screen stays then.
+    let locks = lockCount();
+    const offLock = onLockChange(() => {
+      const n = lockCount();
+      if (n === locks) return;
+      locks = n;
+      latest.current();
+    });
     // core drops a held value when its context ends; a sentinel held in the current context carries
     // that signal here without the kit reaching into core's internals. After each end a new one is
     // held in the context that replaced it (none once signed out: holdSecret refuses a dead one).

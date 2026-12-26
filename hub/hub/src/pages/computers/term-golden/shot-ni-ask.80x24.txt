@@ -5,20 +5,20 @@
  ‹ 4   Des┌──────────────────────────────────────────────────────────┐
  ─────────│ Block internet access for atlas?                   Esc × │─────────
  ✓ Interne│ ──────────────────────────────────────────────────────── │        █
-   Traffic│ atlas can't open new connections to the internet. Once   │        █
-   Firewal│ its open connections end, these stop working: the AI     │        █
-          │ agent, package installs, updates and the exit proxy.     │        █
- ── Intern│ Connections already open and inbound traffic keep        │ccess] ─█
- Whether a│ working, so its programs stay reachable through their    │        █
-     ✓ All│ URLs. Blocked: TCP and UDP on every port, and ping.      │        █
-          │ Still open: DNS and DHCP with its host, and rarely used  │
- ── Where │ protocols.                                               │exit…] ─
- Sites see│                                                          │
- atlas's p│                                        [Cancel]   Block  │
-          └──────────────────────────────────────────────────────────┘
-                                    atlas's   (no
-   Your app  →  atlas's proxy  →    own       w)    →  The internet
+   Traffic│ atlas can't open new connections to the internet.        │        █
+   Firewal│                                                          │        █
+          │ • Stops once open connections end: the AI agent, package │        █
+ ── Intern│ installs, updates and the exit proxy.                    │ccess] ─█
+     ✓ All│ • Keeps working: open connections and inbound traffic,   │        █
+          │ so its programs stay reachable through their URLs.       │        █
+ ── Where │ • Blocked: TCP and UDP on every port, and ping. Still    │exit…] ─
+ Sites see│ open: DNS and DHCP with its host, and rarely used        │
+ atlas's p│ protocols.                                               │
+          │                                                          │
+          │                                        [Cancel]   Block  │
+   Your ap└──────────────────────────────────────────────────────────┘
                                     address            websites and services
                                   (current exit)
 
+ Requests leave from atlas's own address.
  Page shortcuts paused

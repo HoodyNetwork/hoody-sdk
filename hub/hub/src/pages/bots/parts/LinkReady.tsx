@@ -63,7 +63,7 @@ export function LinkReady({ link, botKey = '', botUid, held = false, fallback = 
   }
   if (state.kind === 'pending') {
     return (
-      <Band size="table" icon="clock" /* noDetails: the link's address state as the API reports it, not a rejection */>
+      <Band size="table" icon="hourglass" /* noDetails: the link's address state as the API reports it, not a rejection */>
         {state.text}
       </Band>
     );

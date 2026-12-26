@@ -2,39 +2,39 @@
  Home                  │ New key                                                                              [× Close]
  Computers             │ Made in Personal
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ Realms
- Domains               │
- Board                 │ Works in                                    Only Personal
- Demo                  │ It cannot see or change anything in other                                                    ▄
- Vault                 │ realms.                                                                                      █
-                       │ ▸ Which realms can a key work in?                                                            █
+ Bots                  │                                                                                              █
+ Email               3 │                                                                                              █
+ Domains               │ Basics                                                                                       █
+ Board                 │ Name                                                                                         █
+ Demo                  │ │ ________________________________________________________________________________________   █
+ Vault                 │ Name it after the agent or app that uses it.                                                 █
+                       │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ Limits                                                                                       █
- Scripts               │ Ends                                                                                         █
- Logs                  │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date                                            █
- Tunnels               │ Allowed IPv4 addresses                                                                       █
- Notes                 │ │ 203.0.113.7, 198.51.100.0/24                                                               █
- AI    Waiting for you │ Comma separated. Empty works anywhere.                                                       █
- VMs                   │ [Add my IP]                                                                                  █
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────   █
-                       │                                                                                              █
-                       │ This key can make other keys                                                      [□ off]    █
-                       │ Its keys never get more than it has.                                                         █
-                       │                                                                                              █
-                       │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │ Access                                                                                       █
-▌Keys and tokens       │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
- API                   │ │ ( ) Full                                 │ │ (•) Choose rights                        │
- Notifications      26 │ │     Everything you can do in the realms  │ │     Only what you tick.                  │
- Account               │ │     this key works in, billing and       │ │                                          │
-                       │ │     payments included. Your saved        │ │                                          │
- + Rent servers        │ │     billing details stay hidden unless   │ │                                          │
- Guide                 │ │     you tick See billing details.        │ │                                          │
- Support             2 │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
+ Programs              │ Realms                                                                                       █
+ Schedules             │ Works in  Only Personal                                                                      █
+ Scripts               │ It cannot see or change anything in other realms.                                            █
+ Logs                  │ ▸ Which realms can a key work in?                                                            █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │ Access                                                                                       █
+ VMs                   │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
+                       │ │ ( ) Full                                 │ │ (•) Choose rights                        │    █
+                       │ │     Everything you can do in the realms  │ │     Only what you tick.                  │    █
+                       │ │     this key works in. It can spend from │ │                                          │    █
+                       │ │     your wallet, but it can't see the    │ │                                          │    █
+                       │ │     balance, transactions or invoices,   │ │                                          │    █
+                       │ │     or add funds.                        │ │                                          │    █
+Account                │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘    ▀
+ Plans & Billing       │ Start from
+ Referrals             │ │ Type or pick a ready-made set ▾
+▌Keys and tokens       │
+ API                   │ 0 of 44 ticked
+ Notifications      26 │
+ Account               │ [ ] [› Computers]                                                                  0 of 15
+                       │ [ ] [› Projects]                                                                    0 of 7
+ + Rent servers        │ [ ] [› Money]                                                                      0 of 12
+ Guide                 │ [ ] [› Other]                                                                      0 of 10
+ Support             2 │ ▸ What can a key do?
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Give the key a name.    Only Personal · Tick at least one right. · Never  [Cancel]   Make key
+hub.example.test       │ Give the key a name.                               Only Personal · Never  [Cancel]   Make key
  Page shortcuts paused

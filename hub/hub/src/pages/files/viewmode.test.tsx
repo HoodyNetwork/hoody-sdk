@@ -6,7 +6,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import page from './page';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
-import { panesHref, panesMode } from './viewmode';
+import { firstPaneOf, panesHref, panesMode } from './viewmode';
 
 const A = '/files?a=atlas.00a1';
 const region = (k: 'a' | 'b') => screen.queryByRole('region', { name: strings[k === 'a' ? 'pane.a' : 'pane.b'] });
@@ -35,6 +35,10 @@ describe('panes mode', () => {
     expect(panesHref({ a: 'x', b: 'y', bp: '/srv' }, 'one')).toBe('/files?a=x&b=y&bp=%2Fsrv&panes=one');
     expect(panesHref({ a: 'x', b: 'y', bp: '/srv', panes: 'one' }, 'two')).toBe('/files?a=x&b=y&bp=%2Fsrv');
     expect(panesHref({ a: 'x', panes: 'one' }, 'two')).toBe('/files?a=x&panes=two');
+  });
+  it('names the first pane as Browse shows it: alone, on the left of two, under From where two show one at a time', () => {
+    expect([firstPaneOf('one', false), firstPaneOf('one', true)]).toEqual(['only', 'only']);
+    expect([firstPaneOf('two', false), firstPaneOf('two', true)]).toEqual(['left', 'from']);
   });
 });
 

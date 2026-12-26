@@ -42,6 +42,8 @@ import { type PlanRegions, planRegions } from '../plans-regions';
 import type { RawSub } from '../types';
 import { Section, say, type T } from './Bits';
 import { Announced } from './Announced';
+import { BrowseMachines } from './BrowseMachines';
+import type { CompareChoice } from './CompareParts';
 import { gain, planFit } from './PlanFit';
 import { OpenNotice } from './OpenNotice';
 import { EmailLine, type PlanOfferProps } from './PlanOffer';
@@ -81,22 +83,21 @@ function CompareOverRead({
   cell,
   regions,
   term,
+  choices,
   next,
 }: {
   t: T;
   cell: BareFactsCell;
   regions: Readonly<Record<string, PlanRegions>>;
   term: number | null;
+  choices: Readonly<Record<string, CompareChoice>>;
   next: readonly { label: string; value: string }[];
 }) {
   const bare = useReadBareFacts(cell);
-  const desc = bare && bare.countries > 0
-    ? t('story.compareBare', { detail: t('story.together'), bare: t('story.freeMeta', { a: t('plans.bareMetal'), b: t('story.where', { count: bare.countries }) }) })
-    : t('story.together');
   return (
-    <Section id="compare" title={t('plans.cmp.title')} description={desc}>
+    <Section id="compare" title={t('plans.cmp.title')} description={t('story.together')}>
       <Stack gap={3}>
-        <PlansCompare t={t} bare={bare} regions={regions} term={term} />
+        <PlansCompare t={t} bare={bare} regions={regions} term={term} choices={choices} />
         {next.length > 0 && <Disclosure title={t('fit.next')}><Facts items={next} columns={1} /></Disclosure>}
       </Stack>
     </Section>
@@ -212,7 +213,10 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     return undefined;
   };
 
-  const actionOf = (c: Plan) => {
+  // One action per plan, drawn twice: on its card, and compact in the head of its column in Compare plans. Everything but
+  // the size is the same, so the two never differ in what they do, say or refuse.
+  const actionOf = (c: Plan, place: 'card' | 'head' = 'card') => {
+    const size = place === 'head' ? 'sm' : undefined;
     const title = c.title || t('buy.kicker');
     const mode = columnMode(c, target, ups, cols, raw);
     // The plan the checkout opens is this column's version, never another of its family: no handle that
@@ -220,7 +224,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     const plan = checkoutPlan(c, plans.data ?? []);
     if (blocked) {
       return (
-        <Button literal variant="secondary" fullWidth isDisabled disabledReason={actionNoteOf(c)}>
+        <Button literal variant="secondary" size={size} fullWidth isDisabled disabledReason={actionNoteOf(c)}>
           {t('up.toPlanShort', { plan: title })}
         </Button>
       );
@@ -234,6 +238,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
         <Button
           literal
           variant={variant}
+          size={size}
           iconEnd="arrow-up"
           fullWidth
           isDisabled={banned}
@@ -248,7 +253,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       );
     return (
       // The checkout opens on the term this card shows (its own shortest when it does not sell the one picked above).
-      <Button literal variant={variant} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
+      <Button literal variant={variant} size={size} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
         {t('getNamed', { plan: title })}
       </Button>
     );
@@ -492,6 +497,12 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       email: { limits: paidPlanLimits(mailPlans.data, c.tier) },
     };
   };
+  // What each card offers, for the same plan's column in Compare plans.
+  const shown = offers.map(offerOf);
+  const heads: Record<string, CompareChoice> = {
+    ...Object.fromEntries(shown.map((o) => [`plan:${o.plan.id}`, { action: actionOf(o.plan, 'head'), actionNote: o.actionNote, pick: o.pick }] as const)),
+    ...(market ? { bare: { action: <BrowseMachines t={t} open={market.open} quiet place="head" /> } } : {}),
+  };
   const next = (showFree ? [null, ...onSale] : onSale).flatMap((c, i) => {
     const value = hintOf(showFree ? i : i + 1);
     return value ? [{ label: c?.title ?? t('plans.free'), value }] : [];
@@ -546,7 +557,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
             {termRow && (
               <Announced words={announced === null ? null : announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })} />
             )}
-            <PlanOffers offers={offers.map(offerOf)} />
+            <PlanOffers offers={shown} />
             {plans.isPending ? (
               <Skeleton variant="table" rows={5} columns={1} />
             ) : plans.isError || !cmp ? (
@@ -563,7 +574,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
           </Stack>
         </Section>
         <PlansMore t={t} />
-        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} next={next} />
+        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} choices={heads} next={next} />
         <PlansLinks t={t} />
       </div>
     </>

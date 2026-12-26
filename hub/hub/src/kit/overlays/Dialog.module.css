@@ -399,7 +399,7 @@
 }
 
 .reason {
-  flex: 1 1 10rem;
+  flex: 1 1 6rem; /* a short reason stays in the buttons' row; wider, and the action would wrap above Cancel */
   margin-inline-end: auto;
   color: var(--hx-muted);
   font: var(--t-small);

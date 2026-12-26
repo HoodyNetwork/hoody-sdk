@@ -11,8 +11,8 @@
                        │   Inboxes               │ ── Forwarding rules ────────────────────────────────────────────────
 On atlas ▾             │   A ada@hoody.email  2  │ / Search                         1 rule  [↻ Refresh]  View options ▾
  Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │   From ↑           To           How             State
- Scripts               │                         │ ▌ ada@hoody.email  ada@example… Keep a copy     ● Address paused   ⋯
+ Schedules             │   O orders@hoodymail.…  │   From ↑                  To                State
+ Scripts               │                         │ ▌ ada@hoody.email         ada@example.com   ● Address paused       ⋯
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │

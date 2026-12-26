@@ -3,38 +3,38 @@
  Computers             │  Chief  ● Waiting for you                                                        [■ Stop] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
- Domains               │    │  Allow this action?  Use a tool                                                      │  █
- Board                 │    │                                                                                      │  █
- Demo                  │    │ Run a command that changes files in the shop repository: npm install && npm run      │  █
- Vault                 │    │ build                                                                                │  █
-                       │    │ Applies to this call only.                                                           │  █
-On atlas ▾             │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
- Programs              │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
+ Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Board                 │    │ ◆ Chief waits for your OK: npm install && npm run build                 1 more [Show]   █
+ Demo                  │                                                                                              █
+ Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+                       │    Anyone with a key can use this Bot.                                                       █
+On atlas ▾             │                                                                                              █
+ Programs              │      https://chief-shop-bot.hoody.bot ● Link on                            [Copy address]    █
  Schedules             │                                                                                              █
- Scripts               │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
- Logs                  │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
- Tunnels               │                                                                                              █
- Notes                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
- AI    Waiting for you │                                                                                              █
- VMs                   │      Bot address ● Link on                                                 [Copy address]    ▀
-                       │      https://chief-shop-bot.hoody.bot
+ Scripts               │                                                                                              █
+ Logs                  │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+ Tunnels               │    3 of 20 keys                                                                              █
+ Notes                 │    ! 2 keys have full access, and nobody has chosen that yet. The work    Limit all  Choose  █
+ AI    Waiting for you │      they start can run commands and change files on your computer, often                    █
+ VMs                   │      without asking you.                                                                     █
+                       │      website widget ● Active Full access Any IP Never expires                             ⋯  █
+                       │                                                                                              █
+                       │      ci checks ● Paused Full access Any IP Never expires                                  ⋯  █
+                       │                                                                                              █
+                       │      team chat ● Active Full access Any IP Never expires                                  ⋯  █
                        │
-                       │
-                       │      1 Turn the link on        2 Create a key for each           3 Share the address for
-                       │        ✓ Done                    person or program                 their tool
-                       │                                  ✓ 2 active keys                   Choose an address
 Account                │
  Plans & Billing       │
- Referrals             │      Keys      ██░░░░░░░░ 3 of 20
- Keys and tokens       │      Visitors  On: anyone with a key can use this Bot
- API                   │
- Notifications      26 │
- Account               │
-                       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─
- + Rent servers        │    Each key can be paused or revoked separately.
- Guide                 │    ! 2 keys have full access, and nobody has chosen that yet. The work    Limit all  Choose
- Support             2 │      they start can run commands and change files on your computer, often
-                       │      without asking you.
-hub.example.test       │      website widget   Active Full access  Any IP  Never expires                           ⋯
+ Referrals             │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ Keys and tokens       │    Send the address and key separately.
+ API                   │      Chat page                                                                     [Copy] ⋯
+ Notifications      26 │      https://chief-shop-bot.hoody.bot/
+ Account               │       · Browser · Open in a browser and paste the key to chat.
+                       │
+ + Rent servers        │      OpenAI-compatible                                                             [Copy] ⋯
+ Guide                 │      https://chief-shop-bot.hoody.bot/v1
+ Support             2 │       · OpenAI SDK · Keep /v1 in the base URL. Paste the key in the API key field.
+                       │
+hub.example.test       │      Anthropic-compatible                                                          [Copy] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

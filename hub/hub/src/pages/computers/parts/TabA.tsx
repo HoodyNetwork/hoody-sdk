@@ -1,6 +1,6 @@
 // Computer tab columns, launcher rows and access settings.
 import { Icon, Stack, type IconName } from '@kit';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { RowAddress } from './RowAddress';
 import s from './TabA.module.css';
 
@@ -40,22 +40,23 @@ export function Rows({ label, across = 1, children }: { label: string; across?: 
 
 /** One row: a lead mark, the name and one quiet line as a single press target, then frameless actions. The press target
  *  is a button; its accessible name is the name followed by the quiet line. */
-export function PressRow({ icon, name, meta, address, title, isDisabled, onPress, actions }: {
+export function PressRow({ icon, name, meta, address, about, isDisabled, onPress, actions }: {
   icon: IconName;
   name: string;
   meta: ReactNode;
   /** The address the row opens (kit AddressText, which masks it), after `meta` on the same line: it gives way first when
    *  the row is narrow. */
   address?: ReactNode;
-  /** A sentence about what the row opens. */
-  title?: string;
+  /** What the row opens, in a sentence: said to screen readers only, the name says it to the eye. */
+  about?: string;
   isDisabled?: boolean;
   onPress: () => void;
   actions?: ReactNode;
 }) {
+  const aboutId = useId();
   return (
     <li className={s.row} data-press="true" {...(isDisabled ? { 'data-disabled': 'true' } : {})}>
-      <button type="button" className={s.rowMain} title={title} disabled={isDisabled} onClick={onPress}>
+      <button type="button" className={s.rowMain} aria-describedby={about ? aboutId : undefined} disabled={isDisabled} onClick={onPress}>
         <span className={s.mark} aria-hidden="true">
           <Icon name={icon} />
         </span>
@@ -71,14 +72,16 @@ export function PressRow({ icon, name, meta, address, title, isDisabled, onPress
           )}
         </span>
       </button>
+      {about ? <span id={aboutId} hidden>{about}</span> : null}
       {actions}
     </li>
   );
 }
 
-/** A value's pieces side by side at the end of a ruled row. */
-export function End({ children }: { children: ReactNode }) {
-  return <span className={s.end}>{children}</span>;
+/** A value's pieces side by side at the end of a ruled row. `beside`: words and what acts on them; long words wrap in
+ *  their own room and the action stays beside them, never alone on a line below. */
+export function End({ beside, children }: { beside?: boolean; children: ReactNode }) {
+  return <span className={beside ? `${s.end} ${s.beside}` : s.end}>{children}</span>;
 }
 
 /** Two things that read as one (a padlock and its word): they wrap together. */

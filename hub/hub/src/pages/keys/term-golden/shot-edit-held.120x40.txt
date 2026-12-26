@@ -13,27 +13,27 @@ On atlas ▾             │    About this key
  Programs              │    Access         Developer
  Schedules             │    Ends           Jan 20, 2027 UTC
  Scripts               │                   Jan 20, 2027, 9:00 AM your time
- Logs                  │    Last used      Not used yet
- Tunnels               │    Made           Nov 2, 2026
- Notes                 │    Key            hdy_9e37…
- AI    Waiting for you │    Works in       █ Personal [copy]
- VMs                   │    In this realm  Computers Programs Shares
-                       │    Allowed IPs    203.0.113.7/32
+ Logs                  │    Made           Nov 2, 2026
+ Tunnels               │    Key            hdy_9e37…
+ Notes                 │    Works in       █ Personal [copy]
+ AI    Waiting for you │    In this realm  Computers Programs Shares
+ VMs                   │    Allowed IPs    203.0.113.7/32
                        │
                        │
                        │    Rights
                        │    ▾ Computers  7 of 15
                        │      See computers         Read
-Account                │      Change computers      Write
- Plans & Billing       │      Start                 Write
- Referrals             │      Stop                  Write
-▌Keys and tokens       │      Restart               Write
- API                   │      Run commands (shell)  Write
- Notifications      26 │      Read logs             Read
- Account               │    ▾ Projects  1 of 7
-                       │      See projects  Write
- + Rent servers        │    ▾ Other  1 of 10
- Guide                 │      Events  Read
+                       │      Change computers      Write
+Account                │      Start                 Write
+ Plans & Billing       │      Stop                  Write
+ Referrals             │      Restart               Write
+▌Keys and tokens       │      Run commands (shell)  Write
+ API                   │      Read logs             Read
+ Notifications      26 │    ▾ Projects  1 of 7
+ Account               │      See projects  Write
+                       │    ▾ Other  1 of 10
+ + Rent servers        │      Events  Read
+ Guide                 │
  Support             2 │
                        │
 hub.example.test       │

@@ -10,14 +10,14 @@
  realms.
  ─────────────────────────────────────────────────────────────────────────────
 
- Personal                                                             [■ on ]
-
- Acme client                                                          [□ off]
-
- Lab                                                                  [□ off] ▄
+ Personal                                                             [■ on ] ▄
                                                                               █
+ Acme client                                                          [□ off] █
                                                                               █
- Project                                                 [› Manage people] [⋯]▀
+ Lab                                                                  [□ off] █
+
+
+ Project                                                 [› Manage people] [⋯]
  Shared with  Acme storefront
 
 

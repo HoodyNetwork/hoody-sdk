@@ -2,8 +2,8 @@
 // the web's `grid-column: 1 / -1`. The grid sets that width after a size change or a card claim, and on every layout pass of
 // whichever box is the grid now: a notice that replaced a strip of the same height after both (Home's "Could not check
 // your account's setup" after a late read) kept its max-content width and wrapped its sentence beside a blank half line
-// (Home's setupFailed goldens, depending on what the session had drawn before). The grid box is a new one when the page's
-// questions come or go (it moves into or out of QuestionsLast): the pass follows it.
+// (Home's setupFailed goldens, depending on what the session had drawn before). The pass stays when the page's questions
+// come or go.
 // Each step is driven after the frame before it settled, never on a timer. The reproducers are the 80x24 `replace` and
 // `faq-then-replace` cases (red without the layout-pass hook, and the latter red with a hook that does not follow a new grid
 // box); at 120x40 the notice shares its first line with a card, so its arrival changes the grid's size: a control there.

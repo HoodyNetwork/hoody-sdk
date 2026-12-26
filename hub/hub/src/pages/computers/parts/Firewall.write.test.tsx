@@ -14,7 +14,7 @@ import { createContext, useContext, useState, type ReactElement, type ReactNode 
 import { isOff } from '@app/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { firewallRoutes, useAddRule } from '../firewall.data';
+import { firewallRoutes, networkSettingRoute, useAddRule } from '../firewall.data';
 import type { Computer } from '../types';
 import { Firewall } from './Firewall';
 import strings from './Firewall.strings.en.json';
@@ -111,6 +111,7 @@ function boot(o: Opts = {}): Host {
   const visible = (xs: Wire[]) => (o.hideAddsFromReads ? xs.slice(0, (dir0(xs) ?? []).length) : xs);
   const dir0 = (xs: Wire[]) => (xs === h.ingress ? o.ingress : o.egress);
   const rules: FixtureRule[] = [
+    reply(networkSettingRoute, answers.ok({ statusCode: 200, data: { configured: false } })),
     reply(firewallRoutes.rules, () => {
       h.reads++;
       return h.failReads ? answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE') : answers.ok({ statusCode: 200, data: { ingress: [...visible(h.ingress), ...(h.badIngress ? [{ action: 'boom' }] : [])], egress: visible(h.egress), rule_count: h.ingress.length + h.egress.length, max_rules: 500 } });
@@ -895,5 +896,18 @@ describe('firewall: the rule drawer', () => {
     await userEvent.click(within(actions).getByRole('radio', { name: re(strings['fw.form.action.allow']) }));
     const allowCard = within(actions).getByRole('group', { name: strings['fw.form.action.allow'] });
     expect(allowCard).toHaveTextContent(strings['fw.form.allowNote']);
+  });
+
+  // "Refuse" makes a visitor of a web address wait 60 s for an error, as "Block" does.
+  it('Refuse says that a visitor of a web address waits as with Block; not for outbound traffic', async () => {
+    boot();
+    mount();
+    const g = await openAdd();
+    const actions = within(g).getByRole('radiogroup', { name: re(strings['fw.form.action']) });
+    await userEvent.click(within(actions).getByRole('radio', { name: re(strings['fw.form.action.reject']) }));
+    const card = within(actions).getByRole('group', { name: strings['fw.form.action.reject'] });
+    expect(card).toHaveTextContent(strings['fw.form.refuseNote']);
+    await userEvent.click(within(g).getByRole('radio', { name: strings['fw.outbound'] }));
+    expect(within(g).queryByText(strings['fw.form.refuseNote'])).toBeNull();
   });
 });

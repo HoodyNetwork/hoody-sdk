@@ -31,11 +31,11 @@ On atlas ▾             │    Background job number 2.                        
                        │    Job 12                                                 ● Working             /jobs/job-12                         407 calls today  Open          —                      ⋯██
                        │    Background job number 12.                              Last run succeeded                                                                                                ██
                        │    Job 13                                                 ● Working             /jobs/job-13                         444 calls today  Open          Every hour             ⋯██
-                       │    Background job number 13.                              Last run succeeded                                                                                                ░
-                       │    Job 14                                                 ● Working             /jobs/job-14                         481 calls today  Open          —                      ⋯░
-                       │    Background job number 14.                              Last run succeeded                                                                                                ░
-Account                │    Job 15                                                 ● Working             /jobs/job-15                         518 calls today  Open          —                      ⋯░
- Plans & Billing       │    Background job number 15.                              Last run succeeded                                                                                                ░
+                       │    Background job number 13.                              Last run succeeded                                                                                                ░█
+                       │    Job 14                                                 ● Working             /jobs/job-14                         481 calls today  Open          —                      ⋯░█
+                       │    Background job number 14.                              Last run succeeded                                                                                                ░█
+Account                │    Job 15                                                 ● Working             /jobs/job-15                         518 calls today  Open          —                      ⋯░█
+ Plans & Billing       │    Background job number 15.                              Last run succeeded                                                                                                ░▀
  Referrals             │    Job 16                                                 ● Working             /jobs/job-16                         555 calls today  Open          —                      ⋯░
  Keys and tokens       │    Background job number 16.                              Last run succeeded                                                                                                ░
  API                   │    Job 17                                                 ● Working             /jobs/job-17                         592 calls today  Open          Every hour             ⋯░

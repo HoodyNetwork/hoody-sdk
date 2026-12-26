@@ -73,7 +73,8 @@ test('@search the ranked search narrows the memories and never writes ?q', async
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(2, { timeout: 20_000 });
   // The search stays out of the URL, proved by the shared helper; the search is sent once typing pauses (data.ts SEARCH_PAUSE_MS).
-  await expectSearchStaysOutOfUrl(page, { param: '', box: page.getByPlaceholder(memoryStrings.search, { exact: true }), debounce: 400 }, {
+  // By its role: the toolbar shortens the hint in the box when the row is full, also while a search is on.
+  await expectSearchStaysOutOfUrl(page, { param: '', box: page.getByRole('main').getByRole('searchbox'), debounce: 400 }, {
     text: 'staging',
     searched: async () => {
       await expect(rows).toHaveCount(1);

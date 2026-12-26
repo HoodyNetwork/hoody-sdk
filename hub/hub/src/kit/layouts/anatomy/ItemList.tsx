@@ -4,6 +4,7 @@
 import { Link as AriaLink, Button as AriaButton } from 'react-aria-components';
 import { cx } from '../../controls/Button';
 import { Facts, StatusPill, Tag } from '../../data/Display';
+import { OwnDirection } from '../../data/OwnDirection';
 import { Icon } from '../../icons';
 import { InfoTip } from '../../overlays/InfoTip';
 import { ActionMenu } from '../../overlays/Menu';
@@ -24,6 +25,7 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
     if (mark.length > MARK_MAX) throw new Error(`hub ItemList: row "${id}" mark "${mark}" is longer than ${MARK_MAX} characters; a mark takes at most 4`);
   }
   const monoAttr = mono ? '' : undefined;
+  const words = mono ? <OwnDirection text={title} /> : title;
   const titleText = href ? (
     <AriaLink href={href} onClick={onOpen && ((e) => {
       // A press that asks for a new tab or window keeps the link's own way.
@@ -31,17 +33,17 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
       e.preventDefault();
       onOpen();
     })} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
-      {title}
+      {words}
       <Icon name="chevron-right" size="sm" className={s.itemCue} />
     </AriaLink>
   ) : onOpen ? (
     <AriaButton onPress={onOpen} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
-      {title}
+      {words}
       <Icon name="chevron-right" size="sm" className={s.itemCue} />
     </AriaButton>
   ) : (
     <span className={cx(s.itemTitle, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
-      {title}
+      {words}
     </span>
   );
   const pill = status && (
@@ -86,7 +88,7 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
           {inline.map((a) => (
             <ActionControl key={a.id} action={a} variant="secondary" size="sm" />
           ))}
-          {menu.length > 0 && <ActionMenu plain items={menu} label={t('action.more')} size="sm" title={title} />}
+          {menu.length > 0 && <ActionMenu plain items={menu} label={t('action.more')} size="sm" title={title} titleIsData={mono} />}
         </div>
       )}
       {nest.length > 0 && <Rows nodes={nest} className={s.itemsNested} />}

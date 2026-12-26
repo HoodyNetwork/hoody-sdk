@@ -2,6 +2,8 @@
   "needs.label": "응답 대기",
   "needs.more": "외 {{n}}개",
   "needs.show": "표시",
+  "needs.whoWaits": "{{who}} 승인 대기 중:",
+  "needs.whoAsks": "{{who}}의 질문:",
   "needs.approve": "“{{what}}” 허용할까요?",
   "needs.approveTool": "이 작업을 허용할까요?",
   "needs.askQuestion": "답변을 기다리는 질문이 있어요.",

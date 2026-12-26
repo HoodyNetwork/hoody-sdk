@@ -5,10 +5,7 @@
  │ ● atlas ▾
 
  What it opens
- │ Another app, by port ▾
-
- Port the app listens on
- │ ____________________________________________________________________________
+ │ node, port 3000 ▾
 
  [ ] The app serves HTTPS itself
 
@@ -20,5 +17,8 @@
 
 
 
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
- Say what it opens.                                  [Cancel]   Create address
+                                                     [Cancel]   Create address

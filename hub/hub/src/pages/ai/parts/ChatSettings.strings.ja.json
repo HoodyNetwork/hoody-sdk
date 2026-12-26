@@ -32,7 +32,7 @@
   "helpers.now.off": "補助エージェントは1つずつ実行されます。",
   "helpers.now.limit": "補助エージェントは同時に実行され、最大{{n}}件までです。",
   "helpers.now.none": "補助エージェントは同時に実行され、独自の制限はありません。",
-  "helpers.src.default": "どこでも設定されていません：既定値です。",
+  "helpers.src.default": "どこにも設定がないため、既定値が使われます。",
   "helpers.src.agent": "チャットのエージェントが設定しています。",
   "helpers.src.session": "このチャットで設定しています。",
   "helpers.err.invalid": "コンピューターがこの設定を受け付けませんでした。変更はありません。",

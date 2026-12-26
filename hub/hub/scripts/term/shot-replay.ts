@@ -258,11 +258,13 @@ export interface ReplayEnv {
    *  then no wheel: without it a wheel stops while a pinned bar still covers the target and the click lands on the bar
    *  (at 60x20 it stops 1-3 rows short). */
   hitAt?(x: number, y: number): readonly [number, number, number, number] | null;
-  /** Whether what the screen draws at a cell is the target's own renderable, inside it or around it with its very box
-   *  (rendererOwns). Boxes alone cannot tell: a clipped target can share its box with a piece of another control drawn
-   *  over it (bots bot-hosting at 80x24: the "+2" scrolled under the shell's realm button, whose " ▾" run has exactly
-   *  the "+2"'s box, and the click opened the realm menu). Absent: the boxes decide. */
-  owns?(n: Node, x: number, y: number): boolean;
+  /** Whether what the screen draws at a cell is the target's own: true for its renderable or one inside it, false for
+   *  another's, undefined where that cannot tell (rendererOwns). Boxes alone cannot tell: a clipped target can share its
+   *  box with a piece of another control drawn over it (bots bot-hosting at 80x24: the "+2" scrolled under the shell's
+   *  realm button, whose " ▾" run has exactly the "+2"'s box, and the click opened the realm menu), and a target drawn
+   *  on top can share it with one that lies under it (files ro-find-top-in at 80x24: the drawer's Find exactly over the
+   *  pane's own Find, and the click was refused). Absent or undefined: the boxes decide. */
+  owns?(n: Node, x: number, y: number): boolean | undefined;
   /** How long a `waitFor` step waits (default WAIT_FOR_MS, shots.spec.ts's Playwright timeout). */
   waitForMs?: number;
   /** Told the field and the text of each `fill`, before the text is typed (the secrets gate registers what goes into a
@@ -300,8 +302,8 @@ export function rendererHitAt(r: unknown): ReplayEnv['hitAt'] {
   return (cx, cy) => { const h = map.get(x.hitTest!(cx, cy)); return h ? [h.x, h.y, h.width, h.height] : null; };
 }
 
-/** owns for a renderer: the renderable at the cell (hit grid) is the node's own (renderableOf), one inside it, or one
- *  it is inside of. Unknown either way (no hit test, a node with no renderable): true, the boxes decide. */
+/** owns for a renderer: true when the renderable at the cell (hit grid) is the node's own (renderableOf) or one inside
+ *  it. One it is inside of, or a cell or node with no renderable: undefined, the boxes decide. Any other: false. */
 export function rendererOwns(r: unknown, renderableOf: (n: Node) => unknown): ReplayEnv['owns'] {
   type R = { parent?: R | null };
   const x = r as { hitTest?(x: number, y: number): number; root?: { constructor?: { renderablesByNumber?: Map<number, R> } } };
@@ -310,9 +312,9 @@ export function rendererOwns(r: unknown, renderableOf: (n: Node) => unknown): Re
   return (n, cx, cy) => {
     const hit = map.get(x.hitTest!(cx, cy));
     const own = renderableOf(n) as R | undefined;
-    if (!hit || !own) return true;
+    if (!hit || !own) return undefined;
     for (let p: R | null | undefined = hit; p; p = p.parent) if (p === own) return true;
-    for (let p: R | null | undefined = own; p; p = p.parent) if (p === hit) return true;
+    for (let p: R | null | undefined = own; p; p = p.parent) if (p === hit) return undefined;
     return false;
   };
 }
@@ -343,7 +345,8 @@ export async function replay(s: ReplaySession, steps: readonly ReplayStep[], env
   // two-row target whose first row lay under the key bar took the bar's box, which fits inside its own (billing
   // usage-forbidden at 60x20 clicked the bar). Fitting inside is not enough either: the cell is not the target's
   // when another node of the tree, neither inside the target nor around it, has exactly that box (a wide radio row
-  // under a Drawer foot whose [Cancel] fits inside the row's box: vms create at 80x24 clicked Cancel).
+  // under a Drawer foot whose [Cancel] fits inside the row's box: vms create at 80x24 clicked Cancel), unless the
+  // renderer says that the cell is the target's own: then the other one lies under it.
   const shown = (n: Node | null, tree: readonly Node[]): Node | null => {
     if (!n || !env.hitAt) return n;
     const [x, y, w, hh] = n.box;
@@ -380,8 +383,8 @@ export async function replay(s: ReplaySession, steps: readonly ReplayStep[], env
       if (!h) return null;
       if (fieldRow(h)) { if (otherControl(h)) return null; continue; }
       if (h[0] < x || h[1] < y || h[0] + h[2] > x + w || h[1] + h[3] > y + hh) return null;
-      if (other(h)) return null;
-      if (env.owns && !env.owns(n, cx, ry)) return null;
+      const own = env.owns?.(n, cx, ry);
+      if (own === false || (own === undefined && other(h))) return null;
     }
     return n;
   };

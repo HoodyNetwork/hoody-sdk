@@ -2,12 +2,12 @@
  Notes                                                    [Use with your agent]
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
+ · Notes live on your computers
+   We couldn’t check Free plan availability.
+    Get a server   Try again
 
- Notes live on your computers
- We couldn’t check Free plan availability.
- [View shared plans]  Bare metal  Add funds
- Adding funds tops up your wallet. Choose a server separately.
- Try again
+
+
 
 
 

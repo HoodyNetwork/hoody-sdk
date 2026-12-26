@@ -84,7 +84,7 @@ export function AgentState({ state: v, size = 'table', className }: AgentStatePr
     );
   switch (v.kind) {
     case 'firstUse':
-      return <EmptyState icon="sparkle" title={t('st.firstUse')} action={<Button onPress={v.onNewChat}>{t('st.newChat')}</Button>} className={className} />;
+      return <EmptyState icon="sparkle" title={t('st.firstUse')} action={<Button icon="plus" onPress={v.onNewChat}>{t('st.newChat')}</Button>} className={className} />;
     case 'signIn':
       return <EmptyState icon="lock" title={t('st.signIn', { computer: v.computer })} action={<Button onPress={v.onSignIn}>{t('st.signInAction')}</Button>} className={className} />;
     case 'noModel':

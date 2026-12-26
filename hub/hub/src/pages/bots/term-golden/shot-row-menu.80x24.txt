@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Bots                                        [Use with your agent]   + New Bot
+ Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
  Answer requests, follow tasks and choose who can reach your Bots.
  Bots              ! Need you    Working now    In chat apps
  23                2             1              3
@@ -13,12 +13,12 @@
       Public link             │     Logs                                    │░█
    L Ledger                   │  ■  Stop reply                              │░█
      Reached its limit. Write │─────────────────────────────────────────────│░█
-      · cinder · Personal · Mo│     Delete this Bot…                        │░▀
-     Hub only                 └─────────────────────────────────────────────┘░
- ▌ S Support                                             ● Working          ⋯░
-     … Working on a reply                                                    ░
-      · Answers questions about the shop and drafts replies                  ░
-      · atlas · Acme client · Model Hoody Free ▂▄___                         ░
+      · cinder · Personal · Mo│     Delete this Bot…                        │░█
+     Hub only                 └─────────────────────────────────────────────┘░█
+ ▌ S Support                                             ● Working          ⋯░█
+     … Working on a reply                                                    ░█
+      · Answers questions about the shop and drafts replies                  ░█
+      · atlas · Acme client · Model Hoody Free ▂▄___                         ░█
      Discord                                                                 ░
  1–20 of 23 ‹ ›
  Page shortcuts paused

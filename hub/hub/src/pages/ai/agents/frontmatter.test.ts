@@ -173,7 +173,7 @@ describe('a write changes one line and nothing else', () => {
   });
 });
 
-// Found in review: the agent trims with Go's rules and ends the block at the first trimmed `---`.
+// The agent trims with Go's rules and ends the block at the first trimmed `---`.
 describe('the agent\'s trim and block end', () => {
   const f = (body: string) => `---\nname: helper\n${body}---\nYou help.\n`;
   it('a byte-order mark before a value is kept by the agent, so the value is ignored; a next-line character is trimmed', () => {

@@ -4,7 +4,7 @@
 //     single mode (•) / ( ), multi [x] / [ ]; a disabled row is faint AND says why.
 //   - One Tab stop for the list (roving, the web's): arrows / Home / End move, Space picks or ticks, Enter picks
 //     (single) or confirms (multi); ↓ from the last row enters the create slot, ↑ from the first row goes to the search.
-//     Typing a letter on a row starts the search. A fold toggle (▸ / ▾ and the count) is a stop in the same order.
+//     Typing a letter on a row starts the search. Enter in the search picks the row when only one is left (single). A fold toggle (▸ / ▾ and the count) is a stop in the same order.
 //   - When the focused row goes away (filtered out, moved under another group) the focus goes to the same row if it
 //     is still drawn, else the nearest one after, else before, else the search box or the create slot.
 //   - The list scrolls inside its host (a popover is clamped to the screen) and keeps the focused row in view. With
@@ -25,11 +25,11 @@ import { SearchField } from '../forms/fields';
 import { useFieldLock } from '../forms/lock';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
-import { arrange, filterItems, toggled, type PickerItem } from './pickerLogic';
+import { arrange, cutRows, DRAWN_MAX, filterItems, toggled, type PickerItem } from './pickerLogic';
 import strings from './PickerPanel.strings.en.json';
 import { StopBox } from './termStop';
 
-export type { PickerItem } from './pickerLogic';
+export type { ListMore, PickerItem } from './pickerLogic';
 export type { PickerPanelProps } from './PickerPanel';
 
 /** Rows above which the search box shows by itself (the web's constant). */
@@ -79,7 +79,7 @@ const NONE: ReadonlySet<string> = new Set();
 const printable = (k: Key) => !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && k.sequence.length === 1 && k.sequence > ' ';
 
 /** Terminal PickerPanel — filter and select keyed rows, retaining group and selection state. */
-export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-describedby': describedBy, maxRows, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, summary, onConfirm, footer, isDisabled: disabledProp, onQuery, searchTally }) => {
+export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-describedby': describedBy, maxRows, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, more, summary, onConfirm, footer, isDisabled: disabledProp, onQuery, searchTally }) => {
   const t = useStrings(strings);
   const hintId = useId();
   const isDisabled = useFieldLock(disabledProp);
@@ -105,14 +105,16 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
 
   const failed = Boolean(status?.error);
   const rejection = typeof status?.error === 'object' ? status.error : undefined;
-  const loading = items === undefined && !failed;
+  const loading = !failed && (items === undefined || (items.length === 0 && more?.state === 'loading'));
   const total = items?.length ?? 0;
   const hasSearch = items !== undefined && (searchable ?? total > SEARCH_ABOVE);
   const filter = hasSearch ? query : '';
-  const groups = useMemo(
+  const found = useMemo(
     () => items ? arrange(filter ? filterItems(items, filter) : items, keepOrder ? NONE : (first ?? NONE)) : [],
     [items, filter, keepOrder, first],
   );
+  const cut = hasSearch && !collapsible?.length && found.reduce((n, g) => n + g.rows.length, 0) > DRAWN_MAX;
+  const groups = useMemo(() => (cut ? cutRows(found, DRAWN_MAX) : found), [cut, found]);
   const pickedIds = useMemo(() => new Set(value), [value]);
   const shown = groups.flatMap((g) => g.rows);
   const stops: Stop[] = groups.flatMap((g) => {
@@ -199,7 +201,8 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
 
   const count = mode === 'multi' ? (summary ? summary(value.length) : t('pp.selected', { count: value.length })) : null;
   const hint = minPicked > 0 && mode === 'multi' && (blocked || value.length < minPicked) ? t('pp.minPicked', { count: minPicked }) : null;
-  const live = [count, hasSearch && searching ? (searchTally ? searchTally(shown.length) : t('pp.shown', { shown: shown.length, total })) : null].filter(Boolean).join(' · ');
+  const rest = !more || total === 0 ? null : more.state === 'loading' ? t('pp.moreLoading') : more.error ? null : t('pp.moreMissing', { total });
+  const live = [count, hasSearch && searching ? (searchTally ? searchTally(shown.length) : t('pp.shown', { shown: shown.length, total })) : null, rest].filter(Boolean).join(' · ');
 
   const row = (i: PickerItem) => {
     const on = pickedIds.has(i.id);
@@ -279,6 +282,8 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
             isDisabled={isDisabled}
             inputRef={search}
             onKeyDown={(e) => { if (e.key === 'ArrowDown' && stops.length) { e.preventDefault(); focusStop(tab); } }}
+            // One row left by what is typed: Enter picks it from the search too.
+            onSubmit={() => { const only = searching && shown.length === 1 ? shown[0] : undefined; if (mode === 'single' && only) press(only); }}
           />
         </Box>
       ) : null}
@@ -296,10 +301,15 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
           {status?.details as ReactNode}
         </Box>
       ) : null}
-      {items !== undefined && items.length === 0 && !failed ? <EmptyState size="compact" icon="search" title={emptyText ?? t('pp.empty')} /> : null}
+      {!failed && more?.state === 'missing' && more.error ? (
+        <Box dir="column" shrink={0}>
+          <ErrorState size="compact" title={t('pp.moreError')} onRetry={more.onRetry} error={typeof more.error === 'object' ? more.error : undefined} />
+        </Box>
+      ) : null}
+      {items !== undefined && items.length === 0 && !failed && !loading ? <EmptyState size="compact" icon="search" title={emptyText ?? t('pp.empty')} /> : null}
       {items !== undefined && items.length > 0 && shown.length === 0 ? (
         <Box dir="row" gap={1} shrink={0}>
-          <Text colour="muted">{t('pp.noMatch', { q: query.trim() })}</Text>
+          <Text colour="muted">{t(!more ? 'pp.noMatch' : more.state === 'loading' ? 'pp.noMatchYet' : 'pp.noMatchPart', { q: query.trim() })}</Text>
           <TextButton onPress={() => changeQuery('')}>{t('pp.clear')}</TextButton>
         </Box>
       ) : null}
@@ -338,6 +348,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
           })}
         </Scroll>
       ) : null}
+      {cut ? <Box shrink={0}><Text colour="muted">{t('pp.cut', { shown: shown.length })}</Text></Box> : null}
       {renderCreate && !loading ? (
         <Box boxRef={slot} dir="column" shrink={0}>
           {renderCreate()}

@@ -1,4 +1,4 @@
-// One TODO beside the list, read only: what triage asks, the details, the proposed runs and the activity
+// One TODO beside the list, read only: what an agent asks, the details, the proposed runs and the activity
 // thread, oldest first. Its own read (GET /todos/{id}) is re-read with the list when the store cursor moves.
 // Run, approve, deny and cancel run are Actions.tsx: Run or Cancel run in the header beside the TODO's state, the
 // waiting runs once under it, so "Proposed runs" lists only the others; the Hub claims no TODO.
@@ -11,22 +11,26 @@ import actionStrings from './Actions.strings.en.json';
 import s from './List.module.css';
 
 const KINDS = ['filed', 'comment', 'note', 'triage', 'state', 'run_start', 'run_end', 'proposal', 'agent_msg', 'lease', 'snooze'] as const;
-const ACTORS = ['human', 'agent', 'triage', 'orchestrator', 'worker', 'daemon'] as const;
 type Kind = (typeof KINDS)[number] | 'other';
-type Actor = (typeof ACTORS)[number] | 'other';
+/** Who wrote an entry, for a person: somebody, an agent (whatever part it played: the one that sorts TODOs, the one that
+ *  proposes runs, the one that does the work), or Hoody itself. */
+const ACTORS = { human: 'human', agent: 'agent', triage: 'agent', orchestrator: 'agent', worker: 'agent', daemon: 'daemon' } as const;
+type Actor = (typeof ACTORS)[keyof typeof ACTORS] | 'other';
 const kindOf = (k: string): Kind => ((KINDS as readonly string[]).includes(k) ? (k as Kind) : 'other');
-const actorOf = (a: string): Actor => ((ACTORS as readonly string[]).includes(a) ? (a as Actor) : 'other');
+const actorOf = (a: string): Actor => (Object.hasOwn(ACTORS, a) ? ACTORS[a as keyof typeof ACTORS] : 'other');
 const STATES = ['inbox', 'ready', 'blocked', 'in_progress', 'review', 'done', 'dropped'] as const;
 const P_TONE = { pending: 'warn', approved: 'ok', denied: 'neutral', expired: 'neutral', unknown: 'neutral' } as const;
 
 const when = (iso: string) => (Number.isFinite(Date.parse(iso)) ? <When at={iso} /> : null);
 
-/** A TODO's state as one pill, in the list's state column and its detail header: what triage asks a person, the runs
- *  waiting for one, a worker running it, else its state. */
+/** A TODO's state as one pill, in the list's state column and its detail header, in words a person can act on: an answer an
+ *  agent waits for, the runs that need an OK, an agent working on it, put off for later, else its state. */
 export function TodoStatePill({ tab, needsHuman, pending, state }: { tab: TodoRow['tab']; needsHuman: boolean; pending: number; state: string }) {
   const t = useStrings(strings);
-  if (tab === 'waiting') return <StatusPill tone="warn">{needsHuman ? t('tab.waiting') : t('waiting.proposals', { count: pending })}</StatusPill>;
+  if (tab === 'waiting') return <StatusPill tone="warn">{needsHuman ? t('waiting.answer') : t('waiting.proposals', { count: pending })}</StatusPill>;
   if (tab === 'running') return <StatusPill tone="ok" dot>{t('st.in_progress')}</StatusPill>;
+  // Put off, yet stuck or done and waiting for a check: that is said first (the tab and the line "Snoozed until" say the rest).
+  if (tab === 'snoozed' && state !== 'blocked' && state !== 'review') return <StatusPill>{t('tab.snoozed')}</StatusPill>;
   const known = (STATES as readonly string[]).includes(state) ? (state as (typeof STATES)[number]) : 'other';
   return <StatusPill tone={known === 'blocked' ? 'warn' : 'neutral'}>{t(`st.${known}`)}</StatusPill>;
 }
@@ -39,7 +43,7 @@ export function TodoThread({ row }: { row: TodoRow }) {
   const acts = useTodoActions(row);
   const others = th ? th.proposals.filter((p) => !acts.waiting.has(p.id)) : [];
   return (
-    <div>
+    <>
       <DetailHeader
         title={row.title}
         status={<TodoStatePill tab={row.tab} needsHuman={row.needsHuman} pending={row.pendingProposals} state={row.state} />}
@@ -104,7 +108,7 @@ export function TodoThread({ row }: { row: TodoRow }) {
           )}
         </Stack>
       </DetailBody>
-    </div>
+    </>
   );
 }
 

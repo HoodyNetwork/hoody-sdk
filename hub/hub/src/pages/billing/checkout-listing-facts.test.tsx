@@ -75,8 +75,9 @@ describe('the fixture facts are the Market\'s', () => {
 });
 
 describe('Plans and Free in the Market\'s words', () => {
-  it('bare metal is a whole machine for you alone; the free server is always kept', () => {
+  it('bare metal is a whole machine for you alone; a purchase leaves the free server alone, and nothing says it is kept for ever', () => {
     expect(strings['plans.bareMetalBody']).toBe('A whole machine for you alone');
-    expect(strings['free.body']).toMatch(/^You always keep your free server, whatever else you get\./);
+    expect(strings['free.body']).toMatch(/^Buying or renting doesn't change your free server\./);
+    for (const text of Object.values(strings)) expect(text).not.toMatch(/always keep your free server/i);
   });
 });

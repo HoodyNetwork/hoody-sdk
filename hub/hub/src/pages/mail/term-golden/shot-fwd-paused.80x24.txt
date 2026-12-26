@@ -9,8 +9,8 @@
  │   addresses.
  ── Forwarding rules ──────────────────────────────────────────────────────────
  / Search                                   1 rule  [↻ Refresh]  View options ▾
-   From ↑            To                  How              State
- ▌ ada@hoody.email   ada@example.com     Keep a copy      ● Address paused    ⋯
+   From ↑            To               How              State
+ ▌ ada@hoody.email   ada@example.com  Keep a copy      ● Address paused       ⋯
 
 
 

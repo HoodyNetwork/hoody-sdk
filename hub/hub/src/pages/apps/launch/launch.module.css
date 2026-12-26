@@ -7,6 +7,12 @@
   min-height: 0;
 }
 
+/* One section of the launcher in a box of its own: every heading is the same plain title over its list, the first as the
+   last (sections side by side in one box would take the grey band of a panel's parts). */
+.part {
+  min-inline-size: 0;
+}
+
 /* The rail's first line carries the state. Centre the dots across both lines and their gap. */
 .choices {
   --rail-pad: var(--sp-1);
@@ -42,6 +48,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2) var(--sp-6);
+  padding-block-end: var(--sp-2);
 }
 
 .search {

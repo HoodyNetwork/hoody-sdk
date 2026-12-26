@@ -76,6 +76,18 @@ describe('ProviderSetup: API key', () => {
     expect(screen.getByLabelText(/Anthropic API key/)).toHaveValue('');
   });
 
+  it.each([
+    ['refused', 'api_key_refused', 422],
+    ['not saved', 'unexpected', 500],
+  ] as const)('a key %s after a press of "Check and save": the keyboard is in the empty field, ready for the next one', async (_, code, status) => {
+    const api = fakeApi({ keyPut: () => Promise.resolve(err('failed', code, status)) });
+    render(<ProviderSetup api={api} env={env} providerId="anthropic" providerLabel="Anthropic" at={AT} onConnected={() => undefined} />);
+    await typeKey('sk-bad');
+    await waitFor(() => expect(screen.getByLabelText(/Anthropic API key/)).toBeEnabled());
+    await waitFor(() => expect(screen.getByLabelText(/Anthropic API key/)).toHaveFocus());
+    expect(screen.getByRole('button', { name: strings['key.save'] })).toBeDisabled();
+  });
+
   it('a lost answer is read back by fingerprint: connected only when it matches', async () => {
     const onConnected = vi.fn();
     const keyPut = vi.fn(() => Promise.resolve(err('pending', '', 502)));

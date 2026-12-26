@@ -43,7 +43,6 @@ describe('computers: create form and Network tab wiring', () => {
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.title'] }));
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
       await userEvent.click(await within(d).findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
-      await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.saved.use'] }));
       expect((within(d).getByLabelText(strings['create.ssh']) as HTMLTextAreaElement).value).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-orbit-[a-z0-9]{4}$/);
     } finally {
       vi.unstubAllGlobals();

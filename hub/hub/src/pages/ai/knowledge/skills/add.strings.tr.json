@@ -1,0 +1,12 @@
+{
+  "add": "Beceri ekle",
+  "way.hub": "Beceri Hub'ında bul",
+  "way.hub.line": "Başkalarının yayınladığı beceriler. Kurmadan önce beceriyi okursunuz.",
+  "way.import": "Claude veya Codex'ten getir",
+  "way.import.line": "Bu bilgisayarda zaten sakladıkları becerileri kopyalar.",
+  "way.write": "Bir ajana yazdır",
+  "way.write.line": "Sizinle beceri yazan bir ajanla yeni bir sohbet başlatır.",
+  "empty.title": "Burada henüz beceri yok",
+  "empty.body": "Beceri, ajanlara PDF doldurmak gibi tek bir görevi öğretir.",
+  "empty.hint": "İçinde SKILL.md olan bir klasörü bilgisayardaki ~/.hoody/skills altına da koyabilirsiniz."
+}

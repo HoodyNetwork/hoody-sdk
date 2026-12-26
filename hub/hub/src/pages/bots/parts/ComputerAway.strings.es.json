@@ -1,0 +1,11 @@
+{
+  "gone": "La computadora de este Bot no está aquí",
+  "goneBody": "Es posible que se haya eliminado, que esté en otro reino o que no sea tuya. Si está en otro reino, cambia a ese reino. Si no, elige otro Bot de la lista.",
+  "goneEverywhereBody": "Es posible que se haya eliminado o que no sea tuya. Elige otro Bot de la lista.",
+  "goneLine": "La computadora de este Bot no está aquí. Es posible que se haya eliminado, que esté en otro reino o que no sea tuya. Si está en otro reino, cambia a ese reino.",
+  "goneEverywhereLine": "La computadora de este Bot no está aquí. Es posible que se haya eliminado o que no sea tuya.",
+  "unsure":"No se encontró la computadora de este Bot",
+  "unsureBody": "El Hub no pudo leer todas las computadoras de una sola vez, así que no se sabe con certeza si esta ya no existe. Inténtalo de nuevo o elige otro Bot de la lista.",
+  "later": "Este Bot no se puede abrir aquí",
+  "laterBody": "Bots muestra las primeras {{max}} computadoras y {{name}} no está entre ellas. Si también está en un reino con menos computadoras, cambia a ese reino."
+}

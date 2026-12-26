@@ -1,14 +1,18 @@
 // AI usage and limits: each server has its own free allowance. The page shows tier, multiple and five lanes
 // (bar plus percent in steps of 10, "drops back about …" in the tooltip). "More AI" is always a bigger server plan
-// or a bare-metal machine. The same data view handles refresh and sorting on all widths.
+// or a bare-metal machine. A few servers are plain cards with Refresh in the section's head; more than that get the kit's
+// bar over them (how many, sorting, Refresh).
 import {
   Band,
   Button,
-  CellLines,
+  IconButton,
   RowNote,
+  Stack,
+  artUsage,
   createColumnHelper,
   cx,
   DataTable,
+  Drawing,
   Row,
   EmptyState,
   ErrorState,
@@ -31,6 +35,9 @@ import { Section, type T, say } from './Bits';
 import s from './parts.module.css';
 
 const col = createColumnHelper<UsageRow>();
+
+/** Up to this many cards (two rows on a wide page) are seen at a glance; more need the bar's count and sorting. */
+const FEW = 6;
 
 // One lane's bar and percent as two cells of the lanes grid (label | bar | value, parts.module.css .usageLanes), so
 // every row shares one label column sized to the longest name. A lane without a bar (not on this server, no reading)
@@ -159,12 +166,12 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
         const r = c.row.original;
         if (!r.ok) {
           return (
-            <CellLines>
+            <Stack gap={3} align="start">
               <RowNote>{t('aiu.unavailable')}</RowNote>
               <Button size="sm" icon="reload" chip={false} busy={usage.isFetching} onPress={() => void usage.refetch()}>
                 {t('action.tryAgain')}
               </Button>
-            </CellLines>
+            </Stack>
           );
         }
         return (
@@ -191,11 +198,14 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
   ];
   // Its own view under the 'ai' URL prefix: Server subscriptions above own the page's ?q and ?sort. No search box.
   const rowsView = useDataView<UsageRow>({ rows: view?.servers, columns, getRowId: (r) => r.id, search: false, param: 'ai' });
+  const shown = view?.servers.length ?? 0;
+  const many = shown > FEW;
 
   return (
     <Section
       id="usage"
       title={t('aiu.title')}
+      actions={shown > 0 && !many && !usage.isError ? <IconButton icon="reload" label={t('aiu.refresh')} busy={usage.isFetching} onPress={() => void usage.refetch()} /> : undefined}
       description={
         <>
           {t('aiu.shared')} <FaqLink item={pageFaq(t, status?.policy === 'legacy').byId.aiAllowance}>{t('aiu.allowanceMore')}</FaqLink>
@@ -213,7 +223,8 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
         ) : view.servers.length === 0 ? (
           <EmptyState
             size="sm"
-            icon="ai"
+            icon="gauge"
+            picture={<Drawing art={artUsage} />}
             title={t('ai.usage')}
             body={t('ai.details')}
             action={
@@ -224,19 +235,22 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
           />
         ) : (
           <>
-            <div data-usage="cards">
-              <DataTable<UsageRow>
-                label={t('aiu.title')}
-                view={rowsView}
-                getRowId={(r) => r.id}
-                onRowAction={false}
-                fill={false}
-                presentation="cards"
-
-                onRefresh={() => void usage.refetch()}
-                countLabel={(n) => t('subs.count', { count: n })}
-                columns={columns}
-              />
+            <div className={many ? undefined : s.usageFrame}>
+              <div data-usage="cards" className={many ? undefined : s.usageCards}>
+                <DataTable<UsageRow>
+                  label={t('aiu.title')}
+                  view={rowsView}
+                  getRowId={(r) => r.id}
+                  onRowAction={false}
+                  fill={false}
+                  presentation="cards"
+                  // A few cards stand on the page: no frame, no bar. Refresh is in the section's head.
+                  bare={!many}
+                  onRefresh={() => void usage.refetch()}
+                  columns={columns}
+                  countLabel={(n) => t('subs.count', { count: n })}
+                />
+              </div>
             </div>
             {view.truncated && (
               <p className={s.partial} role="status" /* reason: one-line inline hint that the read was cut, not a state */>

@@ -93,10 +93,10 @@ export function validName(v: string): boolean {
   return NAME_RE.test(v);
 }
 
-/** Rename accepts 1 to 100 characters after trimming. */
+/** The name a rename sends: trimmed, and by the same rule as a new computer's (the API refuses any other). */
 export function cleanRename(v: string): string | null {
   const t = v.trim();
-  return t.length >= 1 && t.length <= 100 ? t : null;
+  return validName(t) ? t : null;
 }
 
 // ── URL handles: the selection in the URL is never a full id ───────────────────────────
@@ -434,18 +434,18 @@ function ownServerId(source: Pick<Computer, 'server_id' | 'server'>): string | u
 
 // ── program links of a computer ────────────────────────────────────────────────────────
 
-/** Every program an access rule can name (who may reach it). The agent is one: its address also serves the agent API
- *  the Hub's own conversations use. */
-export const ACCESS_PROGRAMS = ['agent', 'terminal', 'screen', 'files', 'browser'] as const;
+/** The programs the Hub offers in an access rule (who may reach them); Logs is a tick of its own. The agent is one: its
+ *  address also serves the agent API the Hub's own conversations use. */
+export const ACCESS_PROGRAMS = ['agent', 'terminal', 'screen', 'files', 'browser', 'scripts', 'sqlite', 'notifications'] as const;
 export type AccessProgram = (typeof ACCESS_PROGRAMS)[number];
 /** The programs a computer links to by address (each has a page). The agent is not one: a conversation with it is the
  *  Hub's own (AI), so the Hub never gives out or opens the agent's address as a page. */
 export const PROGRAMS = ['terminal', 'screen', 'files', 'browser'] as const satisfies readonly AccessProgram[];
 export type ProgramLink = (typeof PROGRAMS)[number];
 /** Whether an access program has a page to link to. */
-export const hasPage = (p: AccessProgram): p is ProgramLink => p !== 'agent';
+export const hasPage = (p: AccessProgram): p is ProgramLink => (PROGRAMS as readonly AccessProgram[]).includes(p);
 /** The slug each program has in a port URL (an access rule names a program by it). */
-export const SLUG: Record<AccessProgram, string> = { agent: 'agent', terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+export const SLUG: Record<AccessProgram, string> = { agent: 'agent', terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser', scripts: 'exec', sqlite: 'sqlite', notifications: 'notifications' };
 
 const HOST_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
 export function sshHost(c: Pick<Computer, 'ssh_hostname'>): string {
@@ -551,6 +551,17 @@ export function subView(sub: { state: string; auto_renew?: boolean; delete_at?: 
 export const USES = ['terminal', 'screen', 'files', 'browser', 'agent', 'site', 'ssh'] as const;
 export type UseId = (typeof USES)[number];
 export type UseState = 'ready' | 'start' | 'key';
+
+/** Made without the Hoody Kit, which can't be added later: none of its programs and no agent answer there, only SSH and
+ *  its own ports. Only an exact false says so (an answer without the field says nothing). */
+export function withoutKit(c: Pick<Computer, 'hoody_kit'>): boolean {
+  return c.hoody_kit === false;
+}
+
+/** The uses a computer has: without the Hoody Kit only a website and SSH. */
+export function usesOf(c: Pick<Computer, 'hoody_kit'>): readonly UseId[] {
+  return withoutKit(c) ? USES.filter((u) => u === 'site' || u === 'ssh') : USES;
+}
 
 /** Whether a use is ready, needs the computer started, or needs an SSH key. */
 export function readinessOf(use: UseId, c: Pick<Computer, 'status' | 'ssh_hostname' | 'ssh_public_key'>): UseState {

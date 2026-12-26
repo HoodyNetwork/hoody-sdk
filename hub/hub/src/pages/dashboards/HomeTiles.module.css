@@ -1,0 +1,34 @@
+/* A person's tiles among Home's cards (HomeTiles.tsx). Loaded with the first tile, so the usual Home carries none of it. Only
+   where the cards stand and how high they are: their look is the kit's. */
+
+/* Around a tile's place: it draws nothing, and says to the grid it stands in that there are tiles. */
+.here {
+  display: contents;
+}
+
+/* Three columns cannot be halved, so Home takes four on a wide window where tiles share a row on it. */
+@container content (width >= 1180px) {
+  [data-flow]:has([data-rows='shared'] > .here) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The Hub's own cards beside a person's tiles are as high as what they show, up to the height of their size, and end level
+   with the others of their row, as the tiles do (kit/tiles/Tile.module.css .card, which these outrank by the class twice). */
+@container content (width >= 600px) {
+  [data-flow]:has(.here.here) [data-footprint][data-acts] {
+    align-self: stretch;
+  }
+
+  [data-flow]:has(.here.here) [data-footprint][data-acts] > [data-parts] {
+    block-size: auto;
+    max-block-size: var(--fp-body);
+  }
+}
+
+/* On a phone the page scrolls, never a card in it: a list or a card that ended before its last line would look whole. */
+@container content (width < 600px) {
+  [data-flow]:has(.here.here) [data-footprint][data-acts] > [data-parts] {
+    max-block-size: none;
+  }
+}

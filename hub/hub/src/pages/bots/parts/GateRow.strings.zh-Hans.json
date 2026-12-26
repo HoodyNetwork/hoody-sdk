@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "请求你的同意",
+  "gateRow.question": "向你提问",
+  "gateRow.end.open": "等待你处理",
+  "gateRow.end.gone": "已不再等待",
+  "gateRow.end.approved": "已允许一次",
+  "gateRow.end.allowed_session": "已在此会话中允许",
+  "gateRow.end.denied": "已拒绝",
+  "gateRow.end.answered": "已回答",
+  "gateRow.end.auto_approved": "已按你的设置允许",
+  "gateRow.end.timed_out": "未及时回答",
+  "gateRow.end.superseded": "已被较新的消息取代"
+}

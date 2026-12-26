@@ -16,9 +16,10 @@ import {
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components';
+import { openTab } from '../../core/host-env';
 import { Icon, type IconName } from '../icons';
 import { useKeyshortcuts } from '../keyshortcuts';
-import { useStrings } from '../strings';
+import { shownInOrder, useStrings } from '../strings';
 import { ButtonSpinner, ReasonTip, TOOLTIP_DELAY_MS, anchorProps, cx, softDisabled, softDisabledProps, useReasonTip } from './Button';
 import btn from './Button.module.css';
 import strings from './Link.strings.en.json';
@@ -203,7 +204,8 @@ function PlainLink({ href, variant = 'inline', underlined = false, iconEnd, clas
     if (masked && NAMED_BY.includes(k)) continue;
     own[k] = typeof v === 'string' && SHOWN_ATTRS.has(k) ? safeShown(v) : v;
   }
-  const body = masked ? BULLETS : typeof children === 'string' || typeof children === 'number' ? safeShown(String(children)) : children;
+  // safeShown takes every directional mark out, a page's own too: an RTL page puts its own back (shownInOrder).
+  const body = masked ? BULLETS : typeof children === 'string' || typeof children === 'number' ? shownInOrder(safeShown(String(children))) : children;
   return (
     <AriaLink
       {...(own as typeof rest)}
@@ -233,6 +235,12 @@ export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'st
   ref?: Ref<HTMLButtonElement>;
   /** `danger` for a light destructive action ("Forget"). */
   tone?: 'default' | 'danger';
+  /** What it looks like. `text` (default): an underlined action among other text. `name`: a name that opens what it names,
+   *  with a sign beside it (a chevron), underlined on hover, focus and press. `row`: a whole row to press, in the font and
+   *  colour around it, never underlined, with the kit's hover and pressed fill. `sentence`: as `text`, at the end of a sentence
+   *  that wraps: under a finger it keeps its touch height without making its line taller. Never on two buttons side by side:
+   *  wrapped, they would lie over each other. The terminal draws all four alike. */
+  look?: 'text' | 'name' | 'row' | 'sentence';
   /**
    * The label is data, shown as written (`data-literal`). Link.module.css sets no case or
    * tracking, so nothing resets here; the prop is what the std `literal` rule reads.
@@ -249,14 +257,14 @@ export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'st
  * keyboard focus the underline takes the text colour. Actions are not blue; danger keeps its red. Use `Button`
  * instead for an action that stands on its own outside text.
  */
-export function TextButton({ icon, tone = 'default', literal, busy, disabledReason, ref, isDisabled, className, children, ...rest }: TextButtonProps) {
+export function TextButton({ icon, tone = 'default', look = 'text', literal, busy, disabledReason, ref, isDisabled, className, children, ...rest }: TextButtonProps) {
   const soft = softDisabled(disabledReason, isDisabled, busy);
   const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, busy, isDisabled, useKeyshortcuts<HTMLButtonElement>(undefined, ref), { aria: rest['aria-disabled'] });
   const reasonId = useId();
   const el = (
     // data-text-button: a container that lets its children shrink (a stacked PageHeader) keeps a TextButton's touch
     // minimum by this mark, whatever its accessible name (an IconButton carries an aria-label too).
-    <AriaButton {...rest} isDisabled={isDisabled && !busy} isPending={busy} {...(soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {})} ref={elRef} className={cx(s.link, s.textButton, tone === 'danger' ? s.danger : s.ink, className)} data-text-button="" data-literal={literal ? '' : undefined}>
+    <AriaButton {...rest} isDisabled={isDisabled && !busy} isPending={busy} {...(soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {})} ref={elRef} className={cx(s.link, s.textButton, tone === 'danger' ? s.danger : look !== 'row' && s.ink, look === 'name' && s.name, look === 'row' && s.row, look === 'sentence' && s.sentence, className)} data-text-button="" data-literal={literal ? '' : undefined}>
       {busy ? <ButtonSpinner /> : icon && <Icon name={icon} size="sm" className={s.icon} />}
       {children}
     </AriaButton>
@@ -371,7 +379,7 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
         const sel = window.getSelection();
         const el = e.currentTarget;
         if (e.detail !== 0 && sel && !sel.isCollapsed && (el.contains(sel.anchorNode) || el.contains(sel.focusNode))) return;
-        window.open(web, '_blank', revealed ? 'noopener,noreferrer' : 'noopener');
+        openTab(web, revealed ? 'noopener,noreferrer' : 'noopener');
       }}
     >
       {body}
@@ -397,14 +405,16 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
  * Plain text where every http(s) URL without userinfo, a query or a fragment is an ExtLink (the rule the reply Markdown
  * uses for bare links); the reading is autolinkPieces (Link.pure.ts). Text with no link comes back as a string. A link
  * that shares its text with other words is in text (it keeps its line on a coarse pointer); a whole value is not.
+ * The reading takes every directional mark out, a page's own too, so an RTL page puts its own back (shownInOrder).
+ * A text that holds an id is masked whole; with `cutIds` (a person's own words) only the id in it is cut short.
  */
-export function autolink(text: string, o: { secret?: boolean; look?: 'inline' | 'nav' } = {}): ReactNode {
+export function autolink(text: string, o: { secret?: boolean; look?: 'inline' | 'nav'; cutIds?: boolean } = {}): ReactNode {
   const read = autolinkPieces(text, o);
-  if (typeof read === 'string') return read;
+  if (typeof read === 'string') return shownInOrder(read);
   const inText = read.length > 1;
   return read.map((n, i) => (
     <Fragment key={i}>
-      {typeof n === 'string' ? n : <ExtLink key={n.key} url={n.url} look={o.look ?? 'inline'} {...(o.secret !== undefined ? { secret: o.secret } : {})} {...(inText ? { inText: true } : {})} />}
+      {typeof n === 'string' ? shownInOrder(n) : <ExtLink key={n.key} url={n.url} look={o.look ?? 'inline'} {...(o.secret !== undefined ? { secret: o.secret } : {})} {...(inText ? { inText: true } : {})} />}
     </Fragment>
   ));
 }

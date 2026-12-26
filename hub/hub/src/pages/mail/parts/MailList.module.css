@@ -31,28 +31,35 @@
   font: var(--t-label);
 }
 
+/* The row holds the look (its words' size, the hover, the bar of the open one), the link in it the layout. */
+.mailboxRow {
+  font: var(--t-small);
+}
+
+.mailboxRow:hover {
+  background: var(--hx-hover);
+}
+
+.mailboxRow[data-current] {
+  background: var(--hx-selected);
+  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
+}
+
 .mailbox {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   padding-inline: var(--sp-1);
   min-block-size: max(var(--touch-min), var(--sp-8));
-  font: var(--t-small);
 }
 
-.mailbox:hover {
-  background: var(--hx-hover);
-}
-
-.mailbox[aria-current] {
-  background: var(--hx-selected);
-  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
-}
-
+/* One line, whatever its length: the rest is in the tooltip and in the link's name. */
 .mailboxName {
   flex: 1;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .number {

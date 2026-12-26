@@ -6,7 +6,7 @@
      /old-report · — · Open
      Order status…                                          ✗ Failing…       ⋯
      /orders/:id · 1290 calls today · 61 failed · Key
-     Stripe webhook…                                     ● Working…          ⋯█
+     Stripe webhook…                                     ● Working…          ⋯
      /webhooks/stripe · 88 calls today · 2 failed · Key                       █
      Weather lookup…                                     ● Working…          ⋯█
      /weather · 412 calls today · 3 failed · Open                             █
@@ -14,10 +14,10 @@
      Daily digest  Read-only …                                             — ⋯█
      /daily-digest · — · Open                                                 █
      Order status  Read-only …                                             — ⋯█
-     /orders/:id · — · Open
-     Weather lookup  Read-only …                                           — ⋯
-     /weather · — · Open
-   cedar Turned off. Start it to see its scripts.
+     /orders/:id · — · Open                                                   █
+     Weather lookup  Read-only …                                           — ⋯█
+     /weather · — · Open                                                      █
+   cedar Turned off. Start it to see its scripts.                             ▀
    harbor Keeps its scripts private from the Hub. Allow access in the compute…
 
  ▾ Advanced

@@ -55,6 +55,12 @@ const field = scenarios('CopyField', CopyField, {
       expect: { neverShown: [ID] },
     },
     {
+      name: 'a published value shows whole, hex digits and all',
+      props: { label: 'Value', value: `verify=${ID}`, published: true },
+      steps: [],
+      expect: { nodes: [{ target: { text: `verify=${ID}` } }] },
+    },
+    {
       name: 'noCopy: no copy control',
       props: { label: 'Reference', value: 'x', noCopy: true },
       steps: [],
@@ -64,6 +70,10 @@ const field = scenarios('CopyField', CopyField, {
 });
 
 const literal = scenarios('Code', Code, {
+  ignored: {
+    wholeWords: 'where a line breaks is the terminal\'s own: between words, and inside one only when it is wider than the line',
+    pageWords: 'a terminal reads from the left',
+  },
   cases: [{
     name: 'read-only text has no extra copy control',
     props: { children: 'atlas' },
@@ -73,7 +83,7 @@ const literal = scenarios('Code', Code, {
 });
 
 const line = scenarios('CodeLine', CodeLine, {
-  ignored: { className: 'no CSS classes in a terminal' },
+  ignored: { className: 'no CSS classes in a terminal', pageWords: 'a terminal reads from the left' },
   unsupported: { copy: 'what Copy gives: a host effect, no callback' },
   cases: [
     {

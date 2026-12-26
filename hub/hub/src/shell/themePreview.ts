@@ -11,14 +11,21 @@
 // - The route never moves: a preview whose nav leaves out the shown page still shows it.
 // - While a preview draws, core's themePreviewLive() is on: shell/prefs.ts writes no preference and DataTable keeps
 //   no saved view. The preview sets no inert and moves no focus of its own, and opens no top-layer element.
-// - keepTheme answers 'failed': nothing can save a theme yet (the account's theme write comes with the theme store).
+// - keepTheme (only with __HUB_DESIGNER__, else 'failed') puts the document among the person's own themes
+//   (core/hubThemes.ts) and, in place of Home, switches to it; the preview ends once the kept theme can be drawn. A theme
+//   that was stored without reaching the list is not stored twice: the next Keep of it goes on where this one stopped.
 import { useSyncExternalStore } from 'react';
+import type { ThemeWord } from '@core/hubReadyTheme';
+import { hubThemes, keepTheme, type KeptAnswer } from '@core/hubThemes';
 import { hostEnv } from '@core/host-env';
 import { onBump } from '@core/ctx';
 import { onTeardown, snapshot, subscribe } from '@core/shell';
-import { registerThemeApply, setThemePreviewLive, type PreviewEnd, type PreviewHandle, type PreviewOptions, type ThemeApply } from '@core/themeApply';
+import { registerThemeApply, setThemePreviewLive, type KeepDoc, type KeepResult, type PickResult, type PreviewEnd, type PreviewHandle, type PreviewOptions, type ThemeApply } from '@core/themeApply';
 import type { Normalized } from '@kit/theme/v3/read';
+import { ownThemeRead } from './myThemes';
+import { onThemeOn, themeOn } from './readyTheme';
 import { shellThemeOf, type ShellTheme } from './shellTheme';
+import { switchReadyTheme, switchState } from './themeSwitch';
 
 interface Shown {
   readonly theme: ShellTheme;
@@ -53,11 +60,49 @@ export function endThemePreview(why: PreviewEnd): void {
   if (shown) finish(shown, why);
 }
 
+/** A keep that stopped between the theme and the list, or whose answer never came: the next Keep of the same theme looks
+ *  at what is there first, so it is never stored twice. */
+let halfway: { readonly key: string; readonly again: () => Promise<KeptAnswer> } | null = null;
+/** A pick, and how it ended (the status row in the account menu says the same). */
+async function pickOf(word: ThemeWord, via: 'settings' | 'designer'): Promise<PickResult> {
+  // A switch that is still out takes no second one: this pick did nothing.
+  if (switchState().busy) return 'failed';
+  await switchReadyTheme(word, via);
+  const row = switchState().row?.kind;
+  return row === 'reconnect' || row === 'unconfirmed' ? 'unknown' : row === 'changed' ? 'changed' : row === 'pageOnlyOffer' ? 'failed' : 'on';
+}
+async function keep(doc: KeepDoc): Promise<KeepResult> {
+  if (!__HUB_DESIGNER__) return 'failed';
+  const { canonical, place = 'home', connections = {} } = doc;
+  const name = (canonical as { name?: unknown }).name;
+  const key = JSON.stringify([snapshot().account, place, canonical]);
+  const drawing = shown;
+  let r = halfway?.key === key ? await halfway.again() : null;
+  if (!r || (!r.ok && r.why !== 'unlisted')) r = await keepTheme({ name: typeof name === 'string' ? name : '', place, draft: false, document: canonical, connections });
+  halfway = !r.ok && (r.why === 'unlisted' || r.why === 'unknown') && r.again ? { key, again: r.again } : null;
+  if (!r.ok) return r.why === 'unknown' || r.why === 'changed' ? r.why : r.why === 'many' || r.why === 'room' || r.why === 'full' ? 'full' : 'failed';
+  if (place === 'home') {
+    const { id } = r;
+    const on = await pickOf(`own:${id}`, 'designer');
+    if (on !== 'on') {
+      // Stored, but not on: the preview stays, and the next Keep only switches (deleted meanwhile: it is stored again).
+      const again = async (): Promise<KeptAnswer> => (hubThemes().list?.entries.some((e) => e.id === id && e.gone === null) ? r : { ok: false, why: 'gone' });
+      halfway = { key, again };
+      return on === 'changed' ? 'changed' : 'failed';
+    }
+    await ownThemeRead(id);
+  }
+  if (drawing && shown === drawing) finish(drawing, 'kept');
+  return 'kept';
+}
+
 const shellThemeApply: ThemeApply = {
   preview(doc: Normalized, o: PreviewOptions): PreviewHandle {
     let theme: ShellTheme;
     try {
       theme = shellThemeOf(doc, true);
+      // What stands behind the design's own data: a kept theme's comes from its store, a preview brings its own.
+      if (__HUB_DESIGNER__ && o.connections) theme = { ...theme, layout: { ...theme.layout, connections: o.connections } };
     } catch {
       // A document the shell cannot resolve never draws; the one drawing stays.
       try {
@@ -86,7 +131,10 @@ const shellThemeApply: ThemeApply = {
       },
     };
   },
-  keep: () => Promise.resolve('failed'),
+  keep,
+  pick: (word) => pickOf(word, 'settings'),
+  on: () => themeOn(),
+  onChange: (l) => onThemeOn(l),
 };
 
 /** The computer target's key ('' for none): a preview ends when it changes (a new target object for the same computer

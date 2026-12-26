@@ -1,5 +1,6 @@
 // Review availability, inline recovery, default changes and copy behavior.
-import { fixtureWorld, queryClient } from '@core';
+import { answers, fixtureWorld, queryClient, setupFixtures } from '@core';
+import availability from '@kit/states/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Data from '../../data';
@@ -198,9 +199,21 @@ describe('Get a computer: where it runs', () => {
     await within(d).findByText(strings['create.noServers'], {}, { timeout: T });
     expect(within(serverRow(d)).getByText(strings['create.noServers'])).toBeInTheDocument();
     expect(within(serverRow(d)).queryAllByRole('radio')).toHaveLength(0);
+    // A new server is offered only once the account's setup answer says that none is on its way: that read ends later.
+    expect(await within(serverRow(d)).findByRole('button', { name: strings['create.newServer'] }, { timeout: T })).toBeInTheDocument();
     expect(within(d).getAllByRole('button', { name: strings['create.newServer'] })).toHaveLength(1);
-    expect(serverRow(d)).toContainElement(within(d).getByRole('button', { name: strings['create.newServer'] }));
     expect(off(go(d))).toBe(true);
+  }, 90000);
+
+  it.each([['can', false], ['cannot', true]] as const)('a server that is paid and reserved, where the computers %s be read: that is said, and no way to another server', async (_n, listDown) => {
+    // Setup's own read of the computers is the rule with a condition: it asks for the expired ones too.
+    const rules = setupFixtures('paidReserved').map((r) => (listDown && r.route.path === '/computers' && r.when ? { ...r, answer: answers.refused(500, 'SERVER_ERROR') } : r));
+    expect(rules.some((r) => r.route.path === '/computers' && r.when)).toBe(true);
+    await renderPage(page, { path: '/computers?get=1', state: 'emptyReinstalled', realm: 'all', rules });
+    const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: T });
+    expect(await within(d).findByText(availability['availability.paidReserved'], {}, { timeout: T })).toBeInTheDocument();
+    expect(d).not.toHaveTextContent(strings['create.newServer']);
+    expect(d).not.toHaveTextContent(availability['availability.get']);
   }, 90000);
 
   it('a failed server read offers retry in both modes, never a capacity warning', async () => {

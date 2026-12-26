@@ -1,0 +1,12 @@
+{
+  "bots_one": "Your Bot {{bots}} asks, you tap an answer, and drafts appear. Nothing goes out without your yes.",
+  "bots_other": "Your Bots {{bots}} ask, you tap an answer, and drafts appear. Nothing goes out without your yes.",
+  "nobody": "Small questions come, you tap an answer, and drafts appear. Nothing goes out without your yes.",
+  "short_one": "Your Bot {{bots}} asks, you tap, drafts appear. Nothing goes out without your yes.",
+  "short_other": "Your Bots {{bots}} ask, you tap, drafts appear. Nothing goes out without your yes.",
+  "many_one": "Your Bot asks, you tap, drafts appear. Nothing goes out without your yes.",
+  "many_other": "Your {{count}} Bots ask, you tap, drafts appear. Nothing goes out without your yes.",
+  "shortNobody": "You tap an answer, drafts appear. Nothing goes out without your yes.",
+  "more_one": "{{count}} more",
+  "more_other": "{{count}} more"
+}

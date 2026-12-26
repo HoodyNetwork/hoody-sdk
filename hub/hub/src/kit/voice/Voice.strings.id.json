@@ -1,7 +1,7 @@
 {
   "mic.label": "Bicara",
   "mic.why.notSetUp": "Mode suara belum disiapkan untuk Bot ini",
-  "mic.why.agentOld": "Agen komputer ini belum dapat berbicara. Perbarui dari Komputer",
+  "mic.why.agentOld": "Agen komputer ini belum dapat berbicara.",
   "mic.why.ownTab": "Buka Hub di tab tersendiri untuk bicara",
   "bar.label": "Bicara",
   "hold.idle": "Tahan untuk bicara",

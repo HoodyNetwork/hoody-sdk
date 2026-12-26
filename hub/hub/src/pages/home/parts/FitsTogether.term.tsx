@@ -1,6 +1,5 @@
 // "How Hoody fits together" in the terminal: a numbered list, one idea per item, the number in front of its name and
-// the words below it. The web's icon mark with its number badge (placed at -7px) and the arrows between steps have no
-// cell form: the badge fell outside its mark and the words were laid out wider than their row ("The menu at the" lost
+// the words below it. The web's icon mark with its number badge (placed at -7px) has no cell form: the badge fell outside its mark and the words were laid out wider than their row ("The menu at the" lost
 // "top"), so the terminal draws the plain order instead.
 import { CHAT_SLOTS, ChatNames, useStrings } from '@kit';
 import { Box, Text } from '@term/prim';

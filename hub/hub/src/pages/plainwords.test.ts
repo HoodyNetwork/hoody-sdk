@@ -50,7 +50,7 @@ describe('no text sends a person to "the Agent app" where the Hub has a way', ()
   // Where the Hub may not sign an agent in or out itself, the text names the command that does: these keys and no others.
   const COMMAND: Record<string, readonly string[]> = {
     'app/agentSignIn.strings.en.json': ['signin.why.disabled', 'signin.why.notThisBox', 'signin.admin', 'signin.otherAccount', 'signin.otherAccount.writer', 'signin.why.liveLogin'],
-    'ask/strings.en.json': ['ask.other.old.body', 'ask.other.live.body', 'ask.other.failed.body', 'ask.signNotOffered', 'ask.signAdmin'],
+    'ask/strings.en.json': ['ask.other.old.body', 'ask.other.live.body', 'ask.other.failed.body', 'ask.signNotOffered', 'ask.signShared', 'ask.signAdmin'],
     'pages/scripts/strings.en.json': ['owner.otherAccount', 'owner.adminAccount', 'owner.signInRefused', 'new.writerOtherAccount'],
     'pages/computers/strings.en.json': ['guide.agentAccount.body'],
   };
@@ -111,11 +111,10 @@ const TOP: [string, string, 'square' | 'menu'][] = [
   ['ai/new/NewChat.strings.en.json', 'band.pickRealm', 'square'],
   ['keys/strings.en.json', 'share.allEmpty.body', 'square'],
   ['guide/strings.en.json', 'recipe.3.body', 'square'],
-  ['guide/strings.en.json', 'realms.lede', 'square'],
+  ['guide/strings.en.json', 'realms.pick', 'square'],
   ['bots/strings.en.json', 'newBot.realmGlobal', 'menu'],
   ['vault/strings.en.json', 'partition.pickHint', 'square'],
   ['vault/strings.en.json', 'partition.pickOther', 'square'],
-  ['vault/strings.en.json', 'faq.scope.a', 'square'],
   ['../ask/strings.en.json', 'ask.tRealmNote', 'menu'],
   ['../ask/strings.en.json', 'ask.pickRealmTop', 'square'],
   ['../ask/strings.en.json', 'ask.pinned', 'square'],

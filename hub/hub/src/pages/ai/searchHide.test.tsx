@@ -15,7 +15,9 @@ describe('AI in Jump to', () => {
     const models = mine.filter((e) => e.to.startsWith('/models'));
     expect(models.length).toBeGreaterThan(10);
     const h = aiHide({ computer: false, read: undefined });
-    expect(mine.filter((e) => !hidesTail(h, e.to))).toEqual(mine.filter((e) => !e.to.startsWith('/models')));
+    // Every question goes too, on whichever screen of the tab it stands: without a computer none of them draws its questions.
+    expect(mine.filter((e) => e.kind === 'faq' && !e.to.startsWith('/models')).length).toBeGreaterThan(8);
+    expect(mine.filter((e) => !hidesTail(h, e.to))).toEqual(mine.filter((e) => !e.to.startsWith('/models') && e.kind !== 'faq'));
   });
 
   it('no computer shown: the commands into a Models place (connect, Claude Code, spending) go too, the page links stay', () => {
@@ -62,7 +64,7 @@ describe('AI in Jump to', () => {
   const Probe = () => <output>{JSON.stringify(useAiSearchHide())}</output>;
   const probe = { ...page, load: async () => ({ default: Probe }) };
   it.each([
-    [false, JSON.stringify({ hide: ['/models'], commands: ['connect', 'openai', 'anthropic', 'google', 'mimo', 'claude', 'spending'] })],
+    [false, JSON.stringify(aiHide({ computer: false }))],
     [true, 'null'],
   ])('the reader with a computer shown %s: %s', async (computer, want) => {
     await renderPage(probe, computer ? {} : { computer: false });

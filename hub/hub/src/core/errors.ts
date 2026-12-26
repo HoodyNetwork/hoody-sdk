@@ -6,7 +6,9 @@
 // A rejection or outcome that may have gone through stays 'pending' here whatever its status says, so no
 // surface can read "failed" into a change that may have applied.
 import { outcomeOf } from './api';
+import { EDGE_CODES } from './edgeCodes';
 import { isPublishedCode } from './error-codes.gen';
+import { loginCauseOf, type LoginCause } from './loginCause';
 import { routeLeaves } from './routePerms';
 import { isChangeRoute, isDeclaredCode, routeOf } from './routes';
 import { traceIdOf } from './trace-id';
@@ -39,9 +41,28 @@ export interface ErrorInfo {
   readonly retryAfterMs: number | null;
   /** A token session's refusal: the permission leaf the token lacks (a routePerms.ts leaf only), else null. */
   readonly perm: string | null;
+  /** With the code COMPUTER_LOGIN only: the address that asks for a login (computer-login.ts), for its Sign in. Never shown
+   *  and never in a copied detail. */
+  readonly loginAt?: string;
+  /** With the code restriction_unknown only, when the agent named it: why it cannot tell (loginCause.ts), one of two fixed words. */
+  readonly loginCause?: LoginCause;
 }
 
 const built = new WeakSet<object>();
+// The computer a failed call went to, beside its facts and never one of them: Details and a copy for support don't carry it.
+const computers = new WeakMap<object, string>();
+const COMPUTER_ID = /^[0-9a-f]{24}$/;
+
+/** The id of the computer the failed call went to, so the words can link to it; null when the call named none. */
+export function errorComputer(info: ErrorInfo): string | null {
+  return computers.get(info) ?? null;
+}
+
+/** Facts made from others (another outcome) keep the computer they are about. */
+export function sameComputer(from: ErrorInfo, to: ErrorInfo): void {
+  const id = computers.get(from);
+  if (id !== undefined) computers.set(to, id);
+}
 
 /** True for an ErrorInfo errorInfo built (a look-alike object is not one). */
 export function isErrorInfo(x: unknown): x is ErrorInfo {
@@ -74,7 +95,7 @@ function currentPage(): string | null {
 // run-open MESSAGES key.
 const CORE_CODES: ReadonlySet<string> = new Set([
   'ACCEPT_INVALID', 'ACCOUNT_CHANGED', 'AGENT_REALM_IN_PATH', 'AGENT_REALM_REQUIRED', 'ALIAS_INVALID', 'BAD_AMOUNT', 'BAD_ANSWER', 'BAD_API_BASE',
-  'BAD_CHECKOUT_URL', 'BAD_JSON', 'BAD_LIST', 'BAD_QUOTE', 'BODY_INVALID', 'BOOT_TOKEN_FAILED', 'BUSY', 'CALL_FAILED', 'CANCELLED', 'CAS_REQUIRED',
+  'BAD_CHECKOUT_URL', 'BAD_JSON', 'BAD_LIST', 'BAD_QUOTE', 'BODY_INVALID', 'BOOT_TOKEN_FAILED', 'BUSY', 'CALL_FAILED', 'CANCELLED', 'CAS_REQUIRED', 'COMPUTER_LOGIN',
   'FILE_CHANGED', 'FILE_UNREADABLE', 'FRAMED_ACTION_REFUSED', 'FULL', 'HEADER_NOT_ALLOWED', 'HELD', 'HELD_BY_OTHER', 'HOLDS_FULL',
   'IDEMPOTENCY_KEY_INVALID', 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'IF_MATCH_INVALID', 'INPUT_INVALID',
   'MAXBYTES_INVALID', 'MEMBERSHIP_ON_BASE_ONLY', 'MEMBERSHIP_SET_INVALID', 'NAME_TAKEN', 'NETWORK', 'NOT_ALLOWED',
@@ -92,8 +113,12 @@ const CORE_CODES: ReadonlySet<string> = new Set([
   'sources_unavailable', 'staging_unavailable', 'stale', 'start_unconfirmed', 'started', 'stop_unconfirmed',
   'terminal_replaced', 'too_large', 'too_many_apps', 'tracker_lost', 'unavailable', 'unknown', 'unreachable',
   'unsafe_setup', 'wrong_computer',
+  // The proxy's answers in a computer's place (edgeCodes.ts).
+  ...EDGE_CODES,
   // The terminal demo's (`hoody hub --demo`, sample data) refusal of every change, before anything is sent.
   'DEMO_READ_ONLY',
+  // A read-only terminal Hub's refusal of every change, before anything is sent (term/app/live-policy.ts row 6).
+  'TERM_READ_ONLY',
   // signin.ts's refusal reasons (password sign-in, reset, sign-up before any session)
   'address', 'banned', 'challenge-expired', 'closed', 'credentials', 'domain', 'ended', 'expired', 'framed', 'invalid', 'network',
   'no-api', 'otp', 'paused', 'retry', 'stopped', 'storage', 'unverified',
@@ -126,6 +151,7 @@ export function errorInfo(e: unknown, opts: { page?: string; now?: Date } = {}):
     : (x.cancelled === true || top.cancelled === true) && (decided === null || decided === 'failed') ? 'cancelled'
     : decided ?? raw;
   const ms = typeof x.retryAfterMs === 'number' ? x.retryAfterMs : typeof x.retryAfter === 'number' ? x.retryAfter * 1000 : null;
+  const loginCause = loginCauseOf(x);
   const info: ErrorInfo = Object.freeze({
     outcome,
     status,
@@ -137,8 +163,11 @@ export function errorInfo(e: unknown, opts: { page?: string; now?: Date } = {}):
     page: opts.page !== undefined ? str(opts.page, PAGE) : currentPage(),
     retryAfterMs: ms !== null && Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null,
     perm: typeof x.perm === 'string' && routeLeaves().includes(x.perm) ? x.perm : null,
+    ...(x.code === 'COMPUTER_LOGIN' && typeof x.loginAt === 'string' ? { loginAt: x.loginAt } : {}),
+    ...(loginCause ? { loginCause } : {}),
   });
   built.add(info);
+  if (typeof x.computer === 'string' && COMPUTER_ID.test(x.computer)) computers.set(info, x.computer);
   return info;
 }
 

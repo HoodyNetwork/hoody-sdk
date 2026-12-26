@@ -1,19 +1,21 @@
 // Vitest: the account page's questions. One builder feeds the page's Questions section and the links on the
 // passcode row, the passcode sheet, the email sheet, the two-step row and the Remove all local data dialog.
-import { FRAME_GRACE_MS } from '@core/applock';
+import { FRAME_GRACE_MS, MAX_TRIES } from '@core/applock';
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
-import { parseDays } from './logic';
 import strings from './strings.en.json';
 
-const IDS = ['lockProtects', 'lockScope', 'removeLocal', 'emailChange', 'endSession', 'twoStep', 'checkAgain', 'agentDays'] as const;
+const IDS = ['twoStep', 'endSession', 'emailChange', 'lockProtects', 'lockScope', 'removeLocal'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('account pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
+  /** An answer's words, without the marks of its bold words. */
+  const say = (id: (typeof IDS)[number]) => byId[id].a.replace(/\*\*/g, '');
 
-  it('lists the eight questions in order, each id once, each read from its own strings', () => {
+  it('lists the six questions in order under two headings, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
+    expect(items.map((i) => i.group)).toEqual([...Array(3).fill(strings['faq.group.signin']), ...Array(3).fill(strings['faq.group.local'])]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
@@ -24,64 +26,49 @@ describe('account pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
+  it('every question is a question and every answer is short, in plain paragraphs and lists', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
-      expect(i.a.length).toBeGreaterThan(40);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{/);
+      expect(i.a.length, i.id).toBeGreaterThan(40);
+      expect(i.a.length, i.id).toBeLessThanOrEqual(330);
+      expect(i.a).not.toMatch(/<|\{\{/);
     }
   });
 
   it('the Board program wait is the lock code’s grace (applock.ts FRAME_GRACE_MS)', () => {
-    expect(byId.lockProtects.a).toContain(`up to ${FRAME_GRACE_MS / 60_000} minutes longer`);
+    expect(say('lockProtects')).toContain(`A Board program can delay it up to ${FRAME_GRACE_MS / 60_000} minutes.`);
   });
 
-  it('the agent days range is the one the field accepts (logic.ts parseDays)', () => {
-    expect(byId.agentDays.a).toContain('from 1 to 365');
-    expect([parseDays('1'), parseDays('365'), parseDays('0'), parseDays('366')]).toEqual([1, 365, null, null]);
+  it('the email answer keeps the link’s time (24 hours) and the undo window the server sets (7 days, no other change in it), and promises no mail', () => {
+    expect(strings['e.why.a']).toContain('It works for 24 hours at most');
+    expect(say('emailChange')).toContain("For 7 days the old address can undo it; you can't change it again");
+    expect(say('emailChange')).toContain('Undoing clears the password and ends all sessions and API keys');
+    expect(say('emailChange')).toContain('Open the link at the new address within 24 hours');
   });
 
-  it('the email answer keeps the link and undo windows the server sets (24 hours, 7 days)', () => {
-    expect(byId.emailChange.a).toContain('It works for 24 hours at most');
-    expect(byId.emailChange.a).toContain('no link is sent');
-    expect(byId.emailChange.a).toContain('a link to undo it for 7 days');
+  it('what is lost is said: the lock after its last try (applock.ts MAX_TRIES), drafts with the local data', () => {
+    expect(say('lockScope')).toContain(`Forget this browser and ${MAX_TRIES} wrong passcodes also sign you out and clear other saved Hub data here.`);
+    expect(say('lockScope')).toContain(`choose ${strings['lock.remove']} in the menu beside ${strings['lock.now']}`);
+    expect(say('removeLocal')).toContain("drafts included, for every account that used it. This can't be undone.");
   });
 
-  it('the email answer says the mails are tried, not promised, and when the old link dies', () => {
-    const a = byId.emailChange.a;
-    expect(a.startsWith('The Hub tries to send a confirm link to the new address.')).toBe(true);
-    expect(a).toContain('The Hub also tries to send your current address a notice');
-    expect(a).not.toMatch(/\bsends a confirm link\b/);
-    expect(a).not.toMatch(/Your current address gets a notice/);
-    // the old link stops working when a newer request replaces it or an account change cancels it
-    expect(a).toContain('a newer request replaces it, some account changes cancel it');
-  });
-
-  it('the two-step gate is worded the same in the row help and the answer: creating a key, changing its access settings, a code from the authenticator app', () => {
+  it('answers say what the server does: a session end keeps its keys, turning two-step on or off signs the others out', () => {
+    expect(say('endSession')).toContain('Only that session ends. API keys made there keep working');
+    expect(say('twoStep')).toContain('Each backup code works once');
+    expect(strings['2fa.codesHeader_other']).toContain('shown once');
+    expect(say('twoStep')).toContain('Turning it on or off signs out every other session');
     expect(strings['2fa.gateHelp']).toBe('Creating an API key, or changing its access settings, then needs a code from your authenticator app.');
-    expect(byId.twoStep.a).toContain('a separate switch also asks for a code when you create an API key or change its access settings');
-  });
-
-  it('answers say what the server does: a key delete asks no code, a new email request replaces the waiting one, a session end keeps its keys', () => {
-    expect(byId.twoStep.a).toContain('when you create an API key or change its access settings');
-    expect(byId.twoStep.a).toContain('even to narrow them');
-    expect(byId.twoStep.a).not.toMatch(/delete/);
-    expect(strings['2fa.gateHelp']).not.toMatch(/delet/);
-    expect(byId.emailChange.a).toContain('a newer request replaces it');
-    expect(byId.endSession.a).toContain("doesn't delete the API keys made there");
-    expect(byId.removeLocal.a.startsWith("The Hub signs you out: it tries to end this browser's session and its agent sign-in on the server, and always clears the sign-in on this device.")).toBe(true);
   });
 
   it('the row keeps the lock’s one limit, and the answer says it whole', () => {
-    expect(byId.lockProtects.a).toContain("It doesn't encrypt your sign-in");
+    expect(say('lockProtects')).toContain("It doesn't encrypt your sign-in");
     expect(strings['lock.limit']).toMatch(/^The lock doesn't encrypt your sign-in/);
   });
 
-  it('Check again and Stop tracking never call an unknown outcome done or failed', () => {
-    const a = byId.checkAgain.a;
-    expect(a).toContain('instead of calling it done or failed');
-    expect(a).toContain("It doesn't undo the change or mark it as failed");
+  it('Stop tracking, said where it is pressed, never calls an unknown outcome done or failed, and warns of doing it twice', () => {
+    const a = strings['check.stopLine'];
+    expect(a).toContain('the Hub stops following this change');
+    expect(a).toContain('Doing it again may apply it twice');
     expect(a).not.toMatch(/\b(it|the change) (failed|went through|is done|succeeded)\b/i);
   });
 });

@@ -58,14 +58,24 @@ function templateOf(table: StringTable, key: string, vars?: StringVars | PartVar
 
 const LRI = '\u2066';
 const PDI = '\u2069';
-// What an RTL sentence must keep in reading order: a web address with its scheme ("https://"), an email address or the
-// start of one ("you+shop@…"), a count or a tag with its sign ("+1", "+github"), and a name that starts with a mark: a
-// dotfile or extension (".env", ".iso"), a path ("/data/app", "~/x", "../up"), a flag or command ("--port", "/fork").
+// What an RTL sentence must keep in reading order: a web address with its scheme ("https://", "@https://…" in a prompt), an
+// email address or the start of one ("you+shop@…"), a part of it hidden or not ("a**@example.com"), the end of one or a name after an @ ("@hoody.email", "@BotFather", "@scope/name"), a count
+// or a tag with its sign ("+1", "+github"), and a name that starts with a mark: a dotfile or extension (".env", ".iso"), a
+// path ("/data/app", "~/x", "../up"), a flag or command ("--port", "/fork").
 // Their neutral marks (+ @ : / . ~ - …) at the edge of the Latin run take the sentence's direction and draw backwards
-// ("//:https", "…@you+shop", "1+", "env.", "data/app/", "port--") unless the run is isolated. A mark inside a Latin word
-// ("e-mail", "file.env", "and/or") starts nothing, and such a run ends on a letter, digit, / or ~, so the sentence's
-// full stop stays outside it.
-const LATIN_RUN = /[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s)»"'،؛]*[^\s)»"'،؛.,:!?])?|[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9._-]*[A-Za-z0-9…])|(?<![\w\u2066])\+[A-Za-z0-9][A-Za-z0-9._-]*(?![\w])|(?<![\w./~-])[./~-]{1,3}[A-Za-z](?:[\w./~=:?&%#-]*[\w/~])?/g;
+// ("//:https", "…@you+shop", "hoody.email@", "1+", "env.", "data/app/", "port--") unless the run is isolated. A mark inside
+// a Latin word ("e-mail", "file.env", "and/or") starts nothing, and such a run ends on a letter, digit, / or ~, so the
+// sentence's full stop stays outside it. An @ alone ("the word before @") is the sentence's own.
+//
+// A number has no direction of its own: it takes the one of the last letter before it, and its unit goes the other way.
+// So five kinds of number are a run too: an address with its last part hidden ("203.0.113.x", which draws as
+// "x.203.0.113"); a port alone (":3000", which draws as "3000:"); a size or a speed with its unit ("8 GB", which draws as "GB 8"); a length of
+// time, all its parts in one run ("1 min 34 s", which draws as "min 34 s 1", another length); and a number that a dot, a
+// colon, a comma or a bracket divides from the Latin name before it while an Arabic word counts it ("Singapore · 4
+// أنوية", which draws the 4 beside Singapore and the word alone). A number a space alone divides from the name is the
+// name's own ("Node.js 20", "HTTP 404"), but with a plus behind it the two are a run ("Node.js 22.20+", which draws as
+// "+Node.js 22.20"); before a Latin word the plus stands right by itself.
+const LATIN_RUN = /(?<![\w.,/+@:\u2066-])(?:[A-Za-z][\w.-]*[ \u00a0]){0,3}\d(?:[\d.,]*\d)?\+(?![\w+]|[ \u00a0][A-Za-z])|(?<![\w.,/+\u2066-])\d(?:[\d.,]*\d)?[ \u00a0](?:(?:[KMGTP]i?)?B(?:\/s)?|vCPU|ms|[KMGT]bps|[KMG]Hz)(?![\w/-])|(?<![\w.,/+\u2066-])\d(?:[\d.,]*\d)?[ \u00a0](?:min|[dhms])(?:[ \u00a0]\d(?:[\d.,]*\d)?[ \u00a0](?:min|[dhms]))*(?![\w/-])|(?<=[A-Za-z][\w.)\]-]*[ \u00a0]?[·:،(][ \u00a0]?)\d(?:[\d.,]*\d)?%?(?=[ \u00a0][\u0600-\u06ff])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){2}\.x(?!\w)|(?<![^\s(]):\d{2,5}(?!\w)|@?[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s)»"'،؛]*[^\s)»"'،؛.,:!?])?|[A-Za-z0-9._%+*-]+@(?:[A-Za-z0-9._-]*[A-Za-z0-9…])|(?<![\w\u2066])@[A-Za-z0-9](?:[\w./@-]*\w)?|(?<![\w\u2066])\+[A-Za-z0-9][A-Za-z0-9._-]*(?![\w])|(?<![\w./~-])[./~-]{1,3}[A-Za-z](?:[\w./~=:?&%#-]*[\w/~])?/g;
 // An isolate already in the text (a value that went through `t()` before it was filled into this sentence) is passed
 // through whole, so a run is never isolated twice and nothing inside one is cut into a second run.
 const RUN_OR_ISOLATE = new RegExp(`${LRI}[^${LRI}${PDI}]*${PDI}|${LATIN_RUN.source}`, 'g');
@@ -77,10 +87,14 @@ export function isolateLatin(text: string): string {
 // A page in an RTL language draws these runs isolated. Only the web boot installs a language (app/lang-start.ts): a terminal
 // stays English and left-to-right, so it never takes this path, and every other language gets the text as it is.
 const rtlWeb = (): boolean => hubDir() === 'rtl';
+/** `isolateLatin` for a text put together outside a string table (a size, a server's facts joined by dots), on an RTL page
+ *  only; every other page and a terminal get the text as it is. A text from `t()` has been through it already. */
+export const shownInOrder = (text: string): string => (rtlWeb() ? isolateLatin(text) : text);
 
-// The isolate `isolateLatin` makes: LRI, exactly one whole run, PDI. Only such an isolate is the Hub's own.
+// The isolate `isolateLatin` makes: LRI, exactly one whole run, PDI. Only such an isolate is the Hub's own. A number alone
+// is one too: the name before it and the word it counts stand outside its isolate.
 const SHOWN_ISOLATE = new RegExp(`${LRI}([^${LRI}${PDI}]*)${PDI}`, 'g');
-const WHOLE_RUN = new RegExp(`^(?:${LATIN_RUN.source})$`);
+const WHOLE_RUN = new RegExp(`^(?:${LATIN_RUN.source}|\\d(?:[\\d.,]*\\d)?%?)$`);
 /** The text without the isolates the page drew its Latin runs with, for a copy, a draft or a prompt built from shown
  *  text: only on a page in an RTL language (no other page makes them), and only an isolate that holds exactly one run
  *  `isolateLatin` would wrap. Every other directional mark is the text's own and stays. */
@@ -93,7 +107,7 @@ export function unisolateShown(text: string): string {
 export function lookup(table: StringTable, key: string, vars?: StringVars): string {
   const { text, fill } = templateOf(table, key, vars);
   const out = fill ? interpolate(text, vars) : text;
-  return fill && rtlWeb() ? isolateLatin(out) : out;
+  return fill ? shownInOrder(out) : out;
 }
 
 /** A slot value that is an element (a link, a name in a link) goes in as it is; anything else is text, as `interpolate` makes it. */

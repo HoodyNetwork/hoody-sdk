@@ -1,13 +1,20 @@
-// Two columns and keycap tiles: Your realms and Shortcuts end level on the same 332 px body,
-// realms in two columns of 36 px rows where they fit and one on a phone, whole rows when the list scrolls, the shortcuts
-// a 2 by 3 grid of equal tiles with a faint solid edge; no dashed line in either card. Checked at 1350 (the design width), 2400 and 390.
+// Two columns and keycap tiles: Your realms and Shortcuts have the same body, nine rows of the look's own height, and end
+// level where they stand side by side (at 1440; at the other widths a card of another line stands between them), as every
+// line of cards does. Realms in two columns where they fit and one on a phone, whole rows when the list scrolls, the
+// shortcuts a 2 by 3 grid of equal tiles with a faint solid edge; no dashed line in either card. Checked at 1350 (the
+// design width), 1440, 2400 and 390, in the default look (Studio, 40 px rows) and in Hoody (36 px rows).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHub, test } from '@app/e2e';
 import strings from './strings.en.json';
 
-const open = async (page: Page, width: number, theme: 'light' | 'dark' = 'light') => {
+/** A row of a level card and its body: 7 px above, nine rows, one line's room. */
+const SIZES = { studio: { row: 40, body: 368 }, hoody: { row: 36, body: 332 } } as const;
+type Look = keyof typeof SIZES;
+const LOOKS = ['studio', 'hoody'] as const;
+
+const open = async (page: Page, width: number, theme: 'light' | 'dark' = 'light', look: Look = 'studio') => {
   await page.setViewportSize({ width, height: 1000 });
-  await gotoHub(page, '/home', { theme });
+  await gotoHub(page, '/home', { theme, look });
   await expect(page.locator('#hub-main button[data-realm]').first()).toBeVisible();
 };
 const realmsCard = (page: Page) => page.locator('#hub-main section').filter({ has: page.locator('button[data-realm]') });
@@ -56,13 +63,14 @@ const manyRows = (page: Page) =>
     for (let i = 0; i < 40; i++) li.after(li.cloneNode(true));
   });
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`${theme} 1350 px: the two cards share a 69 px head and a 332 px body and end level with no line under the body`, async ({ hubPage: page }) => {
-    await open(page, 1350, theme);
+for (const look of LOOKS) for (const theme of ['light', 'dark'] as const) {
+  const { row, body: high } = SIZES[look];
+  test(`${look} ${theme} 1350 px: the two cards share a 69 px head and a ${high} px body and are equally high with no line under the body`, async ({ hubPage: page }) => {
+    await open(page, 1350, theme, look);
     const [r, k] = [realmsCard(page), keysCard(page)];
     for (const c of [r, k]) {
       expect(Math.round((await box(head(c))).height)).toBe(69);
-      expect(Math.round((await box(body(c))).height)).toBe(332);
+      expect(Math.round((await box(body(c))).height)).toBe(high);
       const end = await body(c).evaluate((el) => {
         const s = getComputedStyle(el);
         return `${s.borderBlockEndWidth} ${s.borderBlockEndStyle}`;
@@ -94,14 +102,15 @@ for (const theme of ['light', 'dark'] as const) {
       )
       .toBe(true);
     const [rb, kb, rc, kc] = read!;
-    expect(rb.y + rb.height).toBeCloseTo(kb.y + kb.height, 0);
-    expect(rc.y + rc.height).toBeCloseTo(kc.y + kc.height, 0);
+    expect(rb.height).toBeCloseTo(kb.height, 0);
+    expect(rc.height).toBeCloseTo(kc.height, 0);
     // 12 px under the body, then the card's 1 px border.
     expect(Math.round(rc.y + rc.height - (rb.y + rb.height))).toBe(13);
+    expect(Math.round(kc.y + kc.height - (kb.y + kb.height))).toBe(13);
   });
 
-  test(`${theme} 1350 px: realms are two columns of 36 px rows, each with a line, and All realms spans both`, async ({ hubPage: page }) => {
-    await open(page, 1350, theme);
+  test(`${look} ${theme} 1350 px: realms are two columns of ${row} px rows, each with a line, and All realms spans both`, async ({ hubPage: page }) => {
+    await open(page, 1350, theme, look);
     // One read of every row, so cards still filling in above cannot move the list between two measures.
     const rows = await realmsCard(page)
       .locator('ul')
@@ -115,11 +124,11 @@ for (const theme of ['light', 'dark'] as const) {
     expect(a.y).toBeCloseTo(b.y, 0);
     expect(Math.round(b.x - (a.x + a.w))).toBe(20);
     expect(Math.round(all.w)).toBe(Math.round(a.w + b.w + 20));
-    for (const r of rows) expect({ h: Math.round(r.h), line: r.line }).toEqual({ h: 36, line: 'solid' });
+    for (const r of rows) expect({ h: Math.round(r.h), line: r.line }).toEqual({ h: row, line: 'solid' });
   });
 
-  test(`${theme} 1350 px: the shortcuts are a 2 by 3 grid of equal tiles, each key tile with a faint solid edge, keycaps above the words, All shortcuts sixth`, async ({ hubPage: page }) => {
-    await open(page, 1350, theme);
+  test(`${look} ${theme} 1350 px: the shortcuts are a 2 by 3 grid of equal tiles, each key tile with a faint solid edge, keycaps above the words, All shortcuts sixth`, async ({ hubPage: page }) => {
+    await open(page, 1350, theme, look);
     const k = keysCard(page);
     const tiles = k.locator('dl > div');
     await expect(tiles).toHaveCount(5);
@@ -158,14 +167,29 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('2400 px: the narrower cards take one realm column so a name keeps its room, and still end level', async ({ hubPage: page }) => {
-  await open(page, 2400);
-  const items = realmsCard(page).locator('li');
-  expect((await box(items.nth(2))).x).toBeCloseTo((await box(items.nth(1))).x, 0);
-  await expect.poll(() => levelGap(page)).toBe(0);
-  const [rb] = (await bodies(page)) as [Body, Body];
-  expect(Math.round(rb.height)).toBe(332);
-});
+for (const look of LOOKS) {
+  test(`${look} 2400 px: the narrower cards take one realm column so a name keeps its room`, async ({ hubPage: page }) => {
+    await open(page, 2400, 'light', look);
+    const items = realmsCard(page).locator('li');
+    expect((await box(items.nth(2))).x).toBeCloseTo((await box(items.nth(1))).x, 0);
+    const [rb, kb] = (await bodies(page)) as [Body, Body];
+    expect(Math.round(rb.height)).toBe(SIZES[look].body);
+    expect(Math.round(kb.height)).toBe(SIZES[look].body);
+  });
+
+  // The one width of these where the two stand side by side, and narrow: a description on two lines makes a tile higher,
+  // and all four rows of tiles still fit the body, so the realms' body ends where the shortcuts' does.
+  test(`${look} 1440 px: the two cards stand side by side in one realm column and end level, card and body`, async ({ hubPage: page }) => {
+    await open(page, 1440, 'light', look);
+    const items = realmsCard(page).locator('li');
+    expect((await box(items.nth(2))).x).toBeCloseTo((await box(items.nth(1))).x, 0);
+    await expect.poll(() => levelGap(page)).toBe(0);
+    const [rb, , rc, kc] = await bodiesAndCards(page);
+    expect(rc.y).toBeCloseTo(kc.y, 0);
+    expect(rc.y + rc.height).toBeCloseTo(kc.y + kc.height, 0);
+    expect(Math.round(rb.height)).toBe(SIZES[look].body);
+  });
+}
 
 test('390 px: one realm column, and each card as tall as its content', async ({ hubPage: page }) => {
   await open(page, 390);
@@ -177,16 +201,27 @@ test('390 px: one realm column, and each card as tall as its content', async ({ 
 });
 
 // A narrow card moves All shortcuts to a row of its own: half a tile would cut its words. No widths are guessed here: at
-// each width of a different card size, nothing in the button is cut, the fixed card body does not scroll, and the cards end level.
-for (const width of [2400, 1350, 1000, 760, 390]) {
-  test(`${width} px: All shortcuts shows all its words and the Shortcuts body does not scroll`, async ({ hubPage: page }) => {
-    await open(page, width);
+// each width of a different card size, nothing in the button is cut, the fixed card body does not scroll, and every line of
+// cards ends level: the cards that start at one height end at one height.
+/** For each line with two cards or more, how far apart its cards end, in whole pixels. */
+const lineGaps = (page: Page) =>
+  page.evaluate(() => {
+    const lines = new Map<number, number[]>();
+    for (const card of document.querySelectorAll('#hub-main section:has(> header)')) {
+      const { top, bottom } = card.getBoundingClientRect();
+      lines.set(Math.round(top), [...(lines.get(Math.round(top)) ?? []), bottom]);
+    }
+    return [...lines.values()].filter((ends) => ends.length > 1).map((ends) => Math.round(Math.max(...ends) - Math.min(...ends)));
+  });
+for (const look of LOOKS) for (const width of [2400, 1920, 1440, 1350, 1000, 760, 390]) {
+  test(`${look} ${width} px: All shortcuts shows all its words, the Shortcuts body does not scroll, and every line of cards ends level`, async ({ hubPage: page }) => {
+    await open(page, width, 'light', look);
     const k = keysCard(page);
     const cut = await k.getByRole('button', { name: strings['keys.all'] }).evaluate((b) => [b, ...b.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0).length);
     expect(cut).toBe(0);
     expect(await body(k).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-    if (width > 760) {
-      await expect.poll(() => levelGap(page)).toBe(0);
+    if (width >= 760) {
+      await expect.poll(async () => { const gaps = await lineGaps(page); return gaps.length > 1 && gaps.every((g) => g === 0); }).toBe(true);
     }
   });
 }
@@ -198,7 +233,7 @@ for (const width of [1350, 390]) {
     const rows = realmsCard(page).locator('button[data-realm]');
     const scroller = body(realmsCard(page));
     await expect.poll(() => scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-    expect(Math.round((await box(scroller)).height)).toBe(332);
+    expect(Math.round((await box(scroller)).height)).toBe(SIZES.studio.body);
     await rows.first().focus();
     const n = await rows.count();
     for (let i = 1; i < n; i++) await page.keyboard.press('Tab');

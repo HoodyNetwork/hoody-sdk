@@ -89,6 +89,37 @@ test('opening a long step list scrolls the log, never the page behind the frame'
   expect(await main.evaluate((el) => el.scrollHeight), 'the page behind the frame keeps its height').toBe(before);
 });
 
+// A numbered list's markers stand outside its items, in the list's own indent; the log cuts what sticks out of it. With
+// the room of one digit, "57." lost part of its 5 and "157." read "57.": a wrong number.
+for (const width of [1440, 390]) {
+  test(`${width} px: a numbered list shows every digit of its numbers`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    await gotoHub(page, `${GALLERY}&turns=2&list=1`);
+    const lists = page.getByRole('log').locator('ol[start]');
+    await expect(lists).toHaveCount(4);
+    const seen = await lists.evaluateAll((els) => els.map((el) => {
+      const ol = el as HTMLOListElement;
+      const li = ol.lastElementChild as HTMLElement;
+      const n = ol.start + ol.children.length - 1;
+      // The marker's own text in the marker's own font, measured beside it (the browser offers no box for a marker).
+      const probe = document.createElement('span');
+      const mark = getComputedStyle(li, '::marker');
+      probe.style.cssText = 'position: absolute; visibility: hidden; white-space: pre;';
+      probe.style.font = mark.font || getComputedStyle(li).font;
+      probe.style.fontWeight = mark.fontWeight;
+      probe.textContent = `${n}. `;
+      ol.append(probe);
+      const need = probe.getBoundingClientRect().width;
+      probe.remove();
+      return { n, need, room: li.getBoundingClientRect().left - ol.getBoundingClientRect().left };
+    }));
+    expect(seen.map((x) => x.n)).toEqual([6, 58, 158, 1571]);
+    for (const x of seen) expect(x.room, `"${x.n}." needs ${x.need} px`).toBeGreaterThanOrEqual(x.need);
+    // A list of one-digit numbers keeps the indent it always had.
+    expect(seen[0]?.room).toBe(24);
+  });
+}
+
 test('/ai/c: the frame fills the window with a step list open; the composer\'s icon buttons have names', async ({ page }) => {
   // A short window, so the open chat's transcript is taller than its log.
   await page.setViewportSize({ width: 1440, height: 520 });

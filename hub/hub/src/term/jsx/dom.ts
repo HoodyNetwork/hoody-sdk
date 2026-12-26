@@ -935,7 +935,7 @@ function boxOf(k: KindProps, chunked: boolean, pageRoot = false): BoxProps {
   }
   // The same in a row sized by its content (`.cardHead { flex: 0 0 auto }` in a wrapping row, holding an
   // `h2 { flex: 1 }`): CSS gives that row its max-content width, where a `flex: 1` child counts at its content; Yoga sums
-  // the children's bases, so a basis 0 made the row 0-1 cells wide and the heading vanished (billing GitHub bonus).
+  // the children's bases, so a basis 0 made the row 0-1 cells wide and the heading vanished.
   if (k.ctx.dir === 'row' && k.ctx.wContent === true && box.raw) {
     const r = box.raw as Record<string, unknown>;
     if (r.flexBasis === 0 || (typeof r.flexBasis === 'string' && r.flexBasis !== 'auto')) box.raw = { ...r, flexBasis: 'auto' };

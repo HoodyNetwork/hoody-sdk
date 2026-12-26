@@ -147,6 +147,10 @@ describe('mail parsers', () => {
     expect(parseAddressCheck({ available: false, reason: 'not_allowed' })).toEqual({ available: false, reason: 'invalid' });
     expect(parseAddressCheck({ available: false, reason: 'lookalike' })).toEqual({ available: false, reason: 'lookalike' });
     expect(parseAddressCheck({ available: false, reason: 'unavailable' })).toEqual({ available: false, reason: 'other' });
+    expect(parseAddressCheck({ available: false, reason: 'reserved' })).toEqual({ available: false, reason: 'reserved' });
+    // Too short: with the domain's own least number of characters when the API names it, else the general words.
+    expect(parseAddressCheck({ available: false, reason: 'too_short', min_length: 5 })).toEqual({ available: false, reason: 'short', min: 5 });
+    expect(parseAddressCheck({ available: false, reason: 'too_short' })).toEqual({ available: false, reason: 'invalid' });
     expect(parseAddressCheck({ reason: 'unavailable' })).toBeNull();
   });
   it('parsePlatformDomains reads the neutral reason a realm-limited key gets', () => {

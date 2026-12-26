@@ -32,7 +32,7 @@
   "helpers.now.off": "Gli assistenti vengono eseguiti uno alla volta.",
   "helpers.now.limit": "Gli assistenti vengono eseguiti nello stesso momento, fino a {{n}} insieme.",
   "helpers.now.none": "Gli assistenti vengono eseguiti nello stesso momento, senza un limite proprio.",
-  "helpers.src.default": "Nulla lo imposta: il valore predefinito.",
+  "helpers.src.default": "Nessuna impostazione: vale il valore predefinito.",
   "helpers.src.agent": "Impostato dall'agente della chat.",
   "helpers.src.session": "Impostato per questa chat.",
   "helpers.err.invalid": "Il computer ha rifiutato questa impostazione. Non è cambiato nulla.",

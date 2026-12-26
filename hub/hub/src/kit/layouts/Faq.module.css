@@ -19,7 +19,8 @@
   initial-value: 0;
 }
 
-/* FAQ rows keep their two-column disclosure layout. Align their text and heading with the table inset. */
+/* The page's last block: closed, one quiet row; open, one card with the questions. Where its column has free height, that
+   goes above it. */
 .faq {
   --ring-gap: var(--hx-faq-well);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
@@ -28,6 +29,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin-block-start: auto;
   border: var(--bw) solid var(--hx-faq-border);
 
   /* A content container's corner, never cut (tokens.css corner roles). Nothing is clipped (a focus ring may stand
@@ -42,31 +44,138 @@
   scroll-margin-block-start: var(--sp-4);
 }
 
+.fold {
+  min-width: 0;
+}
+
+/* The row: the chevron, "Questions" and how many there are. All of it is the press area (.toggle::before), but what
+   the shell puts at the end of an open row (.aside), which takes a line of its own where the row is too narrow. */
 .title {
-  margin: 0;
-  padding: var(--sp-3) var(--sp-4);
-  border-block-end: var(--bw) solid var(--hx-faq-bar-line);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-block-size: var(--table-row-h);
+  padding: var(--sp-1) var(--sp-4);
   border-start-start-radius: var(--faq-in-r);
   border-start-end-radius: var(--faq-in-r);
   background: var(--hx-faq-bar-bg);
+  box-shadow: 0 var(--bw) 0 var(--hx-faq-bar-line);
+  color: var(--hx-ink);
+}
+
+/* Closed, the row is the whole block: no bar, no line under it. */
+.title[data-faq-folded] {
+  border-radius: var(--faq-in-r);
+  background: transparent;
+  box-shadow: none;
+}
+
+.title:has(.toggle[data-hovered]) {
+  background: var(--hx-faq-hover);
+}
+
+.heading {
+  margin: 0;
+  font: inherit;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
   color: var(--hx-ink);
   font: var(--t-group);
+  text-align: start;
+  cursor: pointer;
 }
 
-.title:focus-visible {
-  box-shadow: var(--focus-ring);
-  outline: none;
+.toggle::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
 }
 
-/* One column; two on a wide well with four questions or more. The column count never depends on what is open: an answer
-   opens in place, inside its own column, so nothing else moves sideways. The cells of a row stretch to the row's height,
-   so the line between the columns runs the whole row beside an open card; a closed neighbour's question stays at the top
-   of its cell, and a closed cell has no fill of its own. */
-.items {
+.toggle[data-focus-visible]::before {
+  border-radius: var(--faq-in-r);
+  box-shadow: var(--focus-ring-inset);
+}
+
+.chevron {
+  flex: none;
+  color: var(--hx-muted);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.count {
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the press area, so a press on it is its own and never folds the row. */
+.aside {
+  position: relative;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.aside:empty {
+  display: none;
+}
+
+.panelBody {
+  min-width: 0;
+}
+
+/* Questions under headings: the groups side by side where the card is wide, each a plain column. The headings and the
+   room around the groups tell them apart, so no line runs between their rows. */
+.groups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
+  gap: var(--sp-5) var(--sp-6);
+  padding: var(--sp-5) var(--sp-2) var(--sp-4);
+}
+
+.group {
   min-width: 0;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-1);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+@container faq (width >= 860px) {
+  .groups:not([data-groups='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container faq (width >= 1180px) {
+  .groups[data-groups='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Questions without headings look the same: one column, or two halves side by side from four questions on. One under the
+   other they are one list, so nothing parts the halves. */
+.groups[data-plain] {
+  row-gap: 0;
+  padding-block: var(--sp-2);
 }
 
 /* A landing puts the item's top at its scroll margin, clear of a sticky head; its "here" pulse fades back to the well
@@ -78,81 +187,26 @@
   position: relative;
   min-inline-size: 0;
 
-  /* A bottom-row cell's round corners (below); none elsewhere. */
   border-end-start-radius: var(--faq-cell-ees, 0);
   border-end-end-radius: var(--faq-cell-eee, 0);
   scroll-margin-block-start: var(--sp-4);
 }
 
-.item + .item {
-  border-block-start: var(--bw) solid var(--hx-line);
+/* A question stands in from the card's edges, so an open one is a plate with corners of its own. The two bottom corners
+   are custom properties (--faq-cell-ees, --faq-cell-eee), so the open card's focus overlay and its forced-colours bar
+   follow them. */
+.list > .item {
+  --faq-cell-ees: var(--faq-mark-r);
+  --faq-cell-eee: var(--faq-mark-r);
+
+  border-start-start-radius: var(--faq-mark-r);
+  border-start-end-radius: var(--faq-mark-r);
 }
 
-/* The bottom row meets the well's round corners (an open card's plate, a "here" pulse): the last cell always takes the
-   end corner, and the start corner in one column or when it spans the row; in two columns with an even count the
-   start corner is the cell before it. The two corners are custom properties (--faq-cell-ees, --faq-cell-eee), so the
-   open card's focus overlay and its forced-colours bar follow them. */
-.item:last-child {
-  --faq-cell-eee: var(--faq-in-r);
-}
-
-.items:not(:has(> .item:nth-child(4))) > .item:last-child,
-.item:last-child:nth-child(odd) {
-  --faq-cell-ees: var(--faq-in-r);
-}
-
-@container faq (width < 860px) {
-  .item:last-child {
-    --faq-cell-ees: var(--faq-in-r);
-  }
-}
-
-/* A phone's long list: the button for all questions has the well's last row, so the question above it has no corner. */
-.all {
-  padding: var(--sp-3) var(--sp-4);
-  border-block-start: var(--bw) solid var(--hx-line);
-}
-
-.items:not(:last-child) > .item:last-child {
-  --faq-cell-ees: 0px;
-  --faq-cell-eee: 0px;
-}
-
-/* A "here" pulse (here.css, which rounds what it marks by --r-1) keeps the well's corners: a bottom-row card its round
-   bottom corners, the whole well its own corner (never less than --r-1, so the default look pulses as it did). */
-.items > .item[data-hub-here] {
-  border-end-start-radius: max(var(--faq-mark-r), var(--faq-cell-ees, 0px));
-  border-end-end-radius: max(var(--faq-mark-r), var(--faq-cell-eee, 0px));
-}
-
+/* A "here" pulse (here.css, which rounds what it marks by --r-1) keeps the whole well's own corner (never less than
+   --r-1, so the default look pulses as it did). */
 .faq[data-hub-here] {
   border-radius: max(var(--faq-mark-r), var(--faq-r));
-}
-
-@container faq (width >= 860px) {
-  .items:has(> .item:nth-child(4)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .items:has(> .item:nth-child(4)) > .item:nth-last-child(2):nth-child(odd) {
-    --faq-cell-ees: var(--faq-in-r);
-  }
-
-  .items:has(> .item:nth-child(4)) .item + .item {
-    border-block-start: 0;
-  }
-
-  .items:has(> .item:nth-child(4)) .item:nth-child(n + 3) {
-    border-block-start: var(--bw) solid var(--hx-line);
-  }
-
-  .items:has(> .item:nth-child(4)) .item:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
-  .items:has(> .item:nth-child(4)) .item:nth-child(even) {
-    border-inline-start: var(--bw) solid var(--hx-line);
-  }
 }
 
 /* An open question and its answer are one card: the plate, and an ink bar down its start. The bar is a background
@@ -161,13 +215,19 @@
   --ring-gap: var(--hx-faq-open-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
   --here-base: var(--hx-faq-open-bg);
+  --faq-bar: var(--hx-ink);
 
-  background: linear-gradient(to right, var(--hx-ink) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
+  background: linear-gradient(to right, var(--faq-bar) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
 }
 
 /* The bar sits at the card's start: on the right in a right-to-left page. */
 .item[data-expanded]:dir(rtl) {
-  background: linear-gradient(to left, var(--hx-ink) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
+  background: linear-gradient(to left, var(--faq-bar) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
+}
+
+/* A hovered open question keeps its card's plate and its one bar, which turns to the accent. */
+.faq:not(.quiet) .item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-hovered]) {
+  --faq-bar: var(--hx-acc);
 }
 
 /* With reduced motion a landing shows here.css's still tint; the card's plate would otherwise hide it. The bar stays. */
@@ -225,13 +285,10 @@
   background: linear-gradient(to left, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-hover);
 }
 
-/* A hovered open question keeps its card's plate; only the bar turns to the accent. */
-.item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered] {
-  background: linear-gradient(to right, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat;
-}
-
+/* Open, the hover is the card's own bar (.item[data-expanded] above), so the question draws none. */
+.item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered],
 .item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
-  background: linear-gradient(to left, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat;
+  background: transparent;
 }
 
 /* appearance="quiet" (Referrals): roomier rows (14 px block, 22 px inline, the answer's indent to match), a muted
@@ -273,11 +330,10 @@
   padding-inline: calc(var(--faq-row-pad) + var(--sp-3) - var(--sp-2)) var(--faq-row-pad);
 }
 
-@container faq (width < 600px) {
-  .quiet .body {
-    padding-inline: 0 var(--faq-row-pad);
-    margin-inline-start: calc(var(--faq-row-pad) - var(--icon-sm) - var(--sp-2));
-  }
+/* appearance="panel": the Questions as one more card on a page of cards: the rows with their keyboard rings kept off the
+   frame. Each row stays the kit's own, with its full touch height. */
+.panel .groups[data-plain] {
+  padding-inline: var(--sp-3);
 }
 
 /* The focus ring of an open question wraps its whole card, question and answer, instead of a line between them. It is
@@ -305,8 +361,7 @@
 }
 
 /* The answer starts under the question's words: past the Disclosure's panel indent (the chevron and 8 px), the row's
-   start padding and the 4 px wider gap. On a narrow well it starts at the row's padding instead, under the chevron, so
-   a phone's answer gets the width back. The card's foot is the panel's 12 px and 4 more. */
+   start padding and the 4 px wider gap, on a phone too. The card's foot is the panel's 12 px and 4 more. */
 .body {
   display: flex;
   flex-direction: column;
@@ -352,15 +407,10 @@
   margin-block-start: var(--sp-1);
 }
 
-@container faq (width < 600px) {
-  .title {
-    padding-inline: var(--sp-4);
-  }
-
-  .body {
-    padding-inline: 0 var(--sp-4);
-    margin-inline-start: calc(var(--sp-4) - var(--icon-sm) - var(--sp-2));
-  }
+/* The words an answer sets in bold: the one thing to find in it. */
+.strong {
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
 }
 
 /* The peek: the whole answer in a popover, read as the open card: the ink bar at its start, the answer ink, a reading
@@ -403,9 +453,9 @@
 /* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the
    system Highlight colour instead (as Button's). */
 @media (forced-colors: active) {
-  .title:focus-visible {
+  .toggle[data-focus-visible]::before {
     outline: var(--bw-2) solid Highlight;
-    outline-offset: var(--bw-2);
+    outline-offset: calc(-1 * var(--bw-2));
   }
 
   /* They also drop gradient images, so an open card's start bar (a background layer) is drawn as a border on its own

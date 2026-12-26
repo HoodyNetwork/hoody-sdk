@@ -65,7 +65,7 @@ function BackLine({ label, onPress, focusOn, taken }: { label: string; onPress: 
 
 /** Terminal ListDetailPage — keep list selection and its detail pane together across pane sizes. */
 export const ListDetailPage = (<K extends string = string>({
-  header, mode = 'fill', toolbar: givenToolbar, views, banner: givenBanner, list: givenList, state, empty, faq: givenFaq, detail, selected: selectedProp, closeDetail = false, onClose, onFollow,
+  header, mode = 'fill', toolbar: givenToolbar, views, banner: givenBanner, list: givenList, state, empty, faq: givenFaq, detail, selected: selectedProp, closeDetail = false, detailStays = false, onClose, onFollow,
   selectionParam = 'sel', storageKey, inspectorWidth = 440, listWidth = 340, detailFooter: givenDetailFooter, viewsBelongToList, arrangement, blocks,
 }: Web.ListDetailPageProps<K>) => {
   // A theme's arrangement leaves slots out as on the web (annotate.ts).
@@ -130,14 +130,16 @@ export const ListDetailPage = (<K extends string = string>({
   const focusCtl = useFocusControl();
   // Esc: a detail open closes, and the focus goes back to the row that opened it (above). In a text field the first Esc only
   // leaves the field: one key must not take away what somebody is writing.
+  // A pane that is always there (detailStays) is not closed while it stands beside the list.
+  const closes = hasDetail && !(detailStays && both);
   useKeys((k) => {
-    if (k.name !== 'escape' || !hasDetail) return false;
+    if (k.name !== 'escape' || !closes) return false;
     if (!focusCtl.leaveField()) close();
     return true;
   });
   // So the `?` sheet lists Esc while a detail is open, and only then: also where the detail is the only pane.
   const root = useRef<BoxRenderable | null>(null);
-  useEffect(() => (hasDetail ? registerList({ node: () => root.current, keys: () => ({ close: true }) }) : undefined), [hasDetail]);
+  useEffect(() => (closes ? registerList({ node: () => root.current, keys: () => ({ close: true }) }) : undefined), [closes]);
   // The web's useListPane restore: what had the focus when a detail opened (the row) gets it back when the detail
   // closes. Read while rendering the open, before the detail's own effects move the focus.
   const openedFrom = useRef<FocusId | null>(null);
@@ -150,13 +152,16 @@ export const ListDetailPage = (<K extends string = string>({
     openedFrom.current = null;
     focusCtl.restore(id);
   }, [hasDetail, focusCtl]);
-  // By row identity too: one pane draws the list again on close (new focus ids), so the table is told which row.
+  // By row identity too: one pane draws the list again on close (new focus ids), so the table is told which row. Only while
+  // nothing is open: a table drawn again beside the next detail would go back to the row of the one before.
   const [returnTo, setReturnTo] = useState<{ id: string; n: number } | undefined>(undefined);
+  const closed = useRef(0);
   const lastSel = useRef<string | undefined>(selKey);
   useEffect(() => {
     const was = lastSel.current;
     lastSel.current = selKey;
-    if (was !== undefined && was !== '·' && selKey === undefined) setReturnTo((r) => ({ id: was, n: (r?.n ?? 0) + 1 }));
+    if (selKey !== undefined) setReturnTo(undefined);
+    else if (was !== undefined && was !== '·') setReturnTo({ id: was, n: ++closed.current });
   }, [selKey]);
   // Opening a detail in fill mode, or in one pane, moves the focus into it (side mode keeps it on the rows it follows).
   const [focusKey, setFocusKey] = useState<string | undefined>(undefined);
@@ -174,11 +179,11 @@ export const ListDetailPage = (<K extends string = string>({
   const hash = useLocationHash();
   const faqShown = faq && (mode !== 'fill' || !hasDetail || isFaqHash(hash));
   const listPane = useMemo<ListPane>(
-    () => ({ list: true, ...(mode === 'fill' ? (hasDetail ? { presentation: 'list', rail: true } : !both ? { rail: true } : {}) : hasDetail ? { follow } : {}), ...(returnTo ? { returnTo } : {}) }),
-    [mode, hasDetail, both, follow, returnTo],
+    () => ({ list: true, ...(mode === 'fill' ? (hasDetail ? { presentation: 'list', rail: true } : !both ? { rail: true } : {}) : hasDetail ? { follow } : {}), ...(returnTo && selKey === undefined ? { returnTo } : {}) }),
+    [mode, hasDetail, both, follow, returnTo, selKey],
   );
   // One pane (too narrow for both): the back line is the way out, so the detail header draws no pane control (as the web).
-  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: !both, listHidden, toggleList, close, closable: closeDetail }), [mode, both, listHidden, toggleList, close, closeDetail]);
+  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: !both, listHidden, toggleList, close, closable: closeDetail, stays: detailStays }), [mode, both, listHidden, toggleList, close, closeDetail, detailStays]);
   const title = typeof header?.title === 'string' ? header.title : undefined;
   const pathname = usePathname();
   const compact = mode === 'fill' && hasDetail;
@@ -195,7 +200,7 @@ export const ListDetailPage = (<K extends string = string>({
             (none in a short terminal, SHORT_ROWS). */}
         {toolbar && <Box dir="column" shrink={0} onSize={onBar} {...(termRows >= SHORT_ROWS ? { pad: { bottom: 1 } } : {})}>{toolbar}</Box>}
         {/* With questions under it, the list pane scrolls as one document (the web's pane): the table takes the rows it
-            has; under a short list the questions sit at the pane's bottom, in flow, and under a long one they follow it
+            has; under a short list the questions sit at the pane's bottom edge, and under a long one they follow it
             (the web's `.listFaq`). Without, the list fills the pane: a table that fills it scrolls
             itself (its pager on screen); a list taller than the pane that cannot shrink (Billing's servers: an overview
             over a table area with a minimum height) scrolls in the pane, as the web's pane does, so none of it is cut off. */}
@@ -207,7 +212,9 @@ export const ListDetailPage = (<K extends string = string>({
         ) : faqShown ? (
           <PageBody keep={`${pathname}#list`}>
             <QuestionsLast faq={<Faq faq={faq} titleLevel={3} />}>
-              <StateBody state={state} empty={empty} primary={undefined}>{list}</StateBody>
+              {/* The list keeps the height of its rows, a table that fills its pane too: all the free height goes above
+                  the questions, never between the last row and the table's own foot (Load more, the pager). */}
+              <Box dir="column" shrink={0}><StateBody state={state} empty={empty} primary={undefined}>{list}</StateBody></Box>
             </QuestionsLast>
           </PageBody>
         ) : (
@@ -367,7 +374,7 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
           {menu && menu.length > 0 && <ActionMenu items={menu} {...(menuLabel !== undefined ? { label: menuLabel } : {})} />}
           {pane && !pane.onePane && pane.mode === 'fill' && <IconButton icon="sidebar-left" label={pane.listHidden ? t('listDetail.showList') : t('listDetail.hideList')} onPress={pane.toggleList} shortcut="\" />}
           {pane && !pane.onePane && pane.mode === 'fill' && pane.closable && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
-          {pane && !pane.onePane && pane.mode === 'side' && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
+          {pane && !pane.onePane && pane.mode === 'side' && !pane.stays && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
         </Box>
       </Box>
       {meta !== undefined && meta !== null && meta !== false && <Inline gap={1}>{meta}</Inline>}

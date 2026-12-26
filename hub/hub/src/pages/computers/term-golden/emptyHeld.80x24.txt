@@ -11,10 +11,10 @@
                                                                               █
  [Go to Home] [↻ Check again]                                                 █
                                                                               █
- Prefer a paid server?                                                        ▀
-
- Linux desktop · Terminal · Files · Bots · AI · Web addresses
-
+ Prefer a paid server?                                                        █
+                                                                              █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐
  ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │
  ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │

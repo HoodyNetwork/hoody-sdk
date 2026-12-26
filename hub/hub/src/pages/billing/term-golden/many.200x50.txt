@@ -26,7 +26,7 @@ On atlas ▾             │  Available in Germany, Finland, Singapore · Choose
                        │                                                                                                                                                                              █
                        │  Paid monthly from your wallet                                                                                                                                               █
                        │                                                                                                                                                                              █
-                       │  ───────────────────────────────────────────────────────────────────────────────────────────────────                                                                         █
+                       │  ───────────────────────────────────────────────────────────────────────────────────────────────────
                        │
                        │  Bare metal                                                      From $29.90/mo  [Browse machines →]
                        │    ▸ Your own physical server  Instant delivery
@@ -37,14 +37,14 @@ On atlas ▾             │  Available in Germany, Finland, Singapore · Choose
 Account                │
 ▌Plans & Billing       │  Without a server: 1 mailbox @hoody.email · receive only
  Referrals             │
- Keys and tokens       │  Included with every plan
- API                   │
+ Keys and tokens       │
+ API                   │  Included with every plan
  Notifications      26 │
- Account               │    Full Linux computers                                     The Hoody Kit                                             Bots you can share
-                       │    Each with its own files and network, running even        Built-in tools for you and your AI, each at its own       One link per Bot: people chat on the web, agents call
- + Rent servers        │    when you quit the Hub.                                   URL.                                                      it by API or MCP.
- Guide                 │
+ Account               │
+                       │    Full Linux computers                                     The Hoody Kit                                             Bots you can share
+ + Rent servers        │    Each with its own files and network, running even        Built-in tools for you and your AI, each at its own       One link per Bot: people chat on the web, agents call
+ Guide                 │    when you quit the Hub.                                   URL.                                                      it by API or MCP.
  Support             2 │
-                       │    Full SSH access                                          Sites & domains                                           Encryption on every host
-hub.example.test       │    SSH with your key, a terminal on the web, or the         Host sites on your computers. Connect your own            Full-disk encryption is always on, with keys held off
+                       │
+hub.example.test       │    Full SSH access                                          Sites & domains                                           Encryption on every host
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

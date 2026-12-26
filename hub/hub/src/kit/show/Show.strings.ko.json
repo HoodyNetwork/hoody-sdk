@@ -1,0 +1,41 @@
+{
+  "way.picture": "내 화면 보여주기",
+  "way.picture.desc": "창, 탭 또는 내 화면의 이미지 한 장",
+  "way.photo": "사진 찍기",
+  "way.choose": "사진 선택",
+
+  "off.framed": "화면을 보여주려면 Hub를 별도 탭에서 여세요",
+  "off.full": "이 메시지에는 이미지를 더 추가할 수 없어요",
+  "blind": "이 채팅의 모델은 이미지를 볼 수 없어요. 먼저 다른 모델을 선택하세요.",
+
+  "asking": "브라우저 창에서 보여줄 항목을 선택하세요",
+
+  "picture.body": "아직 아무것도 전송되지 않았어요. 먼저 이미지를 확인하세요.",
+  "picture.use": "메시지에 추가",
+  "picture.again": "다시 찍기",
+  "picture.undo": "실행 취소",
+  "picture.tool": "그린 상자의 기능",
+  "picture.black": "검게 가리기",
+  "picture.cut": "자르기",
+  "picture.black.hint": "AI가 보면 안 되는 부분을 드래그하세요.",
+  "picture.cut.hint": "남길 부분을 드래그하세요.",
+  "picture.alt": "내 화면 이미지",
+  "picture.keys": "화살표 키로 상자를 옮기고, Shift와 화살표 키로 크기를 바꾸고, Enter로 적용하고, Escape로 없애요.",
+  "picture.standing": "Enter로 상자를 적용하고, Escape로 없애요.",
+  "picture.box":"상자: 왼쪽에서 {{x}}%, 위에서 {{y}}%, 너비 {{w}}%, 높이 {{h}}%.",
+  "picture.changed": "이미지가 바뀌었어요.",
+  "picture.whole": "화면 전체가 담겼어요. 일부만 보여주려면 “다시 찍기”를 누르고 창 하나를 선택하세요.",
+
+  "said.system": "시스템에서 이 브라우저가 화면을 보지 못하게 막고 있어요. 개인정보 보호 설정에서 허용한 다음 다시 시도하세요.",
+  "said.system.mac": "Mac에서 이 브라우저가 화면을 보지 못하게 막고 있어요. “시스템 설정”의 “개인정보 보호 및 보안”에서 “화면 및 시스템 오디오 녹음”을 열어 허용한 다음 브라우저를 다시 여세요.",
+  "said.failed": "브라우저에서 이미지를 받지 못했어요. 다시 시도하세요.",
+  "said.large": "이 이미지는 채팅에 넣기에 너무 커요. 필요한 부분만 남기고 자르세요.",
+
+  "paste.body": "이 브라우저에서는 이미지를 대신 찍을 수 없어요. 직접 스크린샷을 찍으세요.",
+  "paste.mac": "Control, Shift, Command, 4를 함께 누르고 보여줄 부분을 드래그하세요.",
+  "paste.windows": "Windows, Shift, S를 함께 누르고 보여줄 부분을 드래그하세요.",
+  "paste.linux": "Print Screen을 누르고 보여줄 부분을 선택해 복사하세요.",
+  "paste.other": "평소처럼 기기에서 스크린샷을 찍고 복사하세요.",
+  "paste.then": "그런 다음 메시지 상자에 붙여넣으세요.",
+  "paste.ok": "확인"
+}

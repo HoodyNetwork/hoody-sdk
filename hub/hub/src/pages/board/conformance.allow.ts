@@ -70,7 +70,7 @@ export const allow: PageAllow = {
     'options/ShellRow.tsx overlay:board-options-panel': 8, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/ProgramView.tsx overlay:board-pick-another': 14, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
-    'view.tsx': 35, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'view.tsx': 36, // Dynamic or helper-composed text in this region is opaque to static counting. 35 -> 36: a new conversation's box keeps its words through a function of its own.
   },
   'layout.landmark': {
     'parts/Picker.tsx': 1,
@@ -94,7 +94,7 @@ export const allow: PageAllow = {
     'broadcast/Broadcast.tsx': 1,
     'options/Panel.tsx': 1,
     'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
-    'parts/EmptySlot.tsx': 3, // the welcome is the kit EmptyState with Add (a Popover), Open a terminal and the recent picks as its action
+    'parts/EmptySlot.tsx': 2, // the welcome is the kit EmptyState with Add (a Popover), Open a terminal and the recent picks as its action
     'parts/Picker.tsx': 3,
     'parts/Tile.tsx': 1,
     'parts/TileCard.tsx': 1,

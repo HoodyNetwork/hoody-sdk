@@ -52,11 +52,13 @@ describe('SessionView working bar words', () => {
 });
 
 describe('SessionView working bar mark', () => {
-  it('a running turn shows the Hoody loader, decorative (the words beside it are the status)', () => {
+  it('a running turn shows the Hub mark, alive as in the Bot chat, decorative (the words beside it are the status)', () => {
     render(<SessionView source={source(snap())} size="l" />);
-    const mark = bar().querySelector('[data-hoody-loader]');
+    const mark = bar().querySelector('[data-live-mark]');
     expect(mark).not.toBeNull();
-    expect(mark!.getAttribute('aria-hidden')).toBe('true');
+    expect(mark!.textContent).toBe('');
+    expect(mark!.querySelectorAll('svg:not([aria-hidden="true"]), [role]')).toHaveLength(0);
+    expect(bar().querySelector('[data-hoody-loader]')).toBeNull();
     expect(within(bar()).getAllByRole('status')).toHaveLength(1);
   });
 });

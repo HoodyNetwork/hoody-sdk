@@ -1,0 +1,6 @@
+{
+  "alone.need": "O Bot não pode trabalhar com um temporizador: o agente em {{computer}} não está conectado à sua conta Hoody.",
+  "alone.key": "Ao conectar, tudo o que ele executa recebe uma chave para toda a sua conta. A chave deixa de funcionar quando você sai do Hub neste navegador ou a exclui em “Chaves e tokens”.",
+  "alone.press": "Conectar agente à conta",
+  "alone.other": "Depois, o Hub muda para {{computer}}."
+}

@@ -10,30 +10,30 @@
  Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
 On atlas ▾             │ Name                                     │ plucky-ruby-cobra   [Suggest another name]        █
- Programs              │ Leave this blank to use the suggested                                                        █
- Schedules             │ name.                                                                                        █
- Scripts               │                                                                                              █
- Logs                  │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
- Tunnels               │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
- Notes                 │                                          ( ) ██ Mint  ( ) ██ Sunflower                       █
- AI    Waiting for you │                                          Hex code                                            █
- VMs                   │                                          ┃ #xyz                                              █
-                       │                                          ✗ Use a hex colour such as                          █
+ Programs              │ Keep this name or type your own.                                                             █
+ Schedules             │                                                                                              █
+ Scripts               │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+ Logs                  │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+ Tunnels               │                                          ( ) ██ Mint  ( ) ██ Sunflower                       █
+ Notes                 │                                          Hex code                                            █
+ AI    Waiting for you │                                          ┃ #xyz                                              █
+ VMs                   │                                          ✗ Use a hex colour such as                          █
                        │                                            #4ECDC4.                                          █
                        │                                                                                              █
                        │ Where it runs                            ▌(•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
                        │ Your computers on this server share its       Swift Otter                                    █
                        │ cores, memory and disk.                   ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
-Account                │                                               Bright Lynx                                    █
- Plans & Billing       │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
- Referrals             │                                               Vivid Hawk                                     █
- Keys and tokens       │                                          [+ Get a new server]                                █
- API                   │                                                                                              █
- Notifications      26 │ Project and realm                        │ █ Home base ▾                                     █
- Account               │ Its people and rules apply.              [+ New project in this realm]                       █
-                       │                                          Realm  █   Personal                                 █
- + Rent servers        │                                                 Added automatically                          █
- Guide                 │
+                       │                                               Bright Lynx                                    █
+Account                │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
+ Plans & Billing       │                                               Vivid Hawk                                     █
+ Referrals             │                                          [+ Get a new server]                                █
+ Keys and tokens       │                                                                                              █
+ API                   │ Project and realm                        │ █ Home base ▾                                     █
+ Notifications      26 │ Its people and rules apply.              [+ New project in this realm]                       █
+ Account               │                                          Realm  █   Personal                                 █
+                       │                                                 Added automatically                          █
+ + Rent servers        │                                                                                              █
+ Guide                 │                                                                                              █
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Check the colour                                                       [Cancel]  Get computer

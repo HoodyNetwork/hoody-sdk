@@ -7,6 +7,8 @@ import { Link, TextButton } from '../controls/Link';
 import { Dialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
 import { Box, Pressable, Text } from '../../term/prim';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { errorLines, errorSentence, errorText, useErrorInfo } from './errorDetails.pure';
 import { useCopyText } from './termCopy';
 import stateStrings from './strings.en.json';
@@ -36,7 +38,8 @@ export const ErrorDetails: typeof Web.ErrorDetails = ({ error, mode = 'disclosur
         </Box>
       ))}
       <Pressable dir="row" alignSelf="start" onPress={() => copy(errorText(info, t))} sem={{ name: t('err.copy') }}
-        onKey={(k) => (k.name === 'c' && !k.ctrl && !k.meta ? (copy(errorText(info, t)), true) : false)}>
+        // The `c` of a `g c` jump is the jump's.
+        onKey={(k) => (k.name === 'c' && !k.ctrl && !k.meta && !jumpTakes(hubKey(k).key) ? (copy(errorText(info, t)), true) : false)}>
         {({ focused }) => (
           <Text colour={copied === 'no' ? 'warn' : 'blueText'} {...focusInk(focused)}>
             {copied === 'yes' ? '[✓ Copied]' : copied === 'no' ? '[! Copy failed]' : `[c ${t('err.copy')}]`}

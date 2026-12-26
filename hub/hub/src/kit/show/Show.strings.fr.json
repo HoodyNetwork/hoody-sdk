@@ -1,0 +1,41 @@
+{
+  "way.picture": "Montrer mon écran",
+  "way.picture.desc": "Une image d’une fenêtre, d’un onglet ou de votre écran",
+  "way.photo": "Prendre une photo",
+  "way.choose": "Choisir une photo",
+
+  "off.framed": "Ouvrez le Hub dans son propre onglet pour montrer votre écran",
+  "off.full": "Ce message ne peut pas contenir plus d’images",
+  "blind": "Le modèle de ce chat ne peut pas voir les images. Choisissez d’abord un autre modèle.",
+
+  "asking": "Choisissez ce que vous voulez montrer dans la fenêtre du navigateur",
+
+  "picture.body": "Rien n’a été envoyé. Vérifiez d’abord l’image.",
+  "picture.use": "Ajouter au message",
+  "picture.again": "Reprendre l’image",
+  "picture.undo": "Annuler l’action",
+  "picture.tool": "Effet du cadre que vous tracez",
+  "picture.black": "Masquer",
+  "picture.cut": "Recadrer",
+  "picture.black.hint": "Faites glisser sur ce que l’IA ne doit pas voir.",
+  "picture.cut.hint": "Faites glisser sur la partie à garder.",
+  "picture.alt": "L’image de votre écran",
+  "picture.keys": "Les flèches placent un cadre, Maj et les flèches changent sa taille, Entrée l’applique, Échap le retire.",
+  "picture.standing": "Entrée applique le cadre, Échap le retire.",
+  "picture.box":"Cadre : à {{x}} % de la gauche, à {{y}} % du haut, {{w}} % de large, {{h}} % de haut.",
+  "picture.changed": "L’image a changé.",
+  "picture.whole": "Voici tout votre écran. Pour en montrer moins, cliquez sur « Reprendre l’image » et choisissez une seule fenêtre.",
+
+  "said.system": "Votre système ne laisse pas ce navigateur voir l’écran. Autorisez-le dans les réglages de confidentialité, puis réessayez.",
+  "said.system.mac": "Votre Mac ne laisse pas ce navigateur voir l’écran. Autorisez-le dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran et des sons du système, puis rouvrez le navigateur.",
+  "said.failed": "Le navigateur n’a fourni aucune image. Réessayez.",
+  "said.large": "Cette image est trop lourde pour le chat. Recadrez-la sur la partie utile.",
+
+  "paste.body": "Ce navigateur ne peut pas prendre l’image pour vous. Faites vous-même une capture d’écran :",
+  "paste.mac": "Appuyez sur Contrôle, Majuscule, Commande et 4, puis faites glisser sur la partie à montrer.",
+  "paste.windows": "Appuyez sur Windows, Maj et S, puis faites glisser sur la partie à montrer.",
+  "paste.linux": "Appuyez sur Impr. écran, choisissez la partie à montrer et copiez-la.",
+  "paste.other": "Faites une capture d’écran comme d’habitude sur votre appareil, puis copiez-la.",
+  "paste.then": "Collez-la ensuite dans la zone de message.",
+  "paste.ok": "Compris"
+}

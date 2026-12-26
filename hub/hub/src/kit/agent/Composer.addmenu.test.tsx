@@ -11,7 +11,9 @@ function mount(o: Partial<ComposerProps> = {}) {
   const p: ComposerProps = {
     draft: 'hello', setDraft: vi.fn(), inputRef: createRef<HTMLTextAreaElement>() as RefObject<HTMLTextAreaElement | null>,
     placeholder: 'Ask anything', max: 4000, canSend: true, onSend: vi.fn(), notes: [], attachments: [],
-    onAddFiles: vi.fn(), onRemoveAttachment: vi.fn(), flash: false, onTyping: vi.fn(), ...o,
+    onAddFiles: vi.fn(), onRemoveAttachment: vi.fn(), flash: false, onTyping: vi.fn(),
+    // "Show my screen" has its own tests (kit/show/Show.test.tsx): these read the menu without it.
+    show: false, ...o,
   };
   const r = render(<Composer {...p} />);
   return { p, ...r };

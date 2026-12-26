@@ -1,6 +1,6 @@
 // Every request the computers page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent).
-import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, computerRuntimeRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
+import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, computerRuntimeRoute, computerStatsRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
 import { DELETE_CODES, MAKE_DEFAULT_CODES } from './parts/defaultSwitch.logic';
 
 const CREATE_BODY = [
@@ -20,7 +20,7 @@ export const routes = {
   read: computerReadRoute,
   // A chat's local address reads the same route through core's computerRuntime (core/computerRuntime.ts).
   runtime: computerRuntimeRoute,
-  stats: defineRoute({ method: 'GET', path: '/computers/:id/stats', scope: 'realm' }),
+  stats: computerStatsRoute,
   servers: serversRoute,
   // The account's servers' AI use (the Servers cards' footer; Billing reads the same answer).
   aiUsage: defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' }),

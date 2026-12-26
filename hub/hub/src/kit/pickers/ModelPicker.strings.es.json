@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "Listo",
   "mp.state.needs_key": "Requiere configuración",
-  "mp.state.unknown": "No se sabe",
+  "mp.state.unknown": "Sin comprobar, pero puedes probar",
   "mp.setup": "Configura {{provider}} para usar este modelo",
   "mp.setupNone": "Conecta {{provider}} en la página de IA para usar este modelo",
   "mp.setupNoneOn": "Para usar este modelo, elige {{computer}} en la barra superior y conecta {{provider}} en la página de IA",

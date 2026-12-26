@@ -41,6 +41,22 @@ test('Look: light or dark follows the terminal; no account-menu Appearance, no b
   expect(says(s, web['look.title']!), s.frame).toBe(true);
   expect(says(s, term['look.body']!), s.frame).toBe(true);
   expect(says(s, web['look.body']!)).toBe(false);
+  // Style and what a browser keeps are the web's: a terminal has neither.
+  expect(says(s, web['look.style']!)).toBe(false);
+  expect(says(s, web['look.saved']!)).toBe(false);
+  expect(s.trapsAt).toEqual([]);
+  expect(s.failures).toEqual([]);
+}, 180_000);
+
+// The web scrolls to the topic with the document; a terminal has none, and the page must still open the answer.
+test('Topics: a link to one topic opens its answer, with no browser call', async () => {
+  const support = JSON.parse(readFileSync(path.join(SRC, 'pages/support/strings.en.json'), 'utf8')) as Record<string, string>;
+  const question = (p: PageSession) => flat(tree(p)).filter((n) => n.role === 'button' && n.name.includes(support['guide.how.title']!));
+  s = await renderPage({ page: 'guide', cols: 120, rows: 40, path: '/guide#guide-topic-support-how' });
+  for (let i = 0; i < 20 && question(s).length === 0; i++) await s.settle();
+  expect(question(s), s.frame).toHaveLength(1);
+  expect(question(s)[0]!.states.expanded).toBe(true);
+  expect(says(s, support['guide.how.body']!)).toBe(true);
   expect(s.trapsAt).toEqual([]);
   expect(s.failures).toEqual([]);
 }, 180_000);

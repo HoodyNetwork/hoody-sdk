@@ -14,23 +14,23 @@ On atlas ▾             │  │   │ Tokyo Workshop renews from your wallet f
  Schedules             │  │   │ never charge your card, so keep enough in your wallet.   │and renewals               │█
  Scripts               │  │   │                                                          │                           │█
  Logs                  │  │   │                           [Cancel]   Turn on auto-renew  │                           │█
- Tunnels               │  │   └──────────────────────────────────────────────────────────┘                           │█
- Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ Tunnels               │  └───└──────────────────────────────────────────────────────────┘───────────────────────────┘█
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  Your servers                                                                                █
+ VMs                   │  Your servers                                                          How to cancel a server█
                        │  With auto-renew on, a bare-metal server renews from your wallet, never your card. If it is  █
                        │  off or the balance is too low, the rental ends unless you extend it.                        █
-                       │  How to cancel a server                                                                      █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
-Account                │
-▌Plans & Billing       │    JP Tokyo Workshop                                               ● Active [Extend rental] ⋯
- Referrals             │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · $99.00 every 90 days
- Keys and tokens       │     · [□ off] Auto-renew off
- API                   │
- Notifications      26 │
- Account               │
+                       │                                                                                              █
+                       │    JP Tokyo Workshop                                               ● Active [Extend rental] ⋯█
+Account                │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · $99.00 every 90 days                      █
+▌Plans & Billing       │     · [□ off] Auto-renew off                                                                 █
+ Referrals             │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
+ Keys and tokens       │       extend it.                                                                             █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              ▀
                        │  AI usage & limits
  + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
  Guide                 │

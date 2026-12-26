@@ -53,6 +53,8 @@ describe('Tile', () => {
       'border-radius': 'var(--r-card)',
       background: 'var(--hx-tile-fill)',
     });
+    // Stacked from the top, so the keycaps of equal tiles stand on one line however many lines the words take.
+    expect(decls(css, '.tileStack')['justify-content']).toBe('flex-start');
     // A level card's body ends with no line of its own.
     expect(Object.keys(decls(css, '.levelRows')).filter((p) => p.startsWith('border'))).toEqual([]);
     expect(css.toString()).not.toMatch(/dashed\s+var\(--hx-dash-line\)/);

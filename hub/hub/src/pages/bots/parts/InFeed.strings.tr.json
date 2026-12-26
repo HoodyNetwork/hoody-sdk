@@ -1,0 +1,16 @@
+{
+  "waits_one": "{{feed}} Akışında {{count}} soru bekliyor",
+  "waits_other": "{{feed}} Akışında {{count}} soru bekliyor",
+  "in": "{{feed}} Akışında",
+  "open": "Aç",
+  "openOne": "{{feed}} Akışını aç",
+  "row": "Akış",
+  "put": "Bir Akışa ekle",
+  "begin": "Bir Akış başlat",
+  "visitors": "Ziyaretçilere açıkken olmaz",
+  "beside": "Akışı konuşmanın yanında göster",
+  "besideWaits_one": "Akışı konuşmanın yanında göster: {{count}} soru bekliyor",
+  "besideWaits_other": "Akışı konuşmanın yanında göster: {{count}} soru bekliyor",
+  "close": "Akışı kapat",
+  "page": "Akışın sayfasını aç"
+}

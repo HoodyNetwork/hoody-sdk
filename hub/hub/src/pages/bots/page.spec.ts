@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, test } from '@app/e2e';
 import strings from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import N from '@kit/agent/NeedsBar.strings.en.json';
 
 const CHIEF = '?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const SCOUT = '?sel=c-cinder~a1b2c3d4e5f60718293a4b5c~scout';
@@ -51,10 +52,17 @@ test('open a Bot, then Back returns to the list', async ({ hubPage: page }) => {
   await expect(page).not.toHaveURL(/sel=/);
 });
 
-test('a Bot that waits for you sorts first and its card is pinned above the tabs', async ({ hubPage: page }) => {
+test('a Bot that waits for you: another tab has one line, Show opens Messages at the card', async ({ hubPage: page }) => {
   await gotoHub(page, `/bots${CHIEF}&tab=link`);
-  await expect(page.getByRole('region', { name: K['agent.needsApproval'] })).toBeVisible();
   await expect(page.getByRole('tab', { name: strings['tab.link'] })).toHaveAttribute('aria-selected', 'true');
+  const card = page.getByRole('region', { name: K['agent.needsApproval'] });
+  const show = page.getByRole('button', { name: N['needs.show'], exact: true });
+  await expect(show).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toHaveCount(0);
+  await show.click();
+  await expect(page.getByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) })).toHaveAttribute('aria-selected', 'true');
+  await expect(card).toBeInViewport();
 });
 
 test('search narrows the table', async ({ hubPage: page }) => {

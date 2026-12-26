@@ -3,7 +3,7 @@
  Computers             │  Models & keys                                                           + Connect an account
  Files                 │  atlas uses Hoody Free for everything.
  Bots                  │
- Email                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Email                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Board                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
  Demo                  │  Each server you own has its own Hoody AI allowance, shared by every
@@ -12,29 +12,29 @@
 On this computer       │  Your servers
  Programs              │  · No server allowance to show yet.
  Schedules             │    AI allowance is shown for each server you own.
- Scripts               │  [See server plans]
+ Scripts               │    [See server plans]
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
  Notes                 │  AI credit                                  Credit unavailable
 ▌AI                    │  Paid AI uses your AI credit. Adding funds
  VMs                   │  tops up your wallet separately.
                        │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │
-                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
-                       │  What each model has cost, as this computer recorded it.                                  █
-                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
-Account                │                                                                                           █
- Plans & Billing       │  · No AI calls recorded in this period.                                                   █
+                       │  Live status                                                                      [■ on ]
+                       │  Short phrases about what your Bots are doing, and about how long it takes. To
+                       │  choose the words, the Hub may send Hoody's decision model a task's title, its
+Account                │  tool names, the kinds of files, counts and times, and never your messages, file
+ Plans & Billing       │  contents, commands or addresses.                                                         █
  Referrals             │                                                                                           █
  Keys and tokens       │                                                                                           █
- API                   │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
- Notifications         │  ▸ Show advanced                                                                          █
- Account               │                                                                                           █
+ API                   │                                                                                           █
+ Notifications         │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+ Account               │  What each model has cost, as this computer recorded it.                                  █
+                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
+ + Rent servers        │                                                                                           █
+ Guide                 │  · No AI calls recorded in this period.                                                   █
+ Support               │                                                                                           █
                        │                                                                                           ▀
- + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What changes when I pick a default model?
-                       │  ▸ Where is my key kept, and can I see it again?
-hub.example.test       │  ▸ Can I use my own Claude plan?
+hub.example.test       │  ── ▸ Advanced ───────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

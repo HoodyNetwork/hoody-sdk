@@ -109,9 +109,11 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   const planned = rest ? rest.rows : taken ? planSeveral(items, destFolder, taken, onTaken) : null;
   const [releaseFailed, setReleaseFailed] = useState(false);
 
-  // A move: where every item and the destination resolve, and which storages are open, read fresh.
-  const realPaths = kind === 'move' ? [...items.map((i) => i.path), ...(destFolder === '/' ? [] : [destFolder])] : [];
-  const plan = usePlanReads(c, realPaths, kind === 'move' && !blocked);
+  // A move: where every item and the destination resolve, and which storages are open, read fresh. One read an item: a
+  // selection over the bound is refused below, so none of them is asked for.
+  const judged = kind === 'move' && !blocked && items.length <= SEVERAL_MAX;
+  const realPaths = judged ? [...items.map((i) => i.path), ...(destFolder === '/' ? [] : [destFolder])] : [];
+  const plan = usePlanReads(c, realPaths, judged);
   const realDest = destFolder === '/' ? '/' : plan.real?.get(destFolder);
   const mounts = plan.mounts;
   const moveWhy = (it: SevItem): MoveWhy | null => {

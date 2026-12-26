@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  socks5h://exit.example.net:
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether atlas can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
                        │                                   Exit                                                       █
                        │                                     socks5h://                                               █
                        │    Your app  →  atlas's proxy  →    exit.example.net:1080          →  The internet           █
-Account                │                                   now · login set                     websites and services  ▀
- Plans & Billing       │                                   (current exit)
- Referrals             │
- Keys and tokens       │  Requests leave through socks5h://exit.example.net:1080.
- API                   │  Login: set (the Hub never reads it back).
- Notifications      26 │  Exit addresses in the docs  VPN inside a computer
+                       │                                   now · login set                     websites and services  █
+Account                │                                   (current exit)                                             █
+ Plans & Billing       │
+ Referrals             │  Requests leave through socks5h://exit.example.net:1080.
+ Keys and tokens       │  Login: set (the Hub never reads it back).
+ API                   │  Exit addresses in the docs  VPN inside a computer
+ Notifications      26 │
  Account               │
-                       │
- + Rent servers        │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Guide                 │  Anything not blocked is allowed. A block always wins over an allow,
- Support             2 │  whatever the order.
-                       │  ▾ Inbound · 3
-hub.example.test       │          Block TCP port 3306                                                         [Edit] ⋯
+                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ + Rent servers        │  Anything not blocked is allowed. A block always wins over an allow,
+ Guide                 │  whatever the order.
+ Support             2 │  ▾ Inbound · 3
+                       │          Block TCP port 3306                                                         [Edit] ⋯
+hub.example.test       │          198.51.100.0/24 · Old office
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

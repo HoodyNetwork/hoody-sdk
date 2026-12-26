@@ -11,11 +11,12 @@
 // the reason.
 import { agent, isRealmOrGlobal, realmLabel, useCurrentComputer, useRealms, type Target } from '@core';
 import {
-  AnatomySection, Band, Button, createPauseStore, createStopRun, DetailPage, PauseControl, Row, SettingGroup, SettingRow, StopAllButton,
+  AnatomySection, Band, Button, ComputerRequired, createPauseStore, createStopRun, DetailPage, PauseControl, Row, SettingGroup, SettingRow, StopAllButton,
   StopAllResult, usePauseDescription, usePauseView, useShellData, useStrings, type PauseStore,
 } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { useAiRealm } from './aiRealm';
+import { pageFaq } from './faq';
 import { liveTarget } from './liveTarget';
 import { useAiPause } from './parts/Pane';
 import AgentFeatures from './settings/rules/Features';
@@ -25,12 +26,12 @@ import strings from './strings.en.json';
 export function SafetyView({ computer }: { computer: string }) {
   const t = useStrings(strings);
   const target = useCurrentComputer();
+  const { items } = pageFaq(t);
   const header = { title: t('rules.title'), subtitle: t('rules.subtitle') };
-  // No computer shown: the page's own state renderer draws the words where the body goes (notHere: nothing is read, no
-  // count), the header stays.
-  if (!target) return <DetailPage header={header} state={{ kind: 'notHere', icon: 'computer', title: t('rules.title'), body: t('rules.noComputer') }}>{null}</DetailPage>;
+  // No computer: nothing is read, and the page says how to get or pick one.
+  if (!target) return <ComputerRequired state="none" header={{ title: t('rules.title') }} body={t('rules.noComputer')} />;
   return (
-    <DetailPage header={header}>
+    <DetailPage header={header} faq={{ items, on: 'rules', appearance: 'panel' }}>
       <Controls key={`${target.project.id}\u0000${target.container.id}`} target={target} computer={computer} />
     </DetailPage>
   );
@@ -138,17 +139,21 @@ function Emergency({ pause, target, realm, computer }: { pause: PauseStore; targ
   return (
     <AnatomySection id="ai-emergency" title={t('rules.emergency.title')} description={t('rules.emergency.body')} state={{ kind: 'ready' }}>
       <SettingGroup label={t('rules.emergency.title')}>
-        <SettingRow label={t('rules.pause.row', { computer: where })} help={pauseHelp}>
-          {({ helpId }) => <PauseControl store={pause} computer={computer} {...(helpId ? { describedBy: helpId } : {})} />}
-        </SettingRow>
-        <SettingRow label={run ? t('rules.stop.row', { realm: name }) : t('rules.stop.rowAll')} help={t('rules.stop.help')}>
-          {run ? (
+        <SettingRow
+          label={t('rules.pause.row', { computer: where })}
+          help={pauseHelp}
+          actions={({ helpId }) => <PauseControl store={pause} computer={computer} {...(helpId ? { describedBy: helpId } : {})} />}
+        />
+        <SettingRow
+          label={run ? t('rules.stop.row', { realm: name }) : t('rules.stop.rowAll')}
+          help={t('rules.stop.help')}
+          actions={run ? (
             <StopAllButton key={realm} run={run} realm={name} computer={computer} />
           ) : (
             // Off, with the reason (the picker above): a stop names one realm.
             <Button tone="danger" icon="stop" isDisabled disabledReason={t('rules.stop.pickAbove')}>{t('rules.stop.open')}</Button>
           )}
-        </SettingRow>
+        />
       </SettingGroup>
       <PauseRefused store={pause} />
       {run && <StopAllResult key={realm} run={run} realm={name} />}

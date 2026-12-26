@@ -8,7 +8,7 @@
 // change stores only the order and the hidden list, never a show.
 import { usePrefUpdate } from '@core';
 import { useCallback } from 'react';
-import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, type Arrangeable, type PrefFlag, type ThemeDefault } from '../logic';
+import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, storedOrder, type Arrangeable, type PrefFlag, type ThemeDefault } from '../logic';
 import { moveKeyTo } from '../widgets';
 import { withStartHidden } from './start';
 
@@ -17,15 +17,16 @@ export function useWidgetPrefs() {
   const hide = useCallback((key: string, theme?: ThemeDefault) => update((p) => setHidden(p, key, true, cardVisible(DEFAULT_PREFS, key, theme))), [update]);
   const show = useCallback((key: string, theme?: ThemeDefault) => update((p) => setHidden(p, key, false, cardVisible(DEFAULT_PREFS, key, theme))), [update]);
   // The order is worked out from the stored value inside the change, so a move applied again on top of another tab's
-  // layout moves the key within that tab's order, not this render's.
+  // layout moves the key within that tab's order, not this render's. A stored card this view does not have (another
+  // realm's, or one that needs a computer) keeps its place (storedOrder).
   const move = useCallback(
     (widgets: readonly Arrangeable[], key: string, delta: -1 | 1, theme?: ThemeDefault) =>
-      update((p) => ({ ...p, order: moveKey(arrange(widgets, p, theme).all.map((w) => w.key), key, delta) })),
+      update((p) => ({ ...p, order: storedOrder(p.order, moveKey(arrange(widgets, p, theme).all.map((w) => w.key), key, delta)) })),
     [update],
   );
   // A drag drops a card at a place: the same order the buttons reach one place at a time.
   const moveTo = useCallback(
-    (widgets: readonly Arrangeable[], key: string, to: number, theme?: ThemeDefault) => update((p) => ({ ...p, order: moveKeyTo(arrange(widgets, p, theme).all.map((w) => w.key), key, to) })),
+    (widgets: readonly Arrangeable[], key: string, to: number, theme?: ThemeDefault) => update((p) => ({ ...p, order: storedOrder(p.order, moveKeyTo(arrange(widgets, p, theme).all.map((w) => w.key), key, to)) })),
     [update],
   );
   const reset = useCallback(() => update(resetArrangement), [update]);

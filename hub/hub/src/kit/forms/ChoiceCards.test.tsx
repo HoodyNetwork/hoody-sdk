@@ -33,3 +33,18 @@ it('opens the selected detail, keeps field arrows local and skips a locked choic
   await user.click(screen.getByRole('radio', { name: 'Local' }));
   expect(screen.queryByRole('textbox')).toBeNull();
 });
+
+it('says why the choice cannot stand under the cards, as the description of the whole choice', () => {
+  const cards = (errorMessage?: string) => (
+    <ChoiceCards label="Place" value="a" onChange={() => {}} errorMessage={errorMessage} options={[{ value: 'a', name: 'Local' }]} />
+  );
+  const { rerender } = render(cards());
+  const group = screen.getByRole('radiogroup', { name: 'Place' });
+  expect(group).not.toHaveAttribute('aria-invalid');
+  expect(screen.queryByRole('alert')).toBeNull();
+  rerender(cards('That place is gone.'));
+  expect(screen.getByRole('radiogroup', { name: 'Place' })).toBe(group);
+  expect(group).toHaveAttribute('aria-invalid', 'true');
+  expect(group).toHaveAccessibleDescription('That place is gone.');
+  expect(screen.getByRole('alert')).toHaveTextContent('That place is gone.');
+});

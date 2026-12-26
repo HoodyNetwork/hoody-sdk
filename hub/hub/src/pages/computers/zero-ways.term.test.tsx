@@ -151,6 +151,41 @@ test('no server at all: the title, what both come with, both offers, "or", then 
   }
 }, 240_000);
 
+test('a reinstalled server and a new machine that is reserved: the reservation with the way to it, and no second server to rent', async () => {
+  const status = { free_eligible: true, free_ineligibility_reason: null, gate_enabled: false, unlocked: false, has_free_server: false, can_claim: true, claim_blocked_reason: 'none', signup_code_failed: false, hold: null, free_server_waiting: false, claim_check: null };
+  const frame = await open('emptyReinstalled', 80, 24, {
+    page: 'computers',
+    wrapHoody: (inner) => async (method, url, body, opts, meta) => {
+      if (url.includes('/free-tier-status')) return { statusCode: 200, message: 'Free-tier status retrieved', data: status };
+      if (url.includes('/reservations')) return { data: [{ id: 'a'.repeat(24), state: 'pending' }], total: 1, limit: 200, offset: 0 };
+      return inner(method, url, body, opts, meta);
+    },
+  });
+  expect(flat(frame), frame).toContain(strings['zero.reinstalled.title']);
+  expect(flat(frame), frame).toContain(states['availability.paidReserved']);
+  expect(all('link', states['availability.reservations']).length, frame).toBe(1);
+  expect(all('button', strings['zero.reinstalled.projects']).length, frame).toBe(1);
+  expect(all('button', strings['zero.capacity.rent']).length, frame).toBe(0);
+  expect(s!.failures).toEqual([]);
+}, 240_000);
+
+test('a reinstalled server and reservations that cannot be read: that is said with a read again, and no server to rent', async () => {
+  const status = { free_eligible: true, free_ineligibility_reason: null, gate_enabled: false, unlocked: false, has_free_server: false, can_claim: true, claim_blocked_reason: 'none', signup_code_failed: false, hold: null, free_server_waiting: false, claim_check: null };
+  const frame = await open('emptyReinstalled', 80, 24, {
+    page: 'computers',
+    wrapHoody: (inner) => async (method, url, body, opts, meta) => {
+      if (url.includes('/free-tier-status')) return { statusCode: 200, message: 'Free-tier status retrieved', data: status };
+      if (url.includes('/reservations')) throw Object.assign(new Error('down'), { status: 500, code: 'SERVER_ERROR' });
+      return inner(method, url, body, opts, meta);
+    },
+  });
+  expect(flat(frame), frame).toContain(states['availability.reservedUnread']);
+  expect(all('button', states['availability.retry']).length, frame).toBe(1);
+  expect(all('link', states['availability.reservations']).length, frame).toBe(1);
+  expect(all('button', strings['zero.reinstalled.projects']).length, frame).toBe(1);
+  expect(all('button', strings['zero.capacity.rent']).length, frame).toBe(0);
+}, 240_000);
+
 test('a login that may not get computers is told which login can', async () => {
   const frame = await open('emptyLimited');
   expect(flat(frame), frame).toContain(strings['zero.empty.bodyNoCreate']);

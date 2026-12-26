@@ -9,12 +9,12 @@
  Demo                  │                                                                                              █
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │ Technical name                                                                   fra-7 [copy]█
- Programs              │ Server ID           5e00…0007 [copy]                                                         █
- Schedules             │ Plan                Paid                                                                     █
- Scripts               │ Place               DE Frankfurt                                                             █
- Logs                  │ Kind                Shared hardware                                                          █
- Tunnels               │ Allowed to run VMs  No                                                                       █
+On atlas ▾             │ Plan                Paid                                                                     █
+ Programs              │ Place               DE Frankfurt                                                             █
+ Schedules             │ Kind                Shared hardware                                                          █
+ Scripts               │ Allowed to run VMs  No                                                                       █
+ Logs                  │ Technical name                                                                   fra-7 [copy]█
+ Tunnels               │ Server ID           5e00…0007 [copy]                                                         █
  Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
  VMs                   │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

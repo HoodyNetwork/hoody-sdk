@@ -50,6 +50,7 @@
   "zip.title": "Baixar pastas",
   "zip.lede": "Cada pasta vai em um único arquivo .zip, direto de {{name}} para o navegador, que mostra o progresso.",
   "zip.notRunning": "Inicie o computador para baixar os arquivos dele.",
+  "zip.noKit": "Este computador foi criado sem o Hoody Kit, então não tem o gerenciador de arquivos necessário para o download.",
   "zip.noAddress": "O gerenciador de arquivos deste computador ainda não tem endereço.",
   "zip.field": "Pasta",
   "zip.fieldHelp": "Um caminho completo, como /home/me/project.",

@@ -5,12 +5,13 @@
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { Box, Text, setColourTier } from '../../term/prim';
+import { TRUECOLOR } from '../../term/prim/tokens';
 import { RealmChips } from '../../pages/computers/parts/Bits';
 import { REALM_HEX } from '../../term/shell/realmColour';
 
-const LINE = [0x20, 0x20, 0x23]; // tokens.ts raised, dark (the tag tint)
 const realms = [{ id: 'r1', name: 'Personal', color: 'teal' }, { id: 'r2', name: 'Acme client', color: 'orange' }] as never;
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const LINE = rgb(TRUECOLOR.dark.raised); // the tag tint
 
 async function cells(ids: string[]) {
   const t = await drawTest(<Box dir="row"><Text>name </Text><RealmChips ids={ids} realms={realms} /></Box>, { width: 50, height: 1 });

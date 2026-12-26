@@ -29,8 +29,8 @@
   "ext.whyHeld": "之前的续租可能已经完成。先检查一下。",
   "ext.close": "关闭",
   "ext.loadErr": "无法读取你的租约。",
-  "ext.gone": "你的账户中没有这笔租约。",
-  "ext.mayNot": "此会话无法续租。请使用管理账单的账户登录。",
+  "ext.gone": "你的账号中没有这笔租约。",
+  "ext.mayNot": "此会话无法续租。请使用管理账单的账号登录。",
   "ext.freeTitle": "无需续租",
   "ext.free": "免费服务器没有到期日，无需续租。",
   "ext.sliceTitle": "通过订阅续费",
@@ -60,6 +60,6 @@
   "ext.refused.serverGone": "这台服务器已不在这笔租约中，因此无法续租。未扣费。",
   "ext.refused.lengthGone": "此时长已不再提供。未扣费。选择其他时长。",
   "ext.refused.noPrice": "这台服务器目前没有续租价格。未扣费。请联系客户支持为它续租。",
-  "ext.refused.notFound": "你的账户中没有这笔租约。未扣费。",
+  "ext.refused.notFound": "你的账号中没有这笔租约。未扣费。",
   "ext.refused.other": "续租未成功。未扣费。"
 }

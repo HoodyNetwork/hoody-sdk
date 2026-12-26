@@ -28,6 +28,14 @@ export default [
         expect: { nodes: [{ target: { role: 'meter', name: 'Disk' }, value: '95%, very high' }] },
         only: { platform: 'term', why: 'the web driver reads a value from form fields only; the web meter says it in aria-valuetext' },
       },
+      // A level that is bad when low (a stock, a battery) brings its own words.
+      {
+        name: 'the caller\'s words say the level',
+        props: { value: 8, label: 'Stock', tone: 'danger', words: '8%, very low' },
+        steps: [],
+        expect: { nodes: [{ target: { role: 'meter', name: 'Stock' }, value: '8%, very low' }] },
+        only: { platform: 'term', why: 'the web driver reads a value from form fields only; the web meter says it in aria-valuetext' },
+      },
       // A fill meter spans the whole line: at half it ends in its own dim cells at the edge. The small size is ten cells,
       // five dim ones followed by the empty rest of the line.
       {
@@ -53,7 +61,7 @@ export default [
     cases: [{ name: 'a progress bar with its count (presentational)', props: { done: 3, total: 7, label: 'Setup' }, steps: [], expect: { nodes: [{ target: { role: 'progressbar', name: 'Setup' } }, { target: { text: '3 of 7' } }] } }],
   }),
   scenarios('Sparkline', Sparkline, {
-    ignored: { className: css },
+    ignored: { className: css, near: 'look only: where the drawing\'s lowest line stands; the terminal\'s blocks always start at 0' },
     unsupported: {},
     cases: [{ name: 'a chart named by what it shows (presentational)', props: { points: [1, 4, 2, 8], label: 'Requests per hour' }, steps: [], expect: { nodes: [{ target: { role: 'img', name: 'Requests per hour' } }] } }],
   }),
@@ -63,7 +71,7 @@ export default [
     cases: [{ name: 'a named list (presentational)', props: { label: 'Recent', children: h(WidgetRow, { label: 'backup ran' }) }, steps: [], expect: { nodes: [{ target: { role: 'list', name: 'Recent' } }, { target: { text: 'backup ran' } }] } }],
   }),
   scenarios('WidgetRow', WidgetRow, {
-    ignored: { className: css, icon: 'look only: the terminal shows the tone\'s mark, not an icon set' },
+    ignored: { className: css, icon: 'look only: the terminal shows the tone\'s mark, not an icon set', own: 'the terminal itself decides the writing direction', wraps: 'the terminal gives every row that is too full a second line, asked or not' },
     unsupported: {},
     cases: [
       { name: 'a row with an address is a link', props: { label: 'Nightly backup', href: '/schedules' }, mount: routed as never, steps: [], expect: { nodes: [{ target: { role: 'link', name: /Nightly backup/ } }] } },

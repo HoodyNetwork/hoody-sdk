@@ -27,10 +27,11 @@
 //     a full stream budget cuts a tile in view before the dock and the focused tile; a cut tile reads the state every 5 s. The
 //     engine follows the strongest of its holders, so a passive tile never downgrades the AI tab's open chat.
 //   - The tile takes text only: no files (the AI tab adds them; a file dropped on it is refused, never opened by the browser), no model chip and no Options (those stay in AI).
+//   - A typed /clear asks first, in the AI page's words, and is sent only between turns; no other "/" command is the tile's own.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { useCore } from '@core';
 import {
-  CONV_MAX, ChatLinkHost, Composer, usePageLink, type LinkTarget, SessionView, Spinner, StatusPill, TextButton, attemptTarget, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
+  CONV_MAX, ChatLinkHost, Composer, ConfirmDialog, composerPlain, usePageLink, type LinkTarget, SessionView, Spinner, StatusPill, TextButton, attemptTarget, attemptsOf, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
   useRefuseStrayFiles, useSizeClass, useStrings, useWhy, type ActiveSource, type ComposerNote, type ConvRef, type ShownComputer, type Translate,
 } from '@kit';
 import { linkBoardAddPath } from '../links';
@@ -146,10 +147,31 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
   useEffect(() => () => onStop(null), [onStop]);
   // A question that arrived while the person was writing holds the first send back, as on the AI page.
   const heldQ = useHeldQuestion(target, skippedQuestion(source.snapshot()));
-  const send = () => { heldQ.sent(); c.send(); };
+  // /clear cannot be undone: a typed one asks first, as on the AI page, whichever way it is sent (Send, Enter, Send it now). `at`: the
+  // chat it was asked for, so a tile that turns to another chat drops the question and its note. The note goes once the box says other words.
+  const [clear, setClear] = useState<{ at: string; k: 'ask' | 'wait' | 'files' } | null>(null);
+  const clearing = clear?.at === target && (clear.k === 'ask' || isClear(a.draft)) ? clear.k : null;
+  const post = () => { heldQ.sent(); c.send(); };
+  const send = () => {
+    if (isClear(a.draft)) { setClear({ at: target, k: 'ask' }); return; }
+    setClear(null);
+    post();
+  };
+  // Clear pressed: the chat as it is now decides, not as it was when the question opened. Only between turns, and never with the files
+  // the chat's draft holds (the source would send them with it). The draft stays until the send takes it, so Cancel loses nothing.
+  const doClear = () => {
+    setClear(null);
+    if (!isClear(attemptsOf(target).draft)) return;
+    const now = source.snapshot().facts;
+    if (now.turn || now.gate !== 'none' || now.queued) { setClear({ at: target, k: 'wait' }); return; }
+    if ((source.draftFiles?.() ?? []).length > 0) { setClear({ at: target, k: 'files' }); return; }
+    post();
+  };
   const notes: ComposerNote[] = heldQ.note ? [heldQ.note] : [];
+  if (clearing === 'wait') notes.push({ key: 'clear', text: t('conv.clear.wait'), warn: true, status: true });
+  if (clearing === 'files') notes.push({ key: 'clear', text: t('conv.clear.files'), warn: true, status: true });
   const sa = a.send, st = a.stop;
-  if (sa?.k === 'notSent') notes.push({ key: 'send', text: t('conv.send.notSent'), warn: true, status: true, sends: { label: t('conv.send.again'), onPress: send } });
+  if (sa?.k === 'notSent') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), sends: { label: t('conv.send.again'), onPress: send } });
   if (sa?.k === 'unresolved') notes.push({ key: 'send', text: t('conv.send.unresolved'), warn: true, status: true });
   if (sa?.k === 'unknown') notes.push({ key: 'send', text: t('conv.send.unknown'), warn: true, status: true, end: <TextButton onPress={c.dismiss}>{t('conv.send.dismiss')}</TextButton> });
   if (sa?.k === 'dismissed') notes.push({ key: 'send', text: t('conv.send.dismissed'), status: true });
@@ -180,9 +202,23 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
         // hands focus to the transcript; the key stops there, so Tile.tsx's own Escape (leave the tile) never hears it.
         onEmptyEscape={toLog}
       />
+      <ConfirmDialog
+        overlayId="board-conv-clear"
+        isOpen={clearing === 'ask'}
+        // Closes the question only: a note Clear itself just left (wait, files) stays.
+        onOpenChange={(o) => { if (!o) setClear((x) => (x?.k === 'ask' ? null : x)); }}
+        tone="danger"
+        title={t('conv.clear.title')}
+        body={t('conv.clear.body')}
+        confirmLabel={t('conv.clear.confirm')}
+        onConfirm={doClear}
+      />
     </div>
   );
 }
 
+/** The agent's own /clear: "/clear" alone on one line (spaces after it are trimmed when it is sent, convComposer EXACT). Words or a
+ *  line break after it are not the command: they go to the agent as typed. */
+const isClear = (draft: string): boolean => /^\/clear[ \t]*$/u.test(composerPlain(draft));
 const NO_ATT: readonly never[] = [];
 const noop = () => {};

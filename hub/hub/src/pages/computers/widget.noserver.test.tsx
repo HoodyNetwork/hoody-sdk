@@ -1,6 +1,6 @@
 // The Home widget on a running computer whose server is not known: its programs cannot be read, so the
 // foot says why, never "Start … to open its programs" for a computer that is running, and no programs read runs.
-// A stopped computer keeps the Start line; one that is still starting says so and is never told to "Start".
+// A stopped computer keeps the Start line; one that is still being made says so and is never told to "Start".
 import { chooseComputer, fixtureWorld } from '@core';
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen } from '@app/testing';
@@ -29,10 +29,10 @@ describe('computers widget: server not known', () => {
     expect(screen.queryByText(strings['prog.noServer.body'])).toBeNull();
   }, 30000);
 
-  it('a computer that is still starting says so, with no Start line', async () => {
+  it('a computer that is still being made says so, with no Start line', async () => {
     await renderPage(host, { state: 'noServer' });
     await choose('dune');
-    await screen.findByText(strings['state.starting.note'], undefined, { timeout: 8000 });
+    await screen.findByText(strings['making.note'], undefined, { timeout: 8000 });
     expect(screen.queryByText(strings['widget.stopped'].replace('{{name}}', 'dune'))).toBeNull();
   }, 30000);
 });

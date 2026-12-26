@@ -4,21 +4,21 @@
  settings.
  ▌1 Name and colour   2 Computers   3 Create
  ──────────────────────────────────────────────────────────────────────────────
- ▸ Your choices                                                               █
- ── Name your realm ──────────────────────────────────────────────────────────█
- The name and colour it shows in the realm menu.                              █
- Name                                                                         █
- ┃ Personal                                                                   █
- ✗ Another realm already has this name. Pick another.                         █
- Colour                                                                       █
- [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]         █
- Kept on this device only.                                                    █
-                                                                              █
- Questions                                                                    █
- ▸ What is a realm?
- ▸ What is in a new realm?
- ▸ Does adding a computer here take it out of its other realms?
- ▸ Can I make a new computer in an empty realm?
+ ▸ Your choices
+ ── Name your realm ───────────────────────────────────────────────────────────
+ The name and colour it shows in the realm menu.
+ Name
+ ┃ Personal
+ ✗ Another realm already has this name. Pick another.
+ Colour
+ [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]
+ Kept on this device only.
+
+
+
+
+
+ ▸ Questions  5
  ──────────────────────────────────────────────────────────────────────────────
                                                              [Cancel]   Next →
  Typing · Esc leaves the field · Ctrl+K commands

@@ -36,7 +36,7 @@ export function reservationSpecs(t: T, r: Reservation) {
 export function reservationStatus(t: T, r: Reservation, now: number) {
   if (overdue(r, now)) return <StatusPill tone="warn" icon="warn" wrap>{readyText(t, r.readyBy, now).text}</StatusPill>;
   return (
-    <StatusPill tone={r.state === 'fulfilled' ? 'ok' : 'neutral'} icon={r.state === 'pending' ? 'clock' : undefined} wrap>
+    <StatusPill tone={r.state === 'fulfilled' ? 'ok' : 'neutral'} icon={r.state === 'pending' ? 'hourglass' : undefined} wrap>
       {t(`res.state.${r.state}`)}
     </StatusPill>
   );

@@ -249,7 +249,6 @@
   "why.instant.line": "Les précommandes prennent plus de temps",
   "row.computers": "Ordinateurs",
   "row.vms.value": "Avec KVM, sur les machines compatibles",
-  "show.specs": "Détails matériels complets",
   "show.track": "Ouvrez une réservation pour consulter les détails de livraison et le reçu.",
   "show.bare": "Créez des milliers d’ordinateurs sur un seul serveur physique",
   "show.vms": "Le nombre d’ordinateurs Hoody que vous pouvez faire tourner en parallèle dépend du matériel et de la charge de travail.",

@@ -28,6 +28,8 @@
   "facts.accessValue": "비공개: 나만",
   "facts.notes": "메모",
   "facts.notesValue": "넓은 정보 항목은 그리드 아래에서 두 열에 걸쳐 표시돼요.",
+  "star.label": "스타 누르기",
+  "star.named": "스타 누르기, 스타 {{n}}개",
   "sec.bands": "배너",
   "sec.bandsDesc": "페이지(40px)나 표(36px) 전체에 해당하는 문장 하나와 동작 한두 개를 표시해요. 안내에는 중립색을 쓰고 경고와 위험에만 색을 더해요. 파란색은 쓰지 않아요.",
   "band.stale": "12:03에 읽은 내용을 표시하고 있어요.",

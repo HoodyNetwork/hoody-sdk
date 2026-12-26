@@ -26,6 +26,27 @@ test('the cells after the mark are plain spaces in the drawn frame (no U+00A0)',
   t.renderer.destroy();
 });
 
+// A line of several parts (a count and the words after it): the blank before the cut may be a part's first, its last or a part
+// of its own. The line is cut as one string would be.
+test('a cut on a blank inside or between parts leaves no gap before the mark', async () => {
+  const cut = async (parts: readonly string[], width: number): Promise<string> => {
+    const t = await drawTest(
+      <FocusRoot><Box width={width} height={1} dir="row"><ClipRow>{parts.map((p, i) => <Text key={i}>{p}</Text>)}</ClipRow></Box></FocusRoot>,
+      { width: width + 4, height: 3 },
+    );
+    let f = await t.settle();
+    for (let i = 0; i < 3; i++) { await new Promise((r) => setTimeout(r, 20)); f = await t.settle(); }
+    t.renderer.destroy();
+    return f.split('\n')[0]!.trimEnd();
+  };
+  expect(await cut(['2', ' · ', '3 failed'], 3)).toBe('2…');
+  expect(await cut(['2', ' · ', '3 failed'], 5)).toBe('2 ·…');
+  expect(await cut(['atlas stopped ', 'after'], 15)).toBe('atlas stopped…');
+  expect(await cut(['atlas', ' ', 'stopped'], 7)).toBe('atlas…');
+  // In a word, the mark stays at the edge.
+  expect(await cut(['2', ' · ', '3 failed'], 8)).toBe('2 · 3 f…');
+});
+
 test('the blank cells keep the row background under them (a selected row stays filled)', async () => {
   for (const bg of ['card', 'selected'] as const) {
     const { t } = await render(bg);

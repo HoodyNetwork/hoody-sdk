@@ -1,4 +1,7 @@
 {
+  "run.title": "Comandi eseguiti al caricamento",
+  "run.ifTrusted": "Se le accordi fiducia, questi comandi partono su questo computer con il tuo account ogni volta che un agente la carica.",
+  "run.now": "Questi comandi partono su questo computer con il tuo account ogni volta che un agente la carica.",
   "grant.open": "Esamina e accorda fiducia…",
   "grant.title": "Vuoi accordare fiducia a {{name}}?",
   "grant.confirm": "Accorda fiducia",
@@ -12,8 +15,8 @@
   "grant.tools": "Strumenti richiesti",
   "grant.model": "Modello richiesto",
   "grant.changed": "I file sono cambiati dopo l'installazione. L'elenco mostra i file presenti ora sul computer anziché quelli installati in origine.",
-  "grant.bindInstalled": "Accordi fiducia ai file come erano al momento dell'installazione. Se da allora sono cambiati sul computer, l'agente rifiuta la richiesta e non accorda fiducia.",
-  "grant.bindNow": "Accordi fiducia ai file come sono sul computer quando l'agente applica la modifica, incluse eventuali modifiche apportate dopo l'apertura di questa schermata.",
+  "grant.bindInstalled": "Accordi fiducia ai file come erano al momento dell'installazione. Se da allora sono cambiati sul computer, la richiesta viene rifiutata e la fiducia non viene accordata.",
+  "grant.bindNow": "Accordi fiducia ai file come sono sul computer nel momento in cui la modifica viene applicata, incluse eventuali modifiche apportate dopo l'apertura di questa schermata.",
   "grant.moved": "La skill è cambiata mentre questa schermata era aperta. Non è stato inviato nulla. Esaminala di nuovo.",
   "revoke.open": "Revoca fiducia…",
   "revoke.title": "Vuoi revocare la fiducia a {{name}}?",
@@ -26,7 +29,7 @@
   "held.revoke": "La revoca della fiducia a {{name}} potrebbe essere riuscita. Seleziona “Ricontrolla” per leggere l'elenco. La richiesta non viene inviata di nuovo.",
   "held.elsewhere": "La modifica dello stato di attendibilità di {{name}} richiesta da un'altra pagina potrebbe essere riuscita. Verifica l'esito su quella pagina.",
   "err.notFound": "Il computer non ha traccia dell'installazione di questa skill, quindi non puoi cambiarne lo stato di attendibilità. Non è cambiato nulla.",
-  "err.refusedGrant": "L'agente ha rifiutato la richiesta. Non è cambiato nulla. Se i file sono cambiati sul computer, esaminali di nuovo.",
+  "err.refusedGrant": "La richiesta è stata rifiutata. Non è cambiato nulla. Se i file sono cambiati sul computer, esaminali di nuovo.",
   "dismiss": "Smetti di seguire",
   "dismissTitle": "Vuoi smettere di seguire questa modifica?",
   "dismissBody": "L'Hub interrompe la verifica. La modifica potrebbe comunque essere riuscita. L'elenco mostra cosa c'è sul computer."

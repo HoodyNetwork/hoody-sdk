@@ -22,7 +22,8 @@ export type Beat =
   /** fail: is_error; output: what the tool answered; code: the result's error_code (hook_held, outcome_unknown). */
   | { k: 'tool'; name: string; summary: string; input?: Rec; fail?: boolean; output?: string; code?: string }
   | { k: 'confirm'; tool: string; params: Rec; detail?: string; risk?: string; offerSession?: boolean; denied?: Beat[] }
-  | { k: 'question'; question: string; options: string[] }
+  /** rich: a workflow's choices. They go out as `rich_options` with `options` null, and only a title among them is an answer. */
+  | { k: 'question'; question: string; options: string[]; rich?: Rec[] }
   | { k: 'fail'; code: string; retryAt?: string; diag?: { provider: string; http_status: number } }
   /** Parallel workflow lanes: every confirm parks at once; the turn goes on when all are decided. */
   | { k: 'lanes'; gates: { tool: string; params: Rec }[] }
@@ -48,6 +49,8 @@ export interface SeedSession { sid: string; turns: { text: string; script: Beat[
 export interface SeedPicture { name: string; id?: string; media?: string; bytes?: number }
 type ScriptName = 'dashboard' | 'approval' | 'question' | 'followUp' | 'failed' | 'markdown' | 'lanes' | 'helper' | 'helperAsks' | 'stepFacts' | 'attach' | 'hostile' | 'access';
 
+/** A person's plan on the fake computer. `says`: what GET /acp/agents says of `on`, where that is not the truth. */
+export interface FakePlan { signedIn: boolean; on: boolean; says?: boolean }
 export interface FakeOptions {
   account: string;
   owner?: string;
@@ -75,9 +78,23 @@ export interface FakeOptions {
   /** The first create never reaches the agent: its answer is lost and no session or key row is made (the retire then proves it was not admitted). */
   createLostBefore?: boolean;
   /** The first create is refused with this status and code; nothing is made and the key is consumed. */
-  createRefuse?: { status: number; code: string };
+  createRefuse?: { status: number; code: string; details?: Record<string, unknown> };
+  /** The agent's platform login is gone, though its status still reads as signed in: this many new chats, messages and follow-ups
+   *  answer 503 restriction_unknown and nothing is made (Infinity: until a sign-in goes through; 1: signed in again from elsewhere after
+   *  the first). */
+  signedOut?: number;
+  /** Why those are refused, as a newer agent says it (core loginCause); absent: an older agent, which names no cause. */
+  signedOutCause?: 'login_refused' | 'platform_unavailable';
+  /** What signIn finds, taken in order (the last repeats), each after `signMs`. Default: refused, 'key', at once. */
+  signs?: SignInResult[];
+  signMs?: number;
   /** GET /acp/default: its body; 'fail' answers 500; absent: `{delegated_agent: ''}`. */
   acpDefault?: unknown;
+  /** The person's Claude and Google plans on the computer (GET /acp/agents): `on` false until switched on; 'fail' answers 500.
+   *  Absent: both signed in and on. A create on a plan that is not on is refused with `delegated_agent_unavailable`. */
+  plans?: 'fail' | { claude?: FakePlan; antigravity?: FakePlan };
+  /** The switch is refused (500). */
+  planOnFails?: boolean;
   /** An attach carrying helper_gates to a session started without them answers 400 helper_gates_unavailable. */
   helperGatesUnavailable?: boolean;
   /** The first turn's answer is lost. */
@@ -139,6 +156,8 @@ export interface FakeOptions {
   answerLagMs?: number;
   /** With answerLagMs: an answer in flight fails (the agent rolls it back; the question stays parked). */
   answerFail?: boolean;
+  /** Every answer is refused 400 with these words; the question stays parked. */
+  answerRefuse?: string;
   /** The first confirm is refused 429 rate_limited (the gate stays parked). */
   rateLimitOnce?: boolean;
   /** An unrelated frame on every live session this often (ms): a busy stream never goes quiet. */
@@ -151,7 +170,7 @@ interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; run
 const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id'];
 
 // The scripted agent's own words are record data (what an agent would say), kept out of the code as JSON.
-export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command', string> };
+export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command' | 'refused', string> & { choose: { question: string; rich: Rec[] } } };
 
 export class FakeAgent implements AgentIO {
   private readonly o: FakeOptions;
@@ -253,12 +272,12 @@ export class FakeAgent implements AgentIO {
   }
   /** Tests: the stream place of the last frame sent. */
   get lastSeq(): number { return this.seq; }
-  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string, lane = false, call?: string): Gate {
+  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[]; rich?: Rec[] }, resume: (ok: boolean) => void, helper?: string, lane = false, call?: string): Gate {
     const dnum = ++this.n, gid = 'gate-' + dnum;
     const ref = { id: gid, generation: 1, type: b.k };
     const payload: Rec = b.k === 'confirm'
       ? { gate_id: dnum, tool_name: b.tool, params: b.params, detail: b.detail ?? '', risk: b.risk ?? '', offer_session_allow: b.offerSession === true }
-      : { question_id: dnum, question: b.question, options: b.options };
+      : { question_id: dnum, question: b.question, ...(b.rich ? { options: null, rich_options: b.rich } : { options: b.options }) };
     if (helper) payload.helper_id = helper;
     if (helper && call) payload.parent_tool_call_id = call;
     if (b.k === 'confirm' && this.o.leaseRequired) payload.lease_required = true;
@@ -436,8 +455,23 @@ export class FakeAgent implements AgentIO {
     return this.ok({ auth_active: true, account_id: this.o.account, owner_fingerprint: this.o.owner ?? 'fp-ada', restriction: 'none', realm_isolation_by_realm: {} });
   }
   probe(realm: string) { this.rec('probe', realm); return this.ok({ items: [] }); }
-  // Core's sign-in without a key to give (no cached 2FA token, a token session): refused, nothing sent.
-  signIn(): Promise<SignInResult> { this.rec('signIn'); return Promise.resolve({ kind: 'refused', reason: 'key' }); }
+  // Core's sign-in as scripted (o.signs); without a script, one that has no key to give (no cached 2FA token, a token session): refused,
+  // nothing sent.
+  signIn(): Promise<SignInResult> {
+    this.rec('signIn');
+    const list = this.o.signs ?? [{ kind: 'refused', reason: 'key' } as SignInResult];
+    const r = list[Math.min(this.signed++, list.length - 1)] as SignInResult;
+    const found = (): SignInResult => { if (r.kind === 'signedIn') { this.o.auth = 'ready'; this.o.signedOut = 0; } return r; };
+    return this.o.signMs ? new Promise((res) => { this.clock.set(() => res(found()), this.o.signMs!); }) : Promise.resolve(found());
+  }
+  private signed = 0;
+  /** One more message refused because the agent is signed out (o.signedOut). */
+  private refusedOut(): boolean {
+    const left = this.o.signedOut ?? 0;
+    if (this.seeding || left <= 0) return false;
+    this.o.signedOut = left - 1;
+    return true;
+  }
   // The replace as scripted (o.replace: one result, or a list taken in order, the last one repeating). A 'signedIn' also
   // makes the agent's status name this account from then on, as the real proof read would find it.
   replaceLogin(): Promise<SignInResult> {
@@ -472,6 +506,26 @@ export class FakeAgent implements AgentIO {
     if (this.o.acpDefault === 'fail') return this.no(500, 'internal');
     return this.ok(this.o.acpDefault === undefined ? { delegated_agent: '' } : this.o.acpDefault);
   }
+  /** One plan of the computer as it stands now (a test may change it between two sends). */
+  private planNow(member: 'claude' | 'antigravity'): FakePlan {
+    return (this.o.plans && this.o.plans !== 'fail' ? this.o.plans[member] : undefined) ?? { signedIn: true, on: true };
+  }
+  planAgents(realm: string) {
+    this.rec('planAgents', realm);
+    if (this.o.plans === 'fail') return this.no(500, 'internal');
+    const row = (name: 'claude' | 'antigravity') => {
+      const p = this.planNow(name);
+      return { name, installed: true, install_state: 'ok', logged_in: p.signedIn ? 'logged_in' : 'logged_out', enabled: p.says ?? p.on, startable: p.signedIn };
+    };
+    return this.ok({ status: 'ok', report: { agents: [row('claude'), row('antigravity')] } });
+  }
+  planOn(member: 'claude' | 'antigravity', realm: string) {
+    this.rec('planOn', member, realm);
+    if (this.o.planOnFails) return this.no(500, 'internal');
+    const p = this.planNow(member);
+    this.o.plans = { ...(this.o.plans && this.o.plans !== 'fail' ? this.o.plans : {}), [member]: { ...p, on: true } };
+    return this.ok({ status: 'ok' });
+  }
   attach(body: AttachBody, realm: string) {
     this.rec('attach', body, realm);
     if (!this.ss.has(body.attach)) return this.no(404, 'not_found');
@@ -494,7 +548,10 @@ export class FakeAgent implements AgentIO {
     // A retired key is refused before any session is reserved, whatever arrives later with it.
     if (this.createFenced.has(key)) return this.no(409, 'create_key_retired', { details: { admitted: 'false' } });
     if (this.o.createLostBefore && !this.lost.before) { this.lost.before = true; return Promise.reject({ pending: true, kind: 'pending' }); }
-    if (this.o.createRefuse && !this.lost.refuse) { this.lost.refuse = true; return this.no(this.o.createRefuse.status, this.o.createRefuse.code); }
+    const plan = 'delegated_agent' in body && (body.delegated_agent === 'claude' || body.delegated_agent === 'antigravity') ? this.planNow(body.delegated_agent) : null;
+    if (plan && this.o.plans !== 'fail' && !(plan.on && plan.signedIn)) return this.no(409, 'delegated_agent_unavailable');
+    if (this.refusedOut()) return this.no(503, 'restriction_unknown', this.o.signedOutCause ? { details: { cause: this.o.signedOutCause } } : {});
+    if (this.o.createRefuse && !this.lost.refuse) { this.lost.refuse = true; return this.no(this.o.createRefuse.status, this.o.createRefuse.code, this.o.createRefuse.details ? { details: this.o.createRefuse.details } : {}); }
     // A fork onto a Hoody model: an agent that does not know it refuses the field before it reserves the key.
     if ('fork' in body && (body as L.ForkBody).backend !== undefined && !(this.o.caps ?? DEFAULT_CAPS).includes(ON_HOODY_CAP)) return this.no(400, 'bad_request');
     let sid = this.createdByKey.get(key);
@@ -542,6 +599,7 @@ export class FakeAgent implements AgentIO {
     if (s.fenced.has(key)) return this.no(409, 'turn_key_retired', { details: { admitted: 'false' } });
     const seen = s.keys.get(key);
     if (L.isObj(seen)) return this.keyPrint.get(sid + ' ' + key) === print ? this.ok({ ...seen, duplicate: true }) : this.no(422, 'idempotency_key_reused');
+    if (this.refusedOut()) return this.no(503, 'restriction_unknown', this.o.signedOutCause ? { details: { cause: this.o.signedOutCause } } : {});
     if (policy && this.strictOn(s)) return this.no(409, 'approval_policy_active');
     if (this.o.busy) return this.no(409, 'turn_in_flight');
     if (s.running || s.starting) return this.no(409, 'turn_in_flight');
@@ -595,6 +653,7 @@ export class FakeAgent implements AgentIO {
     if (s.fenced.has(key)) return this.no(409, 'command_key_retired', { details: { admitted: 'false' } });
     const seen = s.keys.get(key);
     if (L.isObj(seen)) return seen.kind === 'message' && this.keyText.get(sid + ' ' + key) === text ? this.ok({ ...seen, duplicate: true }) : this.no(422, 'idempotency_key_reused');
+    if (this.refusedOut()) return this.no(503, 'restriction_unknown', this.o.signedOutCause ? { details: { cause: this.o.signedOutCause } } : {});
     const id = 'cmd_' + ++this.n;
     const r: Rec = { command_id: id, kind: 'message', state: 'queued', admitted_at: '2026-10-23T05:00:00Z' };
     s.keys.set(key, r);
@@ -942,6 +1001,10 @@ export class FakeAgent implements AgentIO {
     if (g.kind !== 'question') return this.no(409, 'gate_type_mismatch');
     // Another answer is being applied: this one is not (no details: that answer may still fail).
     if (g.claimed) return this.no(409, 'gate_already_answered');
+    if (this.o.answerRefuse !== undefined) return this.no(400, 'bad_request', { data: { code: 'bad_request', message: this.o.answerRefuse } });
+    // A workflow's question takes one of its choices, by title in any case; anything else is refused and it stays parked.
+    const titles = (g.payload.rich_options as Rec[] | undefined)?.map((x) => String(x.title));
+    if (titles && !titles.some((x) => x.toLowerCase() === String(body.answer ?? '').trim().toLowerCase())) return this.no(400, 'bad_request', { data: { code: 'bad_request', message: `the answer names none of the question's options (${titles.join(', ')}): send answer = an option's title, with text = the input of an option that takes one; the question is still parked` } });
     const turn = s.running;
     const apply = () => {
       if (!this.gateFor(s, g.id, g.generation) || s.running !== turn) return;

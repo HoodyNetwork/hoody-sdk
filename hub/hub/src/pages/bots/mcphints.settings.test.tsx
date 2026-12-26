@@ -64,6 +64,8 @@ beforeEach(() => {
 describe('Settings: MCP hints', () => {
   const sw = () => screen.queryByRole('switch', { name: 'Tell connected apps what is waiting' });
   const save = () => screen.getByRole('button', { name: /^Save/ });
+  /** The switch stands under "More for experts". */
+  const openFold = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
   it('an older agent (no mcp_hints in the read): no switch, and a Behaviour save sends no mcp_hints', async () => {
     await host(botAt({ name: 'Chief' }));
     expect(sw()).toBeNull();
@@ -76,6 +78,7 @@ describe('Settings: MCP hints', () => {
   });
   it('on by default: turning it off makes the form dirty and Save sends mcp_hints false', async () => {
     await host(botAt({ mcpHints: true }));
+    await openFold();
     expect(sw()).toBeChecked();
     expect(screen.getByText(strings['behaviour.mcpHintsOn'])).toBeInTheDocument();
     await userEvent.click(sw()!);
@@ -87,6 +90,7 @@ describe('Settings: MCP hints', () => {
   });
   it('off: one press turns it back on, and Save sends true', async () => {
     await host(botAt({ mcpHints: false }));
+    await openFold();
     expect(sw()).not.toBeChecked();
     await userEvent.click(sw()!);
     await userEvent.click(save());

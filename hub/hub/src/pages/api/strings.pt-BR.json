@@ -57,7 +57,7 @@
   "http.next": "Veja exemplos de outras chamadas",
   "mcp.title": "Conecte a um Bot via MCP",
   "mcp.desc": "Cada Bot tem endereço e chaves próprios.",
-  "mcp.bot": "Abra a aba “Link e chaves” do seu Bot",
+  "mcp.bot": "Abra a guia “Link e chaves” do seu Bot",
   "mcp.open": "Abrir Bots",
   "mcp.key": "Crie uma chave de link para este cliente",
   "mcp.access": "Use uma chave do Bot aqui. Mantenha as chaves da conta em sigilo.",

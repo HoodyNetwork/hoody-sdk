@@ -6,14 +6,15 @@ import { Band, Button, ConfirmDialog, Drawer, Outcome, OutcomeBanner, Spinner, S
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Row } from '../logic';
 import { EMPTY_ADD, checkAdd } from '../sandbox/addform';
-import { editOut } from '../sandbox/busy';
+import { editOut, lifecycleOut, removalOut, sandboxBusy } from '../sandbox/busy';
 import sbStrings from '../sandbox/strings.en.json';
 import strings from '../strings.en.json';
 import { checkEdit, dismissEditAttempt, editBusy, editHolds, editStore, readEditable, runEdit, useEditAttempts, type EditAttempt, type Editable } from './edit';
 import { opKey } from './ops';
 
 /** The drawer, bound to what it was opened for: the partition (account, realm, computer), the computer itself and
- *  the program by id. Any of them changing closes it, and nothing is sent for it any more. */
+ *  the program by id. Any of them changing closes it, and no new Save goes out for it. A Save already pressed still goes
+ *  to this computer and program, never to the ones shown by then (a sign-out or another account ends it). */
 export interface EditAsk {
   part: string;
   target: Target;
@@ -84,6 +85,9 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
   const askedRow = asked ? rows?.find((r) => r.key === asked.key) : undefined;
   const fits = !!asked && asked.part === part && !!target && sameComputer(asked.target, target) && !!askedRow && editable(askedRow);
   const waiting = fits && !!askedRow && blocked(askedRow);
+  /** `waiting` as it is now: a Save reads the program before it sends, and another change can begin during that read. */
+  const waitingNow = useRef(waiting);
+  waitingNow.current = waiting;
   // Read when another change starts, never a reason to re-run: set by the open drawer (EditForm), cleared at each ask.
   const typed = useRef(false);
   const touched = useCallback((dirty: boolean) => {
@@ -169,7 +173,9 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
         if (editBusy(editStore.get(k))) return;
         const body = { ...(next.name !== was.name ? { name: next.name } : {}), ...(next.command !== was.command ? { command: next.command } : {}) };
         if (!('name' in body) && !('command' in body)) return;
-        void runEdit(k, { id: a.id, name: next.name, command: next.command, body, target: a.target }).then((end) => {
+        // Asked of the edit's own computer too: once another one is shown, `waiting` says nothing about this program.
+        const waits = () => waitingNow.current || sandboxBusy(a.part, a.target, a.key, a.id) || lifecycleOut(a.target, a.key, a.id) || removalOut(a.target, a.id);
+        void runEdit(k, { id: a.id, name: next.name, command: next.command, body, target: a.target }, { was, waits }).then((end) => {
           if (end) said(end, next.name);
           refetch();
           // A refusal (or a send that never left) stays in the drawer; everything else closes the drawer it came from.
@@ -215,6 +221,15 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
 
   const read = was === 'loading' ? null : was;
   const at = api.attempt(ask.key);
+  // Somebody else changed the same field since it was read: nothing was sent. The drawer now starts from what is
+  // stored; what was typed stays in its field, and a field not typed in takes the stored value.
+  const now = at?.status === 'notSent' ? at.now : undefined;
+  useEffect(() => {
+    if (!now || !read) return;
+    setForm((f) => ({ name: f.name.trim() === read.name ? now.name : f.name, command: f.command === read.command ? now.command : f.command }));
+    setWas(now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer: `read` is what the drawer showed until then
+  }, [now]);
   // Busy from the press until the save is known: being sent, and the read-back that follows it (unknown, checking).
   // Nothing is typed, saved or closed meanwhile. An edit of the program not known yet (unknown) also refuses Save.
   const busy = at?.status === 'working' || (at?.status === 'unknown' && !!at.checking);
@@ -243,10 +258,15 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
     api.save(ask, read, { name, command: form.command });
   };
   const v = { name: ask.name || t('unnamed') };
+  // Changed elsewhere: in the body, not the footer. It holds a whole stored command, which may be long, and the footer
+  // never scrolls. It stays while another change is waited for: typing takes it away, so it must have been in sight.
+  const changed = now ? t('ed.changed', { ...v, now: [name !== now.name && now.name, form.command !== now.command && now.command].filter(Boolean).join(' · ') }) : null;
   const outcome =
     waiting ? <Outcome outcome="not_sent" title={t('ed.waits', v)} wrap /* noDetails: nothing was sent; Save waits for another change of the program to settle */ />
     // The headline is the Hub's own words; the computer's text stays under the kit's Details (error=).
     : at?.status === 'refused' ? <Outcome outcome="failed" title={t('ed.refused', v)} error={at.error} wrap />
+    : now ? undefined // said at the top of the body (`changed`)
+    : at?.status === 'notSent' && at.code === 'UNREADABLE' ? <Outcome outcome="not_sent" title={t('ed.unread', v)} wrap /* noDetails: the read's rejection is not kept (edit.ts readEditable answers null) */ />
     : at?.status === 'notSent' ? <Outcome outcome="not_sent" title={t('op.refused')} wrap /* noDetails: core refused before the send, so there is no rejection */ />
     : showErrors && problems.length ? <Outcome outcome="not_sent" title={t('ed.fix')} wrap /* noDetails: the Hub's own checks of the form; nothing was sent */ />
     : undefined;
@@ -262,6 +282,7 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
       dirty={dirty}
       busy={busy}
       outcome={outcome}
+      topNote={now ? 'changed' : null}
       primary={
         <Button variant="primary" onPress={onSave} isDisabled={!read || !dirty || held || waiting} disabledReason={waiting ? t('ed.waits', v) : undefined}>
           {busy ? t('ed.saving') : t('ed.save')}
@@ -270,7 +291,8 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
     >
       <Stack gap={4}>
         {was === 'loading' && <Spinner label={t('ed.loading')} />}
-        {was === null && (
+        {/* One place for both: "changed elsewhere" needs a program that was read. */}
+        {changed ? <Band tone="warn" /* noDetails: nothing was sent; the stored value is in the line */>{changed}</Band> : was === null && (
           <Band tone="warn" /* noDetails: the read's rejection is not kept (edit.ts readEditable answers null); Read again reads it anew */ actions={<TextButton onPress={() => setReads((n) => n + 1)}>{t('ed.readAgain')}</TextButton>}>
             {t('ed.readFailed')}
           </Band>

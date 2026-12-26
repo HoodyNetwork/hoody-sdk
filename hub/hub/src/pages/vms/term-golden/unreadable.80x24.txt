@@ -5,20 +5,20 @@
  ━━━━━─────────────────────────────────────────────────────────────────────────
  │ ! The VM program inside atlas answered in a way this Hub cannot     Details
  │   read. The Hub or the computer's programs may need an update.
- ── VMs ──────────────────────────────────────────────────────────────────────█
- · The VMs inside atlas cannot be shown.                                      █
-   This Hub cannot read what its VM program                                   █
-   answered. Check again later; if it stays,                                  █
-   contact support.                                                           █
-    Check again                                                               █
- ── This computer ────────────────────────────────────────────────────────────█
- VMs need a bare-metal server, with KVM on for the computer.                  █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Run VMs on this computer                                             [■ on ] █
- Bare metal · KVM is on for this computer.                                    ▀
+ ── VMs ───────────────────────────────────────────────────────────────────────
+ · The VMs inside atlas cannot be shown.
+   This Hub cannot read what its VM program
+   answered. Check again later; if it stays,
+   contact support.
+    Check again
+ ── This computer ─────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer                                              [■ on ]
+ Bare metal · KVM is on for this computer.
 
 
- Questions
- ▸ What is a VM?
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

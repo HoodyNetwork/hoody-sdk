@@ -151,6 +151,12 @@ const decided = scenarios('DecidedLine', DecidedLine, {
       expect: { nodes: [{ target: { text: strings['agent.d.session'] } }] },
     },
     {
+      name: 'what happens now, in the host\'s words, stands at its end',
+      props: { d: { kind: 'once', tool: '', text: '' }, next: 'The Bot goes on with this step.' },
+      steps: [],
+      expect: { nodes: [{ target: { text: strings['agent.d.once'] } }, { target: { text: 'The Bot goes on with this step.' } }] },
+    },
+    {
       name: 'an answered question names its question and the option sent',
       props: { d: { kind: 'answered', tool: '', text: 'Which port should the dashboard use?', answer: '8080' } },
       steps: [],

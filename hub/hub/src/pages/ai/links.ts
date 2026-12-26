@@ -27,7 +27,7 @@ const HANDLE = /^[^\s/?#]{1,80}$/;
 const SID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-export type ModelsSection = 'default' | 'accounts' | 'claude' | 'antigravity' | 'allowance' | 'spending' | 'advanced';
+export type ModelsSection = 'default' | 'accounts' | 'claude' | 'antigravity' | 'chatgpt' | 'allowance' | 'spending' | 'advanced';
 
 const MODELS = '/ai/models';
 

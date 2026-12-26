@@ -105,6 +105,12 @@ describe('values', () => {
 });
 
 describe('new entry', () => {
+  it('has its Save from the start, before anything is typed', async () => {
+    await renderPage(page, { path: '/vault?edit=new' });
+    expect(await screen.findByLabelText(strings['edit.name'])).toHaveValue('');
+    expect(screen.getByRole('button', { name: strings['edit.save'] })).toBeInTheDocument();
+  });
+
   it('saves with a write id in the metadata, and refuses a name that is taken', async () => {
     await renderPage(page, { path: '/vault?edit=new' });
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'api-key');

@@ -80,6 +80,7 @@
   "tile.fill": "A tile: the dashed edge and the fill, its content stacked",
   "tile.plain": "Plain and centred: the edge only",
   "problems.title": "Problems from a code check",
+  "stateRow.title": "Rows with a state",
   "problems.label": "Problems",
   "problems.labelPlain": "Problems, read only",
   "problems.notDefined": "'fetch' is not defined",

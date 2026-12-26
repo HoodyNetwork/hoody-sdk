@@ -1,0 +1,6 @@
+{
+  "alone.need": "Bot zamanlayıcıyla çalışamaz: {{computer}} üzerindeki ajan Hoody hesabınızda oturum açmamış.",
+  "alone.key": "Oturum açılınca ajanın çalıştırdığı her şey tüm hesabınızı kapsayan bir anahtar alır. Bu tarayıcıda Hub oturumunuzu kapattığınızda veya anahtarı “Anahtarlar ve erişim belirteçleri” sayfasında sildiğinizde anahtar sona erer.",
+  "alone.press": "Ajana oturum açtır",
+  "alone.other": "Hub ardından {{computer}} bilgisayarına geçer."
+}

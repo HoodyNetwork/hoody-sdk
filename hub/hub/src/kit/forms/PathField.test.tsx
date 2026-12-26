@@ -126,6 +126,23 @@ describe('typing a path', () => {
     unmount();
     expect(asked).toHaveBeenLastCalledWith(null);
   });
+  it('the root and the path read left to right, whatever the page\'s direction', () => {
+    render(<div dir="rtl"><Host initial="projects/" /></div>);
+    expect(box()).toHaveAttribute('dir', 'ltr');
+    // The box around the input too: it holds the root, which stands before the path.
+    const around = box().parentElement!.closest('[dir]');
+    expect(around).toHaveAttribute('dir', 'ltr');
+    expect(around).toHaveTextContent('~/');
+  });
+  it('an example in Arabic words reads from the right until a path is typed', () => {
+    const field = (value: string) => (
+      <PathField label="Folder" rootLabel="~" value={value} placeholder="اختر مجلدا" onChange={() => {}} read={{ entries: [], dir: null, reading: false, failed: false, want: () => {} }} />
+    );
+    const { rerender } = render(field(''));
+    expect(box()).toHaveAttribute('dir', 'rtl');
+    rerender(field('projects/'));
+    expect(box()).toHaveAttribute('dir', 'ltr');
+  });
   it('a name that would read as outside the root ("~" first at the root, or ".."): neither offered nor opened in Browse', async () => {
     const asked = vi.fn();
     render(<Host initial="odd/" asked={asked} />);

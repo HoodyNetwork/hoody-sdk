@@ -4,17 +4,17 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ────────────────────────────━━━━━━━━━─────────────────────────────────────────
- ── Storage ──────────────────────────────────────── [+ Make the disk bigger] ─
- The VM's disk, its disc drives and its shared folder.
+ ── Storage ───────────────────────────────────────────────────────────────────
  │ ! The shared folder is over its size limit. The VM will not start until it
  │   is under the limit or the limit is raised in Settings.
- Size    20 GB                            In use  12 GB of 10 GB
- Drive 1 · Empty                                                            [⋯]
+ Disk                                                  [+ Make the disk bigger]
+   20 GB
+ Shared folder
+   12 GB of 10 GB
 
-
-
-
-
+ Disc drives
+ Drive 1                                                                    [⋯]
+   Empty
 
 
 

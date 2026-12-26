@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { alive, onBump, type Ctx, type ErrorInfo } from '@core';
 import { type OutcomeInput, type OutcomeKind, type OutcomeLike, toOutcome } from '../outcome';
-import { KIND_OUTCOME, shownKind, useErrorInfo, withOutcome } from '../states/ErrorDetails';
+import { KIND_OUTCOME, infoOf, shownKind, useErrorInfo, withOutcome } from '../states/ErrorDetails';
+import { errorWords } from '../states/errorWords';
 import { closeToast, showToast } from '../states/Toast';
 // The store itself (shared by both platforms), so a test that stands in for the Toast module keeps the watch.
 import { whenToastCloses } from '../states/Toast.store';
@@ -173,10 +174,34 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
   }, []);
 }
 
-/** The facts behind a shown outcome (none for `done`), and the kind the surface shows (shownKind). */
-export function useOutcomeFacts(o: OutcomeLike | null, error: unknown): { info: ErrorInfo | null; kind: OutcomeKind | undefined } {
+/**
+ * The facts of a refusal a page handed on bare: the outcome names its code or the answer's status, and nobody wrote a
+ * sentence for it (no `message`). They are what `error=` would have carried, so the line can say why it was refused.
+ * Null when that would only be a guess: a failure that names nothing the kit has words for (its words would be "no
+ * answer"), or a send refused in the browser with no reason of its own (the title says it already). Never for a pending,
+ * stale or done outcome: those keep their own words.
+ */
+function bareRefusal(o: OutcomeLike | null): ErrorInfo | null {
+  if (!o || o.message !== undefined || (o.kind !== 'failed' && o.kind !== 'not_sent')) return null;
+  if (!o.code && typeof o.facts?.status !== 'number') return null;
+  const info = infoOf({ ...o.facts, outcome: o.kind, ...(o.code ? { code: o.code } : {}) });
+  const { key } = errorWords(info);
+  return key === 'err.noAnswer' || key === 'err.notSent' ? null : info;
+}
+
+/** The facts behind a shown outcome (none for `done`), and the kind the surface shows (shownKind). `worded`: the surface
+ *  has a sentence of its own for it (a `detail`), so a bare refusal's facts stay out. */
+export function useOutcomeFacts(o: OutcomeLike | null, error: unknown, worded = true): { info: ErrorInfo | null; kind: OutcomeKind | undefined } {
   // The outcome's kind is the page's unknown-outcome decision: the facts take it, except that pending facts stay pending.
-  const info = useErrorInfo(o && o.kind !== 'done' ? error : undefined, o ? KIND_OUTCOME[o.kind] : undefined);
+  const given = useErrorInfo(o && o.kind !== 'done' ? error : undefined, o ? KIND_OUTCOME[o.kind] : undefined);
+  const facts = o?.facts;
+  // By its parts, not the object: a page may build the outcome afresh on every render, and Details keep their first time.
+  const bare = useMemo(
+    () => (error == null && !worded ? bareRefusal(o) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the outcome's own fields, as above
+    [error == null, worded, o?.kind, o?.code, o?.message, facts?.status, facts?.retryAfter, facts?.traceId, facts?.route],
+  );
+  const info = given ?? bare;
   return { info, kind: o ? shownKind(o.kind, info) : undefined };
 }
 

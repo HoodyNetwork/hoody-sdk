@@ -50,7 +50,7 @@ const sections = (html: Html) => [
 ];
 
 const settings = scenarios('SettingsPage', loose(SettingsPage), {
-  ignored: {},
+  ignored: { noPhoneStrip: 'look only: leaves the web strip out below 600 px, where a page has tab rows above it; a terminal keeps its one section menu' },
   unsupported: { sectionParam: 'the query key name only; ?section= itself is exercised by the menu case' },
   cases: [
     {
@@ -99,8 +99,9 @@ const detail = scenarios('DetailPage', loose(DetailPage), {
         onSelectQuestions: s.fn('onSelectQuestions', () => ['cost', 'stop', 'what']),
       }),
       mount: (C, p) => atRoute(() => h(C, p as never)),
-      // In the order written, Tab from "cost" would go to "size" or round to "what", never to "stop".
-      steps: [{ focus: { role: 'button', name: 'What does it cost?' } }, { key: 'tab' }],
+      // The questions wait behind their one closed row. In the order written, Tab from "cost" would go to "size" or round
+      // to "what", never to "stop".
+      steps: [{ click: { role: 'button', name: 'Questions' } }, { focus: { role: 'button', name: 'What does it cost?' } }, { key: 'tab' }],
       expect: { focused: { role: 'button', name: 'How do I stop it?' }, nodes: [{ target: { role: 'button', name: 'What is a computer?' } }, { target: { role: 'button', name: 'How big is it?' }, absent: true }] },
     },
     {

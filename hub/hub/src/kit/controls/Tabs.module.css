@@ -95,24 +95,25 @@
   color: var(--hx-ink);
 }
 
-/* A badge (a count, a mark) lies wholly past this side, so the chevron carries a small square of the
-   ink beside its point, and the side reads "more, and something to see" instead of hiding the count. */
+/* A badge (a count, a mark) lies wholly past this side, so the chevron carries a dot, and the side reads "more, and
+   something to see" instead of hiding the count. */
 .more[data-attention] {
   position: relative;
   color: var(--hx-ink);
 }
 
-/* The mark is a dot in the slot's top corner, one step below the height a grey tab starts and one step in from the tab
-   beside it: clear of the chevron's point under it, and never on the corner of the (faded) tab's frame, where a square at
-   the frame's own height read as a stray pixel. */
+/* The dot sits on the corner of the chevron itself, measured from the slot's middle, cut out of the ground by a ring:
+   one sign with the arrow, never a speck above it, and clear of the arrow's point. */
 .more[data-attention]::after {
   position: absolute;
-  inset-block-start: calc(var(--tabs-lift) + var(--sp-1));
-  inset-inline-end: var(--sp-1);
-  inline-size: 5px;
-  block-size: 5px;
+  inset-block-start: calc(50% - var(--icon-sm) / 2 - var(--sp-half));
+  inset-inline-start: calc(50% + var(--sp-half));
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
   border-radius: var(--r-round);
-  background: currentcolor;
+  background: var(--hx-warn-fill);
+  color: var(--tabs-sticky-bg, var(--hx-bg)); /* the ring's */
+  box-shadow: 0 0 0 var(--bw) currentcolor;
   content: '';
 }
 
@@ -290,6 +291,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The count of what waits for the person: the accent, framed, as the count of the Bots list's "Needs your attention". */
+.badge[data-tone='attention'] {
+  padding-inline: var(--sp-1);
+  border-radius: var(--r-1);
+  background: var(--hx-acc);
+  box-shadow: 0 0 0 var(--bw) var(--hx-acc-edge);
+  color: var(--hx-acc-ink);
+}
+
 /* What a tab holds, as small marks after its label (TabItem.marks): one colour, on the label's middle line, 6 px apart at
    every width. Those in use are ink in an open and a closed tab alike; the others are the same ink at two fifths. */
 .marks {
@@ -309,29 +319,19 @@
   opacity: 0.4;
 }
 
-/* The corner dot stands outside the row's flow, cut out of the mark by a ring of the ground, so a state that arrives late
-   moves nothing. Filled: it needs a look, or failed. A ring: it stands still (paused). */
-.mark[data-dot]::after {
-  position: absolute;
-  inset-block-end: calc(-1 * var(--sp-half));
-  inset-inline-end: calc(-1 * var(--sp-half));
-  box-sizing: border-box;
-  inline-size: 7px;
-  block-size: 7px;
+/* One dot for the whole tab, after its marks, only when one of them needs the person: a dot on each small logo could not be
+   read at this size. Its room is kept only while it is there. Red: one of them failed. */
+.marks[data-tab-look]::after {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
   border-radius: var(--r-round);
   background: var(--hx-warn-fill);
-  color: var(--tabs-sticky-bg, var(--hx-bg)); /* the ring's */
-  box-shadow: 0 0 0 var(--bw) currentcolor;
   content: '';
 }
 
-.mark[data-dot='danger']::after {
+.marks[data-tab-look='danger']::after {
   background: var(--hx-danger-fill);
-}
-
-.mark[data-dot='still']::after {
-  border: var(--bw-2) solid var(--hx-muted);
-  background: var(--tabs-sticky-bg, var(--hx-bg));
 }
 
 .marksMore {
@@ -347,14 +347,8 @@
 }
 
 @media (forced-colors: active) {
-  .mark[data-dot]::after {
-    border: var(--bw) solid canvas;
-    background: canvastext;
-  }
-
-  .mark[data-dot='still']::after {
-    border: var(--bw-2) solid canvastext;
-    background: canvas;
+  .marks[data-tab-look]::after {
+    border: var(--sp-1) solid canvastext;
   }
 }
 

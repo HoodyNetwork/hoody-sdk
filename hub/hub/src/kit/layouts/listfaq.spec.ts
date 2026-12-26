@@ -1,8 +1,10 @@
-// Playwright: the page's questions in a ListDetail list pane never shrink the rows. At 1350 and 2400,
-// light and dark, on Bots (23 rows), Scripts and Support (tables inside a page's own wrapper) and Vault (3 rows):
-//   - a long list keeps the whole pane: its table ends at the pane's end, the questions start under it, out of view, and
-//     at least as many rows show as fit (counted inside the table's own scroller, so a clipped row does not count);
-//   - a short list keeps its own height: the questions start right under its last row, in view;
+// Playwright: the page's questions end a ListDetail list pane as one closed row and take no more than that from the rows.
+// At 1350 and 2400, light and dark, on Bots (23 rows), Scripts and Support (tables inside a page's own wrapper) and Vault
+// (3 rows):
+//   - a long list keeps the pane down to that row: the questions stand in view at the pane's end, right under the table,
+//     and as many rows show as fit (counted inside the table's own scroller, so a clipped row does not count);
+//   - a short list keeps its own height: the free height stands between its last row and the questions;
+//   - opening the questions leaves the table's height alone: the pane scrolls;
 //   - a location naming a question (#faq-<id>) lands on it, and it stays in view after the rows have arrived;
 //   - at 390 a row menu (⋯) the keyboard moves to below the fold scrolls clear of the floating New Bot button;
 //   - the FaqLink in the empty Bots list's sentence is underlined at rest, and axe finds no link-in-text-block there
@@ -22,7 +24,8 @@ async function boxes(page: Page) {
   return page.evaluate((sel) => {
     const list = document.querySelector(sel);
     const body = list?.querySelector<HTMLElement>('[class*="listBody"]');
-    const table = body?.querySelector<HTMLElement>(':scope > [data-fill], :scope > * [data-fill]');
+    // Support's table does not fill its pane: there the table itself is the box.
+    const table = body?.querySelector<HTMLElement>(':scope > [data-fill], :scope > * [data-fill]') ?? body?.querySelector<HTMLElement>('table');
     const faq = body?.querySelector<HTMLElement>('[class*="listFaq"]');
     if (!body || !table || !faq) return null;
     const b = body.getBoundingClientRect();
@@ -37,24 +40,28 @@ async function boxes(page: Page) {
       const g = r.getBoundingClientRect();
       return g.height > 0 && g.top >= Math.max(clip.top, b.top) - 1 && g.bottom <= Math.min(clip.bottom, b.bottom) + 1;
     }).length;
-    return { bodyTop: b.top, bodyBottom: b.bottom, tableBottom: t.bottom, faqTop: f.top, rows, lastRow: [...table.querySelectorAll('tbody tr')].at(-1)?.getBoundingClientRect().bottom ?? 0 };
+    return { bodyTop: b.top, bodyBottom: b.bottom, tableBottom: t.bottom, tableHeight: t.height, faqTop: f.top, faqBottom: f.bottom, rows, lastRow: [...table.querySelectorAll('tbody tr')].at(-1)?.getBoundingClientRect().bottom ?? 0 };
   }, LIST);
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  // `many` = the List rows that fit the pane with table rows of 44 px under the toolbar, head and one group row.
-  for (const [width, height, many] of [[1350, 800, 8], [2400, 1300, 18]] as const) {
+  // `many` = the List rows that fit the pane with table rows of 44 px under the toolbar, head and one group row, less the
+  // two rows' height the closed questions take at the pane's end (46 px and the 16 px above them).
+  for (const [width, height, many] of [[1350, 800, 6], [2400, 1300, 16]] as const) {
     const where = `${theme} ${width}`;
 
-    test(`${where}: a long list keeps the whole pane and the questions start under it`, async ({ page }) => {
+    test(`${where}: a long list keeps the pane down to the closed questions; opened, they leave the table alone`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await gotoHub(page, '/bots', { theme });
       // Bots opens on Cards; the rows of this check are the List's (the table's own rows).
       await choosePresentation(page.locator('#hub-main'), 'list');
       await expect.poll(async () => (await boxes(page))?.rows ?? 0, { message: 'the rows have arrived' }).toBeGreaterThanOrEqual(many);
       const m = (await boxes(page))!;
-      expect(Math.abs(m.tableBottom - m.bodyBottom), 'the table ends at the pane end').toBeLessThanOrEqual(1);
-      expect(m.faqTop, 'the questions start under the pane, reached by scrolling it').toBeGreaterThanOrEqual(m.bodyBottom);
+      expect(Math.abs(m.faqBottom - m.bodyBottom), 'the questions end the pane, in view').toBeLessThanOrEqual(1);
+      expect(Math.abs(m.tableBottom - m.faqTop), 'the table takes the whole height down to them').toBeLessThanOrEqual(1);
+      await page.locator('[data-faq-title]').click();
+      await expect(page.locator('#faq [id^="faq-"] button[aria-expanded]').first()).toBeVisible();
+      expect(Math.abs((await boxes(page))!.tableHeight - m.tableHeight), 'opened, the table keeps its height').toBeLessThanOrEqual(1);
     });
 
     for (const path of ['/scripts', '/support']) {
@@ -63,24 +70,22 @@ for (const theme of ['light', 'dark'] as const) {
         await gotoHub(page, path, { theme });
         await expect.poll(async () => (await boxes(page))?.rows ?? 0, { message: 'the rows have arrived' }).toBeGreaterThanOrEqual(3);
         const m = (await boxes(page))!;
-        const all = await page.locator(`${LIST} [data-fill] tbody tr`).count();
-        // Either every row shows and the questions follow, or the table keeps the pane down to its end.
-        if (m.rows < all) expect(m.faqTop, 'rows left to scroll: the questions start under the pane').toBeGreaterThanOrEqual(m.bodyBottom);
-        else {
-          expect(m.faqTop, 'every row shows: the questions follow the last row').toBeGreaterThanOrEqual(m.lastRow);
-          expect(m.faqTop, 'every row shows: the questions start in view, not under a wrapper of the pane height').toBeLessThan(m.bodyBottom);
-        }
-        expect(m.rows, 'at least as many rows as the old pane share showed, and more than a few').toBeGreaterThanOrEqual(Math.min(all, width === 1350 ? 8 : 12));
+        const all = await page.locator(`${LIST} tbody tr`).count();
+        // Every row shows, or the table keeps the pane down to the questions; they end the pane either way.
+        expect(Math.abs(m.faqBottom - m.bodyBottom), 'the questions end the pane, in view').toBeLessThanOrEqual(1);
+        if (m.rows === all) expect(m.faqTop, 'every row shows above the questions').toBeGreaterThanOrEqual(m.lastRow);
+        // Five at 1350 x 800: a Scripts row has two lines (59 px); the pane is 502 px under its toolbar, less the questions' 62.
+        expect(m.rows, 'more than a few rows').toBeGreaterThanOrEqual(Math.min(all, width === 1350 ? 5 : 12));
       });
     }
 
-    test(`${where}: a short list keeps its own height and the questions sit right under it`, async ({ page }) => {
+    test(`${where}: a short list keeps its own height and the questions sit at the pane's end`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await gotoHub(page, '/vault', { theme });
       await expect.poll(async () => (await boxes(page))?.rows ?? 0, { message: 'the rows have arrived' }).toBeGreaterThanOrEqual(3);
       const m = (await boxes(page))!;
-      expect(m.tableBottom, 'the table ends above the pane end').toBeLessThan(m.bodyBottom - 40);
-      expect(m.faqTop, 'the questions start in view').toBeLessThan(m.bodyBottom);
+      expect(m.tableBottom, 'the free height stands between the table and the questions').toBeLessThan(m.faqTop - 40);
+      expect(Math.abs(m.faqBottom - m.bodyBottom), 'the questions end the pane, in view').toBeLessThanOrEqual(1);
     });
 
     test(`${where}: a location naming a question lands on it and keeps it in view`, async ({ page }) => {
@@ -118,9 +123,11 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoHub(page, '/bots', { theme });
     const menus = page.locator(`${LIST} [data-fill] tbody button[aria-label="${kit['table.rowActions']}"]`);
-    await expect.poll(() => menus.count(), { message: 'the rows have arrived' }).toBeGreaterThan(12);
+    // Six rows: the group of idle helpers starts folded. From the fourth on they are below the fold.
+    await expect.poll(() => menus.count(), { message: 'the rows have arrived' }).toBeGreaterThan(5);
+    expect(await menus.nth(3).evaluate((el) => el.getBoundingClientRect().top > innerHeight), 'the fourth row starts below the fold').toBe(true);
     await expect(page.locator('[class*="fab"]').first()).toBeVisible();
-    for (const i of [8, 12]) {
+    for (const i of [3, 5]) {
       const menu = menus.nth(i);
       await menu.focus();
       await page.waitForTimeout(300);

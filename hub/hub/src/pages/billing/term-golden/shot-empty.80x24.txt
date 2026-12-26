@@ -8,17 +8,17 @@
  │    Available balance                                                      │█
  │   $42.50                                                                  │█
  │                                                                           │█
- │                                                                           │█
  │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │▀
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
-
-
- Your servers
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+                                                                              █
+ Your servers                                                                 ▀
 
  · No servers to manage
    Compare the plans to get a server. A bare-metal order waiting for
    delivery is listed on the Bare metal tab.
     See plans
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

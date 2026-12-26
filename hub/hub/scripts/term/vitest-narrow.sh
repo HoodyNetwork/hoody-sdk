@@ -1,6 +1,6 @@
 #!/bin/bash -p
 # Narrow web vitest run from any copy of the hub.
-# The api root is taken from this script's own path (hub/scripts/term/ -> ../../..), never a fixed directory.
+# The folder that holds hub/ is taken from this script's own path (hub/scripts/term/ -> ../../..), never a fixed directory.
 # - vite's cache goes to $HUB_CACHE_DIR, else a cache dir outside the checkout (never under node_modules);
 # - `--configLoader runner` loads the config in-process, so vite writes no bundled config to node_modules/.vite-temp
 #   (node_modules may be a symlink into another tree);

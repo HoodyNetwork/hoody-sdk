@@ -18,6 +18,7 @@ import { StatusPill, Tag, type Tone } from '../data/Display';
 import { useStrings } from '../strings';
 import { SpeedBars } from '../widgets/SpeedBars';
 import { clean, scrubSecrets } from './code';
+import { headName, metaModelName } from './headName';
 import { reachSaidByChip, type ConvMeta } from './source';
 import { isSmall } from './useSizeClass';
 import strings from './ConvHeader.strings.en.json';
@@ -31,7 +32,7 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
   const t = useStrings(strings);
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;
   const shown = title && title.trim() ? text(title, 140) : t('head.untitled');
-  const modelName = model ? text(providers.modelNameOf(model.spec, model.catalogue, t('head.model.unnamed')), 80) : '';
+  const modelName = model ? text(headName(model, t('head.model.unnamed')), 80) : '';
   const speedId = useId();
   const small = isSmall(size);
   const realmPart = meta ? ` · ${text(meta.realm, 80)}` : '';
@@ -61,7 +62,7 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
               {meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : <Text colour="muted">{text(meta.agent, 80)}</Text>}
             </Box>
           )}
-          {!small && meta.model && !(model && onModel) && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(meta.model, 80)}</Text></Box>}
+          {!small && meta.model && !(model && onModel) && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(metaModelName(meta.model), 80)}</Text></Box>}
         </Box>
       )}
       {model && onModel && (

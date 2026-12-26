@@ -6,35 +6,35 @@
  Email               3 │                                                                                              █
  Domains               │  ✓  What to connect                                                                          █
  Board                 │                                                                                              █
- Demo                  │     ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐█
- Vault                 │     │ (•) Publish an app from your device      │ │ ( ) Give this computer private access to │█
-                       │     │     Web pages and WebSockets, at a web   │ │     a service on your device             │█
-On atlas ▾             │     │     address.                             │ │     Any TCP service, such as a database. │█
- Programs              │     └──────────────────────────────────────────┘ └──────────────────────────────────────────┘█
- Schedules             │     ▾ Which one should I pick?                                                               █
- Scripts               │       Public addresses carry web traffic only: web pages and                                 █
- Logs                  │       WebSockets. Bring a service in for other TCP, like a database:                         █
-▌Tunnels               │       only this computer reaches it.                                                         █
- Notes                 │       Both ways, compared                                                                    █
- AI    Waiting for you │                                                                                              █
- VMs                   │  ✓  On your device                                                                           █
-                       │                                                                                              █
+ Demo                  │     (•) Publish an app from your device                                                      █
+ Vault                 │         Web pages and WebSockets, at a web address.                                          █
+                       │     ( ) Reach a service on your device                                                       █
+On atlas ▾             │         Private to this computer. Any TCP service, such as a database.                       █
+ Programs              │     ▾ Which one should I pick?                                                               █
+ Schedules             │       Public addresses carry web traffic only: web pages and                                 █
+ Scripts               │       WebSockets. Bring a service in for other TCP, like a database:                         █
+ Logs                  │       only this computer reaches it.                                                         █
+▌Tunnels               │       Both ways, compared                                                                    █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ✓  On your device                                                                           █
+ VMs                   │                                                                                              █
                        │     Host                                          Port                                       █
                        │     │ __________________________________________  │ 3000                                     █
-                       │     Leave blank to use the device running the     If the app’s address ends in :3000, enter  █
-                       │     tunnel.                                       3000.                                      █
+                       │     Leave blank for the device itself.            If it runs on :3000, enter 3000.           █
                        │                                                                                              █
-Account                │     ▸ Advanced — A fixed port, or a computer that asks for a password                        █
- Plans & Billing       │
- Referrals             │  3  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Keys and tokens       │     │ Run on your device                                                                    │
- API                   │     │ Open a terminal on your device. Run each line in order and leave                      │
- Notifications      26 │     │ the terminal open.                                                                    │
- Account               │     │                                                                                       │
-                       │     │ (•) Command line  ( ) SDK                                                             │
- + Rent servers        │     │                                                                            [Copy all] │
- Guide                 │     │ 1. Install                                                                            │
- Support             2 │     │  $ curl -fsSL https://install.hoody.com | sh                                  [copy]  │
+                       │     ▸ Advanced: fixed port or password                                                       █
+                       │                                                                                              █
+Account                │  3  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Plans & Billing       │     │ Run on your device                                                                    │█
+ Referrals             │     │ Run the lines in order in a terminal, and leave it open.                              │▀
+ Keys and tokens       │     │                                                                                       │
+ API                   │     │ (•) Command line  ( ) SDK                                                             │
+ Notifications      26 │     │                                                                            [Copy all] │
+ Account               │     │ 1. Install                                                                            │
+                       │     │  $ curl -fsSL https://install.hoody.com | sh                                  [copy]  │
+ + Rent servers        │     │ 2. Sign in                                                                            │
+ Guide                 │     │  $ hoody login                                                                [copy]  │
+ Support             2 │     │ 3. Open the tunnel                                                                    │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

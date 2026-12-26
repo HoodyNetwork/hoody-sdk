@@ -3,9 +3,10 @@
 // a refusal clears the machine and carries the re-quote, and a reservation retry waits for the machine's own countdown.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { errorInfo } from '@core';
+import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { commerce, errorInfo } from '@core';
 import { errorText } from '@kit';
+import { endResume, useResumeLive } from './data';
 import page from './page';
 import { freeBadgeStateForTests, resetFreeBadgeForTests } from './parts/FreeBadge.data';
 import strings from './strings.en.json';
@@ -504,6 +505,30 @@ describe('after a completed purchase', () => {
     await push({ state: 'confirmed', receipt: { created_at: '2026-10-23T08:00:00Z' } });
     await waitFor(() => expect(reads('balance')).toBeGreaterThan(before.balance));
     await waitFor(() => expect(reads('subs')).toBeGreaterThan(before.subs));
+  });
+
+  it('drops the note that led back to it after Add funds', async () => {
+    const { dialog, confirm } = await openMarket('reserve');
+    // After the page is up: opening it boots core, which clears the note.
+    commerce.setMarketResume({ kind: 'offer', id: 'mkt_sin_m' }, '30');
+    await send(dialog, confirm);
+    await push({ state: 'posting' });
+    expect(commerce.marketResume()).not.toBeNull();
+    await push({ state: 'confirmed', receipt: { created_at: '2026-10-23T08:00:00Z' } });
+    await waitFor(() => expect(commerce.marketResume()).toBeNull());
+  });
+
+  it('what the "payment received" band read of that note goes too, so it never offers a purchase that is done', async () => {
+    await openMarket('reserve');
+    commerce.setMarketResume({ kind: 'offer', id: 'mkt_sin_m' }, '30');
+    const { result } = renderHook(() => useResumeLive());
+    await waitFor(() => expect(result.current.data).toEqual({ kind: 'market' }));
+    // Another purchase that went through leaves this note alone.
+    act(() => endResume('reserve', { item: 'another' }));
+    await act(() => new Promise<void>((r) => setTimeout(r, 50)));
+    expect(result.current.data).toEqual({ kind: 'market' });
+    act(() => endResume('reserve', { item: 'mkt_sin_m' }));
+    await waitFor(() => expect(result.current.data).toBeNull());
   });
 });
 

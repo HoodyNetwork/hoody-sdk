@@ -1,26 +1,26 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
- Computers             │  Publish an app from your device through atlas, or give atlas access to a
- Files                 │  service on your device. 2 sessions connected to atlas · tunnel program
- Bots                  │  running since 3 hours ago
+ Computers             │  2 sessions connected to atlas · tunnel program running since 3 hours ago
+ Files                 │
+ Bots                  │  / zzzz                     Filters ▾   0 entries  [Sort by port (highest first)]  [↻ Refresh]
  Email               3 │
- Domains               │  / zzzz                     Filters ▾   0 entries  [Sort by port (highest first)]  [↻ Refresh]
- Board                 │
- Demo                  │
- Vault                 │  · Nothing connected matches
-                       │    [Clear filters]
+ Domains               │
+ Board                 │  · Nothing connected matches
+ Demo                  │    [Clear filters]
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ What is a tunnel for?
-▌Tunnels               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Notes                 │  ▸ Which port on the computer should I use?
- AI    Waiting for you │  ▸ Which ports does the Hub warn about?
- VMs                   │  ▸ When do I tick the password box?
-                       │  ▸ Why did my tunnel fail to open?
-                       │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+ Scripts               │
+ Logs                  │
+▌Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
                        │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

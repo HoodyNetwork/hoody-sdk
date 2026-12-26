@@ -1,0 +1,314 @@
+/* The Prompts tab of the agent drawer: two agent cards, then where it works and the tasks. Two text sizes: names and
+   headings (--t-group), everything else (--t-small). Kit tokens only. */
+.tab {
+  display: grid;
+  gap: var(--sp-6);
+  container: agent-prompts / inline-size;
+}
+
+.part {
+  display: grid;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.partHead {
+  display: grid;
+}
+
+.part [data-hub-heading] {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+/* ── Who does it ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.card:not([data-blocked], [data-selected]):hover {
+  border-color: var(--hx-line-strong);
+}
+
+.card[data-selected] {
+  border-color: var(--hx-ink);
+  background: var(--hx-selected);
+}
+
+.card:has(.radio:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.cardPick {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  cursor: pointer;
+}
+
+.card[data-blocked] .cardPick {
+  cursor: default;
+}
+
+/* The card is the control; the radio keeps its role, its name and its keys. */
+.radio {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.hoody,
+.taskMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+}
+
+.hoody {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-card);
+}
+
+/* The marks people know their own agent by: bare, so they do not look like buttons. */
+.own {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  block-size: var(--sp-8);
+  color: var(--hx-ink);
+}
+
+.own svg {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+}
+
+.words {
+  display: grid;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.quiet {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-wrap: pretty;
+}
+
+/* The tick and the way out stand in the mark's row, centred on it, so both cards stay equally high. */
+.tick,
+.fix {
+  position: absolute;
+  inset-inline-end: var(--sp-4);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  border-radius: var(--r-round);
+  background: var(--hx-ink);
+  color: var(--hx-card);
+  inset-block-start: calc(var(--sp-4) + (var(--sp-8) - var(--sp-5)) / 2);
+}
+
+.fix {
+  display: flex;
+  align-items: center;
+  block-size: var(--sp-8);
+  max-inline-size: calc(100% - 2 * var(--sp-4) - var(--sp-8) - var(--sp-2));
+  inset-block-start: var(--sp-4);
+}
+
+/* ── Where it works: one line, equally high with and without its "i" ── */
+.works {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--sp-6);
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.worksWords {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── What it should do ── */
+.tasks {
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+  list-style: none;
+}
+
+/* Clear of the sticky tab strip when it is brought into view. */
+.task {
+  scroll-margin-block-start: var(--tabs-h);
+}
+
+.task + .task {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.taskPick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: center;
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* A closed task is one row: the row takes the fill, not its button. */
+.task:not([data-open]):hover {
+  background: var(--hx-hover);
+}
+
+.taskPick:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--bw-2) var(--hx-focus);
+}
+
+.taskTurn {
+  display: grid;
+  color: var(--hx-muted);
+}
+
+.task[data-open] .taskTurn {
+  rotate: 180deg;
+}
+
+/* The prompt starts under the task's words. */
+.taskBody {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4) var(--sp-4);
+  padding-inline-start: calc(var(--sp-4) + var(--sp-8) + var(--sp-3));
+}
+
+.prompt {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-1);
+  background: var(--hx-table-head-bg);
+}
+
+.promptText {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.promptFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: baseline;
+  font: var(--t-small);
+}
+
+@container agent-prompts (width < 480px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+
+  /* One row each: the mark, the words, then the way out or the tick. */
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .cardPick {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--sp-3);
+  }
+
+  .card:not([data-blocked]) .cardPick {
+    grid-column: 1 / -1;
+  }
+
+  /* No tick on a blocked card: its words get the room up to the button. */
+  .card[data-blocked] .cardPick {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline-end: var(--sp-2);
+  }
+
+  /* Both marks in the width of Hoody's, so the names line up. */
+  .own {
+    gap: var(--sp-1);
+    inline-size: var(--sp-8);
+  }
+
+  .own svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  .fix,
+  .tick {
+    position: static;
+  }
+
+  .fix {
+    max-inline-size: none;
+    padding-inline-end: var(--sp-3);
+  }
+
+  .taskPick {
+    padding-inline: var(--sp-3);
+  }
+
+  .taskBody {
+    padding-inline: var(--sp-3);
+  }
+
+  .taskAct > button {
+    inline-size: 100%;
+  }
+}

@@ -10,8 +10,8 @@
    │ ada-studio                                                       Check   █
                                                                               █
    Endings to check                                                           █
-   (•) Suggested  ( ) Cheapest first year                                     █
-   Changing this starts a new check. Names you type with an ending are        ▀
+   (•) Suggested  ( ) Cheapest first year
+   Changing this starts a new check. Names you type with an ending are
    checked as typed.
 
 
@@ -20,5 +20,5 @@
  Check more endings for the next ones.
 
  Filters ▾                               10 names  [↻ Refresh]  View options ▾
-   ada-studio.xyz  Lowest first year               ● Available [See the price]
+   ada-studio.xyz…                                          ● Available [Buy]█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

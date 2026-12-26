@@ -15,6 +15,7 @@ import { routes } from '../routes';
 import aiStrings from '../strings.en.json';
 import forms from '@kit/forms/forms.strings.en.json';
 import chooser from '@kit/pickers/ModelChooser.strings.en.json';
+import speed from '@kit/widgets/SpeedBars.strings.en.json';
 import { agentsOf } from './logic';
 import { AgentOverview } from './Overview';
 import strings from './strings.en.json';
@@ -135,6 +136,15 @@ describe('the model on the agent page', () => {
     await userEvent.click(within(alert).getByRole('button', { name: forms['outcome.check'] }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(patches()).toHaveLength(1);
+  });
+
+  it('"Use your own account" on the speed card opens the chooser at the account cards', async () => {
+    await show('applies');
+    await userEvent.click(screen.getByRole('button', { name: speed['speed.name'] }));
+    await userEvent.click(screen.getByRole('button', { name: speed['speed.own'] }));
+    const drawer = await screen.findByRole('dialog');
+    const group = await within(drawer).findByRole('radiogroup', { name: chooser['mc.accounts'] });
+    await waitFor(() => expect(group).toContainElement(document.activeElement as HTMLElement));
   });
 
   it('an unknown-readiness pick is saved with the caveat, not as a plain save', async () => {

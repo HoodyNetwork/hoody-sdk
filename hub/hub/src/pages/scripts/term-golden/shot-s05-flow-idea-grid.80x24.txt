@@ -7,8 +7,8 @@
  Ready-made scripts you set up in a minute.                                   █
                                                                               █
  How to start                                                                 █
- ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
- │                       │ │                       │ │                       │
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
+ │                       │ │                       │ │                       │▀
  │  ( ) Describe it      │ │  (•) Start from an    │ │  ( ) Write the code   │
  │  The assistant        │ │      idea             │ │      myself           │
  │  builds it from your  │ │  Ready-made scripts   │ │  For when you         │

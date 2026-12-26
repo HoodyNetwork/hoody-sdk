@@ -29,7 +29,7 @@ const ADMITTED = new Set(['event.stream_chunk', 'event.tool_call', 'event.tool_r
 const W: ExportWords = {
   untitled: 'Untitled', you: 'You', assistant: 'Assistant', earlier: 'Earlier.', unfinished: 'UNFINISHED', cut: (n) => `Cut ${n}`,
   attached: (n) => n, step: { ok: 'ok', failed: 'failed', running: 'running', unknown: 'unknown' },
-  decided: { once: 'o', session: 's', deny: 'd', answered: 'a', declined: 'x', elsewhere: 'e', ended: 'n' },
+  decided: { once: 'o', session: 's', deny: 'd', answered: 'a', declined: 'x', elsewhere: 'e', notUsed: 'u', ended: 'n' },
 };
 
 function rng(seed: number) {

@@ -9,7 +9,7 @@
  Demo                  │  │ Skills                  Ctrl+K                      Search or jump to anything
  Vault                 │  │ Build your own          ?                           Show this list
                        │  │ Every link              [                           Expand or collapse the sidebar
-On atlas ▾             │  │ Bots                    Alt+J                       Open or close Agent
+On atlas ▾             │  │ Bots                    Alt+J                       Go to Agent, or back to the page
  Programs              │  │ Tools                   Alt+R                       Switch realm
  Schedules             │  │ Try this                Alt+C                       Switch computer
  Scripts               │  │ Realms
@@ -32,9 +32,9 @@ Account                │
  Notifications      26 │                            .                           Open the row's menu
  Account               │                            \                           Hide or show the list beside a detail
                        │                            Esc                         Close the detail or overlay
- + Rent servers        │
+ + Rent servers        │                                                                                              █
 ▌Guide                 │                            Terminal                                                          █
  Support             2 │                            q                           Leave the Hub (not while typing)      █
-                       │                            Ctrl+C                      Leave the Hub; twice: leave without   ▀
+                       │                            Ctrl+C                      Leave the Hub; twice: leave without
 hub.example.test       │                                                        asking
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
- Computers             │  Publish an app from your device through atlas, or give atlas access to a
- Files                 │  service on your device. 2 sessions connected to atlas
- Bots                  │
- Email               3 │  !  Could not read this computer's tunnels                                  Try again  Details
- Domains               │     The service is unavailable right now.
- Board                 │     Showing what was read now
- Demo                  │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
- Vault                 │
-                       │  ▾ Device at 203.0.113.x · 3
-On atlas ▾             │        :3000 · Web address                                                                   ⋯
- Programs              │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
- Schedules             │        :5173 · Web address                                                                   ⋯
- Scripts               │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
- Logs                  │        :5432 · Inside this computer                                                          ⋯
-▌Tunnels               │        127.0.0.1:5432
- Notes                 │
- AI    Waiting for you │  ▾ Device at 192.0.2.x · 2
- VMs                   │        :5432 · Inside this computer                                                          ⋯
-                       │        127.0.0.2:5432
+ Computers             │  2 sessions connected to atlas
+ Files                 │
+ Bots                  │  !  Could not read this computer's tunnels                                  Try again  Details
+ Email               3 │     The service is unavailable right now.
+ Domains               │     Showing what was read now
+ Board                 │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
+ Demo                  │
+ Vault                 │  ▾ Device at 203.0.113.x · 3
+                       │        :3000 · Web address                                                                   ⋯
+On atlas ▾             │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
+ Programs              │        :5173 · Web address                                                                   ⋯
+ Schedules             │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
+ Scripts               │        :5432 · Inside this computer                                                          ⋯
+ Logs                  │        127.0.0.1:5432
+▌Tunnels               │
+ Notes                 │  ▾ Device at 192.0.2.x · 2
+ AI    Waiting for you │        :5432 · Inside this computer                                                          ⋯
+ VMs                   │        127.0.0.2:5432
                        │        :6379 · Inside this computer                                                          ⋯
                        │        127.0.0.1:6379
                        │
                        │  ▾ Reconnecting or closing · 1
                        │        :8080 · Web address                                                                   ⋯
-Account                │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
+                       │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
+Account                │
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │  Questions
- API                   │  ▸ What is a tunnel for?
- Notifications      26 │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Account               │  ▸ Which port on the computer should I use?
-                       │  ▸ Which ports does the Hub warn about?
- + Rent servers        │  ▸ When do I tick the password box?
- Guide                 │  ▸ Why did my tunnel fail to open?
- Support             2 │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
-hub.example.test       │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

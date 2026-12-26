@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import { MEMBER } from './fixtures';
 import { CODE_RULES_URL, RULES_URL } from './logic';
 import page from './page';
@@ -22,7 +23,7 @@ const copyButtons = () => screen.queryAllByRole('button', { name: /copy/i });
 const faqHeading = () => screen.queryByRole('heading', { name: kitStrings['faq.title'] });
 const question = (id: string) => screen.getByRole('button', { name: strings[`faq.${id}.q` as keyof typeof strings] });
 const answer = (id: string) => strings[`faq.${id}.a` as keyof typeof strings];
-const QUESTIONS = ['rate', 'notCounted', 'window', 'bareMetal', 'hold', 'spend', 'withdraw', 'creator', 'privacy', 'eligible'];
+const QUESTIONS = ['rate', 'window', 'notCounted', 'eligible', 'creator', 'privacy', 'hold', 'spend', 'withdraw'];
 /** Nowhere on the page: an invitation, an earning promise or the Creator encouragement (accounts that cannot earn). */
 const noPromise = () => {
   expect(document.body.textContent).not.toMatch(/Invite people|\byou earn\b|How you earn|Creator level from/i);
@@ -57,6 +58,7 @@ describe('referrals page', () => {
     expect(screen.getByText(strings['monthly.caption'], { exact: false })).toBeInTheDocument();
     expect(screen.getByText(strings.subtitle)).toBeInTheDocument();
     expect(faqHeading()).toBeInTheDocument();
+    openQuestions();
     for (const id of QUESTIONS) expect(question(id)).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -173,10 +175,10 @@ describe('referrals page', () => {
     expect(screen.getByRole('button', { name: strings['first.seePlans'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['credit.title'])).toBeNull();
     expect(faqHeading()).toBeInTheDocument();
-    expect(question('eligible')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(answer('eligible'))).not.toBeVisible();
     await userEvent.click(screen.getByRole('link', { name: strings['first.eligibleLink'] }));
     await waitFor(() => expect(question('eligible')).toHaveAttribute('aria-expanded', 'true'), { timeout: T });
-    expect(screen.getByText(answer('eligible'))).toBeInTheDocument();
+    expect(screen.getByText(answer('eligible'))).toBeVisible();
   });
 
   it('joining paused: the paused line and no button', async () => {
@@ -190,10 +192,11 @@ describe('referrals page', () => {
     await open('canJoin');
     expect(await screen.findByRole('heading', { name: strings['first.invite'] }, { timeout: T })).toBeInTheDocument();
     expect(faqHeading()).toBeInTheDocument();
-    for (const id of ['notCounted', 'hold']) {
+    openQuestions();
+    for (const [id, words] of [['notCounted', 'Setup fees'], ['hold', /What you owe is taken from it first\./]] as const) {
       await userEvent.click(question(id));
       await waitFor(() => expect(question(id)).toHaveAttribute('aria-expanded', 'true'));
-      expect(screen.getByText(answer(id))).toBeInTheDocument();
+      expect(within(document.getElementById(`faq-${id}`)!).getByText(words)).toBeInTheDocument();
     }
   });
 

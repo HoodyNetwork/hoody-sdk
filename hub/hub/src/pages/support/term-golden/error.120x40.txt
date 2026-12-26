@@ -13,10 +13,10 @@ On this computer       │    ▸ Details
  Programs              │
  Schedules             │
  Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What should I never put in a ticket?
- Notes                 │  ▸ Why does my message look plain?
- AI    Waiting for you │  ▸ Why is there a limit on tickets?
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
 ▌Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -122,7 +122,7 @@
   "folder.label": "Dossier : {{name}}",
   "folder.line": "{{path}} · {{computer}}",
   "folder.tabs": "Dossier",
-  "folder.tab.chats": "Discussions",
+  "folder.tab.chats": "Chats",
   "folder.tab.repository": "Dépôt",
   "folder.tab.memory": "Mémoire",
   "folder.tab.automations": "Automatisations",

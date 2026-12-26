@@ -46,6 +46,7 @@
   "loading": "Cargando…",
   "notFound": "No hay ninguna página en esta dirección.",
   "leave.intro": "¿Salir del Hub ahora?",
+  "leave.botDraft": "Lo que escribiste en el cuadro de mensaje de un Bot no se conserva.",
   "leave.confirm": "Salir de todos modos",
   "leave.body_one": "Hay {{count}} carga o cambio en curso desde este Hub. Si sales, se detendrá, aunque puede que ya se haya completado. Revísalo después.",
   "leave.body_many": "Hay {{count}} cargas o cambios en curso desde este Hub. Si sales, se detendrán, aunque cada uno puede haberse completado. Revisa cada uno después.",

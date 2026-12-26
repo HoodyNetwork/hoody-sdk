@@ -395,6 +395,12 @@ export interface ContactRules {
   /** A postal code is needed, except for a country without postal codes. */
   readonly postcodeRequired: boolean;
 }
+/** The longest term one order takes for an ending (null: the catalogue does not say): the ending's own longest, at most
+ *  what this account may order at once (`perOrder`; null while that is not read), never under the ending's shortest. */
+export function longestOrder(r: Pick<Tld, 'minYears' | 'maxYears'>, perOrder: number | null | undefined): number | null {
+  if (r.maxYears === null) return null;
+  return Math.max(r.minYears ?? 1, perOrder != null && perOrder > 0 ? Math.min(perOrder, r.maxYears) : r.maxYears);
+}
 /** Prices are US dollars; a row in another currency is not one the page can show (unreadable). */
 const usdOnly = (o: Record<string, unknown>): void => {
   if (o.currency !== undefined && o.currency !== null && o.currency !== 'USD') bad();

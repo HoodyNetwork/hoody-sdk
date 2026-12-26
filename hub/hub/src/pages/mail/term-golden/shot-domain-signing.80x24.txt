@@ -8,7 +8,8 @@
  │ Next: step 2, Sign email.                                                 │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ──────────────────────── ━━━━━━━━━━━━━━━━━━━━━━━ │█
  └───────────────────────────────────────────────────────────────────────────┘█
-  ✓  Prove it's yours                                                    Found▀
+ ── Setup steps ──────────────────────────────────────────────────────────────
+  ✓  Prove it's yours                                                    Found
   2  ┌───────────────────────────────────────────────────────────────────────┐
      │ Sign email                                                            │
      │ Add both DKIM records once. You never need to change them.            │
@@ -16,9 +17,8 @@
      │ They let Hoody sign the email you send, which sending outside Hoody   │
      │ needs.                                                                │
      │                                                                       │
-     │ ● CNAME not found yet                                                 │
      │ Type  CNAME                                                           │
+     │                                                                       │
+     │ ● CNAME not found yet                                                 │
      │ Name                                                                  │
-     │ hdy1._domainkey.news.example.test                              [copy] │
-     │ Value                                                                 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

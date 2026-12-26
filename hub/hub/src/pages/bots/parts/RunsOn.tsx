@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { DelegatedHere, Lead, LeadCap } from '../data';
 import { formAgentOf, type LeadForm } from '../logic';
 import strings from '../strings.en.json';
+import { TooOldLine } from './AgentTooOld';
 
 /** The Select value of "another model id" (a Claude model id never holds a ':', so it never collides with one). */
 const OTHER = ':other';
@@ -37,16 +38,17 @@ export type Member = NonNullable<Accounts['selected']>;
 /**
  * The same scoped status read drives the account cards and their detail fields. Both cards always stand: while the reads run
  * they say so, and where the computer's agent is too old to run a Bot on them (`cap` false) or does not know Antigravity
- * (its answer names none) they say that. `cap` null (the read failed): a press asks again.
+ * (its answer names none) they say that. `cap` null (the read failed): both say Check again, and a press asks again. `cap` has no
+ * default: one that is not read yet (undefined) must not pass for a yes.
  */
-export function botAccounts(here: DelegatedHere | null | undefined, selected: Member | undefined, onChoose: (member: Member) => void, cap: LeadCap = true, retryCap?: () => void): Accounts {
+export function botAccounts(here: DelegatedHere | null | undefined, selected: Member | undefined, onChoose: (member: Member) => void, cap: LeadCap, retryCap?: () => void): Accounts {
   if (cap === false) return { claude: 'unavailable', antigravity: 'unavailable' };
-  if (cap === null) return { claude: 'unknown', antigravity: 'unknown', ...(retryCap ? { onChoose: retryCap } : {}) };
+  if (cap === null) return { claude: 'unknown', antigravity: 'unknown', ...(retryCap ? { recheck: retryCap } : {}) };
   if (cap === undefined || here === undefined) return { selected, claude: 'checking', antigravity: 'checking', onChoose };
   const agy = here?.agy;
   return {
     selected,
-    claude: here?.state === 'absent' ? 'setup' : here?.state ?? 'unknown',
+    claude: here?.state === 'absent' ? 'setup' : here?.state === 'setup' && here.login !== 'in' ? 'signedOut' : here?.state ?? 'unknown',
     antigravity: agy?.signedOut ? 'signedOut' : agy?.state === 'absent' ? 'setup' : agy?.state ?? (here === null || selected === 'antigravity' ? 'unknown' : 'unavailable'),
     onChoose,
   };
@@ -140,9 +142,9 @@ function AgyFields({ form, onChange, claude, refused, off }: Pick<Props, 'form' 
 }
 
 /** A failed capability read, with its Check again: never read as "too old" nor left saying it is still checking. */
-export function RunsOnCapFailed({ cap, computer, onRetry }: { cap: LeadCap; computer: string; onRetry?: () => void }) {
+export function RunsOnCapFailed({ cap, computer, computerId, onRetry }: { cap: LeadCap; computer: string; computerId: string | undefined; onRetry?: () => void }) {
   const t = useStrings(strings);
-  if (cap === false && computer) return <Band size="table">{t('model.membersOld', { computer })}</Band>;
+  if (cap === false && computer) return <Band size="table"><TooOldLine computerId={computerId ?? ''} name={computer} needs="bot_backend" {...(onRetry ? { onReady: onRetry } : {})}>{t('model.membersOld', { computer })}</TooOldLine></Band>;
   if (cap !== null || computer === '') return null;
   return (
     <Band tone="warn" size="table" actions={onRetry ? <TextButton onPress={onRetry}>{t('runs.capRetry')}</TextButton> : undefined} /* noDetails: the /version read failed; the words say what is not known and Check again asks it again */>

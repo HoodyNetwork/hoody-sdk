@@ -10,19 +10,19 @@
  Vault                 │    the account owner's.
                        │
 On this computer       │
- Programs              │  Questions
- Schedules             │  ▸ What does a new computer come with?
- Scripts               │  ▸ What are realms and projects?
- Logs                  │  ▸ What does First project mean?
- Tunnels               │  ▸ How do I let somebody else use a computer?
- Notes                 │  ▸ What can I do in a project shared with me?
- AI                    │  ▸ Why is a project marked “Not in this realm”?
- VMs                   │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

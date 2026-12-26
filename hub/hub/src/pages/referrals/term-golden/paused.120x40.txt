@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Referrals                                                                     [Program rules]
+ Home                  │  Referrals                                                          [Refresh]  [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
@@ -18,9 +18,9 @@ On atlas ▾             │  │ What you earn                                 
  Notes                 │  ── Levels ──────────────────────────────────────────────────────────────────────────────────█
  AI    Waiting for you │  Your share depends on your level. Each purchase earns at the level of                       █
  VMs                   │  the month it's activated.                                                                   █
-                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
-                       │  │ Referrer                                  │  │ Creator                                   │
-                       │  │ 5%                                        │  │ 10%                                       │
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+                       │  │ Referrer                                  │  │ Creator                                   │█
+                       │  │ 5%                                        │  │ 10%                                       │▀
                        │  │ of what the people you invite pay for     │  │ from the month after 11 or more customers │
                        │  │ servers                                   │  │ you referred have earned you credit that  │
                        │  │ ✓ From the day you join                   │  │ wasn't all reversed                       │

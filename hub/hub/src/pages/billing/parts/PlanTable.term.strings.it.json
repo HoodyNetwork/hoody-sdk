@@ -12,7 +12,7 @@
   "table.now": "{{now}} ora",
   "table.nowAfter": "{{now}} ora, {{after}} dopo",
   "table.nowShort": "{{now}} ora, mancano {{short}}",
-  "table.credit": "Credito inviti",
+  "table.credit": "Credito referral",
   "table.creditFirst": "{{amount}}, usato per primo",
   "table.short": "Mancano"
 }

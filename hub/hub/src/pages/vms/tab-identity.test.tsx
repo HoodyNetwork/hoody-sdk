@@ -1,6 +1,6 @@
 // Vitest: a VM's tabs belong to the VM's own id, not to its name. When another VM takes the name (both reads agree, so
 // nothing is "unsure"), every tab starts over: a question opened about the earlier VM is gone and sends nothing.
-import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, isOff, type RenderedPage, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureWorld } from '@core';
 import { setTarget } from '@core/ctx';
 import { beforeEach, expect, it } from 'vitest';
@@ -18,6 +18,8 @@ const pressable = async (name: string) => {
   await waitFor(() => expect(isOff(screen.getByRole('button', { name }))).toBe(false), WAIT);
   return screen.getByRole('button', { name });
 };
+/** Every read on screen asked again now, as their own pace (30 s) would later. */
+const readAgain = (r: RenderedPage) => act(async () => { await r.queryClient.invalidateQueries(); });
 const say = (key: keyof typeof strings, vars: Record<string, string | number> = {}): string =>
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key]);
 
@@ -28,7 +30,7 @@ beforeEach(() => {
 });
 
 it('a restore asked in the Snapshots tab is gone once another VM holds the name, and nothing is sent', async () => {
-  await renderPage(page, { state: 'power-snap', path: '/vms/win11?tab=snapshots' });
+  const r = await renderPage(page, { state: 'power-snap', path: '/vms/win11?tab=snapshots' });
   const row = (await screen.findByText('clean-install', undefined, WAIT)).closest('li') as HTMLElement;
   await waitFor(async () => {
     await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
@@ -40,6 +42,7 @@ it('a restore asked in the Snapshots tab is gone once another VM holds the name,
   await screen.findByText(title, undefined, WAIT);
   // Someone deletes the VM and makes another under its name: the list and the VM's own read both name the new one.
   replacePowerVm('win11');
+  await readAgain(r);
   await waitFor(() => expect(screen.queryByText(title)).toBeNull(), { timeout: 40000 });
   // The new VM's tab is a fresh one: the snapshot row is there, with no question open.
   expect(await screen.findByText('clean-install', undefined, WAIT)).toBeInTheDocument();
@@ -48,7 +51,7 @@ it('a restore asked in the Snapshots tab is gone once another VM holds the name,
 }, 60000);
 
 it('a snapshot label typed for the earlier VM is not kept for the VM that took its name', async () => {
-  await renderPage(page, { state: 'power-snap', path: '/vms/win11?tab=snapshots' });
+  const r = await renderPage(page, { state: 'power-snap', path: '/vms/win11?tab=snapshots' });
   await userEvent.click(await pressable(strings['snap.take.open']));
   const title = say('snap.take.title', { vm: 'win11' });
   await screen.findByText(title, undefined, WAIT);
@@ -57,13 +60,14 @@ it('a snapshot label typed for the earlier VM is not kept for the VM that took i
   await userEvent.click(field);
   await userEvent.paste('for-the-old-vm');
   replacePowerVm('win11');
+  await readAgain(r);
   // The tab starts over for the new VM: the drawer and what was typed in it are gone.
   await waitFor(() => expect(screen.queryByDisplayValue('for-the-old-vm')).toBeNull(), { timeout: 40000 });
   expect(snapLog).toEqual([]);
 }, 60000);
 
 it('a setting typed for the earlier VM is not kept for the VM that took its name', async () => {
-  await renderPage(page, { state: 'power-ok', path: '/vms/win11?tab=settings' });
+  const r = await renderPage(page, { state: 'power-ok', path: '/vms/win11?tab=settings' });
   const cpus = () => screen.findByRole('textbox', { name: strings['settings.cpus'] }, WAIT);
   const was = (await cpus() as HTMLInputElement).value;
   await userEvent.clear(await cpus());
@@ -71,6 +75,7 @@ it('a setting typed for the earlier VM is not kept for the VM that took its name
   await userEvent.tab();
   expect((await cpus() as HTMLInputElement).value).toBe('7');
   replacePowerVm('win11');
+  await readAgain(r);
   // The tab starts over for the new VM: the field shows that VM's own value again, not the draft.
   await waitFor(async () => expect((await cpus() as HTMLInputElement).value).toBe(was), { timeout: 40000 });
   expect(changeLog).toEqual([]);

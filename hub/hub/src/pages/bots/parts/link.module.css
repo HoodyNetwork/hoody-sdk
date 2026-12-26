@@ -1,132 +1,193 @@
-/* Layout styles for the Bot Link and keys setup plate, key rows and address doors. */
+/* Layout styles for the rows of a Bot's tabs (kit StateRow) and for its Link and keys tab: address, steps, keys and doors. */
+
+/* Rows that open a card start at the head's line: they bring their own room, so the card's gap under a head is given back.
+   Under a notice (then not the first thing) they keep it. The keys' notices stand in .bands, always the first thing.
+   Each class by its name, not in an `:is()`: the terminal's translator files a rule under the class it ends in. */
+.rows:first-child,
+.setup:first-child,
+:empty:first-child + .rows,
+:empty:first-child + .setup,
+.keyBlock:has(.bands:empty) .rows:nth-child(2) {
+  margin-block-start: calc(-1 * var(--sp-3));
+}
+
+/* What the keys' card says over its rows stands on the card's own margins, as its rows do. */
+.bands {
+  display: grid;
+  gap: var(--sp-3);
+  padding-inline: var(--pad-card);
+}
+
+.keyBlock :has(> .bands:empty) {
+  display: none;
+}
+
+/* Groups that ask to join, over the apps: a row of the same kind with its answer at the end. */
+.ask {
+  padding: var(--sp-3) var(--pad-card);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* The apps that can still be set up: the same rows, the card's own edge ends the last one. */
+.free {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.free > .ask:last-child {
+  border-block-end: 0;
+}
+
+.lead {
+  margin: 0;
+  padding: var(--sp-3) var(--pad-card) 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* The Bot's address: a row with its copy at the end, then what it says about itself, on the card's own margins. */
 .setup {
   container: link-setup / inline-size;
   min-inline-size: 0;
 }
 
-.banner {
+.address {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--sp-2) var(--sp-4);
+  gap: var(--sp-1) var(--sp-3);
   align-items: center;
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--hx-feature-bg);
-  color: var(--hx-feature-ink);
-  box-shadow: var(--sh-feature-top);
-}
-
-.caption,
-.progress,
-.complete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.caption {
-  font: var(--t-body);
+  padding: var(--sp-3) var(--pad-card) var(--sp-1);
 }
 
 .url {
-  grid-column: 1;
-  font: var(--t-readout);
   text-align: start;
   overflow-wrap: anywhere;
   user-select: all;
 }
 
-.noAddress,
-.caveat,
-.bannerNote {
-  grid-column: 1 / -1;
-  margin: 0;
+/* What stands under the address starts where its words start. A block of its own, not a cell of the address grid: the
+   terminal gives a list of facts in such a cell no width, and drew empty rows for it. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-block-end: var(--sp-3);
+  padding-inline: calc(var(--pad-card) + var(--icon-lg) + var(--sp-3)) var(--pad-card);
   overflow-wrap: anywhere;
 }
 
-.bannerNote {
+/* Nothing to say: only the rest of the row's lower edge. */
+.notes:empty {
+  padding-block-end: var(--sp-2);
+}
+
+.notes p {
+  margin: 0;
+}
+
+/* A fact's name keeps its words whole beside a long value. */
+.notes dt {
+  overflow-wrap: normal;
+}
+
+.note {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-1) var(--sp-3);
 }
 
-.stepNote {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-1) var(--sp-2);
-}
-
-.banner .copy {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
+/* What is left to do: done steps step back, the next one has the weight, the later ones wait. */
 .steps {
-  display: grid;
-  grid-template-columns: 0.9fr 1.2fr 1fr;
-  padding: var(--sp-4) 0;
   margin: 0;
+  padding: var(--sp-1) var(--pad-card);
+  border-block-start: var(--bw) solid var(--hx-line);
   list-style: none;
 }
 
 .step {
-  display: flex;
-  column-gap: var(--sp-3);
-  padding-inline: var(--sp-5);
-  min-inline-size: 0;
-}
-
-.step + .step {
-  border-inline-start: var(--bw) solid var(--hx-line);
-}
-
-.number {
-  font: var(--t-stat);
+  display: grid;
+  grid-template-columns: var(--icon-lg) minmax(0, 1fr);
+  gap: var(--sp-half) var(--sp-3);
+  align-items: start;
+  padding-block: var(--sp-2);
   color: var(--hx-muted);
+  font: var(--t-group);
+  font-weight: var(--fw-regular);
+}
+
+.stepMark {
+  inline-size: var(--icon-lg);
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.instruction {
-  display: grid;
-  flex: 1 1 0;
-  gap: var(--sp-1);
-  align-content: start;
-  min-inline-size: 0;
-  font: var(--t-group);
-}
-
-.stepTitle {
-  font: var(--t-group);
-  text-wrap: balance;
-}
-
-.progress,
-.complete {
-  gap: var(--sp-1);
-  font: var(--t-body-strong);
-  color: var(--hx-muted);
-}
-
-.complete {
+.step[data-step='done'] > .stepMark {
   color: var(--hx-ok);
 }
 
-.details {
-  border-block-start: var(--bw) solid var(--hx-line);
-  padding: var(--sp-3) var(--sp-5);
-  background: var(--hx-fill);
+.step[data-step='next'] {
+  color: var(--hx-ink);
 }
 
+.step[data-step='next'] .stepTitle {
+  font: var(--t-group);
+}
+
+.stepState {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.stepState:has(button) {
+  padding-block-start: var(--sp-2);
+}
+
+/* The limits under the addresses: the last row's own line is the only rule between them, the card's own gap the only air. */
 .addrMeta {
-  padding: 0 var(--sp-5) var(--sp-3);
+  padding: 0 var(--pad-card) var(--sp-4);
+}
+
+/* A phone's addresses: one line each (name, what it is for, copy), the address and its hint under it once pressed. */
+.door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--sp-2);
+  align-items: start;
+  padding: var(--sp-1) var(--pad-card);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* The arrow stands in the icons' column, and the words start where the words of every other row start. */
+.door button[aria-expanded] {
+  gap: var(--sp-5);
+}
+
+/* What a line opens reaches under the copy button, so an address keeps to one line where it can. */
+.doorOpen {
+  display: grid;
+  gap: var(--sp-1);
+  margin-inline: var(--sp-3) calc(-1 * (var(--touch-min) + var(--sp-2)));
+}
+
+.doorDo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  margin-block: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
+  font: var(--t-small);
+}
+
+/* A short word in a finger's width starts at the column's edge. */
+.doorDo > button {
+  justify-content: flex-start;
 }
 
 .doorRow {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-half);
   min-inline-size: 0;
 }
 
@@ -134,7 +195,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-1) var(--sp-3);
+  gap: 0 var(--sp-2);
 }
 
 .name.name {
@@ -154,91 +215,6 @@
   box-shadow: none;
 }
 
-/* Leave the head's usual gap for a notice or a freshly issued key. */
-.key {
-  display: flex;
-  gap: var(--sp-1) var(--sp-3);
-  align-items: center;
-  color: var(--hx-muted);
-}
-
-/* Web only: name and state over the key's facts. The terminal reads @supports as false and keeps all of it on the one line a
-   list row has there (two lines in it showed neither). */
-@supports (overflow: clip) {
-  .key {
-    display: grid;
-    grid-template-columns: var(--icon-lg) minmax(0, 1fr);
-    min-block-size: var(--touch-min);
-    align-content: center;
-  }
-}
-
-.keyMark {
-  grid-row: 1 / span 2;
-}
-
-.keyLabel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-3);
-  font: var(--t-group);
-}
-
-.keyStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--sp-1) + var(--sp-half));
-  font: var(--t-small);
-}
-
-.keyStatus::before {
-  content: '';
-  inline-size: calc(var(--sp-1) + var(--sp-half));
-  aspect-ratio: 1;
-  border-radius: var(--r-round);
-  background: currentcolor;
-}
-
-.key[data-key-state='active'] {
-  color: var(--hx-ink);
-}
-
-.key[data-key-state='active'] .keyStatus {
-  color: var(--hx-ok);
-}
-
-.key[data-key-state='expired'] .keyStatus::before {
-  background: var(--hx-danger-fill);
-}
-
-.keyFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
-  overflow: clip;
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
-
-/* Separators live in the gaps. A fact that wraps to the start of a line loses its dot. */
-.keyFacts > span {
-  position: relative;
-  min-inline-size: 0;
-  unicode-bidi: plaintext;
-}
-
-.keyFacts > span + span::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: calc(-1 * var(--sp-2) - var(--bw));
-  inset-block-start: calc(var(--lh-box-small) / 2 - var(--bw));
-  inline-size: var(--sp-half);
-  aspect-ratio: 1;
-  border-radius: var(--r-round);
-  background: var(--hx-muted-fill);
-}
-
 .endpoint {
   direction: ltr;
   unicode-bidi: isolate;
@@ -250,43 +226,4 @@
   overflow-wrap: anywhere;
   text-align: start;
   user-select: all;
-}
-
-@container link-setup (width < 660px) {
-  .banner {
-    column-gap: var(--sp-2);
-    padding: var(--sp-3) var(--sp-4);
-  }
-
-  .banner .copy {
-    grid-row: 1;
-  }
-
-  .url {
-    grid-column: 1 / -1;
-    font: var(--t-stat);
-    font-size: clamp(1rem, 5.65cqi, 1.375rem);
-  }
-
-  .steps {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--sp-1) var(--sp-4);
-  }
-
-  .step {
-    padding: var(--sp-2) 0;
-  }
-
-  .step + .step {
-    border-inline-start: 0;
-    border-block-start: var(--bw) solid var(--hx-line);
-  }
-
-  .number {
-    min-inline-size: var(--sp-4);
-  }
-
-  .details {
-    padding-inline: var(--sp-4);
-  }
 }

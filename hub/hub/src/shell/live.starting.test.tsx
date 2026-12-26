@@ -1,11 +1,12 @@
 // A page that waits for a starting computer opens by itself (startingWatch.ts, mounted by LiveShellData), end to end over
 // core's reads: when the shell asks, when it does not, what the page says, and what the person keeps.
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootFixtureCore, chooseComputer, computersPage, dropComputer, queryClient, reply, startingPoll } from '@core';
-import { containersRoute } from '@core/shell';
+import { bootFixtureCore, capture, chooseComputer, computersPage, dropComputer, LONG_MAKING_MS, queryClient, reply, resetWhenRuns, startingPoll, whenRuns } from '@core';
+import { prefix } from '@core/query';
+import { containersRoute, snapshot } from '@core/shell';
 import { installWebLocks } from '@core/test/web-locks';
 import { ComputerRequired } from './ComputerRequired';
 import { useShellData } from './context';
@@ -74,6 +75,7 @@ describe('a page that waits for a starting computer', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'], shouldAdvanceTime: true });
     installWebLocks();
     localStorage.clear();
+    resetWhenRuns();
     status = 'starting';
     gone = false;
     ended = false;
@@ -120,6 +122,72 @@ describe('a page that waits for a starting computer', () => {
     await wait(SLOW * 2);
     expect(reads).toBe(then);
     expect(spoken()).toBe('');
+  });
+
+  it('being made: it says so, after a minute also why it takes so long, and opens by itself', async () => {
+    status = 'creating';
+    await open();
+    expect(says('cr.making.title')).toBe(true);
+    expect(says('cr.starting.bodyOpens')).toBe(true);
+    await wait(LONG_MAKING_MS - 10_000);
+    expect(says('cr.making.long')).toBe(false);
+    await wait(12_000);
+    expect(says('cr.making.title')).toBe(true);
+    expect(says('cr.making.long')).toBe(true);
+    status = 'running';
+    await wait(FAST + 1_000);
+    expect(opened()).toBe(true);
+  });
+
+  // The page that made it owes the word that it is ready (core when-runs.ts).
+  it('a new computer is said to be ready only once it runs and a page\'s own list has been read again, and once only', async () => {
+    const said: string[] = [];
+    status = 'creating';
+    // A page's own list, as Computers keeps one: its card changes with this read.
+    const queryKey = [...prefix(snapshot()), 'src', 'computers', 'computers'];
+    let answer = () => {};
+    const Card = () => {
+      useQuery({
+        queryKey,
+        queryFn: async () => { const now = status; if (now === 'running') await new Promise<void>((res) => { answer = res; }); return now; },
+        staleTime: Infinity,
+      });
+      return null;
+    };
+    // What the page's list holds as the word is said: its card is drawn from it in the same moment.
+    whenRuns(capture().account, C1, (c: { id: string; name?: string }) => { said.push(`${c.name} is ready, list ${String(queryClient.getQueryData(queryKey))}`); });
+    render(<QueryClientProvider client={queryClient}><Card /></QueryClientProvider>);
+    await open();
+    await wait(FAST * 2);
+    expect(said).toEqual([]);
+    status = 'running';
+    await wait(FAST + 1_000);
+    expect(opened()).toBe(true);
+    expect(said).toEqual([]);
+    answer();
+    await wait(1_000);
+    expect(said).toEqual(['atlas is ready, list running']);
+    // One word is enough: the sentence for a screen reader is left out.
+    expect(spoken()).toBe('');
+    await wait(SLOW * 2);
+    expect(said).toHaveLength(1);
+  });
+
+  it('a page\'s list that does not answer holds "is ready" back for seconds only', async () => {
+    const said: string[] = [];
+    status = 'creating';
+    const Card = () => {
+      useQuery({ queryKey: [...prefix(snapshot()), 'src', 'computers', 'computers'], queryFn: () => (status === 'running' ? new Promise<string>(() => {}) : Promise.resolve(status)), staleTime: Infinity });
+      return null;
+    };
+    whenRuns(capture().account, C1, () => { said.push('ready'); });
+    render(<QueryClientProvider client={queryClient}><Card /></QueryClientProvider>);
+    await open();
+    status = 'running';
+    await wait(FAST + 1_000);
+    expect(said).toEqual([]);
+    await wait(5_000);
+    expect(said).toEqual(['ready']);
   });
 
   it.each([['failed', 'cr.failed.title'], ['stopped', 'cr.stopped.titleNamed'], ['deleted', 'cr.gone.title']] as const)('starting, then %s: the page shows that, and nothing is asked any more', async (to, title) => {
@@ -256,12 +324,17 @@ describe('a page that waits for a starting computer', () => {
     expect(reads).toBe(3);
   });
 
-  it('often at first, then once a minute, and after an hour no more: the page then asks to come back', async () => {
+  it('often at first, less often for some minutes, then once a minute, and after an hour no more: the page then asks to come back', async () => {
     await open();
     expect(says('cr.starting.bodyOpens')).toBe(true);
     await wait(FAST * startingPoll.max + 5_000);
+    const often = reads;
+    expect(often).toBeGreaterThan(startingPoll.max - 3);
+    // A server that is set up first takes minutes: its computer is noticed within seconds then too.
+    await wait(FAST * 3 * startingPoll.midMax + 15_000);
     const fast = reads;
-    expect(fast).toBeGreaterThan(startingPoll.max - 3);
+    expect(fast - often).toBeGreaterThan(startingPoll.midMax - 3);
+    expect(fast - often).toBeLessThanOrEqual(startingPoll.midMax + 1);
     await wait(SLOW * 5);
     expect(reads - fast).toBeLessThanOrEqual(6);
     await wait(startingPoll.untilMs);

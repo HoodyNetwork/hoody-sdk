@@ -80,6 +80,28 @@ describe('CopyField: a value that holds an id never shows it', () => {
   });
 });
 
+// A DNS record is published for everybody to read: its value shows whole, whatever digits it holds. Only the caller's word
+// makes a value published, and a web address that holds an id stays masked even then (it grants access by itself).
+describe('CopyField: a published value', () => {
+  const PROOF = `hoody-verify=${P}5f2b7093`;
+  it('shows whole, though it holds 24 hex digits; the same value without the word stays masked', () => {
+    const r = render(<CopyField label="Value" value={PROOF} published />);
+    expect(shown()).toBe(PROOF);
+    // On as many lines as a narrow screen needs (Ids.module.css .fieldWhole), never cut with an ellipsis.
+    expect(screen.getByText(PROOF).className).toMatch(/fieldWhole/);
+    r.unmount();
+    render(<CopyField label="Value" value={PROOF} />);
+    expect(shown()).toBe(MASK);
+    nothingOf();
+  });
+
+  it.each(CASES.filter(([, value]) => webAddress(value) !== ''))('%s: a web address with an id stays masked', (_case, value) => {
+    render(<CopyField value={value} published />);
+    nothingOf();
+    expect(shown()).toMatch(/^https?:\/\/••••$/);
+  });
+});
+
 describe('CopyField: a value without an id', () => {
   it('a plain address shows as written: text under plain, a link without', () => {
     const url = 'https:///docs.example.test/a';

@@ -1,8 +1,8 @@
 // Projects: a third view beside Computers and Servers. Each project shows its colour, its computer count
-// (a link to them), its realms and its access padlock; New and Rename send name and colour; Delete is offered only
-// for an empty project and is sent only after the API's own count says none. Each change is sent once.
+// (a link to them), its realms and its access padlock; New sends name and colour, an edit only what was changed; Delete
+// is offered only for an empty project and is sent only after the API's own count says none. Each change is sent once.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fixtureWorld } from '@core';
+import { fixtureWorld, queryClient } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers, projectSends } from './fixtures';
@@ -85,7 +85,7 @@ describe('computers: projects', () => {
     expect(d).not.toHaveTextContent(strings['projd.nameTaken']);
   });
 
-  it('Rename opens with the name filled and sends the new name with the colour', async () => {
+  it('Rename opens with the name filled and sends the new name alone: a colour set in another window stays', async () => {
     await renderPage(page, { path: '/computers/projects' });
     await userEvent.click(within(await menuOf(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.rename']) }));
     const d = await screen.findByRole('dialog', { name: interpolate(strings['projd.editTitle'], { name: ACME.name }) });
@@ -95,7 +95,44 @@ describe('computers: projects', () => {
     await userEvent.type(field, 'Acme shop');
     await userEvent.click(within(d).getByRole('button', { name: strings['projd.save'] }));
     await waitFor(() => expect(projectSends).toHaveLength(1));
-    expect(projectSends[0]).toMatchObject({ method: 'PUT', body: { alias: 'Acme shop', color: expect.stringMatching(/^#[0-9A-F]{6}$/) } });
+    expect(projectSends[0]?.method).toBe('PUT');
+    expect(projectSends[0]?.body).toEqual({ alias: 'Acme shop' });
+    expect(projectSends[0]?.path).toContain(ACME.id);
+  });
+
+  it('a rename of a project without a colour sends no colour nobody chose', async () => {
+    await renderPage(page, { path: '/computers/projects' });
+    await rowOf(ACME.name);
+    const strip = (v: unknown): unknown => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object'
+      ? Object.fromEntries(Object.entries(v).filter(([k]) => !(k === 'color' && (v as { id?: string }).id === ACME.id)).map(([k, x]) => [k, strip(x)])) : v;
+    await act(async () => { for (const q of queryClient.getQueryCache().getAll()) if (JSON.stringify(q.state.data ?? null).includes(ACME.name)) queryClient.setQueryData(q.queryKey, strip(q.state.data)); });
+    await userEvent.click(within(await menuOf(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.rename']) }));
+    const d = await screen.findByRole('dialog', { name: interpolate(strings['projd.editTitle'], { name: ACME.name }) });
+    const field = within(d).getByLabelText(strings['projd.name']);
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Acme shop');
+    await userEvent.click(within(d).getByRole('button', { name: strings['projd.save'] }));
+    await waitFor(() => expect(projectSends).toHaveLength(1));
+    expect(projectSends[0]?.body).toEqual({ alias: 'Acme shop' });
+  });
+
+  it('a new colour is sent alone: a name given in another window while the drawer is open stays', async () => {
+    await renderPage(page, { path: '/computers/projects' });
+    await userEvent.click(within(await menuOf(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.rename']) }));
+    const d = await screen.findByRole('dialog', { name: interpolate(strings['projd.editTitle'], { name: ACME.name }) });
+    // The other window's rename arrives with the list's next read.
+    const rename = (v: unknown): unknown => Array.isArray(v) ? v.map(rename) : v && typeof v === 'object'
+      ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === ACME.name && (k === 'alias' || k === 'name') ? 'Beta' : rename(x)])) : v;
+    await act(async () => { for (const q of queryClient.getQueryCache().getAll()) if (JSON.stringify(q.state.data ?? null).includes(ACME.name)) queryClient.setQueryData(q.queryKey, rename(q.state.data)); });
+    await screen.findByText('Beta', { selector: 'strong' });
+    const hex = within(d).getAllByRole('textbox').find((x) => (x as HTMLInputElement).value.startsWith('#'));
+    if (!hex) throw new Error('no colour field');
+    await userEvent.clear(hex);
+    await userEvent.type(hex, '#123456');
+    await userEvent.click(within(d).getByRole('button', { name: strings['projd.save'] }));
+    await waitFor(() => expect(projectSends).toHaveLength(1));
+    expect(projectSends[0]?.method).toBe('PUT');
+    expect(projectSends[0]?.body).toEqual({ color: '#123456' });
     expect(projectSends[0]?.path).toContain(ACME.id);
   });
 
@@ -111,12 +148,19 @@ describe('computers: projects', () => {
     expect(projectSends).toHaveLength(0);
     await userEvent.type(field, 'Acme shop{Enter}');
     await waitFor(() => expect(projectSends).toHaveLength(1));
-    expect(projectSends[0]).toMatchObject({ method: 'PUT', body: { alias: 'Acme shop', color: expect.stringMatching(/^#[0-9A-F]{6}$/) } });
+    expect(projectSends[0]).toMatchObject({ method: 'PUT', body: { alias: 'Acme shop' } });
     expect(projectSends[0]?.path).toContain(ACME.id);
   });
 
+  it('Delete is off with a realm picked too, and names no number: the project may hold computers of another realm', async () => {
+    await renderPage(page, { path: '/computers/projects', realm: fixtureWorld.realms[0]!.id });
+    const acme = within(await menuOf(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) });
+    expect(acme).toHaveAttribute('aria-disabled', 'true');
+    expect(acme).toHaveTextContent(strings['proj.deleteHasSome']);
+  });
+
   it('Delete is off for a project with computers and for the first project, each saying why', async () => {
-    await renderPage(page, { path: '/computers/projects' });
+    await renderPage(page, { path: '/computers/projects', realm: 'all' });
     const acme = within(await menuOf(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) });
     expect(acme).toHaveAttribute('aria-disabled', 'true');
     const n = computers.filter((c) => c.project_id === ACME.id).length;

@@ -3,7 +3,7 @@
 // on another computer, so a file there is read by the Hub and carried); Mention a file… writes the path into the draft. Both
 // attach dialogs hand a File to the composer's own add path, so a picked file or note becomes the same chip, under the same limits, and rides the
 // same send (Draft.images, Draft.files) as an uploaded one. A read that fails, or a note that is too long, attaches nothing.
-import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';
+import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, providers, queryClient, reply } from '@core';
 import { can, provideActiveConversations, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvSnapshot, type Draft, type SendOutcome, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
@@ -22,6 +22,7 @@ import { noteFileName } from './AttachNotesDialog';
 import { startPath, typeOfName } from './AttachComputerDialog';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import kc from '@kit/agent/Conversation.strings.en.json';
+import ks from '@kit/show/Show.strings.en.json';
 import sv from '@kit/agent/SessionView.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
@@ -145,9 +146,9 @@ function fake(facts: CapFacts = IDLE): Fake {
   return { p, send };
 }
 
-async function open(h: Fake) {
+async function open(h: Fake, first: ReturnType<typeof reply>[] = []) {
   provideActiveConversations(h.p);
-  bootFixtureCore({ rules: [...chatRules({ onSend: () => undefined }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+  bootFixtureCore({ rules: [...first, ...chatRules({ onSend: () => undefined }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
   act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
   await act(async () => {
@@ -227,36 +228,52 @@ afterEach(() => {
 });
 
 describe('the add menu of the AI tab composer', () => {
-  it('has exactly six items in order: Upload files…, Screenshot of a display, From a computer…, Notes…, From a URL…, Mention a file…', async () => {
+  // "Show my screen" is one row here: this test's browser cannot share a screen, so it tells how to paste one (kit/show/Show.test.tsx).
+  it('has exactly seven items in order: Upload files…, Show my screen, Screenshot of a display, From a computer…, Notes…, From a URL…, Mention a file…', async () => {
     await open(fake());
     const items = await openMenu();
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(7);
     expect(items[0]!.textContent).toContain(kc['agent.addUpload']);
-    expect(items[1]!.textContent).toContain(kc['agent.shot.item']);
-    expect(items[2]!.textContent).toContain(strings['conv.add.computer']);
-    expect(items[3]!.textContent).toContain(strings['conv.add.notes']);
-    expect(items[4]!.textContent).toContain(strings['conv.add.url']);
-    expect(items[5]!.textContent).toContain(strings['conv.add.mention']);
+    expect(items[1]!.textContent).toContain(ks['way.picture']);
+    expect(items[2]!.textContent).toContain(kc['agent.shot.item']);
+    expect(items[3]!.textContent).toContain(strings['conv.add.computer']);
+    expect(items[4]!.textContent).toContain(strings['conv.add.notes']);
+    expect(items[5]!.textContent).toContain(strings['conv.add.url']);
+    expect(items[6]!.textContent).toContain(strings['conv.add.mention']);
     for (const i of items) expect(i.getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('while the chat takes no files, the file sources stay in the menu, disabled with the composer\'s own reason; a mention is text, so it stays on', async () => {
     await open(fake(CLOSED));
     const items = await openMenu();
-    expect(items).toHaveLength(6);
-    expect(items[5]!.getAttribute('aria-disabled')).not.toBe('true');
-    for (const i of [items[1]!, items[2]!, items[3]!, items[4]!]) expect(i.getAttribute('aria-disabled')).toBe('true');
+    expect(items).toHaveLength(7);
+    expect(items[6]!.getAttribute('aria-disabled')).not.toBe('true');
+    for (const i of items.slice(1, 6)) expect(i.getAttribute('aria-disabled')).toBe('true');
     // One reason for all is said once in the menu, and is each item's description for a screen reader.
     expect(screen.getByRole('menu').textContent).toContain(sv['sv.why.closed']);
-    for (const i of [items[1]!, items[2]!, items[3]!, items[4]!]) expect(i).toHaveAccessibleDescription(expect.stringContaining(sv['sv.why.closed']));
-    await act(async () => { fireEvent.click(items[3]!); });
+    for (const i of items.slice(1, 6)) expect(i).toHaveAccessibleDescription(expect.stringContaining(sv['sv.why.closed']));
+    await act(async () => { fireEvent.click(items[4]!); });
     expect(screen.queryByRole('dialog', { name: strings['conv.add.notes.title'] })).toBeNull();
+  });
+
+  it.each([[['text'], true], [['text', 'image'], false], [[], false]] as const)('the chat\'s model reads %j: "Show my screen" says so only when pictures are not in it', async (reads, said) => {
+    const models = [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free', input_modalities: reads }];
+    await open(fake(), [
+      reply(providers.providerRoutes.providers, () => ({ status: 200, body: { status: 'ok', providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/' }] } })),
+      reply(providers.providerRoutes.models, () => ({ status: 200, body: { status: 'ok', models } })),
+    ]);
+    // The head writes the name as the list has it ("hoody-free" without a list): once it stands there, the list is read.
+    await screen.findByRole('button', { name: /^Model: Hoody Free/ }, { timeout: 5000 });
+    const row = (await openMenu())[1]!;
+    expect(row.textContent).toContain(ks['way.picture']);
+    expect(row.textContent!.includes(ks.blind)).toBe(said);
+    expect(row.getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('while a turn runs every source stays on: a file is prepared for the next message at any time', async () => {
     await open(fake(RUNNING));
     const items = await openMenu();
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(7);
     for (const i of items) expect(i.getAttribute('aria-disabled')).not.toBe('true');
   });
 
@@ -266,9 +283,9 @@ describe('the add menu of the AI tab composer', () => {
     await act(async () => { fireEvent.change(input, { target: { files: ['a', 'b', 'c'].map((n) => new File([`${n}\n`], `${n}.txt`, { type: 'text/plain' })) } }); });
     await waitFor(() => expect(chips()).toHaveLength(3));
     const items = await openMenu();
-    expect(items[2]!.getAttribute('aria-disabled')).not.toBe('true');
-    expect(items[3]!.getAttribute('aria-disabled')).toBe('true');
-    expect(items[3]!.textContent).toContain(strings['conv.add.notes.full'].replace('{{max}}', String(attach.TXT_MAX)));
+    expect(items[3]!.getAttribute('aria-disabled')).not.toBe('true');
+    expect(items[4]!.getAttribute('aria-disabled')).toBe('true');
+    expect(items[4]!.textContent).toContain(strings['conv.add.notes.full'].replace('{{max}}', String(attach.TXT_MAX)));
   });
 });
 

@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}: 값 읽기",
+  "sr.range": "{{from}}부터 {{to}}까지.",
+  "sr.series": "{{name}}: 최저 {{low}}, 최고 {{high}}, 최근 {{last}}.",
+  "sr.none": "{{name}}: 값 없음.",
+  "noValue": "값 없음",
+  "empty": "아직 값이 없어요",
+  "entry": "항목 {{n}}",
+  "col.time": "시간",
+  "col.entry": "항목",
+  "cut": "최근 값 {{n}}개만 그려요."
+}

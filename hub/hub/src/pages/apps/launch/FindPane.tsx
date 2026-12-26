@@ -64,7 +64,7 @@ import { PlainMarks } from '../github/marks';
 import { AgentsPane } from './AgentsPane';
 import { findOutcome } from './findOutcome';
 import { type LaunchPick, type PickHost, itemKey, openable, useDrawn } from './pick';
-import { AppMark, LaunchEnd, LaunchList } from './LaunchList';
+import { AppMark, LaunchEnd, LaunchList, cardMark } from './LaunchList';
 import { RecentSection } from './RecentSection';
 import { LINK_ACTIONS, cellActionOf, hrefFor } from './RowPrimary';
 import type { Apps } from './useApps';
@@ -210,14 +210,14 @@ interface ReadyFindProps {
 }
 
 /** Search and catalogue headings already identify available starters and installed programs.
- *  Keep exceptions on the row: real states keep a status dot, qualifiers stay plain text, and source names live in meta. */
-function rowSignal(t: T, i: Item, installed: ReadonlySet<string>): { text: string; dot: boolean } | null {
-  if (!i.runnable) return { text: t('row.notApp'), dot: false };
-  if (i.unsure) return { text: t('row.maybe'), dot: false };
+ *  Keep exceptions on the row as plain words (none asks for anything, so none has a dot); source names live in meta. */
+function rowSignal(t: T, i: Item, installed: ReadonlySet<string>): string | null {
+  if (!i.runnable) return t('row.notApp');
+  if (i.unsure) return t('row.maybe');
   if (i.type !== 'starter') return null;
-  if (!i.ready) return { text: t('row.unavailable'), dot: true };
+  if (!i.ready) return t('row.unavailable');
   const onComputer = i.installed || installed.has(i.id.toLowerCase()) || installed.has(i.name.toLowerCase());
-  return onComputer ? { text: t('avail.installed'), dot: true } : null;
+  return onComputer ? t('avail.installed') : null;
 }
 
 function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCategory, computer, onGitHub, cards, optionsFirst, onOptionsFirst, pick }: ReadyFindProps) {
@@ -335,7 +335,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         id: 'lead',
         header: t('col.name'),
         meta: { list: 'lead', table: false },
-        cell: ({ row }) => <AppMark name={row.original.name} agent={row.original.agent} />,
+        cell: ({ row }) => <AppMark name={row.original.name} id={row.original.type === 'starter' ? row.original.id : undefined} agent={row.original.agent} />,
       }),
       findCol.accessor((i) => i.name, {
         id: 'name',
@@ -350,7 +350,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         cell: ({ row }) => {
           const i = row.original;
           const state = rowSignal(t, i, installed);
-          const signal = state ? <StatusPill dot={state.dot} plain>{state.text}</StatusPill> : null;
+          const signal = state ? <StatusPill plain>{state}</StatusPill> : null;
           return picker ? (
             <LaunchEnd name={i.name} items={[
               ...findActions(t, latest, i, true),
@@ -507,9 +507,11 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
   const agentsFor = long ? agentsNamed(q) : undefined;
   const showAgents = (category === 'all' || category === 'agents' || category === 'installed') && (agentsFor === undefined || agentsFor.length > 0);
   const agents = showAgents ? (
-    <AnatomySection id="launch-agents" title={t('agents.tab')} info={t('agents.intro')} flush>
-      <AgentsPane a={a} target={target} {...(agentsFor ? { only: agentsFor } : {})} {...(category === 'installed' ? { installedOnly: true } : {})} {...(pick ? { pick, openRef: agentOpen } : {})} />
-    </AnatomySection>
+    <div className={l.part}>
+      <AnatomySection id="launch-agents" title={t('agents.tab')} info={t('agents.intro')} flush>
+        <AgentsPane a={a} target={target} {...(agentsFor ? { only: agentsFor } : {})} {...(category === 'installed' ? { installedOnly: true } : {})} {...(pick ? { pick, openRef: agentOpen } : {})} />
+      </AnatomySection>
+    </div>
   ) : null;
 
   // The host's tabs show how many apps the words keep and how many were opened here.
@@ -527,7 +529,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
     const appCard = (i: Item) => (
       <PickCard
         title={i.name}
-        mark={cards.letter(i.name)}
+        mark={cardMark(cards, i.name, i.type === 'starter' ? i.id : undefined, i.agent)}
         end={!i.runnable ? undefined : <StatusPill><bdi className={s.appState}>{i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}</bdi></StatusPill>}
         note={i.description || whereOf(t, i)}
       />
@@ -588,36 +590,42 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
           {category === 'all' || category === 'installed' ? <RecentSection a={a} computer={computer} {...(pick ? { pick, onRun: runPick } : {})} /> : null}
           {agents}
           {category !== 'installed' && category !== 'agents' ? (
-            <AnatomySection
-              id="launch-hoody"
-              flush
-              title={t('launch.hoody')}
-              info={t('avail.ready.tip')}
-              // While the catalogue is read the section's own loading state shows; a failure keeps its worded state below.
-              state={catalog.isPending && !catalog.error ? { kind: 'loading', rows: 4 } : { kind: 'ready' }}
-            >
-              {hoodyApps}
-            </AnatomySection>
+            <div className={l.part}>
+              <AnatomySection
+                id="launch-hoody"
+                flush
+                title={t('launch.hoody')}
+                info={t('avail.ready.tip')}
+                // While the catalogue is read the section's own loading state shows; a failure keeps its worded state below.
+                state={catalog.isPending && !catalog.error ? { kind: 'loading', rows: 4 } : { kind: 'ready' }}
+              >
+                {hoodyApps}
+              </AnatomySection>
+            </div>
           ) : null}
           {category === 'all' ? (
-            <AnatomySection
-              id="launch-github"
-              title={t('launch.github')}
-              description={t('launch.github.body', { computer })}
-              // In the picker the drawer's footer holds the one primary: this way out is a quiet link-styled button in the
-              // section's body, so it stays in sight at every width (a header action folds into ⋯ on a phone).
-              {...(pick ? {} : { actions: { primary: { id: 'launch-github-choose', label: t('launch.github.action'), onPress: onGitHub } } })}
-            >
-              {pick ? <TextButton onPress={onGitHub}>{t('launch.github.action')}</TextButton> : null}
-            </AnatomySection>
+            <div className={l.part}>
+              <AnatomySection
+                id="launch-github"
+                title={t('launch.github')}
+                description={t('launch.github.body', { computer })}
+                // In the picker the drawer's footer holds the one primary: this way out is a quiet link-styled button in the
+                // section's body, so it stays in sight at every width (a header action folds into ⋯ on a phone).
+                {...(pick ? {} : { actions: { primary: { id: 'launch-github-choose', label: t('launch.github.action'), onPress: onGitHub } } })}
+              >
+                {pick ? <TextButton onPress={onGitHub}>{t('launch.github.action')}</TextButton> : null}
+              </AnatomySection>
+            </div>
           ) : null}
           {/* Where else a typed name is looked for (Installed: how many letters start that search). */}
           {category !== 'agents' ? (
-            <AnatomySection
-              id="launch-more"
-              title={t('launch.more')}
-              description={category === 'installed' ? t('launch.typeMore', { min: FIND_MIN, computer }) : t('launch.footer')}
-            />
+            <div className={l.part}>
+              <AnatomySection
+                id="launch-more"
+                title={t('launch.more')}
+                description={category === 'installed' ? t('launch.typeMore', { min: FIND_MIN, computer }) : t('launch.footer')}
+              />
+            </div>
           ) : null}
         </SectionGroup>
       ) : (

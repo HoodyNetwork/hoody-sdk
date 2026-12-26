@@ -1,7 +1,7 @@
 // The agent's skills list → rows, and what a fresh list proves about a lost on/off answer.
 import { describe, expect, it } from 'vitest';
 import {
-  canSwitch, commitUrl, hubPreviewOf, hubSearchOf, publisherOf, shortCommit, sortedFrontmatter, sourceUrl, importable, importProved, importResultOf, importScanOf, installProved, installTimes, rootOf, rowOf, skillsOf, toggleProved,
+  canSwitch, commitUrl, hubPreviewOf, hubSearchOf, publisherOf, shortCommit, sortedFrontmatter, sourceUrl, importable, importProved, importResultOf, importScanOf, installProved, installTimes, needsYou, rootOf, rowOf, skillsOf, sourceOf, statusOf, toggleProved,
   type SkillList,
   takenIn,
 } from './logic';
@@ -28,6 +28,46 @@ describe('rows', () => {
     expect(rowOf({ ...base, trust: { level: 'untrusted' } })!.trust).toBe('untrusted');
     expect(rowOf({ ...base, trust: { level: 'trusted', tampered: true } })!.trust).toBe('changed');
     expect(rowOf({ ...base, disabled: true, trust: { level: 'trusted' } })!).toMatchObject({ state: 'off', trust: 'trusted' });
+  });
+
+  it('the one state a row says: on and trust read together, both facts kept; on is never trust', () => {
+    const state = (o: Record<string, unknown>) => statusOf(rowOf({ ...base, ...o })!);
+    const trust = (level: string, tampered = false) => ({ trust: { level, tampered } });
+    expect(state({})).toBe('on');
+    expect(state(trust('trusted'))).toBe('on');
+    expect(state(trust('untrusted'))).toBe('onUntrusted');
+    expect(state(trust('trusted', true))).toBe('onChanged');
+    // Off needs no trust yet, but files that changed are said also while it is off.
+    expect(state({ disabled: true })).toBe('off');
+    expect(state({ disabled: true, ...trust('untrusted') })).toBe('off');
+    expect(state({ disabled: true, ...trust('trusted', true) })).toBe('offChanged');
+    // A copy that is not used, or cannot be read, says that first.
+    expect(state({ shadowed: true, ...trust('untrusted') })).toBe('shadowed');
+    expect(state({ parse_err: 'bad', ...trust('trusted', true) })).toBe('broken');
+  });
+
+  it('a skill needs the person when it is on without trust, changed or unreadable; off, trusted and unused ones do not', () => {
+    const needs = (o: Record<string, unknown>) => needsYou(rowOf({ ...base, ...o })!);
+    expect(needs({ trust: { level: 'untrusted' } })).toBe(true);
+    expect(needs({ trust: { level: 'trusted', tampered: true } })).toBe(true);
+    expect(needs({ disabled: true, trust: { level: 'trusted', tampered: true } })).toBe(true);
+    expect(needs({ parse_err: 'bad' })).toBe(true);
+    expect(needs({})).toBe(false);
+    expect(needs({ disabled: true, trust: { level: 'untrusted' } })).toBe(false);
+    expect(needs({ trust: { level: 'trusted' } })).toBe(false);
+    expect(needs({ shadowed: true, trust: { level: 'untrusted' } })).toBe(false);
+  });
+
+  it('From says only what the row says: its install record, else its folder', () => {
+    const from = (o: Record<string, unknown>) => sourceOf(rowOf({ ...base, ...o })!);
+    expect(from({}).kind).toBe('here');
+    expect(from({ root_id: 'project' }).kind).toBe('project');
+    expect(from({ root_id: 'config' }).kind).toBe('config');
+    expect(from({ root_id: 'bundled' }).kind).toBe('bundled');
+    expect(from({ root_id: 'elsewhere' }).kind).toBe('other');
+    expect(from({ trust: { level: 'untrusted', provider: 'claude', ref_source: 'review' } }).kind).toBe('claude');
+    expect(from({ trust: { level: 'untrusted', provider: 'codex', ref_source: '.system/plan' } }).kind).toBe('codex');
+    expect(from({ trust: { level: 'trusted', provider: 'skills.sh', ref_source: 'atlas/skills' } })).toEqual({ kind: 'hub', address: 'atlas/skills' });
   });
 
   it('a field of the wrong type drops the row: disabled, shadowed, trust.tampered and trust.level are what the agent sends', () => {

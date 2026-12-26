@@ -320,6 +320,8 @@ const QUIET: Record<string, string> = {
   'kit/states/openOutside.ts|outside.secretStuck': 'The private address opened outside the Hub has no place in it: where the host can neither open a browser nor copy, this toast IS the result (it says to open it from the Hub in a browser, and never shows the address; openOutside.ts).',
   'kit/states/openOutside.ts|outside.webOnly': 'A page of the Hub\'s own site that is not a Hub route (sign-in, the token page) has no place in a host that is not a web page: with no web origin known, this toast IS the result (it says the page opens on the web; openOnWeb in openOutside.ts).',
   'shell/notices.tsx|notice.realmNotRestored': NO_PLACE,
+  'pages/bots/parts/BotPane.tsx|delete.timerLeft': `${NO_PLACE} The Bot and its page are gone; its timer may not be.`,
+  'pages/feed/view.tsx|set.deleted': `${NO_PLACE} The Feed is deleted and the list of Feeds is shown.`,
   'shell/notices.tsx|notice.realmGone': NO_PLACE,
   'shell/notices.tsx|notice.tokenEnding': NO_PLACE,
   'shell/notices.tsx|notice.tokenChanged': NO_PLACE,
@@ -329,8 +331,10 @@ const QUIET: Record<string, string> = {
   'pages/computers/firstPick.ts|said.current': `${NO_PLACE} The Get a computer drawer has closed; the top bar shows the new current computer.`,
   'pages/billing/parts/ExtendDialog.tsx|ext.done|ext.doneCharged': `Two cases. A send that went through closes the Extend rental dialog (${NO_PLACE}): the new end shows as the server's Paid until in Computers > Servers, and the wallet shows the charge. An earlier send that another tab's newer send replaced is said while the dialog stays open on that newer one: the place the dialog has belongs to the newer send's outcome, and its Rental ends shows the new end.`,
   'pages/computers/parts/DefaultSwitch.tsx|mkdef.done': `Two cases, both also shown in place. The Make default confirm closes on a done switch (${NO_PLACE}): the Default badge moves to the computer in the list and the detail head. In the guided delete the dialog stays open and reads again right after: its own text then says the computer is no longer the default (gdel.after).`,
+  'pages/computers/firstPick.ts|first.making': `${NO_PLACE} The Get a computer drawer has closed and the computer is not running yet; first.ready follows, on whatever page the person is by then.`,
   'pages/computers/firstPick.ts|first.ready': `Two cases. ${NO_PLACE} The Get a computer drawer has closed. The first computer is current at once and the top bar shows it; any later one is offered with Make current, a choice, not an Undo.`,
   'pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled': `${NO_PLACE} The create drawer closes on done; the computer was made without its SSH key and the toast says where to add one.`,
+  'pages/computers/parts/CreateDrawer.tsx|create.kvmLeftOff': `${NO_PLACE} The create drawer closes on done; the computer was made without the virtual machines that were asked for and the toast says where to turn them on.`,
   'pages/logs/view.tsx|v.cleared': NO_PLACE,
   'pages/files/ReadActions.tsx|ask.whichComputer': `${NO_PLACE} A chat link's ask was dropped unacted: nothing opened, so there is nothing on screen to show it.`,
   'pages/files/ReadActions.tsx|ask.hidden': `${NO_PLACE} A chat link's ask for a pane that is not drawn was dropped unacted: nothing opened.`,
@@ -1138,6 +1142,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names the chat the person exported (this chat: the one on screen) and that it was not copied.",
   "pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled":
     "Names the computer the person just created ('The new computer') and its SSH key; the sent name may be the API's make-one-up word, so no name is shown.",
+  "pages/computers/parts/CreateDrawer.tsx|create.kvmLeftOff":
+    "Names the computer the person just created ('The new computer') and what it lacks, virtual machines; the sent name may be the API's make-one-up word, so no name is shown.",
   "pages/files/ReadActions.tsx|ask.whichComputer":
     "Names the link the person followed and the computer it meant, and says nothing was opened.",
   "pages/files/ReadActions.tsx|ask.hidden":
@@ -1352,6 +1358,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.EDIT_CHANGED":
     "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.EDIT_CHANGED_IPS":
+    "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.HELD_OTHER":
@@ -1377,6 +1385,8 @@ const SUBJECT_OK: Record<string, string> = {
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.CHANGE_FROM_ALL":
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.EDIT_CHANGED_IPS":
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",
@@ -1412,6 +1422,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.EDIT_CHANGED":
     "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.EDIT_CHANGED_IPS":
+    "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.HELD_OTHER":
@@ -1437,6 +1449,8 @@ const SUBJECT_OK: Record<string, string> = {
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.CHANGE_FROM_ALL":
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.EDIT_CHANGED_IPS":
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",

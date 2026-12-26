@@ -173,7 +173,7 @@ export const fixtureWorld = /*#__PURE__*/ deepFreeze({
   now: WORLD_NOW,
   // The same placements as the API's display-name examples. The routing parent of design is a different machine.
   serverNames: {
-    denver: { id: '0112233445566778899aabbc', name: 'paid-2e0a34ab83ef451127a91b0c', displayName: 'Bright Lynx', place: 'Denver', cc: 'US', cpu: 6, ram: 16 },
+    denver: { id: '0112233445566778899aabbc', name: 'paid-aabbccddeeff001122334455', displayName: 'Bright Lynx', place: 'Denver', cc: 'US', cpu: 6, ram: 16 },
     detroit: { id: '8112233445566778899aabbc', name: 'paid-112233445566778899aabbcc', displayName: 'Calm Falcon', place: 'Detroit', cc: 'US', cpu: 3, ram: 6 },
     helsinki: { id: '2112233445566778899aabbc', name: 'free-amber-hawk-abc-fi-001', displayName: 'Vivid Hawk', place: 'Helsinki', cc: 'FI', cpu: 2, ram: 6 },
     falkenstein: { id: '3112233445566778899aabbc', name: 'node-fsn-3', displayName: 'Swift Otter', place: 'Falkenstein', cc: 'DE', cpu: 6, ram: 16 },

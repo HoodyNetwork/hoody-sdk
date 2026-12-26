@@ -49,6 +49,10 @@ describe('errorInfo (allow-list)', () => {
     });
     expect(JSON.stringify(info)).not.toMatch(/eyJ|hunter2|Bearer|access_token|key=|ssh-ed25519|Name is required/);
   });
+  it('names the address that asks only for a missing login', () => {
+    expect(errorInfo({ status: 401, code: 'COMPUTER_LOGIN', loginAt: 'c1/files-1' }, { now }).loginAt).toBe('c1/files-1');
+    expect(Object.keys(errorInfo({ status: 401, code: 'OTHER', loginAt: 'c1/files-1' }, { now }))).not.toContain('loginAt');
+  });
   it('drops a trace id, route, code or page that is not of the expected shape', () => {
     const info = errorInfo(
       { status: 500, traceId: 'Bearer abc', route: 'GET /projects/64a0f?token=abc', code: 'has space', },
@@ -342,7 +346,14 @@ describe('errorInfo code allow-list boundaries', () => {
     // compared literals are not taken for emitted ones
     expect(['answer', 'web', 'window', 'skipped'].filter((c) => emitted.has(c))).toEqual([]);
     const dropped = [...emitted].filter(([c]) => errorInfo({ code: c }).code !== c).map(([c, f]) => c + ' (' + f + ')');
-    expect(dropped).toEqual([]);
+    // Not error codes: a plan's sign-in (plan/) calls the code a person pastes `code`, and these say how far that code is.
+    // None of them reaches ErrorInfo, so the published list does not grow by them. Whole: a word gone from plan/ goes here too.
+    const PASTED_CODE = [
+      'open (./plan/job.ts)', 'sending (./plan/job.ts)', 'checking (./plan/job.ts)', 'maybe (./plan/job.ts)',
+      'sent (./plan/terminal.ts)', 'typed (./plan/terminal.ts)', 'failed (./plan/terminal.ts)', 'noPrompt (./plan/terminal.ts)',
+      'unread (./plan/terminal.ts)', 'spent (./plan/terminal.ts)',
+    ];
+    expect(dropped.sort()).toEqual([...PASTED_CODE].sort());
     // and at run time: an actual core refusal keeps its code
     expect(errorInfo({ code: ipv4Problem('::1') }).code).toBe('ipv6');
     // run-open's results carry one key of its MESSAGES catalogue as `code` (run-open-core.js contract), some through

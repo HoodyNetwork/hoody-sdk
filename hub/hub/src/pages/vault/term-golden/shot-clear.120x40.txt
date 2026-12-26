@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Typing · page shortcuts paused

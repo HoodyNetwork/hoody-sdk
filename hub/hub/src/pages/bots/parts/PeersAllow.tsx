@@ -1,15 +1,17 @@
 // "Allow a Bot to ask this Bot" / "Allow this Bot to ask a Bot": pick one of the owner's Bots on another computer, see both
 // fingerprints and what the permission means, then run the SDK helper's pairing with each step shown as it goes. The two
 // Bots are pinned as shown (uid and full fingerprint): the helper checks them before its first write and stops, nothing
-// written, when either changed. It ends done, waiting for Hoody's servers, half-finished (Finish setup and Remove are in the
-// list), stopped, or unknown (Check again reads it). The drawer never sees a key secret.
+// written, when either changed. It ends done, waiting for Hoody's servers or for the answering Bot's link (its page goes on
+// showing that after the drawer is closed), half-finished (Finish setup and Remove are in the list), stopped, or unknown
+// (Check again reads it). The drawer never sees a key secret, and never signs the other Bot's agent in.
 import { Band, Button, Drawer, Facts, OutcomeBanner, RuleChecklist, Select, Stack, useStrings, type Option } from '@kit';
+import { useSignInWords } from '@app/AgentSignIn';
 import { useEffect, useRef, useState } from 'react';
 import type { Computer } from '../data';
-import { botRefOf, checkPeerAttempt, readOtherMessaging, startPeerAttempt, usePeerAttempt, type PeerAttempt } from '../peers.data';
-import { ALLOW_STEPS, unavailableReason, type PeerChoice, type PeerDirection, type PeerFailure, type PeerSide } from '../peers.logic';
-import { formatBotFingerprint, type BotMessagingState } from '../peers.sdk';
-import { CleanOldCopy, linkOffWords, nextWords, pairedWords, peerError, peerErrorKey, shownName } from './Peers';
+import { botRefOf, checkPeerAttempt, ownerGateOf, readOtherMessaging, startPeerAttempt, usePeerAttempt, useQuickReads, type OtherMessaging, type PeerAttempt } from '../peers.data';
+import { ALLOW_STEPS, unavailableReason, type PeerChoice, type PeerDirection, type PeerSide, type PeerStep } from '../peers.logic';
+import { formatBotFingerprint } from '../peers.sdk';
+import { CleanOldCopy, computerNameOf, linkOffWords, linkWaitWords, nextWords, pairedWords, peerError, peerErrorKey, shownName } from './Peers';
 import strings from './Peers.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -25,10 +27,14 @@ interface Props {
   computers: readonly Computer[];
 }
 
-type OtherRead = { key: string; state: BotMessagingState | null; error: PeerFailure | null } | null;
+type OtherRead = ({ key: string } & OtherMessaging) | null;
+
+/** The steps as the checklist shows them: the helper's, then the wait for the answering Bot's link. */
+const STEPS: readonly PeerStep[] = [...ALLOW_STEPS, 'wait_address'];
 
 export function PeerAllowDrawer({ open, direction, onClose, self, choices, computers }: Props) {
   const t = useStrings(strings);
+  const signInWords = useSignInWords();
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const [other, setOther] = useState<OtherRead>(null);
   // The attempt this opening started (its id, known at the press): the drawer shows only that one's steps and end.
@@ -45,7 +51,14 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
     pressed.current = false;
   }, [open, direction]);
 
-  // The other Bot's messaging (its uid and fingerprint), read once per pick; a late answer for an earlier pick is dropped.
+  // The permission this opening made was removed or paused elsewhere while its link was still made ready: a new press may go.
+  useEffect(() => {
+    if (sent === null || mine !== null) return;
+    setSent(null);
+    pressed.current = false;
+  }, [sent, mine]);
+
+  // The other Bot's messaging (its uid and fingerprint), read per pick; a late answer for an earlier pick is dropped.
   useEffect(() => {
     if (!picked) return;
     let live = true;
@@ -58,8 +71,20 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
     };
   }, [picked]);
 
+  // An agent that does not know its owner yet (it is getting ready, or is signed in on that Bot's own page meanwhile) is read
+  // again while the drawer shows it.
+  const otherGate = other && other.key === picked ? ownerGateOf({ messaging: other.state, messagingError: other.error, agentLogin: other.agentLogin }) : null;
+  const pickedNow = useRef(picked);
+  pickedNow.current = open ? picked : undefined;
+  useQuickReads(open && otherGate !== null && mine === null, () => {
+    if (!picked) return;
+    void readOtherMessaging(picked).then((r) => {
+      if (pickedNow.current === picked) setOther({ key: picked, ...r });
+    });
+  });
+
   const choice = choices.find((c) => c.key === picked);
-  const computerName = (id: string): string => shownName(computers.find((c) => c.id === id)?.name ?? '') || id.slice(0, 4);
+  const computerName = (id: string): string => computerNameOf(computers, id);
   const options: Option[] = choices.map((c) => ({
     value: c.key,
     label: t('peers.pick.option', { name: shownName(c.name), computer: computerName(c.computerId) }),
@@ -76,11 +101,19 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
   const why = otherState?.unavailable ? unavailableReason(otherState.unavailable) : null;
   // The keys are spelled out (the same table as Peers.tsx uses) so the page's text checks can read each sentence.
   // Two groups of three keep each choice a short chain the checks follow.
-  const otherUnavailable = why === null ? null : t(
+  const whyWords = why === null ? null : t(
     why === 'fusion' || why === 'noComputer' || why === 'ownerUnknown'
       ? (why === 'fusion' ? 'peers.err.unavailableFusion' : why === 'noComputer' ? 'peers.err.unavailableNoComputer' : 'peers.err.unavailableOwnerUnknown')
       : (why === 'unsupportedBuild' ? 'peers.err.unavailableUnsupportedBuild' : why === 'computerMismatch' ? 'peers.err.unavailableComputerMismatch' : 'peers.err.unavailable'),
   );
+  // Its agent does not know its owner: which step helps comes from that agent's own sign-in status.
+  const otherAt = { name: otherName, computer: choice ? computerName(choice.computerId) : '' };
+  const gateWords = otherGate === 'signIn' ? t('peers.otherSignedOut', otherAt)
+    : otherGate === 'getting' ? t('peers.otherGettingReady', otherAt)
+    : otherGate === 'account' ? signInWords('otherAccount', otherAt.computer)
+    : otherGate === 'shared' ? `${signInWords('notSignedIn', otherAt.computer)} ${signInWords('shared', otherAt.computer)}`
+    : null;
+  const otherUnavailable = gateWords ?? whyWords;
   const thisOff = self.fingerprint === '';
 
   const running = mine?.running === true;
@@ -104,7 +137,10 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
     setSent(started.id);
   };
 
-  const stepRules = (mine ? ALLOW_STEPS : []).map((s) => ({ id: s, label: mine?.current === s ? t('peers.working', { step: t(`peers.step.${s}`) }) : t(`peers.step.${s}`), met: mine?.done.includes(s) === true }));
+  // A permission that ended done without waiting for a link (it is turned off) has no such step.
+  const steps = mine === null ? [] : mine.end === 'done' && !mine.done.includes('wait_address') ? ALLOW_STEPS : STEPS;
+  const working = mine?.end === 'linking' && mine.linkWait !== 'failed' ? 'wait_address' : mine?.current;
+  const stepRules = steps.map((s) => ({ id: s, label: working === s ? t('peers.working', { step: t(`peers.step.${s}`) }) : t(`peers.step.${s}`), met: mine?.done.includes(s) === true }));
 
   return (
     <Drawer
@@ -174,6 +210,14 @@ function AllowEnd({ t, a, names }: { t: T; a: PeerAttempt; names: { asker: strin
   if (a.end === 'done') {
     const notes = [a.answererPrivate ? t('peers.end.answererPrivate', { answerer: names.answerer }) : '', a.answererLinkOff ? linkOffWords(t, a, names) : ''].filter((w) => w !== '');
     return <OutcomeBanner kind="done" /* noDetails: a success */ title={pairedWords(t, a, names)} body={notes.length > 0 ? notes.join(' ') : undefined} />;
+  }
+  if (a.end === 'linking') {
+    const pending = a.linkWait === 'pending';
+    return (
+      <Band size="table" /* noDetails: the link's address state, said in words; not a failed request */ tone={pending ? 'neutral' : 'warn'}>
+        {[linkWaitWords(t, a, names), pending ? t('peers.end.linkWaitingClose') : ''].filter(Boolean).join(' ')}
+      </Band>
+    );
   }
   if (a.end === 'waiting') {
     const words = [t('peers.end.waitHosts'), t('peers.end.next.wait')].join(' ');

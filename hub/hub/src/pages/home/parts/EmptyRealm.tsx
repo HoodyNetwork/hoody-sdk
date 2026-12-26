@@ -1,6 +1,6 @@
 // A realm with no computers: what a computer is, Get a computer, and Show all realms (how Hoody fits together is
 // the Welcome's job, reopened from the header).
-import { Button, EmptyState, LinkButton, useShellData, useStrings } from '@kit';
+import { Button, EmptyState, LinkButton, useShellData, useStrings, Drawing, artRealms } from '@kit';
 import { links as computers } from '../../computers/links';
 import strings from '../strings.en.json';
 import type { Overview } from '../data';
@@ -19,6 +19,7 @@ export function EmptyRealm({ realm, quiet = false, offered = false }: { realm: O
       <EmptyState
         size="sm"
         icon="computer"
+        picture={<Drawing art={artRealms} />}
         title={realm.all ? t('empty.titleAll') : t('empty.title', { realm: realm.name })}
         body={realm.all ? t('empty.bodyAll') : t('empty.body')}
         action={

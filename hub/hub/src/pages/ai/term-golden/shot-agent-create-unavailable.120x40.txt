@@ -1,26 +1,26 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New agent                                                                            [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ Name * (required)
- Email               3 │ │ team-notes
- Domains               │
- Board                 │ Description
- Demo                  │ │ ____________________________________________________________________________________________
- Vault                 │
-                       │ Instructions
-On atlas ▾             │ │
- Programs              │
- Schedules             │
- Scripts               │
+ Computers             │ A role you can start a chat with, or ask a Bot's helper to work as.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Name * (required)
+ Domains               │ │ team-notes
+ Board                 │ Small letters, numbers, - and _.
+ Demo                  │
+ Vault                 │ What it is good for
+                       │ │ Writes the release notes for our app
+On atlas ▾             │
+ Programs              │ Instructions
+ Schedules             │ │ Read what changed since the last release. Write one short line for each change, for people
+ Scripts               │   who use the app. Leave out internal work.
  Logs                  │
- Tunnels               │ Model                                         The chat's model                 [Change model]
+ Tunnels               │
  Notes                 │
-▌AI    Waiting for you │
- VMs                   │ Tools                                         All tools                        [Choose tools]
-                       │ Choose built-in tools, or leave blank for
-                       │ all. Skills, workflow tools, and MCP tools
-                       │ stay available.
+▌AI    Waiting for you │ Model                                         The chat's model                 [Change model]
+ VMs                   │
+                       │
+                       │ Tools ⓘ                                       All tools                        [Choose tools]
+                       │
                        │
                        │
                        │
@@ -31,10 +31,10 @@ Account                │
  API                   │
  Notifications      26 │
  Account               │
-                       │
- + Rent servers        │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ ✗ Didn't go through                                                   [Cancel]  [Create agent]
- Support             2 │ This computer’s agent needs an update before you can create agents
-                       │ here.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │ ✗ Didn't go through                                                   [Cancel]  [Create agent]
+ Guide                 │ This computer’s agent needs an update before you can create agents
+ Support             2 │ here. A restart brings the latest version.
+                       │ Restart atlas
 hub.example.test       │ Details
  Page shortcuts paused

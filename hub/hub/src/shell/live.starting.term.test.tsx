@@ -27,17 +27,21 @@ function wrap(w: { status: string; reads: number }) {
   };
 }
 
-test('Programs: starting, then running: the page opens by itself', async () => {
+// The world's atlas is days old: being made for that long is a long wait, and the page says why.
+test.each([
+  ['starting', 'cr.starting.title', 'cr.starting.bodyOpens'],
+  ['creating', 'cr.making.title', 'cr.making.long'],
+] as const)('Programs: %s, then running: the page opens by itself', async (status, title, body) => {
   // Slow enough that the screen goes quiet between two checks (settle waits for that).
   Object.assign(startingPoll, { ms: 400, slowMs: 800 });
-  const w = { status: 'creating', reads: 0 };
+  const w: { status: string; reads: number } = { status, reads: 0 };
   s = await renderPage({ page: 'programs', cols: 120, rows: 40, settleMs: 1500, wrapHoody: wrap(w) as never });
-  await until(() => main().includes(strings['cr.starting.bodyOpens']));
-  expect(main()).toContain(strings['cr.starting.title'].replace('{{name}}', 'atlas'));
-  expect(main()).toContain(strings['cr.starting.bodyOpens']);
+  await until(() => main().includes(strings[body]));
+  expect(main()).toContain(strings[title].replace('{{name}}', 'atlas'));
+  expect(main()).toContain(strings[body]);
   w.status = 'running';
-  await until(() => !main().includes(strings['cr.starting.bodyOpens']));
-  expect(main()).not.toContain(strings['cr.starting.title'].replace('{{name}}', 'atlas'));
+  await until(() => !main().includes(strings[body]));
+  expect(main()).not.toContain(strings[title].replace('{{name}}', 'atlas'));
   expect(main()).toContain(programs.title);
   // It runs: nothing asks any more.
   const then = w.reads;

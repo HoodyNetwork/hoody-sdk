@@ -59,7 +59,10 @@ describe('a task row opens its task', () => {
   it('the keyboard reaches the link and Enter opens it', async () => {
     const { router } = await open();
     const link = (await tasks()).getByRole('link', { name: openName('Read deploy log') });
+    // This Bot waits for the person: on this tab one line says so (BotPane). It never takes the keyboard.
     act(() => link.focus());
+    await act(() => new Promise((r) => { setTimeout(r, 300); }));
+    expect(link).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(search(router).wsel).toBe('sess-a1'));
   }, 30000);

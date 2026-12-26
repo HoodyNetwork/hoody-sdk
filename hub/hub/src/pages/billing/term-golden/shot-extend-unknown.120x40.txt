@@ -9,32 +9,32 @@
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
  Vault                 │ │ Extend Swift Otter                                           Esc × │d dates               │█
                        │ │ ────────────────────────────────────────────────────────────────── │                      │█
-On atlas ▾             │ │                                                                    │                      │█
- Programs              │ │   Server                                          Maximum charge   │, 2026                │█
- Schedules             │ │   Swift Otter                                     $35.00           │                      │█
- Scripts               │ │   Rental ends: Nov 12, 2026                                        │                      │█
- Logs                  │ │                                                                    │6                     │█
- Tunnels               │ │                                                                    │                      │█
- Notes                 │ │ (•) 30 days                                                        │enewals               │▀
- AI    Waiting for you │ │     $35.00 · until Dec 12, 2026                                    │──────────────────────┘
- VMs                   │ │ ( ) 90 days                                                        │
-                       │ │     $99.00 · until Feb 10, 2027                                    │──────────────────────┐
-                       │ │                                                                    │                      │
-                       │ │ New end date                                          Dec 12, 2026 │                      │
-                       │ │ Charged now, at most                                      $35.00 ⓘ │                      │
-                       │ │ Wallet balance                                              $42.50 │                      │
-                       │ │                                                                    │──────────────────────┘
-Account                │ │ ◷ This may have gone through                                       │
-▌Plans & Billing       │ │ We could not confirm the extension. Check again reads your rental; │
- Referrals             │ │ nothing is sent again, and it can't be charged twice.              │
- Keys and tokens       │ │                                                                    │tal. Adding funds alone
- API                   │ │ [Check again]                                                      │n renews from your
- Notifications      26 │ │ [Stop tracking]                                                    │server stops on the
- Account               │ │                                                                    │
-                       │ │                                           [Close]  [Extend rental] │
- + Rent servers        │ └────────────────────────────────────────────────────────────────────┘
- Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Support             2 │
-                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
-hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+On atlas ▾             │ │ Rental ends: Nov 12, 2026                                          │                      │█
+ Programs              │ │                                                                    │, 2026                │█
+ Schedules             │ │ (•) 30 days                                                        │                      │█
+ Scripts               │ │     $35.00 · until Dec 12, 2026                                    │                      │█
+ Logs                  │ │ ( ) 90 days                                                        │6                     │█
+ Tunnels               │ │     $99.00 · until Feb 10, 2027                                    │                      │█
+ Notes                 │ │                                                                    │enewals               │█
+ AI    Waiting for you │ │ New end date                                          Dec 12, 2026 │──────────────────────┘█
+ VMs                   │ │ Charged now, at most                                      ⓘ $35.00 │                       █
+                       │ │ Wallet balance                                              $42.50 │
+                       │ │                                                                    │ How to cancel a server
+                       │ │ ◷ This may have gone through                                       │llet, never your card.
+                       │ │ We could not confirm the extension. Check again reads your rental; │shown.
+                       │ │ nothing is sent again, and it can't be charged twice.              │
+                       │ │                                                                    │ 6 servers  [↻ Refresh]
+Account                │ │ [Check again]                                                      │
+▌Plans & Billing       │ │ [Stop tracking]                                                    │              [Pay now]
+ Referrals             │ │                                                                    │mo
+ Keys and tokens       │ │                                           [Close]  [Extend rental] │
+ API                   │ └────────────────────────────────────────────────────────────────────┘p                     ⋯
+ Notifications      26 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Account               │
+                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ + Rent servers        │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Guide                 │
+ Support             2 │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+                       │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo
+hub.example.test       │     · [□ off] Auto-renew off
  Page shortcuts paused

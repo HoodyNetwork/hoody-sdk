@@ -346,6 +346,15 @@
   font: var(--t-body-strong);
 }
 
+/* Why the drawer stays open while a change runs: one line under the body, on the body's inset, only as tall as its text. */
+.waits {
+  flex: none;
+  padding-block: var(--sp-3);
+  padding-inline: var(--surface-inset);
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
 .askButtons {
   display: flex;
   gap: var(--gap-actions);

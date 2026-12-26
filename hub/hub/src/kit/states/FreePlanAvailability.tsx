@@ -1,3 +1,10 @@
+// The one block for an account with no server, outside the pages that sell one (onboarding GetServer: Home, Computers,
+// Bots): one title, one sentence, one button and one quiet link.
+//   - a card by default (a page with nothing else to show); `size="sm"` in a drawer, a panel or a picker;
+//   - `compact`: a line under something that already has its own title (Home's setup card, Billing's own lists).
+// The button opens the list of paid servers. Only an account whose free server has its next step on Home (a claim, the
+// check) gets that step as the button, with the paid list beside it. The quiet link leads to Home: to the field of an
+// invite code where a code helps, or to where the free server stands. Nothing here buys, claims or sends.
 import type { ReactNode } from 'react';
 import { isFramed, useCan, useSetupState } from '@core';
 import { usePageLink } from '../../shell/pageLinks';
@@ -5,91 +12,150 @@ import { useInShell, useShellData } from '../../shell/context';
 import { LinkButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { RowNote } from '../data/Display';
-import { Row, Stack } from '../layouts/Stack';
-import { useContainerNarrow } from '../media';
+import type { IconName } from '../icons';
+import { Row } from '../layouts/Stack';
 import { useStrings } from '../strings';
-import { EmptyState } from './States';
+import { serverStep, type ServerStep } from './serverStep.pure';
+import { EmptyState, type EmptyPlaceKind } from './States';
 import strings from './strings.en.json';
 
-type Mode = 'unavailable' | 'unknown' | 'checking' | 'replacing' | 'paidReserved' | 'paidSetup' | 'owned' | 'preparing' | 'full' | 'choices';
 interface Props {
-  mode?: Mode;
-  home?: boolean;
+  /** What to say; absent, the account's own setup state decides, and `children` show while it asks for no server. */
+  mode?: ServerStep;
+  /** In a drawer, a panel or a picker. */
+  size?: 'sm';
+  /** One line, under a title of the place's own. */
   compact?: boolean;
-  here?: 'plans' | 'servers' | 'funds';
+  /** Off where the page around it has a main action of its own (a wizard's Next, Add funds): one accent on a page. */
+  accent?: boolean;
+  /** `frame`: as wide as the cards around it (EmptyState). */
+  place?: EmptyPlaceKind;
+  /** What stands around it, so it does not lead there: Billing's own lists right under the line (`plans`, `servers`), the
+   *  account's servers it is drawn in (`subscriptions`), or the paid offers (`offers`: only the quiet link is left). */
+  here?: 'plans' | 'servers' | 'subscriptions' | 'offers';
+  /** What the place needs, in the page's words, true in every state ("Notes live on your computers"). */
   title?: string;
+  /** The title is a request ("Get a server for your first Bot"): it stands over the ways to get one. A server that is there
+   *  or on its way says so itself instead. */
+  request?: boolean;
+  /** The place's own mark and sentence, when its title is about something else (the old server ended): the sentence here
+   *  follows its own. */
+  icon?: IconName;
+  body?: string;
+  /** The place's own buttons: they come first, and the link here is a quieter one after them. With `compact` the line
+   *  stands over that row. */
+  action?: ReactNode;
   onRefresh?: () => unknown;
-  destinations?: { plans: string; servers: string; funds: string; subscriptions: string; reservations: string };
-  /** Preserve existing chooser, placement and realm actions outside an empty account. */
+  /** A link was pressed, before it leads there (a panel that covers the page closes itself). */
+  onFollow?: (href: string) => void;
+  /** Billing's own links, from a page that has them. */
+  destinations?: { plans: string; servers: string; subscriptions: string; reservations: string };
+  /** What the place shows while no server is asked for. */
   children?: ReactNode;
 }
 
 export function FreePlanAvailability(props: Props) {
-  if (props.mode) return <Choices {...props} mode={props.mode} />;
-  return <ComputerChoice {...props} />;
+  return props.mode ? <Block {...props} mode={props.mode} /> : <OwnState {...props} />;
 }
 
-function ComputerChoice(props: Props) {
+/** The account's own step in an empty account, and its read again; null while the place keeps what it shows. `enabled`:
+ *  off while the place does not ask (a closed drawer). */
+export function useServerStep(enabled = true): { mode: ServerStep; refresh: () => unknown } | null {
   const shell = useShellData();
   const account = useCan('account');
-  const empty = useInShell() && account && !shell.computersRead && !shell.computers.length;
-  return empty ? <EmptyChoice {...props} all={shell.realmId === 'all'} /> : <>{props.children}</>;
-}
-
-function EmptyChoice(props: Props & { all: boolean }) {
-  const q = useSetupState();
-  const state = q.data;
+  const inShell = useInShell();
+  const empty = enabled && inShell && account && !shell.computersRead && !shell.computers.length;
+  const q = useSetupState({ enabled: empty });
+  if (!empty) return null;
+  const all = shell.realmId === 'all';
   // The answer decides first: a failed background read keeps the last answer. With no answer yet the page shows what
   // it shows today (never a "Checking" block on first paint); only a failed read with no answer at all says so.
-  if (!state) return q.isError && props.all ? <Choices {...props} mode="unknown" onRefresh={q.refetch} /> : <>{props.children}</>;
-  if (!props.all && state.accountComputers !== false) return <>{props.children}</>;
-  if (state?.kind === 'unavailable' || state?.kind === 'replacing' || state?.kind === 'paidReserved' || state?.kind === 'owned' || state?.kind === 'paidSetup') {
-    return <Choices {...props} mode={state.preparing ? 'preparing' : state.kind === 'owned' && state.room === 'none' ? 'full' : state.kind} onRefresh={q.refetch} />;
-  }
-  return <>{props.children}</>;
+  if (!q.data) return q.isError && all ? { mode: 'unknown', refresh: q.refetch } : null;
+  if (!all && q.data.accountComputers !== false) return null;
+  const mode = serverStep(q.data);
+  return mode && { mode, refresh: q.refetch };
 }
 
-function Choices({ mode, title, home, compact, destinations, here, onRefresh }: Props & { mode: Mode }) {
+function OwnState(props: Props) {
+  const step = useServerStep();
+  return step ? <Block {...props} mode={step.mode} onRefresh={step.refresh} /> : <>{props.children}</>;
+}
+
+/** A server is there or on its way, or may be (the reservations could not be read): its own link, and a read again. (A
+ *  full one asks for another server.) */
+const THERE: readonly ServerStep[] = ['replacing', 'paidReserved', 'reservedMore', 'reservedUnread', 'owned', 'preparing', 'paidSetup'];
+/** A server that is not ready yet, in an account that waits for it. */
+const COMING: readonly ServerStep[] = ['replacing', 'paidReserved', 'preparing', 'paidSetup'];
+/** The other steps that have a sentence of their own. */
+const SAID: readonly ServerStep[] = ['unavailable', 'unknown', 'queue', 'full'];
+
+function Block({ mode, title: given, request, icon = 'server', body, action, size, compact, accent = true, place, destinations, here, onRefresh, onFollow }: Props & { mode: ServerStep }) {
   const t = useStrings(strings);
-  const narrow = useContainerNarrow(460);
-  const billing = usePageLink('billing');
+  const there = THERE.includes(mode);
+  const title = request && (there || mode === 'checking') ? undefined : given;
+  const billing = usePageLink('billing')?.href;
+  const home = usePageLink('home')?.href;
+  const all = useShellData().realmId === 'all';
   const plans = useCan('financial.subscriptions.purchase');
   const metal = useCan('financial.server_rental.rent_servers');
   const owner = useCan('account');
-  const base = billing?.href;
-  const links = base && !isFramed() && owner ? destinations ?? {
-    plans: base + '?view=plans#plans', servers: base + '?view=servers', funds: base + '?sheet=funds',
-    subscriptions: base + '?view=wallet#subscriptions', reservations: base + '?view=servers&tab=reservations',
+  // While the answer is read: the one line, no links that may change a moment later.
+  if (mode === 'checking') return compact ? <RowNote>{t('availability.checking')}</RowNote> : <EmptyState icon="server" size={size} place={place} title={title ?? t('availability.checking')} />;
+  const links = billing && !isFramed() && owner ? destinations ?? {
+    plans: billing + '?view=plans#plans', servers: billing + '?view=servers',
+    subscriptions: billing + '?view=wallet#subscriptions', reservations: billing + '?view=servers&tab=reservations',
   } : null;
-  // While the answer is read: the one line, no links that may change a moment later, no wallet note.
-  if (mode === 'checking') return compact ? <RowNote>{t('availability.checking')}</RowNote> : <EmptyState icon="server" title={title ?? t('availability.checking')} />;
-  const recovery = mode === 'replacing' || mode === 'paidReserved' || mode === 'owned' || mode === 'preparing' || mode === 'paidSetup';
-  const message = mode === 'choices' ? null : t(`availability.${mode}`);
-  const explain = links ? t('availability.choice') : t('availability.noLinks');
-  // One button: the first way this account has (the shared plans, else bare metal, else funds). The other ways are links
-  // beside it, never a row of framed buttons that all ask for the press.
-  const ways = !links ? [] : recovery
-    ? [mode === 'paidReserved' ? { href: links.reservations, label: t('availability.reservations') } : { href: links.subscriptions, label: t('availability.servers') }]
-    : [
-      ...(plans && here !== 'plans' ? [{ href: links.plans, label: t('availability.plans') }] : []),
-      ...(metal && here !== 'servers' ? [{ href: links.servers, label: t('availability.metal') }] : []),
-      ...(here !== 'funds' ? [{ href: links.funds, label: t('availability.funds') }] : []),
-    ];
-  const [main, ...others] = ways;
-  const button = main && <LinkButton variant={compact || recovery ? 'secondary' : 'primary'} href={main.href}>{main.label}</LinkButton>;
-  const rest = others.map((w) => <Link key={w.href} variant="nav" href={w.href}>{w.label}</Link>);
-  const actions = button && (narrow && rest.length > 0 ? <Stack gap={2}>{button}<Row gap={4} wrap>{rest}</Row></Stack> : <Row gap={4} wrap>{button}{rest}</Row>);
-  const retry = onRefresh && (mode === 'unknown' || recovery) && <TextButton onPress={() => void Promise.resolve(onRefresh()).catch(() => undefined)}>{t(mode === 'unknown' ? 'availability.retry' : 'availability.refresh')}</TextButton>;
-  const note = !recovery && links && here !== 'funds' ? t('availability.wallet') : undefined;
-  if (compact) return <Stack gap={2}>
-    {title && <RowNote>{title}</RowNote>}
-    {message && <RowNote>{message}</RowNote>}
-    {(!links || mode === 'choices') && <RowNote>{explain}</RowNote>}
-    {actions}
-    {note && <RowNote>{note}</RowNote>}
-    {retry}
-  </Stack>;
-  return <EmptyState icon="server" title={title ?? (recovery && message ? message : t('availability.choose'))}
-    body={<>{home && <>{t('availability.ready')}<br /></>}{(!recovery || title) && message}{!recovery && <>{message && <br />}{explain}</>}</>}
-    action={actions} secondary={retry} hint={note} />;
+  // The list this session may buy from: the shared plans, else the whole machines.
+  const list = links && (plans ? links.plans : metal ? links.servers : null);
+  // The free server's panel on Home, where the code's field, a claim and the check are (in All realms only).
+  const setup = home && !isFramed() && owner ? `${home}?setup=1${all ? '' : '&open_realm=all'}` : null;
+  const homeFirst = mode === 'home' && setup !== null;
+  // Drawn in the account's own servers: "Open Your servers" would lead to where the person is.
+  const atServers = here === 'subscriptions';
+  const message = here === 'offers' || (atServers && mode === 'owned') ? undefined
+    : mode === 'home' && (homeFirst || !list) ? t('availability.home') : there || SAID.includes(mode) ? t(`availability.${mode}` as 'availability.unknown') : undefined;
+  const buy = list ? { href: list, label: t('availability.get') } : null;
+  const main = there
+    ? links && (mode === 'paidReserved' || mode === 'reservedMore' || mode === 'reservedUnread' ? { href: links.reservations, label: t('availability.reservations') } : atServers ? null : { href: links.subscriptions, label: t('availability.servers') })
+    : homeFirst ? { href: setup, label: t('availability.goHome') } : buy;
+  const quiet = homeFirst ? buy
+    : mode === 'invite' ? setup && { href: setup, label: t('availability.code') }
+    : mode === 'queue' || mode === 'status' ? setup && { href: setup, label: t('availability.status') }
+    : null;
+  const again = onRefresh && (mode === 'unknown' || there) && <TextButton onPress={() => void Promise.resolve(onRefresh()).catch(() => undefined)}>{t(mode === 'unknown' || mode === 'reservedUnread' ? 'availability.retry' : 'availability.refresh')}</TextButton>;
+  // Nothing to press here (a framed page, a session that may not buy, Billing not served): the reason stays, and where to
+  // go follows in words.
+  const words = main || there || (here && !atServers) ? null : t('availability.noLinks');
+  // A server on its way: what comes next, under the block's own title. Under a title of the place's own only a reservation
+  // says it (an account may have other computers there).
+  const next = mode === 'reservedUnread' ? t('availability.reservedMaybe') : COMING.includes(mode) ? t('availability.whenReady') : undefined;
+  const after = words ?? (mode === 'paidReserved' || mode === 'reservedUnread' ? next : undefined);
+  const line = after && message ? <><span>{message}</span><br /><span>{after}</span></> : after ?? message;
+  const follow = (href: string) => (onFollow ? { onPress: () => onFollow(href) } : {});
+  const way = main && <LinkButton variant={there || !accent || action ? 'secondary' : 'primary'} href={main.href} {...follow(main.href)}>{main.label}</LinkButton>;
+  if (compact && action) return <>{line && <RowNote>{line}</RowNote>}<Row gap={2} wrap>{action}{way}{again}</Row></>;
+  if (compact) {
+    const ways = (here === 'offers' ? [quiet] : here && !there ? [] : [main, quiet]).filter((w) => !!w);
+    if (!line && !again && ways.length === 0) return null;
+    return (
+      <Row gap={4} wrap align="center">
+        {line && <RowNote>{line}</RowNote>}
+        {ways.map((w) => <Link key={w.href} variant="nav" href={w.href} {...follow(w.href)}>{w.label}</Link>)}
+        {again}
+      </Row>
+    );
+  }
+  return (
+    <EmptyState
+      icon={icon}
+      size={size}
+      place={place}
+      title={title ?? (there && message ? message : t('availability.title'))}
+      body={there && !title ? (message ? next : undefined) : body && line ? <><span>{body}</span><br /><span>{line}</span></> : body ?? line ?? (there ? undefined : t('availability.body'))}
+      action={action ?? way}
+      secondary={(action && way) || quiet || again ? <>{action && way}{quiet && <Link variant="nav" href={quiet.href} {...follow(quiet.href)}>{quiet.label}</Link>}
+        {/* One button in the block: the read again is words beside it (in a box of its own, so it takes no plate there). */}
+        {again && <span>{again}</span>}</> : undefined}
+    />
+  );
 }

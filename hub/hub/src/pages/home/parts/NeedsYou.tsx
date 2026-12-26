@@ -10,12 +10,12 @@ import { visibleHeaderControl } from './focus';
 import { useNeedAction, useNeedSentence } from './needsWords';
 import s from './home.module.css';
 
-// Each line's action sits beside its text as a quiet frameless link: Home's one primary stays on Ask.
+// Each line's action is a framed button at the line's end, all in one column: Home's one primary stays on Ask.
 function Action({ item }: { item: NeedItem }) {
   const action = useNeedAction(item);
   if (!action) return null;
   return (
-    <LinkButton variant="ghost" href={action.href}>
+    <LinkButton variant="secondary" href={action.href}>
       {action.label}
     </LinkButton>
   );
@@ -61,8 +61,8 @@ export function NeedsYou({ items, realm }: { items: readonly NeedItem[]; realm: 
       </span>
       {items.length > 0 && (
         <section className={s.needs} aria-labelledby="home-needs-title" data-needs={needsSignature(items)}>
+          {/* The dots belong to the lines: one before the title too made three alike in a row. */}
           <h2 id="home-needs-title" className={s.needsTitle}>
-            <span className={s.needDot} aria-hidden="true" />
             {t('needs.title')}
           </h2>
           <ul className={s.needsList} ref={listRef} onFocus={onFocus} onBlur={onBlur}>

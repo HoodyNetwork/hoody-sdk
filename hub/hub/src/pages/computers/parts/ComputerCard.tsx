@@ -4,6 +4,7 @@
 // The kit row around it (DataTable cardRender) keeps focus, keys, selection and the row menu, and hands this card its
 // checkbox and menu cells.
 import { Button, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useStrings, type Tone } from '@kit';
+import { computerBeingMade } from '@core';
 import type { ReactNode } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, upText, usageReadings, type Caps } from '../logic';
@@ -215,7 +216,7 @@ export function ComputerCard(p: ComputerCardProps) {
               // A failed computer this sign-in may not restart: Restart shows off, with why, as the table's Actions cell.
               <ReasonButton size="sm" reason={t('row.restart.noRight')}>{t('menu.restart')}</ReasonButton>
             ) : b === 'starting' && !held ? (
-              <span className={s.note}>{t('state.starting.note')}</span>
+              <span className={s.note}>{t(computerBeingMade(c.status) ? 'making.note' : 'state.starting.note')}</span>
             ) : null}
             {p.menu}
           </div>

@@ -11,7 +11,7 @@ const select = (raw: unknown) => computersTable.reads!.servers!.select!(raw, und
 describe('servers read', () => {
   it('keeps the technical placement and filter id when the fresh spelling changes', () => {
     const id = '0112233445566778899aabbc';
-    const name = 'paid-2e0a34ab83ef451127a91b0c';
+    const name = 'paid-aabbccddeeff001122334455';
     const sub = { id: 'sub', state: 'active', server_id: id, server_name: name, server_display_name: 'Bright Lynx', paid_through: '2099-01-01' };
     const c = { id: 'design', name: 'design', status: 'running', project_id: 'p', server_id: id, server_name: 'node-den-1', subserver_name: name };
     for (const label of ['Bright Lynx', 'Denver Lab']) {

@@ -55,6 +55,24 @@ export default scenarios<NeedsBarProps>('NeedsBar', NeedsBar, {
       expect: { nodes: [{ target: { text: 'Which branch should I deploy?' } }] },
     },
     {
+      name: 'a host that names who waits: the sentence and the command, a key in it hidden, all that wait counted',
+      props: (s) => ({ gates: [], who: { name: 'Chief', kind: 'confirm' as const, what: `deploy --key ${KEY}` }, count: 3, onShow: s.fn('onShow') }),
+      steps: [{ press: SHOW }],
+      expect: { nodes: [{ target: { text: /Chief waits for your OK:/ } }, { target: { text: /deploy --key/ } }, { target: { text: '2 more' } }], neverShown: [KEY], calls: { onShow: 1 } },
+    },
+    {
+      name: 'a host that names who asks a question',
+      props: (s) => ({ gates: [], who: { name: 'Chief', kind: 'question' as const, what: 'Which branch?' }, count: 1, onShow: s.fn('onShow') }),
+      steps: [],
+      expect: { nodes: [{ target: { text: /Chief asks:/ } }, { target: { text: 'Which branch?' } }], neverShown: ['more'] },
+    },
+    {
+      name: "a host's own sentence",
+      props: (s) => ({ gates: [], says: 'Your answer to Chief was not used.', onShow: s.fn('onShow') }),
+      steps: [],
+      expect: { nodes: [{ target: { text: 'Your answer to Chief was not used.' } }, { target: SHOW }] },
+    },
+    {
       name: 'a key in the command is never shown',
       props: (s) => ({ gates: [bash(`curl -H "Authorization: Bearer ${KEY}" https://e.example`)], onShow: s.fn('onShow') }),
       steps: [],

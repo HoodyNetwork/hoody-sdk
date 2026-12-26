@@ -147,10 +147,12 @@ describe('GitHub accounts: list', () => {
   it('shows the realm’s accounts, the one in use and that GitHub accepts it, in one read', async () => {
     await show();
     const ada = await row('ada');
+    // One state per account: in use (and GitHub accepts it, under its name), or not in use.
     expect(within(ada).getByText(strings.active)).toBeInTheDocument();
-    expect(within(ada).getByText(strings['health.ok'])).toBeInTheDocument();
+    expect(within(ada).getByText(strings['health.help.ok'])).toBeInTheDocument();
     const work = await row('ada-work');
     expect(within(work).queryByText(strings.active)).toBeNull();
+    expect(within(work).getByText(strings.notActive)).toBeInTheDocument();
     expect(within(work).getByRole('button', { name: strings['action.use'] })).toBeInTheDocument();
     expect(within(ada).queryByRole('button', { name: strings['action.use'] })).toBeNull();
     expect(reads()).toHaveLength(1);
@@ -471,7 +473,7 @@ describe('GitHub accounts: the device code, leaving mid-login, a switch whose ac
     await show({ observed: 'ada-work' });
     const ada = await row('ada');
     expect(within(ada).getByText(strings['health.unchecked'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['health.ok'])).toBeNull();
+    expect(screen.queryByText(strings['health.help.ok'])).toBeNull();
     cleanup(); queryClient.clear();
     await show({ observed: 'ada-work', health: 'invalid' });
     await row('ada');
@@ -482,7 +484,8 @@ describe('GitHub accounts: the device code, leaving mid-login, a switch whose ac
     expect(screen.queryByText(strings.noPush, { exact: false })).toBeNull();
     cleanup(); queryClient.clear();
     await show({ observed: 'ADA' });
-    expect(within(await row('ada')).getByText(strings['health.ok'])).toBeInTheDocument();
+    expect(within(await row('ada')).getByText(strings['health.help.ok'])).toBeInTheDocument();
+    expect(within(await row('ada')).getByText(strings.active)).toBeInTheDocument();
   });
 });
 
@@ -1058,17 +1061,18 @@ describe('GitHub accounts is kit structure: no unstructured sections', () => {
     expect(within(h.closest('header')!).getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
     expect(within(frame).getByRole('radiogroup', { name: strings.place }).closest('[data-setting-group]')).not.toBeNull();
     expect(rowEl('ada').closest('table')).not.toBeNull();
-    // No other primary in the section: the add flow's own start is in its dialog.
-    expect(frame.querySelectorAll('[data-variant="primary"]').length).toBeLessThanOrEqual(1);
+    // With an account there, nothing here is the page's accent: the add flow's own start is in its dialog.
+    expect(frame.querySelectorAll('[data-variant="primary"]')).toHaveLength(0);
   });
 
-  it('no account: the empty state is in the table and says in one line to add one above; the head keeps Add', async () => {
+  it('no account: the empty state is in the table and says what one is good for and to add one above; the head keeps Add, now the accent', async () => {
     await show({ seed: [] });
     const empty = await screen.findByText(strings['empty.body']);
     // The table's own empty place (the kit draws no rows and no toolbar while nothing exists yet).
     expect(empty.closest('[data-dataview-empty]')).not.toBeNull();
-    expect(strings['empty.body']).toBe('Add a GitHub account above.');
-    expect(screen.getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
+    // It names the button as the button names itself.
+    expect(strings['empty.body']).toContain(`Press ${strings['add.start']} above.`);
+    expect(screen.getByRole('button', { name: strings['add.start'] })).toHaveAttribute('data-variant', 'primary');
   });
 
   it('"Use it from now on" is a switch in the add dialog, never a loose control in the section', async () => {

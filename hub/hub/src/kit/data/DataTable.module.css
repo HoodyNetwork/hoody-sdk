@@ -259,6 +259,11 @@
   white-space: normal;
 }
 
+/* The page's own controls are items of the row they stand in, as if they had no box around them. */
+.pageEnd {
+  display: contents;
+}
+
 /* Mark all read and Select stand at the start of the second row, under the search field; the page's end controls keep
    the end. */
 .row2Start {
@@ -314,7 +319,7 @@
 /* What a toolbar action said (toolbarNote): its own padded line under the toolbar, never inside the control row.
    An empty live region (kept so the next note is announced) takes no room. */
 .toolbarNote {
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--dt-toolbar-end, var(--sp-4)) var(--sp-2) var(--dt-toolbar-inset, var(--sp-4));
   border-block-end: var(--bw) solid var(--hx-line);
   color: var(--hx-ink);
   font: var(--t-small);
@@ -684,6 +689,9 @@ button.tbWords {
   --group-indent: calc(var(--rail-lead) + var(--rail-gap));
   --group-note-indent: calc(var(--group-indent) / 2);
 
+  /* The colour of a row's line, unset for the usual one. Set anew per table: one in an opened last row keeps its lines. */
+  --row-line: initial;
+
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -863,7 +871,7 @@ button.tbWords {
 }
 
 .tr > td {
-  border-block-end: var(--bw) solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--row-line, var(--hx-line));
 }
 
 /* rowMark: a marked row's wash and the bar (`--dt-mark-w`, `--dt-mark-w-ink`) on its first cell. Colour longhands only, so the column
@@ -900,7 +908,7 @@ button.tbWords {
 
 /* lines='dashed': dashed row lines, the header shaded over a dashed line. */
 .ledger .tr > td {
-  border-block-end: var(--bw) solid var(--hx-ledger-line);
+  border-block-end: var(--bw) solid var(--row-line, var(--hx-ledger-line));
   font-variant-numeric: tabular-nums;
 }
 
@@ -959,6 +967,17 @@ button.tbWords {
 .mono {
   font: var(--t-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* A Latin text on a right-to-left page (latinDir): a box of its own, so a narrow column cuts its end and not its start.
+   Its lines stand at the page's start, which is the box's end. */
+.latin {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+  vertical-align: top;
 }
 
 .clickable {
@@ -1043,6 +1062,35 @@ button.tbWords {
   border-end-end-radius: var(--flush-end-r, 0);
 }
 
+/* The last row draws no line where the next one follows at once: its frame's, the card's or its footer's (two 1 px
+   lines read as one 2 px rule). The line turns clear and keeps its room, so no row changes its height. */
+.framed:not(.rail) > .scroll > .table:not(.cards, .icons) > tbody > tr:last-child,
+.wrap:not(.fill):has(> .footer) > .scroll > .table:not(.cards, .icons) > tbody > tr:last-child {
+  --row-line: transparent;
+}
+
+/* A rail may be taller than its rows, and then its last row needs the line. So its scroll box reaches one line further,
+   under the frame's or the footer's line: rows that fill it hide their last line there, a free last row shows it. */
+.framed.rail {
+  overflow: clip;
+}
+
+.framed.rail > .scroll {
+  margin-block-end: calc(-1 * var(--bw));
+}
+
+.framed.rail > .footer {
+  position: relative;
+  z-index: var(--z-raised);
+}
+
+/* The same table ending a flush body draws no bottom line of its own (Layouts.module.css): the body says whether a card's
+   line follows (--flush-end-line), and unset, as in a drawer, the last row's line is the only one and stays. */
+:global([data-flush]) > .wrap:last-child:not(:has(> .footer)) > .scroll > .table:not(.cards, .icons) > tbody > tr:last-child,
+:global([data-flush]) > :last-child > .wrap:last-child:not(:has(> .footer)) > .scroll > .table:not(.cards, .icons) > tbody > tr:last-child {
+  --row-line: var(--flush-end-line);
+}
+
 /* A dense row holds its own small controls, which may be as tall as the row. The cell gives them all of it: the
    actions cell drops the browser's default cell padding (it is not a .td), and in a compact row it draws the row's
    line as an inset shadow, which takes no layout, so the row stays `--row-h-dense` rather than growing. The other
@@ -1055,7 +1103,7 @@ button.tbWords {
 
 [data-density='compact'] .tr > .tdActions {
   border-block-end-width: 0;
-  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-line);
+  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--row-line, var(--hx-line));
 }
 
 /* The row check on a coarse pointer: a `--touch-min` square of its own, so its cell gives it the row's height (no
@@ -1340,7 +1388,7 @@ button.tbWords {
 
 .expandedRow > td {
   padding: var(--sp-2) 0;
-  border-block-end: var(--bw) solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--row-line, var(--hx-line));
   background: var(--hx-bg);
 }
 
@@ -1385,7 +1433,7 @@ button.tbWords {
 .groupRow > td {
   height: max(var(--group-row-h), calc(var(--touch-min) + var(--touch-gap)));
   padding: 0 var(--actions-pad-end) 0 var(--dt-first-inset, var(--sp-4));
-  border-block-end: var(--bw) solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--row-line, var(--hx-line));
   background: var(--hx-sec-bg);
 }
 
@@ -1538,6 +1586,17 @@ button.tbWords {
 .listGridRows > .listLines > .listLine2 {
   grid-column: 3;
   grid-row: 2;
+}
+
+/* A name that wraps may hold the whole row (its state and facts under it): a second line with no field and no action then
+   takes no room, so the row ends as far under its last words as it starts above its first. */
+.listGridRows > .listLines > .listLine1:has(> .listPrimary[data-meta-wraps]) + .listLine2:not(:has(.listValue:not(:empty), [data-row-actions])) {
+  display: none;
+}
+
+/* Then the row has one line, and its actions keep to it: spanning a second one gave the empty line their height. */
+.listGridRows:has(> .listLines > .listLine1 > .listPrimary[data-meta-wraps]):not(:has(> .listLines > .listLine2 :is(.listValue:not(:empty), [data-row-actions]))) > .rowActionsWrap {
+  grid-row: 1;
 }
 
 .listLines {
@@ -1732,7 +1791,7 @@ button.tbWords {
 
 /* A line holding controls (a table whose actions fold into line 2) clips none of them: its box is a small control's
    height (`--meta-hit`: the kit's sm button, `--icon-hit` on a coarse pointer) plus the focus ring's reach (`--sp-1`)
-   on every side, pulled back by the same margin. Every field on it is the hit height and lines sit 2 x `--sp-1` apart. Only
+   on every side, pulled back by the same margin. Every field on it is the hit height and lines sit 2 x `--sp-1` apart (one with a mouse, below). Only
    the overhang (the ring room and the space between fields) lets taps through to the row and line 1 beneath; every
    field, whatever it holds (words to select, an input, a control), takes its own. A text-only line stays one --sp-5
    line per row. Here the separator also keeps the ring's reach after it, and .listLine2 clips the start a ring's reach
@@ -1759,6 +1818,14 @@ button.tbWords {
 .listMeta:has(button, a[href], [role='button']) > .listItem {
   height: var(--meta-hit);
   pointer-events: auto;
+}
+
+/* With a mouse the lines sit one ring's reach apart, not two (one control has the focus at a time): a last word that wraps
+   ("Key" after a long address) stands closer under the line above it. */
+@media not (pointer: coarse) {
+  .listMeta:has(button, a[href], [role='button']) {
+    row-gap: var(--sp-1);
+  }
 }
 
 /* A field's cut is for words: a field of controls shows them whole, rings included. It does not
@@ -1987,6 +2054,15 @@ button.tbWords {
   margin-inline-start: auto;
 }
 
+/* groupHeader="plain": the title at the rows' own edge, the count at the row's end. A long title wraps. */
+.groupPlain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font: var(--t-group);
+}
+
 /* An inline header: the name, the group's text and its extra
    on one line. The extra (chips, short actions) keeps the name's line at every width: the label gives way first, ending
    in an ellipsis, the count staying. Only the text wraps, in its own column; on a narrow header (under 600px, the
@@ -2036,6 +2112,15 @@ button.tbWords {
   overflow-wrap: anywhere;
 }
 
+/* Drawn on a narrow header only (below): on a wide touch screen it would push a state's sentence onto a second line. */
+.groupTouchLine {
+  display: none;
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
 .groupExtraInline {
   display: flex;
   align-items: center;
@@ -2056,6 +2141,18 @@ button.tbWords {
     margin-inline-start: 0;
     padding-inline-start: var(--group-indent);
     padding-block-end: var(--sp-2);
+  }
+
+  /* The names a phone shows in the tip's place, right under the group's name; the text goes one line further down. */
+  .groupInner:not(.groupInnerStacked) > .groupTouchLine {
+    display: block;
+    grid-area: 2 / 1 / 3 / -1;
+    padding-inline-start: var(--group-indent);
+    padding-block-end: var(--sp-2);
+  }
+
+  .groupInner:not(.groupInnerStacked) > .groupTouchLine ~ .groupText {
+    grid-area: 3 / 1 / 4 / -1;
   }
 }
 
@@ -2454,6 +2551,44 @@ button.tbWords {
 
 .cards .groupRow > td {
   padding: 0;
+}
+
+/* groupHeader="stacked" above cards is a section's heading, not a table's band: the section type (a step above a
+   card's own name), its text right under it, and one start edge for the title, the text and the cards, so the chevron
+   follows the count. The room above it parts the groups: far more than the cards' own gap. */
+.cards .groupRow.groupRowStacked > td {
+  padding-block: var(--sp-7) var(--sp-1);
+}
+
+.cards .groupRow.groupRowStacked:first-child > td {
+  padding-block-start: var(--sp-2);
+}
+
+/* The count stays in its own small, quiet type on the title's baseline. A grid keeps that one line in the middle of a
+   taller touch target. */
+.cards .groupBtn.groupBtnStacked {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, auto);
+  align-content: center;
+  align-items: baseline;
+  font: var(--t-section);
+}
+
+.cards .groupBtnStacked > svg {
+  order: 1;
+  align-self: center;
+}
+
+/* A touch target taller than the title reaches over the room above and the text below (no control of its own), so the
+   two lines stay together on a coarse pointer too. */
+.cards .groupInnerStacked:not(:has(> .groupExtra)) {
+  gap: var(--sp-half);
+
+  > .groupBtnStacked {
+    position: relative;
+    margin-block: calc((var(--sp-6) - max(var(--sp-6), var(--touch-min))) / 2);
+  }
 }
 
 .cardCell {
@@ -3000,7 +3135,7 @@ button.tbWords {
 /* Two text lines fit the standard row height. The table keeps its larger touch minimum. */
 .rail .tr > .listCell.listCell {
   padding: calc(var(--sp-2) - var(--sp-half)) var(--rail-pad);
-  border-block-end-color: var(--hx-line-2);
+  border-block-end-color: var(--row-line, var(--hx-line-2));
 }
 
 /* The footer's first word starts where the rows' and the search's do. */
@@ -3225,7 +3360,7 @@ button.tbWords {
 .rail .groupRow.groupRowStacked > td,
 .rail .groupRow.groupRowEnd > td {
   padding-inline: var(--rail-pad);
-  border-block-end-color: var(--hx-panel-line);
+  border-block-end-color: var(--row-line, var(--hx-panel-line));
 }
 
 .rail .scroll:has(> .stickyGroups) {
@@ -3362,6 +3497,155 @@ button.tbWords {
 .scroll.railGutter {
   scrollbar-gutter: stable;
   padding-inline-end: var(--sp-2);
+}
+
+/* A sheet (`sheet`: a few things side by side on the page itself). Every rule here names .sheet, so no other table
+   changes. A frame of its own on the page and one inset (`--sp-4`) for all of it, as a group of tiles.
+   `clip` ends what is inside at the corners and is no scroller, so the header can stick at the top of the page. */
+.sheet {
+  --dt-first-inset: var(--sp-4);
+  --actions-pad-end: var(--sp-4);
+
+  /* How far below the page's top a focused control stops: clear of the header that stands there. */
+  --sheet-head-clear: 200px;
+
+  overflow: clip;
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+  font-variant-numeric: tabular-nums;
+}
+
+/* No scroller of its own (its columns add up to its width and it is as tall as its rows), so the header sticks at the top
+   of the page's scroll, under the Hub's top bar. */
+.sheet > .scroll {
+  overflow: visible;
+}
+
+.sheet .table {
+  --row-line: var(--hx-panel-line);
+}
+
+.sheet .thead .th {
+  overflow: visible;
+  padding: var(--sp-4);
+  background-color: var(--hx-card);
+  color: var(--hx-ink);
+  vertical-align: top;
+  white-space: normal;
+}
+
+.sheet .thead .th:first-child {
+  color: var(--hx-muted);
+}
+
+/* The header's content is as tall as the row: what a page puts at its end (a button) stands on one line in every column. */
+.sheet .thead .thLabel {
+  display: block;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* A label and its values start on one line, however many lines a value takes. */
+.sheet .tr > .td {
+  padding: var(--sp-3) var(--sp-4);
+  vertical-align: top;
+}
+
+.sheet .tr > .td:first-child {
+  color: var(--hx-muted);
+}
+
+/* A column's line is drawn inside its cells: the inset counts from the line, as a tile's does from the gap before it. */
+.sheet .thead .th + .th,
+.sheet .tr > .td + .td {
+  padding-inline-start: calc(var(--sp-4) + var(--bw));
+}
+
+.sheet .tr,
+.sheet .tr :is(button, a[href]) {
+  scroll-margin-block-start: var(--sheet-head-clear);
+}
+
+/* The frame closes the last row. */
+.sheet .table > tbody > tr:last-child {
+  --row-line: transparent;
+  --card-edge: transparent; /* the same row as a card */
+}
+
+.sheet .sheetGroup > td {
+  padding: var(--sp-2) var(--sp-4);
+  font: var(--t-group);
+}
+
+/* As cards the rows are one list in the sheet's frame: a rule between two rows, no frame of their own. The name of a row
+   takes the first third and its values the rest; narrower, the values stand under the name. */
+.sheet .cards > tbody {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+
+.sheet .cards .tr,
+.sheet .cards .tr:hover {
+  flex-direction: row;
+  overflow: visible;
+  border: 0;
+  border-block-end: var(--bw) solid var(--card-edge);
+  border-radius: unset;
+  background: var(--card-body);
+}
+
+.sheet .cards .tr > td.cardCell {
+  flex-direction: row;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--pad-card);
+}
+
+.sheet .cards .cardTop {
+  flex: 1;
+  align-items: flex-start;
+}
+
+.sheet .cards .cardBody {
+  flex: 2;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--sp-2);
+}
+
+/* A small name and its value stand on one line of writing. */
+.sheet .cards .cardItem {
+  align-items: baseline;
+}
+
+.sheet .cards .cardValue {
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+/* A control after a value's words (a plan's button under its price) stands a step below them, and off the next value. */
+.sheet .cards .cardValue > * + * {
+  max-inline-size: 260px;
+  margin-block: var(--sp-2);
+}
+
+.sheet .cards .listLabel {
+  overflow: visible;
+  white-space: normal;
+}
+
+.sheet .cards .sheetGroup > td {
+  block-size: auto;
+  padding: var(--sp-2) var(--pad-card);
+  border-block-end: var(--bw) solid var(--row-line);
+  background: var(--hx-sec-bg);
+}
+
+@container content (width < 600px) {
+  .sheet .cards .tr > td.cardCell {
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
 }
 
 .railDetails {

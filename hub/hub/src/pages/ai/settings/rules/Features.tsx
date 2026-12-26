@@ -57,18 +57,11 @@ function Feature({ f, target, realm, readAt, slot, t }: { f: FeatureRow; target:
   if (view === 'perRealm') {
     const n = realmLabel(realm);
     const name = n.kind === 'alias' || n.kind === 'short' ? n.text : null;
-    return (
-      <SettingRow label={label} help={`${help} ${name ? t('perRealm', { realm: name }) : t('perRealmAll')}`}>
-        <StatusPill>{t('perRealm.pill')}</StatusPill>
-      </SettingRow>
-    );
+    // A state that can't be changed here stands where the other rows have their switch: at the row's end.
+    return <SettingRow label={label} help={`${help} ${name ? t('perRealm', { realm: name }) : t('perRealmAll')}`} actions={<StatusPill>{t('perRealm.pill')}</StatusPill>} />;
   }
   if (view === 'value') {
-    return (
-      <SettingRow label={label} help={`${help} ${t('readOnly.help')}`}>
-        <StatusPill tone={f.value ? 'ok' : 'neutral'}>{f.value ? t('on') : t('off')}</StatusPill>
-      </SettingRow>
-    );
+    return <SettingRow label={label} help={`${help} ${t('readOnly.help')}`} actions={<StatusPill tone={f.value ? 'ok' : 'neutral'}>{f.value ? t('on') : t('off')}</StatusPill>} />;
   }
   return <FeatureSwitch f={f} target={target} label={label} help={realm === 'global' && folderMayOverride(f) ? `${help} ${t('folderMayOverride')}` : help} readAt={readAt} slot={slot} t={t} />;
 }

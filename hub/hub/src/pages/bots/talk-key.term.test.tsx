@@ -15,7 +15,8 @@ const tree = () => {
 };
 
 test('`t` on the Bot page focuses the Talk entry', async () => {
-  s = await renderPage({ page: 'bots', fx: 'idle', path: PATH, cols: 120, rows: 40 });
+  // Nothing waits: on a waiting card's own buttons a page key does nothing (kit GateCard.pageKeys.term.test).
+  s = await renderPage({ page: 'bots', fx: 'quietNoTasks', path: PATH, cols: 120, rows: 40 });
   const until = performance.now() + 20_000;
   while (!/\[⇗ Talk\]/.test(s.frame) && performance.now() < until) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   expect(s.frame).toContain('[⇗ Talk]');

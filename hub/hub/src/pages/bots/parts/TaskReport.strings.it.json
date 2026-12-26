@@ -1,0 +1,17 @@
+{
+  "report.done": "Conclusa",
+  "report.failed": "Non riuscita",
+  "report.stopped": "Interrotta",
+  "report.showAll": "Mostra tutto",
+  "report.showAllOne": "Mostra tutto: {{title}}",
+  "report.showLess": "Mostra meno",
+  "report.showLessOne": "Mostra meno: {{title}}",
+  "report.open": "Apri attività",
+  "report.openOne": "Apri attività: {{title}}",
+  "report.newTab": "Apri in una nuova scheda",
+  "report.newTabOne": "Apri in una nuova scheda: {{title}}",
+  "report.copy": "Copia report",
+  "report.cut": "Il report è stato tagliato qui.",
+  "report.cutOpen": "Il report è stato tagliato qui. Apri l'attività per leggere il resto.",
+  "report.key": "Mostra tutto o meno del report più recente"
+}

@@ -247,7 +247,8 @@ export function UseSelfAction({ admin, host, computer, realm }: UseSelfProps) {
   const wait = admin.host.state !== 'free';
   return (
     <>
-      <Button size="sm" variant="primary" isDisabled={wait} onPress={() => setAsking(true)}>{t('host.action')}</Button>
+      {/* While one is being chosen there is normally nothing to do: a quiet button. Else it is the one thing to press. */}
+      <Button size="sm" variant={host.state === 'electing' ? 'ghost' : 'primary'} isDisabled={wait} onPress={() => setAsking(true)}>{t('host.action')}</Button>
       {wait && <span className={s.status}>{t('waiting')}</span>}
       <ConfirmEffect
         isOpen={asking}

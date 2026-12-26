@@ -11,7 +11,7 @@
 // and frees core's hold of the send). Stop and Discard's cancel go to the
 // row's own computer, realm and turn; Discard ends the draft (discardDraft; under such a deploy, after the warning that it
 // may already be live), or the stored asks of a row without one.
-import { ActionMenu, Button, ConfirmDialog, ErrorState, Icon, ItemList, Row as KitRow, RowNote, Stack, StatusPill, TextButton, When, formatRelative, showToast, useNow, useStrings, type MenuEntry, type Tone } from '@kit';
+import { Button, ConfirmDialog, Disclosure, ErrorState, Icon, InlineActions, ItemList, Row as KitRow, RowNote, Stack, StatusPill, When, formatRelative, showToast, useNow, useStrings, type MenuEntry, type Tone } from '@kit';
 export { useBuildSource } from './Building.hooks';
 import { buildTiming, handleOf, heldDeploy, factsKey, turnAskOf, isObj } from './Building.pure';
 import type { TurnHandle, Got } from './Building.pure';
@@ -355,14 +355,9 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
                 </KitRow>
               </div>
               {view.full && view.changes.length > 0 && (
-                <Stack gap={2}>
-                  <div>
-                    <Button variant="ghost" size="sm" icon={changesOpen ? 'chevron-down' : 'chevron-right'} aria-expanded={changesOpen} onPress={() => setChangesOpen((o) => !o)}>
-                      {t('build.showChanges')}
-                    </Button>
-                  </div>
+                <Disclosure title={t('build.showChanges')} isExpanded={changesOpen} onExpandedChange={setChangesOpen}>
                   {changesOpen && (
-                    <>
+                    <Stack gap={2}>
                       <ItemList
                         label={t('build.showChanges')}
                         items={shownChanges.map((c) => {
@@ -384,15 +379,11 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
                         })}
                       />
                       {!showAllChanges && view.changes.length > CHANGES_SHOWN && (
-                        <div data-act-slot="">
-                          <TextButton onPress={() => setShowAllChanges(true)}>
-                            {t('build.showAllChanges', { count: view.changes.length })}
-                          </TextButton>
-                        </div>
+                        <InlineActions actions={[{ id: 'all-changes', label: t('build.showAllChanges', { count: view.changes.length }), onPress: () => setShowAllChanges(true) }]} />
                       )}
-                    </>
+                    </Stack>
                   )}
-                </Stack>
+                </Disclosure>
               )}
             </Stack>
           )}
@@ -461,9 +452,14 @@ function Row({ line, view, onOpen, onDiscard }: { line: BuildLine; view: BuildsV
       <span className={s.comp}>{name ?? ''}</span>
       <span className={s.age}>{entry.ask ? <When at={entry.ask.sentAt} /> : ''}</span>
       <span className={s.actions}>
-        {has('check') && <Button size="sm" variant="ghost" onPress={() => view.check(line)}>{t('build.check')}</Button>}
-        {has('open') && <Button size="sm" variant="ghost" onPress={() => onOpen(line)}>{t('build.open')}</Button>}
-        {menuItems.length > 0 && <ActionMenu plain size="sm" label={t('build.rowMenu', { name: text })} items={menuItems} />}
+        <InlineActions
+          label={t('build.rowMenu', { name: text })}
+          actions={[
+            ...(has('check') ? [{ id: 'check', label: t('build.check'), onPress: () => view.check(line) }] : []),
+            ...(has('open') ? [{ id: 'open', label: t('build.open'), onPress: () => onOpen(line) }] : []),
+          ]}
+          more={menuItems}
+        />
       </span>
     </li>
   );

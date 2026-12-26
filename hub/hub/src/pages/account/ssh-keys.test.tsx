@@ -114,7 +114,8 @@ describe('computer SSH keys', () => {
     expect(comment).not.toBeNull();
     expect(comment?.previousElementSibling).toContainElement(key);
     expect(comment).not.toContainElement(key);
-    expect(note.parentElement).toHaveClass('rowNote');
+    // The note's own box holds the words (RowNote, `cut`), so it is the element found.
+    expect(note).toHaveClass('rowNote');
   });
 
   it('no computers says so, naming the realm when one is selected', async () => {

@@ -1,22 +1,38 @@
 // Composer.term: Enter sends, Alt+Enter and Ctrl+J add a line, a paste of text goes in the box whole however long (never
 // handed to the host as a file: a host that refuses files lost it), a pasted path stays text and attaches nothing,
 // "/" opens the commands and Enter picks, Stop is a button.
-import { expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { useRef, useState } from 'react';
 import { drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
+import { getByRole, semanticsOf } from '../../term/prim/semantics';
 import { Composer, type ComposerAttachment } from './Composer';
 import type { SlashCommand } from './slash';
+import type * as LocalFiles from './localFiles';
 import { pastedPaths } from './localFiles';
+import words from './Composer.term.strings.en.json';
+
+// A read by path answers when a test lets it; without `on` it reads as it does.
+const read = { on: false, answers: [] as Array<(r: LocalFiles.LocalRead) => void> };
+beforeAll(async () => {
+  const real: typeof LocalFiles = { ...(await import('./localFiles')) };
+  await mock.module(join(import.meta.dir, 'localFiles.term.ts'), () => ({
+    ...real,
+    readLocalFile: (path: string) => (read.on ? new Promise<LocalFiles.LocalRead>((done) => { read.answers.push(done); }) : real.readLocalFile(path)),
+  }));
+});
+afterEach(() => { read.on = false; read.answers = []; });
 
 interface Log { sent: string[]; files: File[]; ran: string[] }
 
 /** `refuse`: a host that takes no files yet still passes onAddFiles to say so (the AI page's New chat, NewChat.tsx). */
-function Harness({ log, slash, stop, refuse }: { log: Log; slash?: SlashCommand[]; stop?: () => void; refuse?: boolean }) {
+function Harness({ log, slash, stop, refuse, door }: { log: Log; slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void } }) {
   const [draft, setDraft] = useState('');
+  const [chat, setChat] = useState('chat-1');
+  if (door) door.open = setChat;
   const [att, setAtt] = useState<ComposerAttachment[]>([]);
   const [refused, setRefused] = useState(false);
   const ref = useRef<HTMLTextAreaElement | null>(null);
@@ -42,12 +58,13 @@ function Harness({ log, slash, stop, refuse }: { log: Log; slash?: SlashCommand[
         onTyping={() => {}}
         stop={stop ? { busy: false, onPress: stop } : null}
         slash={slash ? { items: slash } : null}
+        show={{ chat, room: 4 }}
       />
     </Box>
   );
 }
 
-const draw = (log: Log, o: { slash?: SlashCommand[]; stop?: () => void; refuse?: boolean } = {}) =>
+const draw = (log: Log, o: { slash?: SlashCommand[]; stop?: () => void; refuse?: boolean; door?: { open: (chat: string) => void } } = {}) =>
   drawTest(<FocusRoot><Harness log={log} {...o} /></FocusRoot>, { width: 80, height: 20 });
 const fresh = (): Log => ({ sent: [], files: [], ran: [] });
 
@@ -191,6 +208,115 @@ test('"/" lists the commands; Enter runs the picked one and sends nothing', asyn
   f = await t.settle();
   expect(log.ran).toEqual(['clear']);
   expect(log.sent).toEqual([]);
+  t.renderer.destroy();
+});
+
+// A slow connection delivers the letters and Enter in one read: the list the letters open gets the Enter, not the agent.
+test('"/cl" and Enter in one read: the list takes the Enter, nothing is sent', async () => {
+  const log = fresh();
+  const t = await draw(log, { slash: [{ name: 'compact', description: 'Shorten the history', run: () => { log.ran.push('compact'); } }, { name: 'clear', description: 'Start fresh', run: () => { log.ran.push('clear'); } }] });
+  await t.settle();
+  t.mockInput.pressTab();
+  await t.settle();
+  (t.renderer as unknown as { stdin: { emit(e: string, b: Buffer): void } }).stdin.emit('data', Buffer.from('/cl\r'));
+  await t.settle();
+  expect(log.ran).toEqual(['clear']);
+  expect(log.sent).toEqual([]);
+  t.renderer.destroy();
+});
+
+// The path line hands the focus to the message at once, and the file is read after that.
+test('Enter in the message while a file is still being read sends nothing and keeps the text; the next Enter sends both', async () => {
+  const dir = mkdtempSync(join(os.homedir(), 'cmp-'));
+  expect(dir.startsWith(process.env.HOME + '/')).toBe(true);
+  try {
+    writeFileSync(join(dir, 'plan.md'), '# plan\n');
+    const log = fresh();
+    const t = await draw(log);
+    await t.settle();
+    t.mockInput.pressTab();
+    await t.settle();
+    await t.mockInput.typeText('Look');
+    const rows = (await t.settle()).split('\n');
+    const y = rows.findIndex((r) => r.includes('+ Attach a file'));
+    await t.mockMouse.click(rows[y]!.indexOf('+ Attach a file') + 2, y);
+    await t.settle();
+    await t.mockInput.typeText('~' + join(dir, 'plan.md').slice(os.homedir().length));
+    await t.settle();
+    t.mockInput.pressEnter();
+    await Promise.resolve(); // a read of its own, and no time for the disk to answer
+    t.mockInput.pressEnter();
+    expect(log.files).toEqual([]);
+    expect(log.sent).toEqual([]);
+    for (let i = 0; i < 100 && log.files.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    const f = await t.settle();
+    expect(log.files.map((x) => x.name)).toEqual(['plan.md']);
+    expect(log.sent).toEqual([]);
+    expect(f).toContain('Look');
+    t.mockInput.pressEnter();
+    await t.settle();
+    expect(log.sent).toEqual(['Look']);
+    t.renderer.destroy();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** Opens the path row, writes a path and presses Enter there; the read then waits for `read.answers`. */
+async function attachHeld(t: Awaited<ReturnType<typeof draw>>, path: string): Promise<void> {
+  read.on = true;
+  const rows = (await t.settle()).split('\n');
+  const y = rows.findIndex((r) => r.includes('+ Attach a file'));
+  expect(y).toBeGreaterThanOrEqual(0);
+  await t.mockMouse.click(rows[y]!.indexOf('+ Attach a file') + 2, y);
+  await t.settle();
+  await t.mockInput.typeText(path);
+  await t.settle();
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(read.answers).toHaveLength(1);
+}
+const planFile = (): LocalFiles.LocalRead => ({ k: 'file', file: new File(['# plan\n'], 'plan.md', { type: 'text/plain' }) });
+const sendButton = (t: Awaited<ReturnType<typeof draw>>, disabled: boolean) => getByRole(semanticsOf(t.renderer as never), 'button', { name: 'Send ↵', disabled });
+
+test('While a file is being read Send is off and says why; it is on again once the file is there', async () => {
+  const log = fresh();
+  const t = await draw(log);
+  await t.settle();
+  t.mockInput.pressTab();
+  await t.settle();
+  await t.mockInput.typeText('Look');
+  await t.settle();
+  sendButton(t, false);
+  await attachHeld(t, '/srv/plan.md');
+  expect(sendButton(t, true).description).toBe(words['file.reading']);
+  read.answers[0]!(planFile());
+  await t.settle();
+  sendButton(t, false);
+  expect(log.files.map((x) => x.name)).toEqual(['plan.md']);
+  expect(log.sent).toEqual([]);
+  t.renderer.destroy();
+});
+
+test('a file read by path lands in the chat it was asked for, never in one opened meanwhile', async () => {
+  const log = fresh();
+  const door = { open: (_chat: string) => {} };
+  const t = await draw(log, { door });
+  await t.settle();
+  await attachHeld(t, '/srv/plan.md');
+  door.open('chat-2');
+  await t.settle();
+  read.answers[0]!(planFile());
+  const f = await t.settle();
+  expect(log.files).toEqual([]);
+  expect(f).not.toContain('plan.md');
+  // Asked for in this chat it is added.
+  await t.mockInput.typeText('Look');
+  read.answers = [];
+  await attachHeld(t, '/srv/plan.md');
+  read.answers[0]!(planFile());
+  await t.settle();
+  expect(log.files.map((x) => x.name)).toEqual(['plan.md']);
   t.renderer.destroy();
 });
 

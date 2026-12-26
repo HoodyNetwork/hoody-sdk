@@ -39,6 +39,10 @@ export function stepText(summary: string | undefined): { text: string; command: 
   return { text: m ? raw.slice(m[0].length) : raw, command: !!m, background: !!m?.[1] };
 }
 
+/** A command reads left to right in every language; anything else (a path, a pattern, a person's own search words) in its own
+ *  direction. Else a right-to-left Hub moves a path's first slash and a command's `$` to the other end, and cuts the start. */
+const summaryDir = (command: boolean): 'ltr' | 'auto' => (command ? 'ltr' : 'auto');
+
 /** One step: its row and, when the row cannot show all of its text, a button over the row that opens the whole text. */
 function StepRow({ r }: { r: StepView }) {
   const t = useStrings(strings);
@@ -72,7 +76,7 @@ function StepRow({ r }: { r: StepView }) {
       <span className={s.stepMark}><StepMark state={r.state} /></span>
       <span className={s.stepTool}>{r.verb}</span>
       <span className={s.stepMain}>
-        {x.text && <span ref={sum} className={s.stepSum} translate="no">{x.command ? `$ ${x.text}` : x.text}</span>}
+        {x.text && <span ref={sum} className={s.stepSum} translate="no" dir={summaryDir(x.command)}>{x.command ? `$ ${x.text}` : x.text}</span>}
         {x.background && <span className={s.stepHint}>{t('sv.step.background')}</span>}
         {/* Why it failed (or that it may have run, or that a person refused it) is in the row, whole: a failure is never behind a click. */}
         {(r.state === 'failed' || r.state === 'unknown' || r.state === 'denied') && <span className={cx(s.stepErr, r.state !== 'failed' && s.stepUnknown)} aria-hidden="true">{t(STATE_WORD[r.state])}</span>}
@@ -136,7 +140,7 @@ export function StepTrail({ b }: { b: Extract<ConvBlock, { k: 'steps' }> }) {
         {peek && (
           <span className={s.trailPeek} data-trail-peek="">
             <span className={s.peekTool}>{peek.verb}</span>
-            {peekText?.text && <span className={s.peekSum} translate="no">{peekText.command ? `$ ${peekText.text}` : peekText.text}</span>}
+            {peekText?.text && <span className={s.peekSum} translate="no" dir={summaryDir(peekText.command)}>{peekText.command ? `$ ${peekText.text}` : peekText.text}</span>}
           </span>
         )}
       </div>

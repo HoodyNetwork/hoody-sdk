@@ -44,6 +44,20 @@ async function removeAt(i: number): Promise<void> {
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.person.remove']}`) }));
 }
 
+/** The box of that right: its name begins with the right and goes on with what it means. */
+const gatesBox = (root: ReturnType<typeof within>): HTMLElement => root.getByRole('checkbox', { name: new RegExp(`^${strings['chan.right.gates']}`) });
+/** The question before a person may decide approvals, and an answer to it. */
+const gatesAsk = (): Promise<HTMLElement> => screen.findByRole('alertdialog', { name: strings['chan.gates.askTitle'] });
+async function answerGates(label: string): Promise<void> {
+  const ask = await gatesAsk();
+  // The window that asked stands aside meanwhile: never two at once.
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /^(Add a person to|Edit) / })).toBeNull());
+  await userEvent.click(within(ask).getByRole('button', { name: label }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+}
+/** The window of that name, as it stands now (after a question it is a new one with the same content). */
+const windowNow = async (name: RegExp): Promise<ReturnType<typeof within>> => within(await screen.findByRole('dialog', { name }));
+
 type Seen = { method: string; path: string; body: unknown };
 function capture(route: (typeof ROUTES)[keyof typeof ROUTES], answer: unknown = { ok: true }): Seen[] {
   const seen: Seen[] = [];
@@ -245,8 +259,8 @@ describe('the People section', () => {
   it('add needs a user ID, and an owner needs no rights picked', async () => {
     await open(undefined);
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.person.add'] }));
-    const go = await screen.findByRole('button', { name: strings['chan.person.addGo'] });
-    const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
+    let go = await screen.findByRole('button', { name: strings['chan.person.addGo'] });
+    let dlg = await windowNow(/Add a person to/);
     // The one field Add waits for is marked as needed. Add validates on press: with the field empty it sends nothing, the
     // dialog stays, and the field itself says why (invalid, the reason in its accessible description).
     const idField = dlg.getByRole('textbox', { name: /User ID in Telegram/ });
@@ -261,15 +275,76 @@ describe('the People section', () => {
     await userEvent.type(dlg.getByRole('textbox', { name: /User ID in Telegram/ }), '777');
     expect(go).toBeEnabled();
     await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.roleSteer']}`) }));
+    await answerGates(strings['chan.gates.askGo']);
+    dlg = await windowNow(/Add a person to/);
+    go = dlg.getByRole('button', { name: strings['chan.person.addGo'] });
+    // What was typed before the question is still there.
+    expect(dlg.getByRole('textbox', { name: /User ID in Telegram/ })).toHaveValue('777');
     await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.chat'] }));
     await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.control'] }));
-    await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.gates'] }));
+    await userEvent.click(gatesBox(dlg));
     expect(go).toHaveAttribute('aria-disabled', 'true');
     expect(go).toHaveAccessibleDescription(strings['chan.person.needRight']);
     await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) }));
     expect(dlg.queryByRole('checkbox', { name: strings['chan.right.chat'] })).toBeNull();
     expect(dlg.getByText(strings['chan.person.ownerHelp'])).toBeInTheDocument();
     expect(go).toBeEnabled();
+  }, 60_000);
+
+  // A person with the right to decide approvals is served as the owner is (the agent's own rule), so each place that ticks it says so
+  // and asks first; the press alone ticks nothing.
+  it('"Can steer" says what the right to decide approvals means, and gives it only after a yes', async () => {
+    await open(undefined);
+    await userEvent.click(await screen.findByRole('button', { name: strings['chan.person.add'] }));
+    let dlg = await windowNow(/Add a person to/);
+    expect(dlg.getByText(strings['chan.person.roleSteerHelp'])).toBeInTheDocument();
+    expect(strings['chan.person.roleSteerHelp']).toContain('works for them as it does for you');
+    await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.roleSteer']}`) }));
+    expect((await gatesAsk()).textContent).toContain(strings['chan.right.gatesHelp']);
+    await answerGates('Cancel');
+    dlg = await windowNow(/Add a person to/);
+    expect(dlg.getByText(strings['chan.right.gatesHelp'])).toBeInTheDocument();
+    // No: the person may still talk and steer, and the box is there to be ticked later.
+    expect(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.roleSteer']}`) })).toBeChecked();
+    expect(dlg.getByRole('checkbox', { name: strings['chan.right.control'] })).toBeChecked();
+    expect(gatesBox(dlg)).not.toBeChecked();
+    await userEvent.click(gatesBox(dlg));
+    await answerGates('Cancel');
+    dlg = await windowNow(/Add a person to/);
+    expect(gatesBox(dlg)).not.toBeChecked();
+    await userEvent.click(gatesBox(dlg));
+    await answerGates(strings['chan.gates.askGo']);
+    dlg = await windowNow(/Add a person to/);
+    expect(gatesBox(dlg)).toBeChecked();
+    // Taking it away asks nothing.
+    await userEvent.click(gatesBox(dlg));
+    expect(gatesBox(dlg)).not.toBeChecked();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  }, 60_000);
+
+  it('an edit and an invite say it at the box, name the setting that does not change it, and ask too', async () => {
+    await open('channelPairing');
+    await screen.findByRole('table', { name: /People paired with/ });
+    const invite = within(screen.getByRole('group', { name: strings['chan.person.rights'] }));
+    expect(invite.getByText(strings['chan.right.gatesHelp'])).toBeInTheDocument();
+    await userEvent.click(gatesBox(invite));
+    expect((await gatesAsk()).textContent).toContain(strings['chan.gates.askSetting'].replace('{{setting}}', strings['set.n.gate_deciders']));
+    await answerGates(strings['chan.gates.askGo']);
+    expect(gatesBox(invite)).toBeChecked();
+    await editAt(1);
+    let dlg = await windowNow(/Edit Ben/);
+    const save = (): HTMLElement => dlg.getByRole('button', { name: strings['chan.person.save'] });
+    expect(dlg.getByText(strings['chan.right.gatesHelp'])).toBeInTheDocument();
+    await userEvent.click(gatesBox(dlg));
+    await answerGates('Cancel');
+    dlg = await windowNow(/Edit Ben/);
+    expect(gatesBox(dlg)).not.toBeChecked();
+    expect(save()).toBeDisabled();
+    await userEvent.click(gatesBox(dlg));
+    await answerGates(strings['chan.gates.askGo']);
+    dlg = await windowNow(/Edit Ben/);
+    expect(gatesBox(dlg)).toBeChecked();
+    expect(save()).toBeEnabled();
   }, 60_000);
 
   it('edit offers Save only once something changed', async () => {

@@ -11,30 +11,30 @@
                        │  │    Available balance                      │  │                                           │█
 On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
  Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Schedules             │  │                                           │  │                                           │█
- Scripts               │  │   Pays for servers and domains. Bonus     │  │ S Swift Otter                             │█
- Logs                  │  │   and Referral credit normally pay for    │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   servers only.                           │  │                                           │█
- Notes                 │  │   Referral credit $12.40 · spent first    │  │ Manage servers and renewals               │
- AI    Waiting for you │  │   on servers                              │  │                                           │
- VMs                   │  │   Owed $3.00 (paid from new Referral      │  │                                           │
-                       │  │   credit)                                 │  │                                           │
+ Schedules             │  │   Pays for servers and domains. Bonus     │  │                                           │█
+ Scripts               │  │   and Referral credit normally pay for    │  │ S Swift Otter                             │█
+ Logs                  │  │   servers only.                           │  │   Renews Nov 22, 2026                     │█
+ Tunnels               │  │   Referral credit $12.40 · spent first    │  │                                           │█
+ Notes                 │  │   on servers                              │  │ Manage servers and renewals               │█
+ AI    Waiting for you │  │   Owed $3.00 (paid from new Referral      │  │                                           │█
+ VMs                   │  │   credit)                                 │  │                                           │
                        │  │   Referrals  What these amounts are       │  │                                           │
                        │  │   Review AI usage Your reservations       │  │                                           │
                        │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
                        │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-Account                │  │  GitHub bonus                                                                            │
-▌Plans & Billing       │  │ Claim $10.00 in wallet credit.                                                           │
- Referrals             │  │ [Claim bonus] GitHub account: @octocat                                                   │
- Keys and tokens       │  │ One bonus per Hoody account and per GitHub account.                                      │
- API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Notifications      26 │
- Account               │
-                       │  Your servers
- + Rent servers        │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone
- Guide                 │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
- Support             2 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
-                       │  date shown.
-hub.example.test       │  How to cancel a server
+                       │
+                       │  Your servers                                                          How to cancel a server
+Account                │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
+▌Plans & Billing       │  If it is off or the balance is too low, the server stops on the date shown.
+ Referrals             │
+ Keys and tokens       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ API                   │
+ Notifications      26 │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Account               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+                       │
+ + Rent servers        │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Guide                 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Support             2 │
+                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+hub.example.test       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

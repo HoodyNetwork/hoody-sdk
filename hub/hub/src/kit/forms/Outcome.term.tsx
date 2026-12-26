@@ -25,7 +25,7 @@ export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetr
   const ts = useStrings(stateStrings);
   const o = useOutcome(outcome);
   const [busy, check] = useCheck(onCheck, checking);
-  const { info, kind: shown } = useOutcomeFacts(o, error);
+  const { info, kind: shown } = useOutcomeFacts(o, error, detail !== undefined);
   if (!o || !shown) return null;
   const k = shown;
   const promoted = k !== o.kind;

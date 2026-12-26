@@ -2,10 +2,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bump } from './ctx';
+import { commerceRoutes, walkReservations } from './commerce';
+import { bump, capture } from './ctx';
 import { queryClient } from './query';
 import { redeemedWithoutServer, parseFreePlan, policyChanged, claimRetryMinute, readSetupState, reinstalledOffers, resetSetup, retrySetupWait, setupFixtures, useSetupState, type SetupState } from './setup';
-import { fixtureTransport, installTransport } from './transport';
+import { fixtureTransport, installTransport, reply } from './transport';
 import { boot, calls, onFetch, OTHER, R1, signIn, type Call, type Reply } from './test/env';
 
 afterEach(() => { resetSetup(); vi.useRealTimers(); });
@@ -119,7 +120,7 @@ describe('readSetupState', () => {
   ] as const)('setupFixtures(%s, %o) answers that state', async (kind, o, want) => {
     boot({ realm: R1 });
     installTransport(fixtureTransport(setupFixtures(kind, o)));
-    expect(await readSetupState()).toEqual(want);
+    expect(await readSetupState()).toEqual({ ...want, nothingPaid: true });
   });
   // core-setup unknown: a state, "provisioning" included, is claimed only from a whole list read that
   // succeeded; a seen expired row proves "expired" on any page.
@@ -296,9 +297,9 @@ describe('setup: provisioning only from a real signal', () => {
     ['empty', 'all', {}, { kind: 'empty', freeSetup: true }],
     ['empty', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false }],
     ['empty', R1, { accountComputers: true }, { kind: 'empty', freeSetup: false, accountComputers: true }],
-    ['waiting', 'all', {}, { kind: 'waiting' }],
-    ['waiting', R1, {}, { kind: 'waiting' }],
-    ['capacity', 'all', {}, { kind: 'capacity' }],
+    ['waiting', 'all', {}, { kind: 'waiting', nothingPaid: true }],
+    ['waiting', R1, {}, { kind: 'waiting', nothingPaid: true }],
+    ['capacity', 'all', {}, { kind: 'capacity', nothingPaid: true }],
     ['expired', R1, {}, { kind: 'expired' }],
     ['reinstalled', R1, {}, { kind: 'reinstalled', room: 'none' }],
     ['reinstalled', 'all', {}, { kind: 'reinstalled', room: 'none' }],
@@ -319,7 +320,26 @@ describe('reinstalledOffers', () => {
     [null, { create: false, rent: true }],
     [undefined, { create: false, rent: true }],
   ] as const)('%s', (room, want) => {
-    expect(reinstalledOffers(room)).toEqual(want);
+    expect(reinstalledOffers(room)).toEqual({ ...want, reserved: false, unread: false });
+  });
+  // The reservations could not be read: one may be paid for already, so no server is offered beside it.
+  it.each([
+    ['room', { create: true, rent: false, reserved: false, unread: false }],
+    ['maybe', { create: true, rent: false, reserved: false, unread: true }],
+    ['none', { create: false, rent: false, reserved: false, unread: true }],
+    [null, { create: false, rent: false, reserved: false, unread: true }],
+  ] as const)('%s, with reservations that could not be read', (room, want) => {
+    expect(reinstalledOffers(room, undefined, true)).toEqual(want);
+    expect(reinstalledOffers(room, true, true)).toEqual(reinstalledOffers(room, true));
+  });
+  // A machine that is reserved stands where Rent would: never a second one beside it, and nothing to wait for with room.
+  it.each([
+    ['room', { create: true, rent: false, reserved: false }],
+    ['maybe', { create: true, rent: false, reserved: true }],
+    ['none', { create: false, rent: false, reserved: true }],
+    [null, { create: false, rent: false, reserved: true }],
+  ] as const)('%s, with a reservation that is pending', (room, want) => {
+    expect(reinstalledOffers(room, true)).toEqual({ ...want, unread: false });
   });
 });
 
@@ -369,6 +389,81 @@ describe('full free plan availability', () => {
     boot({ realm: 'all' });
     installTransport(fixtureTransport(setupFixtures(kind, { full: true })));
     expect(await readSetupState()).toMatchObject({ kind });
+  });
+  // The state stays the reinstalled server's (its computers are deleted in Projects); a new machine that is reserved is
+  // said beside it, as it is beside a server that ended.
+  const reservation = (state: string, id: string, total = 1) => reply(commerceRoutes.reservationsRoute, { status: 200, body: { data: [{ id, state }], total, limit: 200, offset: 0 } });
+  it.each([
+    ['reinstalled', 'a reservation that is pending', reservation('pending', '1'.repeat(24)), {}, { kind: 'reinstalled', room: 'none', reserved: true }],
+    ['reinstalled', 'the same beside a server with room', reservation('pending', '1'.repeat(24)), { servers: true }, { kind: 'reinstalled', room: 'room', reserved: true }],
+    ['reinstalled', 'a reservation that is refunded', reservation('refunded', '2'.repeat(24)), {}, { kind: 'reinstalled', room: 'none' }],
+    ['reinstalled', 'reservations that cannot be read', reply(commerceRoutes.reservationsRoute, { status: 500, body: {} }), {}, { kind: 'reinstalled', room: 'none', reservedUnread: true }],
+    ['expired', 'a reservation that is pending', reservation('pending', '1'.repeat(24)), {}, { kind: 'expired', reserved: true }],
+    ['expired', 'reservations that cannot be read', reply(commerceRoutes.reservationsRoute, { status: 500, body: {} }), {}, { kind: 'expired', reservedUnread: true }],
+    ['expired', 'nothing reserved', reservation('refunded', '2'.repeat(24)), {}, { kind: 'expired' }],
+    // One row of two came: the other may be pending.
+    ['reinstalled', 'a refunded reservation and one that did not come', reservation('refunded', '2'.repeat(24), 2), {}, { kind: 'reinstalled', room: 'none', reservedUnread: true }],
+    ['expired', 'a refunded reservation and one that did not come', reservation('refunded', '2'.repeat(24), 2), {}, { kind: 'expired', reservedUnread: true }],
+    // A paid plan being set up is the next server, unless one takes a computer already.
+    ['reinstalled', 'a paid plan being set up', reservation('refunded', '2'.repeat(24)), { settingUp: true }, { kind: 'paidSetup' }],
+    ['reinstalled', 'a paid plan being set up and a reservation that is pending', reservation('pending', '1'.repeat(24)), { settingUp: true }, { kind: 'paidSetup', reserved: true }],
+    ['reinstalled', 'a paid plan being set up beside a server with room', reservation('refunded', '2'.repeat(24)), { settingUp: true, servers: true }, { kind: 'reinstalled', room: 'room' }],
+    ['expired', 'a pending reservation and one that did not come', reservation('pending', '1'.repeat(24), 2), {}, { kind: 'expired', reserved: true }],
+  ] as const)('%s, with %s', async (kind, _n, rule, o, want) => {
+    boot({ realm: 'all' });
+    installTransport(fixtureTransport([rule, ...setupFixtures(kind, { full: true, ...o })]));
+    expect(await readSetupState()).toEqual(want);
+  });
+  // One failed read is no proof that the order is gone: the person would pay for a second server.
+  it.each(['reinstalled', 'expired'] as const)('%s: a reservation that was pending is still said when the next read of the reservations fails', async (kind) => {
+    boot({ realm: 'all' });
+    let down = false;
+    let state = 'pending';
+    const orders = reply(commerceRoutes.reservationsRoute, () => (down ? { status: 500, body: {} } : { status: 200, body: { data: [{ id: '3'.repeat(24), state }], total: 1, limit: 200, offset: 0 } }));
+    installTransport(fixtureTransport([orders, ...setupFixtures(kind, { full: true })]));
+    expect(await readSetupState()).toMatchObject({ kind, reserved: true });
+    down = true;
+    const failed = await readSetupState();
+    expect(failed).toMatchObject({ kind, reserved: true });
+    expect(failed.reservedUnread).toBeUndefined();
+    // Read again and refunded: nothing is reserved any more.
+    down = false;
+    state = 'refunded';
+    const after = await readSetupState();
+    expect([after.reserved, after.reservedUnread]).toEqual([undefined, undefined]);
+    // Nothing was pending at the last read: one may have been made since, so a failed read leaves it open.
+    down = true;
+    expect(await readSetupState()).toMatchObject({ kind, reservedUnread: true });
+  });
+  // Billing reads the reservations in a walk of its own; what it saw end is over for this answer too.
+  it.each(['reinstalled', 'expired'] as const)('%s: a reservation that another read saw refunded is not called pending when the next read fails', async (kind) => {
+    boot({ realm: 'all' });
+    let down = false;
+    let state = 'pending';
+    const id = (kind === 'expired' ? '4' : '5').repeat(24);
+    const orders = reply(commerceRoutes.reservationsRoute, () => (down ? { status: 500, body: {} } : { status: 200, body: { data: [{ id, state }], total: 1, limit: 200, offset: 0 } }));
+    installTransport(fixtureTransport([orders, ...setupFixtures(kind, { full: true })]));
+    expect(await readSetupState()).toMatchObject({ kind, reserved: true });
+    state = 'refunded';
+    await walkReservations(capture());
+    down = true;
+    const after = await readSetupState();
+    expect([after.kind, after.reserved, after.reservedUnread]).toEqual([kind, undefined, true]);
+  });
+  // The servers list has no row for a server somebody shares with the account, and a computer can be made on it.
+  it.each([[true, 'room'], [false, 'none']] as const)('reinstalled, a shared server that takes computers (%s): room %s', async (shared_placement, room) => {
+    boot({ realm: 'all' });
+    const pool = 'b'.repeat(24);
+    const server = { id: 'a'.repeat(24), name: 'Shared', rental_status: 'rented', is_ready: true, shared_placement };
+    onFetch((c) => (isList(c) ? rows({ server_expired: true, status: 'host_reinstalled' }) : isGate(c) ? gate({ claim_blocked_reason: 'none' })
+      : c.url.endsWith('/pools') ? gate([{ id: pool, server_count: 1 }]) : c.url.endsWith('/pools/' + pool) ? gate({ servers: [server] })
+      : c.url.endsWith('/servers') ? gate([]) : noPaid(c)));
+    expect(await readSetupState()).toMatchObject({ kind: 'reinstalled', room });
+  });
+  it('the older API: a reinstalled server is answered as before, whatever is reserved', async () => {
+    boot({ realm: 'all' });
+    installTransport(fixtureTransport([reservation('pending', '1'.repeat(24)), ...setupFixtures('reinstalled', { old: true })]));
+    expect(await readSetupState()).toEqual({ kind: 'reinstalled', room: 'none' });
   });
   it('a replacement beside a held slice, in a realm while the account has no computer anywhere, says so', async () => {
     boot({ realm: R1 });
@@ -425,6 +520,52 @@ describe('full free plan availability', () => {
     expect(await readSetupState()).toMatchObject({ kind: 'paidReserved' });
     state = 'refunded';
     expect(await readSetupState()).toMatchObject({ kind: 'unavailable' });
+  });
+  // The list of computers cannot be read, the reservations can: a server that is paid and on its way is still said, so no
+  // page offers a second one. `inRealm` answers the account-wide list, which is read in a named realm only.
+  const listDown = (orders: () => { id: string; state: string }[], inRealm: Reply = { status: 500, body: {} }) =>
+    onFetch(c => isList(c) ? (c.url.includes('include_expired') ? { status: 500, body: {} } : inRealm)
+      : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'Free-tier status retrieved', data: denied } }
+      : c.url.includes('/reservations?') ? { status: 200, body: { data: orders(), total: orders().length, limit: 200, offset: 0 } } : noPaid(c));
+  it.each([
+    ['all realms', 'all', '6'.repeat(24), undefined, {}],
+    ['a realm, the account-wide list refused too', R1, '7'.repeat(24), undefined, {}],
+    ['a realm, no computer anywhere', R1, '8'.repeat(24), rows(), { accountComputers: false }],
+  ] as const)('a pending reservation is said when the computers cannot be read: %s', async (_n, realm, id, inRealm, more) => {
+    boot({ realm });
+    listDown(() => [{ id, state: 'pending' }], inRealm);
+    expect(await readSetupState()).toEqual({ kind: 'paidReserved', reserved: true, ...more });
+  });
+  it('a pending reservation says nothing over a failed read where the account has computers in another realm', async () => {
+    boot({ realm: R1 });
+    listDown(() => [{ id: '9'.repeat(24), state: 'pending' }], rows({}));
+    await expect(readSetupState()).rejects.toMatchObject({ status: 500 });
+  });
+  it('reservations that are over do not stand in for the computers that cannot be read', async () => {
+    boot({ realm: 'all' });
+    listDown(() => [{ id: 'd'.repeat(24), state: 'fulfilled' }, { id: 'f'.repeat(24), state: 'refunded' }]);
+    await expect(readSetupState()).rejects.toMatchObject({ status: 500 });
+  });
+  it('a reservation refunded since the last read no longer counts while the computers cannot be read', async () => {
+    boot({ realm: 'all' });
+    let state = 'pending';
+    listDown(() => [{ id: '0'.repeat(24), state }]);
+    expect(await readSetupState()).toMatchObject({ kind: 'paidReserved' });
+    state = 'refunded';
+    await expect(readSetupState()).rejects.toMatchObject({ status: 500 });
+  });
+  it('a reservation beside a server that takes computers is one more, not what the person waits for', async () => {
+    boot({ realm: 'all' });
+    const server = { id: 'a'.repeat(24), is_ready: true };
+    let usable = true;
+    onFetch(c => isList(c) ? rows() : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'Free-tier status retrieved', data: denied } }
+      : c.url.endsWith('/servers') ? gate(usable ? [{ status: 'active', is_free_tier: false, server }] : [])
+      : c.url.includes('/reservations?') ? { status: 200, body: { data: [{ id: 'e'.repeat(24), state: 'pending' }], total: 1, limit: 200, offset: 0 } } : noPaid(c));
+    expect(await readSetupState()).toMatchObject({ kind: 'empty', reserved: true, reservedMore: true });
+    usable = false;
+    const waits = await readSetupState();
+    expect(waits).toMatchObject({ kind: 'paidReserved', reserved: true });
+    expect(waits.reservedMore).toBeUndefined();
   });
   it('keeps the receipt for an invite that committed before the decision changed', () => {
     const data = { unlocked: true, required: true, claim_blocked_reason: 'not_available', free_server_waiting: false, server: null, project: null, computer: null };

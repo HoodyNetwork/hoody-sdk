@@ -27,6 +27,7 @@ import type { BoardComputer } from '../computers';
 import type { Tile } from '../model/boards';
 import { nextFree } from '../termSessions';
 import { browserUp, startBrowser } from './browserStart';
+import { useReportDirty, type OnDirty } from './formDirty';
 import { useFormFocus } from './formFocus';
 import { useT } from './text';
 import s from './board.module.css';
@@ -41,6 +42,8 @@ export interface BrowserFormProps {
   onBack: () => void;
   /** When the form may take the focus as it mounts (the Picker's opening()). Absent: always. */
   mayFocus?: () => boolean;
+  /** Told while an option differs from the start values (PickerProps.onDirty). */
+  onDirty?: OnDirty;
 }
 
 type Section = 'identity' | 'network' | 'extensions' | 'advanced';
@@ -51,12 +54,14 @@ const SECTION_OF: Partial<Record<BrowserField, Section>> = {
   chromiumVersion: 'advanced',
 };
 
-export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: BrowserFormProps) {
+export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, onDirty }: BrowserFormProps) {
   const t = useT();
   // The first control takes the focus when the form opens (as `mayFocus` allows), and again when the control holding it
   // goes away (formFocus.ts).
   const focus = useFormFocus(mayFocus);
   const [o, setO] = useState<BrowserOptions>(BROWSER_DEFAULTS);
+  // Object.is: an empty number field is NaN.
+  useReportDirty((Object.keys(o) as (keyof BrowserOptions)[]).some((k) => !Object.is(o[k], BROWSER_DEFAULTS[k])), onDirty);
   // Numbers found running when Add read them: skipped from then on.
   const [skip, setSkip] = useState<readonly number[]>([]);
   // Within the browser range: past its last number, the lowest free one (the picker offers the form on the same rule).

@@ -5,36 +5,36 @@
  Bots                  │   VMs   Images   KVM on computers
  Email               3 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Domains               │
- Board                 │  ── Images ─────────────────────────────────────────────── [+ Add from a link] [Open Files] ─█
- Demo                  │  Installer images (ISO) kept on this computer.                                               █
- Vault                 │  ✗ This didn't load                                                                          █
-                       │    The server had a problem. Try again in a moment.                                          █
-On atlas ▾             │    [Try again]                                                                               █
- Programs              │    ▸ Details                                                                                 █
- Schedules             │  Already have the file? Put it on this computer with Files, then pick it when you create the █
- Scripts               │  VM.                                                                                         █
- Logs                  │                                                                                              █
- Tunnels               │  ── Downloads ───────────────────────────────────────────────────────────────────────────────█
- Notes                 │  Images being fetched from a link. A finished one shows under Images.                        █
- AI    Waiting for you │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                       [⋯]█
-▌VMs                   │    releases.ubuntu.com · 1 GB / 2.7 GB (38%)                                                 █
-                       │  rescue.iso i Downloading                                                                 [⋯]█
-                       │    mirror.example.org · 126 MB                                                               █
-                       │  debian-13.1.0-amd64-netinst.iso i Checking                                                  █
-                       │    cdimage.debian.org                                                                        █
-                       │  debian-13.1.0-amd64-DVD-1.iso ✓ Done                                                     [⋯]█
-                       │    cdimage.debian.org · Not checked against a SHA-256                                        █
-Account                │  installer.iso ✗ Failed                                                                   [⋯]█
- Plans & Billing       │    downloads.example.net · The site answered 404 for this link                               █
- Referrals             │  Fedora-Everything-netinst-x86_64-42-1.1.iso ! Cut off                                    [⋯]█
- Keys and tokens       │    download.fedoraproject.org · A restart cut it off. Clear it and add the link again.       █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  Questions                                                                                   █
- + Rent servers        │  ▸ What is a VM?                                                                             █
- Guide                 │  ▸ Why can't my computer run VMs?                                                            █
- Support             2 │  ▸ How do I see a VM's screen?                                                               █
-                       │  ▸ How do I install Windows?
-hub.example.test       │  ▸ How do I reach a website that runs in a VM?
+ Board                 │  ── Images ⓘ ────────────────────────────────────────────── [+ Add from a link] [Open Files] ─
+ Demo                  │  Installer images (ISO) kept on this computer.
+ Vault                 │  ✗ This didn't load
+                       │    The server had a problem. Try again in a moment.
+On atlas ▾             │    [Try again]
+ Programs              │    ▸ Details
+ Schedules             │
+ Scripts               │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Images being fetched from a link. A finished one shows under Images.
+ Tunnels               │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                        [⋯]
+ Notes                 │    releases.ubuntu.com · 1 GB / 2.7 GB (38%)
+ AI    Waiting for you │  rescue.iso i Downloading                                                                  [⋯]
+▌VMs                   │    mirror.example.org · 126 MB
+                       │  debian-13.1.0-amd64-netinst.iso i Checking
+                       │    cdimage.debian.org
+                       │  debian-13.1.0-amd64-DVD-1.iso ✓ Done                                                      [⋯]
+                       │    cdimage.debian.org · Not checked against a SHA-256
+                       │  installer.iso ✗ Failed                                                                    [⋯]
+                       │    downloads.example.net · The site answered 404 for this link
+Account                │  Fedora-Everything-netinst-x86_64-42-1.1.iso ! Cut off                                     [⋯]
+ Plans & Billing       │    download.fedoraproject.org · A restart cut it off. Clear it and add the link again.
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -48,8 +48,9 @@ async function show(url = '/ai/auto/todos', o: { stopped?: boolean } = {}) {
   });
   await act(async () => {
     const page = <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>;
-    const id = shownTarget()?.container.id ?? '';
-    const tree = (running: boolean) => <ShellDataProvider value={{ realms: [], realmId: R1, computers: [{ id, name: 'atlas', running }] } as never}>{page}</ShellDataProvider>;
+    // With no computer chosen the shell's list is empty: while it holds one, the page waits for the shell to choose it.
+    const id = shownTarget()?.container.id;
+    const tree = (running: boolean) => <ShellDataProvider value={{ realms: [], realmId: R1, computers: id ? [{ id, name: 'atlas', running }] : [] } as never}>{page}</ShellDataProvider>;
     const r = render(tree(!o.stopped));
     stopNow = () => act(() => { r.rerender(tree(false)); });
     await router.load();

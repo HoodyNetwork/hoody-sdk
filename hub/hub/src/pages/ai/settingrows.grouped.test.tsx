@@ -7,6 +7,7 @@ import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
+import addStrings from './knowledge/skills/add.strings.en.json';
 import skillStrings from './knowledge/skills/strings.en.json';
 
 const SLOW = { timeout: 8000 };
@@ -24,7 +25,8 @@ describe('AI page: no bare setting row', () => {
     cleanup();
     await renderPage(page, { path: links.list });
     await screen.findByText(strings['def.helper'], undefined, SLOW);
-    await userEvent.click(screen.getByRole('button', { name: strings['adv.show'] }));
+    // The card's own title is the fold (the rail's entry of the same name folds nothing).
+    await userEvent.click(screen.getByRole('button', { name: strings['sec.advanced'], expanded: false }));
     await screen.findByText(strings['adv.accounts'], undefined, SLOW);
     expect(bareRows()).toEqual([]);
   });
@@ -39,8 +41,9 @@ describe('AI page: no bare setting row', () => {
   it('a Skill Hub preview (Install)', async () => {
     cleanup();
     await renderPage(page, { path: links.skills });
-    await userEvent.click(await screen.findByRole('button', { name: skillStrings['list.hub'] }, SLOW));
-    const d = screen.getByRole('dialog', { name: skillStrings['hub.title'] });
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${addStrings.add}`) }, SLOW));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(addStrings['way.hub']) }));
+    const d = await screen.findByRole('dialog', { name: skillStrings['hub.title'] });
     await userEvent.type(within(d).getByRole('searchbox', { name: skillStrings['hub.search'] }), 'change');
     await userEvent.click(within(d).getByRole('button', { name: skillStrings['hub.searchGo'] }));
     await within(d).findByText('changelog', undefined, SLOW);

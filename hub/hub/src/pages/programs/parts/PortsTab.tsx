@@ -16,7 +16,7 @@
 // Running tab does: this file is the page's second FAQ root, a tab never shown with the first.
 import { aliasAtPort, execIndex, portAddress, useCan, type AliasRow, type Listener, type Target } from '@core';
 import {
-  AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Link, ListDetailPage, Tag, createColumnHelper, useStrings, webAddress,
+  AnatomySection, artPorts, CellLines, DataTable, Drawing, EmptyState, InfoTip, Link, ListDetailPage, Tag, createColumnHelper, useStrings, webAddress,
   type PageHeaderProps, type PageViews, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useMemo, type ReactNode } from 'react';
@@ -221,7 +221,7 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
                 noViewMenu
                 sortParam={false}
                 onRowAction={false}
-                empty={<EmptyState icon="globe" size="sm" title={t('pa.ports.empty')} body={t('pa.ports.emptyBody')} />}
+                empty={<EmptyState icon="port" size="sm" picture={<Drawing art={artPorts} />} title={t('pa.ports.empty')} body={t('pa.ports.emptyBody')} />}
                 actions={portActions}
               />
             ) : null}

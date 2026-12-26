@@ -25,13 +25,13 @@ On atlas ▾             │  ── Ports ────────────�
                        │  Limits what this program can reach: files, network and resources.
                        │
 Account                │  Saved policy
- Plans & Billing       │  No outgoing TCP connections
+ Plans & Billing       │  Network  No outgoing TCP connections
  Referrals             │
  Keys and tokens       │  Used at next start    Policy b1b2c3d4e5f6 [copy]
  API                   │  Inbound firewall now  No inbound rules
- Notifications      26 │  Running program       Not reported. The computer does not say whether the running program is
- Account               │                        the sandboxed one: a policy applies when the program starts.
-                       │
+ Notifications      26 │  Running program       Not reported
+ Account               │
+                       │  ▸ What this means
  + Rent servers        │  ▸ Technical details
  Guide                 │
  Support             2 │

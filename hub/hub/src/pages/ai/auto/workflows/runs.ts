@@ -252,7 +252,8 @@ const nz = (n: number | undefined): number | null => (n === undefined || n === 0
 export function parseRunDetail(raw: unknown): RunDetail | null {
   const o = rec(rec(raw)?.run);
   if (!o) return null;
-  const run = parseRun(o);
+  // The agent stamps `realm` on the rows of the list only. This answer names it in `realm_id` (absent: global).
+  const run = parseRun('realm' in o ? o : { ...o, realm: 'realm_id' in o ? o.realm_id : 'global' });
   if (!run) return null;
   const list = field(o, 'steps', Array.isArray);
   if (list === BAD) return null;

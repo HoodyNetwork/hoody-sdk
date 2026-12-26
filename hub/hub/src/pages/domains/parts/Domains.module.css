@@ -17,15 +17,6 @@
   overflow-wrap: anywhere;
 }
 
-.globe {
-  color: var(--hx-ink);
-  flex: none;
-}
-
-.star {
-  fill: var(--hx-acc);
-}
-
 .domainTitle {
   font-family: var(--font-text);
   overflow-wrap: anywhere;
@@ -46,7 +37,7 @@
 
 .discover {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 30%;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   background: var(--hx-card);
   border: var(--bw) solid var(--hx-panel-line);
@@ -58,9 +49,9 @@
   min-inline-size: 0;
 }
 
-.orbit {
-  inline-size: 100%;
-  max-block-size: calc(4 * var(--sp-10));
+/* The drawing beside the form, at its own size (whole pixels). */
+.art {
+  padding-inline: var(--sp-5) var(--sp-9);
 }
 
 .query {
@@ -101,7 +92,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .orbit {
+  .art {
     display: none;
   }
 

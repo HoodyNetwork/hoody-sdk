@@ -2,10 +2,11 @@
 // Pane A shows the items' folder, pane B the destination; each runs on the fixtures' live atlas tree (resetFiles).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { errorInfo, queryClient } from '@core';
+import { answers, errorInfo, queryClient, reply, type FixtureRequest } from '@core';
 import { errorSentence } from '@kit';
 import { addDir, addFile, addOdd, failListingWhile, loseListingWhile, resetFiles, seen, sentChanges } from './fixtures';
 import page from './page';
+import { realpathRoute } from './routes';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
@@ -250,6 +251,32 @@ describe('when several items are not sent', () => {
     expect(seen.filter((x) => x.includes('/tmp/dir-'))).toEqual([]);
     expect(sentChanges).toEqual([]);
   });
+
+  it('more than 100 items to move in one press: refused, said with the bound, and no path of them is read', async () => {
+    let asked = 0;
+    const rules = [reply(realpathRoute, (r: FixtureRequest) => { asked += 1; const p = '/' + (r.path.split('?')[0] ?? '').split('/').slice(5).join('/'); return answers.ok({ path: p, real_path: p }); })];
+    for (let i = 0; i < 101; i++) addFile(`/tmp/f-${i}.txt`);
+    await renderPage(page, { ...two('/tmp', '/home/ada'), rules });
+    // Every row of the three pages (50 each).
+    for (const last of [false, false, true]) {
+      await userEvent.click(within(await table()).getByRole('checkbox', { name: 'Select all rows' }));
+      if (!last) await userEvent.click(within(await paneA()).getByRole('button', { name: 'Next page' }));
+    }
+    const d = await bulk('move');
+    expect(within(d).getByRole('heading', { name: fill(ts['several.moveTitle'], { count: '101' }) })).toBeInTheDocument();
+    expect(await within(d).findByText(fill(ts['several.tooMany'], { max: '100' }))).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(asked).toBe(0);
+    expect(sentChanges).toEqual([]);
+    // Without the 101st item each path is read, and the move can go.
+    await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await userEvent.click(within(await table()).getByRole('checkbox', { name: 'Select all rows' }));
+    const less = await bulk('move');
+    await waitFor(() => expect(within(less).getByRole('button', { name: ts['move.primary'] })).toBeEnabled(), { timeout: 10_000 });
+    expect(asked).toBeGreaterThanOrEqual(101);
+  }, 60_000);
 
   it('the other side\'s folder is not listed (its read failed): said so, nothing sent', async () => {
     await renderPage(page, two('/home/ada', '/home/ada/projects/site', 'siteFails'));

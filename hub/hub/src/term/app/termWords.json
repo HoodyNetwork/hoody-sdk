@@ -3,12 +3,18 @@
     "perf.help": "A terminal draws no shadows, animations or transitions, so this switch changes nothing here.",
     "perf.notKept": "The Hub could not keep this setting."
   },
+  "kit/tiles/Tile.strings.en.json": {
+    "open.page": "Open outside the Hub"
+  },
+  "pages/account/parts/myThemes.strings.en.json": {
+    "state.newer": "Your themes were changed with a newer Hub. To change them here, quit the Hub, update it and start it again.",
+    "err.newer": "It was made with a newer Hub. Quit the Hub, update it and start it again, then try again."
+  },
   "pages/account/strings.en.json": {
     "mail.unsure": "No answer came back. The email may be on its way: check your inbox. To ask again, quit the Hub and start it again.",
     "w.section": "This device",
     "ag.rowHelp": "How long an agent stays signed in from this device.",
     "ag.notSaved": "The Hub could not keep this setting.",
-    "faq.agentDays.a": "It is how long your agent stays signed in from this device. Enter a whole number from 1 to 365. A new value applies the next time the agent's sign-in is renewed. It is kept on this device, for this account only.",
     "w.sectionLead": "What the Hub keeps on this device. Nothing here changes your account or your computers.",
     "w.help": "Removes this account's saved settings, layouts, drafts and tracked changes from this device, then leaves the Hub. You stay signed in: to sign out, run hoody logout.",
     "w.confirmTitle": "Remove this account's local data from this device?",
@@ -20,7 +26,7 @@
     "w.tabs": "The Hub could not start removing",
     "w.tabsLead": "It could not confirm that it was safe to start. Try again.",
     "w.check.storage": "this device's storage",
-    "faq.removeLocal.a": "The Hub forgets the saved settings, layouts, drafts and changes it is tracking on this device for this account, then you leave the Hub. It does not sign you out: this device stays signed in until you run hoody logout. Records of other accounts on this device stay, and so do your account, your computers and your data on the server. Close any other Hub open for this account first.",
+    "faq.removeLocal.a": "The Hub forgets everything it keeps here for this account, and you leave the Hub. This can't be undone.\n\nYou stay signed in until you **run hoody logout**. Other accounts' records stay, and so do your account, your computers and your data on the server.",
     "s.ip.label": "This device's address",
     "s.ip.info": "The address Hoody sees for this device right now. Use it in IP allow lists for keys, bots and computer access.",
     "s.ip.failed": "Couldn't read this device's address",
@@ -41,13 +47,11 @@
     "pw.signInAgain": "Leave the Hub",
     "w.check.databases": "the list of this device's databases",
     "w.check.caches": "the list of this device's caches",
-    "faq.lockProtects.a": "The passcode lock is part of the Hub on the web; the Hub in a terminal has none. On the web, once locked, people who pick up your device see only the lock screen. It locks after the time you pick, and when you leave the app if you turn that on; inside a Board program it can wait up to 15 minutes longer. Each tab and window locks and unlocks on its own; Lock now locks them all. It doesn't encrypt your sign-in: someone who can read what the web Hub stores on the device (developer tools, malware, a rooted phone) can still use it. The phone may show a preview of the Hub in its app switcher. Your account on other devices is not affected.",
-    "faq.lockScope.q": "Where does the passcode apply, and what removes it?",
-    "faq.lockScope.a": "The lock belongs to the Hub on the web, in the one place you set it; the Hub in a terminal has none. There, each tab and window locks on its own, and opening the Hub again asks for the passcode. Signing out keeps the passcode there; to remove it, use Remove passcode, or the Forget action on its lock screen. After you sign in again, the Hub still asks for it. Clearing the site's data removes the lock and signs you out of the Hub there. Notices already shown on that device stay there.",
+    "faq.lockProtects.a": "The web Hub: once locked, it shows **only the lock screen**. The Hub in a terminal has no lock.\n\nThe lock doesn't encrypt your sign-in: someone who can read what the web Hub stores on your device can still use it.",
+    "faq.lockScope.a": "Only in the web Hub, in the one place you set it; the Hub in a terminal has none.\n\nSigning out keeps it. To remove it, choose Remove in the menu beside Lock now.\n\nThe Forget action on its lock screen and 10 wrong passcodes also sign you out and clear other saved Hub data there.",
     "pw.unsureTitle": "Leave the Hub and sign in again",
     "check.unknownPw": "We cannot tell from here whether the password was changed. It may have been. Leave the Hub, then sign in again with the new password; if that fails, the old one still works.",
-    "check.checkLinePw": "Check again: reads your account again, but it can't show whether the password changed. Signing in after you leave the Hub shows which password works.",
-    "faq.checkAgain.a": "When the Hub can't tell whether a change went through, it keeps a note instead of calling it done or failed. Check again reads your account again to see whether the change is there; if it still can't tell, the note stays. Stop tracking makes the Hub stop following the change. It doesn't undo the change or mark it as failed, and doing the change again may apply it twice. For a password change, signing in after you leave the Hub shows which password works."
+    "check.checkLinePw": "Check again: reads your account again, but it can't show whether the password changed. Signing in after you leave the Hub shows which password works."
   },
   "pages/vault/strings.en.json": {
     "empty.import": "Import entries…",
@@ -59,14 +63,10 @@
     "notSent.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Tick Change metadata to replace or remove them.",
     "notSent.unwritableOwn": "This metadata nests too deeply for the Hub to send. Nothing was sent. Simplify it, or clear the field to save without it.",
     "import.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Open the entry, change its metadata there, then import again.",
-    "faq.scope.a": "Global entries are shared by every realm and by tools that run without one. The entries of a realm belong to that realm. The same name in another realm, or in Global, is a different entry. Pick a realm from the realm menu at the top (Alt+R) to see its own entries.",
-    "faq.showValue.a": "Open the entry and press Show value to show it, or Copy to copy it without showing it. The value is read only then. Hiding it or closing the entry removes it from this page; the next press reads it again. An encrypted value asks for its password first; the password never leaves this device. JSON values are shown formatted, with Raw for the exact text; Copy always copies the exact stored value. You can also show the encrypted form, to paste where a tool expects it.",
-    "faq.encrypt.a": "The value is encrypted on this device before it is sent, and tools need the password to read it. To open an encrypted value here, enter its password; the password never leaves this device. An entry shown as \"Not marked\" has no encryption recorded. To protect its value, use Replace value and tick Encrypt with a password. The Hoody SDK, CLI and agent use the same encrypted form, so they can read it with the password.",
+    "faq.showValue.a": "Open the entry and press Show value or **Copy value**. An encrypted value asks for its password first, then is shown or copied decrypted.",
     "value.desc": "Read only on Show value or Copy; hiding it removes it from this page.",
     "value.stale": "The view changed while it was being read. Press Show value again.",
     "edit.valueDesc": "Hidden as you type. Use Show what you typed to check it.",
-    "faq.valueInput.a": "A name uses letters, digits, dot, dash and underscore, up to 100 characters. Names starting with \"hoody.\" belong to Hoody's own tools. A value is hidden as you type; use Show what you typed to check it. Line breaks are kept, so you can paste a whole key or certificate. It is saved exactly as typed, unless you encrypt it. Replacing a value overwrites the old one, and the old value is not shown here.",
-    "faq.vaultFor.a": "Values your tools and agents read by name: tokens, passwords, settings. Add a value your tools or agents should read by name; you can encrypt it with a password first. The list does not show values. In an entry, the value is read only when you press Show value or Copy, and is removed from the page when you hide it or close the entry.",
     "forbidden.body": "This login has no access to the vault of {{name}}. Ask the account owner, or leave the Hub, run hoody logout, and sign in with an account that has it.",
     "crypto.unavailable": "The Hub cannot encrypt or decrypt on this device.",
     "edit.why.a": "A value is saved exactly as typed, line breaks included. Encrypting happens on this device; tools then need the password. Metadata is not encrypted.",
@@ -111,8 +111,8 @@
     "leave.title": "Work is still running from this Hub",
     "leave.body_one": "{{count}} upload or change is still running from this Hub. If you go on, it stops, and it may have gone through. Check it again afterwards.",
     "leave.body_other": "{{count}} uploads or changes are still running from this Hub. If you go on, they stop, and each may have gone through. Check them again afterwards.",
-    "lock.screen.wrongLeft_one": "Wrong passcode. {{count}} try left before the Hub signs out.",
-    "lock.screen.wrongLeft_other": "Wrong passcode. {{count}} tries left before the Hub signs out.",
+    "lock.screen.wrongLeft_one": "Wrong passcode. {{count}} try left before the Hub signs out and clears its saved Hub data.",
+    "lock.screen.wrongLeft_other": "Wrong passcode. {{count}} tries left before the Hub signs out and clears its saved Hub data.",
     "lock.screen.noVerifier": "This lock can't be opened on this device. Forget this device to remove it, then sign in again.",
     "lock.screen.forget": "Forget this device",
     "lock.forgot.title": "Forget this device?",
@@ -250,7 +250,7 @@
   },
   "pages/bots/strings.en.json": {
     "newBot.realmGlobal": "All realms is selected, so this will be a Global Bot. For one realm, use the realm menu at the top (Alt+R).",
-    "workers.refused.worker_delegated_agent": "The agent did not take Claude Code here. Open the page again and try again.",
+    "workers.refused.worker_delegated_agent": "The agent did not take Claude here. Open the page again and try again.",
     "workers.refused.worker_delegated_agent.agy": "The agent did not take Antigravity here. Open the page again and try again."
   },
   "pages/guide/strings.en.json": {
@@ -265,7 +265,6 @@
     "top.install.desc": "Opens outside the Hub"
   },
   "pages/realms/strings.en.json": {
-    "faq.switchRemove.a": "Pick a realm, or All realms, from the realm menu at the top (Alt+R). An empty realm may not reopen after the Hub starts again; pick it again from the menu. There is no Delete realm: a realm is listed while something is in it or it has a name. To remove one, take its computers, projects, servers and keys out of it, then clear its name with Rename realms… in the realm menu.",
     "noSecure": "The Hub can't make a safe id for the realm on this device.",
     "items.elsewhereLabel": "Held on another page",
     "items.heldElsewhereHelp": "A Computers page, in this Hub or another, holds an earlier try for a computer here. Only that page can check or stop tracking it, so look at its realms there."
@@ -283,7 +282,8 @@
   "pages/files/transfers/transfers.strings.en.json": {
     "empty.body": "Uploads from this device, copies, and downloads running on the shown computers appear here.",
     "sending.unknown": "A Files change from another page of this Hub or another Hub is on its way; the Hub can't tell which computer it is on.",
-    "state.elsewhere": "Sent from another page or Hub"
+    "state.elsewhere": "Sent from another page or Hub",
+    "detail.waitingElsewhere": "The page or Hub that sent it tries again soon, if it is still open. Too many downloads are running on {{computer}}."
   },
   "pages/files/link/link.strings.en.json": {
     "result.notSent": "Nothing was sent: this device couldn't keep a record of it first. Try again.",
@@ -298,12 +298,10 @@
     "h.where.bell.h": "The count",
     "h.where.bell.more": "How the count works",
     "faq.bellInbox.q": "How do the count and the Inbox work?",
-    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your unread notices. The Hub checks for new ones from time to time while it is open and in front. Every notice stays in the Inbox. One you have read loses its dot and its bold words, and Filters shows only the unread ones.",
-    "faq.timing.a": "New notices may take a while to appear. The Hub checks from time to time while it is open and in front.",
-    "faq.browser.a": "These alerts are part of the Hub on the web; the Hub in a terminal shows none. There, an alert is a pop-up about a new notice. It works only while the web Hub is open in a tab you are not looking at, in the place where you turned it on. An alert shows a short title and a fixed line to open the Hub, never the notice's message. Alerts are optional and are turned on in the web Hub, separately in each place you use it: turning them on in one does nothing for the others. You may be asked for permission when you turn them on. Other Hub activity, such as a Bot waiting for you, can use the same alerts."
+    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your **unread** notices. Read ones stay in the Inbox; a reminder leaves when its date has passed.",
+    "faq.browser.a": "Pop-ups about new notices, **from the web Hub**. They never show the notice's message. The Hub in a terminal shows none.\n\nThey come while the Hub is the open tab in its window and you are working elsewhere."
   },
   "pages/computers/strings.en.json": {
-    "faq.snapshotsAndBackups.a": "A snapshot saves the whole computer as it is now, kept by Hoody, and you can start a new computer from any of them. A zip backup downloads chosen folders of the computer to your device as .zip files, one per folder; the download goes straight from the computer and runs outside the Hub. Restoring a snapshot puts the computer back to how it was when the snapshot was taken, and files and settings changed since then are lost.",
     "access.unchecked.body": "We couldn't check who can reach {{name}} just now. Open the page again to try again.",
     "colour.tip": "This computer's colour. It marks the computer in tabs, lists and Boards. Press to change.",
     "desktop.listDown": "Couldn't read which desktops this computer has, so only the ones this Hub knows are listed.",
@@ -343,10 +341,7 @@
     "top.notSaved": "Keep this Hub open until you have checked. This device would not save this payment, so only this Hub remembers it.",
     "inc.computersBody": "Each with its own files and network, running even when you quit the Hub.",
     "inc.sshBody": "SSH with your key, a terminal on the web, or the Hoody CLI.",
-    "faq.planRun.a": "Every plan, Free too, gives you full Linux computers that keep running when you quit the Hub.\n\n- Docker, Podman, Kubernetes and nearly any tool like them\n- As many sites as your computers can run, on your own domains, HTTPS included\n- Bots you share by link: people chat on the web, agents call them by API or MCP\n- The Hoody Kit: built-in tools for you and your AI, each at its own URL\n\nConnect by SSH with your key (SFTP works too), in a terminal on the web, or with the Hoody CLI.",
-    "faq.planRun.a.shared": "Run full Linux computers on a shared plan or bare metal. They keep running when you quit the Hub. Connect by SSH, on the web or with the Hoody CLI.",
-    "band.forgetRefused": "Couldn't stop tracking it. It is still being sent, or another Hub changed it. Check again first.",
-    "faq.retrySafe.a": "When the Hub can't confirm a purchase, payment or upgrade, it asks you to check first (Servers for a purchase). Send the same request again repeats that request, so it is never charged twice. A rental is different: Check again on an unconfirmed rental only reads it back, and renting again anyway can give you two servers and two charges. Start a new purchase on an unconfirmed reservation can charge twice too. The Hub asks you to confirm both first. If this device can't save a new request, it is not sent; if it can't stop two Hubs paying twice, the Hub asks you to pay on the web."
+    "band.forgetRefused": "Couldn't stop tracking it. It is still being sent, or another Hub changed it. Check again first."
   },
   "kit/agent/Conversation.strings.en.json": {
     "agent.d.elsewhere": "Decided in another Hub or app",
@@ -422,7 +417,6 @@
   },
   "pages/vms/strings.en.json": {
     "create.held.elsewhere": "It was sent from another page of this Hub or another Hub, so only that one can stop tracking it.",
-    "faq.screen.a": "Give the VM a screen in its settings, start it, then open its Screen tab. You can also open the screen outside the Hub. Copy and paste between this device and a VM does not work; type the text, or send a line to its console from the Logs tab.",
     "screen.none.framed": "The screen is not shown inside another page. Open its address outside the Hub."
   },
   "pages/home/widgets/strings.en.json": {
@@ -474,12 +468,26 @@
     "err.billingDetailsChanged": "Your billing details were changed somewhere else. Close and open them again, check them, then save again.",
     "err.tokenLacks": "This sign-in can't {{do}}. Ask whoever gave you its access key for “{{right}}”. If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again.",
     "err.signedOut": "Your sign-in ended. Leave the Hub, run hoody login, then run hoody hub again.",
+    "err.notKept": "Nothing was sent. The Hub can't keep a record of changes on this device, so changes are off. Check that your home folder has free space and that only you can write in it, then open the Hub again.",
     "err.tokenSession": "An access key can't do this in the Hub. Ask whoever gave you the key to do it. If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again."
   },
   "pages/computers/parts/ExitIp.strings.en.json": {
     "exit.held.elsewhere": "It was sent from another page of this Hub; it is settled there."
   },
+  "pages/bots/ready/Ready.strings.en.json": {
+    "add.why.files": "The files of this Bot could not be loaded. Quit the Hub, start it again and try again."
+  },
   "pages/bots/parts/Peers.strings.en.json": {
-    "peers.err.unsafe": "This can't be done from this page right now. Open the page again, then try again."
+    "peers.msg.signInBody": "The agent on {{computer}} isn't signed in yet, so this also signs it in to your Hoody account until you sign out with hoody logout on this device or its key ends (Keys page).",
+    "peers.err.unsafe": "This can't be done from this page right now. Open the page again, then try again.",
+    "peers.otherGettingReady": "The agent on {{computer}} is still getting messaging ready for {{name}}. This usually takes less than a minute, and it shows here by itself.",
+    "peers.end.linkWaitingClose": "You can close this: nothing is lost, and this Bot's page shows when it's ready."
+  },
+  "pages/bots/parts/WorkAlone.strings.en.json": {
+    "alone.key": "Signing in gives everything it runs a key to your whole account. hoody logout on this device ends it."
+  },
+  "app/agentSignIn.strings.en.json": {
+    "signin.hint": "This happens when you press {{button}}. It stays signed in until you sign out with hoody logout on this device or its key ends (Keys page).",
+    "signin.hint.own": "It then stays signed in to your Hoody account until you sign out with hoody logout on this device or its key ends (Keys page)."
   }
 }

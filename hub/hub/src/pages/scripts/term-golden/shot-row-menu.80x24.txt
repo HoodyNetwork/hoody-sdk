@@ -11,9 +11,9 @@
      /health · 5120 calls today│  ▷  Test                                    │█
      Notify me  Idea …         │     Copy address                            │█
      /notify · 9 calls today · │─────────────────────────────────────────────│█
-     Old report…               │     Delete…                                 │
-     /old-report · — · Open    └─────────────────────────────────────────────┘
-     Order status…                                          ✗ Failing…       ⋯
+     Old report…               │     Delete…                                 │█
+     /old-report · — · Open    └─────────────────────────────────────────────┘█
+     Order status…                                          ✗ Failing…       ⋯█
      /orders/:id · 1290 calls today · 61 failed · Key
      Stripe webhook…                                     ● Working…          ⋯
      /webhooks/stripe · 88 calls today · 2 failed · Key

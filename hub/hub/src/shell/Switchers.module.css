@@ -48,13 +48,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Shared by the account menu, context sheet and command palette. */
+/* Shared by the account menu, context sheet and command palette: a quiet small name over its rows, on their start edge.
+   No band: the rows are what a person reads. */
 .menuHead {
   margin: 0;
-  padding: var(--sp-1) var(--sp-3);
-  background: var(--hx-table-head-bg);
-  color: var(--hx-ink);
-  font: var(--t-body-strong);
+  padding: var(--sp-2) var(--pad-row-x) var(--sp-1);
 }
 
 .accountPop {
@@ -104,6 +102,12 @@
   background: var(--rc, var(--hx-line-strong));
 }
 
+/* In a list the square takes an icon's room, so realm names and the rows with an icon start on one edge. */
+.item > .realmDot,
+.sheetItem > .realmDot {
+  margin-inline: var(--sp-half);
+}
+
 /* The computer's flag: the kit CountryFlag (its size), --gap-dot from the name beside it (the kit's flag-to-text gap,
    as CountryFlag with text and the en space of flagged labels). Its margin closes the row's own gap to that: trigger,
    phone chip, menu row and sheet row all space their children by --sp-2 here; the narrow bars' --sp-1 below. */
@@ -146,6 +150,11 @@
 .menu {
   padding: var(--pad-menu);
   outline: none;
+}
+
+/* The footer's rule keeps the menu's own padding from the last row above it. */
+.menu > [data-menu-footer] {
+  margin-block-start: var(--pad-menu);
 }
 
 .item {
@@ -199,6 +208,7 @@
   min-width: 0;
 }
 
+.menuHead,
 .itemSub,
 .running {
   overflow-wrap: anywhere;
@@ -287,6 +297,9 @@
 
 /* A realm's computer count: a quiet number at the row's end; the words are for screen readers. */
 .itemCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
   color: var(--hx-muted);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
@@ -300,6 +313,34 @@
 
 .check {
   color: var(--hx-ink);
+}
+
+/* Light, Dark and System: three even tiles in one row, on the start edge of the rows' icons. The chosen one wears the
+   kit's choice frame (ink edge, selected fill), so it needs no bar and no check. */
+.themeTiles {
+  display: grid;
+  gap: var(--sp-1);
+  padding: 0 var(--pad-row-x) var(--sp-1);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.themeTiles > .menuHead {
+  padding-inline: 0;
+  grid-column: 1 / -1;
+}
+
+.themeTile {
+  gap: var(--sp-1);
+  justify-content: center;
+  border: var(--bw) solid var(--tile-line, var(--hx-line));
+}
+
+.themeTile[data-selected] {
+  --tile-line: var(--hx-ink);
+}
+
+.themeTile[data-selected]::before {
+  content: none;
 }
 
 /* The account menu's rows: no box of their own, so the popover lays out its head and menu as before. */
@@ -422,10 +463,6 @@
   .phoneChip {
     display: inline-flex;
   }
-
-  .computerName {
-    max-inline-size: 140px;
-  }
 }
 
 .sheetScrim {
@@ -440,6 +477,15 @@
   inset: 0;
   background: var(--hx-raised);
   outline: none;
+}
+
+/* The sheet of a design whose bar has no switchers, opened from the account menu: on a window wider than a phone a panel
+   at the side the account menu is on, the page beside it. */
+@media (width >= 768px) {
+  .sheetSide {
+    inset-inline: auto 0;
+    inline-size: var(--drawer-sm);
+  }
 }
 
 .sheetDialog {
@@ -472,6 +518,10 @@
   padding: var(--sp-2) var(--sp-3) var(--sp-6);
   overscroll-behavior: contain;
   overflow: auto;
+}
+
+.sheetBody .menuHead {
+  padding-inline: var(--sp-3);
 }
 
 .sheetList {

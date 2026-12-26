@@ -18,7 +18,9 @@ import { type ReactElement, type RefObject, useEffect, useId, useRef, useState }
 import { Dialog as AriaDialog, Header, Heading, Menu, MenuItem, MenuSection, MenuTrigger, Modal, ModalOverlay, Popover as AriaPopover, Pressable, Separator, Text } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { Kbd } from '../controls/Kbd';
+import linkStrings from '../controls/Link.strings.en.json';
 import { copyText } from '../data/Ids';
+import { OwnDirection } from '../data/OwnDirection';
 import { CardScopeReset } from '../layouts/CardEdge';
 import { Icon, type IconName } from '../icons';
 import { useStrings } from '../strings';
@@ -80,6 +82,8 @@ export interface ActionMenuProps {
   phone?: 'tray' | 'popover';
   /** The tray's title, the row's subject ("Row actions · atlas-01"); defaults to `label`, then "More actions". */
   title?: string;
+  /** The title is data (a path, a stored name), not a sentence: it keeps its own direction (OwnDirection). */
+  titleIsData?: boolean;
   /** The default dots trigger without the three-dot look (the Board's menu). */
   plain?: boolean;
   /** At most two actions kept at the bottom of the menu, the primary first: the last section, after the
@@ -112,8 +116,9 @@ if (typeof document !== 'undefined') {
 const keepIn = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 /** Open a menu of commands from one labelled button. */
-export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size = 'md', placement = 'bottom end', isOpen, onOpenChange, phone = 'tray', title, plain, footer }: ActionMenuProps) {
+export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size = 'md', placement = 'bottom end', isOpen, onOpenChange, phone = 'tray', title, titleIsData, plain, footer }: ActionMenuProps) {
   const t = useStrings(strings);
+  const tl = useStrings(linkStrings);
   const tray = useIsPhone() && phone === 'tray';
   const titleId = useId();
   const named = title ?? label ?? t('more');
@@ -305,7 +310,7 @@ export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size 
             <CardScopeReset>
               <div className={s.trayHead} data-tray-head="" onDragStart={keepIn}>
                 <Heading slot="title" id={titleId} className={s.trayTitle}>
-                  {named}
+                  {titleIsData && title !== undefined ? <OwnDirection text={title} /> : named}
                 </Heading>
                 <IconButton icon="x" label={t('close')} shortcut="Esc" onPress={() => setOpen(false)} />
               </div>
@@ -408,6 +413,7 @@ export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size 
                         {line && (
                           <span className={s.reason} id={line.id} slot="description">
                             {line.text}
+                            {i.external && !i.isDisabled && <span className={s.offscreen}> {tl('ext.newTab')}</span>}
                           </span>
                         )}
                       </span>
@@ -418,6 +424,7 @@ export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size 
                       ) : (
                         i.shortcut && copied?.id !== i.id && <Kbd>{i.shortcut}</Kbd>
                       )}
+                      {i.external && <Icon name="external" size="sm" tone="muted" />}
                     </MenuItem>
                   );
                 })}

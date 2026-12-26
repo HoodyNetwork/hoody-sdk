@@ -26,8 +26,11 @@ describe('Server subscriptions rows on the web', () => {
     expect(row).toHaveTextContent('Plus');
     expect(row).toHaveTextContent(DATE('Renews '));
     expect(row).toHaveTextContent('$10.00/mo');
-    expect(row).toHaveTextContent(strings['subs.renewIsOn']);
-    expect(row).not.toHaveTextContent(strings['subs.renewIsOff']);
+    // The column says what the switch is for; the switch says its state, and its name the server.
+    expect(screen.getByRole('columnheader', { name: strings['col.renew'] })).toBeInTheDocument();
+    const renew = within(row).getByRole('switch', { name: /Swift Otter/ });
+    expect(renew).toBeChecked();
+    expect(renew.closest('label')).toHaveTextContent(strings.on);
   });
 
   it('a row with auto-renew off says it runs until its date, then stops, with "Auto-renew off"', async () => {
@@ -36,7 +39,9 @@ describe('Server subscriptions rows on the web', () => {
     expect(row).toHaveTextContent('Pro');
     expect(row).toHaveTextContent(new RegExp(`${DATE('Runs until ').source}, then stops`));
     expect(row).toHaveTextContent('$25.00/mo');
-    expect(row).toHaveTextContent(strings['subs.renewIsOff']);
+    const renew = within(row).getByRole('switch', { name: /Calm Falcon/ });
+    expect(renew).not.toBeChecked();
+    expect(renew.closest('label')).toHaveTextContent(strings.off);
   });
 
   it('a held row says since when it is unpaid and its price, and no auto-renew setting it cannot use', async () => {
@@ -44,7 +49,6 @@ describe('Server subscriptions rows on the web', () => {
     const row = await rowOf('Bright Lynx');
     expect(row).toHaveTextContent(DATE('Unpaid since '));
     expect(row).toHaveTextContent('$25.00/mo');
-    expect(row).not.toHaveTextContent(strings['subs.renewIsOn']);
-    expect(row).not.toHaveTextContent(strings['subs.renewIsOff']);
+    expect(within(row).queryByRole('switch')).toBeNull();
   });
 });

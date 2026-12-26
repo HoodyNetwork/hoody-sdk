@@ -3,37 +3,37 @@
  Computers             │
  Files                 │  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it   5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │  ▸ Your script so far                                                                        █
- Domains               │  ── Where does it answer? ───────────────────────────────────────────────────────────────────█
- Board                 │  People and programs call your script at its address.                                        █
- Demo                  │  Computer                                                                                    █
- Vault                 │  ┃ ● atlas ▾                                                                                 █
-                       │  Address                                                                                     █
-On atlas ▾             │  ┃ /count-last-week                                                                   ✗ Taken█
- Programs              │  ✗ /count-last-week is already used by weather.ts. Pick another address.                     █
- Schedules             │  Use /count-last-week-2                                                                      █
-▌Scripts               │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ                            █
- Logs                  │  When it runs                                                                                █
- Tunnels               │  ┌───────────────────────────────────────────┐ ┌───────────────────────────────────────────┐ █
- Notes                 │  │ (•) Only when its address is called       │ │ ( ) Also on a schedule                    │ █
- AI    Waiting for you │  │     It runs each time someone or a        │ │     It also runs by itself at the times   │ █
- VMs                   │  │     program calls its address.            │ │     you set, and still answers its        │ █
-                       │  │                                           │ │     address.                              │ █
-                       │  └───────────────────────────────────────────┘ └───────────────────────────────────────────┘ █
-                       │  [□ off] Also make a public link                                                             █
-                       │          Once the script is live, make a link anyone can open. Off by default.               █
-                       │                                                                                              █
-                       │                                                                                              █
-Account                │  Questions                                                                                   █
- Plans & Billing       │  ▸ What is a script?                                                                         █
- Referrals             │  ▸ Do I need to know how to code?                                                            █
- Keys and tokens       │  ▸ What can a script do?                                                                     █
- API                   │  ▸ How does the assistant write a script?                                                    █
- Notifications      26 │  ▸ How do I make a script run on a schedule?                                                 █
- Account               │  ▸ What is a public link, and how is its name chosen?                                        █
-                       │  ▸ How does a script key work?                                                               █
- + Rent servers        │  ▸ Where do I keep secrets such as passwords or API keys?                                    █
- Guide                 │  ▸ What are magic comments, and what do the settings do?
+ Email               3 │  ▸ Your script so far
+ Domains               │  ── Where does it answer? ────────────────────────────────────────────────────────────────────
+ Board                 │  People and programs call your script at its address.
+ Demo                  │  Computer
+ Vault                 │  ┃ ● atlas ▾
+                       │  Address
+On atlas ▾             │  ┃ /count-last-week                                                                    ✗ Taken
+ Programs              │  ✗ /count-last-week is already used by weather.ts. Pick another address.
+ Schedules             │  [Use /count-last-week-2]
+▌Scripts               │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
+ Logs                  │  When it runs
+ Tunnels               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Notes                 │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
+ AI    Waiting for you │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
+ VMs                   │  │     calls its address.                     │ │     you set, and still answers its         │
+                       │  │                                            │ │     address.                               │
+                       │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+                       │  [□ off] Also make a public link
+                       │          Once the script is live, make a link anyone can open. Off by default.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
 hub.example.test       │  [Back]                                                                   [Cancel]   Build it

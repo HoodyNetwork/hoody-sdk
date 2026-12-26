@@ -7,16 +7,16 @@
 ▌Domains               │ │ ● atlas ▾
  Board                 │
  Demo                  │ What it opens
- Vault                 │ │ Another app, by port ▾
+ Vault                 │ │ node, port 3000 ▾
                        │
-On atlas ▾             │ Port the app listens on
- Programs              │ │ ____________________________________________________________________________________________
- Schedules             │
- Scripts               │ [ ] The app serves HTTPS itself
- Logs                  │
- Tunnels               │ Name
- Notes                 │ ┃ taken-shop                                                                     [Random name]
- AI    Waiting for you │ ✗ This name is already taken.
+On atlas ▾             │ [ ] The app serves HTTPS itself
+ Programs              │
+ Schedules             │ Name
+ Scripts               │ ┃ taken-shop                                                                     [Random name]
+ Logs                  │ ✗ This name is already taken.
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Say what it opens.                                                  [Cancel]   Create address
+hub.example.test       │                                                                     [Cancel]   Create address
  Typing · page shortcuts paused

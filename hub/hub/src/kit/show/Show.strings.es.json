@@ -1,0 +1,41 @@
+{
+  "way.picture": "Mostrar mi pantalla",
+  "way.picture.desc": "Una imagen de una ventana, una pestaña o tu pantalla",
+  "way.photo": "Tomar una foto",
+  "way.choose": "Elegir una foto",
+
+  "off.framed": "Abre el Hub en su propia pestaña para mostrar tu pantalla",
+  "off.full": "Este mensaje no admite más imágenes",
+  "blind": "El modelo de este chat no puede ver imágenes. Elige antes otro modelo.",
+
+  "asking": "Elige qué mostrar en la ventana de tu navegador",
+
+  "picture.body": "No se ha enviado nada. Primero revisa la imagen.",
+  "picture.use": "Agregar al mensaje",
+  "picture.again": "Tomar otra vez",
+  "picture.undo": "Deshacer",
+  "picture.tool": "Qué hace el recuadro que dibujas",
+  "picture.black": "Tapar",
+  "picture.cut": "Recortar",
+  "picture.black.hint": "Arrastra sobre lo que la IA no debe ver.",
+  "picture.cut.hint": "Arrastra sobre la parte que quieres conservar.",
+  "picture.alt": "La imagen de tu pantalla",
+  "picture.keys": "Las flechas colocan un recuadro, Mayús y las flechas cambian su tamaño, Intro lo aplica y Escape lo quita.",
+  "picture.standing": "Intro aplica el recuadro y Escape lo quita.",
+  "picture.box":"Recuadro: a {{x}} % de la izquierda, a {{y}} % de la parte superior, {{w}} % de ancho, {{h}} % de alto.",
+  "picture.changed": "La imagen ha cambiado.",
+  "picture.whole": "Esta es tu pantalla completa. Para mostrar menos, pulsa Tomar otra vez y elige una sola ventana.",
+
+  "said.system": "Tu sistema no permite que este navegador vea la pantalla. Permítelo en los ajustes de privacidad y vuelve a intentarlo.",
+  "said.system.mac": "Tu Mac no permite que este navegador vea la pantalla. Permítelo en Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y del audio del sistema, y luego vuelve a abrir el navegador.",
+  "said.failed": "El navegador no entregó ninguna imagen. Vuelve a intentarlo.",
+  "said.large": "Esta imagen es demasiado grande para el chat. Recórtala a la parte que te interesa.",
+
+  "paste.body": "Este navegador no puede tomar la imagen por ti. Haz tú la captura de pantalla:",
+  "paste.mac": "Pulsa Control, Mayúsculas, Comando y 4, y arrastra sobre la parte que quieres mostrar.",
+  "paste.windows": "Pulsa Windows, Mayús y S, y arrastra sobre la parte que quieres mostrar.",
+  "paste.linux": "Pulsa Imprimir pantalla, elige la parte que quieres mostrar y cópiala.",
+  "paste.other": "Haz una captura de pantalla como siempre en tu dispositivo y cópiala.",
+  "paste.then": "Luego pégala en el cuadro de mensaje.",
+  "paste.ok": "Entendido"
+}

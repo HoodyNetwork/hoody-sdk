@@ -9,6 +9,7 @@ import { Button, ConfirmDialog, Form, FormFooter, TextField, useHiddenNow, type 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkNote, checkTitle, createNote, newId, useInFlight, useNotesApi, useNotesKept, type CreateResult, type NotesComputer, type NotesLoaded, type SentNote } from '../../notes/links';
 import type { BoardComputer } from '../computers';
+import { useReportDirty, type OnDirty } from './formDirty';
 import { useT } from './text';
 
 // The last thing this step did. `id`: the note it was about; shown only while the store holds that same note.
@@ -31,9 +32,11 @@ export interface NotesNewProps {
   onBack: () => void;
   /** The picker's form focus rule (its field when the step opens). */
   formRef: (el: HTMLFormElement | null) => void;
+  /** Told while a title is typed that was not sent (PickerProps.onDirty); one that was sent is held by the Notes store. */
+  onDirty?: OnDirty;
 }
 
-export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
+export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNewProps) {
   const t = useT();
   const api = useNotesApi();
   const { store, storeRef, release, settle, claim, move, answered } = useNotesKept();
@@ -105,6 +108,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
   // Its send is out now (here, or in another picker or tab, by the shared record): nothing to check or stop yet.
   const out = useInFlight(held);
   const locked = sending || out;
+  useReportDirty(title.trim() !== '' && !held && !sending, onDirty);
 
   const create = async () => {
     if (!ok || held || phase.k === 'sending' || phase.k === 'checking') return;
@@ -153,13 +157,17 @@ export function NotesNew({ computer, onAdd, onBack, formRef }: NotesNewProps) {
     }, newest, () => holdsOnly(cur));
   };
   const check = async () => {
-    if (!ok || !held || locked || checking) return;
+    if (!held || locked || checking) return;
+    // Notes gave no answer when the step opened: it is read again with this press, so the step recovers as well.
+    if (loaded !== undefined && !ok) read();
     const sent = held;
     const n = ++checks.current;
     // The notebook the held create went to and the person's id there; a hold kept without them has no known
     // destination or address: nothing is read, and the note is never opened by a guess. A hold kept with its notebook
     // only (written before holds kept the id) takes the id Notes gives for that same notebook now, never another's.
-    const nb = sent.nb, uid = sent.uid ?? (nb !== undefined && nb === ok.me.notebookId ? ok.me.userId : undefined);
+    const nb = sent.nb, uid = sent.uid ?? (nb !== undefined && ok && nb === ok.me.notebookId ? ok.me.userId : undefined);
+    // That id is still to come: the read just asked for it, and Check again can be pressed once it answered.
+    if (nb && !uid && !ok) return;
     if (!nb || !uid) {
       setPhase({ k: 'unsure', id: sent.id, blind: true });
       return;

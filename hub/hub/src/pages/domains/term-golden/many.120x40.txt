@@ -4,37 +4,37 @@
  Files                 │   Your domains   Find a domain   Prices   Contacts
  Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Email               3 │
-▌Domains               │  ── Your domains ────────────────────────────────────────────────────────────────────────────█
- Board                 │  / Search domains           Filters ▾      33 domains  [Sort by]  [↻ Refresh]  View options ▾█
- Demo                  │                                                                                              █
- Vault                 │  ▾ Needs attention · 5                                                                      ██
-                       │  ▌       ember-lab.com                                   ✗ Paused             [Review pause]██
-On atlas ▾             │          Expires Feb 13, 2027                                                               ██
- Programs              │                                                                                             ██
- Schedules             │          cedar-garden.xyz                                ✗ Paused              [Check email]██
- Scripts               │          Expires Feb 22, 2027                                                               ██
- Logs                  │                                                                                             ██
- Tunnels               │          acme-storefront.com                             ● Confirm email       [Check email]██
- Notes                 │          Confirm by Nov 20, 2026                                                            ██
- AI    Waiting for you │                                                                                             ██
- VMs                   │          borealis.shop                                   ● Expired          [Review renewal]██
+▌Domains               │  │ i From an idea to your own website, without leaving Hoody. Ask   ⓘ  [Use with your agent] █
+ Board                 │  │   your agent to find the name, buy it and put your site on it.                            █
+ Demo                  │  ── Your domains ────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  / Search domains           Filters ▾      33 domains  [Sort by]  [↻ Refresh]  View options ▾█
+                       │                                                                                              █
+On atlas ▾             │  ▾ Needs attention · 5                                                                      ██
+ Programs              │  ▌       ember-lab.com                                   ✗ Paused             [Review pause]██
+ Schedules             │          Expires Feb 13, 2027                                                               ██
+ Scripts               │                                                                                             ██
+ Logs                  │          cedar-garden.xyz                                ✗ Paused              [Check email]██
+ Tunnels               │          Expires Feb 22, 2027                                                               ██
+ Notes                 │                                                                                             ██
+ AI    Waiting for you │          acme-storefront.com                             ● Confirm email       [Check email]██
+ VMs                   │          Confirm by Nov 20, 2026                                                            ██
+                       │                                                                                             ░█
+                       │          borealis.shop                                   ● Expired          [Review renewal]░█
                        │          Expired Nov 5, 2026                                                                ░█
                        │                                                                                             ░█
                        │          atlas-notes.org                                 ● Registering         [Check again]░█
                        │                                                                                             ░█
-                       │  ▾ Your domains · 28                                                                        ░█
-                       │      A ada.dev                                   Auto-renews Nov 25, 2026                  ⋯░█
-Account                │        Computer · atlas                                                                     ░█
- Plans & Billing       │                                                                                             ░█
- Referrals             │      G granite-labs.net                          Auto-renews Dec 22, 2026                  ⋯░█
- Keys and tokens       │        Waiting for DNS                                                                      ░█
- API                   │                                                                                             ░
- Notifications      26 │      L lumen-labs.ai                             Auto-renews Feb 15, 2028                  ⋯░
- Account               │        Not pointed yet                                                                      ░
-                       │                                                                                             ░
- + Rent servers        │      G golden-gazelle.com                        Auto-renews May 15, 2027                  ⋯░
- Guide                 │        Not pointed yet                                                                      ░
- Support             2 │                                                                                             ░
-                       │  1–25 of 33 ‹ ›
+Account                │  ▾ Your domains · 28                                                                        ░█
+ Plans & Billing       │      A ada.dev                                   Auto-renews Nov 25, 2026                  ⋯░█
+ Referrals             │        Computer · atlas                                                                     ░█
+ Keys and tokens       │                                                                                             ░█
+ API                   │      G granite-labs.net                          Auto-renews Dec 22, 2026                  ⋯░█
+ Notifications      26 │        Waiting for DNS                                                                      ░█
+ Account               │                                                                                             ░█
+                       │      L lumen-labs.ai                             Auto-renews Feb 15, 2028                  ⋯░█
+ + Rent servers        │        Not pointed yet                                                                      ░█
+ Guide                 │                                                                                             ░█
+ Support             2 │  1–25 of 33 ‹ ›                                                                              █
+                       │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

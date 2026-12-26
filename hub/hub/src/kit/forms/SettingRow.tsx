@@ -60,8 +60,8 @@ export interface SettingRowProps {
   /** Stop tracking a `pending` outcome: "Stop tracking" after Check again on the outcome line. The page asks first in
    *  its own words; the kit adds no warning. Absent = no button. */
   onStop?: () => void;
-  /** Actions at the end of the control column (Change…, Turn off…). */
-  actions?: ReactNode;
+  /** Actions at the end of the control column (Change…, Turn off…); a function gets the row's ids, as `children`. */
+  actions?: ReactNode | ((ids: SettingIds) => ReactNode);
   /** Danger styling for the label (delete rows in a danger zone). */
   tone?: 'default' | 'danger';
   /** Extra class for the component root. */
@@ -100,14 +100,15 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, labelId, 
   const ownId = useId();
   const nameId = labelId ?? ownId;
   const helpId = useId();
-  // Ids go on the name and help only for a caller that wires them (a function child); other rows render as before.
-  const wired = typeof children === 'function';
-  const value = wired ? children({ nameId, helpId: help ? helpId : undefined }) : children;
+  // Ids go on the name and help only for a caller that wires them (a function child or actions); other rows render as before.
+  const wired = typeof children === 'function' || typeof actions === 'function';
+  const ids: SettingIds = { nameId, helpId: help ? helpId : undefined };
+  const value = typeof children === 'function' ? children(ids) : children;
   const body = (
     <div className={cx(s.ctl, wide && s.wide)}>
       {value !== undefined && value !== null && <div className={s.value}>{value}</div>}
       {o && (o.kind !== 'done' || doneShown) && <Outcome outcome={o} onCheck={onCheck} onStop={onStop} doneText={t('form.saved')} error={error} detail={detail} errorWords={errorWords} className={s.outcome} />}
-      {actions && !pending && <div className={s.actions}>{actions}</div>}
+      {actions && !pending && <div className={s.actions}>{typeof actions === 'function' ? actions(ids) : actions}</div>}
     </div>
   );
   return (
@@ -132,7 +133,7 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, labelId, 
           )}
           {code && (
             <code className={s.code} data-sg-code="">
-              {code}
+              <bdi dir="ltr">{code}</bdi>
             </code>
           )}
         </div>

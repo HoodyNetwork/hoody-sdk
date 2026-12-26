@@ -18,27 +18,34 @@ import strings from './strings.en.json';
 
 type Row = { identity: unknown; hold: string };
 const fake = vi.hoisted(() => ({
-  rows: { codes: [] as Row[], start: [] as Row[], verify: [] as Row[] },
-  pending: { codes: false, start: false, verify: false },
+  rows: { codes: [] as Row[], start: [] as Row[], verify: [] as Row[], gate: [] as Row[], off: [] as Row[] },
+  pending: { codes: false, start: false, verify: false, gate: false, off: false },
   freed: [] as Array<[string, string[]]>,
   statusPending: false,
   // The read-backs that prove their change, and a status read that answers fresh.
   proves: new Set<string>(),
   statusOk: false,
-  held: {} as Partial<Record<'codes' | 'start' | 'verify', { p: Promise<boolean>; land: () => void }>>,
+  /** Runs while a Check again reads: another tab settles a change and starts it again. */
+  during: null as null | (() => void),
+  /** The dismissals core refuses (a hold already settled or replaced). */
+  refuses: new Set<string>(),
+  held: {} as Partial<Record<'codes' | 'start' | 'verify' | 'gate' | 'off', { p: Promise<boolean>; land: () => void }>>,
 }));
 const unread = { isPending: false, isError: true, error: new Error('down'), data: undefined, refetch: async () => ({ isError: true, data: undefined }) };
-const hook = (name: 'codes' | 'start' | 'verify') => ({
+const hook = (name: 'codes' | 'start' | 'verify' | 'gate' | 'off') => ({
   run: async () => ({ outcome: 'pending' as const }),
   running: false,
   get pending() {
     return fake.pending[name];
   },
-  readBack: async () => fake.proves.has(name),
+  readBack: async () => {
+    fake.during?.();
+    return fake.proves.has(name);
+  },
   heldNow: () => [...fake.rows[name]],
   dismissRows: (rows: readonly Row[]) => {
     fake.freed.push([name, rows.map((r) => r.hold)]);
-    return fake.held[name]?.p ?? Promise.resolve(true);
+    return fake.held[name]?.p ?? Promise.resolve(!fake.refuses.has(name));
   },
 });
 vi.mock('./data', async (orig) => {
@@ -50,8 +57,8 @@ vi.mock('./data', async (orig) => {
       fake.statusPending
         ? { isPending: true, isError: false, error: null, data: undefined, refetch: async () => ({ isError: true, data: undefined }) }
         : { ...unread, refetch: async () => (fake.statusOk ? { isError: false, data: { enabled: false } } : { isError: true, data: undefined }) },
-    useSetGate: () => ({ ...hook('codes'), pending: false }),
-    useTurnOff: () => ({ ...hook('codes'), pending: false }),
+    useSetGate: () => hook('gate'),
+    useTurnOff: () => hook('off'),
     useNewCodes: () => hook('codes'),
     useStartSetup: () => hook('start'),
     useVerifySetup: () => hook('verify'),
@@ -66,7 +73,7 @@ const click = async (name: string) => {
     await flush();
   });
 };
-const hold = (op: 'codes' | 'setup') => {
+const hold = (op: 'codes' | 'setup' | 'gate') => {
   locks.sent(op);
   locks.settle(op, true);
 };
@@ -81,12 +88,14 @@ beforeEach(() => {
   boot();
   signIn();
   locks.clear();
-  fake.rows = { codes: [], start: [], verify: [] };
-  fake.pending = { codes: false, start: false, verify: false };
+  fake.rows = { codes: [], start: [], verify: [], gate: [], off: [] };
+  fake.pending = { codes: false, start: false, verify: false, gate: false, off: false };
   fake.freed = [];
   fake.statusPending = false;
   fake.proves = new Set();
   fake.statusOk = false;
+  fake.during = null;
+  fake.refuses = new Set();
   fake.held = {};
 });
 
@@ -137,18 +146,63 @@ describe('the two-step section', () => {
     expect(screen.getByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
   });
 
-  it('codes held after a Check again that read only the gate: no Start over for them until a Check again reads them', async () => {
-    locks.sent('gate');
-    locks.settle('gate', true);
+  it('codes held after a Check again that read only the gate: Start over frees the gate alone, the codes wait for their own Check again', async () => {
+    fake.rows.gate = [{ identity: 'setGate', hold: 'g1' }];
+    hold('gate');
     render(<TwoFactorSection onOpen={() => undefined} />);
     await click(strings['check.again']);
     act(() => {
       fake.rows.codes = [{ identity: 'newCodes', hold: 'c1' }];
       hold('codes');
     });
+    await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
+    expect(fake.freed).toEqual([['gate', ['g1']]]);
+    expect(locks.snapshot().get('gate')).toBeUndefined();
+    expect(locks.snapshot().get('codes')).toBe('pending');
     expect(screen.queryByRole('button', { name: strings['check.startOver'] })).toBeNull();
     await click(strings['check.again']);
     expect(await screen.findByRole('button', { name: strings['check.startOver'] })).toBeInTheDocument();
+  });
+
+  it('a held last set-up step with its drawer closed: Start over frees that step, then the start', async () => {
+    fake.pending.verify = true;
+    fake.rows.verify = [{ identity: 'verifySetup', hold: 'v1' }];
+    fake.rows.start = [{ identity: 'setup', hold: 's1' }];
+    hold('setup');
+    render(<TwoFactorSection onOpen={() => undefined} />);
+    await click(strings['check.again']);
+    await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
+    expect(fake.freed).toEqual([['verify', ['v1']], ['start', ['s1']]]);
+    expect(locks.snapshot().get('setup')).toBeUndefined();
+  });
+
+  it('a change settled and started again while the Check again read is not offered to Stop tracking until a check reads it', async () => {
+    fake.pending.gate = true;
+    fake.rows.gate = [{ identity: 'setGate', hold: 'g1' }];
+    fake.during = () => { fake.rows.gate = [{ identity: 'setGate', hold: 'g2' }]; };
+    render(<TwoFactorSection onOpen={() => undefined} />);
+    await click(strings['check.again']);
+    expect(screen.queryByRole('button', { name: strings['check.startOver'] })).toBeNull();
+    fake.during = null;
+    await click(strings['check.again']);
+    await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
+    expect(fake.freed).toEqual([['gate', ['g2']]]);
+  });
+
+  it('a refused Stop tracking says that nothing was stopped, until the next Check again', async () => {
+    fake.pending.gate = true;
+    fake.rows.gate = [{ identity: 'setGate', hold: 'g1' }];
+    render(<TwoFactorSection onOpen={() => undefined} />);
+    await click(strings['check.again']);
+    fake.refuses = new Set(['gate']);
+    await click(strings['check.startOver']);
+    await click(kitStates['outcome.pending.dismissConfirm']);
+    expect(await screen.findByText(strings['check.nothing'])).toBeInTheDocument();
+    await click(strings['check.again']);
+    expect(screen.queryByText(strings['check.nothing'])).toBeNull();
   });
 
   it('a change only core holds shows its banner while the status read is still out', async () => {

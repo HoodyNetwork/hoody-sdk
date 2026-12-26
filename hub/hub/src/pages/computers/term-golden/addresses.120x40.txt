@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ Board                 │
+ Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]                              █
+ Programs              │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
+ Tunnels               │    CPU          4 dedicated cores                                                            █
+ Notes                 │    Memory       8 GB                                                                         █
+ AI    Waiting for you │    Disk         200 GB                                                                       █
+ VMs                   │    SSH command  ssh atlas.ssh.cloud.example [copy]                                           █
+                       │    SSH key      Set [Manage key]                                                             █
+                       │                                                                                              █
+                       │    Turn on Show usage to read CPU, memory and disk.                                          ▀
+                       │    Your computers on this server share its cores, memory and disk.
+                       │
+                       │
+Account                │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+ Plans & Billing       │   Programs                                      [Access of atlas: Has access rules]
+ Referrals             │   1 of 3 running ›                              Who can open its programs
+ Keys and tokens       │  Addresses                                      Access rules apply
+ API                   │  corner-bakery.link.example [copy]              Permissions
+ Notifications      26 │  still-river-falcon-42.link.example [copy]       SSH key
+ Account               │  Getting ready, usually 3 to 5 minutes           SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+                       │  team-dashboard.link.example [copy] Moving      Replace on Connect
+ + Rent servers        │  See the list ›
+ Guide                 │  atlas in the Hub
+ Support             2 │   Files   Schedules   Logs   Bots   Board       ── Where it runs ────────────────────────────
+                       │   SSH keys                                      Server      SG Swift Otter [copy]
+hub.example.test       │                                                 Kind        Bare metal
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

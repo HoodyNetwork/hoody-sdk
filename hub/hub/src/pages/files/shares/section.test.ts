@@ -1,10 +1,11 @@
 // @vitest-environment node
 // The Shared folders section's pure parts: the "all my computers" list holds each share once, a computer's
-// running state comes from the Hub's list (unknown when not listed), and every state has a pill.
+// running state comes from the Hub's list (unknown when not listed), and every state has a pill and a line.
 import { describe, expect, it } from 'vitest';
 import { listAnswer, shareStates, shareWire } from './fixtures';
-import { allRows, linkHandle, listKind, runningOf, SHARE_PILL } from './section';
-import { shareState, type ShareStateKind } from './state';
+import { allRows, linkHandle, listKind, runningOf, shareLine, SHARE_PILL } from './section';
+import { SHARE_SENTENCES, shareState, type ShareReason, type ShareStateKind } from './state';
+import strings from './strings.en.json';
 import { shareListOf, type ShareList } from './wire';
 
 const list = (...w: readonly Readonly<Record<string, unknown>>[]): ShareList => shareListOf(listAnswer(...w))!;
@@ -61,6 +62,41 @@ describe('SHARE_PILL', () => {
       }
     }
     for (const k of seen) expect(SHARE_PILL[k], k).toBeDefined();
+  });
+});
+
+describe('shareLine', () => {
+  const PROJECT = { target_type: 'project', target_computer_id: null, target_project_id: 'p1' };
+  const lineOf = (reason: ShareReason | null, over: Readonly<Record<string, unknown>> = {}, ctx: { hold?: 'stopping' } = {}) => {
+    const row = shareListOf(listAnswer(shareWire({ status_message: reason === null ? null : SHARE_SENTENCES[reason], ...over })))!.rows[0]!;
+    return shareLine(shareState(row, { now: 1_800_000_000, ...ctx }), row);
+  };
+  it('a receiver that could not be connected or checked is named; a share with a project speaks of some, no or this computer', () => {
+    for (const r of ['PARTLY_CONNECTED', 'NONE_CONNECTED', 'OWN_NOT_CONNECTED', 'OWN_SOME_NOT_CONNECTED'] as const) expect(lineOf(r), r).toBe('unconfirmed');
+    expect(lineOf('PARTLY_CONNECTED', PROJECT)).toBe('unconfirmedSome');
+    expect(lineOf('OWN_SOME_NOT_CONNECTED', PROJECT)).toBe('unconfirmedSome');
+    expect(lineOf('NONE_CONNECTED', PROJECT)).toBe('unconfirmedNone');
+    expect(lineOf('OWN_NOT_CONNECTED', PROJECT)).toBe('unconfirmedHere');
+  });
+  it('a source that gave no answer, or is being restored, says so', () => {
+    expect(lineOf('SOURCE_NO_ANSWER')).toBe('noAnswer');
+    expect(lineOf('SOURCE_RESTORING')).toBe('restoring');
+  });
+  it('off is never "doesn\'t see it" while the access may still stand', () => {
+    expect(lineOf('SWITCHED_OFF_DRAINING', { enabled: false })).toBe('stillOpen');
+    expect(lineOf('TEARDOWN_INCOMPLETE', { status: 'failed' })).toBe('stillOpenRetry');
+    expect(lineOf(null, { enabled: false })).toBe('off');
+  });
+  it('a closer line stands only on the state its reason gives', () => {
+    expect(lineOf('NONE_CONNECTED', { enabled: false })).toBe('off');
+    expect(lineOf('SOURCE_RESTORING', { status: 'failed' })).toBe('failed');
+    expect(lineOf('SWITCHED_OFF_DRAINING', { enabled: false, expires_at: 1 })).toBe('expired');
+    expect(lineOf('SWITCHED_OFF_DRAINING', { enabled: false }, { hold: 'stopping' })).toBe('sending');
+  });
+  it('every reason on every stored state has words', () => {
+    for (const r of [null, ...(Object.keys(SHARE_SENTENCES) as ShareReason[])])
+      for (const over of [{}, { enabled: false }, { status: 'failed' }, { expires_at: 1 }, { status: 'pending' }])
+        for (const target of [{}, PROJECT]) expect(strings[`line.${lineOf(r, { ...over, ...target })}`], `${r} ${JSON.stringify(over)}`).toBeTruthy();
   });
 });
 

@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} belum ada di Feed mana pun",
+  "noneBody": "Di dalam Feed, Bot Anda mengajukan pertanyaan kecil selagi Anda mengobrol di sini. Anda mengetuk jawaban, dan jawaban Anda menjadi draf.",
+  "start": "Mulai Feed dengan {{bot}}",
+  "startNew": "Mulai Feed baru dengan {{bot}}",
+  "begin": "Mulai",
+  "newFeed": "Feed baru",
+  "newHelp": "{{bot}} yang mengajukan pertanyaan",
+  "putTitle": "Masukkan {{bot}} ke Feed",
+  "put": "Masukkan",
+  "putName": "Masukkan {{bot}} ke Feed {{feed}}",
+  "with": "Dengan {{bots}}",
+  "visitors": "{{bot}} tidak bisa ada di Feed",
+  "visitorsBody": "Pengunjung diaktifkan untuk Bot ini, dan mereka akan berbagi satu percakapan dengan Anda. Hanya Bot milik Anda sendiri yang bisa ada di Feed.",
+  "notStarted": "{{feed}} belum dimulai",
+  "notStartedBody": "Gratis sampai Anda menekan “Mulai”. Halamannya menunjukkan apa yang akan dilakukan dan siapa yang membayarnya.",
+  "openFeed": "Buka {{feed}}",
+  "backTo": "Kembali ke {{feed}}",
+  "openPage": "Buka Feed"
+}

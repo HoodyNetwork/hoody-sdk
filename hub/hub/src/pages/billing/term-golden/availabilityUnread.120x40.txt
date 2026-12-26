@@ -6,35 +6,35 @@
  Email                 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  We couldn’t check Free plan availability.                                                   █
- Vault                 │  [Bare metal]  Add funds                                                                     █
-                       │  Adding funds tops up your wallet. Choose a server separately.                               █
-On this computer       │  Try again                                                                                   █
- Programs              │                                                                                              █
- Schedules             │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
- Scripts               │                                                                                              █
- Logs                  │  Available in Germany, Finland, Singapore · Choose in checkout                               █
- Tunnels               │  Plus  ✦ Recommended                                            $10 / month   Choose Plus →  █
- Notes                 │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
- AI                    │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
- VMs                   │    Host a site or keep a bot running.
-                       │    The lowest monthly rate for a new paid server.
-                       │    ▸ Everything in Plus
-                       │
+ Demo                  │  We couldn’t check Free plan availability.  Try again                                        █
+ Vault                 │                                                                                              █
+                       │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
+On this computer       │                                                                                              █
+ Programs              │  Available in Germany, Finland, Singapore · Choose in checkout                               █
+ Schedules             │  Plus  ✦ Recommended                                            $10 / month   Choose Plus →  █
+ Scripts               │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Logs                  │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
+ Tunnels               │    Host a site or keep a bot running.                                                        █
+ Notes                 │    The lowest monthly rate for a new paid server.                                            █
+ AI                    │    ▸ Everything in Plus                                                                      █
+ VMs                   │
                        │  ───────────────────────────────────────────────────────────────────────────────────────────
                        │  Pro  Shared server                                              $25 / month  [Choose Pro →]
                        │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
-Account                │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
-▌Plans & Billing       │    Build larger projects in parallel.
- Referrals             │    ▸ Everything in Pro
- Keys and tokens       │
- API                   │  Paid monthly from your wallet
- Notifications      26 │
- Account               │  ───────────────────────────────────────────────────────────────────────────────────────────
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+                       │    ▸ Everything in Pro
+Account                │
+▌Plans & Billing       │  Paid monthly from your wallet
+ Referrals             │
+ Keys and tokens       │  ───────────────────────────────────────────────────────────────────────────────────────────
+ API                   │
+ Notifications      26 │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Account               │    ▸ Your own physical server  Instant delivery
                        │
- + Rent servers        │  Bare metal                                              From $29.90/mo  [Browse machines →]
- Guide                 │    ▸ Your own physical server  Instant delivery
- Support             2 │
-                       │  Without a server: 1 mailbox @hoody.email · receive only
+ + Rent servers        │  Without a server: 1 mailbox @hoody.email · receive only
+ Guide                 │
+ Support             2 │  Included with every plan
+                       │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

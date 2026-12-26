@@ -1,50 +1,50 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Tunnels                                                                                                                           [Use with your agent]   + Connect a device
- Computers             │  Publish an app from your device through atlas, or give atlas access to a
- Files                 │  service on your device. 1 session connected to atlas · tunnel program
- Bots                  │  running since 3 hours ago
+ Computers             │  1 session connected to atlas · tunnel program running since 3 hours ago
+ Files                 │
+ Bots                  │  / Search by address or port     Filters ▾                                                                             60 entries  [Sort by port (highest first)]  [↻ Refresh]
  Email               3 │
- Domains               │  / Search by address or port     Filters ▾                                                                            60 entries  [Sort by port (highest first)]  [↻ Refresh]█
- Board                 │                                                                                                                                                                              █
- Demo                  │  ▾ Device at 203.0.113.x · 50 ● Connected                                                                                                                                   ██
- Vault                 │  ▌     :3000 · Web address                                                                                                                                                 ⋯██
-                       │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid                                                                                                            ██
-On atlas ▾             │        :3001 · Web address                                                                                                                                                 ⋯██
- Programs              │        https://6a00…0001-c0a7…00a1-http-3001.n12.fixture.invalid                                                                                                            ██
- Schedules             │        :3002 · Web address                                                                                                                                                 ⋯██
- Scripts               │        https://6a00…0001-c0a7…00a1-http-3002.n12.fixture.invalid                                                                                                            ██
- Logs                  │        :3003 · Web address                                                                                                                                                 ⋯██
-▌Tunnels               │        https://6a00…0001-c0a7…00a1-http-3003.n12.fixture.invalid                                                                                                            ██
- Notes                 │        :3004 · Web address                                                                                                                                                 ⋯░█
- AI    Waiting for you │        https://6a00…0001-c0a7…00a1-http-3004.n12.fixture.invalid                                                                                                            ░█
- VMs                   │        :3005 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3005.n12.fixture.invalid                                                                                                            ░█
-                       │        :3006 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3006.n12.fixture.invalid                                                                                                            ░█
-                       │        :3007 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3007.n12.fixture.invalid                                                                                                            ░█
-                       │        :3008 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3008.n12.fixture.invalid                                                                                                            ░█
-                       │        :3009 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3009.n12.fixture.invalid                                                                                                            ░█
-                       │        :3010 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3010.n12.fixture.invalid                                                                                                            ░█
-                       │        :3011 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3011.n12.fixture.invalid                                                                                                            ░█
-                       │        :3012 · Web address                                                                                                                                                 ⋯░█
-                       │        https://6a00…0001-c0a7…00a1-http-3012.n12.fixture.invalid                                                                                                            ░█
-                       │        :3013 · Web address                                                                                                                                                 ⋯░█
-Account                │        https://6a00…0001-c0a7…00a1-http-3013.n12.fixture.invalid                                                                                                            ░█
- Plans & Billing       │        :3014 · Web address                                                                                                                                                 ⋯░█
- Referrals             │                                                                                                                                                                              █
- Keys and tokens       │  1–50 of 60 ‹ ›                                                                                                                                                              █
- API                   │                                                                                                                                                                              █
- Notifications      26 │                                                                                                                                                                              █
- Account               │  Questions                                                                                                                                                                   █
-                       │  ▸ What is a tunnel for?                                                                                                                                                     █
- + Rent servers        │  ▸ Should I publish my app or give my Hoody computer private access to a service?                                                                                            █
- Guide                 │  ▸ Which port on the computer should I use?                                                                                                                                  █
- Support             2 │  ▸ Which ports does the Hub warn about?                                                                                                                                      █
-                       │  ▸ When do I tick the password box?
-hub.example.test       │  ▸ Why did my tunnel fail to open?
+ Domains               │  ▾ Device at 203.0.113.x · 50 ● Connected                                                                                                                                    █
+ Board                 │  ▌     :3000 · Web address                                                                                                                                                  ⋯█
+ Demo                  │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid                                                                                                             █
+ Vault                 │        :3001 · Web address                                                                                                                                                  ⋯█
+                       │        https://6a00…0001-c0a7…00a1-http-3001.n12.fixture.invalid                                                                                                             █
+On atlas ▾             │        :3002 · Web address                                                                                                                                                  ⋯█
+ Programs              │        https://6a00…0001-c0a7…00a1-http-3002.n12.fixture.invalid                                                                                                             █
+ Schedules             │        :3003 · Web address                                                                                                                                                  ⋯█
+ Scripts               │        https://6a00…0001-c0a7…00a1-http-3003.n12.fixture.invalid                                                                                                             █
+ Logs                  │        :3004 · Web address                                                                                                                                                  ⋯░
+▌Tunnels               │        https://6a00…0001-c0a7…00a1-http-3004.n12.fixture.invalid                                                                                                             ░
+ Notes                 │        :3005 · Web address                                                                                                                                                  ⋯░
+ AI    Waiting for you │        https://6a00…0001-c0a7…00a1-http-3005.n12.fixture.invalid                                                                                                             ░
+ VMs                   │        :3006 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3006.n12.fixture.invalid                                                                                                             ░
+                       │        :3007 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3007.n12.fixture.invalid                                                                                                             ░
+                       │        :3008 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3008.n12.fixture.invalid                                                                                                             ░
+                       │        :3009 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3009.n12.fixture.invalid                                                                                                             ░
+                       │        :3010 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3010.n12.fixture.invalid                                                                                                             ░
+                       │        :3011 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3011.n12.fixture.invalid                                                                                                             ░
+                       │        :3012 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3012.n12.fixture.invalid                                                                                                             ░
+                       │        :3013 · Web address                                                                                                                                                  ⋯░
+                       │        https://6a00…0001-c0a7…00a1-http-3013.n12.fixture.invalid                                                                                                             ░
+                       │        :3014 · Web address                                                                                                                                                  ⋯░
+Account                │
+ Plans & Billing       │  1–50 of 60 ‹ ›
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

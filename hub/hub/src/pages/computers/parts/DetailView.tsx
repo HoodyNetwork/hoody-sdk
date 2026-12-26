@@ -3,9 +3,9 @@
 // (an old ?tab=advanced opens Ports & addresses).
 import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StatusPill, Tooltip, When, usePageArrangement, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
 import { MachineMark } from './MachineMark';
-import { computerColor, hostEnv, useCore } from '@core';
+import { computerColor, hostEnv, routingNode, useCore } from '@core';
 import { useEffect } from 'react';
-import { type Caps, access, allowedOps, allows, bucket, createdOf } from '../logic';
+import { type Caps, access, allowedOps, allows, bucket, createdOf, serverLabel } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { programUrl } from '../urls';
@@ -22,7 +22,7 @@ import type { useProgramOps } from './programOps';
 import { Run } from './Run';
 import { SnapshotsTab } from '../snapshots';
 import { SharesSection, StorageTab, sharesUiOn } from '../../files/links';
-import { ColourButton, RealmChips, ServerLabel, StatePill } from './Bits';
+import { ColourButton, Flag, RealmChips, ServerLabel, StatePill } from './Bits';
 import type { ComputerAction } from './menu';
 import { computerMenu } from './menu';
 import { useOut } from './useOut';
@@ -120,6 +120,26 @@ export function DetailView({
   const defaultTag = defaults.badge ? <DefaultBadge explain /> : null;
   // The server's own name and its panel's link, by the row's server id (parts/serverShown.ts).
   const sv = serverShown(c, useServerOf(c));
+  const node = routingNode(c);
+  // The server is one fact: its friendly name, and under it its place with the flag and its technical name, which is what
+  // the row copies. Nothing is said twice: no place that the name already holds, no technical name that is the name.
+  const at = serverLabel(c);
+  const friendly = sv.name.split(' · ').filter((x) => x !== at.place).join(' · ') || at.place || node || '';
+  const place = friendly === at.place ? '' : at.place;
+  const facts = {
+    mark,
+    status: state,
+    rows: [
+      ...(friendly ? [{
+        label: t('fact.server'),
+        value: friendly,
+        ...(place ? { note: place, noteMark: <Flag cc={at.cc} /> } : {}),
+        ...(node && node !== friendly ? { code: node } : {}),
+        ...(node ? { copy: t('copy.what', { what: t('head.serverName') }) } : {}),
+      }] : []),
+      { label: t('head.computerId'), value: c.id, mono: true, copy: t('copy.what', { what: t('head.computerId') }) },
+    ],
+  };
   const ids = c.realm_ids ?? [];
   // When it was created, last on the line: "Created 5 minutes ago", kept current by the kit (only that part re-renders),
   // the full date on hover and for a screen reader ("Created Dec 21, 2026, 5:40 PM", also shown while the date is too
@@ -170,7 +190,9 @@ export function DetailView({
     <DetailPage
       header={{
         size: narrow ? 'md' : 'sm',
+        // The name says on hover, keyboard focus and a tap which server it runs on, by the server's own name, and its id.
         title: c.name,
+        titleFacts: facts,
         breadcrumbs: [
           { label: t('title'), href: '/computers' },
           { label: c.name },

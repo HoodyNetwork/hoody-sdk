@@ -16,12 +16,15 @@
 //  - a temporary file left by a Hub that died between its write and its rename is removed (under the lock), so the
 //    name is free when the same process id comes round again. The file it was replacing is whole: old value;
 //  - a second Hub for the same account gets the store read-only (hub-store.ts) and a notice saying so;
+//  - `~/.hoody` is a link and a store of this account lies behind it: no store for this start. Its open changes would be
+//    missed, and a Hub still open on it and this one would hold two locks. With a store in both places and no link, the
+//    one in use opens, and the notice names the other one's list of open changes when that is not empty;
 //  - `term.resume` (store.json; a host key like `term.boot_keys`, never written through the Hub's storage seam): the
 //    page and realm of the last run, so the next start opens there. Read with a shape check, written only when it
 //    changed and the store is writable.
 import nodeFs from 'node:fs';
 import path from 'node:path';
-import { HubStoreError, hubStoreDir, openHubStore, type HubStore, type StoreIo, type TryLock } from './hub-store';
+import { HubStoreError, hubStoreDirs, openHubStore, settingsLinked, type HubStore, type StoreFault, type StoreIo, type StoreWrong, type TryLock } from './hub-store';
 
 export type StoreFile = 'store.json' | 'journal.jsonl';
 export type StoreNoticeReason =
@@ -31,8 +34,10 @@ export type StoreNoticeReason =
   | 'unsafe'
   /** A file could not be read and another Hub is open (or it could not be moved): left alone, not used. */
   | 'unreadable'
-  /** The store could not be opened for another reason (a disk error, a full disk): not used, not changed. */
+  /** The store could not be opened for another reason (no permission, a disk error, a full disk): not used, not changed. */
   | 'failed'
+  /** The store is in use, and another one of this account still lists open changes (`older`). */
+  | 'older'
   /** A file could not be read: set aside, started empty. The store is in use. */
   | 'reset'
   /** Another Hub is open for this account: this one reads the store and writes nothing. */
@@ -45,6 +50,10 @@ export interface StoreNotice {
   readonly files: ReadonlyArray<{ readonly file: StoreFile; readonly keptAs: string | null }>;
   /** 'reset' only: another Hub took the lock right after the file was set aside, so this one reads and writes nothing. */
   readonly busy?: true;
+  /** 'unsafe' only: the folder or file that was refused and what is wrong with it, when it is one of them. */
+  readonly wrong?: StoreWrong;
+  /** The account's other store directory (hub-store.ts hubStoreDirs), when its list of open changes is not empty. */
+  readonly older?: string;
 }
 export interface OpenedStore {
   readonly area: HubStore | null;
@@ -108,13 +117,21 @@ function sweepTemps(dir: string): void {
   } catch { /* nothing swept */ }
 }
 
+/** Whether a store's list of open changes has something in it (an orderly leave with nothing open leaves it empty). One that cannot
+ *  be looked at counts as one that has. */
+function listsChanges(dir: string): boolean {
+  try { return nodeFs.lstatSync(path.join(dir, 'journal.jsonl')).size > 0; } catch (e) { return (e as { code?: string }).code !== 'ENOENT'; }
+}
+
 /** Opens (creating if needed) the account's store. Never throws: a store that cannot be used is `area: null` with a notice. */
 export function openAccountStore(o: OpenAccountStoreOptions): OpenedStore {
   const now = o.now ?? Date.now;
   const openedAt = now();
-  const dir = hubStoreDir(o.home, o.apiOrigin, o.uid);
-  const none = (reason: StoreNoticeReason, files: StoreNotice['files'] = []): OpenedStore => ({ area: null, openedAt, notice: { reason, dir, files }, close() {} });
+  const [dir = null, other] = hubStoreDirs(o.home, o.apiOrigin, o.uid);
+  const none = (reason: StoreNoticeReason, files: StoreNotice['files'] = [], wrong?: StoreWrong): OpenedStore => ({ area: null, openedAt, notice: { reason, dir, files, ...(wrong ? { wrong } : {}) }, close() {} });
   if (!dir || !o.home) return none('no-home');
+  if (other !== undefined && settingsLinked(o.home)) return none('unsafe', [], { at: path.join(o.home, '.hoody'), how: 'moved' });
+  const older = other !== undefined && listsChanges(other) ? { older: other } : {};
   const reset: Array<{ file: StoreFile; keptAs: string }> = [];
   // At most one set-aside per file, then the open must succeed.
   for (let round = 0; round < 3; round++) {
@@ -122,7 +139,8 @@ export function openAccountStore(o: OpenAccountStoreOptions): OpenedStore {
     try {
       store = openHubStore(dir, { home: o.home, tryLock: o.tryLock, now, ...(o.pid !== undefined ? { pid: o.pid } : {}), ...(o.io ? { io: o.io } : {}) });
     } catch (e) {
-      if (!(e instanceof HubStoreError) || e.code !== 'TERM_STORE_CORRUPT') return none(e instanceof HubStoreError && e.code === 'TERM_STORE_UNSAFE' ? 'unsafe' : 'failed');
+      if (e instanceof HubStoreError && e.code === 'TERM_STORE_UNSAFE') return none('unsafe', [], e.wrong);
+      if (!(e instanceof HubStoreError) || e.code !== 'TERM_STORE_CORRUPT') return none('failed');
       const file = e.file;
       if (!file || reset.some((r) => r.file === file)) return none('unreadable', file ? [{ file, keptAs: null }] : []);
       const keptAs = setAside(dir, file, o.tryLock, now);
@@ -131,21 +149,55 @@ export function openAccountStore(o: OpenAccountStoreOptions): OpenedStore {
       continue;
     }
     if (store.readOnly === null) sweepTemps(dir);
-    const notice: StoreNotice | null = reset.length ? { reason: 'reset', dir, files: reset, ...(store.readOnly === 'busy' ? { busy: true as const } : {}) }
-      : store.readOnly === 'busy' ? { reason: 'busy', dir, files: [] } : null;
+    const notice: StoreNotice | null = reset.length ? { reason: 'reset', dir, files: reset, ...(store.readOnly === 'busy' ? { busy: true as const } : {}), ...older }
+      : store.readOnly === 'busy' ? { reason: 'busy', dir, files: [], ...older }
+      : older.older !== undefined ? { reason: 'older', dir, files: [], ...older } : null;
     return { area: store, openedAt, notice, close: () => { store.close(); } };
   }
   return none('unreadable');
 }
 
 const WHAT: Record<StoreFile, string> = { 'store.json': 'preferences', 'journal.jsonl': 'the list of changes still open' };
+
+/** What is wrong with a refused folder or file, and what the person can do about it (`p`: its path as a shell reads it;
+ *  `sudo`: 'sudo ' for what belongs to root). */
+const FAULT: Record<StoreFault, readonly [string, (p: string, sudo: string) => string]> = {
+  // The home itself (HOME of another user, or a link): never renamed or given away, another HOME is what helps.
+  'not-home': ['is not a home folder of your own', () => 'Set HOME to your own home folder (the folder itself, not a link to it)'],
+  'not-folder': ['is not a real folder', (p) => `Rename ${p}`],
+  // The saved data is where the link leads: a new empty folder in its place would leave the open changes behind.
+  link: ['is a link, not the folder itself', (p) => `Put the folder itself back at ${p}`],
+  moved: ['is a link now, and the Hub data saved for your account lies behind it', (p) => `Put the folder itself back at ${p}`],
+  'not-yours': ['belongs to another user', (p) => `Run sudo chown "$(id -un)" ${p}`],
+  writable: ['can be changed by other users', (p, sudo) => `Run ${sudo}chmod go-w ${p}`],
+  'open-folder': ['is not private to you', (p) => `Run chmod 700 ${p}`],
+  'open-file': ['is not private to you', (p) => `Run chmod 600 ${p}`],
+  'not-file': ['is not a plain file of yours', (p) => `Rename ${p}`],
+  'not-made': ['could not be made', (p) => `Check that you can write in the folder above ${p}`],
+};
+const PLAIN_PATH = /^[\w./@%+:,-]+$/;
+/** The sentence for a refused folder or file. Null when its path is not printable text: the general sentence then. */
+function wrongText(w: StoreWrong): string | null {
+  if (/\p{C}/u.test(w.at)) return null;
+  const [wrong, helps] = FAULT[w.how];
+  const p = PLAIN_PATH.test(w.at) ? w.at : `'${w.at.replaceAll("'", "'\\''")}'`;
+  // Renamed away, the list starts empty: what it held is then for the person to look after.
+  const open = w.how === 'not-file' && path.basename(w.at) === 'journal.jsonl' ? ' It holds the list of changes still open: check those changes yourself.' : '';
+  return `hoody hub: ${w.at} ${wrong}, so the Hub does not use it. Nothing is kept between runs and changes are off. ${helps(p, w.root ? 'sudo ' : '')}, then start the Hub again.${open}`;
+}
+const olderText = (dir: string): string => `Changes that were still open are also listed in ${path.join(dir, 'journal.jsonl')}, in the Hub's other folder for your account. The Hub does not show them: check them yourself, then rename that file.`;
 /** The notice as one or two plain sentences, for the launcher's terminal (before the Hub draws, and again after it leaves). */
 export function storeNoticeText(n: StoreNotice | null): string | null {
   if (!n) return null;
-  switch (n.reason) {
+  if (n.reason === 'older') return `hoody hub: ${olderText(n.older ?? '')}`;
+  const said = ownText(n, n.reason);
+  return n.older === undefined ? said : `${said} ${olderText(n.older)}`;
+}
+function ownText(n: StoreNotice, reason: Exclude<StoreNoticeReason, 'older'>): string {
+  switch (reason) {
     case 'no-home': return 'hoody hub: no home directory was found, so nothing is kept between runs and changes are off.';
-    case 'unsafe': return `hoody hub: the saved Hub data in ${n.dir ?? 'your home directory'} is not private to you (owner or permissions), so it is not used. Nothing is kept between runs and changes are off.`;
-    case 'failed': return `hoody hub: the saved Hub data in ${n.dir ?? 'your home directory'} could not be opened (a disk error, or the disk is full), so it is not used. Nothing is kept between runs and changes are off.`;
+    case 'unsafe': return (n.wrong && wrongText(n.wrong)) ?? 'hoody hub: the folder for the saved Hub data is not private to you (owner or permissions), so it is not used. Nothing is kept between runs and changes are off.';
+    case 'failed': return `hoody hub: the saved Hub data in ${n.dir ?? 'your home directory'} could not be opened (no permission, a disk error, or a full or read-only disk), so it is not used. Nothing is kept between runs and changes are off.`;
     case 'busy': return 'hoody hub: another Hub is open for this account, so changes are off in this one.';
     case 'unreadable': return `hoody hub: the saved Hub data in ${n.dir ?? 'your home directory'} could not be read${n.files.length ? ` (${n.files.map((f) => f.file).join(', ')})` : ''} and was left as it is. Nothing is kept between runs and changes are off. Close any other Hub and start again.`;
     case 'reset': {
@@ -161,6 +213,7 @@ export function storeNoticeText(n: StoreNotice | null): string | null {
 const TITLE: Record<StoreNoticeReason, string> = {
   'no-home': 'Nothing is kept between runs', unsafe: 'Saved Hub data is not used', unreadable: 'Saved Hub data could not be read',
   failed: 'Saved Hub data could not be opened', reset: 'Saved Hub data started again empty', busy: 'Another Hub is open',
+  older: 'Older changes to check',
 };
 /** The notice for the Hub itself (a toast at start: HubTermOptions.store.notice): a short title, and the same sentence
  *  the terminal gets, without the command's name. */

@@ -20,7 +20,7 @@ On atlas ▾             │                                                    
  VMs                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
                        │                                                                                              █
                        │                                                                                              █
-                       │  Schedule                                                                    [◷ Set schedule]█
+                       │  Schedule                                                                      [Set schedule]█
                        │  Runs  No schedule. It runs only when something calls it.                                    █
                        │                                                                                              █
                        │                                                                                              █

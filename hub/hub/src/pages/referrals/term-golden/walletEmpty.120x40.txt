@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Referrals                                                                     [Program rules]
+ Home                  │  Referrals                                                          [Refresh]  [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
@@ -11,7 +11,7 @@
                        │  Main code                                                                                   █
 On atlas ▾             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
  Programs              │  toward your own codes.                                                                      █
- Schedules             │                                                                                              ▀
+ Schedules             │                                                                                              █
  Scripts               │  k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]
  Logs                  │
  Tunnels               │  Your own codes

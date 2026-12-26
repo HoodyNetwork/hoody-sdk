@@ -6,8 +6,8 @@
  !  Update this computer                                 How to update  Details
     atlas runs an older version that can't list its
     programs here. Update the computer to manage them.
-
-
+    A restart brings the latest version.
+    Restart atlas
 
 
 

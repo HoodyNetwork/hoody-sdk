@@ -11,12 +11,12 @@
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
  │  ( ) Start from an    │ │  (•) Write the code   │ │  ( ) Describe it      │█
- │      idea             │ │      myself           │ │  The assistant isn't  │▀
- │  Ready-made scripts   │ │  For when you         │ │  available. Use       │
- │  you set up in a      │ │  already know the     │ │  Write the code       │
- │  minute.              │ │  code.                │ │  myself.              │
- │                       │ │                       │ │                       │
- └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ │      idea             │ │      myself           │ │  The assistant isn't  │█
+ │  Ready-made scripts   │ │  For when you         │ │  available. Use       │█
+ │  you set up in a      │ │  already know the     │ │  Write the code       │█
+ │  minute.              │ │  code.                │ │  myself.              │█
+ │                       │ │                       │ │                       │█
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘█
 
  ──────────────────────────────────────────────────────────────────────────────
  Next: where it answers.

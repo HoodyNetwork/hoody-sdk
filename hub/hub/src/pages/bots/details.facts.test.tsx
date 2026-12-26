@@ -20,13 +20,13 @@ const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The row's accessible name: the section, its value (the fixture's when known, else any) and "open settings".
 const openName = (r: (typeof SECTIONS)[number], value?: string) =>
   new RegExp(`^${esc(strings['rail.openSection']).replace(esc('{{section}}'), esc(strings[`about.${r}`])).replace(esc('{{value}}'), value ? esc(value) : '.+')}$`);
-// The fixture chief: asks before risky steps, helpers on the agent's model, two strict guardrails, default voices, routing off.
+// The fixture chief: asks before risky steps, helpers on its own model, two strict guardrails, default voices; Advanced only shows values.
 const CHIEF_SUMMARY: Partial<Record<(typeof SECTIONS)[number], string>> = {
   behaviour: strings['about.behaviour.ask'],
-  workers: strings['details.helperDefault'],
+  workers: strings['helpers.same'],
   guardrails: strings['about.guardrails_other'].replace('{{count}}', '2').replace('{{mode}}', strings['guard.mode.strict']),
   voice: strings['voice.rail.default'],
-  advanced: strings['advanced.routing.off'],
+  advanced: strings['advanced.rail'],
 };
 describe('the Details rail', () => {
   it('Status holds one fact list, in the spec layout, with Last active and the Identifier, and no other dl', async () => {

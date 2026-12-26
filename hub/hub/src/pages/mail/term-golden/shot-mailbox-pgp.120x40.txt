@@ -23,11 +23,11 @@ On atlas ▾             │   A ada@hoody.email  2  │ Storage  █░░░�
                        │                         │ ── PGP keys ───────────────────────────────────────────  Add key  ─
                        │                         │ Let others find your public key and send you encrypted email.
                        │                         │ 3F2A 9C0B 7D1E 4F6A 8B2C 5D9E 0F1A 2B3C 4D5E 6F70 ✓ Published   [⋯]
-                       │                         │   For ada@hoody.email
-Account                │                         │
- Plans & Billing       │                         │
- Referrals             │                         │ ── Mail rules ─────────────────────────────────────────────────────
- Keys and tokens       │                         │
+                       │                         │   For ada@hoody.email                                              ▄
+Account                │                         │                                                                    █
+ Plans & Billing       │                         │                                                                    █
+ Referrals             │                         │ ── Mail rules ─────────────────────────────────────────────────────█
+ Keys and tokens       │                         │                                                                    █
  API                   │                         │ Webhooks                                                           █
  Notifications      26 │                         │ After delivery ✓ Active                                            █
  Account               │                         │   https://hooks.example.test/mail · All mailboxes, all realms      █

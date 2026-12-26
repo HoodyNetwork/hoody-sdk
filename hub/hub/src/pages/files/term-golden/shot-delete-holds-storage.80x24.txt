@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Files                       [Use with your agent]  (•) One pane  ( ) Two panes
  The folders on your computers.
-  Browse   Storage   Transfers   Use from your PC                             █
- ━━━━━━━━─┌──────────────────────────────────────────────────────────┐────────█
- [Up one f│ Can't delete srv yet                               Esc × │oad] [⋯]█
-          │ ──────────────────────────────────────────────────────── │        █
- / Search │ This holds the open storage Photos. Close it in Storage  │ptions ▾█
-   [ ] Nam│ first.                                                   │        █
-   [ ] Fol│                                                          │AM     ⋯█
-   [ ] Fol│                                  [Close]   Open Storage  │AM     ⋯█
-   [ ] Fol└──────────────────────────────────────────────────────────┘AM     ⋯█
-   [ ] Folder home                                 Oct 20, 2025, 6:13 AM     ⋯█
-   [ ] Folder root                                 Oct 19, 2025, 6:13 AM     ⋯█
-   [ ] Folder srv                                  Oct 18, 2025, 6:13 AM     ⋯█
-   [ ] Folder tmp                                  Oct 17, 2025, 6:13 AM     ⋯█
-   [ ] Folder usr                                  Oct 16, 2025, 6:13 AM     ⋯█
-   [ ] Folder var                                  Oct 15, 2025, 6:13 AM     ⋯█
+  Browse   Storage   Transfers   Use from your PC
+ ━━━━━━━━─┌──────────────────────────────────────────────────────────┐─────────
+ [Up one f│ Can't delete srv yet                               Esc × │load] [⋯]
+          │ ──────────────────────────────────────────────────────── │
+ / Search │ This holds the open storage Photos. Close it in Storage  │options ▾
+   [ ] Nam│ first.                                                   │
+   [ ] Fol│                                                          │AM      ⋯
+   [ ] Fol│                                  [Close]   Open Storage  │AM      ⋯
+   [ ] Fol└──────────────────────────────────────────────────────────┘AM      ⋯
+   [ ] Folder home                                 Oct 20, 2025, 6:13 AM      ⋯
+   [ ] Folder root                                 Oct 19, 2025, 6:13 AM      ⋯
+   [ ] Folder srv                                  Oct 18, 2025, 6:13 AM      ⋯
+   [ ] Folder tmp                                  Oct 17, 2025, 6:13 AM      ⋯
+   [ ] Folder usr                                  Oct 16, 2025, 6:13 AM      ⋯
+   [ ] Folder var                                  Oct 15, 2025, 6:13 AM      ⋯
 
- Questions
- ▸ How do I open a computer's files on my own device?
- ▸ How do I mount the files on Linux without a desktop?
- ▸ Can I mount from the command line or from my code?
+
+
+
+ ▸ Questions  6
  Page shortcuts paused

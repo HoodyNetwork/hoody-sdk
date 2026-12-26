@@ -10,7 +10,7 @@ import { agent, answers, reply, type FixtureRequest } from '@core';
 /** The agent's bounds (default and longest lease time). */
 export const LEASE_DEFAULT_MS = 15 * 60_000;
 export const LEASE_MAX_MS = 60 * 60_000;
-/** The agent's attachmentTTL: the requested ttl_ms, the default when absent or not positive, never above the cap. */
+/** How long the agent keeps an attachment: the requested ttl_ms, the default when absent or not positive, never above the cap. */
 export function leaseTtl(body: unknown): number {
   const ms = body && typeof body === 'object' ? (body as { ttl_ms?: unknown }).ttl_ms : undefined;
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return LEASE_DEFAULT_MS;

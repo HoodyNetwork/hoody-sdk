@@ -19,7 +19,7 @@ export function focusInk(focused: boolean): FocusInk {
 }
 
 /** Only focusInk's mono part, for a control that keeps its own focus colours on the colour tiers (the shell's blue
- *  chips, the sidebar's computer header, the page error's Try again): bold and underlined while focused on the mono
+ *  chips, the sidebar's computer header): bold and underlined while focused on the mono
  *  tier, where those colours are dropped; nothing on the colour tiers, so they draw as before. */
 export function focusMark(focused: boolean): FocusInk {
   return focused && colourTier() === 'mono' ? { bold: true, underline: true } : {};

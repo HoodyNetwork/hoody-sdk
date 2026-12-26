@@ -204,7 +204,8 @@ describe('the composer while the Bot waits for approval', () => {
     expect(box).toHaveAccessibleDescription(S['say.declines']);
     await userEvent.type(box, 'no, use the release branch');
     await userEvent.click(screen.getByRole('button', { name: S['say.send'] }));
-    expect(await screen.findByText(S['say.sent'])).toBeInTheDocument();
+    // Taken: the box is empty, the words are on their way in the conversation.
+    await waitFor(() => expect(box).toHaveValue(''));
     expect(sentOf('say')).toEqual([expect.objectContaining({ botKey: CHIEF, text: 'no, use the release branch' })]);
     // The message is the only change: no gate decision (approve or decline), nothing else, through the page source or around it.
     expect(W.sent.map((s) => s.key)).toEqual(['say']);

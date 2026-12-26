@@ -1,6 +1,7 @@
 // A folder pane's own keys: Backspace or Alt+Up goes up, Shift+N makes a folder, while the pane's list has
 // focus and no field, dialog or combobox does. A native listener on the folder box (the box is no control of its own;
 // the key belongs to the list inside it). Moved out of view.tsx so the terminal (folderKeys.term.ts) has its own.
+import { jumpTakes } from '@kit/pure';
 import { useEffect, type MutableRefObject, type RefObject } from 'react';
 
 export function useFolderKeys(box: RefObject<HTMLDivElement | null>, upKey: MutableRefObject<() => void>, newKey: MutableRefObject<() => void>): void {
@@ -13,6 +14,8 @@ export function useFolderKeys(box: RefObject<HTMLDivElement | null>, upKey: Muta
       // Alt+Up goes up too (the folder-view key of Explorer and Nautilus).
       const isUp = e.key === 'Backspace' || (e.key === 'ArrowUp' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey);
       if ((!isUp && !isNew) || e.defaultPrevented || !at || at.closest('input, textarea, select, [contenteditable="true"], [role="combobox"], [role="dialog"], [role="alertdialog"]')) return;
+      // After `g` the letter is the jump's (Notifications), as in the terminal: this list hears it before the shell does.
+      if (isNew && jumpTakes(e.key)) return;
       e.preventDefault();
       if (isNew) newKey.current();
       else upKey.current();

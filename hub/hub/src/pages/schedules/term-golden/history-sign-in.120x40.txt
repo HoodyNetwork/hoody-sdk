@@ -23,18 +23,18 @@ On atlas ▾             │  Status                                       [■ 
                        │                                                                                              █
                        │                                                                                              █
                        │  History                                                                                     █
-                       │  Times are in the computer's time zone.                                                      █
-Account                │                                                                                              █
- Plans & Billing       │      Started                 Result                                                   Took   █
- Referrals             │    ▸ Today 02:00             ✗ Failed · exit 77                                        1 s   █
- Keys and tokens       │      Yesterday 02:00         ✓ Worked                                           1 min 34 s   █
- API                   │      Oct 21 02:00            ✓ Worked                                           1 min 37 s   █
- Notifications      26 │      Oct 20 02:00            ✓ Worked                                           1 min 35 s   █
- Account               │      Oct 19 02:00            ✓ Worked                                           1 min 38 s   ▀
-                       │      Oct 18 02:00            ✓ Worked                                           1 min 36 s
- + Rent servers        │
- Guide                 │
- Support             2 │  Advanced
+                       │      Started                 Result                                                   Took   █
+Account                │    ▸ Today 02:00             ✗ Failed · exit 77                                        1 s   █
+ Plans & Billing       │      Yesterday 02:00         ✓ Worked                                           1 min 34 s   █
+ Referrals             │      Oct 21 02:00            ✓ Worked                                           1 min 37 s   █
+ Keys and tokens       │      Oct 20 02:00            ✓ Worked                                           1 min 35 s   █
+ API                   │      Oct 19 02:00            ✓ Worked                                           1 min 38 s   █
+ Notifications      26 │      Oct 18 02:00            ✓ Worked                                           1 min 36 s   █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │  Advanced
+ Guide                 │  The saved command, with the secrets we recognise hidden.
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

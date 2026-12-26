@@ -21,8 +21,10 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: Command puts the keyboard in Name; Back hands it to the Command card`, async () => {
     s = await renderPage({ page: 'schedules', path: '/schedules?edit=new', cols, rows, settleMs: 2000 });
     await until((f) => f.includes('What should run?'));
-    const [command] = queryAllByRole(tree(), 'button', { name: /^Command Run a command/ });
+    // The card is named by its title; its sentence describes it.
+    const [command] = queryAllByRole(tree(), 'button', { name: 'Command' });
     expect(command, s.frame).toBeDefined();
+    expect(command!.description).toMatch(/^Run a command/);
     act(command!, 'press');
     await s.settle();
     await until(() => focused() === 'Name');
@@ -34,7 +36,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     await s.keys.press('return');
     await s.settle();
     await until((f) => f.includes('What should run?'));
-    expect(focused()).toMatch(/^Command Run a command/);
+    expect(focused()).toBe('Command');
     expect(s.trapsAt).toEqual([]);
     expect(s.failures).toEqual([]);
     expect(s.frame).not.toContain('could not be drawn');

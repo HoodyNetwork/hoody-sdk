@@ -26,6 +26,13 @@ test('an id that a line break splits is masked whole, as the web masks it', asyn
   expect(frame, frame).not.toContain('cdef01234567');
 });
 
+test('an id written in one piece is cut short, and the rest of the message stays readable', async () => {
+  t = await drawTest(<MessageItem m={m('Computer 0123456789abcdef01234567 does not start.')} />, { width: 80, height: 10 });
+  const frame = await t.settle();
+  expect(frame, frame).toContain('Computer 0123…4567 does not start.');
+  expect(frame, frame).not.toContain('0123456789ab');
+});
+
 test('a body with a link: each line in order, the link inside its sentence', async () => {
   t = await drawTest(<MessageItem m={m('First line.\nOpen https://docs.hoody.com/domains to read more.\n\nLast line.')} />, { width: 80, height: 10 });
   const lines = (await t.settle()).split('\n').map((l) => l.trimEnd());

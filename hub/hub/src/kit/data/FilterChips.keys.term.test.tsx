@@ -6,6 +6,7 @@
 //   - multi: Space ticks and the panel stays; the value keeps the options' order; Apply closes; the chip says "+1"
 //   - range: From / To fields, Enter in one applies ("2–8"); Any clears
 //   - Clear all: once it goes, the first chip has the focus (Enter opens its options)
+//   - a line under Any (anyDescription): at 80 columns it stands whole under its choice, which it never breaks
 import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -40,6 +41,23 @@ const step = async (fn: () => void): Promise<string> => { fn(); return t!.settle
 const esc = async (): Promise<string> => { t!.mockInput.pressEscape(); await new Promise((r) => setTimeout(r, 120)); return t!.settle(); };
 /** The panel row the keyboard is on: the one drawn with ▸. */
 const focusedRow = (f: string) => f.split('\n').find((l) => l.includes('▌'))?.trim() ?? '';
+
+// The longest of the 12 languages (Indonesian) takes two lines; the shorter ones one.
+test.each([
+  { any: 'Any', line: 'Pick one mailbox to see its +tags.', rows: 1 },
+  { any: 'Apa saja', line: 'Pilih satu kotak email untuk melihat +tag yang dimilikinya.', rows: 2 },
+])('a line under Any at 80 columns: "$any" stays whole and "$line" takes $rows', async ({ any, line, rows }) => {
+  const f: FilterChip = { id: 'mb', label: 'Mailbox', options: [{ value: 'a', label: 'ada@hoody.email' }, { value: 'b', label: 'bo@hoody.email' }], value: undefined, onChange: () => {}, anyLabel: any, anyDescription: line };
+  t = await drawTest(<FocusRoot><OverlayHost><FilterChips filters={[f]} /></OverlayHost></FocusRoot>, { width: 80, height: 14 });
+  await t.settle();
+  await step(() => t!.mockInput.pressTab());
+  const frame = await step(() => t!.mockInput.pressArrow('down'));
+  const drawn = frame.split('\n').map((l) => l.replace(/[│▌]/g, ' ').trim());
+  const at = drawn.indexOf(`(•) ${any}`);
+  expect(at).toBeGreaterThan(-1);
+  expect(drawn.slice(at + 1, at + 1 + rows).join(' ')).toBe(line);
+  expect(drawn[at + 1 + rows]).toBe('( ) ada@hoody.email');
+});
 
 // Catches ↓ opening the chip (line 150), the rows' ↑/↓ with wrap (lines 37-42), the pick closing (lines 66-72), the
 // focus going back to the chip (lines 155-157), Esc (line 38 / the layer's onEscape) and Backspace (line 151).

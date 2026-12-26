@@ -96,6 +96,18 @@
   outline: none;
 }
 
+/* A page with questions (data-page-body, kit/layouts/Layouts.tsx; data-faq-title, Faq.tsx) may stand under a strip, or in
+   a stack of the page's own: it takes the height that is left here, so its questions stand at the bottom edge and never
+   past it. */
+.main:has(> [data-page-body] [data-faq-title], > * > [data-page-body] [data-faq-title]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.main > :has(> [data-page-body] [data-faq-title]) {
+  flex: 1 0 auto;
+}
+
 /* A page that asks for the clear picture (kit/page.ts `wallpaper`): the look's thinner veil. */
 .clear {
   isolation: isolate;
@@ -289,16 +301,26 @@
   color: var(--hx-ink);
 }
 
-/* The Reset link while a theme preview draws: outside the grid, in the block-end/inline-START corner, over the page.
+/* The Reset link while a theme preview draws: outside the grid, in the block-end/inline-START corner of the page, beside
+   the menu and never on it (a menu at the other side, folded or left out only leaves room between them).
    The corner is the Reset's own: an editor's bar (the designer's Keep/Discard bar, top layer) keeps to the inline end,
    so nothing it opens covers Reset. */
 .previewReset {
   position: fixed;
   inset-block-end: var(--sp-3);
-  inset-inline-start: var(--sp-3);
+  inset-inline-start: calc(var(--sidebar-w) + var(--sp-3));
   z-index: var(--z-toast);
   display: flex;
   background: var(--hx-bg);
+}
+
+/* Meanwhile the page ends above that corner, so Reset has a strip of its own and lies on nothing of the page. */
+@media (width >= 768px) {
+  .shell[data-hub-preview] .main {
+    --shell-reset-room: calc(2 * var(--sp-3) + max(54px, 5rem));
+
+    margin-block-end: var(--shell-reset-room);
+  }
 }
 
 /* Phone (< 768): top bar + content; sidebar = More drawer; bottom bar; dock = full sheet. */
@@ -311,10 +333,17 @@
      data-hub-fab): an open chat or any page without one keeps no empty band above the bar. */
   :root:has([data-hub-fab]) {
     --shell-fab-reserve: calc(var(--fab-h) + var(--sp-4));
+    --shell-fab-drawn: 1;
+  }
+
+  /* Shrunk to its glyph while the person scrolls down, the button floats over the list and takes no band: the same room
+     is the content's end padding, so the last row still ends above it. */
+  :root:has([data-hub-fab='small']) {
+    --shell-fab-drawn: 0;
   }
 
   .main {
-    /* With a fixed page action, stop the scrollport at its top edge. End padding
+    /* With a fixed page action at its full width, stop the scrollport at its top edge. End padding
        alone lets the button cover actions halfway through a collection. */
     --shell-fab-room: var(--shell-fab-reserve, 0px);
 
@@ -347,6 +376,27 @@
     visibility: visible;
     box-shadow: var(--sh-drawer);
     transition: transform var(--dur-enter) var(--ease-out);
+  }
+
+  /* While a preview draws: Reset stands above the bottom bar, and the More drawer ends above Reset (54px, or 5rem with
+     larger letters: Panel.module.css .bar counts the same), and above the Keep/Discard bar where there is one. */
+  .previewReset {
+    inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--sp-3));
+    inset-inline-start: var(--sp-3);
+  }
+
+  .shell[data-hub-preview] .sidebar {
+    block-size: auto;
+    inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + 2 * var(--sp-3) + max(54px, 5rem) + var(--shell-preview-bar, 0px));
+  }
+
+  :root:has([data-hx-bottom-bar]) {
+    --shell-preview-bar: 10rem;
+  }
+
+  /* The page scrolls on past Reset and that bar, so its last lines can be read above them. */
+  :root:has([data-hub-preview]) {
+    --shell-main-pad-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + 2 * var(--sp-3) + max(54px, 5rem) + var(--shell-preview-bar, 0px));
   }
 
   .moreOpen .scrim {
@@ -446,10 +496,15 @@
   }
 }
 
+/* While the action button is drawn at its full width (--shell-fab-drawn is 1) the scrollport ends above it: the room is a
+   margin. Without one, or with one shrunk to its glyph (0), this gives what .main's own rule gives. A number, not a `:root:has(…)` in front of this selector: that makes the browser work
+   out the whole page's styles again at each hover, in a menu too (app/conformance.openhas.test.ts). */
 @media (width < 768px) {
-  :root:has([data-hub-fab]) .shell:not(.focus) .main:not(.canvas, .wizard) {
-    margin-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
-    padding-block-end: 0;
-    scroll-padding-block-end: calc(var(--sp-2) + var(--detail-scroll-foot, 0px));
+  .shell:not(.focus) .main:not(.canvas, .wizard) {
+    --shell-main-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
+
+    margin-block-end: calc(var(--shell-fab-drawn, 0) * var(--shell-main-end));
+    padding-block-end: calc((1 - var(--shell-fab-drawn, 0)) * var(--shell-main-end));
+    scroll-padding-block-end: calc(var(--shell-fab-drawn, 0) * var(--sp-2) + (1 - var(--shell-fab-drawn, 0)) * var(--shell-main-end) + var(--detail-scroll-foot, 0px));
   }
 }

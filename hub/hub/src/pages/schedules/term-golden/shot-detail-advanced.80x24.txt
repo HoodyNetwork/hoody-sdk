@@ -10,7 +10,7 @@
  [Show more]
 
 
- Advanced                                                                     ▄
+ Advanced                                                                     █
  The saved command, with the secrets we recognise hidden.                     █
  Cron expression  0 2 * * * [copy]                                            █
                   Every day at 02:00                                          █

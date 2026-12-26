@@ -29,7 +29,7 @@ afterEach(cleanup);
 describe('the allowance of each server', () => {
   it('uses the saved name for readable and unavailable servers, never their technical host', async () => {
     const { allowanceOf } = await import('./data');
-    const host = 'paid-2e0a34ab83ef451127a91b0c';
+    const host = 'paid-aabbccddeeff001122334455';
     const data = allowanceOf({ data: { servers: [
       { status: 'ok', server: { id: 'one', name: host, display_name: 'Bright Lynx' }, lanes: {} },
       { status: 'error', server: { id: 'two', name: host, display_name: 'Calm Falcon' } },
@@ -81,6 +81,27 @@ describe('the allowance of each server', () => {
     expect(screen.getByText(strings['aiu.noAccess'])).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(refetch).toHaveBeenCalled();
+  });
+});
+
+describe('Live status', () => {
+  it('is on by default, says what is sent and what never is, and keeps the person\'s choice in this browser', async () => {
+    read({ data: ALLOW });
+    await mount(<AllowanceSection />, '/ai/models');
+    const box = () => screen.getByRole<HTMLInputElement>('switch', { name: strings['live.title'] });
+    expect(box().checked).toBe(true);
+    const group = screen.getByRole('group', { name: strings['live.title'] });
+    expect(within(group).getByText(/task's title, its tool names, the kinds of files, counts and times, and never your messages/)).toBeTruthy();
+    await userEvent.click(box());
+    expect(box().checked).toBe(false);
+    // Kept over a new visit, both ways.
+    cleanup();
+    await mount(<AllowanceSection />, '/ai/models');
+    expect(box().checked).toBe(false);
+    await userEvent.click(box());
+    cleanup();
+    await mount(<AllowanceSection />, '/ai/models');
+    expect(box().checked).toBe(true);
   });
 });
 

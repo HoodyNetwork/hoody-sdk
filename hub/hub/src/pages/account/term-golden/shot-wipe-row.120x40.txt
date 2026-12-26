@@ -4,37 +4,37 @@
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
  Email               3 │  ────────────────────────────────────────────────────────━━━━━━━━━━━━━────────────────────────
- Domains               │  Notifications
- Board                 │    Messages about your account, and browser alerts.
- Demo                  │
- Vault                 │
-                       │  ── This device ──────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  What the Hub keeps on this device. Nothing here changes your account or
- Programs              │  your computers.
- Schedules             │
- Scripts               │  Language                                   [English ▾]
- Logs                  │  The language the Hub is written in.
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ Board                 │  Other places that act on your account.
+ Demo                  │  API keys
+ Vault                 │    Make, rename and remove the keys your tools sign in with.
+                       │  Billing
+On atlas ▾             │    Your plan, balance and payments.
+ Programs              │  Referrals
+ Schedules             │    Your link, codes and Referral credit.
+ Scripts               │  Notifications
+ Logs                  │    Messages about your account, and browser alerts.
+ Tunnels               │
  Notes                 │
- AI    Waiting for you │  Performance mode                                                                 [□ off]
- VMs                   │  A terminal draws no shadows, animations or transitions, so this switch changes
-                       │  nothing here.
+ AI    Waiting for you │  ── This device ──────────────────────────────────────────────────────────────────────────
+ VMs                   │  What the Hub keeps on this device. Nothing here changes your account or
+                       │  your computers.
                        │
+                       │  Language                                   [English ▾]
+                       │  The language the Hub is written in.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Remove all local data                                                [Remove local data]
-                       │  Removes this account's saved settings, layouts, drafts and tracked
-                       │  changes from this device, then leaves the Hub. You stay signed in:
-Account                │  to sign out, run hoody logout.
- Plans & Billing       │
- Referrals             │
+Account                │  Performance mode                                                                 [□ off]
+ Plans & Billing       │  A terminal draws no shadows, animations or transitions, so this switch changes
+ Referrals             │  nothing here.
  Keys and tokens       │
- API                   │  Questions
- Notifications      26 │  ▸ What does the passcode lock protect, and what doesn't it?
-▌Account               │  ▸ Where does the passcode apply, and what removes it?
-                       │  ▸ What does Remove all local data do?                                                    █
- + Rent servers        │  ▸ What happens when I change my email address?                                           █
- Guide                 │  ▸ What happens when I end a sign-in session?                                             █
- Support             2 │  ▸ What does two-step sign-in change?                                                     █
-                       │  ▸ What do Check again and Stop tracking mean on a change that may have gone through?     █
-hub.example.test       │  ▸ What does the number of days for my agent set?                                         █
+ API                   │
+ Notifications      26 │  Remove all local data                                                [Remove local data]
+▌Account               │  Removes this account's saved settings, layouts, drafts and tracked                       ▄
+                       │  changes from this device, then leaves the Hub. You stay signed in:                       █
+ + Rent servers        │  to sign out, run hoody logout.                                                           █
+ Guide                 │                                                                                           █
+ Support             2 │                                                                                           █
+                       │                                                                                           █
+hub.example.test       │  ▸ Questions  6                                                                           █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

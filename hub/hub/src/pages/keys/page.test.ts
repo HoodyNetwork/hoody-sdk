@@ -369,6 +369,10 @@ function unreadableStore(): void {
   });
 }
 
+/** navigator.locks.request takes its options before the step, or the step alone; both give back what the step gives back. */
+type LockArgs = [step: () => unknown] | [options: object, step: () => unknown];
+const lockStep = (rest: LockArgs): (() => unknown) => rest[rest.length - 1] as () => unknown;
+
 /** A browser's cross-tab lock (navigator.locks), first come first served. happy-dom has none, and core refuses
  *  every hold without one (NOT_DURABLE): each test gets one, and "no locks" is a test of its own. */
 function fifoLocks(): void {
@@ -376,8 +380,8 @@ function fifoLocks(): void {
   Object.defineProperty(globalThis.navigator, "locks", {
     configurable: true,
     value: {
-      request: (_name: string, cb: () => unknown) => {
-        const r = tail.then(cb);
+      request: (_name: string, ...rest: LockArgs) => {
+        const r = tail.then(lockStep(rest));
         tail = r.then(
           () => undefined,
           () => undefined,
@@ -396,10 +400,10 @@ function holdNextStoreLock(): () => void {
   Object.defineProperty(globalThis.navigator, "locks", {
     configurable: true,
     value: {
-      request: (_name: string, cb: () => unknown) => {
-        if (!armed) return Promise.resolve().then(cb);
+      request: (_name: string, ...rest: LockArgs) => {
+        if (!armed) return Promise.resolve().then(lockStep(rest));
         armed = false;
-        return gate.then(cb);
+        return gate.then(lockStep(rest));
       },
     },
   });
@@ -1010,11 +1014,18 @@ describe("keys page", () => {
     expect(
       await screen.findByRole("heading", { name: "ci-child" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(strings["insp.neverUsed"])).toBeInTheDocument();
+    // Read without a time, this key says nothing about its use: it can be in daily use.
+    expect(screen.getByText(strings["insp.created"])).toBeInTheDocument();
+    expect(screen.queryByText(strings["insp.lastUsed"])).toBeNull();
     expect(
       screen.getByRole("button", { name: "ci-deploy" }),
     ).toBeInTheDocument();
   }, 40000);
+  it("a last use counts only as a time that can be read: empty, words and the year 1 are none", () => {
+    const at = (last_used_at: unknown) => normToken({ id: "k", last_used_at } as RawToken, null, NOW).lastUsedAt;
+    expect(at("2026-10-20T12:00:00.000Z")).toBe("2026-10-20T12:00:00.000Z");
+    for (const none of [null, undefined, "", "never", "0001-01-01T00:00:00Z"]) expect(at(none), String(none)).toBeNull();
+  });
   it("a key of the realm shown links that realm's Computers, Programs and Shares", async () => {
     await renderPage(page);
     act(() => setRealm(REALM_A));
@@ -2103,6 +2114,35 @@ describe("keys page", () => {
       ).toBe("pending");
       await act(async () => { await flow.result.current.dismiss(flow.result.current.phase); });
     }, 40000);
+  it("with no list read before the send, the keys of its name are shown as maybe older ones, never as none or as new", async () => {
+    sent.twin = 0;
+    sent.create = 0;
+    forgetUnresolved();
+    await renderPage(page, { state: "namesakeFailBefore" });
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: strings["action.new"] }, { timeout: 10000 }))[0] as HTMLElement,
+    );
+    await userEvent.type(await screen.findByLabelText(strings["nk.name"]), "ci");
+    await userEvent.click(screen.getByRole("button", { name: strings["nk.go"] }));
+    const dialog = await screen.findByRole("dialog");
+    const saysUnknownAge = async () => {
+      const listed = await within(dialog).findByRole("list", { name: strings["pd.foundAny"] }, { timeout: 15000 });
+      expect(within(listed).getByRole("listitem")).toHaveTextContent("ci");
+      expect(within(dialog).getByText(strings["pd.anyTime"])).toBeInTheDocument();
+      // No "delete it" either: one of them may be an older key that is in use.
+      for (const key of ["pd.none", "pd.appeared", "pd.found", "pd.next", "pd.stepsLabel"] as const)
+        expect(within(dialog).queryByText(strings[key])).toBeNull();
+    };
+    await saysUnknownAge();
+    // Check again reads the same list: still shown, and nothing is settled by a key of unknown age.
+    await userEvent.click(within(dialog).getByRole("button", { name: strings["action.checkAgain"] }));
+    await within(dialog).findByText(strings["pd.checked"], {}, { timeout: 15000 });
+    await saysUnknownAge();
+    expect(within(dialog).queryByText(strings["pd.settled"])).toBeNull();
+    expect(within(dialog).getByRole("button", { name: strings["dismiss.act"] })).toBeInTheDocument();
+    expect(sent.create).toBe(1);
+    forgetUnresolved();
+  }, 40000);
   it("after a cut list, a namesake made after its newest key is shown but never frees a named create; only Dismiss does", async () => {
     sent.twin = 0;
     sent.create = 0;

@@ -18,15 +18,15 @@ On atlas ▾             │   3 │ export default async function (request: Req
  Notes                 │
  AI    Waiting for you │
  VMs                   │  Versions
-                       │  Every save is kept, newest first. Restore puts an older one back as a new save.
+                       │  The last 30 saves at most, each for up to 30 days, newest first. Restore puts an older one
+                       │  back as a new save.
                        │
                        │  20 days ago                                                                         [Preview]
                        │    Oct 22, 2026, 9:12 AM · 1.8 KB
                        │  23 days ago                                                                         [Preview]
-                       │    Oct 19, 2026, 4:40 PM · 1.8 KB
-Account                │  27 days ago                                                                         [Preview]
- Plans & Billing       │    Oct 15, 2026, 8:00 AM · 1.2 KB
- Referrals             │
+Account                │    Oct 19, 2026, 4:40 PM · 1.8 KB
+ Plans & Billing       │  27 days ago                                                                         [Preview]
+ Referrals             │    Oct 15, 2026, 8:00 AM · 1.2 KB
  Keys and tokens       │
  API                   │
  Notifications      26 │

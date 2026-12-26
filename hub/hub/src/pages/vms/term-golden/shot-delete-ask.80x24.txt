@@ -6,14 +6,14 @@
  ━━━━│ ! Delete win11?                                              Esc × │────
  ── O│ ────────────────────────────────────────────────────────────────── │────
  Memo│ This deletes the VM win11 inside atlas.                            │
- CPUs│                                                                    │
- Disk│ • Its disk and everything on it are deleted.                       │
- Star│ • Its snapshots are deleted.                                       │
- TPM │ • This cannot be undone.                                           │
+ 4 GB│                                                                    │
+ Scre│ • Its disk and everything on it are deleted.                       │
+ Open│ • Its snapshots are deleted.                                       │
+ Star│ • This cannot be undone.                                           │
  Disk│                                                                    │
- Scre│ Type win11 to confirm                                              │
- Open│ ┌────────────────────────────────────────────────────────────────┐ │
- Star│ │                                                                │ │
+ Firm│ Type win11 to confirm                                              │
+ TPM │ ┌────────────────────────────────────────────────────────────────┐ │
+     │ │                                                                │ │
      │ └────────────────────────────────────────────────────────────────┘ │
      │                                                                    │
      │                                              [Cancel]  [Delete VM] │

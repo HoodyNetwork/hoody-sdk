@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { initials } from './context';
-import { navEntries } from './nav';
+import feed from '../pages/feed/page';
+import { navEntries, termNavEntries } from './nav';
 
 const page = (id: string, group: 'main' | 'build' | 'account' | 'help', order: number): PageManifest =>
   ({ id, path: `/${id}`, title: 't', nav: { group, order, icon: 'apps', label: 't' }, layout: 'custom', status: 'ready', sensitive: false, strings: { t: 'T' }, load: async () => ({ default: () => null }) }) as unknown as PageManifest;
@@ -32,6 +33,11 @@ describe('navEntries', () => {
       ['computers', 'main', 20],
       ['demo', 'main', 100],
     ]);
+  });
+  it("the Feed stands right after Bots on the web, and the terminal's menu leaves it out", () => {
+    const served = [page('mail', 'main', 35), feed as unknown as PageManifest, page('bots', 'main', 30)];
+    expect(navEntries(served).map((e) => e.page.id)).toEqual(['bots', 'feed', 'mail']);
+    expect(termNavEntries(served).map((e) => e.page.id)).toEqual(['bots', 'mail']);
   });
 });
 

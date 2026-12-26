@@ -8,17 +8,17 @@
  / Search               Filters ▾                                              █
  17 endings  [□ off] Cheapest first [Sort by]  [↻ Refresh]  View options ▾     █
  ▾ Popular endings · 6                                                       █ █
- ▌   .com                                                       1 to 10 years█ █
+ ▌   .com                                                        1 to 3 years█ █
      Register $18.99  Renew $18.99                                           █ █
-     After expiry $18.99 ⓘ  Restore Not offered ⓘ                            █ █
-     .net                                                       1 to 10 years█
+     After expiry $18.99 · Restore Not offered                               █ ▀
+     .net                                                        1 to 3 years█
      Register $19.99  Renew $19.99                                           █
-     After expiry $19.99 ⓘ  Restore Not offered ⓘ                            █
-     .org                                                       1 to 10 years█
+     After expiry $19.99 · Restore Not offered                               █
+     .org                                                        1 to 3 years█
      Register $17.99  Renew $17.99                                           █
-     After expiry $17.99 ⓘ  Restore Not offered ⓘ                            █
-     .dev                                                       1 to 10 years█
+     After expiry $17.99 · Restore Not offered                               █
+     .dev                                                        1 to 3 years█
      Register $16.99  Renew $16.99                                           █
-     After expiry $16.99 ⓘ  Restore Not offered ⓘ                            █
-     .app                                                       1 to 10 years█
+     After expiry $16.99 · Restore Not offered                               █
+     .app                                                        1 to 3 years█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

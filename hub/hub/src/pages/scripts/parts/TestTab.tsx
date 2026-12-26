@@ -5,7 +5,7 @@ import { Button, CodeBlock, ConfirmDialog, Disclosure, EmptyState, Facts, FieldR
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRunTest, useTests, useTestsDelete, useTestsPut, type RunHeld } from '../data';
 import { links } from '../links';
-import { folderOf, looksJson, methodSuggest, newOpId, probeRoute, savedBody, savedBodyKind, typedBodyKind, type BodyKind } from '../logic';
+import { folderOf, itemKey, looksJson, methodSuggest, newOpId, probeRoute, savedBody, savedBodyKind, typedBodyKind, type BodyKind } from '../logic';
 import { scrubDisplay } from '../secrets';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, TestCase } from '../types';
@@ -38,8 +38,12 @@ const savedOf = (text: string, as: BodyKind): NonNullable<TestCase['body']> => (
 /** The request the banner shows, and the core hold it shows (by token). */
 type Shown = { m: 'GET' | 'POST'; r: string; b: string | null; as?: BodyKind; hold?: string };
 
+/** The request typed in the form of script `of` (itemKey). The detail keeps it in memory while another of its tabs is shown.
+ *  `typed`: the person changed it since it was last sent, so nothing else is put in its place. */
+export interface TestForm { of: string; method: 'GET' | 'POST'; route: string; body: string; bodyAs: BodyKind | undefined; name: string; typed?: boolean }
+
 /** Send a test request, inspect the answer or save the request for reuse. */
-export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void }) {
+export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void; form?: { current: TestForm | null } }) {
   const t = useStrings(strings);
   const grid = useRef<HTMLDivElement>(null);
   const consumed = useRef(onSendFocused);
@@ -61,8 +65,10 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   }, [focusSend]);
   const tests = useTests(item.id, !!comp.caps?.tests);
   const exec = folderOf(item.path);
-  const [method, setMethod] = useState<'GET' | 'POST'>(() => methodSuggest(''));
-  const [route, setRoute] = useState(() => probeRoute(item.path) ?? item.route);
+  const of = itemKey(item);
+  const [was] = useState(() => (form?.current?.of === of ? form.current : null));
+  const [method, setMethod] = useState<'GET' | 'POST'>(() => was?.method ?? methodSuggest(''));
+  const [route, setRoute] = useState(() => was?.route ?? probeRoute(item.path) ?? item.route);
   // Only this script's held request shows here (another script's, on the same computer and folder, never does); one an
   // older build recorded with no script shows for the request the form is about to send, which it refuses.
   const run = useRunTest(comp.id, exec, { path: item.path, route: probeRoute(item.path) ?? item.route }, { method, route });
@@ -76,10 +82,15 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   // Removing the last saved case removes the saved set (tests/delete); every other save is a put. Both are this script's saved tests.
   const delH = forScript(del, ofPath(item.path, comp.id));
   const saving = useChange(place, putH, delH);
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(was?.body ?? '');
   // How the body field's text is sent: a saved test's kind while its body is shown unedited; undefined once typed (typedBodyKind).
-  const [bodyAs, setBodyAs] = useState<BodyKind | undefined>(undefined);
-  const [name, setName] = useState('');
+  const [bodyAs, setBodyAs] = useState<BodyKind | undefined>(was?.bodyAs);
+  const [name, setName] = useState(was?.name ?? '');
+  const [typed, setTyped] = useState(was?.typed ?? false);
+  // The request the form shows now, also for a send that waited since an earlier render, and for a saved test put into it just now.
+  const formNow = useRef({ method, route, body, bodyAs });
+  formNow.current = { method, route, body, bodyAs };
+  useEffect(() => { if (form) form.current = { of, method, route, body, bodyAs, name, typed }; }, [form, of, method, route, body, bodyAs, name, typed]);
   // `sent`: the request that produced it (as the banner keeps it, `last`), so the verdict by Send shows only while the form
   // still holds that request.
   const [answer, setAnswer] = useState<{ status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number; at: string; unknown?: boolean; withheld: boolean; sent: Shown } | null>(null);
@@ -93,8 +104,9 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   const [removeId, setRemoveId] = useState<string | null>(null);
   const removeAsk = removeId === null ? undefined : tests.data?.cases.find((x) => x.id === removeId);
   useEffect(() => { if (removeId !== null && !removeAsk) setRemoveId(null); }, [removeId, removeAsk]);
-  // The request the banner shows. b is null for a held POST found after a remount: its body was never kept (it may hold a
-  // secret), so it cannot be replayed. `hold`: the token of the core hold it shows (undefined: this mount's send, not yet held).
+  // The request the banner shows. b is null for a held request found after a remount: core keeps neither its body nor its
+  // address's query (either may hold a secret), so it cannot be replayed: what is left may be another request, a GET's too.
+  // `hold`: the token of the core hold it shows (undefined: this mount's send, not yet held).
   const last = useRef<Shown | null>(null);
   // The hold this mount's own send left, as its answer named it (RunResult.hold), with the request it sent. Only that
   // token binds the request (and its body) to a hold: a refused press (READ_BACK_FIRST) left none, so a hold with the same
@@ -102,7 +114,8 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   const sentHold = useRef<{ q: Shown; hold: string } | null>(null);
   // A request that may have gone through is held in core (whatever method it was): the form and banner show that one hold,
   // bound by its token. Another token (an earlier visit's, another tab's, or one that replaced the shown hold with the same
-  // method and address) shows its own request; the shown hold gone (freed elsewhere) takes its banner with it.
+  // method and address) shows its own request, in the form too unless the person typed another one there; the shown hold gone
+  // (freed elsewhere) takes its banner with it.
   const held = run.held;
   const heldToken = held?.hold ?? null;
   useEffect(() => {
@@ -120,9 +133,11 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
       return;
     }
     const m = held.method === 'POST' ? 'POST' : 'GET';
-    setMethod(m);
-    setRoute(held.route);
-    last.current = { m, r: held.route, b: m === 'GET' ? '' : null, hold: held.hold };
+    if (!typed) {
+      setMethod(m);
+      setRoute(held.route);
+    }
+    last.current = { m, r: held.route, b: null, hold: held.hold };
     // The answer shown was another request's (this mount's earlier send): the held one has none to show.
     setAnswer(null);
     setBodyShown(false);
@@ -140,8 +155,16 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
     const q: Shown = { m, r, b, ...(as ? { as } : {}) };
     last.current = q;
     sentHold.current = null;
+    // Send again sends the request the banner shows: another one typed in the form meanwhile is not sent, and stays the person's.
+    // A POST's body, and how it is sent, belong to the request: with another body typed it is another request.
+    const f = formNow.current;
+    const inForm = f.method === m && f.route === r && (m === 'GET' || (f.body === b && f.bodyAs === as));
+    const own = inForm && typed;
+    if (inForm) setTyped(false);
     const res = await send.run(async () => {
       const x = await run.mutateAsync({ compId: comp.id, exec, path: item.path, method: m, route: r, ...(m === 'POST' ? { body: b, ...(as ? { bodyAs: as } : {}) } : {}) });
+      // Refused behind another send: the request in the form was not sent, and is still the person's.
+      if (own && x.outcome === 'not_sent') setTyped(true);
       // Recorded before the banner shows the answer, so the hold effect binds this send by its own token.
       if (x.outcome === 'pending' && x.hold) sentHold.current = { q, hold: x.hold };
       return x;
@@ -162,7 +185,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
 
   // The unlock after "may have gone through": a test send has no read that proves whether it ran, so the way out is this choice.
   // Send again asks first, for any method (the earlier request may already have been applied), then closes the hold and sends the
-  // request again; a held POST found after a remount has no body left to send, so it only closes the hold.
+  // request again; a held request found after a remount is no longer complete, so it only closes the hold.
   const sendAgain = async () => {
     const asked = askAgain;
     setAskAgain(null);
@@ -189,10 +212,12 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   // The warning is bound to the hold it was opened for: once that hold is gone or replaced, it closes.
   const askedHold = askAgain?.hold?.hold ?? null;
   useEffect(() => { if (askedHold !== null && run.held?.hold !== askedHold) setAskAgain(null); }, [askedHold, run.held?.hold]);
-  // A held POST found after a remount (b null) only stops tracking: its labels say so, never Send again.
+  // A held request found after a remount (b null) only stops tracking: its labels say so, never Send again. A GET has no body
+  // to speak of.
+  const shownNow = askAgain?.q ?? last.current;
   const again =
-    (askAgain?.q ?? last.current)?.b === null
-      ? ({ button: 'test.stopTrack', title: 'test.stopTrackTitle', body: 'test.stopTrackBody', confirm: 'test.stopTrackConfirm' } as const)
+    shownNow?.b === null
+      ? ({ button: 'test.stopTrack', title: 'test.stopTrackTitle', body: shownNow.m === 'GET' ? 'force.body' : 'test.stopTrackBody', confirm: 'test.stopTrackConfirm' } as const)
       : ({ button: 'test.sendAgain', title: 'test.sendAgainTitle', body: 'test.sendAgainBody', confirm: 'test.sendAgainConfirm' } as const);
 
   const writeCases = async (cases: TestCase[], doneText: string) => {
@@ -240,13 +265,13 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                   { value: 'POST', label: 'POST' },
                 ]}
                 value={method}
-                onChange={(v) => setMethod(v as 'GET' | 'POST')}
+                onChange={(v) => { setMethod(v as 'GET' | 'POST'); setTyped(true); }}
               />
               <div className={s.grow}>
-                <TextField label={t('test.address')} value={route} onChange={setRoute} mono />
+                <TextField label={t('test.address')} value={route} onChange={(v) => { setRoute(v); setTyped(true); }} mono />
               </div>
             </FieldRow>
-            {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); }} multiline rows={6} mono /> : null}
+            {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); setTyped(true); }} multiline rows={6} mono /> : null}
             <Row wrap>
               <Button variant="primary" icon="play" busy={send.busy} isDisabled={send.locked} onPress={() => void go()} data-send="">
                 {t('test.send')}
@@ -386,6 +411,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                   setMethod(m);
                   setRoute(c.route);
                   const as = c.body ? savedBodyKind(c.body) : undefined;
+                  formNow.current = { method: m, route: c.route, body: b, bodyAs: as };
                   if (m === 'POST') { setBody(b); setBodyAs(as); }
                   // A case without a body sends none: null, never the kind the form had before.
                   void go(m, c.route, m === 'POST' ? b : '', m === 'POST' ? (as ?? null) : null);

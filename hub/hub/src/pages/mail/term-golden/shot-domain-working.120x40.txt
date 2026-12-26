@@ -8,14 +8,14 @@
  Board                 │     Senders             │ │ Working: every record is in place.                               │
  Demo                  │     Usage               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ │
  Vault                 │                         │ └──────────────────────────────────────────────────────────────────┘
-                       │   Inboxes               │  ✓  Prove it's yours                                           Found
-On atlas ▾             │   A ada@hoody.email  2  │  ✓  Sign email                                               2 found
- Programs              │   A work@ada.hoody.… 1  │  ✓  Receive email                                            2 found
- Schedules             │   O orders@hoodymail.…  │
- Scripts               │                         │ Help with these records
- Logs                  │                         │ ▸ Can I remove the records later?
- Tunnels               │                         │ │ i Removing this domain is offered in All        [Show all realms]
- Notes                 │                         │ │   realms, as its mailboxes can be in any realm.
+                       │   Inboxes               │ ── Setup steps ─────────────────────────────────────────────────────
+On atlas ▾             │   A ada@hoody.email  2  │  ✓  Prove it's yours                                           Found
+ Programs              │   A work@ada.hoody.… 1  │  ✓  Sign email                                               2 found
+ Schedules             │   O orders@hoodymail.…  │  ✓  Receive email                                            2 found
+ Scripts               │                         │
+ Logs                  │                         │ Help with these records
+ Tunnels               │                         │ ▸ Can I remove the records later?
+ Notes                 │                         │
  AI    Waiting for you │                         │
  VMs                   │                         │ Catch-all
                        │                         │ Email to a name on this domain that has no address of its own goes
@@ -31,8 +31,8 @@ Account                │                         │ Receives mail for names
  API                   │                         │ Deliver mail for those names to the selected mailbox.
  Notifications      26 │                         │
  Account               │                         │
-                       │                         │
- + Rent servers        │                         │
+                       │                         │ │ i Removing this domain is offered in All        [Show all realms]
+ + Rent servers        │                         │ │   realms, as its mailboxes can be in any realm.
  Guide                 │                         │
  Support             2 │                         │
                        │                         │

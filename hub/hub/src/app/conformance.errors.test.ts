@@ -41,7 +41,8 @@ const inScope = (file: string): boolean => !only || file.startsWith(`pages/${onl
 // ComputerReads: each failure takes its own `error` (its Details) or a known `reason` (a stopped or starting computer has no
 // error to detail); so does each failure of a readFailed pane state (`{ kind: 'readFailed', failures }`). GroupNotes: a note
 // has no `error` at all, so a warn or danger note is an error with no Details (a failed read belongs in ComputerReads).
-const SURFACES = new Set(['ErrorState', 'OutcomeBanner', 'OutcomeSlot', 'Outcome', 'FormFooter', 'Band', 'ComputerReads', 'GroupNotes']);
+// StateBody: a `{ kind: 'failed' }` state is drawn as an ErrorState, so it takes its `error` like one.
+const SURFACES = new Set(['ErrorState', 'OutcomeBanner', 'OutcomeSlot', 'Outcome', 'FormFooter', 'Band', 'ComputerReads', 'GroupNotes', 'StateBody']);
 const parse = (text: string, file: string): ts.SourceFile =>
   ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
@@ -199,6 +200,7 @@ function tagUnwired(tag: ts.JsxOpeningElement | ts.JsxSelfClosingElement, sf: ts
   const props = readTag(tag);
   if (name === 'ComputerReads') return listUnwired(prop(props, 'failures'), failureUnwired);
   if (name === 'GroupNotes') return listUnwired(prop(props, 'notes'), noteUnwired);
+  if (name === 'StateBody') return listUnwired(prop(props, 'state'), failedUnwired);
   if (present(prop(props, 'error'))) return false;
   // Not error surfaces: a literal done banner/line, and a Band that is not warn/danger (no tone at all is neutral).
   if (name === 'Band') {
@@ -294,6 +296,18 @@ function noteUnwired(o: ts.ObjectLiteralExpression): boolean {
   };
   return tones(o, 0).some((lit) => lit === null || lit === 'warn' || lit === 'danger');
 }
+/** E1: a StateBody's state written out that says a read went wrong and carries no Details: a failed or stale one (or a kind the
+ *  scan cannot read) without its `error`, and a partial or unknown one, which has no place for an error at all: as a whole body it
+ *  needs a `noDetails:` reason. (A readFailed one is judged as a pane's: stateUnwired.) */
+function failedUnwired(o: ts.ObjectLiteralExpression): boolean {
+  if (exempt(o, o.getSourceFile())) return false;
+  const props: Props = { known: new Map(), open: false };
+  readObject(o, props);
+  const kind = prop(props, 'kind');
+  const lit = typeof kind === 'object' ? literal(kind.value ?? undefined) : null;
+  if (lit === 'partial' || lit === 'unknown') return true;
+  return (lit === null || lit === 'failed' || lit === 'stale') && !present(prop(props, 'error'));
+}
 /** E1: a readFailed pane state written out (`{ kind: 'readFailed', failures }`) whose failures carry no Details. */
 function stateUnwired(o: ts.ObjectLiteralExpression, sf: ts.SourceFile): boolean {
   const props: Props = { known: new Map(), open: false };
@@ -303,6 +317,39 @@ function stateUnwired(o: ts.ObjectLiteralExpression, sf: ts.SourceFile): boolean
   const failures = prop(props, 'failures');
   if (typeof failures === 'string') return failures === 'unknown';
   return !!failures.value && ts.isExpression(failures.value) && entriesUnwired(failures.value, failureUnwired);
+}
+
+/** The names that say a read failed (`list.isError`, `failed`, `q.error`). */
+const READ_FAILED = /^(?:isError|error|failed|isFailed|readFailed|loadFailed)$/;
+/** Whether a condition, taken as `yes` (or as not so), says that a read failed. One that looks into the answer (compares its
+ *  status or code) chose the state by what was answered: it says nothing here. */
+function saysReadFailed(raw: ts.Expression, yes: boolean): boolean {
+  const e = bare(raw);
+  if (ts.isPrefixUnaryExpression(e) && e.operator === ts.SyntaxKind.ExclamationToken) return saysReadFailed(e.operand, !yes);
+  if (ts.isBinaryExpression(e)) {
+    const op = e.operatorToken.kind;
+    if (op !== ts.SyntaxKind.AmpersandAmpersandToken && op !== ts.SyntaxKind.BarBarToken) return false;
+    const sides = [e.left, e.right].map(bare);
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken && sides.some((x) => ts.isCallExpression(x) || (ts.isBinaryExpression(x) && /^[!=]==?$/.test(x.operatorToken.getText())))) return false;
+    return sides.some((x) => saysReadFailed(x, yes));
+  }
+  const name = ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : '';
+  return yes && READ_FAILED.test(name);
+}
+/** E1: a failed read written as "nothing here" (`list.isError ? { kind: 'notHere', … } : …`): no reason, no Details, no Try
+ *  again. The nearest condition around the state, in its own function, is the one read; it is `failed` with its error. */
+function failedAsNotHere(o: ts.ObjectLiteralExpression, sf: ts.SourceFile): boolean {
+  const props: Props = { known: new Map(), open: false };
+  readObject(o, props);
+  const kind = prop(props, 'kind');
+  if (typeof kind === 'string' || literal(kind.value ?? undefined) !== 'notHere' || exempt(o, sf)) return false;
+  for (let x: ts.Node = o; x.parent && !ts.isFunctionLike(x); x = x.parent) {
+    const p = x.parent;
+    if (ts.isConditionalExpression(p) && x !== p.condition) return saysReadFailed(p.condition, x === p.whenTrue);
+    if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && x === p.right) return saysReadFailed(p.left, true);
+    if (ts.isIfStatement(p) && x !== p.expression) return saysReadFailed(p.expression, x === p.thenStatement);
+  }
+  return false;
 }
 
 /** `outcome={null}`: written as no outcome. */
@@ -350,7 +397,7 @@ export function surfacesWithoutDetails(text: string, file = 'x.tsx'): number {
   walk(sf, (node) => {
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && tagUnwired(node, sf, k)) n++;
     else if (ts.isCallExpression(node) && toastUnwired(node, sf, k)) n++;
-    else if (ts.isObjectLiteralExpression(node) && stateUnwired(node, sf)) n++;
+    else if (ts.isObjectLiteralExpression(node) && (stateUnwired(node, sf) || failedAsNotHere(node, sf))) n++;
   });
   return n;
 }
@@ -531,7 +578,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/billing/parts/CheckoutDrawer.tsx': 1,
   'pages/billing/parts/Funds.tsx': 2,
   'pages/billing/parts/SubscriptionsSection.tsx': 4,
-  'pages/billing/parts/WalletRail.tsx': 1,
   'pages/billing/widget.tsx': 3,
   'pages/board/broadcast/Broadcast.tsx': 9,
   'pages/board/options/Panel.tsx': 2,
@@ -743,6 +789,32 @@ describe('error details', () => {
       // Outcomes that cannot show an error.
       ['<Outcome outcome={null} />', 0],
       ['<OutcomeSlot outcome="idle"><b /></OutcomeSlot>', 0],
+      // StateBody: a failed or stale state carries its error; a partial or unknown one has none to carry, so it says why; the
+      // other states are no error
+      ['<StateBody state={{ kind: "stale", shown: 0, error: e, onRetry }} />', 0],
+      ['<StateBody state={{ kind: "stale", shown: 0, error: null, onRetry }} />', 1],
+      ['<StateBody state={{ kind: "partial", shown: 0, onRecheck }} />', 1],
+      ['<StateBody state={{ kind: "unknown", text: "x", onRecheck }} />', 1],
+      ['<StateBody state={{ kind: "unknown", text: "x", onRecheck /* noDetails: every read answered */ }} />', 0],
+      ['<StateBody state={{ kind: "readFailed", failures: [{ computer: "a" }] }} />', 1],
+      ['<StateBody state={{ kind: "readFailed", failures: [{ computer: "a", error: e }] }} />', 0],
+      ['<StateBody state={{ kind: "failed", error: e, onRetry }} />', 0],
+      ['<StateBody state={{ kind: "failed", title: "x", onRetry }} />', 1],
+      ['<StateBody state={{ kind: "failed", error: undefined, onRetry }} />', 1],
+      ['<StateBody state={bad ? { kind: "failed", onRetry } : { kind: "notHere", title: "x" }} />', 1],
+      ['<StateBody state={{ kind: k, title: "x" }} />', 1],
+      ['<StateBody state={{ kind: "failed", onRetry /* noDetails: the page says why above */ }} />', 0],
+      ['<StateBody state={{ kind: "loading" }} />', 0],
+      ['<StateBody state={{ kind: "notHere", title: "x" }} />', 0],
+      // A failed read shown as "nothing here" hides its reason; one chosen by what was answered (a 404) does not.
+      ['<StateBody state={q.isError ? { kind: "notHere", title: "x" } : READY} />', 1],
+      ['<StateBody state={!q.isError ? READY : { kind: "notHere", title: "x" }} />', 1],
+      ['<div>{(a || q.error) && <StateBody state={{ kind: "notHere", title: "x" }} />}</div>', 1],
+      ['const f = () => { if (list.failed) return <StateBody state={{ kind: "notHere", title: "x" }} />; }', 1],
+      ['<StateBody state={q.isError ? { kind: "failed", error: q.error, onRetry } : { kind: "notHere", title: "x" }} />', 0],
+      ['<StateBody state={q.error && q.error.status === 404 ? { kind: "notHere", title: "x" } : READY} />', 0],
+      ['<StateBody state={q.isError ? { kind: "notHere", title: "x" /* noDetails: the page says why above */ } : READY} />', 0],
+      ['<StateBody state={empty ? { kind: "notHere", title: "x" } : READY} />', 0],
       // ComputerReads: each failure carries its error (Details) or a known reason
       ['<ComputerReads failures={[{ id: "a", error: e, retry }]} />', 0],
       ['<ComputerReads failures={[{ id: "a", reason: "stopped" }]} />', 0],

@@ -1,11 +1,13 @@
 // Loops list on a live page: the real core over a fake fetch. Each row shows its chat (the session's title,
-// read in the row's realm), the count against the computer's 8-loop limit across every realm, the pause warning, and
-// Every / Runs / Spent / State. It sends nothing (every request is a GET).
+// read in the row's realm), how often, how far and its state in words; the count against the computer's 8-loop limit across
+// every realm only when it is near; the pause warning on a paused loop. It sends nothing (every request is a GET).
 // eslint-disable-next-line no-restricted-imports -- a router harness for the list's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+// eslint-disable-next-line no-restricted-imports -- a test harness: React Aria's links through the router, as the app's
+import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
@@ -13,10 +15,14 @@ import { pin } from '@core/realm';
 import { resetChatListsForTests } from '@core/chat-lists';
 import { setRealm } from '@core/ctx';
 import { interpolate } from '@kit';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { LoopsList } from './List';
 import strings from './List.strings.en.json';
+import editStrings from './Edit.strings.en.json';
+import whichStrings from '../Which.strings.en.json';
 import aiStrings from '../../strings.en.json';
+import kitStrings from '@kit/strings.en.json';
+import { answerParts } from '../../faq.testing';
 import readStrings from '@kit/data/GroupNotes.strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
 
@@ -41,14 +47,20 @@ const sessionCalls = () => calls.filter((c) => /\/agent\/sessions\/[^/]+$/.test(
 // Text inside a longer sentence of one element.
 const within_ = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 /** The page's subtitle, exactly, when it carries the loop count `cap` after the description. */
-const subtitle = (cap: string) => `${strings.desc} · ${cap}`;
+const subtitle = (cap: string) => `${strings.desc} ${cap}`;
+/** `n` more running loops in the first loop's chat: the head counts loops only when the limit is near (6 of 8). */
+const crowd = (n: number) => { loops.push(...Array.from({ length: n }, (_, i) => loop({ id: `loop_more${i}`, prompt: `Look again ${i}` }))); };
 const flush = async () => {
   for (let i = 0; i < 20; i++) await act(async () => { await settle(); });
 };
-async function show(o: { href?: boolean; at?: string } = {}) {
+/** `follow`: a pressed link goes through the router, as in the app; without it a press leads nowhere. */
+async function show(o: { href?: boolean; at?: string; follow?: boolean } = {}) {
   const href = o.href === false ? undefined : (sid: string, realm: string) => `/ai/c/${realm}/${sid}`;
+  const list = () => <LoopsList computer="atlas" chatHref={href} />;
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <LoopsList computer="atlas" chatHref={href} /> }),
+    routeTree: createRootRoute({
+      component: o.follow ? () => <AriaRouterProvider navigate={(to) => void router.navigate({ href: to } as never)}>{list()}</AriaRouterProvider> : list,
+    }),
     history: createMemoryHistory({ initialEntries: [o.at ?? '/ai/auto/loops'] }),
   });
   await act(async () => {
@@ -93,13 +105,32 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('loops list', () => {
-  it('lists every realm and counts active loops against the 8-loop limit of the computer', async () => {
+  it('lists every realm and, when the 8-loop limit of the computer is near, counts active loops against it', async () => {
     loops.push(loop({ id: 'loop_0000cccc', state: 'firing', realm: R2 }), loop({ id: 'loop_0000dddd', state: 'ended', paused: true, run_count: 50 }));
+    crowd(4);
     await show();
     expect(listCalls().length).toBeGreaterThan(0);
     expect(listCalls().every((c) => realmOf(c.url) === 'all')).toBe(true);
-    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 2, max: 8, computer: 'atlas' })))).toBeInTheDocument();
-    expect(screen.getByText(within_(interpolate(strings.noteCap, { max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 6, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+  });
+
+  it('far from the limit the head says what a loop is, and no count', async () => {
+    crowd(4);
+    await show();
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    expect(screen.getByText(strings.desc)).toBeInTheDocument();
+    expect(screen.queryByText(/Loops that are on now/)).toBeNull();
+  });
+
+  it('no loops: the page says what one is good for and offers the one New loop, which opens its form', async () => {
+    loops = [];
+    await show();
+    expect(await screen.findByText(strings['empty.title'])).toBeInTheDocument();
+    expect(screen.getByText(strings['empty.body'])).toBeInTheDocument();
+    const make = screen.getAllByRole('button', { name: editStrings.new });
+    expect(make).toHaveLength(1);
+    await userEvent.click(make[0]!);
+    expect(await screen.findByRole('dialog', { name: editStrings['new.title'] })).toBeInTheDocument();
   });
 
   it('each row shows its chat: the title read in the row realm, linked when the host gives a link', async () => {
@@ -113,19 +144,32 @@ describe('loops list', () => {
     expect(calls.every((c) => c.method === 'GET')).toBe(true);
   });
 
-  it('the note (a Why under the table) links to the loops, TODOs and workflows question, which opens its answer in place', async () => {
-    await show();
-    await userEvent.click(await screen.findByRole('button', { name: strings.noteQ }));
-    await userEvent.click(await screen.findByRole('link', { name: strings.more }));
-    expect(await screen.findByText(aiStrings['faq.autoKinds.a'])).toBeInTheDocument();
+  // The Loops page draws this question itself, under the table: the link goes there and opens it. A small window with the same
+  // answer would say it twice. (Where the list cannot be read there are no questions under it: the last test of this group.)
+  it('the fold under the table tells a loop from a workflow and a TODO, and its link goes to their question on this page, open, with no small window', async () => {
+    // jsdom draws nothing: every connected element counts as drawn here.
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+    const drawn = Object.getOwnPropertyDescriptor(proto, 'checkVisibility');
+    Object.defineProperty(proto, 'checkVisibility', { configurable: true, value: () => true });
+    onTestFinished(() => { if (drawn) Object.defineProperty(proto, 'checkVisibility', drawn); else delete proto['checkVisibility']; });
+    await show({ follow: true });
+    await userEvent.click(await screen.findByRole('button', { name: whichStrings.q }));
+    // Only what the agent's own rules say of a loop.
+    expect(screen.getByText(/^One request, repeated in a chat\. It ends when that chat closes .* after 50 times unless you change that\. At most 8 run at once on a computer\.$/)).toBeInTheDocument();
+    // The page's questions are one closed row; the link opens it and the question in it.
+    expect(screen.getByRole('button', { name: kitStrings['faq.title'] })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(await screen.findByRole('link', { name: whichStrings.more }));
+    await waitFor(() => expect(screen.getByRole('button', { name: aiStrings['faq.autoKinds.q'] })).toHaveAttribute('aria-expanded', 'true'));
+    // Each line of the answer is drawn once, and it is the page's.
+    for (const part of answerParts(aiStrings['faq.autoKinds.a'])) expect(part).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('a chat that cannot be read shows a short id, and plain text without a host link', async () => {
     delete sessions['sess-2'];
     await show({ href: false });
-    // The only link left is the page's FAQ link (loops, TODOs and workflows, in the note's Why), never one to the chat.
-    await userEvent.click(await screen.findByRole('button', { name: strings.noteQ }));
-    expect(screen.queryAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/ai/auto/loops#faq-autoKinds']);
+    // No link in the table: never one to the chat.
+    expect(within(await screen.findByRole('table', { name: strings.title })).queryAllByRole('link')).toHaveLength(0);
     expect(await screen.findByText('Fix the failing checkout tests')).toBeInTheDocument();
     expect(screen.getByText(interpolate(strings['chat.unread'], { id: 'sess-2' }))).toBeInTheDocument();
   });
@@ -137,36 +181,46 @@ describe('loops list', () => {
     expect(screen.queryByText(interpolate(strings['chat.unread'], { id: 'sess-1' }))).toBeNull();
   });
 
-  it('shows the pause warning in its own words', async () => {
-    await show();
-    expect(screen.getByText(/A paused loop no longer keeps its chat open: if nobody has the chat open, the agent may close it, and the loop ends with it\./)).toBeInTheDocument();
+  it('a paused loop says, when it is open, that its chat may close and the loop with it', async () => {
+    await show({ at: `/ai/auto/loops?sel=${encodeURIComponent(`${R2}/sess-2/loop_0000bbbb`)}` });
+    expect(await screen.findByText('A paused loop no longer keeps its chat open. If nobody has the chat open, the chat may be closed, and the loop ends with it.')).toBeInTheDocument();
   });
 
-  it('Every, Runs, Spent and State per row', async () => {
+  it.each([[1000, 'Every second'], [60_000, 'Every minute'], [3_600_000, 'Every hour'], [7_200_000, 'Every 2 hours']])('a loop of %i ms reads "%s"', async (ms, words) => {
+    loops[0] = loop({ interval_ms: ms });
+    await show();
+    expect(within(screen.getByText('Check CI on main').closest('tr')!).getByText(words)).toBeInTheDocument();
+  });
+
+  it('a row says how often, how far and its state in words; what it spent stands in the open loop', async () => {
     await show();
     const row1 = screen.getByText('Check CI on main').closest('tr')!;
-    expect(within(row1).getByText(interpolate(strings['every.min'], { n: 30 }))).toBeInTheDocument();
-    expect(within(row1).getByText(interpolate(strings['runs.of'], { n: 7, max: 50 }))).toBeInTheDocument();
-    expect(within(row1).getByText('$0.04')).toBeInTheDocument();
+    expect(within(row1).getByText('Every 30 minutes')).toBeInTheDocument();
+    expect(within(row1).getByText('7 of 50 runs')).toBeInTheDocument();
     expect(within(row1).getByText(strings['st.running'])).toBeInTheDocument();
+    expect(within(row1).queryByText('$0.04')).toBeNull();
     const row2 = screen.getByText('Watch the backup job').closest('tr')!;
-    expect(within(row2).getByText(interpolate(strings['every.min'], { n: 5 }))).toBeInTheDocument();
-    expect(within(row2).getByText(strings['spent.free'])).toBeInTheDocument();
+    expect(within(row2).getByText('Every 5 minutes')).toBeInTheDocument();
     expect(within(row2).getByText(strings['st.paused'])).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Check CI on main'));
+    await flush();
+    expect(screen.getByText('$0.04')).toBeInTheDocument();
   });
 
   it('an agent pinned to one realm: the list falls back to its plain listing (no realm on the wire) and the count says so', async () => {
     pinned = true;
+    crowd(5);
     await show();
     expect(listCalls().some((c) => realmOf(c.url) === 'all')).toBe(true);
     expect(listCalls().some((c) => realmOf(c.url) === null)).toBe(true);
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
-    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeNull();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 6, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 6, max: 8, computer: 'atlas' })))).toBeNull();
   });
 
   it('an agent pinned to one realm: once refused, `all` is not asked again, and a later failure of it never replaces the realm\'s table', async () => {
     pinned = true;
+    crowd(5);
     await show();
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
     const allCalls = () => listCalls().filter((c) => realmOf(c.url) === 'all').length;
@@ -187,7 +241,7 @@ describe('loops list', () => {
     expect(allCalls()).toBe(asked);
     expect(screen.queryByText(strings['error.title'])).toBeNull();
     expect(screen.getByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 6, max: 8, computer: 'atlas' })))).toBeInTheDocument();
   });
 
   it('an agent pinned to one realm under All realms: the fallback names no realm, so `all` is asked once and never again', async () => {
@@ -221,7 +275,7 @@ describe('loops list', () => {
     failList = true;
     await show();
     expect(await screen.findByText(strings['error.title'])).toBeInTheDocument();
-    expect(screen.queryByText(/of 8 active/)).toBeNull();
+    expect(screen.queryByText(/Loops that are on now/)).toBeNull();
   });
 
   it.each([
@@ -242,13 +296,13 @@ describe('loops list', () => {
     await show();
     expect(await screen.findByText(strings['error.title'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: strings.more }));
-    expect(await screen.findByText(aiStrings['faq.autoKinds.a'])).toBeInTheDocument();
+    await waitFor(() => { for (const part of answerParts(aiStrings['faq.autoKinds.a'])) expect(part).toBeInTheDocument(); });
   });
 
-  it.each([['some', true], ['none', false]])('a failed refresh drops the count (%s listed before); a recovered read brings it back', async (_, some) => {
-    if (!some) loops = [];
+  it('a failed refresh drops the count; a recovered read brings it back', async () => {
+    crowd(5);
     await show();
-    const cap = subtitle(interpolate(strings.cap, { n: some ? 1 : 0, max: 8, computer: 'atlas' }));
+    const cap = subtitle(interpolate(strings.cap, { n: 6, max: 8, computer: 'atlas' }));
     expect(screen.getByText(cap)).toBeInTheDocument();
     const refresh = async () => {
       await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.loops') }); });
@@ -256,34 +310,47 @@ describe('loops list', () => {
     };
     failList = true;
     await refresh();
-    expect(screen.queryByText(/of 8 active/)).toBeNull();
-    if (some) expect(screen.getByText('Check CI on main')).toBeInTheDocument();
+    expect(screen.queryByText(/Loops that are on now/)).toBeNull();
+    expect(screen.getByText('Check CI on main')).toBeInTheDocument();
     failList = false;
     await refresh();
     expect(screen.getByText(cap)).toBeInTheDocument();
   });
 
+  it('an empty list that could not be read again still offers New loop', async () => {
+    loops = [];
+    await show();
+    expect(await screen.findByText(strings['empty.title'])).toBeInTheDocument();
+    failList = true;
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.loops') }); });
+    await flush();
+    expect(screen.queryByText(strings['empty.title'])).toBeNull();
+    expect(screen.getByRole('button', { name: editStrings.new })).toBeInTheDocument();
+  });
+
   it('a token session pinned to every realm still counts the whole computer', async () => {
     pin('all');
+    crowd(5);
     await show();
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 6, max: 8, computer: 'atlas' })))).toBeInTheDocument();
   });
 
   it('a token session pinned to one realm counts that realm only', async () => {
     pin(R1);
+    crowd(5);
     await show();
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
-    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeNull();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 6, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 6, max: 8, computer: 'atlas' })))).toBeNull();
   });
 
   it('an answer that is not a listing fails the read: never "no loops", never a count', async () => {
     badList = true;
     await show();
     expect(await screen.findByText(strings['error.title'])).toBeInTheDocument();
-    expect(screen.queryByText(interpolate(strings['empty.title'], { computer: 'atlas' }))).toBeNull();
-    expect(screen.queryByText(/of 8 active/)).toBeNull();
+    expect(screen.queryByText(strings['empty.title'])).toBeNull();
+    expect(screen.queryByText(/Loops that are on now/)).toBeNull();
   });
 
   it('a session answer that names no session is a chat not read, never an untitled one', async () => {

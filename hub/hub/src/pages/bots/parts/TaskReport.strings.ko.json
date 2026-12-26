@@ -1,0 +1,17 @@
+{
+  "report.done": "완료",
+  "report.failed": "실패",
+  "report.stopped": "중지됨",
+  "report.showAll": "모두 보기",
+  "report.showAllOne": "모두 보기: {{title}}",
+  "report.showLess": "접기",
+  "report.showLessOne": "접기: {{title}}",
+  "report.open": "작업 열기",
+  "report.openOne": "작업 열기: {{title}}",
+  "report.newTab": "새 탭에서 열기",
+  "report.newTabOne": "새 탭에서 열기: {{title}}",
+  "report.copy": "보고서 복사",
+  "report.cut": "보고서가 여기서 잘렸어요.",
+  "report.cutOpen": "보고서가 여기서 잘렸어요. 나머지는 작업을 열어 읽으세요.",
+  "report.key": "최신 보고서를 모두 보거나 접기"
+}

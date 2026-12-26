@@ -9,15 +9,15 @@
  computer picked in the top bar: atlas.
  Agent
  Your AI next to your files. Watch it, steer it.
- New conversation  Docs
+ New conversation Docs
 
- Terminal                                                                     ▀
- A full shell in a tab, shared with your agent.
- Open  Add to Board  Docs
+ Terminal
+ A full shell in a tab, shared with your agent.                               ▄
+ Open Docs                                             [Put Terminal on Board]▀
 
  Desktop
  The computer's desktop, live, on any device.
- Open  Add to Board  Docs
+ Open Docs                                              [Put Desktop on Board]
 
  Files
  Browse, edit and download what is on disk.

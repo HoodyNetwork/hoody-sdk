@@ -3,7 +3,7 @@
 // DangerConfirm is for deleting a thing and always reads as destructive; a tidy-up or a host recovery is typed or plain
 // without that tone, so the tone is the caller's. The button stays disabled until the typed text equals `confirmText`
 // exactly (outer spaces ignored); an empty `confirmText` never arms a typed confirm.
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { TextField } from '../forms/fields';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
@@ -19,8 +19,8 @@ export interface ConfirmEffectProps {
   title: string;
   /** What will happen, one line each. */
   effects: readonly string[];
-  /** What it does not do, or what stays unknown, one sentence. */
-  note?: string;
+  /** What it does not do, or what stays unknown, one sentence. Words only, never a control. */
+  note?: ReactNode;
   /** The text to type before the button arms (a project's name). Omit for a plain confirm. */
   confirmText?: string;
   /** Wording of the confirmation action. */

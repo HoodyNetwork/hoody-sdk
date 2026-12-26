@@ -25,12 +25,12 @@ On atlas ▾             │  / Search                   Status ▾  Computer �
                        │      Order status                             ✗ Failing            /orders/:id              ⋯█
                        │      Look up one order by its id.             Last run failed                                █
 Account                │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
- Plans & Billing       │      Receives payment events.                 Last run succeeded
- Referrals             │      Weather lookup                           ● Working            /weather                 ⋯
- Keys and tokens       │      Current weather for a city.              Last run succeeded
- API                   │
- Notifications      26 │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change…
- Account               │      Daily digest  Read-only                  —                    /daily-digest            ⋯
+ Plans & Billing       │      Receives payment events.                 Last run succeeded                             █
+ Referrals             │      Weather lookup                           ● Working            /weather                 ⋯█
+ Keys and tokens       │      Current weather for a city.              Last run succeeded                             █
+ API                   │                                                                                              █
+ Notifications      26 │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change… █
+ Account               │      Daily digest  Read-only                  —                    /daily-digest            ⋯▀
                        │      Writes a summary of the day.
  + Rent servers        │      Order status  Read-only                  —                    /orders/:id              ⋯
  Guide                 │      Look up one order by its id.

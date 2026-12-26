@@ -18,9 +18,9 @@ const none: IconGlyph = { kind: 'none' };
 /** Every icon, in ICON_NAMES order. */
 export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   // Page and object marks: always beside their names.
-  home: none, board: none, computer: none, server: none, database: none, bot: none, agent: none, message: none, terminal: none,
-  slash: g('/'), display: none, camera: none, files: none, browser: none, key: none, wallet: none, market: none, account: none,
-  bell: none, mail: g('@'), inbox: none, send: none, reply: none, 'reply-all': none, forward: none, paperclip: w('att'), scripts: none, logs: none, ai: none, apps: none, notes: none, file: none, 'file-image': none,
+  home: none, board: none, computer: none, server: none, database: none, bot: none, message: none,
+  slash: g('/'), camera: none, files: none, key: none, wallet: none, market: none, account: none,
+  bell: none, mail: g('@'), inbox: none, send: none, reply: none, 'reply-all': none, forward: none, paperclip: w('att'), scripts: none, ai: none, apps: none, notes: none, file: none, 'file-image': none,
   'file-code': none, 'file-archive': none, schedules: none, programs: none, guide: none, settings: none, qr: w('QR'),
   video: none, share: none, globe: none, realm: none, search: none,
   // Actions and directions.
@@ -32,14 +32,22 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   warn: g('!'), info: g('i'), help: g('?'), error: g('✗'), 'check-circle': g('✓'), clock: g('◷'), calendar: none, eye: none,
   'eye-off': none, lock: w('lock'), trash: none, sun: g('☼'), moon: g('☾'), menu: g('≡'), 'sidebar-left': none,
   'panel-right': none, 'pane-single': none, 'pane-split': none, command: g('⌘'), logout: none, play: g('▷'), stop: g('■'), pause: g('‖'), download: g('↓'),
-  upload: g('↑'), link: none, ip: none, flag: none, dock: none, sparkle: g('✦'), sprout: none, grip: g('⋮'),
+  upload: g('↑'), link: none, ip: none, flag: none, dock: none, star: g('★'), sparkle: g('✦'), sprout: none, grip: g('⋮'),
+  // Signs for one thing each: beside their words, but for a wait and a thing not found (states, like the marks above).
+  port: none, dns: none, place: none, shield: none, workflow: none, 'not-found': g('?'), hourglass: g('◷'), history: g('↺'),
+  skill: none, book: none, extension: none, 'split-right': none, 'split-down': none, bug: none, gift: none, at: g('@'), gauge: none, bolt: none, devices: none,
   // Brand, chat, distribution and agent marks: always beside their names.
-  logo: none, host: none, 'hoody-ai-agent': none, 'hoody-virtual-server': none, 'hoody-services': none, 'hoody-canvas': none,
+  logo: none, host: none, 'page-home': none, 'page-mail': none, 'page-domains': none, 'page-vault': none,
+  'page-referrals': none, 'page-support': none, 'page-feed': none, 'hoody-ai-agent': none, 'hoody-virtual-server': none, 'hoody-services': none, 'hoody-canvas': none,
   'hoody-private-key': none, 'hoody-ai': none, 'hoody-notes': none, 'hoody-code': none, 'hoody-cron': none,
   'hoody-logs': none, 'hoody-balance': none, 'hoody-account': none, 'hoody-overview': none, 'hoody-docs': none,
-  'hoody-notifications': none, 'hoody-marketplace': none, 'hoody-kit': none, github: none, 'hoody-bots': none, google: none, 'x-com': none, telegram: none, slack: none,
+  'hoody-notifications': none, 'hoody-marketplace': none, 'hoody-kit': none, 'hoody-api': none, 'hoody-network': none, github: none, 'hoody-bots': none, google: none, 'x-com': none, telegram: none, slack: none,
   discord: none, debian: none, ubuntu: none, alpine: none, fedora: none, rocky: none, alma: none, arch: none,
   centos: none, linux: none, claude: none, openai: none, gemini: none, opencode: none,
+  // The marks of Hoody's own programs: always beside their names.
+  agent: none, terminal: none, display: none, browser: none, logs: none, 'page-files': none, 'kit-files': none, 'kit-code': none, 'kit-notes': none,
+  'kit-sqlite': none, 'kit-exec': none, 'kit-cron': none, 'kit-curl': none, 'kit-daemon': none, 'kit-tunnel': none, 'kit-pipe': none,
+  'kit-vm': none, 'kit-notifications': none, 'kit-run': none, 'kit-watch': none, 'kit-egress': none,
 };
 
 /** The button chip's pixel icons (PxIcon). */

@@ -1,0 +1,12 @@
+{
+  "add": "Add a skill",
+  "way.hub": "Find one in the Skill Hub",
+  "way.hub.line": "Skills other people published. You read one before you install it.",
+  "way.import": "Bring over from Claude or Codex",
+  "way.import.line": "Copies the skills they already keep on this computer.",
+  "way.write": "Have one written",
+  "way.write.line": "Starts a new chat with an agent that writes skills with you.",
+  "empty.title": "No skills here yet",
+  "empty.body": "A skill teaches agents one task, such as filling in a PDF.",
+  "empty.hint": "Or put a folder with a SKILL.md in it under ~/.hoody/skills on the computer."
+}

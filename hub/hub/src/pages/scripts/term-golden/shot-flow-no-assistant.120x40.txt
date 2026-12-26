@@ -18,22 +18,22 @@ On atlas ▾             │  │                            │ │            
  Notes                 │                                 └─────────────────────────────┘ └────────────────────────────┘
  AI    Waiting for you │
  VMs                   │
-                       │  Questions
-                       │  ▸ What is a script?
-                       │  ▸ Do I need to know how to code?
-                       │  ▸ What can a script do?
-                       │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-Account                │  ▸ What is a public link, and how is its name chosen?
- Plans & Billing       │  ▸ How does a script key work?
- Referrals             │  ▸ Where do I keep secrets such as passwords or API keys?
- Keys and tokens       │  ▸ What are magic comments, and what do the settings do?
- API                   │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
- Guide                 │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
 hub.example.test       │                                                                           [Cancel]   Continue

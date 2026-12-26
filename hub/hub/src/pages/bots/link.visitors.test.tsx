@@ -68,9 +68,8 @@ const glanceFact = async (key: keyof typeof strings) => {
 };
 
 describe('the Visitors switch on the Link tab', () => {
-  it('a working link says visitors are on; Turn visitors off sends visitors_enabled: false at once, with no confirmation', async () => {
+  it('a working link: Turn visitors off sends visitors_enabled: false at once, with no confirmation', async () => {
     await linkTab('idle');
-    expect(await glanceFact('linkGlance.visitors')).toBe(strings['link.visitors.on']);
     const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
     await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOff']}`) }));
@@ -86,6 +85,17 @@ describe('the Visitors switch on the Link tab', () => {
     expect(screen.queryByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOff']}`) })).toBeNull();
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOn']}`) }));
     await waitFor(() => expect(W.sent).toEqual([{ visitors_enabled: true }]));
+  });
+
+  it('visitors on while the link is off or frozen, or without a key that works: says when they can come in, never that they are "On"', async () => {
+    // A frozen link counts as on (its menu offers "Turn link off"), and only Hoody can unfreeze it: "active" is true of both.
+    for (const state of ['linkOff', 'linkFrozen']) {
+      const { unmount } = await linkTab(state);
+      expect(await glanceFact('linkGlance.visitors')).toBe('Can come in with a key once the link is active');
+      unmount();
+    }
+    await linkTab('noKeys');
+    expect(await glanceFact('linkGlance.visitors')).toBe('Can come in once there is an active key');
   });
 
   it('Turn link off still asks, and says every call is refused, the owner\'s other Bots included', async () => {
@@ -240,7 +250,7 @@ describe('the switches say exactly what they do', () => {
     expect(within(chief).queryByText(strings['reach.link'])).toBeNull();
     // The lock glyph beside the words (kit icons: lock), not the globe of a public link.
     const mark = within(chief).getByText(strings['link.private']).querySelector('svg path');
-    expect(mark?.getAttribute('d')).toBe('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4');
+    expect(mark?.getAttribute('d')).toBe('M5 11h14v10H5zM8 11V6l2-2h4l2 2v5M12 15v2');
   });
 
   it('the Cards view still says "Public link" for a link with visitors on', async () => {

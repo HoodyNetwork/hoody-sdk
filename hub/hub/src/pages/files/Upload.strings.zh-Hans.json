@@ -21,6 +21,7 @@
   "bad.noKeepName": "没有可用名称，无法保留两者",
   "bad.name": "这台电脑无法使用此名称",
   "bad.deep": "此文件夹层级太深，无法上传到这里",
+  "bad.folders": "无法上传文件夹。请改为拖放其中的文件。",
   "row.queued": "等待中",
   "row.hashing": "正在校验文件……",
   "row.sending": "正在发送……",

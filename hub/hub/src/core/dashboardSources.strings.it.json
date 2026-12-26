@@ -1,0 +1,19 @@
+{
+  "bot.waits": "Ti aspetta",
+  "program.running": "In esecuzione",
+  "program.starting": "In avvio",
+  "program.stopping": "In arresto",
+  "program.stopped": "Fermo",
+  "program.fault": "Non funziona",
+  "program.unknown": "Stato sconosciuto",
+  "computers.fine_one": "{{count}} computer, nessun guasto",
+  "computers.fine_many": "{{count}} computer, nessun guasto",
+  "computers.fine_other": "{{count}} computer, nessun guasto",
+  "computers.fault_one": "{{count}} computer ha un guasto",
+  "computers.fault_many": "{{count}} computer hanno un guasto",
+  "computers.fault_other": "{{count}} computer hanno un guasto",
+  "bots.fine": "Nessun Bot ti aspetta",
+  "bots.waits_one": "{{count}} Bot ti aspetta",
+  "bots.waits_many": "{{count}} Bot ti aspettano",
+  "bots.waits_other": "{{count}} Bot ti aspettano"
+}

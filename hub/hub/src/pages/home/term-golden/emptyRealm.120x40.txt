@@ -2,39 +2,39 @@
 ▌Home                  │  Good morning, Ada                                                          [i What is Hoody?]
  Computers             │  ■ Personal
  Files                 │
- Bots                  │  Your reservation is pending. You can create a computer once the server is ready.
- Email               3 │  [Your reservations]
- Domains               │  Refresh
- Board                 │
- Demo                  │  · Personal has no computers yet
- Vault                 │    Each realm has its own computers. Get one for
-                       │    this realm, or show all your realms.
-On this computer       │     Get a computer   [Show all realms]
- Programs              │
- Schedules             │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
- Scripts               │    Chief · atlas     ◆ Waiting for you [Review] $42.50
- Logs                  │    Support · atlas                    ✓ Working Wallet balance
- Tunnels               │    Digest · atlas          i 2 messages waiting
- Notes                 │    Ledger · cinder                     ! Paused Plan subscriptions
- AI                    │    Scout · cinder                        · Idle   Bright Lynx                        ✗ On hold
- VMs                   │                                                 ✓ Swift Otter                Renews in 11 days
-                       │                                                 ✓ Calm Falcon                  Ends in 24 days
+ Bots                  │  Another server you reserved is not ready yet.  Your reservations  Refresh
+ Email               3 │
+ Domains               │  · Personal has no computers yet
+ Board                 │    Each realm has its own computers. Get one for
+ Demo                  │    this realm, or show all your realms.
+ Vault                 │     Get a computer   [Show all realms]
                        │
+On this computer       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
+ Programs              │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+ Schedules             │    Support · atlas                    ✓ Working Wallet balance
+ Scripts               │    Digest · atlas          i 2 messages waiting
+ Logs                  │    Ledger · cinder                     ! Paused Plan subscriptions
+ Tunnels               │    Scout · cinder                        · Idle   Bright Lynx                        ✗ On hold
+ Notes                 │                                                 ✓ Swift Otter                Renews in 11 days
+ AI                    │                                                 ✓ Calm Falcon                  Ends in 24 days
+ VMs                   │
                        │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
                        │  ✗ Computer atlas stopped           19 days ago 3
                        │  ✓ Payment received for borealis    19 days ago unread in this realm
                        │  ! Server cedar rental ends in 3 days           12 of 100
-Account                │    19 days ago                                  sent today
- Plans & Billing       │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
- Referrals             │  [Mark all read]                                [Write an email]  [New throwaway address]
- Keys and tokens       │
- API                   │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
- Notifications      26 │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
- Account               │  see only its computers.                        ?       Show this list
-                       │   □ All realms                                  [       Expand or collapse the sidebar
- + Rent servers        │   ■ Personal             Showing · 3 computers  g c     Computers
- Guide                 │   ■ Acme client                    3 computers  c       Customize this page
- Support             2 │   ■ Lab                            2 computers
+                       │    19 days ago                                  sent today
+                       │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
+Account                │  [Mark all read]                                [Write an email]  [New throwaway address]
+ Plans & Billing       │
+ Referrals             │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
+ Keys and tokens       │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
+ API                   │  see only its computers.                        ?       Show this list
+ Notifications      26 │   □ All realms                                  [       Expand or collapse the sidebar
+ Account               │   ■ Personal             Showing · 3 computers  g c     Computers
+                       │   ■ Acme client                    3 computers  c       Customize this page
+ + Rent servers        │   ■ Lab                            2 computers
+ Guide                 │
+ Support             2 │
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -126,6 +126,10 @@ export interface RailSubnavItem {
   id: string;
   href: string;
   label: string;
+  /** In the rail: the entry's icon, and one short line under its label that says what the screen is for. A strip is one row of
+   *  labels alone: with icons, three screens no longer fit a phone's width. */
+  icon?: IconName;
+  summary?: string;
   current?: boolean;
 }
 
@@ -137,7 +141,7 @@ export function RailSubnav({ label, items, strip }: { label: string; items: read
   return strip ? <SubnavStrip label={label} items={items} /> : (
     <div className={s.sub}>
       <SectionMenuList role="list" /* reason: the links stay a named list for a screen reader; the kit's column is a plain div */ aria-label={label}>
-        <SubnavItems items={items} />
+        <SubnavItems items={items} detailed />
       </SectionMenuList>
     </div>
   );
@@ -161,13 +165,16 @@ function SubnavStrip({ label, items }: { label: string; items: readonly RailSubn
   );
 }
 
-function SubnavItems({ items }: { items: readonly RailSubnavItem[] }) {
+function SubnavItems({ items, detailed = false }: { items: readonly RailSubnavItem[]; detailed?: boolean }) {
   const go = useGo();
   return items.map((k) => (
     <div key={k.id} role="listitem" /* reason: the list's own items, around the kit's links */>
       <SectionMenuItem
         href={`#${k.href}`}
         current={k.current === true}
+        {...(detailed && k.icon ? { icon: k.icon } : {})}
+        {...(detailed && k.summary ? { summary: k.summary } : {})}
+        chevron={false}
         {...(k.current ? { 'aria-current': 'page' as const } : {})}
         onClick={(e: MouseEvent<HTMLAnchorElement>) => {
           // A new tab, copy-link or modified click keeps the real URL.

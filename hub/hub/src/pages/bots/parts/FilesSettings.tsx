@@ -1,4 +1,5 @@
-import { Facts, NumberField, Select, SettingGroup, SettingRow, SettingSwitch, byLocale, formatBytes, formatNumber, useStrings } from '@kit';
+import { Disclosure, Facts, NumberField, Select, SettingGroup, SettingRow, SettingSwitch, byLocale, formatBytes, formatNumber, useStrings } from '@kit';
+import { useState } from 'react';
 import { DISK_MAX, FILE_COUNT, FILE_MAX, OWNER_KINDS, type FilePolicy, type FileUsage } from '../files.logic';
 import strings from '../strings.en.json';
 
@@ -9,6 +10,8 @@ const LIMIT_MAX: Record<(typeof limits)[number], number> = { max_file_bytes: FIL
 
 export function FilesSettings({ policy, disabled, onChange }: { policy: FilePolicy; disabled: boolean; onChange: (policy: FilePolicy) => void }) {
   const t = useStrings(strings);
+  const [opened, setOpened] = useState(false);
+  const limitWrong = limits.some((key) => !Number.isSafeInteger(policy[key]) || policy[key] < 1 || policy[key] > LIMIT_MAX[key]);
   return (
     <>
       <SettingGroup>
@@ -23,22 +26,28 @@ export function FilesSettings({ policy, disabled, onChange }: { policy: FilePoli
             })} />
         ))}
       </SettingGroup>
-      <SettingGroup title={t('files.limits')}>
-        {limits.map((key) => (
-          <SettingRow key={key} label={t(`files.setting.${key}`)}>
-            <NumberField aria-label={t(`files.setting.${key}`)} isDisabled={disabled} minValue={1}
-              maxValue={LIMIT_MAX[key]}
-              value={policy[key]} onChange={(value) => onChange({ ...policy, [key]: value })} />
-          </SettingRow>
-        ))}
-        {/* Its own label above it: the longer choice needs the row's whole width in a terminal. */}
-        <Select label={t('files.vision')} value={policy.vision_fallback} onChange={(vision_fallback) => {
-          if (vision_fallback === 'agent' || vision_fallback === 'say') onChange({ ...policy, vision_fallback });
-        }} isDisabled={disabled} options={[
-          { value: 'agent', label: t('files.visionAgent') },
-          { value: 'say', label: t('files.visionSay') },
-        ]} />
-      </SettingGroup>
+      {/* Caps and the rare picture question: folded, and opened by itself while a number in it keeps Save off. */}
+      <Disclosure title={t('experts.title')} description={t('files.experts')} isExpanded={opened || limitWrong} onExpandedChange={setOpened}>
+        <SettingGroup label={t('files.limits')}>
+          {limits.map((key) => (
+            // The agent counts sizes in bytes; the line under each says the same size as a person reads it.
+            <SettingRow key={key} label={t(`files.setting.${key}`)} help={key.endsWith('_bytes') && Number.isFinite(policy[key]) ? t('files.sizeIs', { size: formatBytes(policy[key]) }) : undefined}>
+              {(ids) => (
+                <NumberField aria-label={t(`files.setting.${key}`)} aria-describedby={ids.helpId} isDisabled={disabled} minValue={1}
+                  maxValue={LIMIT_MAX[key]}
+                  value={policy[key]} onChange={(value) => onChange({ ...policy, [key]: value })} />
+              )}
+            </SettingRow>
+          ))}
+          {/* Its own label above it: the longer choice needs the row's whole width in a terminal. */}
+          <Select label={t('files.vision')} value={policy.vision_fallback} onChange={(vision_fallback) => {
+            if (vision_fallback === 'agent' || vision_fallback === 'say') onChange({ ...policy, vision_fallback });
+          }} isDisabled={disabled} options={[
+            { value: 'agent', label: t('files.visionAgent') },
+            { value: 'say', label: t('files.visionSay') },
+          ]} />
+        </SettingGroup>
+      </Disclosure>
     </>
   );
 }

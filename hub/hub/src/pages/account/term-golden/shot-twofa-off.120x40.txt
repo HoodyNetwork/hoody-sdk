@@ -7,34 +7,34 @@
  Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  Two-step sign-in                           · Off                                Turn on
- Vault                 │  Add a code from an authenticator app to
-                       │  every sign-in, so a password alone is not
-On atlas ▾             │  enough.
- Programs              │                                                                                           █
- Schedules             │                                                                                           █
- Scripts               │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                           █
- Tunnels               │  No passcode                                                                              █
- Notes                 │  The terminal Hub has no passcode lock.                                                   █
- AI    Waiting for you │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.              ▀
- VMs                   │  [c Copy link] [r QR code]
-                       │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
+ Vault                 │  Your password alone signs you in.
                        │
+On atlas ▾             │
+ Programs              │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
+ Schedules             │                                                                                           █
+ Scripts               │  No passcode                                                                              █
+ Logs                  │  The terminal Hub has no passcode lock.                                                   █
+ Tunnels               │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.              █
+ Notes                 │  [c Copy link] [r QR code]                                                                █
+ AI    Waiting for you │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account           █
+ VMs                   │
                        │
                        │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
                        │  Each browser or device signed in to your account. End one you do not
                        │  recognise.
-Account                │
- Plans & Billing       │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
- Referrals             │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
- Keys and tokens       │
- API                   │     Device               Signed in with    Last seen ↓ IP / country          Keys made
- Notifications      26 │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2
-▌Account               │      This device
-                       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
- + Rent servers        │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯
- Guide                 │     build-server         Device sign-in    19 days ago 203.0.113.90 · SG            14   ⋯
- Support             2 │      Hoody CLI
-                       │     Edge on Windows      GitHub            19 days ago 198.51.100.130 · GB           1   ⋯
-hub.example.test       │     Chrome on Android    Password          19 days ago 192.0.2.12 · IN               0   ⋯
+                       │
+                       │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
+Account                │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+ Plans & Billing       │
+ Referrals             │     Device               Signed in with    Last seen ↓ IP / country          Keys made
+ Keys and tokens       │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2
+ API                   │      This device
+ Notifications      26 │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
+▌Account               │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯
+                       │     build-server         Device sign-in    19 days ago 203.0.113.90 · SG            14   ⋯
+ + Rent servers        │      Hoody CLI
+ Guide                 │     Edge on Windows      GitHub            19 days ago 198.51.100.130 · GB           1   ⋯
+ Support             2 │     Chrome on Android    Password          19 days ago 192.0.2.12 · IN               0   ⋯
+                       │     Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2   ⋯
+hub.example.test       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

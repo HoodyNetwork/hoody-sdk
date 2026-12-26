@@ -8,17 +8,17 @@
  │ Next: step 1, Prove it's yours.                                           │█
  │ ──────────────────────── ──────────────────────── ─────────────────────── │█
  └───────────────────────────────────────────────────────────────────────────┘█
-  1  ┌───────────────────────────────────────────────────────────────────────┐█
-     │ Prove it's yours                                                      │▀
+ ── Setup steps ──────────────────────────────────────────────────────────────█
+  1  ┌───────────────────────────────────────────────────────────────────────┐▀
+     │ Prove it's yours                                                      │
      │ Add this TXT record in your DNS provider's settings, then press       │
      │ Check now. Changes can take a few minutes.                            │
      │                                                                       │
-     │ It proves the domain is yours.                                        │
+     │ Type  TXT                                                             │
      │                                                                       │
      │ ● TXT not found yet                                                   │
-     │ Type  TXT                                                             │
      │ Name                                                                  │
      │ _hoody.shop.example.test                                       [copy] │
      │ Value                                                                 │
-     │ hoody-verify=7f3c9a1e                                          [copy] │
+     │ hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce                  [copy] │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

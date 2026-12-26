@@ -74,7 +74,7 @@ function clean(name: string, files: Record<string, string>, rule?: string) {
 
 describe('ui rules: ids', () => {
   it('the three ui rules follow the layout rules, ui.pageLook is a CSS rule, each has an explanation', () => {
-    // eight more rules follow them (conformance.anatomy.ui.set8.test.ts)
+    // eight more rules follow them (conformance.anatomy.ui.more-rules.test.ts)
     expect(A.RULES.filter((r) => r.startsWith('ui.')).slice(0, UI.length)).toEqual(UI);
     expect(A.CSS_RULES).toContain('ui.pageLook');
     expect(A.CSS_RULES).not.toContain('ui.kitClass');

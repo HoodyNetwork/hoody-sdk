@@ -13,17 +13,17 @@ On atlas ▾             │  Runs  Only when its address is called
  Programs              │  Link  No public link
  Schedules             │
 ▌Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What is a script?
- Notes                 │  ▸ Do I need to know how to code?
- AI    Waiting for you │  ▸ What can a script do?
- VMs                   │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-                       │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -33,7 +33,7 @@ Account                │
  Account               │
                        │
  + Rent servers        │
- Guide                 │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The check covers exactly this code. Back to change anything.
 hub.example.test       │  [Back]                                                               [Cancel]   Make it live

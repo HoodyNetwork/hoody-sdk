@@ -9,13 +9,15 @@
 // | 1 | Every check state: its title and line, at most one accent, no read error | 'says its line …' |
 // | 2 | Start: sent once, the check opens, the code shows, Open the check again opens it again | 'Start the check …' |
 // | 3 | Start refused: off (no press), unavailable (Try again sends again), limited (its time), | 'a start refused …' |
+// |   | and Check again brings Start the check back once off or the wait may be over | '… Check again …' |
 // | 4 | Poll: failed (Try again starts a new check), expired (Start the check), phone asked | 'the poll …' |
 // | 5 | Phone step: Start and I don't have a phone; the no-phone report is sent once | 'the phone step …' |
 // | 6 | Refused: the message as plain text, Open Support; no picture | 'refused …' |
 // | 7 | Framed: no Start, the framed line; nothing is sent | 'a framed page …' |
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { claimNoPhoneRoute, claimPollRoute, claimStartRoute, resetClaimCheck, reply, type FixtureRule } from '@core';
+import { claimNoPhoneRoute, claimPollRoute, claimStartRoute, freeTierRoute, resetClaimCheck, reply, setupFixtures, type FixtureRequest, type FixtureRule } from '@core';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
@@ -133,6 +135,61 @@ describe('home: the free-server check', () => {
     }
   });
 
+  it.each([
+    ['switched off', { status: 409, body: { error: 'CLAIM_CHECK_OFF' } }, 'setup.check.off'],
+    ['a limit without its time', { status: 429, body: { error: 'RATE_LIMITED' } }, 'setup.check.limitedNoTime'],
+  ] as const)('%s: Check again brings Start the check back, and nothing is sent until it is pressed', async (_n, answer, line) => {
+    let no = true;
+    await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting({ start: () => (no ? answer : startOk) }) });
+    (await screen.findByRole('button', { name: strings['setup.check.start'] })).click();
+    await screen.findByText(strings[line]);
+    no = false;
+    screen.getByRole('button', { name: strings['setup.capacity.again'] }).click();
+    const again = await screen.findByRole('button', { name: strings['setup.check.start'] });
+    expect(screen.queryByText(strings[line])).toBeNull();
+    expect(sent.start).toBe(1);
+    await waitFor(() => expect(again).toBeEnabled());
+    again.click();
+    expect(await screen.findByText('K7Q2')).toBeInTheDocument();
+    expect(sent.start).toBe(2);
+  });
+
+  it('while Check again reads, Start the check is off: the answer says first whether it can start', async () => {
+    let gone = () => {};
+    let gate: Promise<void> | null = null;
+    const slow = setupFixtures('checkRequired').filter((r) => r.route === (freeTierRoute as unknown)).map((r): FixtureRule => ({
+      ...r, answer: async (req: FixtureRequest) => { await gate; return typeof r.answer === 'function' ? r.answer(req) : r.answer; },
+    }));
+    await renderPage(page, { state: 'checkRequired', realm: 'all', rules: [...slow, ...counting({ start: () => ({ status: 409, body: { error: 'CLAIM_CHECK_OFF' } }) })] });
+    (await screen.findByRole('button', { name: strings['setup.check.start'] })).click();
+    await screen.findByText(strings['setup.check.off']);
+    gate = new Promise<void>((res) => { gone = res; });
+    screen.getByRole('button', { name: strings['setup.capacity.again'] }).click();
+    const start = await screen.findByRole('button', { name: strings['setup.check.start'] });
+    expect(start).toBeDisabled();
+    gone();
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['setup.check.start'] })).toBeEnabled());
+    expect(sent.start).toBe(1);
+  });
+
+  it('a limit with its time: Check again keeps the time until it has passed, then brings Start the check back', async () => {
+    await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting({ start: () => ({ status: 429, body: { error: 'RATE_LIMITED' }, headers: { 'retry-after': '1800' } }) }) });
+    (await screen.findByRole('button', { name: strings['setup.check.start'] })).click();
+    const lead = strings['setup.check.limited'].split('{{time}}')[0]!;
+    await screen.findByText((t) => t.startsWith(lead));
+    const again = () => screen.getByRole('button', { name: strings['setup.capacity.again'] });
+    await userEvent.click(again());
+    // A busy button keeps no `disabled` attribute (it says aria-disabled) and takes no press: the next one waits for the read.
+    await waitFor(() => expect(again()).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(button(strings['setup.check.start'])).toBeNull();
+    expect(screen.getByText((t) => t.startsWith(lead))).toBeInTheDocument();
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => now + 1801 * 1000);
+    await userEvent.click(again());
+    expect(await screen.findByRole('button', { name: strings['setup.check.start'] })).toBeInTheDocument();
+    expect(sent.start).toBe(1);
+  });
+
   it('a limit with its time says when to try again', async () => {
     await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting({ start: () => ({ status: 429, body: { error: 'RATE_LIMITED' }, headers: { 'retry-after': '1800' } }) }) });
     (await screen.findByRole('button', { name: strings['setup.check.start'] })).click();
@@ -181,6 +238,7 @@ describe('home: the free-server check', () => {
     expect(panel.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
     // The whole answer is the page's one question, "Why a phone?", linked inline from the short one; both paragraphs.
     expect(within(panel).getByRole('link', { name: strings['setup.check.learnMore'] })).toBeInTheDocument();
+    openQuestions();
     const [first, second] = strings['faq.whyPhone.a'].split('\n\n');
     const q = screen.getAllByRole('button', { name: strings['faq.whyPhone.q'] }).find((b) => !panel.contains(b))!;
     if (q.getAttribute('aria-expanded') !== 'true') await userEvent.click(q);
@@ -193,6 +251,8 @@ describe('home: the free-server check', () => {
     await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting() });
     await screen.findByText(strings['setup.checkRequired.title']);
     expect(screen.queryByText(strings['faq.whyPhone.q'])).toBeNull();
+    // Not only closed: the page has no questions here.
+    expect(document.querySelector('[data-faq-title]')).toBeNull();
   });
 
   it.each(['checkRequired', 'checkWaiting', 'checkPassed', 'checkReview', 'checkRefused'] as const)('%s has no phone explanation', async (state) => {
@@ -221,7 +281,7 @@ describe('home: the free-server check', () => {
     expect(support!.getAttribute('href')).toContain('/support');
     const card = panelOf('checkRefused')!.closest('section') as HTMLElement;
     expect(card.querySelector('[data-art]')?.getAttribute('data-art')).toBe('muted');
-    expect(card.querySelector('[data-wait-art], [data-world-art]')).toBeNull();
+    expect(card.querySelector('[class*="artWait"], [data-world-art]')).toBeNull();
   });
 
   it.each(['checkPassed', 'checkReview'] as const)('%s offers no press and says no time', async (kind) => {

@@ -11,7 +11,7 @@ export default definePage({
   path: '/mail',
   title: 'title',
   description: 'Email: mailboxes, addresses and throwaways on Hoody domains, a subdomain and custom domains; read, send, reply and forward; webhooks, sender rules, forwarding and usage.',
-  nav: { group: 'main', order: 35, icon: 'inbox', label: 'nav' },
+  nav: { group: 'main', order: 35, icon: 'page-mail', label: 'nav' },
   navCount: { load: () => import('./navCount'), label: 'navCount.label', tip: 'navCount.tip', unread: true },
   searchHide: { load: () => import('./searchHide') },
   layout: 'list-detail',

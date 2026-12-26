@@ -5,36 +5,36 @@
  Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │                                                                                          │█
- Vault                 │  │    Available balance                                                                     │█
-                       │  │   $42.50                                                                                 │█
-On this computer       │  │                                                                                          │█
- Programs              │  │                                                                                          │█
- Schedules             │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
- Scripts               │  │   only.                                                                                  │█
- Logs                  │  │   Review AI usage Your reservations                                                      │█
- Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Your servers                                                                                █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  · No servers to manage                                                                      █
-                       │    Compare the plans to get a server. A bare-metal order waiting for                         █
-                       │    delivery is listed on the Bare metal tab.                                                 █
-                       │                                                                                              █
-Account                │     See plans                                                                                █
-▌Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  AI usage & limits                                                                           █
- API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Notifications         │
- Account               │  · No server allowance to show yet.
-                       │    AI allowance is shown for each server you own.
- + Rent servers        │    [↻ Refresh usage]
+ Board                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Demo                  │  │                                                                                           │
+ Vault                 │  │    Available balance                                                                      │
+                       │  │   $42.50                                                                                  │
+On this computer       │  │                                                                                           │
+ Programs              │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers        │
+ Schedules             │  │   only.                                                                                   │
+ Scripts               │  │   Review AI usage Your reservations                                                       │
+ Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │
+ Notes                 │
+ AI                    │  Your servers
+ VMs                   │
+                       │
+                       │  · No servers to manage
+                       │    Compare the plans to get a server. A bare-metal order waiting for
+                       │    delivery is listed on the Bare metal tab.
+                       │
+                       │     See plans
+Account                │
+▌Plans & Billing       │
+ Referrals             │  AI usage & limits
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ API                   │
+ Notifications         │  · No server allowance to show yet.
+ Account               │    AI allowance is shown for each server you own.
+                       │    [↻ Refresh usage]
+ + Rent servers        │
  Guide                 │
  Support               │
-                       │  Questions
-hub.example.test       │  ▸ How does adding funds work?
+                       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

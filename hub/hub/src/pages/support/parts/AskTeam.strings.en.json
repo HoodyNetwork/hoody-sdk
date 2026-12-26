@@ -1,0 +1,7 @@
+{
+  "open": "Ask the team",
+  "label": "What do you need help with?",
+  "withPage": "Sent along: this page ({{page}}). Never paste passwords, keys or tokens.",
+  "withComputer": "Sent along: this page ({{page}}) and your computer's name ({{computer}}). Never paste passwords, keys or tokens.",
+  "sent": "Sent. We answer in Support."
+}

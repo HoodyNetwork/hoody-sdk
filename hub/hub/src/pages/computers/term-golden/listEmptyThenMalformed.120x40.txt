@@ -11,19 +11,19 @@
                        │     + Get a computer
 On this computer       │
  Programs              │
- Schedules             │  Questions
- Scripts               │  ▸ What does a new computer come with?
- Logs                  │  ▸ What are realms and projects?
- Tunnels               │  ▸ What does First project mean?
- Notes                 │  ▸ How do I let somebody else use a computer?
- AI    Waiting for you │  ▸ What can I do in a project shared with me?
- VMs                   │  ▸ Why is a project marked “Not in this realm”?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

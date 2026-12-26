@@ -1,5 +1,5 @@
 // The words of free addresses: an address's state and its plain note, what it opens, and each refusal's sentence.
-import { computerPresentation, useComputersAll, useOthersProject } from '@core';
+import { computerPresentation, computersMore, useComputersAll, useOthersProject } from '@core';
 import { formatDateTime, useComputerChoice, useNow, useStrings, type Tone, type Translate } from '@kit';
 import { useMemo } from 'react';
 import type { WriteResult } from '../data';
@@ -35,7 +35,7 @@ export function useComputers() {
     id: c.id as string, name: c.name as string, running: choices[i]?.running === true,
     project: typeof c.project_id === 'string' ? c.project_id : '', server: typeof c.server_name === 'string' ? c.server_name : undefined,
   }])), [rows, choices]);
-  return { choices, byId, loading: all.loading, ownersReading, failed: all.failed, error: all.error, retry: all.retry };
+  return { choices, byId, loading: all.loading, more: computersMore(all), ownersReading, failed: all.failed, error: all.error, retry: all.retry };
 }
 export type Computers = ReturnType<typeof useComputers>;
 

@@ -13,6 +13,7 @@ import { routes } from '../routes';
 import type { Computer } from '../types';
 import { proxyUrl } from './ConnectProxy';
 import { EXIT_LOCK, ExitIp, setProved, viaOf } from './ExitIp';
+import proxy from './ConnectProxy.strings.en.json';
 import strings from './ExitIp.strings.en.json';
 import page from '../strings.en.json';
 
@@ -133,6 +134,19 @@ describe('Use another exit', () => {
     expect(within(box).queryByRole('radio', { name: /cove|dune|atlas/ })).toBeNull();
   });
 
+  it('a computer made without the Hoody Kit has no proxy: it is not offered', async () => {
+    const bare = { ...OTHER, id: '9'.repeat(24), name: 'ember', hoody_kit: false } as Computer;
+    boot(null, [C, OTHER, bare]);
+    mount();
+    await userEvent.click(await changeButton());
+    const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
+    const box = await screen.findByRole('dialog', { name: strings['exit.computer.label'] });
+    expect(within(box).getByRole('radio', { name: /beacon/ })).toBeInTheDocument();
+    expect(within(box).queryByRole('radio', { name: /ember/ })).toBeNull();
+  });
+
   it('another computer: one PUT of its proxy as an https upstream; shown by name; its address never shown or kept', async () => {
     const sent = boot(null);
     mount();
@@ -190,7 +204,11 @@ describe('Use another exit', () => {
     await flow();
     expect(screen.getByRole('link', { name: strings['exit.vpn.docs'] })).toHaveAttribute('href', 'https://docs.hoody.com/foundation/networking/vpn/');
     const faq = page['faq.proxyAndExit.a'];
-    for (const w of [/all its traffic/, /not just the proxy's/, /exits still work/, /Mullvad/, /SSH key first/, /WireGuard/, /wg-quick/, /not its app/, /web terminal/]) expect(faq).toMatch(w);
+    // The proxy drawer says the same way, with the reason: the app's kill switch.
+    for (const text of [faq, proxy['proxy.exit.vpn.body']]) for (const w of [/SSH key first/, /WireGuard/, /wg-quick/, /not its app/]) expect(text).toMatch(w);
+    // Computers have no IPv6: the file runs without its IPv6 entries.
+    expect(faq).toContain('its WireGuard file, without IPv6, with wg-quick');
+    expect(proxy['proxy.exit.vpn.body']).toContain('its kill switch cuts {{name}} off, web terminal too');
   });
 });
 

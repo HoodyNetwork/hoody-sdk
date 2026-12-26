@@ -12,6 +12,7 @@ export default definePage({
   layout: 'list-detail',
   wallpaper: 'clear',
   load: () => import('./view'),
+  computerParams: ['sel'],
   status: 'ready',
   sensitive: false,
   strings,

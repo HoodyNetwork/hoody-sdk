@@ -23,5 +23,6 @@
   "tm.wholeCheckDesc": "Vérifiez si la branche demandée plus tôt à partir de ce chat a été créée.",
   "tm.hoody": "Continuer sur Hoody",
   "tm.hoodyDesc": "Créez une branche de cette conversation dans un nouveau chat avec un modèle Hoody. Ce chat reste tel quel.",
-  "tm.hoodyUsed": "Le forfait de ce chat est épuisé pour le moment. Créez une branche de la conversation dans un nouveau chat avec un modèle Hoody. Ce chat reste tel quel."
+  "tm.hoodyUsed": "L’offre de ce chat est épuisée pour le moment. Créez une branche de la conversation dans un nouveau chat avec un modèle Hoody. Ce chat reste tel quel.",
+  "tm.hoodyUsedUntil": "L’offre de ce chat est épuisée jusqu’à {{time}}. Vous pouvez continuer dans une copie avec un modèle Hoody."
 }

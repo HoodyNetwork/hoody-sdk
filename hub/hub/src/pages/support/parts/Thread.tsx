@@ -21,6 +21,7 @@ import {
   Row,
   RowNote,
   Skeleton,
+  StatusLine,
   useStrings,
   type MenuEntry,
   formatTime,
@@ -43,11 +44,24 @@ const clock = (ms: number): string => formatTime(ms);
 /** A refused close as the send words take it: its verdict and its wait. */
 const sendOf = (r: Exclude<CloseResult, { outcome: 'done' }>): SendResult => ({ verdict: r.verdict ?? 'other', ...(r.retryAfterMs !== undefined ? { retryAfterMs: r.retryAfterMs } : {}) });
 
-export function Thread({ id, onBack, onNewTicket, covered = false }: { id: string; onBack: () => void; onNewTicket: (followUp?: Ticket) => void; covered?: boolean }) {
+export function Thread({
+  id,
+  onBack,
+  onNewTicket,
+  onUnsent,
+  covered = false,
+}: {
+  id: string;
+  onBack: () => void;
+  onNewTicket: (followUp?: Ticket, unsent?: string) => void;
+  /** Whether a refused reply's text waits here: the page asks before it goes. */
+  onUnsent: (waits: boolean) => void;
+  covered?: boolean;
+}) {
   const t = useStrings(strings);
   const isBrowser = hostEnv().browserPage === true;
   const th = useThread(id, { paused: covered });
-  const [end, setEnd] = useState<{ id: string; end: ReplyEnd } | null>(null);
+  const [end, setEnd] = useState<{ id: string; end: ReplyEnd; text: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState<CloseResult | null>(null);
   // When a close refused busy may be sent again: taken at its answer, so the banner names that one time on every draw.
@@ -71,6 +85,19 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
   const closeWait = closeTill !== undefined && Date.now() < closeTill;
   const heldReplies = useHeld(replyLock(id));
   const ended = end?.id === id ? end.end : null;
+  // The reply this ticket refused for good: its box is gone, so its text waits here for the new ticket. Leaving before
+  // that asks first (the page asks: view.tsx); once the new ticket has the text, the question is that drawer's own.
+  const unsent = end?.id === id && end.text !== '' ? end.text : undefined;
+  const [handed, setHanded] = useState(false);
+  const goOn = (followUp?: Ticket) => {
+    setHanded(true);
+    onNewTicket(followUp, unsent);
+  };
+  const waits = unsent !== undefined && !handed;
+  useEffect(() => {
+    onUnsent(waits);
+    return () => onUnsent(false);
+  }, [waits, onUnsent]);
   // The reply box holds unsent words: a read the person did not ask for (the minute re-read) never takes the box away.
   const [drafting, setDrafting] = useState(false);
   const ticket = th.ticket;
@@ -145,8 +172,24 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
   // A first read that failed for another reason (the network, a busy server) is not absence: it says the ticket did
   // not load and offers Try again, never "not found" with only Back.
   if (!ticket && err && !gone) return <ErrorState title={t('thread.readFailed')} error={th.error} onRetry={() => void th.refetch()} secondary={<Button onPress={onBack}>{t('action.back')}</Button>} />;
-  if (gone || !ticket) return th.isPending && !gone ? <Skeleton variant="detail" rows={6} /> : <EmptyState icon="warn" title={t('thread.notFound')} action={<Button onPress={onBack}>{t('action.back')}</Button>} />;
-  if (ended === 'notFound') return <EmptyState icon="warn" title={t('thread.notFound')} action={<Button onPress={onBack}>{t('action.back')}</Button>} />;
+  if (!ticket && th.isPending && !gone) return <Skeleton variant="detail" rows={6} />;
+  if (gone || !ticket || ended === 'notFound') {
+    const back = <Button onPress={onBack}>{t('action.back')}</Button>;
+    if (unsent === undefined) return <EmptyState icon="not-found" title={t('thread.notFound')} action={back} />;
+    return (
+      <EmptyState
+        icon="not-found"
+        title={t('thread.notFound')}
+        body={t('thread.unsent')}
+        action={
+          <Button variant="primary" icon="plus" onPress={() => goOn()}>
+            {t('action.new')}
+          </Button>
+        }
+        secondary={back}
+      />
+    );
+  }
 
   // Closed for good under an unsent reply (seen on a re-read): the box and its words stay until Send has its answer.
   const forGood = (closedForGood(ticket) && !drafting) || ended === 'closedForGood';
@@ -204,22 +247,17 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
         menu={menu}
         // The kit DetailFooter, whatever the state: the reply box draws one (its field over Send). With no reply box the
         // footer says why on its notice line and its button is the way on, so it is the filled one (the page header's New
-        // ticket is quiet while a ticket is open). At the message cap it starts a follow-up of this ticket, and says so.
+        // ticket is quiet while a ticket is open). At the message cap, and with a reply the ticket refused, it starts a
+        // follow-up of this ticket, and says so.
         footer={
-          forGood ? (
-            <DetailFooter notice={t('thread.closedForGood')}>
-              <Button variant="primary" icon="plus" onPress={() => onNewTicket()}>
-                {t('action.new')}
-              </Button>
-            </DetailFooter>
-          ) : cap ? (
-            <DetailFooter notice={t('thread.messageCap')}>
-              <Button variant="primary" icon="plus" onPress={() => onNewTicket(ticket)}>
-                {t('action.followUp')}
+          forGood || cap ? (
+            <DetailFooter notice={t(forGood ? 'thread.closedForGood' : 'thread.messageCap')} {...(unsent !== undefined ? { body: <StatusLine>{t('thread.unsent')}</StatusLine> } : {})}>
+              <Button variant="primary" icon="plus" onPress={() => goOn(cap || unsent !== undefined ? ticket : undefined)}>
+                {t(cap || unsent !== undefined ? 'action.followUp' : 'action.new')}
               </Button>
             </DetailFooter>
           ) : (
-            <ReplyBox ticket={ticket} onEnd={(e) => setEnd({ id, end: e })} onShowMessage={showMessage} onDraft={setDrafting} />
+            <ReplyBox ticket={ticket} onEnd={(e, text) => setEnd({ id, end: e, text })} onShowMessage={showMessage} onDraft={setDrafting} />
           )
         }
       >

@@ -7,18 +7,18 @@
    Access │ ──────────────────────────────────────────────────────── │        █
    Ends   │ Anything that uses ci-deploy stops working at once.      │        █
           │                                                          │        █
-   Last us│ • This cannot be undone.                                 │        █
-   Made   │                                                          │        █
-   Key    │                                   [Cancel]  [Delete key] │        █
-   Works i└──────────────────────────────────────────────────────────┘        █
-   In this realm  Computers Programs Shares                                   █
-   Allowed IPs    203.0.113.7/32
-
+   Made   │ • This cannot be undone.                                 │        █
+   Key    │                                                          │        █
+   Works i│                                   [Cancel]  [Delete key] │        █
+   In this└──────────────────────────────────────────────────────────┘        █
+   Allowed IPs    203.0.113.7/32                                              █
+                                                                              ▀
 
    Rights
    ▾ Computers  7 of 15
      See computers         Read
      Change computers      Write
+     Start                 Write
  ──────────────────────────────────────────────────────────────────────────────
  [Pause]                                                             Edit key…
  Page shortcuts paused

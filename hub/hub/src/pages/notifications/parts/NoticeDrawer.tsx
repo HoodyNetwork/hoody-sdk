@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { checkReply, clearStopFailed, draftOf, sendReply, stopTracking, useAbuseNotice, useHeldReplies, useStopFailed, type ReplyResult } from '../abuse';
 import { REPLY_MAX, REPLY_MAX_LINE, REPLY_MAX_LINES, refusalKey, repliesLeft, replyFits, replySize, type AbuseNoticeDetail, type AbuseStatus } from '../abuseLogic';
 import strings from '../strings.en.json';
-import { NoticeFacts, NoticeThread, REPLY_LABEL_DRAWN, type ThreadMessage } from './noticeBits';
+import { NoticeHead, NoticeThread, type ThreadMessage } from './noticeBits';
 import { shortWhen } from './when';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -34,6 +34,7 @@ const answerOwed = (h: HeldAttempt): boolean => h.inFlight !== 'here';
 
 export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; title: string | undefined; onClose: () => void }) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   const q = useAbuseNotice(id);
   const d = q.data;
   const state: SectionState = d
@@ -74,7 +75,6 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
       isOpen={!!id}
       onOpenChange={(o) => !o && onClose()}
       size="md"
-      height={heldNow || (d && !reply.offered) ? 'fit' : 'full'}
       title={d?.title ?? title ?? t('an.drawerTitle')}
       subtitle={d?.serverLabel ? t('an.about', { server: isolate(d.serverLabel) }) : undefined}
       cancel={t('an.close')}
@@ -88,14 +88,34 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
         ) : undefined
       }
     >
-      <SubSection
-        id="notice"
-        title={t('an.s.notice')}
-        state={state}
-      >
-        {d && <NoticeFacts items={factsOf(t, d, hostEnv().browserPage === true)} label={t('an.factsLabel')} />}
-        {d && <NoticeThread label={t('an.s.messages')} messages={messagesOf(t, d, hostEnv().browserPage === true)} />}
-      </SubSection>
+      {web ? (
+        <>
+          {/* The drawer's title names the notice, so its state and dates stand right under it, with no title of their own. */}
+          {d && (
+            <NoticeHead>
+              <Facts items={factsOf(t, d, true)} layout="line" label={t('an.factsLabel')} />
+              {d.restriction === 'active' && (
+                <Notice level="warn" block>
+                  <Row gap={2} wrap>
+                    {t('an.f.restriction')}
+                    {restrictionWords(t, 'active')}
+                  </Row>
+                </Notice>
+              )}
+            </NoticeHead>
+          )}
+          <SubSection id="notice" title={t('an.s.messages')} state={state}>
+            {d && <NoticeThread label={t('an.s.messages')} messages={messagesOf(t, d)} />}
+          </SubSection>
+        </>
+      ) : (
+        <SubSection id="notice" title={t('an.s.notice')} state={state}>
+          {/* Two facts to a row where the drawer has the room: a ruled row per fact pushed the messages and the reply box
+              off an 80x24 screen. */}
+          {d && <Facts items={factsOf(t, d, false)} layout="plain" columns={2} />}
+          {d && <NoticeThread label={t('an.s.messages')} messages={messagesOf(t, d)} />}
+        </SubSection>
+      )}
       {showReplySection && (
         <SubSection id="notice-reply" title={t('an.s.reply')}>
           <Stack gap={3}>
@@ -132,18 +152,17 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
           {!heldNow && reply.offered && (
             <Form onSubmit={() => void reply.submit()} busy={reply.sending} locked={reply.locked}>
               <TextField
-                // The box's name: a drawn label where the surface draws one, else a name for a screen reader only
-                // (noticeBits REPLY_LABEL_DRAWN).
-                {...(REPLY_LABEL_DRAWN ? { label: t('an.reply.label') } : { 'aria-label': t('an.reply.label') })}
+                // The part is titled "Reply" already: the box has its name for a screen reader and draws no second label.
+                aria-label={t('an.reply.label')}
                 multiline
                 rows={4}
                 value={reply.shownText}
                 onChange={reply.setText}
                 isReadOnly={reply.locked || reply.sending}
                 keepRows={reply.busy}
-                // With no label line (noticeBits REPLY_LABEL_DRAWN) the read-only state is said in the line under the box,
-                // which is always drawn, so no row comes and goes when a send starts.
-                description={(!REPLY_LABEL_DRAWN && (reply.locked || reply.sending) ? `${t('an.reply.lockedWord')} ` : '') + t('an.reply.help', { n: formatNumber(reply.size), max: formatNumber(REPLY_MAX), left: reply.left, count: reply.left })}
+                // With no label line the read-only state is said in the line under the box, which is always drawn, so no
+                // row comes and goes when a send starts.
+                description={(reply.locked || reply.sending ? `${t('an.reply.lockedWord')} ` : '') + t('an.reply.help', { n: formatNumber(reply.size), max: formatNumber(REPLY_MAX), left: reply.left, count: reply.left })}
                 errorMessage={reply.fieldError}
                 focusOnError
               />
@@ -175,6 +194,15 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
 const timeNode = (t: T, web: boolean) => (iso: string | null) =>
   iso ? (web ? <When at={iso} text={shortWhen(iso)} /> : formatDateTime(iso)) : t('an.timeUnknown');
 
+/** The linked suspension: its state, and while it is active that resolving the notice does not lift it. */
+const restrictionWords = (t: T, r: NonNullable<AbuseNoticeDetail['restriction']>) => (
+  <>
+    <StatusPill tone={r === 'active' ? 'danger' : 'neutral'}>{t(r === 'active' ? 'an.r.active' : 'an.r.lifted')}</StatusPill>
+    {r === 'active' && <RowNote>{t('an.restrictionMeta')}</RowNote>}
+  </>
+);
+
+/** On the web an active suspension is its own strip under these, so it is no fact there. */
 function factsOf(t: T, d: AbuseNoticeDetail, web: boolean): Fact[] {
   const when = timeNode(t, web);
   return [
@@ -193,25 +221,15 @@ function factsOf(t: T, d: AbuseNoticeDetail, web: boolean): Fact[] {
     // Resolving a notice is its last update: the same time is not said twice.
     ...(d.resolvedAt && d.resolvedAt === d.updatedAt ? [] : [{ label: t('an.f.updated'), value: when(d.updatedAt) }]),
     ...(d.resolvedAt ? [{ label: t('an.f.resolved'), value: when(d.resolvedAt) }] : []),
-    ...(d.restriction
-      ? [
-          {
-            label: t('an.f.restriction'),
-            value: (
-              <Row gap={2} wrap>
-                <StatusPill tone={d.restriction === 'active' ? 'danger' : 'neutral'}>{t(d.restriction === 'active' ? 'an.r.active' : 'an.r.lifted')}</StatusPill>
-                {d.restriction === 'active' && <RowNote>{t('an.restrictionMeta')}</RowNote>}
-              </Row>
-            ),
-          },
-        ]
+    ...(d.restriction && !(web && d.restriction === 'active')
+      ? [{ label: t('an.f.restriction'), value: <Row gap={2} wrap>{restrictionWords(t, d.restriction)}</Row> }]
       : []),
   ];
 }
 
 /** What Hoody wrote first, then every message, oldest first. */
-function messagesOf(t: T, d: AbuseNoticeDetail, web: boolean): ThreadMessage[] {
-  const when = (iso: string | null) => (iso ? (web ? shortWhen(iso) : formatDateTime(iso)) : t('an.timeUnknown'));
+function messagesOf(t: T, d: AbuseNoticeDetail): ThreadMessage[] {
+  const when = (iso: string | null) => (iso ? formatDateTime(iso) : t('an.timeUnknown'));
   return [
     { id: 'notice-text', author: t('an.from.hoody'), at: d.createdAt, when: when(d.createdAt), text: d.userMessage },
     ...d.messages.map((m): ThreadMessage => ({ id: `seq-${m.seq}`, own: m.author !== 'admin', author: t(m.author === 'admin' ? 'an.from.hoody' : 'an.from.you'), at: m.createdAt, when: when(m.createdAt), text: m.body })),

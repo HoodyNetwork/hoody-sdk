@@ -4,26 +4,26 @@
  Files                 │   Your domains   Find a domain   Prices   Contacts
  Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Email                 │
-▌Domains               │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
- Board                 │  / Search domains           Filters ▾                   [Sort by]  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+▌Domains               │  │ i From an idea to your own website, without leaving Hoody. Ask    ⓘ  [Use with your agent]
+ Board                 │  │   your agent to find a name, build your site and put it on your
+ Demo                  │  │   domain.
+ Vault                 │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
+                       │  / Search domains           Filters ▾                   [Sort by]  [↻ Refresh]  View options ▾
+On this computer       │
  Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Schedules             │
- Scripts               │
- Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ Who registers my domain?
- AI                    │  ▸ Is the domain mine, and can I move it elsewhere?
- VMs                   │  ▸ How long does registering take, and why is a name unavailable?
-                       │  ▸ Will my contact details be public?
-                       │  ▸ Does my domain renew by itself?
-                       │  ▸ What happens if my domain expires?
-                       │  ▸ Can I use my domain with my Hoody computers?
-                       │  ▸ How long does pointing a domain take?
-                       │  ▸ My domain uses my own nameservers. What changes?
+ Schedules             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Logs                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

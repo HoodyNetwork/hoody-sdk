@@ -1,8 +1,9 @@
 // Links to other pages, for the shell and for pages ('@kit'): only pages this load serves (the
 // router's visiblePages, handed to AppShell) get a link. A page this load hides has none (there is no
 // other Hub to send it to): the control should not show, never a link that lands on Not Found.
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useCallback, useContext } from 'react';
 import type { PageManifest } from '@kit/page';
+import { destinationOf } from './navDoc';
 
 /** v3 page id → its view name in a sign-in round trip (`?view=`): the names the login, 2FA and boot-gate pages keep
  *  (HUB_VIEWS in public/auth/shared.js), which are the sign-in pages' own names (billing is 'wallet'). */
@@ -81,6 +82,16 @@ export function usePagesServed(): (id: string) => boolean {
 export function usePageLink(id: string): PageLink | null {
   const pages = useContext(PagesCtx);
   return pages ? pageLink(pages, id) : { kind: 'hub', href: `/${id}` };
+}
+
+/** The Hub address of a menu destination (a page id, or "<page>.<command>"), or null when this load does not serve it: for
+ *  links a theme document names by destination (a dashboard's links tile). */
+export function useDestinationHref(): (id: string) => string | null {
+  const pages = useContext(PagesCtx);
+  return useCallback((id: string) => {
+    if (!pages) return id.includes('.') ? null : id === 'home' ? '/' : `/${id}`;
+    return destinationOf(id, new Map(pages.map((p) => [p.id, p])))?.href ?? null;
+  }, [pages]);
 }
 
 /** Page `id`'s manifest when this load serves it, else null (also outside AppShell, where no manifest is known): for an

@@ -102,6 +102,37 @@
   white-space: nowrap;
 }
 
+/* `wraps`: name and context stand on one line where both fit, in a card of any width. Else the context goes under the name, and
+   each takes as many lines as it needs. A wall gives the name its own share of the line (--row-name, tiles/TileBoard.module.css). */
+.wraps {
+  flex-wrap: wrap;
+  padding-block: var(--sp-1);
+}
+
+.wraps .label {
+  flex: 1 1 var(--row-name, auto);
+  max-inline-size: calc(100% - 1rem - var(--gap-dot)); /* the mark's room: a long name breaks beside its mark, never under it */
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.wraps .labelLink {
+  white-space: normal;
+}
+
+.wraps .meta {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@container content (width < 600px) {
+  .wraps .label {
+    flex-basis: 60%;
+  }
+}
+
 /* A button in the row is as high as the look says, so it never touches the lines above and below it. */
 .action {
   --group-control-h: var(--widget-row-ctl);
@@ -177,9 +208,10 @@
   min-width: 0;
 }
 
+/* A figure in a card: its own size, below the page's greeting (--t-display) wherever that has its full size. */
 .value {
   color: var(--hx-ink);
-  font: var(--t-display);
+  font: var(--t-readout);
   font-variant-numeric: tabular-nums;
 }
 

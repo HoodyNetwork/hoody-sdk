@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} henüz hiçbir Akışta değil",
+  "noneBody": "Bir Akışta, siz burada konuşurken Bot'larınız size küçük sorular sorar. Bir yanıta dokunursunuz ve yanıtlarınız taslağa dönüşür.",
+  "start": "{{bot}} ile bir Akış başlat",
+  "startNew": "{{bot}} ile yeni bir Akış başlat",
+  "begin": "Başlat",
+  "newFeed": "Yeni bir Akış",
+  "newHelp": "Soruları {{bot}} sorar",
+  "putTitle": "{{bot}} için bir Akış seçin",
+  "put": "Ekle",
+  "putName": "{{bot}} Bot'unu {{feed}} Akışına ekle",
+  "with": "Bot'lar: {{bots}}",
+  "visitors": "{{bot}} bir Akışta olamaz",
+  "visitorsBody": "Bu Bot için ziyaretçiler açık ve onlar sizinle aynı konuşmayı paylaşırdı. Bir Akışta yalnızca size ait olan bir Bot olabilir.",
+  "notStarted": "{{feed}} henüz başlatılmadı",
+  "notStartedBody": "“Başlat” düğmesine basana kadar ücretsizdir. Sayfasında ne yapacağı ve bunu kimin ödeyeceği yazar.",
+  "openFeed": "{{feed}} Akışını aç",
+  "backTo": "{{feed}} Akışına dön",
+  "openPage": "Akışı aç"
+}

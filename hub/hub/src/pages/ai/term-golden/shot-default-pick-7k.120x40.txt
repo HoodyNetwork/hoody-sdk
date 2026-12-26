@@ -9,19 +9,19 @@
  Demo                  │
  Vault                 │ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
                        │
-On atlas ▾             │ 1 of 7,078 models
- Programs              │
- Schedules             │  (•) Hoody Free ▂▄___ Current · Recommended
- Scripts               │
- Logs                  │ [Add to favourites]  [Your own endpoint]
- Tunnels               │
- Notes                 │
+On atlas ▾             │ Use your own account
+ Programs              │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ Schedules             │ │ ( ) Claude                 │ │ ( ) Google                 │ │ ( ) OpenAI                 │
+ Scripts               │ │     Sign in at Claude      │ │     Not set up yet         │ │     Sign in with ChatGPT   │
+ Logs                  │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │
+ Tunnels               │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+ Notes                 │ Answers run on your own plan, not on Hoody AI credit.
 ▌AI    Waiting for you │
- VMs                   │
+ VMs                   │ 1 of 7,078 models
                        │
+                       │  (•) Hoody Free ▂▄___ Current · Recommended
                        │
-                       │
-                       │
+                       │ [Add to favourites]  [Your own endpoint]
                        │
                        │
 Account                │

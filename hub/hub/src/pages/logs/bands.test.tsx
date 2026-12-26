@@ -69,7 +69,15 @@ describe('Notes: a failed read beside rows', () => {
 
   it('an update is needed and only changes are shown: the band says what the rows are', () => {
     render(<Notes t={t} snap={snapOf({ err: { code: 'update' }, items: [row] })} onRetry={() => {}} onGuide={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
-    expect(screen.getByText(`${table['st.updateSome']!} ${table['st.changesOnly']!}`)).toBeTruthy();
+    // The restart's sentence stands behind it in the same line.
+    expect(screen.getByText(`${table['st.updateSome']!} ${table['st.changesOnly']!}`, { exact: false })).toBeTruthy();
+  });
+
+  it('a program\'s own output needs an update too: the restart stands behind the words there as well', () => {
+    const v = { ...DEFAULT_VIEW, source: 'programs' } as Snapshot['v'];
+    render(<Notes t={t} snap={snapOf({ v, programs: { snap: null } as unknown as Snapshot['programs'], err: { code: 'update', readError: { status: 400 } } as unknown as Snapshot['err'] })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
+    expect(screen.getByText(table['st.update']!, { exact: false })).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringMatching(/^Restart /), table['act.retry']!]);
   });
 
   it('reads stopped for a while: the band says until when', () => {
@@ -78,11 +86,11 @@ describe('Notes: a failed read beside rows', () => {
     expect(screen.queryByText(table['st.quota']!)).toBeNull();
   });
 
-  it('an update is needed: Open the Guide comes first, Try again stays', async () => {
+  it('an update is needed: Restart comes first, then Open the Guide, Try again stays', async () => {
     let guide = 0;
     render(<Notes t={t} snap={snapOf({ err: { code: 'update' }, items: [{ kind: 'kit' } as unknown as Snapshot['items'][number]] })} onRetry={() => {}} onGuide={() => { guide++; }} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
     const names = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(names).toEqual([table['act.guide'], table['act.retry']]);
+    expect(names).toEqual([expect.stringMatching(/^Restart /), table['act.guide'], table['act.retry']]);
     await userEvent.click(screen.getByRole('button', { name: table['act.guide']! }));
     expect(guide).toBe(1);
   });
@@ -105,7 +113,7 @@ describe('Notes: a failed read beside rows', () => {
     let visits = 0;
     render(<Notes t={t} snap={snapOf({ err: { code: 'scriptUpdate' }, items: [row], held: true })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => { visits++; }} />);
     expect(screen.getByText(table['live.held']!)).toBeTruthy();
-    expect(screen.getByText(table['lbl.scripts_need_update']!)).toBeTruthy();
+    expect(screen.getByText(table['lbl.scripts_need_update']!, { exact: false })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: table['act.visits']! }));
     expect(visits).toBe(1);
   });

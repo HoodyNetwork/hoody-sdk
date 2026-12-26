@@ -72,7 +72,7 @@ test.describe('Copy from the keyboard', () => {
     await gotoHub(page, `${PC}&way=share`);
     const share = page.getByRole('figure', { name: 'Commands that put a PC folder into atlas' });
     await expect(share).toBeVisible({ timeout: 30_000 });
-    expect(await copyWithEnter(page, share.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }))).toBe(`hoody -c ${ID} share ~/docs --read-only`);
+    expect(await copyWithEnter(page, share.getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }))).toBe(`hoody -c ${ID} share ~/Projects/site --read-only`);
     expect(await page.locator('#hub-main').innerText()).not.toContain(ID);
   });
 });

@@ -44,8 +44,8 @@
   "am.card.session.bash": "이 세션에서 허용. 이 채팅에서 이후 모든 명령어를 묻지 않고 실행해요.",
   "am.card.session.action": "이 세션에서 허용. 이 채팅에서 이후 같은 종류의 {{tool}} 작업을 묻지 않고 실행해요.",
   "am.card.session.tool": "이 세션에서 허용. 이 채팅에서 이후 모든 {{tool}} 호출을 묻지 않고 실행해요.",
-  "am.risk.read": "읽기만 허용",
-  "am.risk.write": "변경 가능",
+  "am.risk.read": "읽기만 함",
+  "am.risk.write": "변경 작업",
   "am.risk.destructive": "삭제 가능",
   "am.risk.high": "고위험",
   "am.risk.credential_access": "자격 증명 읽기"

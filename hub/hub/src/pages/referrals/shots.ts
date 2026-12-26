@@ -14,7 +14,7 @@ const WITHDRAW = 'css=#referral-credit >> role=button[name="Withdraw…"]';
 export default [
   { name: 'member', extra: dark },
   { name: 'tip-release', scrolled: true, act: [{ click: RELEASE }, { waitFor: RELEASE_ITEM }] },
-  { name: 'questions', act: [{ click: 'When can I use my credit?' }], extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'questions', act: [{ click: 'css=[data-faq-title]' }, { click: 'When can I use my credit?' }], extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'loading', state: 'loading' },
   { name: 'error', state: 'error' },
   { name: 'token', state: 'token' },

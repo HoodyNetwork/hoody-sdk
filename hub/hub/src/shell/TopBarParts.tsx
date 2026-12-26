@@ -1,6 +1,7 @@
 // The parts pages contribute to the top bar through their manifest's `topBar` (for example the Free badge),
 // drawn before the account menu on every page. Each is lazy and boxed on its own: a part that renders nothing takes no
-// space, and one whose load fails or that throws draws nothing and leaves the bar whole. The phone keeps the Guide menu.
+// space, and one whose load fails or that throws draws nothing and leaves the bar whole. None on a phone (TopBar.tsx): the
+// account menu has the row to Skills / SDK there.
 import { useCore } from '@core';
 import { type ComponentType, Component, type ErrorInfo, type ReactNode, Suspense } from 'react';
 import { useTopBarParts } from './contributions';
@@ -32,9 +33,9 @@ class PartBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
-/** Arranges the switchers and actions that share the top bar. */
-export function TopBarParts() {
-  const parts = useTopBarParts();
+/** Arranges the switchers and actions that share the top bar. `brand`: with Hoody's own links; `actions`: with the others. */
+export function TopBarParts({ actions = true, brand = true }: { actions?: boolean; brand?: boolean }) {
+  const parts = useTopBarParts().filter((p) => (p.brand ? brand : actions));
   const core = useCore();
   if (parts.length === 0) return null;
   // Like the page under <ContextOutlet>, a part starts again on an account or realm switch: what it showed or had

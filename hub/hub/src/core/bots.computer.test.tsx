@@ -32,8 +32,23 @@ describe('parseComputerBots', () => {
     ['items that are not an array is unknown', { items: {} }, null],
     ['not an object is unknown', 'nope', null],
     ['a row that is not an object is not a Bot, the rows beside it stay', { items: [7, { id: 'a', realm: R }] }, [{ id: 'a', realm: R, name: 'a' }]],
+    ['the agents its helpers may work as: the names, or an empty list (any agent)', { items: [{ id: 'a', realm: R, allowed_agents: ['general', 'reviewer'] }, { id: 'b', realm: R, allowed_agents: [] }] }, [{ id: 'a', realm: R, name: 'a', allowedAgents: ['general', 'reviewer'] }, { id: 'b', realm: R, name: 'b', allowedAgents: [] }]],
   ])('%s', (_why, raw, want) => {
     expect(parseComputerBots(raw)).toEqual(want);
+  });
+
+  it.each<[string, unknown]>([
+    ['absent', undefined],
+    ['null', null],
+    ['one name, not a list', 'general'],
+    ['an object', { 0: 'general' }],
+    ['a list with something that is no name', ['general', 7]],
+    ['a list with an empty name', ['general', '']],
+    ['a list with a blank name', ['  ']],
+  ])('allowed_agents %s: the Bot stays, and what its helpers may work as is not there at all (never "any")', (_why, allowed) => {
+    const bots = parseComputerBots({ items: [{ id: 'a', realm: R, ...(allowed === undefined ? {} : { allowed_agents: allowed }) }] });
+    expect(bots).toEqual([{ id: 'a', realm: R, name: 'a' }]);
+    expect(bots && 'allowedAgents' in bots[0]!).toBe(false);
   });
 
   it("parseBotList keeps every row object for the Bots page, the Bots a key can carry, and the list's counts", () => {

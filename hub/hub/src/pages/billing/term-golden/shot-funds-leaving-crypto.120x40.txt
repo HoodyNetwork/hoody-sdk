@@ -4,20 +4,20 @@
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Domains               │ │                                                                                            │
- Board                 │ │   ⇗ Awaiting payment                                                                       │
- Demo                  │ │   Adding $20.00 by crypto                                                                  │
- Vault                 │ │   Opening the crypto payment page…                                                         │
-                       │ │                                                                                            │
-On atlas ▾             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
- Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │ Balance after (estimated)                                                               $62.50
- Logs                  │
- Tunnels               │ Your wallet updates after the network confirms payment. If the payment page doesn't open
- Notes                 │ automatically, continue using the button below.
+ Domains               │ │ ⇗ Awaiting payment                                                                         │
+ Board                 │ │ Adding $20.00 by crypto                                                                    │
+ Demo                  │ │ Opening the crypto payment page…                                                           │
+ Vault                 │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ Balance after (estimated)                                                               $62.50
+ Schedules             │
+ Scripts               │ Your wallet updates after the network confirms payment. If the payment page doesn't open
+ Logs                  │ automatically, continue using the button below.
+ Tunnels               │
+ Notes                 │ ▸ How does adding funds work?
  AI    Waiting for you │
- VMs                   │ ▸ How does adding funds work?
+ VMs                   │
                        │
                        │
                        │

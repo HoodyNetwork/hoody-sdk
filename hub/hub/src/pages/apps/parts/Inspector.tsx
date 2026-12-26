@@ -1,12 +1,14 @@
-// The inspector of one open app (the detail-pane archetype): the header holds the name and its state, the sticky footer
-// (InspectorFooter, AppsSection's detailFooter) the one primary; the body is the verdict (what is true now), the row's notes, the facts that are known with the web address, the
-// command, the Board row (Put on Board, or why not and Open in a new tab), the access code, and last the one danger
-// group: Stop (a running app) and taking the row off the list, each said once with what it leaves alone.
-import { AddressField, Band, Button, CodeBlock, LinkButton, DetailBody, DetailFooter, DetailHeader, Facts, OutcomeBanner, Row, SecretField, SettingGroup, SettingRow, Stack, StatusPill, When, maskId, useDetailPane, useStrings, type Fact, type Translate } from '@kit';
+// The inspector of one open app (the detail-pane archetype): the header holds the app's mark, its name and its state, the
+// sticky footer (InspectorFooter, AppsSection's detailFooter) the one primary; the body is the verdict (what is true now),
+// the row's notes, the web address, a Details fold (the facts that are known and the command), the Board row (Put on
+// Board, or why not and Open in a new tab), the access code, and last the one danger group: Stop (a running app) and taking the
+// row off the list, each said once with what it leaves alone.
+import { AddressField, Band, Button, CodeBlock, LinkButton, DetailBody, DetailFooter, DetailHeader, Disclosure, Facts, OutcomeBanner, RestartLine, Row, RowNote, SecretField, SettingGroup, SettingRow, Stack, StatusPill, When, maskId, useDetailPane, useStrings, type Fact, type Translate } from '@kit';
 import { marked, type OpenApp, type LaunchView } from '../logic';
 import type { Words } from '../launch/openWith/facts';
 import owStrings from '../launch/openWith/strings.en.json';
 import { rowWords } from '../launch/openWith/useOpenWith';
+import { AppMark } from '../launch/LaunchList';
 import { LaunchProgress } from './LaunchProgress';
 import { useArrival } from './arrival';
 import type { BoardOffer } from './board';
@@ -54,10 +56,9 @@ function bannerOf(a: Pick<OpenApp, 'state' | 'code'>): 'launch' | 'unread' | 'st
   return a.code === 'start_unconfirmed' ? 'launch' : a.code === 'start_unread' ? 'unread' : a.code === 'stop_unconfirmed' ? 'stop' : 'act';
 }
 
+/** What the Details fold holds beside the command. */
 export function facts(t: T, a: OpenApp): Fact[] {
   return [
-    // The web address with Copy, Open and its QR code (kit AddressField), first: it is what people come for.
-    ...(a.urls.web ? [{ label: t('insp.address'), value: <AddressField url={a.urls.web} label={t('insp.address')} resetKey={a.key} /> }] : []),
     { label: t('insp.opensIn'), value: opensWord(t, a.opensIn) },
     // Only what is known: an app with no terminal, an unnamed source or no settings shows no row for it.
     ...(a.terminal === null ? [] : [{ label: t('insp.where'), value: t('det.whereV', { n: a.terminal }) }]),
@@ -79,6 +80,9 @@ export function viewSentence(t: T, key: string, name: string): string {
   if (key === 'find.warming') return t('find.warming', { name });
   return t('fail.generic', { name });
 }
+
+/** The states whose sentence only repeats the state word beside the name. */
+const SAID_ONCE: ReadonlySet<string> = new Set(['st.ready', 'st.runningPlain', 'st.closed', 'st.done']);
 
 /** A Files launch's sentence from its words, through the w.* key family: what rowSentence says. */
 export function wordsSentence(owT: Translate<typeof owStrings>, w: Words): string {
@@ -150,19 +154,22 @@ export function Inspector({ app: a, onLaunch, v, accessCode, busy, note, href, b
   const status = ow ?? (arriving ? t(a.opensIn === 'web' ? 'card.waitWeb' : 'card.waitScreen') : viewSentence(t, v.key, a.name));
   const errorLine = a.state === 'exited' && a.exitCode !== undefined && v.tone === 'bad' ? t('launch.exit', { code: a.exitCode }) : status;
   const showErrorBand = !banner && !opening && v.tone === 'bad';
+  // Under the name: a sentence where it says more than the state word, else where the app opens and since when.
+  const sentence = !banner && !opening && !showErrorBand && (ow !== null || !SAID_ONCE.has(v.key));
   return (
     <>
       <DetailHeader
+        leading={<AppMark name={a.name} id={a.catalogId} agent={a.agent} />}
         title={a.name}
-        meta={!banner && !opening && !showErrorBand ? status : undefined}
+        meta={sentence ? status : <>{opensWord(t, a.opensIn)} · <When at={a.startedAt} /></>}
         status={
           <StatusPill tone={TONE[v.tone]} dot>
             {shortState(t, v.key)}
           </StatusPill>
         }
-        // The list header is hidden while the detail occupies the whole page: Launch an app moves here (a page action,
-        // not one of the app's), plain while the footer carries the accent.
-        actions={onePane && onLaunch ? <Button variant={headHasAccent(a, v, href) ? 'secondary' : 'primary'} icon="plus" onPress={onLaunch}>{t('launch.action')}</Button> : undefined}
+        // The list header is hidden while the detail occupies the whole page: Launch an app moves here, into the ⋯ (a page
+        // action, not one of the app's, so it never stands before them).
+        menu={[...(onePane && onLaunch ? [{ id: 'launch', label: t('launch.action'), icon: 'plus' as const, onAction: onLaunch }] : [])]}
       />
       <DetailBody>
         <Stack gap={5}>
@@ -175,7 +182,7 @@ export function Inspector({ app: a, onLaunch, v, accessCode, busy, note, href, b
               /* noDetails: the launch's own state from the computer; no failed Hub request */
               actions={onRetry ? <Button size="sm" onPress={onRetry} busy={busy !== undefined}>{t('act.retry')}</Button> : undefined}
             >
-              {errorLine}
+              {v.key === 'fail.outdated' ? <RestartLine {...(a.computer ? { computer: { id: a.computer } } : {})} saidAt={a.startedAt}>{errorLine}</RestartLine> : errorLine}
             </Band>
           ) : onRetry ? (
             <Row><Button onPress={onRetry} busy={busy !== undefined}>{t('act.retry')}</Button></Row>
@@ -186,8 +193,20 @@ export function Inspector({ app: a, onLaunch, v, accessCode, busy, note, href, b
             </p>
           ) : null}
           {banner ? <OutcomeBanner kind="pending" title={ow && banner !== 'stop' ? ow : t(`outcome.${banner}.title`, { name: a.name })} body={t(`outcome.${banner}.body`)} onCheck={banner === 'unread' ? undefined : onCheck} checking={busy === 'check'} /> : null}
-          <Facts layout="spec" items={facts(t, a)} columns={1} />
-          {a.command ? <CodeBlock label={t('insp.command')} code={a.command} lang="shell" prompt /> : null}
+          {/* The web address with Copy, Open and its QR code, first and on a line of its own: it is what people come for. */}
+          {a.urls.web ? (
+            <Stack gap={1}>
+              <RowNote>{t('insp.address')}</RowNote>
+              <AddressField url={a.urls.web} label={t('insp.address')} resetKey={a.key} />
+            </Stack>
+          ) : null}
+          {/* Rarely needed: where it runs, where it came from, what it was given and the command. */}
+          <Disclosure title={t('act.details')}>
+            <Stack gap={4}>
+              <Facts layout="spec" items={facts(t, a)} columns={1} />
+              {a.command ? <CodeBlock label={t('insp.command')} code={a.command} lang="shell" prompt /> : null}
+            </Stack>
+          </Disclosure>
           {/* The Board, one row: its link for this app's place, or why the Board can't show it and the new-tab link. */}
           {refused || (board && 'to' in board) ? (
             <SettingGroup label={t('insp.board')}>

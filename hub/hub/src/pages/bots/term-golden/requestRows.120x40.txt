@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages 1 waiting   Tasks   Chat apps !Telegram !Slack ‖Discord   Link and keys           █
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────█
+ Board                 │    │ i Asked for your OK · Tidy the shop ·  Allowed by your settings           19 days ago   █
+ Demo                  │    │ bash: npm run build                                                                     █
+ Vault                 │                                                                                              █
+                       │    │ i Asked for your OK · Tidy the shop                                       19 days ago   █
+On atlas ▾             │    │ bash: rm -rf /home/user/old-shop                                                        █
+ Programs              │                                                                                              █
+ Schedules             │    │ i Asked for your OK · Tidy the shop ·  Denied                             19 days ago   █
+ Scripts               │    │ bash: rm -rf /home/user/old-shop                                                        █
+ Logs                  │                                                                                              █
+ Tunnels               │    │ i Asked you a question · Weekly backup ·  No answer in time               19 days ago   █
+ Notes                 │    │ Keep the last 7 or the last 30 backups?                                                 █
+ AI    Waiting for you │    │ ▸ Advanced details                                                                      █
+ VMs                   │                                                                                              █
+                       │    │ i Asked for your OK · Garden costs ·  ! Waiting for you                   19 days ago   █
+                       │    │ edit_file: /home/user/garden-costs.csv                                                  █
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
+                       │    │  Chief wants to run a command  (write)                                               │  █
+                       │    │                                                                                      │  █
+                       │    │ Shell [copy]                                                                         │  █
+Account                │    │  npm install && npm run build                                                        │  █
+ Plans & Billing       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+ Referrals             │    │ ▸ Why am I asked?                                                                    │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    ◷ Waiting for you                                                                 [Stop]  █
+ Notifications      26 │                                                                                              █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    If you write now, the waiting step won't run. The Bot can ask again.                      █
+                       │                                                                                              █
+hub.example.test       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

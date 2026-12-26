@@ -5,6 +5,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';
+import { installLanguage } from '../lang';
+import { ItemList } from '../layouts/anatomy/ItemList';
+import kitStrings from '../strings.en.json';
 import { ActionMenu, type MenuEntry } from './Overlays';
 import strings from './strings.en.json';
 
@@ -24,6 +27,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   setPhone(false);
+  installLanguage('en', null, []);
   // No press carries into the next test.
   window.dispatchEvent(new Event('blur'));
 });
@@ -51,6 +55,29 @@ describe('ActionMenu tray', () => {
     const menu = screen.getByRole('menu', { name: 'Row actions · atlas-01' });
     expect(dialog.contains(menu)).toBe(true);
     expect(dialog.contains(screen.getByRole('button', { name: strings.close }))).toBe(true);
+  });
+
+  const PATHS = ['/home/ada/projects', '/home/ada/backup(1)', '/2024/photos', '/home/ada/My Projects', '/srv/data (old)'];
+  it.each(PATHS)('in a right-to-left page the tray of a list row titled %s draws the path whole, left to right, with no mark in the text', async (path) => {
+    installLanguage('ar', {}, ['ar']);
+    render(<ItemList label="Folders" items={[{ id: 'a', title: path, mono: true, actions: { menu: ITEMS } }]} />);
+    await openWith(screen.getByRole('button', { name: kitStrings['action.more'] }));
+    const heading = screen.getByRole('heading', { name: path });
+    expect([...heading.querySelectorAll('bdi')].map((b) => [b.textContent, b.getAttribute('dir')])).toEqual([[path, 'ltr']]);
+    // A copy of the title is the path a shell knows: no invisible mark round it or in it.
+    expect(heading.textContent).toBe(path);
+  });
+
+  it('a title that is a sentence keeps the page\'s direction, and a left-to-right page draws a path as it is', async () => {
+    installLanguage('ar', {}, ['ar']);
+    const { unmount } = render(<ActionMenu label="Row actions" title="atlas من cedar" items={ITEMS} />);
+    await openWith(screen.getByRole('button', { name: 'Row actions' }));
+    expect(screen.getByRole('heading').querySelector('bdi')).toBeNull();
+    unmount();
+    installLanguage('en', null, []);
+    render(<ActionMenu label="Row actions" title="/srv/data" titleIsData items={ITEMS} />);
+    await openWith(screen.getByRole('button', { name: 'Row actions' }));
+    expect(screen.getByRole('heading', { name: '/srv/data' }).querySelector('bdi')).toBeNull();
   });
 
   it('takes its title from the label, then falls back to "More actions"', async () => {

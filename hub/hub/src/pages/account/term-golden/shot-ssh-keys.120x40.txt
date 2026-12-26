@@ -23,18 +23,18 @@ On atlas ▾             │
                        │
                        │  ── Emails ───────────────────────────────────────────────────────────────────────────────
                        │  What Hoody also sends to your email address.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────▄
-Account                │                                                                                           █
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+Account                │                                                                                           ▄
  Plans & Billing       │  Support replies                                                                  [■ on ] █
- Referrals             │  Email me when support replies to one of my tickets. The email names no ticket            █
- Keys and tokens       │  and shows none of its text.                                                              █
- API                   │                                                                                           █
- Notifications      26 │  Product updates                                                                  [■ on ] ▀
-▌Account               │  Email me about new features and announcements from Hoody. Sign-in, security and
-                       │  service emails always arrive, whatever you choose here.
+ Referrals             │  When support answers. The email names no ticket and shows no text.                       █
+ Keys and tokens       │                                                                                           █
+ API                   │  Product updates                                                                  [■ on ] █
+ Notifications      26 │  News from Hoody. Sign-in, security and service emails always arrive.                     █
+▌Account               │                                                                                           █
+                       │
  + Rent servers        │
- Guide                 │
- Support             2 │
-                       │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-hub.example.test       │  Other places that act on your account.
+ Guide                 │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ Support             2 │  Other places that act on your account.
+                       │  API keys
+hub.example.test       │    Make, rename and remove the keys your tools sign in with.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

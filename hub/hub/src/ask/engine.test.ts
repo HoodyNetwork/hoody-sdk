@@ -616,8 +616,9 @@ describe('before anything is sent', () => {
     expect(users(t.snap())[0]).toMatchObject({ state: 'notSent', reason: 'ask.signUnknown' });
     expect(calls(t.agent, 'create')).toHaveLength(0);
   });
+  // 'stale' here and below: dropped after it may have reached the agent (core holds it as unsure).
   it.each(['unknown', 'signedIn', 'stale'])('after core says %s, Send again and a new message never sign in again: they only read the status', async (kind) => {
-    const t = await setup({ auth: 'login' });
+    const t = await setup({ auth: 'login', signUnsure: kind === 'stale' });
     let n = 0;
     (t.agent as any).signIn = () => { n++; return Promise.resolve({ kind }); };
     t.eng.send('hi');
@@ -653,13 +654,31 @@ describe('before anything is sent', () => {
     await t2.flush(100);
     expect(n2).toBe(1);
   });
-  it('core drops the sign-in as stale (the Hub showed another computer): no status read, no session; "may have been signed in"', async () => {
+  it('a sign-in that can only be made on the computer: once it is made there, the next message goes; until then the Hub says so again', async () => {
     const t = await setup({ auth: 'login' });
+    let n = 0;
+    (t.agent as any).signIn = () => { n++; return Promise.resolve({ kind: 'refused', reason: 'disabled' }); };
+    t.eng.send('hi');
+    await t.flush(100);
+    const u = users(t.snap())[0]!;
+    t.eng.resend(u.id);
+    await t.flush(100);
+    expect(users(t.snap())[0]).toMatchObject({ state: 'notSent', reason: 'ask.signNotOffered' });
+    expect(n).toBe(2);
+    (t.agent as any).o.auth = 'ready';
+    t.eng.resend(u.id);
+    await t.flush(60_000);
+    expect(n).toBe(2);
+    expect(calls(t.agent, 'create')).toHaveLength(1);
+  });
+  // `unsure`: core says whether the sign-in may have reached the agent before it was dropped.
+  it.each([[true, 'ask.signUnknown'], [false, 'ask.signMoved']])('core drops the sign-in as stale (the Hub showed another computer; it may have arrived: %s): no status read, no session; %s', async (signUnsure, reason) => {
+    const t = await setup({ auth: 'login', signUnsure });
     (t.agent as any).signIn = () => Promise.resolve({ kind: 'stale' });
     const reads = calls(t.agent, 'authStatus').length;
     t.eng.send('hi');
     await t.flush(100);
-    expect(users(t.snap())[0]).toMatchObject({ state: 'notSent', reason: 'ask.signUnknown' });
+    expect(users(t.snap())[0]).toMatchObject({ state: 'notSent', reason });
     expect(calls(t.agent, 'authStatus')).toHaveLength(reads);
     expect(calls(t.agent, 'create')).toHaveLength(0);
   });
@@ -678,7 +697,7 @@ describe('before anything is sent', () => {
   // A sign-in still out when its flow goes away: the result is recorded for the account and computer all the same.
   const deferred = () => { let settle!: (r: unknown) => void; const p = new Promise((res) => { settle = res; }); return { p, settle }; };
   it.each(['unknown', 'signedIn', 'stale'])('New conversation while the sign-in is out, then %s: the next message never signs in again', async (kind) => {
-    const t = await setup({ auth: 'login' });
+    const t = await setup({ auth: 'login', signUnsure: kind === 'stale' });
     const d = deferred();
     let n = 0;
     (t.agent as any).signIn = () => { n++; return d.p; };
@@ -695,7 +714,7 @@ describe('before anything is sent', () => {
     expect(calls(t.agent, 'create')).toHaveLength(0);
   });
   it.each(['unknown', 'stale'])('a realm change ends the engine while the sign-in is out, then %s: a replacement engine never signs in again', async (kind) => {
-    const t = await setup({ auth: 'login' });
+    const t = await setup({ auth: 'login', signUnsure: kind === 'stale' });
     const d = deferred();
     let n = 0;
     (t.agent as any).signIn = () => { n++; return d.p; };
@@ -763,6 +782,71 @@ describe('before anything is sent', () => {
     await t.flush(12000);
     expect(t.snap().band).toBeNull();
     expect(t.snap().phase).toBe('ready');
+  });
+  it.each([
+    ['creating', 'provisioning'], ['provisioning', 'provisioning'], ['pending', 'provisioning'], ['copying', 'provisioning'], ['claiming', 'provisioning'],
+    ['starting', 'starting'], ['restarting', 'starting'],
+  ] as const)('a computer that is %s is on its way, never one that can\'t be reached', async (status, band) => {
+    const t = await setup({ computerStatus: status, health: 'lost' });
+    await t.flush(30_000);
+    expect(t.snap().band).toEqual({ k: band });
+  });
+  it.each(['failed', 'error'])('a copy that ends %s: Ask says at once that the computer did not start', async (status) => {
+    const t = await setup({ computerStatus: 'copying', health: 'lost' });
+    expect(t.snap().band).toEqual({ k: 'provisioning' });
+    (t.agent as any).o.computerStatus = status;
+    await t.flush(6000);
+    expect(t.snap()).toMatchObject({ phase: 'blocked', blocked: { key: 'ask.computerFailed' }, band: null });
+  });
+  it.each(['deleting', 'deleted', 'host_reinstalled', 'not found'])('a copy that is gone (%s): it can\'t be reached, and nothing says it is being set up', async (status) => {
+    const t = await setup({ computerStatus: 'copying', health: 'lost' });
+    if (status === 'not found') (t.agent as any).computer = () => Promise.reject({ status: 404, code: 'not_found' });
+    else (t.agent as any).o.computerStatus = status;
+    await t.flush(6000);
+    expect(t.snap()).toMatchObject({ phase: 'ready', band: { k: 'unreachable' } });
+    const reads = calls(t.agent, 'computer').length;
+    await t.flush(30_000);
+    expect(calls(t.agent, 'computer'), 'its row is not read on').toHaveLength(reads);
+  });
+  it('a copy that ends stopped: the band says stopped, and Start works', async () => {
+    const t = await setup({ computerStatus: 'copying', health: 'lost' });
+    (t.agent as any).o.computerStatus = 'stopped';
+    await t.flush(15_000);
+    expect(t.snap()).toMatchObject({ phase: 'ready', band: { k: 'stopped' } });
+    (t.agent as any).o.health = 'ok';
+    t.eng.startComputer();
+    await t.flush(12_100);
+    expect(t.snap()).toMatchObject({ phase: 'ready', band: null });
+  });
+  it('one read that fails, or one that says stopped between two others, ends nothing', async () => {
+    const t = await setup({ computerStatus: 'copying', health: 'lost' });
+    const read = (t.agent as any).computer.bind(t.agent);
+    (t.agent as any).computer = () => Promise.reject({ status: 503, code: 'unavailable' });
+    await t.flush(5000);
+    (t.agent as any).computer = read;
+    (t.agent as any).o.computerStatus = 'stopped';
+    await t.flush(5000);
+    (t.agent as any).o.computerStatus = 'starting';
+    await t.flush(20_000);
+    expect(t.snap().band).toEqual({ k: 'provisioning' });
+  });
+  it('Start pressed: a row that still says stopped is from before, so the wait goes on; at its end the band says stopped again', async () => {
+    const t = await setup({ computerStatus: 'stopped', health: 'lost' });
+    (t.agent as any).start = () => Promise.resolve({});
+    t.eng.startComputer();
+    await t.flush(60_000);
+    expect(t.snap()).toMatchObject({ band: { k: 'starting' }, starting: true });
+    await t.flush(130_000);
+    expect(t.snap()).toMatchObject({ phase: 'ready', band: { k: 'stopped' }, starting: false });
+  });
+  it('Start pressed, the computer was on its way and stands stopped again: the band says so without the whole wait', async () => {
+    const t = await setup({ computerStatus: 'stopped', health: 'lost' });
+    (t.agent as any).start = () => { (t.agent as any).o.computerStatus = 'starting'; return Promise.resolve({}); };
+    t.eng.startComputer();
+    await t.flush(6000);
+    (t.agent as any).o.computerStatus = 'stopped';
+    await t.flush(15_000);
+    expect(t.snap()).toMatchObject({ phase: 'ready', band: { k: 'stopped' }, starting: false });
   });
   // The stopped computer's own check of its agent is still out (it answers late, or not within the read budget) when Start is
   // pressed: whatever the check says then never turns the Start's own word back into a plain "stopped".

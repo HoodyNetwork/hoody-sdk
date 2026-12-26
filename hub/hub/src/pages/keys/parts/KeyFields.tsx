@@ -1,10 +1,11 @@
-// The fields of a key, shared by New key and Edit: one column, Basics, Realms, Limits and Access, each a kit SubSection
+// The fields of a key, shared by New key and Edit: one column, Basics, Realms, Access and Limits, each a kit SubSection
 // (each region's help stays inside the explanation budget; the picked realms open under their card, the kit's reveal). The drawer
 // owns the form, its errors and the send; this owns the helpers of the fields (add a realm by id; Add my IP is
 // IpAllowlistField's, shared with Share realm). Edit differs only where the server does: a realm-limited
 // key cannot become an all-realms key, and without the catalogue its rights cannot be changed.
 import {
   DateField,
+  Facts,
   PickerPanel,
   matchesSearch,
   RadioGroup,
@@ -21,7 +22,7 @@ import {
 } from "@kit";
 import { hostEnv } from "@core";
 import { type KeyboardEvent, useRef, useState } from "react";
-import { fullHelpKey, RID } from "../logic";
+import { fullHelpKey, NO_EFFECT_IN_REALMS, RID } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, Ends, NewKeyForm, Realm } from "../types";
 import { IpAllowlistField } from "./IpAllowlistField";
@@ -188,17 +189,80 @@ export function KeyFields({
     />
   );
 
+  // What the key may do, the main choice: before its limits.
+  // A key limited to realms can spend from the wallet, but the API refuses it the account's balance, transactions, invoices
+  // and saved billing details, whatever is ticked: Full says so, and no card offers the billing details.
+  const fullHelp = fullHelpKey(cat);
+  const limited = form.worksIn !== "all";
+  const hidden = fullHelp === "nk.fullBilling" && !limited ? ` ${t("nk.fullHidden")}` : "";
+  const accessPart = (
+    <SubSection title={t("nk.accessTitle")}>
+      <RadioGroup
+        variant="cards"
+        columns={2}
+        value={form.access}
+        onChange={(v) => set("access", v)}
+        // Edit without the catalogue: what the key holds cannot be shown, so it cannot be changed either.
+        isDisabled={sending || (!!edit && (!cat || !cat.full))}
+        description={
+          !cat || !cat.full
+            ? t(edit ? "ed.noCatalogue" : "nk.noCatalogue")
+            : undefined
+        }
+        aria-label={t("nk.accessTitle")}
+        options={[
+          {
+            value: "full",
+            label: t("access.full"),
+            // With no list of rights there is no Choose card to say what stays hidden, so Full says it.
+            description: `${t(fullHelp === "nk.fullBilling" && limited ? "nk.fullRealm" : fullHelp)}${cat && cat.full ? "" : hidden}`,
+          },
+          ...(cat && cat.full
+            ? [
+                {
+                  value: "choose" as const,
+                  label: t("nk.choose"),
+                  // Full holds billing but not the saved billing details: they are ticked here.
+                  description: `${t("nk.chooseH")}${hidden}`,
+                },
+              ]
+            : []),
+        ]}
+      />
+      {form.access === "choose" && cat && cat.full && (
+        <RightsPicker
+          cat={cat}
+          ticked={form.rights}
+          onChange={(r) => set("rights", r)}
+          error={err("rights")}
+          note={(p) => ((bound || form.worksIn === "pick") && NO_EFFECT_IN_REALMS.has(p) ? t("nk.noEffect") : undefined)}
+        />
+      )}
+      {rightsFaq && (
+        <Why question={t("nk.rightsMore")} faq={{ item: rightsFaq, label: rightsFaq.q }}>
+          {t("nk.rightsWhy")}
+        </Why>
+      )}
+    </SubSection>
+  );
+
   return (
     <>
       {/* On the web the drawer's title already names the key: its one field stands first, without a part title of its own. */}
       {hostEnv().browserPage === true ? nameField : <SubSection title={t("nk.basics")}>{nameField}</SubSection>}
       <SubSection title={t("nk.realmsTitle")}>
-        {bound ? (
+        {bound && !err("realms") ? (
+          <>
+            <Facts layout="spec" columns={1} label={t("nk.realmsTitle")} items={[{ label: t("nk.works"), value: t("nk.only", { realm: realmName(realms, realm) }) }]} />
+            <RowNote>{t("nk.onlyH")}</RowNote>
+          </>
+        ) : bound ? (
           <SettingRow
             fact
             label={t("nk.works")}
             help={t("nk.onlyH")}
-            {...(err("realms") ? { outcome: "not_sent" as const, detail: err("realms") } : {})}
+            outcome="not_sent"
+            detail={err("realms")}
           >
             {t("nk.only", { realm: realmName(realms, realm) })}
           </SettingRow>
@@ -235,6 +299,7 @@ export function KeyFields({
           </Why>
         )}
       </SubSection>
+      {accessPart}
       <SubSection title={t("nk.limitsTitle")}>
         <SegmentedControl<Ends>
           label={t("nk.ends")}
@@ -276,51 +341,6 @@ export function KeyFields({
             isDisabled={sending || !cat?.full}
           />
         </SettingGroup>
-      </SubSection>
-      <SubSection title={t("nk.accessTitle")}>
-        <RadioGroup
-          variant="cards"
-          columns={2}
-          value={form.access}
-          onChange={(v) => set("access", v)}
-          // Edit without the catalogue: what the key holds cannot be shown, so it cannot be changed either.
-          isDisabled={sending || (!!edit && (!cat || !cat.full))}
-          description={
-            !cat || !cat.full
-              ? t(edit ? "ed.noCatalogue" : "nk.noCatalogue")
-              : undefined
-          }
-          aria-label={t("nk.accessTitle")}
-          options={[
-            {
-              value: "full",
-              label: t("access.full"),
-              description: t(fullHelpKey(cat)),
-            },
-            ...(cat && cat.full
-              ? [
-                  {
-                    value: "choose" as const,
-                    label: t("nk.choose"),
-                    description: t("nk.chooseH"),
-                  },
-                ]
-              : []),
-          ]}
-        />
-        {form.access === "choose" && cat && cat.full && (
-          <RightsPicker
-            cat={cat}
-            ticked={form.rights}
-            onChange={(r) => set("rights", r)}
-            error={err("rights")}
-          />
-        )}
-        {rightsFaq && (
-          <Why question={t("nk.rightsMore")} faq={{ item: rightsFaq, label: rightsFaq.q }}>
-            {t("nk.rightsWhy")}
-          </Why>
-        )}
       </SubSection>
     </>
   );

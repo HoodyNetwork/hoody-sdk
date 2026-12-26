@@ -5,7 +5,6 @@ import type * as Web from './AgentHint';
 import { Box, Pressable, Text } from '../../term/prim';
 import { Link, TextButton } from '../controls/Link';
 import { Tabs } from '../controls/Tabs';
-import { Facts } from '../data/Display';
 import { IdChip } from '../data/Ids';
 import { SystemSteps } from '../data/Steps';
 import { ItemList } from '../layouts/anatomy/ItemList';
@@ -15,7 +14,6 @@ import { Notice } from '../states/Band';
 import { useStrings } from '../strings';
 import strings from './AgentHint.strings.en.json';
 import {
-  AGENT_HINT_CAN,
   AGENT_HINT_REACH,
   AGENT_KINDS,
   COMPUTERS_HREF,
@@ -23,17 +21,21 @@ import {
   KEYS_GUIDE_HREF,
   NEW_KEY_HREF,
   SKILLS_GUIDE_HREF,
+  canKeys,
   currentPlatformHosts,
   hideHint,
+  limitsKey,
   readAgentKind,
   readHiddenHints,
   saveAgentKind,
   setupLines,
+  wordsKey,
   type AgentHintPage,
-  type AgentHintRealm,
+  type AgentHintFacts,
   type AgentKind,
 } from './agentHints';
-import { AgentChoice, CapabilityGroups, PromptDetails, PromptFold, TaskActions, actsOn, useAgentChoice, useTasks, type PromptProps } from './AgentHintParts';
+import { AgentChoice, CapabilityGroups, HintTip, PromptDetails, PromptFold, TaskActions, useAgentChoice, useReopen, useTasks, worksOn, type PromptProps } from './AgentHintParts';
+import { AgentRenew } from './AgentRenew';
 import { PressFace } from '@term/kit';
 
 export type { AgentHintProps } from './AgentHint';
@@ -42,18 +44,18 @@ type Key = keyof typeof strings;
 const k = (key: string) => key as Key;
 
 type TabId = 'prompts' | 'setup' | 'access' | 'can';
-const REALM_MARK = '■ ';
 const TAB_IDS: readonly TabId[] = ['prompts', 'setup', 'access', 'can'];
 
 /** Terminal AgentHint — explain what an agent can do here and offer scoped prompts. */
-export const AgentHint: typeof Web.AgentHint = ({ page, facts }) => <PageHint key={page} page={page} facts={facts} />;
+export const AgentHint: typeof Web.AgentHint = ({ page, facts, buying = false }) => <PageHint key={page} page={page} facts={facts} buying={buying} />;
 
-function PageHint({ page, facts }: Web.AgentHintProps) {
+function PageHint({ page, facts, buying = false }: Web.AgentHintProps) {
   const t = useStrings(strings);
   const [hidden, setHidden] = useState(() => readHiddenHints().has(page));
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('prompts');
-  const choice = useAgentChoice();
+  const choice = useAgentChoice(page, facts);
+  useReopen(page, facts, () => setOpen(true));
   if (hidden) return null;
   const close = () => setOpen(false);
   const hide = () => {
@@ -63,6 +65,7 @@ function PageHint({ page, facts }: Web.AgentHintProps) {
   };
   return (
     <>
+      <HintTip page={page} buying={buying} />
       {/* Never wider than its parent (a page header that sizes its children to their content). */}
       <Box dir="column" shrink={0} maxWidth="100%">
         <Pressable dir="row" shrink={0} onPress={() => setOpen(true)} sem={{ name: t('hint.label') }}>
@@ -74,7 +77,7 @@ function PageHint({ page, facts }: Web.AgentHintProps) {
         isOpen={open}
         onOpenChange={setOpen}
         title={t('hint.title')}
-        subtitle={t(k(`hint.${page}.what`))}
+        subtitle={t(wordsKey(`hint.${page}.what`, { buying }))}
         size="md"
         resizeKey="agent-hint"
         overlayId="agent-hint"
@@ -96,10 +99,10 @@ function PageHint({ page, facts }: Web.AgentHintProps) {
           value={tab}
           onChange={(id) => { if ((TAB_IDS as readonly string[]).includes(id)) setTab(id as TabId); }}
           items={[
-            { id: 'prompts', label: t('hint.tab.prompts'), content: <PromptsTab choice={choice} page={page} facts={facts} close={close} /> },
+            { id: 'prompts', label: t('hint.tab.prompts'), content: <PromptsTab choice={choice} page={page} facts={facts} buying={buying} close={close} /> },
             { id: 'setup', label: t('hint.tab.setup'), content: <SetupTab close={close} /> },
-            { id: 'access', label: t('hint.tab.access'), content: <AccessTab page={page} realm={facts.realm} close={close} /> },
-            { id: 'can', label: t('hint.tab.can'), content: <CanTab page={page} /> },
+            { id: 'access', label: t('hint.tab.access'), content: <AccessTab page={page} facts={facts} close={close} /> },
+            { id: 'can', label: t('hint.tab.can'), content: <CanTab page={page} buying={buying} /> },
           ]}
         />
       </Drawer>
@@ -129,33 +132,29 @@ function HubLink({ page, href, variant, onPress, children }: { page: string; hre
 function PromptsTab(props: PromptProps) {
   const t = useStrings(strings);
   const { choice, close } = props;
-  const { scope, target, tasks, hand } = useTasks(props);
-  const facts = actsOn(t, scope, (thing, realm) => (
-    <Box dir="row" gapX={1} wrap shrink={1}>
-      <Text colour="ink">
-        {realm ? <Text colour="muted">{REALM_MARK}</Text> : null}
-        {thing.name?.trim() ? maskAddress(thing.name) : t('hint.fact.unnamed')}
-      </Text>
-      <IdChip id={thing.id} />
-    </Box>
-  ));
+  const { scope, target, tasks, hand } = useTasks(props, { first: null });
+  const { line, things } = worksOn(t, scope);
   return (
     <Stack>
       <AgentChoice choice={choice} />
-      <Box dir="column" shrink={0} sem={{ role: 'group', name: t('hint.actsOn') }}>
-        <Text colour="muted" bold>{t('hint.actsOn')}</Text>
-        <Facts layout="line" items={facts} columns={2} />
-      </Box>
-      {scope.kind === 'pick' && (
-        <Box dir="column" shrink={0}>
-          <Notice>{t('hint.pick.note')}</Notice>
-          <Box dir="row" shrink={0} pad={{ left: 2 }}>
-            <HubLink page="computers" href={COMPUTERS_HREF} variant="inline" onPress={close}>
-              {t('hint.pick.link')}
-            </HubLink>
+      <Box dir="column" shrink={0} sem={{ role: 'group', name: t('hint.works.title') }}>
+        <Text colour="ink">{line}</Text>
+        {things.length > 0 && (
+          <Box dir="row" gapX={3} wrap shrink={0}>
+            {things.map((x) => (
+              <Box key={x.id} dir="row" gapX={1} shrink={0}>
+                <Text colour="muted">{x.label}</Text>
+                <IdChip id={x.id} />
+              </Box>
+            ))}
           </Box>
-        </Box>
-      )}
+        )}
+        {scope.kind === 'pick' && (
+          <HubLink page="computers" href={COMPUTERS_HREF} variant="inline" onPress={close}>
+            {t('hint.pick.link')}
+          </HubLink>
+        )}
+      </Box>
       <Text colour="muted" bold>{t('hint.prompts.list')}</Text>
       <Box dir="column" gap={1} shrink={0} sem={{ role: 'list', name: t('hint.prompts.list') }}>
         {tasks.map((task) => (
@@ -213,8 +212,11 @@ function SetupTab({ close }: { close: () => void }) {
 
 // ── Access ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHintRealm | null; close: () => void }) {
+function AccessTab({ page, facts, close }: { page: AgentHintPage; facts: AgentHintFacts; close: () => void }) {
   const t = useStrings(strings);
+  const limits = limitsKey(page);
+  // A key limited to a realm cannot use domains, so that page never offers one.
+  const realm = page === 'domains' ? null : facts.realm;
   const name = realm?.name?.trim() ? maskAddress(realm.name) : null;
   return (
     <Stack>
@@ -227,8 +229,10 @@ function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHi
           { id: 'key', leading: 'key', title: t('hint.access.key'), meta: [t('hint.access.key.meta')] },
         ]}
       />
+      <AgentRenew computer={facts.computer?.computer ?? null} />
       <Text colour="ink" bold>{t('hint.access.limit')}</Text>
-      <Text colour="ink">{realm ? (name ? t('hint.access.realm', { realm: name }) : t('hint.access.realmUnnamed')) : t('hint.access.allRealms')}</Text>
+      {page !== 'domains' && <Text colour="ink">{realm ? (name ? t('hint.access.realm', { realm: name }) : t('hint.access.realmUnnamed')) : t('hint.access.allRealms')}</Text>}
+      {limits && <Text colour="ink">{t(limits)}</Text>}
       <Notice icon="lock">{t('hint.access.keep')}</Notice>
       <Box dir="row" gapX={3} wrap shrink={0}>
         <HubLink page="keys" href={NEW_KEY_HREF} variant="nav" onPress={close}>
@@ -244,9 +248,9 @@ function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHi
 
 // ── What it can do ─────────────────────────────────────────────────────────────────────────────────────────
 
-function CanTab({ page }: { page: AgentHintPage }) {
+function CanTab({ page, buying }: { page: AgentHintPage; buying: boolean }) {
   const t = useStrings(strings);
-  const rows = Array.from({ length: AGENT_HINT_CAN[page] }, (_, i) => ({ id: String(i + 1), leading: 'check' as const, title: t(k(`can.${page}.${i + 1}`)) }));
+  const rows = canKeys(page, buying).map((row) => ({ id: row, leading: 'check' as const, title: t(row) }));
   const here = t('hint.can.here');
   const everywhere = t('hint.can.everywhere');
   // The page's own rows, then what the same agent can do everywhere in Hoody (the same groups on every page) and

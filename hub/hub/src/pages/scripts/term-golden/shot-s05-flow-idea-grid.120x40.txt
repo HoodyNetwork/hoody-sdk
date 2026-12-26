@@ -24,12 +24,12 @@ On atlas ▾             │  │                            │ │            
                        │  │     it answers with a      │ │     Checks an address on a │ │     one small note at its  │█
                        │  │     short summary.         │ │     schedule and tells you │ │     address.               │█
                        │  │                            │ │     when it stops          │ │                            │█
-Account                │  │                            │ │     answering.             │ │                            │▀
- Plans & Billing       │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
- Referrals             │  ┌────────────────────────────┐ ┌────────────────────────────┐
- Keys and tokens       │  │ ( ) A scheduled AI digest  │ │ ( ) Turn a webhook into a  │
- API                   │  │     Writes a short digest  │ │     notification           │
- Notifications      26 │  │     on a topic you choose, │ │     Turns a call from      │
+Account                │  │                            │ │     answering.             │ │                            │█
+ Plans & Billing       │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
+ Referrals             │  ┌────────────────────────────┐ ┌────────────────────────────┐                               █
+ Keys and tokens       │  │ ( ) A scheduled AI digest  │ │ ( ) Turn a webhook into a  │                               █
+ API                   │  │     Writes a short digest  │ │     notification           │                               █
+ Notifications      26 │  │     on a topic you choose, │ │     Turns a call from      │                               █
  Account               │  │     on a schedule.         │ │     another service into a │
                        │  │                            │ │     notification for you.  │
  + Rent servers        │  └────────────────────────────┘ └────────────────────────────┘

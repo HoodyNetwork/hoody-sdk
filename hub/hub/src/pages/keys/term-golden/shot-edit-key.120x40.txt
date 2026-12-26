@@ -13,7 +13,7 @@ On atlas ▾             │                                                    
  Programs              │ Realms                                                                                       █
  Schedules             │ Works in                                                                                     █
  Scripts               │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
- Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │    ▀
+ Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │
  Tunnels               │ │     A realm-limited key can't be         │ │     Only the realms you tick.            │
  Notes                 │ │     widened; make a new key for that.    │ │                                          │
  AI    Waiting for you │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
@@ -27,14 +27,14 @@ On atlas ▾             │                                                    
 Account                │ ▸ Which realms can a key work in?
  Plans & Billing       │
  Referrals             │
-▌Keys and tokens       │ Limits
- API                   │ Ends
- Notifications      26 │ ( ) Never  ( ) 90 days  ( ) 1 year  (•) On a date
- Account               │ End date
-                       │ │ 2027-01-20
- + Rent servers        │ It stops at the start of that day, UTC.
- Guide                 │ Allowed IPv4 addresses
- Support             2 │ │ 203.0.113.7/32
+▌Keys and tokens       │ Access
+ API                   │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
+ Notifications      26 │ │ ( ) Full                                 │ │ (•) Choose rights                        │
+ Account               │ │     Everything you can do in the realms  │ │     Only what you tick.                  │
+                       │ │     this key works in. It can spend from │ │                                          │
+ + Rent servers        │ │     your wallet, but it can't see the    │ │                                          │
+ Guide                 │ │     balance, transactions or invoices,   │ │                                          │
+ Support             2 │ │     or add funds.                        │ │                                          │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
  Typing · page shortcuts paused

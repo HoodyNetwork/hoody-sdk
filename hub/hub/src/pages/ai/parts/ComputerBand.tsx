@@ -4,7 +4,9 @@
 // it in place, Try again), then a TextButton (Open computer: its page on Computers; View computers when no one computer is
 // named). Nothing here sends a message or changes the top bar; Start is the source's own (one start, a lost answer read
 // back from the computer, the chat opens by itself once its agent answers).
-import { Band, Button, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName } from '@kit';
+// ComputerNotice: the same words and ways where a chat list stands empty for that reason.
+import { Band, Button, Notice, Row, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName } from '@kit';
+import type { ReactNode } from 'react';
 import { links as computerLinks } from '../../computers/links';
 import strings from './Conversation.strings.en.json';
 
@@ -29,7 +31,8 @@ export type ComputerBandState =
 
 interface Act { label: string; onPress: () => void; literal?: true; busy?: boolean }
 
-export function ComputerBand({ state }: { state: ComputerBandState }) {
+/** What the state says, and its ways forward. */
+function useWords(state: ComputerBandState) {
   const t = useStrings(strings);
   const go = useGo();
   const page = usePageLink('computers');
@@ -40,7 +43,7 @@ export function ComputerBand({ state }: { state: ComputerBandState }) {
   const open = 'handle' in state ? toPage(computerLinks.item(state.handle)) : null;
   let text: string, tone: 'neutral' | 'warn' = 'warn', icon: IconName | undefined;
   switch (state.k) {
-    case 'finding': text = t('conv.at.finding'); tone = 'neutral'; icon = 'clock'; break;
+    case 'finding': text = t('conv.at.finding'); tone = 'neutral'; icon = 'hourglass'; break;
     case 'offline': text = t('conv.at.offline'); break;
     case 'listFailed': text = t('conv.at.listFailed'); add(t('conv.at.retry'), retry); break;
     case 'notYet': text = t('conv.at.notYet'); add(t('conv.at.retry'), retry); break;
@@ -59,7 +62,7 @@ export function ComputerBand({ state }: { state: ComputerBandState }) {
       add(t('conv.at.open'), open);
       break;
     case 'starting': case 'provisioning':
-      text = t(state.k === 'starting' ? 'conv.at.starting' : 'conv.at.provisioning', { computer: state.computer }); tone = 'neutral'; icon = 'clock';
+      text = t(state.k === 'starting' ? 'conv.at.starting' : 'conv.at.provisioning', { computer: state.computer }); tone = 'neutral'; icon = 'hourglass';
       add(t('conv.at.open'), open);
       break;
     case 'failed':
@@ -79,9 +82,26 @@ export function ComputerBand({ state }: { state: ComputerBandState }) {
       {rest.map((a) => <TextButton key={a.label} {...(a.literal ? { literal: true } : {})} onPress={a.onPress}>{a.label}</TextButton>)}
     </>
   ) : undefined;
+  return { text, tone, icon, actions };
+}
+
+export function ComputerBand({ state }: { state: ComputerBandState }) {
+  const { text, tone, icon, actions } = useWords(state);
   return (
     <Band size="table" tone={tone} /* noDetails: the source keeps the computer's state only (ComputerBandState), never a rejection */{...(icon ? { icon } : {})} {...(actions ? { actions } : {})}>
       <span data-computer-band={state.k}>{text}</span>
     </Band>
+  );
+}
+
+/** In a list's empty place: the sentence, its ways forward and `more` under one another, all on the sentence's edge. */
+export function ComputerNotice({ state, more }: { state: ComputerBandState; more?: ReactNode }) {
+  const { text, tone, icon, actions } = useWords(state);
+  return (
+    <Notice block level={tone === 'warn' ? 'warn' : 'calm'} {...(icon ? { icon } : {})}>
+      <span role="status" /* reason: the one sentence in the list's empty place; it is read out when the computer's state changes */ data-computer-band={state.k}>{text}</span>
+      {actions && <Row gap={3} wrap>{actions}</Row>}
+      {more && <Row>{more}</Row>}
+    </Notice>
   );
 }

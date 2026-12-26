@@ -33,6 +33,7 @@ import { BULLETS } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
+import { useFoldReport } from './folds';
 import { hideSecrets } from './md';
 import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
 import { parseMd, plain, type Inline, type MdBlock } from './md';
@@ -152,6 +153,8 @@ export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, who
   const lines = lineCount(text);
   const long = !whole && lines > COLLAPSE_LINES;
   const shown = long && !open ? peekOf(text) : text;
+  // On an approval card a folded command is counted at Allow once (folds.ts).
+  useFoldReport(long && !open ? lines - lineCount(shown) : 0, () => setOpen(true));
   const tag = label ?? langOf(lang).label;
   return (
     <Box dir="column" shrink={0}>

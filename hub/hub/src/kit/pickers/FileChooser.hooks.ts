@@ -314,7 +314,7 @@ function sideLinks({ t, places, memory, computer, rootLabel, home, many }: { t: 
     const full = fullPathOf(rootLabel, x.path);
     const short = file ? x.path.slice(x.path.lastIndexOf('/') + 1) : (x.path === '' ? rootLabel : x.path.replace(/\/$/u, '').split('/').pop() ?? x.path);
     const label = x.computer && x.computer.id !== computer ? t('fc.recentOn', { name: short, computer: x.computer.name }) : short;
-    return { id: `${file ? 'rf' : 'rp'}${i}`, label, dir: x.path, icon: file ? 'file' : 'clock', title: x.computer ? `${x.computer.name}: ${full}` : full, recent: x, file };
+    return { id: `${file ? 'rf' : 'rp'}${i}`, label, dir: x.path, icon: file ? 'file' : 'history', title: x.computer ? `${x.computer.name}: ${full}` : full, recent: x, file };
   });
   const out = [{ id: 'places', label: t('fc.places'), links: [...topPlaces(rootLabel, home, (k, v) => t(k, v)), ...places] as ChooserSideLink[] }];
   const rp = recent(memory.places, false);

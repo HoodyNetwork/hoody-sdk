@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { DROP_REASONS, droppedUnknown, logOf, sayAnswerOf, sayDroppedOf } from './data';
 import { fileRefusalOf, leadFilesOf, type FilePolicy } from './files.logic';
 import { prepareFile } from './files.read';
+import types from './files.types.json';
 import codes from './voice/voiceCodes.gen.json';
 
 const who = { sessionId: 'sess-chief', botId: 'chief', uid: '0192f3a0-7c11-7' };
@@ -164,5 +165,12 @@ describe('an inline attachment declares the type its bytes show', () => {
   ])('%s', async (_what, file, media) => {
     const got = await prepareFile(file, policy, 'Unnamed');
     expect(got).toMatchObject({ file: { wire: { media_type: media } } });
+  });
+
+  // files.types.json: examples the agent sorts too, so both sides give a file the same type.
+  it.each(types)('sorts $name as $kind', async ({ name, text, kind }) => {
+    const file = new File([text], name);
+    expect(await prepareFile(file, policy, 'Unnamed')).toMatchObject(kind === 'other' ? { reason: 'type' } : { file: { kind } });
+    expect(await prepareFile(file, { ...policy, any_type_owner: true }, 'Unnamed')).toMatchObject({ file: { kind } });
   });
 });

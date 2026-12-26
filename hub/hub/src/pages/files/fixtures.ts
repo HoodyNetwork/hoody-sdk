@@ -1,4 +1,4 @@
-import { buyerFixtures } from '@core';
+import { buyerFixtures, loginFixtures } from '@core';
 // Fake files-program answers for the Files page (hub:dev, hub:shots, tests, specs). Computers come from core's
 // fixtureWorld (atlas running, cedar stopped, fjord paused in Personal). atlas has a small tree: a 120-photo folder
 // for paging, an empty folder, names the Hub cannot open yet, a tree deeper than the routes reach, and a folder the
@@ -7,9 +7,9 @@ import { agentHomeRoute, answers, computerRuntimeRoute, containersRoute, defineF
 import { copyRoute, deleteRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
 import { findAsked, roRules } from './ro.fixtures';
 import { linkRules, resetLinks, type LinkMode } from './link/fixtures';
-import { storageRules } from './storage/fixtures';
+import { proxyAnswers, storageRules } from './storage/fixtures';
 import { archiveRules, resetArchives, type ArchiveMode } from './archive.fixtures';
-import { shareRules } from './shares/fixtures';
+import { pageShares, shareRules } from './shares/fixtures';
 
 const W = fixtureWorld;
 const ATLAS = W.computers.find((c) => c.name === 'atlas')!;
@@ -637,10 +637,16 @@ export default defineFixtures({
     error: [openRules, ...folders(() => answers.pending5xx(502))],
     /** Nothing answers a folder read. */
     unreachable: [openRules, ...folders(() => answers.lost())],
+    /** Shown as running, and off: the proxy answers every read of the computer in its place, folders and storage alike. */
+    proxyStopped: [openRules, ...folders(() => proxyAnswers.stopped), ...storageRules({ lists: () => 'stopped' })],
+    /** The computer's access settings keep the Hub out of its programs, which the proxy says in the same way. */
+    proxyLocked: [openRules, ...folders(() => proxyAnswers.locked), ...storageRules({ lists: () => 'locked' })],
     /** Folder reads never answer in time. */
-    loading: [openRules, ...folders((r, p) => answers.slow(tree(r, p).body, 60_000))],
+    loading:[openRules, ...folders((r, p) => answers.slow(tree(r, p).body, 60_000))],
     /** The proxy refuses the Hub (401). */
     access: folders(() => answers.refused(401, 'UNAUTHORIZED')),
+    /** The computer asks for a user name and password, as its address answers it (every login typed here is a wrong one). */
+    login: [openRules, ...folders(() => loginFixtures.answer), ...loginFixtures.check()],
     /** atlas has access rules and they refuse the Hub (403). */
     rules: [withRules, ...folders(() => answers.refused(403, 'FORBIDDEN'))],
     /** A token session that may read but not change (no computers.actions.exec). */
@@ -697,14 +703,19 @@ export default defineFixtures({
     /** As pagesBadRefresh, and the refreshed later pages now end the list at page 2 (atlas no longer on any page read): the rows
      *  shown stay until a whole readable walk replaces them. */
     pagesBadShrink: [pagedList(210, { badRefresh: true, shrinkLater: true }), ...folders(tree), ...ro()],
-    /** As many, with storage shares between atlas and cedar, one in each state and one the other way
-     *  (shares/fixtures.ts); every other state has none (withShares). */
-    shares: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules()],
+    /** As many, with storage shares between atlas and cedar, one in each state, one the other way that ends on a day and
+     *  one with a whole project (shares/fixtures.ts pageShares); every other state has none (withShares). */
+    shares: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules({ shares: pageShares })],
     /** As shares, but the answer to every change of a share is lost unapplied: the change is held ("may have gone
      *  through") and Check again proves nothing. */
     sharesHeld: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules({ create: 'lost', change: 'lost', stop: 'lost' })],
   }),
 });
+
+/** Where a state is seen when that is not the folder (the terminal page gate draws it there: scripts/term/goldens.ts). */
+export const stateOpens: Readonly<Record<string, { path: string }>> = {
+  proxyLocked: { path: '?a=atlas.00a1&tab=storage' },
+};
 
 /** A new terminal session starts (term/app/boot.ts, through app/fixtures.ts resetFixtureServers): this fake server
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts). */

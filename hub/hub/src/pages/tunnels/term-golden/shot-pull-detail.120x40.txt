@@ -11,7 +11,7 @@
                        │
 On atlas ▾             │
  Programs              │  Session
- Schedules             │  Streams   0 streams
+ Schedules             │  Streams   0
  Scripts               │  Protocol  v2
  Logs                  │
 ▌Tunnels               │  Connection address                           192.0.2.x [copy]                           Show

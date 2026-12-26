@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "Onayınızı istedi",
+  "gateRow.question": "Size bir soru sordu",
+  "gateRow.end.open": "Sizi bekliyor",
+  "gateRow.end.gone": "Artık beklemiyor",
+  "gateRow.end.approved": "Bir kez izin verildi",
+  "gateRow.end.allowed_session": "Bu oturum için izin verildi",
+  "gateRow.end.denied": "Reddedildi",
+  "gateRow.end.answered": "Yanıtlandı",
+  "gateRow.end.auto_approved": "Ayarlarınız izin verdi",
+  "gateRow.end.timed_out": "Zamanında yanıtlanmadı",
+  "gateRow.end.superseded": "Yerini daha yeni bir mesaj aldı"
+}

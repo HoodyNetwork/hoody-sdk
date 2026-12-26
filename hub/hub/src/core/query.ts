@@ -127,6 +127,10 @@ interface QueryOpts<R, P, S> {
    *  send it again, so a screen that swaps between its loading state and a child reading the same read settles on the
    *  failed state. The failed read is sent again by a refetch (Retry), a change's read-back, or a new key. */
   keepFailed?: true;
+  /** For a list the API answers in pages: makes the whole answer from the first one. `ask` sends the same request with these
+   *  query values on it (the next cursor), under the same context. The cache holds only the whole answer, under the first
+   *  page's key; a page that fails fails the read. */
+  whole?: (first: R, ask: (query: Readonly<Record<string, string>>) => Promise<R>) => Promise<R>;
 }
 
 function targetKey(route: Route, input: CallInput, s: CoreSnapshot): readonly string[] {
@@ -134,6 +138,11 @@ function targetKey(route: Route, input: CallInput, s: CoreSnapshot): readonly st
   const t = input.target || s.target;
   return t ? [t.project.id, t.container.id] : ['-'];
 }
+
+const hearers = new Map<string, (answer: unknown) => void>();
+/** What core learns from every answer of a route's reads (whichever definition sent them), before anything that shows it is
+ *  drawn: an effect of the reader comes after those of its children. One per route; it must not throw. */
+export function hearReads(route: Route, hear: (answer: unknown) => void): void { hearers.set(route.id, hear); }
 
 /** Declares a cacheable read with its key and refresh policy. */
 export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: QueryOpts<R, P, S> = {}): QueryDef<P, S> {
@@ -154,7 +163,10 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
     const ctx: Ctx = capture(input.target || keyTarget || undefined);
     // The key's generation is the context's: a fetch that starts after it moved is not sent.
     if (ctx.gen !== gen || !alive(ctx)) return Promise.reject({ kind: 'not_sent', stale: true, notSent: true } as HubError);
-    return api(r, { ...input, ctx, signal });
+    const { whole } = o, hear = hearers.get(r.id);
+    const first = api(r, { ...input, ctx, signal });
+    const read = whole ? first.then((v) => whole(v as R, (query) => api(r, { ...input, query: { ...input.query, ...query }, ctx, signal }) as Promise<R>)) : first;
+    return hear ? read.then((v) => { hear(v); return v; }) : read;
   };
   const options = (p: P, s: CoreSnapshot = snapshot()): UseQueryOptions<unknown, HubError, S, QueryKey> => ({
     queryKey: key(p, s),

@@ -14,13 +14,13 @@ On atlas ▾             │  / Search by device or…    Filters ▾    12 sess
  Schedules             │     Device               Signed in with    Last seen ↓ IP / country          Keys made
  Scripts               │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2
  Logs                  │      This device
- Tunnels               │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯█
+ Tunnels               │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯▄
  Notes                 │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯█
  AI    Waiting for you │     build-server         Device sign-in    19 days ago 203.0.113.90 · SG            14   ⋯█
  VMs                   │      Hoody CLI                                                                            █
                        │     Edge on Windows      GitHub            19 days ago 198.51.100.130 · GB           1   ⋯█
                        │     Chrome on Android    Password          19 days ago 192.0.2.12 · IN               0   ⋯█
-                       │     Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2   ⋯
+                       │     Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2   ⋯█
                        │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
                        │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯
                        │     Script (Node.js)     Password          19 days ago 203.0.113.90 · SG             3   ⋯
@@ -31,9 +31,9 @@ Account                │      Hoody SDK
  API                   │
  Notifications      26 │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
 ▌Account               │
-                       │  Days signed in                             │ 90
- + Rent servers        │  How long an agent stays signed in from     A whole number from 1 to 365. It applies the
- Guide                 │  this device.                               next time the agent's sign-in is renewed.
+                       │  Agents stay signed in for                  │ 90
+ + Rent servers        │  How long an agent stays signed in from     1 to 365 days. Applies the next time the sign-
+ Guide                 │  this device.                               in is renewed.
  Support             2 │
                        │
 hub.example.test       │  ── Security history ─────────────────────────────────────────────────────────────────────

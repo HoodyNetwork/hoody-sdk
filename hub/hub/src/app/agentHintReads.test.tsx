@@ -30,8 +30,9 @@ describe('the agent hint on Keys and Vault reads no computers', () => {
       const sheet = await screen.findByRole('dialog', { name: 'Use with your agent' });
       await userEvent.click(within(sheet).getByRole('radio', { name: 'Your own agent' }));
       const main = within(within(sheet).getByRole('list', { name: 'Choose a task' })).getAllByRole('listitem')[0]!;
-      await userEvent.click(within(main).getByRole('button', { name: 'Show prompt' }));
-      await waitFor(() => expect(main.querySelector('pre')?.textContent ?? '').toMatch(/^Use the Hoody skill\./), { timeout: 15_000 });
+      await userEvent.click(within(main).getByRole('button', { name: 'Show the whole prompt' }));
+      const shown = () => document.getElementById(within(main).getByRole('button', { name: 'Show less' }).getAttribute('aria-controls')!)?.textContent ?? '';
+      await waitFor(() => expect(shown()).toMatch(/^Use the Hoody skill\./), { timeout: 15_000 });
       // Past the page's own first reads and their answers (fixture latency is instant): a read the hint asked for has started.
       await new Promise((done) => setTimeout(done, 300));
       expect(seen).toEqual([]);

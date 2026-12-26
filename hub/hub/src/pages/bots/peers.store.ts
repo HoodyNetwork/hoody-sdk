@@ -2,7 +2,7 @@
 // peers.data.ts so the Link and keys tab can ask whether a link carries an active pair without loading the SDK helper:
 // the section (parts/Peers.tsx, with peers.data.ts and the helper) is its own chunk, loaded where it shows. Only
 // peers.data.ts writes here; its sign-out and teardown hooks clear it (nothing is stored before it loads).
-import { alive, type Ctx } from '@core';
+import { alive, type AgentLogin, type Ctx } from '@core';
 import { useSyncExternalStore } from 'react';
 import type { PeerFailure } from './peers.logic';
 import type { BotMessagingState, BotPeerView } from './peers.sdk';
@@ -11,6 +11,9 @@ export interface PeerRead {
   /** Messaging on this Bot, or why it could not be read. */
   messaging: BotMessagingState | null;
   messagingError: PeerFailure | null;
+  /** Read only while messaging says the agent does not know its owner: what the agent's own sign-in status says for this
+   *  account (`ready` and `identity`: signed in, still looking its owner up). Null: not read, or no answer to go by. */
+  agentLogin: AgentLogin | null;
   /** The pairs this Bot asks or answers in, merged with both Bots' contacts; null until read or when the read failed. */
   views: BotPeerView[] | null;
   listError: PeerFailure | null;

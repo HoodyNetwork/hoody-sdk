@@ -132,10 +132,11 @@ describe('ghost actions rest on a transparent plate', () => {
     const rest = rule(button, FRAMELESS);
     expect([decl(rest, '--plate'), decl(rest, '--plate-line'), decl(rest, '--plate-cut')]).toEqual(['transparent', 'transparent', '0px']);
     expect(decl(rest, 'color')).toBe('var(--ghost-text, var(--hx-muted))');
+    // A host can name its own hover and pressed plate (a message's Copy); else the kit's.
     const hover = rule(button, `${FRAMELESS}[data-hovered]`);
-    expect([decl(hover, '--plate'), decl(hover, '--plate-line'), decl(hover, 'color')]).toEqual(['var(--hx-btn-plate)', 'transparent', 'var(--ghost-text, var(--hx-ink))']);
+    expect([decl(hover, '--plate'), decl(hover, '--plate-line'), decl(hover, 'color')]).toEqual(['var(--words-plate-hover, var(--hx-btn-plate))', 'transparent', 'var(--ghost-text, var(--hx-ink))']);
     const press = rule(button, `${FRAMELESS}[data-pressed]`);
-    expect([decl(press, '--plate'), decl(press, '--plate-line'), decl(press, 'color')]).toEqual(['var(--hx-btn-plate-hover)', 'transparent', 'var(--ghost-text, var(--hx-ink))']);
+    expect([decl(press, '--plate'), decl(press, '--plate-line'), decl(press, 'color')]).toEqual(['var(--words-plate-press, var(--hx-btn-plate-hover))', 'transparent', 'var(--ghost-text, var(--hx-ink))']);
     // It paints through the plate properties like every button: no background or border of its own.
     for (const body of [rest, hover, press]) expect(body).not.toMatch(/background|border/);
     // A three-dot, a toolbar control and a strip button keep their plate: the frameless rules leave them out.

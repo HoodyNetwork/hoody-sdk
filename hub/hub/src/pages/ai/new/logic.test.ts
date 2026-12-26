@@ -11,9 +11,10 @@ import { acpWire, parseAcpAgents } from '../acp';
 import {
   FIRST, agentLine, agentName, approvalsStart, claudeReady, defaultAgent, defaultModel, folderChoices, folderName, folderOk, foldersOf, homeOf, linkedAgent, noModelReady, otherAgents, parseRemembered,
   pickFilterValues, pickRows, reconcileAgent, rememberedOf,
-  claudeView, runsWithNow, startOptsOf, withPicks, type Choices,
+  claudeModelFor, claudeView, memberOf, startOptsOf, withPicks, type Choices,
   modelName,
 } from './logic';
+import { planStands } from '@kit';
 
 const row = (name: string, o: Partial<AgentRow> = {}): AgentRow => ({
   name, description: '', path: '', provenance: 'shipped default (embedded)', provenanceRaw: 'shipped default (embedded)', productOwned: false, yours: false,
@@ -66,7 +67,7 @@ describe('remembered choice', () => {
   });
 
   it('a stored product-owned agent, or chat/general spelled as another agent, is the first run', () => {
-    for (const name of ['bot', 'script-writer', 'github-installer', 'chat', 'general', 'Bad Name', '']) {
+    for (const name of ['bot', 'script-writer', 'github-installer', 'hub-designer', 'chat', 'general', 'Bad Name', '']) {
       expect(parseRemembered({ agent: { kind: 'other', name }, approvals: 'default', runsWith: 'hoody' })).toBe(FIRST);
       expect(parseRemembered({ v: 2, agent: { kind: 'other', name }, approvals: 'default', runsWith: 'hoody' })).toBe(FIRST);
     }
@@ -219,11 +220,38 @@ describe('runs with and the model', () => {
     for (const state of ['not_installed', 'signed_out', 'outdated', 'unavailable'] as const) expect(claudeView(claude({ state }), false)).toBe('notReady');
   });
 
-  it('a wanted Claude Code that cannot run here shows as Hoody models', () => {
-    expect(runsWithNow('claude', claude())).toBe('claude');
-    expect(runsWithNow('claude', null)).toBe('hoody');
-    expect(runsWithNow('claude', claude({ state: 'signed_out' }))).toBe('hoody');
-    expect(runsWithNow('hoody', claude())).toBe('hoody');
+  it('a chosen Claude that cannot answer stays Claude, and what stands in the way is said by its one word', () => {
+    expect(memberOf('claude')).toBe('claude');
+    expect(memberOf('hoody')).toBeNull();
+    expect(planStands(claude())).toBe('ready');
+    expect(planStands(claude({ enabled: false }))).toBe('off');
+    expect(planStands(claude({ startable: false }))).toBe('off');
+    expect(planStands(claude({ state: 'sign_in_unknown', enabled: false }))).toBe('off');
+    for (const state of ['signed_out', 'not_installed', 'outdated'] as const) expect(planStands(claude({ state }))).toBe('signedOut');
+    for (const state of ['unavailable', 'agent_update'] as const) expect(planStands(claude({ state }))).toBe('tooOld');
+    // Not read, still loading, or it could not be told: that stops nobody.
+    for (const c of [null, claude({ state: 'unknown' }), claude({ state: 'check_failed' }), claude({ state: 'sign_in_unknown' })]) expect(planStands(c)).toBe('unknown');
+  });
+
+  it('a chat on Claude names a model of the computer\'s own list: the pick while it is listed, else its newest Opus', () => {
+    const list = [{ id: 'sonnet', label: 'Sonnet' }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }, { id: 'claude-opus-4-1', label: 'Claude Opus 4.1' }, { id: 'claude-opus-5-6', label: 'Claude Opus 5.6' }];
+    expect(claudeModelFor('', list)).toBe('claude-code/claude-opus-5-6');
+    expect(claudeModelFor('claude-code/claude-sonnet-5-5', list)).toBe('claude-code/claude-sonnet-5-5');
+    expect(claudeModelFor('claude-code/claude-opus-3', list)).toBe('claude-code/claude-opus-5-6');
+    // Not listed yet: the pick stands; nothing is made up without one.
+    expect(claudeModelFor('claude-code/claude-sonnet-5-5', null)).toBe('claude-code/claude-sonnet-5-5');
+    expect(claudeModelFor('', null)).toBe('');
+    expect(claudeModelFor('', [])).toBe('');
+    expect(claudeModelFor('', list.filter((m) => !m.id.includes('opus')))).toBe('claude-code/claude-sonnet-5-5');
+  });
+
+  it('a plan\'s picked model is remembered with its plan and goes with it; a Hoody model is never remembered', () => {
+    const kept = parseRemembered({ v: 2, agent: null, approvals: 'default', runsWith: 'claude', model: 'claude-code/claude-sonnet-5-5' });
+    expect(kept.model).toBe('claude-code/claude-sonnet-5-5');
+    expect(parseRemembered({ v: 2, agent: null, approvals: 'default', runsWith: 'hoody', model: 'openai/gpt-5' }).model).toBeUndefined();
+    expect(parseRemembered({ v: 2, agent: null, approvals: 'default', runsWith: 'antigravity', model: 'claude-code/claude-sonnet-5-5' }).model).toBeUndefined();
+    expect(withPicks(kept, { approvals: 'strict' }).model).toBe('claude-code/claude-sonnet-5-5');
+    expect(withPicks(kept, { runsWith: 'hoody' }).model).toBeUndefined();
   });
 
   it('the default model is the free Hoody model, never an Anthropic one; Claude Code starts on its own default', () => {

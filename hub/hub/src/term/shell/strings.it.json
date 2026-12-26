@@ -46,6 +46,7 @@
   "loading": "Caricamento…",
   "notFound": "Nessuna pagina a questo indirizzo.",
   "leave.intro": "Vuoi uscire dall'Hub ora?",
+  "leave.botDraft": "Quello che hai scritto nel campo messaggio di un Bot non viene conservato.",
   "leave.confirm": "Esci comunque",
   "leave.body_one": "In questo Hub è ancora in corso {{count}} caricamento o modifica. Se esci, l'operazione si interrompe. Potrebbe però essere già riuscita. Ricontrolla dopo.",
   "leave.body_many": "In questo Hub sono ancora in corso {{count}} caricamenti o modifiche. Se esci, si interrompono. Ogni operazione potrebbe però essere già riuscita. Ricontrolla dopo.",

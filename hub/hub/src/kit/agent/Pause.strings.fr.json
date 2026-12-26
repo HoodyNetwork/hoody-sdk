@@ -4,7 +4,7 @@
   "pause.pausing": "Mise en pause…",
   "pause.resume": "Reprendre",
   "pause.resuming": "Reprise…",
-  "pause.strip": "En pause · les échanges attendent à leur prochaine étape",
+  "pause.strip": "En pause · les tours attendent à leur prochaine étape",
   "pause.band": "Les agents sur {{computer}} sont en pause. Les messages envoyés sont reçus et restent en attente jusqu’à la reprise.",
   "pause.unsure": "Les agents sur {{computer}} sont peut-être en pause. La réponse au dernier changement n’est pas arrivée. Vérification en cours.",
   "pause.unsureStrip": "Peut-être en pause",

@@ -2,8 +2,8 @@
  Home                  │  Files                                                                   [Use with your agent]
  Computers             │  The folders on your computers.
 ▌Files    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
- Bots     │ Mount atlas on your device                                                                 Esc × │────────
- Email    │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
+ Bots     │ Mount atlas on your device                                                                 Esc × │
+ Email    │ ──────────────────────────────────────────────────────────────────────────────────────────────── │────────
  Domains  │ Use this address as a network drive.                                                             │
  Board    │                                                                                                  │
  Demo     │                                                                                                  │
@@ -12,29 +12,29 @@
 On atlas ▾│ Keys and tokens.                                                                                 │
  Programs │                                                                                                  │
  Schedules│ https://•••• [copy] [QR] [Open Keys and tokens]                                                  │
- Scripts  │                                                                                                  │────────
- Logs     │ Your device                                                                                      │
+ Scripts  │                                                                                                  │
+ Logs     │ Your device                                                                                      │────────
  Tunnels  │ (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone                                                       │
- Notes    │ Finder opens the files as a read-only drive.                                                     │opy all]
- AI    Wai│ 01  In Finder, choose Go > Connect to Server (Command-K).                                        │        ▄
- VMs      │ 02  Paste the address in the Server Address field.                                               │ [copy] █
-          │ 03  Click Connect.                                                                               │        █
-          │ 04  Open the drive under Locations in the Finder sidebar.                                        │ [copy] █
-          │                                                                                                  │        █
-          │                                                                                          [Close] │ [copy] █
-          └──────────────────────────────────────────────────────────────────────────────────────────────────┘        █
-                       │  ▸ More lines: background, list, unmount without waiting                                     █
-Account                │    Without waiting, files not yet sent stay in the mount's cache until you run the same mount█
- Plans & Billing       │    again (same computer, same folder there, same PC folder).                                 █
- Referrals             │                                                                                              █
+ Notes    │ Finder opens the files as a read-only drive.                                                     │
+ AI    Wai│ 01  In Finder, choose Go > Connect to Server (Command-K).                                        │opy all]█
+ VMs      │ 02  Paste the address in the Server Address field.                                               │        █
+          │ 03  Click Connect.                                                                               │ [copy] █
+          │ 04  Open the drive under Locations in the Finder sidebar.                                        │        █
+          │                                                                                                  │ [copy] █
+          │                                                                                          [Close] │        █
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘ [copy] █
+                       │  These lines are for a macOS or Linux terminal.                                              █
+Account                │  ▸ More lines: background, list, unmount without waiting                                     █
+ Plans & Billing       │    Without waiting, files not yet sent stay in the mount's cache until you run the same mount█
+ Referrals             │    again (same computer, same folder there, same PC folder).                                 █
  Keys and tokens       │                                                                                              █
- API                   │  ── About this computer ─────────────────────────────────────────────────────────────────────█
- Notifications      26 │  The computer these steps are for.                                                           █
- Account               │  Computer      atlas [copy]                                                                  █
-                       │  Access rules  None: the address is the key                                                  ▀
- + Rent servers        │  This session  Can change files
- Guide                 │
- Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │                                                                                              █
+ Notifications      26 │  ── About this computer ─────────────────────────────────────────────────────────────────────█
+ Account               │  The computer these steps are for.                                                           █
+                       │  Computer      atlas [copy]                      This session  Can change files              █
+ + Rent servers        │  Access rules  None: the address is the key                                                  █
+ Guide                 │                                                                                              █
+ Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────▀
                        │
 hub.example.test       │  Files address                                https://••••               [copy] [QR] [Mount]
  Page shortcuts paused

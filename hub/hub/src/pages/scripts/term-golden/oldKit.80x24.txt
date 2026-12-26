@@ -2,23 +2,23 @@
  Scripts                                                  [Use with your agent]
  Small programs on your computers that answer an address or run on a
  schedule.
- / Search               Filters ▾       3 scripts  [↻ Refresh]  View options ▾█
- i borealis: Runs an older Scripts program. You can read and test its scripts.█
-   To change them, update the computer.                                       █
- ─────────────────────────────────────────────────────────────────────────────█
-   Script ↑                      Status              Address                  █
- ▌ Daily digest  Read-only       —                   /daily-digest           ⋯█
-   Writes a summary of the day.                                               █
-   Order status  Read-only       —                   /orders/:id             ⋯█
-   Look up one order by its id.                                               █
-   Weather lookup  Read-only     —                   /weather                ⋯█
-   Current weather for a city.                                                █
-                                                                              █
- ▸ Advanced                                                                   █
-                                                                              █
- Questions
- ▸ What is a script?
- ▸ Do I need to know how to code?
- ▸ What can a script do?
- ▸ How does the assistant write a script?
+ / Search               Filters ▾        3 scripts  [↻ Refresh]  View options ▾
+ i borealis: Runs an older Scripts program. You can read and test its scripts.
+   To change them, update the computer.
+ ──────────────────────────────────────────────────────────────────────────────
+   Script ↑                       Status              Address
+ ▌ Daily digest  Read-only        —                   /daily-digest           ⋯
+   Writes a summary of the day.
+   Order status  Read-only        —                   /orders/:id             ⋯
+   Look up one order by its id.
+   Weather lookup  Read-only      —                   /weather                ⋯
+   Current weather for a city.
+
+ ▸ Advanced
+
+
+
+
+
+ ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -9,7 +9,7 @@
 // only switch tabs; Access rules is one section whose Verdict says what holds now, with the change under it; People and
 // Computers are each one section holding one table. A section shows at most one Band: several things to say at once
 // are its sentences, each in its own span (tests and readers find each sentence whole).
-import { computerShownState, hostEnv, useCan, useCore } from '@core';
+import { computerShownState, useCan, useCore } from '@core';
 import { AnatomySection, Band, Button, ComputerStatePill, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, RowNote, Stack, statusPillMetrics, Tabs, Tag, useComputerStateWord, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
 import { useEffect, useState } from 'react';
 import { useMembers, useProjectComputerList, useProjectRules } from '../data';
@@ -97,17 +97,15 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
     { label: t('pp.ov.fact.realms'), value: t('pp.ov.realms.value') },
   ];
 
-  const web = hostEnv().browserPage === true;
   const overview = (
     <AnatomySection
       id="pp-glance"
       title={t('pp.ov.glance')}
-      // What a project does, in a sentence: over the facts on the web, under them in a terminal (the facts come first there).
-      {...(web ? { description: t('pp.ov.lede') } : {})}
       // What the Agent is given (a privacy promise), shown with its action only.
       {...(explain.action ? { promise: t('pp.ov.explainPromise') } : {})}
       actions={{
-        ...(explain.action ? { primary: explain.action } : {}),
+        // Secondary: the facts are what this tab is for, the Agent only words them.
+        ...(explain.action ? { secondary: [explain.action] } : {}),
         menu: [{ id: 'how', label: t('pp.ov.how'), icon: 'external', onAction: () => openOutside(DOCS_PERMISSIONS) }],
       }}
       // Undefined when no band shows: an empty fragment is truthy and the section would draw an empty notices box.
@@ -125,8 +123,9 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       ) : undefined}
       state={{ kind: 'ready' }}
     >
-      <Facts items={glance} layout="spec" featured={0} columns={1} label={t('pp.ov.glance')} />
-      {web ? null : <RowNote>{t('pp.ov.lede')}</RowNote>}
+      {/* What a project does, in a sentence, under the facts: they come first. */}
+      <Facts items={glance} columns={1} label={t('pp.ov.glance')} />
+      <RowNote>{t('pp.ov.lede')}</RowNote>
     </AnatomySection>
   );
 
@@ -136,13 +135,16 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       {!doc && rulesState === 'failed' ? (
         <ErrorState size="compact" error={rules.error} title={t('pp.rules.error')} onRetry={() => void rules.refetch()} />
       ) : (
-        <Verdict tone="state" label={t('pp.rules.now')} next={[t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}>
+        <Verdict tone="state" label={t('pp.rules.now')}>
           {rulesSentence}
         </Verdict>
       )}
       <AnatomySection
         id="pp-rules"
         title={t('pp.rules.title', { name: project.name })}
+        // Which computers the choices below decide for, said once above them: their own lines say only who gets in. What
+        // happens to a computer with rules of its own stands under the choices, for the picked one; without them, here.
+        description={editableRules ? t('pp.rules.ledeFull') : [t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}
         {...(doc && doc.hooks > 0 ? { note: t('pp.rules.hooksIgnored') } : {})}
         state={{ kind: 'ready' }}
       >

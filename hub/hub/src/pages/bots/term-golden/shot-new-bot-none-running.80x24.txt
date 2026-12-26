@@ -1,24 +1,24 @@
  New Bot                                                              [× Close]
  A Bot is an assistant on one of your computers.
  ──────────────────────────────────────────────────────────────────────────────
+ Start from a ready-made Bot                                                  █
+                                                                              █
  Computer                               Name                                  █
- ┃ Choose a computer ▾                  │ plucky-ruby-… [Suggest another name]█
+ │ Choose a computer ▾                  │ plucky-ruby-… [Suggest another name]█
  No computer is running in this realm.                                        █
  Start one, then come back.                                                   █
  ─────────────────────────────────────────────────────────────────────────────█
- Permissions and access                                                       █
+ Which model answers you?                                                     █
                                                                               █
- ─────────────────────────────────────────────────────────────────────────────█
+ Choose a computer first                                                      █
                                                                               █
- Allow everything                                                     [■ on ] █
- This Bot’s tasks can run commands and change files without asking            █
- you. You can turn this off later in Settings → Behaviour.                    █
-                                                                              █
- Public link                                                          [□ off] █
- Gives this Bot its own address ending in .hoody.bot, for people and
- apps you give a key.
+ Instructions (optional)                                                      █
+ │ For example: Keep answers short. Ask me before you spend money.
 
- Model
- Hoody Free ▂▄___                                               [Change model]
+ You can change the model, instructions, helpers, voice and more later in the
+ Bot's settings.
+ ─────────────────────────────────────────────────────────────────────────────
+ Permissions and access
+
  ──────────────────────────────────────────────────────────────────────────────
                                                           [Cancel]  Create Bot

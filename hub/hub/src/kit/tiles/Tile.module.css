@@ -1,0 +1,646 @@
+/* Tile (Tile.tsx): the body of a dashboard card. One left edge for everything in it; what must be seen from afar is large,
+   the rest is quiet. The body fills its card, so a line at its foot stands at the card's foot. */
+.tile {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-block-size: 100%;
+  min-inline-size: 0;
+
+  /* A small tile's one line of trouble wraps, so its button never leaves the tile. */
+  --compact-empty-overflow: visible;
+  --compact-empty-wrap: anywhere;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-white-space: normal;
+
+  /* Curves and bars carry the design's own colour, at a lightness that reads on a light and on a dark card. */
+  --chart-lead: var(--hx-chart-acc);
+  --chart-next: var(--hx-ink);
+}
+
+.tile .spark {
+  color: var(--chart-lead);
+}
+
+/* The card of a tile is as high as what it shows, and the cards of one row end level, on a page of its own as on Home. A
+   table or a list scrolls inside past its size's height; a page of the person's own has no height of its own and keeps
+   that of its size. */
+@container content (width >= 600px) {
+  .card[data-footprint][data-acts] {
+    align-self: stretch;
+  }
+
+  .card[data-footprint][data-acts] > [data-parts]:not(:has([data-kind=frame])) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    block-size: auto;
+    max-block-size: none;
+  }
+
+  .card[data-footprint][data-acts] > [data-parts]:has([data-kind=table], [data-kind=list], [data-waits=rows]) {
+    max-block-size: var(--list-most, max(var(--fp-body), 560px));
+  }
+}
+
+/* On a phone the page scrolls, never a tile in it: a list that ended before its last row would look whole. */
+@container content (width < 600px) {
+  .card.card[data-footprint][data-acts] > [data-parts]:not(:has([data-kind=frame])) {
+    max-block-size: none;
+  }
+}
+
+/* The one line about what a dashboard waits for (ConnectLine.tsx): over the whole width, as high as its words, never an empty
+   box of a card's height. */
+.connect.connect[data-footprint][data-acts] {
+  align-self: stretch;
+}
+
+.connect.connect[data-footprint][data-acts] > [data-parts] {
+  block-size: auto;
+  max-block-size: none;
+}
+
+/* Title and value on one line: without a head above it the body's padding is the same over and under it. */
+.tile:has(> .lined) {
+  margin-block-end: calc(var(--sp-4) - var(--pad-card));
+}
+
+/* A tile whose value comes from the Hub opens the page of it: its title is the link, and the link takes every press on the
+   card. What has a press of its own (rows, buttons) lies over it. */
+.card {
+  position: relative;
+}
+
+.goes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+  outline: none;
+}
+
+.goes::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-card);
+  content: "";
+}
+
+/* The ring stands round what a press takes, the card, and not a second time round the words; inside its edge, because a
+   design with round corners clips the card. */
+.card .goes[data-focus-visible] {
+  box-shadow: none;
+}
+
+.goes[data-focus-visible]::after {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.goesName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goesSign {
+  flex: none;
+  color: var(--hx-link);
+}
+
+.goesOver,
+.tile > [data-acts] {
+  position: relative;
+}
+
+/* What is missing stands in the card's own padding, not in a second one. */
+.tile > [data-acts] {
+  padding: 0;
+}
+
+/* A box that asks for one value: the words, then the button beside them, or below where the card is too narrow for both. */
+.tile > [data-empty-compact] {
+  flex-wrap: wrap;
+}
+
+.tile > [data-empty-compact] > :nth-child(2) {
+  flex: 1 1 60%;
+}
+
+.tile > [data-empty-compact] > :nth-child(3) {
+  display: none;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* A table in a tile is what the tile is for, so it has the letters of the other tiles; the small ones on a dense page. */
+.main > * {
+  --table-letters: var(--dense-letters, var(--t-body));
+
+  min-inline-size: 0;
+}
+
+.figure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* What holds a large figure or word: its width is the figure's room, its letters the figure's largest size. */
+.number,
+.level,
+.state {
+  container-type: inline-size;
+  font: var(--t-display);
+}
+
+/* The figure in the look's largest letters, smaller when its characters (--room, their width in em) would not fit the
+   tile; never below the size of a small heading, where it wraps. A page read from afar lets it grow (--figure-most, times
+   the largest letters). It keeps its digits' own widths; only a column of numbers needs equal ones. */
+.digits,
+.word {
+  font-size: max(var(--fs-xl), min(calc(100% * var(--figure-most, 1)), calc(100cqi / var(--room, 4)), var(--figure-high, 100cqi)));
+}
+
+.digits {
+  min-inline-size: 0;
+  color: var(--value-ink, var(--hx-ink));
+  letter-spacing: var(--tracking-title);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+/* The unit grows with its figure, at a third of its letters, so that beside a large one it still reads as its unit. */
+.unit,
+.of {
+  color: var(--hx-muted);
+  font: var(--t-body);
+  font-size: max(var(--fs-md), min(calc(34% * var(--figure-most, 1)), calc(34cqi / var(--room, 4)), calc(0.34 * var(--figure-high, 100cqi))));
+  overflow-wrap: anywhere;
+}
+
+.number {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: var(--figure-at, normal);
+  gap: var(--sp-2);
+}
+
+/* A number that counts what is broken: the warning's sign before it, as large as its digits ask for. */
+.flagged {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.flagged > :first-child {
+  flex: none;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.good {
+  color: var(--hx-ok);
+}
+
+.look {
+  color: var(--hx-warn);
+}
+
+.bad {
+  color: var(--hx-danger);
+}
+
+/* The Hub's word at a tile that shows an example: beside the title, never cut. Quiet, in the design's own colours, for it stands
+   at every tile and the line above them says the same (ConnectLine.tsx); what makes an example plain are its pale values too. */
+.example {
+  flex: none;
+  padding-inline: var(--sp-2);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-pill);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* An example is seen to be one before it is read: its values are pale where the person's own are dark, its marks are grey, and
+   no colour in it says good or bad (Tile.tsx). */
+.tile[data-example] {
+  --value-ink: var(--hx-muted);
+  --hx-meter-fill: var(--hx-muted-fill);
+  --chart-lead: var(--hx-muted-fill);
+  --chart-next: var(--hx-line-strong);
+}
+
+.tile[data-example] :is(.main, .main td, .main th, .named, .lineValue) {
+  color: var(--hx-muted);
+}
+
+.tile[data-example] :is(.digits, .word) {
+  font-weight: var(--fw-regular);
+}
+
+/* Its card is not filled in yet: the page shows through it, so from across a room too it is not one of the person's own. */
+.card:has(> * > .tile[data-example]) {
+  background: transparent;
+}
+
+.card:has(> * > .tile[data-example]) h2 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The card's head gives the word its whole width; the title takes a second line where the two do not fit. */
+.card :has(> .example) {
+  flex: none;
+}
+
+/* Today's row of a plan: heavier letters, and the Hub's word behind its name on the design's own accent. */
+.now {
+  font-weight: var(--fw-semibold);
+}
+
+.today {
+  display: inline-block;
+  margin-inline-start: var(--sp-1);
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+/* The small line stands at the foot of a tall card and right under the number in a low one. */
+.trend {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-block-size: var(--sp-7);
+}
+
+.trend > .spark {
+  block-size: 100%;
+  max-block-size: 40px;
+}
+
+/* Over three columns and more the line is the tile: it takes the free height, whatever the drawing's own is. */
+.trendWide {
+  position: relative;
+  min-block-size: 160px;
+}
+
+.trendWide > .spark {
+  position: absolute;
+  inset: 0;
+  max-block-size: none;
+}
+
+/* Title and value on one line, the title as in every card's head. */
+.lined {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.oneLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  min-inline-size: 0;
+}
+
+.lineTitle {
+  flex: 1 1 0;
+  min-inline-size: min-content;
+}
+
+/* Its own direction, and only as wide as its words, so it stays at the start of the line in either. */
+.lineTitle > bdi {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.lineTitle [data-hub-heading] {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+
+.lineValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+  font: var(--t-section);
+}
+
+.oneLine .digits,
+.oneLine .word {
+  font-size: inherit;
+}
+
+/* A strip: the value follows its title, the way on stands at the end. */
+.strip {
+  justify-content: center;
+}
+
+/* As high as its button from the start, so nothing below moves when the button comes with the value. */
+.strip .oneLine {
+  min-block-size: max(var(--ctl-h-sm), var(--touch-min));
+}
+
+.strip .lineTitle {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+/* As wide as its words: what does not fit beside the title goes under it, over the whole width. */
+.strip .lineValue {
+  flex: 1 1 auto;
+  font: var(--t-stat);
+}
+
+.strip .state {
+  flex: 1;
+  flex-flow: row wrap;
+  align-items: baseline;
+  container-type: normal;
+  gap: var(--sp-1) var(--sp-3);
+  font: inherit;
+}
+
+.strip .buttons {
+  flex-flow: row wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.meter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: var(--figure-at, normal);
+  gap: var(--sp-3);
+}
+
+.level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+}
+
+.meter .bar {
+  block-size: var(--sp-3);
+}
+
+/* A level worth a word: its blocks and its word take the colour of the sign before it. */
+.tile .bar[data-tone=warn] {
+  --hx-meter-tone: var(--hx-warn-fill);
+  --hx-meter-edge: var(--hx-warn);
+}
+
+.tile .bar[data-tone=danger] {
+  --hx-meter-tone: var(--hx-danger-fill);
+  --hx-meter-edge: var(--hx-danger);
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.share:has(> .look) {
+  color: var(--hx-warn);
+  font-weight: var(--fw-semibold);
+}
+
+.share:has(> .bad) {
+  color: var(--hx-danger);
+  font-weight: var(--fw-semibold);
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+.none {
+  color: var(--hx-muted);
+}
+
+.small {
+  margin-inline-start: var(--sp-1);
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+}
+
+.state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: var(--figure-at, normal);
+  gap: var(--sp-2);
+}
+
+.word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.word > .digits {
+  font-size: inherit;
+}
+
+/* The sign grows and shrinks with its word. */
+.word > :not(.digits) {
+  flex: none;
+  inline-size: 0.7em;
+  block-size: 0.7em;
+}
+
+.says {
+  color: var(--hx-muted);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+/* The sentence under a state is half of its answer ("until six"), so it is read from as far as a title. */
+.state .says {
+  font-size: var(--says-letters, var(--fs-lg));
+}
+
+.note {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Links in a tile with room: one large button each, side by side while each has room for its words (--door em is the widest, 2 em
+   the sign after them), else under each other. */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, calc((var(--door, 1) + 2) * 1em + 2 * var(--sp-4)))), 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  font: var(--t-title);
+  list-style: none;
+}
+
+.doors > li {
+  min-inline-size: 0;
+}
+
+.doors .door {
+  block-size: auto;
+  min-block-size: 96px;
+  inline-size: 100%;
+  padding: var(--sp-4);
+  font: var(--t-title);
+}
+
+/* Buttons stand under each other at one left edge; how the last press ended is beside its button, or under it when narrow. */
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.press {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* The ways to settle a change whose answer was lost, together after its sentence. */
+.settle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* While a value is on its way (Waiting.tsx): a quiet band in the middle of the line its letters will take. */
+.blocks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.blank {
+  --quiet: color-mix(in srgb, var(--hx-ink) 8%, transparent);
+
+  display: inline-block;
+  max-inline-size: 100%;
+  background: linear-gradient(var(--quiet), var(--quiet)) center / 100% 0.6em no-repeat;
+}
+
+.short {
+  inline-size: 2.4em;
+}
+
+.middle {
+  inline-size: 9em;
+}
+
+.long {
+  inline-size: 14em;
+}
+
+.barBlank,
+.plotBlank {
+  display: block;
+  background: color-mix(in srgb, var(--hx-ink) 8%, transparent);
+}
+
+/* A large field asks for less than a line of text. */
+.plotBlank {
+  inline-size: 100%;
+  background: color-mix(in srgb, var(--hx-ink) 4%, transparent);
+}
+
+.lineBar {
+  block-size: var(--sp-2);
+}
+
+.rowsBlank {
+  display: flex;
+  flex-direction: column;
+}
+
+.rowBlank {
+  display: flex;
+  align-items: center;
+  min-block-size: max(var(--widget-row-h), var(--touch-min));
+  font: var(--t-small);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A computer's row without values: why, and the button beside it. */
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.rowLate {
+  display: block;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* What is wrong with values that still stand: the reason, then the way on. */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.foot > :first-child {
+  flex: none;
+}
+
+.footWords {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

@@ -50,24 +50,32 @@ export const SLOTS = {
   MessageRowBody: { title: 'text', marks: 'text', line: 'text', when: 'text' },
   // Its second line in the narrow list: the part that is never cut (a sender's address, a ticket's status).
   MessageLineFit: { keeps: 'text' },
-  SettingRow: { label: 'text', help: 'text', actions: 'actions', children: 'field' },
+  // actions: what stands at the row's end, a state with no control here included.
+  SettingRow: { label: 'text', help: 'text', actions: 'row-end', children: 'field' },
   SettingSwitch: { label: 'text', help: 'text', actions: 'actions' },
   // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
   Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
   // end: the controls at the end of a chat's activity line (Stop, Open Tasks).
-  // mark: the picture of who is at work, in the loader's place.
-  ActivityLine: { mark: 'line-mark', end: 'actions' },
+  // mark: the picture of who is at work, in the loader's place. more: what opens the tasks at work, right after the words.
+  ActivityLine: { mark: 'line-mark', more: 'line-more', end: 'actions' },
   /** A toolbar's start (kit/layouts/PageHeader.tsx Toolbar): a control of the list under it, as at a table's toolbar end. */
   Toolbar: { start: 'toolbar' },
   OutcomeBanner: { children: 'text', body: 'inline-text', actions: 'actions' },
-  EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
+  // picture: a drawing in the icon tile's place.
+  EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text', picture: 'picture' },
+  // "This computer is too old for this" (kit/states/RestartComputer.tsx): a page's frame, and the words with the restart behind them.
+  RestartFrame: { body: 'text', secondary: 'actions' },
+  RestartLine: { children: 'text' },
+  // The kit Outcome's own words after its verdict, on the same line.
+  Outcome: { detail: 'inline-text' },
+  FreePlanAvailability: { action: 'actions' },
   IntroPanel: { actions: 'intro-actions', hide: 'actions', calloutAction: 'intro-actions' },
   ErrorState: { body: 'text', action: 'actions', secondary: 'actions' },
   // A panel frame keeps its navigation, actions and save status in separate regions.
   PanelFrame: { actions: 'actions', tabs: 'panel-tabs', footer: 'panel-status' },
   PageHeader: { actions: 'page-actions' },
   HeaderReadout: { value: 'inline-text', note: 'inline-text' },
-  FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
+  FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text', picture: 'picture' },
   NoAccessState: { body: 'text', action: 'actions' },
   // limitOffer: the way on under a turn that met its model's limit.
   SessionView: { empty: 'empty', limitOffer: 'limit-offer' },
@@ -108,15 +116,17 @@ export const SLOTS = {
   Dialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions', footer: 'actions' },
   ConfirmDialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' },
   DangerConfirm: { titleMark: 'mark', body: 'inline-text' },
+  /** A confirm that names its effects (kit/agent/ConfirmEffect.tsx): the line under them, a sentence or a command as written. */
+  ConfirmEffect: { note: 'inline-text' },
   Drawer: { subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'foot-reason', primaryOnPhone: 'actions' },
   AnatomySection: { notices: 'notices' },
-  DetailHeader: { title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions' },
+  DetailHeader: { title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions', tools: 'header-actions' },
   Composer: { mic: 'voice-mic', talk: 'voice-bar', captions: 'voice-captions' },
   ActionMenu: { trigger: 'menu-trigger' },
   /** A CodeEditor's own toolbar (kit/forms/CodeEditor.tsx): the page's controls after Find and the caret line. */
   CodeEditor: { tools: 'actions' },
-  /** A LoadScreen (kit/states/LoadScreen.tsx): one notice under its plate, the page's buttons under its cards, and what to do next. */
-  LoadScreen: { notice: 'notices', actions: 'actions', next: 'body' },
+  /** A form's list of models (kit/pickers/ModelRows.tsx): what connects the chosen row, right under it. */
+  ModelRows: { under: 'row-setup' },
   Tabs: { before: 'tabs-control', after: 'tabs-control', end: 'tabs-end' },
   /** A cell's stacked lines (kit/data/cells). Its children slot type is the slot it stands in, so in a
    *  DataTable cell the detector checks each child as cell content (anatomy.cjs slotProblems: a part passes its slot on). */
@@ -124,6 +134,9 @@ export const SLOTS = {
   /** A cell's leading mark in a fixed gutter, its text, and what follows it (kit/data/cells MarkCell): each is cell
    *  content (an icon or a status mark, then words), checked as the cell it stands in. */
   MarkCell: { mark: 'cell', children: 'cell', after: 'cell' },
+  /** A row that reads from the top (kit/data/StateRow): its name, its state and its facts are words, and its own lines are
+   *  cell content, checked as the cell it stands in. */
+  StateRow: { name: 'cell', state: 'inline-text', facts: 'text', children: 'cell' },
   // Track's step and Verdict: a step's tags, result and why sentence are inline text; the plate's
   // next line is inline text, its slot (the thing itself) and facts are body parts.
   TrackStep: { tags: 'inline-text', result: 'inline-text', why: 'inline-text' },
@@ -185,6 +198,10 @@ export const SLOT_TYPES = {
   mark: ['ComputerMark'],
   /** Who is at work on a chat's activity line: a Bot's own picture (decoration: the words carry the meaning). */
   'line-mark': ['BotMark'],
+  /** An empty place's picture: one of the Hub's own drawings (decoration: the title says the same). */
+  picture: ['Drawing', 'ShellPicture'],
+  /** Right after that line's words: a Row with the one button that opens the Bot's tasks at work ("2 tasks"). */
+  'line-more': ['Row'],
   /** Why a drawer's primary waits: `inline-text`, or the one line that leads to what is missing. */
   'foot-reason': [
     'IdChip',
@@ -209,6 +226,7 @@ export const SLOT_TYPES = {
     'FaqLink',
     'ChatNames',
     'ComputerLink',
+    'RestartLine',
     'ReasonLine',
   ],
   /** A RailPane's resize handle, lying over its end edge: the kit's one pane handle. */
@@ -216,6 +234,8 @@ export const SLOT_TYPES = {
   /** A chat's way on when its model's limit is reached: the kit's one offer (kit/agent/ForkMenu.tsx), which SessionView draws
    *  under the turn and ConversationView hands to it. */
   'limit-offer': ['ContinueOnHoody'],
+  /** A plan's sign-in, or a provider's own sign-in or key. */
+  'row-setup': ['PlanSignIn', 'RowSetup'],
   /** `text` without the pieces that render block markup: AddressRow (an <li>), ErrorDetails (a disclosure), IpInfo (a <dl>). */
   'inline-text': [
     'IdChip',
@@ -240,6 +260,7 @@ export const SLOT_TYPES = {
     'FaqLink',
     'ChatNames',
     'ComputerLink',
+    'RestartLine',
   ],
   footer: ['FormFooter', 'DrawerCancel', 'Outcome', 'Button', 'TextButton', 'LinkButton', 'ReasonButton', 'ActionMenu', 'ActionBar'],
   text: [
@@ -268,6 +289,7 @@ export const SLOT_TYPES = {
     'FaqLink',
     'ChatNames',
     'ComputerLink',
+    'RestartLine',
   ],
   actions: [
     'FaqLink',
@@ -283,7 +305,31 @@ export const SLOT_TYPES = {
     'QrButton',
     'PageLinkTo',
     'FileButton',
+    // The kit's "Use with your agent" button with its drawer: the action of the line on Domains and Email.
+    'AgentHint',
     'ActionBar',
+  ],
+  /** The end of a settings row (SettingRow `actions`): the actions, the kit's Pause and Stop everything controls, or a state
+   *  that has no control here ("Set per realm", "On"). Its own type, so the other `actions` slots never take a state. */
+  'row-end': [
+    'FaqLink',
+    'Button',
+    'IconButton',
+    'LinkButton',
+    'TextButton',
+    'ActionMenu',
+    'ReasonButton',
+    'ItemActions',
+    'CopyButton',
+    'Fab',
+    'QrButton',
+    'PageLinkTo',
+    'FileButton',
+    'AgentHint',
+    'ActionBar',
+    'StatusPill',
+    'PauseControl',
+    'StopAllButton',
   ],
   field: [
     'TextField',
@@ -388,11 +434,11 @@ export const SLOT_TYPES = {
   ],
   /** DataTable's toolbar end (toolbarEnd): the actions list plus SegmentedControl, the table's own view switch
    *  (composites pass where the kit declares them, narrow types, not the shared lists). */
-  toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'ActionBar', 'SegmentedControl'],
+  toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint', 'ActionBar', 'SegmentedControl'],
   /** DataTable's `markAll`: the one button of a message list with unread rows. */
   'mark-all': ['MarkAllRead'],
   /** One sentence of context under the toolbar, with an optional inline action. */
-  'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'Row', 'RowNote', 'TextButton'],
+  'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RestartLine', 'Row', 'RowNote', 'TextButton'],
   /** DataTable's card renderer (cardRender): body parts plus CutFrame, the card's own cut-to-fit frame. */
   card: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'CutFrame'],
   /** DataTable's expanded row (renderExpanded): body parts plus AddressField, the row's full address. */
@@ -400,8 +446,8 @@ export const SLOT_TYPES = {
   /** A DataTable column cell: text parts plus RowNote, the kit's muted sentence in a row's cell (Display.tsx), CellLines,
    *  the cell's parts stacked as lines (kit/data/cells), MarkCell, a leading mark before the cell's words (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
    *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row), and a computer's letter and state (kit/data/ComputerRow), and SpeedBars, the
-   *  speed marks right after a model's name (kit/widgets/SpeedBars). */
-  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars'],
+   *  speed marks right after a model's name (kit/widgets/SpeedBars), and StateRow, a whole row of a list (kit/data/StateRow). */
+  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RestartLine', 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars'],
   /** ConversationView's usage and session panes: the conversation's own panels, nowhere else. */
   'conv-usage': ['UsageTab'],
   'conv-session': ['SessionView', 'SessionTab'],
@@ -476,7 +522,8 @@ export const SLOT_TYPES = {
     'Outcome',
     'AnatomySection',
   ],
-  empty: ['EmptyState', 'FirstUseState', 'NoAccessState'],
+  /** FreePlanAvailability draws an EmptyState itself: the one block of an account with no server. */
+  empty: ['EmptyState', 'FirstUseState', 'NoAccessState', 'FreePlanAvailability'],
   /** `text` without AddressRow (it renders an <li>). */
   'header-text': [
     'IdChip',
@@ -503,6 +550,7 @@ export const SLOT_TYPES = {
     'FaqLink',
     'ChatNames',
     'ComputerLink',
+    'RestartLine',
   ] as const,
   /** `actions` without Fab (a fixed-position portal, not an inline header action). */
   'header-actions': [
@@ -518,6 +566,7 @@ export const SLOT_TYPES = {
     'QrButton',
     'PageLinkTo',
     'FileButton',
+    'AgentHint',
     'ActionBar',
   ] as const,
   /** A page header's actions: `actions` plus the HeaderReadout figure plate before the primary. */
@@ -535,6 +584,7 @@ export const SLOT_TYPES = {
     'QrButton',
     'PageLinkTo',
     'FileButton',
+    'AgentHint',
     'ActionBar',
     'HeaderReadout',
   ] as const,

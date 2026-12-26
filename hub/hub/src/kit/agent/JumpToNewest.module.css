@@ -17,6 +17,21 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+/* The conversation's line in the label's place: its picture, then its words, cut at their end. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.words {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (forced-colors: active) {
   .rule { border-block-start-color: CanvasText; }
 }

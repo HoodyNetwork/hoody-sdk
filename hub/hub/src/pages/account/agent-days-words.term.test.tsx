@@ -27,7 +27,7 @@ const says = (p: PageSession, words: string): boolean => all(p).some((n) => n.na
 
 test('the agent sign-in row says how long an agent stays signed in from this device', async () => {
   // The terminal has its own words for these keys (on live it has none, and the web words are drawn).
-  for (const k of ['ag.rowHelp', 'ag.notSaved', 'faq.agentDays.a']) expect({ k, has: typeof term[k] }).toEqual({ k, has: 'string' });
+  for (const k of ['ag.rowHelp', 'ag.notSaved']) expect({ k, has: typeof term[k] }).toEqual({ k, has: 'string' });
   s = await renderPage({ page: 'account', cols: 120, rows: 40, path: '/account?section=agent-sign-in' });
   await s.settle();
   // Controls: the section and its row are drawn, with the field's own help (the same words on the web and here).

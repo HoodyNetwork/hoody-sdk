@@ -263,14 +263,16 @@ describe('disconnect: what a read proves', () => {
 describe('disconnect: the state shown', () => {
   it('a send in flight, then a hold, then the mark', () => {
     const closing = { kind: 'closing' as const, at: 1000 };
-    expect(disconnectState({ sending: true, pending: true, mark: closing, now: 1000 })).toBe('sending');
-    expect(disconnectState({ sending: false, pending: true, mark: closing, now: 1000 })).toBe('pending');
-    expect(disconnectState({ sending: false, pending: false, mark: undefined, now: 1000 })).toBe('idle');
+    expect(disconnectState({ sending: true, pending: true, mark: closing, listedAt: 1000 })).toBe('sending');
+    expect(disconnectState({ sending: false, pending: true, mark: closing, listedAt: 1000 })).toBe('pending');
+    expect(disconnectState({ sending: false, pending: false, mark: undefined, listedAt: 1000 })).toBe('idle');
   });
-  it('Disconnecting turns Still listed at STILL_MS, not before', () => {
+  it('Disconnecting turns Still listed by a read made STILL_MS after it that lists the session, not by an earlier one', () => {
     const closing = { kind: 'closing' as const, at: 1000 };
-    expect(disconnectState({ sending: false, pending: false, mark: closing, now: 1000 + STILL_MS - 1 })).toBe('closing');
-    expect(disconnectState({ sending: false, pending: false, mark: closing, now: 1000 + STILL_MS })).toBe('still');
+    expect(disconnectState({ sending: false, pending: false, mark: closing, listedAt: 1000 + STILL_MS - 1 })).toBe('closing');
+    expect(disconnectState({ sending: false, pending: false, mark: closing, listedAt: 1000 + STILL_MS })).toBe('still');
+    // No read lists it (nothing complete was read, or the list cannot tell): nothing is said of it.
+    expect(disconnectState({ sending: false, pending: false, mark: closing, listedAt: undefined })).toBe('closing');
   });
   const snapOf = (t: ReturnType<typeof parseTunnels>, b: ReturnType<typeof parseBindings>, at: number): Snapshot => ({ tunnels: t, sessions: {}, bindings: b, at });
   const ID = 'S-aaaa';

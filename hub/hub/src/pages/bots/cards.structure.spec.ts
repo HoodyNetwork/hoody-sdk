@@ -6,6 +6,46 @@ import { gotoHub } from '@app/e2e';
 
 declare const process: { env: Record<string, string | undefined> };
 
+// On a touch screen the computer's name is a larger tap area (a grid with the flag, pane.module.css). The separator the
+// line draws before every part took a row of its own in it: the name stood about 10 px above the realm beside it, and
+// the flag was clipped with the separator.
+test('on a touch screen the quiet line is one line: the name level with the realm beside it, its flag drawn', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await ctx.newPage();
+    await gotoHub(page, '/bots');
+    const metas = page.locator('[class*="Team-module__meta"]:has(> * > a)');
+    await metas.first().waitFor();
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const lines = await metas.evaluateAll((all) => all.map((meta) => {
+      const words = (e: Element) => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const b = [...r.getClientRects()].at(-1)!;
+        return { l: b.left, t: b.top, c: (b.top + b.bottom) / 2 };
+      };
+      const [where, realm] = [meta.children[0]!, meta.children[1]!];
+      const link = where.querySelector('a')!, flag = where.querySelector('[aria-hidden]')!.getBoundingClientRect();
+      // The line starts one separator early and clips that much of its start side.
+      const clip = meta.getBoundingClientRect().left - parseFloat(getComputedStyle(meta).marginInlineStart);
+      return { name: words(link), realm: words(realm), flag: { l: flag.left, r: flag.right, c: (flag.top + flag.bottom) / 2 }, box: link.getBoundingClientRect().height, clip };
+    }));
+    expect(lines.length).toBeGreaterThan(1);
+    for (const [i, m] of lines.entries()) {
+      expect(m.box, `card ${i}: the name is a touch-sized target`).toBeGreaterThanOrEqual(44);
+      if (Math.abs(m.name.t - m.realm.t) < 30) expect(Math.abs(m.name.c - m.realm.c), `card ${i}: name and realm on one line`).toBeLessThanOrEqual(1);
+      expect(m.flag.l, `card ${i}: the flag is not clipped with the separator`).toBeGreaterThanOrEqual(m.clip - 1);
+      expect(Math.abs(m.flag.c - m.name.c), `card ${i}: the flag is level with the name`).toBeLessThanOrEqual(2);
+      expect(m.name.l, `card ${i}: the name starts after its flag`).toBeGreaterThanOrEqual(m.flag.r);
+    }
+    await metas.first().scrollIntoViewIfNeeded();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${process.env.SHOT_TAG}-botcards-touch.png` });
+  } finally {
+    await ctx.close();
+  }
+});
+
 for (const width of [390, 1440]) {
   test(`bots at ${width}: the card's head, facts and foot are aligned`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

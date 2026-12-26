@@ -200,9 +200,9 @@ describe('monthly_caption_and_empty', () => {
 
 describe('earning_words_match_program_rules', () => {
   // The page's questions carry the rules of How you earn, every limit kept.
-  const how = (['rate', 'notCounted', 'window', 'bareMetal', 'hold', 'spend', 'privacy'] as const).map((id) => strings[`faq.${id}.a`]).join(' ');
+  const how = (['rate', 'notCounted', 'window', 'hold', 'spend', 'privacy'] as const).map((id) => strings[`faq.${id}.a`]).join(' ');
   it('names what counts and what does not, and every window', () => {
-    for (const w of ['card or crypto', 'setup fees', 'Hoody AI', 'promotional', 'bonus', 'Referral credit', '12 months', '90 days', 'three calendar months', '60 days', 'refunds']) expect(how).toContain(w);
+    for (const w of ['card or crypto', 'Setup fees', 'Hoody AI', 'promotional', 'bonus', 'Referral credit', '12 months', '90 days', 'three calendar months', '60 days', 'refunds']) expect(how).toContain(w);
   });
   it('the Join confirm says the share, that credit is not cash and that the Hub cannot undo joining', () => {
     expect(strings['join.body.unknown']).toBe(strings['join.body'].replace('{{rate}}%', 'a share'));
@@ -245,7 +245,7 @@ describe('earning_words_match_program_rules', () => {
   it('the not-eligible words name any paid server purchase, not only a plan, and say what does not count', () => {
     expect(strings['first.notEligible.title']).toBe('Join after a paid purchase');
     expect(strings['first.notEligible.body']).toBe('Join after your first paid server purchase.');
-    expect(strings['faq.eligible.a']).toBe("Any delivered server purchase counts, including a plan, bare-metal rental or fulfilled reservation, if some of what you paid by card or crypto remains unrefunded. Credits and promotions don't count toward that paid amount.");
+    expect(strings['faq.eligible.a']).toBe("Any delivered server purchase, if part of what you paid by card or crypto was not refunded. Credits and promotions don't count.");
     for (const k of ['first.notEligible.title', 'first.notEligible.body', 'faq.eligible.a'] as const) expect(strings[k]).not.toMatch(/server plan/i);
   });
 });

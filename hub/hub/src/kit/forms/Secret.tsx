@@ -699,6 +699,8 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
   // browser took it from the field when the send disabled it. The field that held the focus when the lock began takes
   // it back at the unlock, only when no other control took it meanwhile: the focus is on nothing, or on a container
   // of the field (where the browser or a focus scope put it).
+  // With focusOnError it also takes it from the control that sent, when that one is off at the unlock (a submit whose send
+  // emptied the field): a disabled control keeps no focus.
   // Read while rendering the lock: the commit disables the field, and the browser moves the focus away at once.
   const heldAtLock = useRef(false);
   const wasLocked = useRef(disabled);
@@ -712,10 +714,11 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
       const held = heldAtLock.current;
       heldAtLock.current = false;
       const active = el?.ownerDocument.activeElement;
-      if (held && el && (!active || active === el.ownerDocument.body || active.contains(el))) el.focus();
+      const sender = focusOnError && atLock.current?.matches(':disabled') ? atLock.current : null;
+      if ((held || sender) && el && (!active || active === sender || active === el.ownerDocument.body || active.contains(el))) el.focus();
     }
     wasLocked.current = disabled;
-  }, [disabled, multiline]);
+  }, [disabled, multiline, focusOnError]);
   useLayoutEffect(() => {
     const el = area.current;
     const at = caret.current;

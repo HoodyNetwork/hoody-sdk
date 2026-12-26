@@ -97,16 +97,12 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // realm-bound tokens refused outright; unrestricted tokens need financial.wallet.read
   'GET /wallet/balances': { realmBound: 'never', leaf: 'financial.wallet.read' },
   'GET /wallet/payment-availability': 'financial.wallet.read',
-  // refused on a realm host; every auth token refused
-  'GET /wallet/github-bonus': 'never',
   // every auth token refused
   'GET /wallet/payments/card/intents/:id': 'never',
   // every auth token refused
   'GET /wallet/payments/crypto/intents/:id': 'never',
   // balances in the answer hidden without financial.wallet.read or for realm-bound tokens
   'POST /wallet/transfers': 'financial.wallet.transfer',
-  // refused on a realm host; every auth token refused
-  'POST /wallet/github-bonus/claim': 'never',
   // every auth token refused
   'POST /wallet/payments/card/checkout': 'never',
   // every auth token refused
@@ -114,7 +110,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // Billing documents (pages/billing, Documents view). Every route below refuses a realm-bound token outright
   // (REALM_TOKEN_ACCOUNT_MONEY) except the two sign-in-only changes, which no token reaches at all.
   // The saved billing details: financial.billing.read, then financial.billing.read_details (the read_details
-  // sentence below); HTTP Basic and an impersonated session are refused too.
+  // sentence below); HTTP Basic is refused too.
   'GET /wallet/billing-profile': { realmBound: 'never', leaf: ['financial.billing.read', 'financial.billing.read_details'] },
   // saving or clearing them: the account holder's own sign-in only (every auth token refused)
   'PATCH /wallet/billing-profile': 'never',
@@ -137,6 +133,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /wallet/transactions/:id': { realmBound: 'never', leaf: 'financial.billing.read' },
   // unauthenticated
   'GET /meta/subserver-plans': null,
+  'GET /meta/social-stats': null,
   'GET /subserver-plans': 'financial.server_rental.view_marketplace',
   // cap.used dropped for realm-bound tokens
   'GET /subserver-subscriptions/quote': 'financial.billing.read',
@@ -237,6 +234,8 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // the same guards; then the leaf,
   // then the manage check
   'DELETE /projects/:pid/proxy/permissions': { realmBound: 'never', leaf: 'resources.proxy_aliases' },
+  // computers.read only (changing the setting needs computers.features.networking; the Hub never does)
+  'GET /computers/:id/network': null,
   'GET /computers/:id/firewall/rules': 'resources.firewalls',
   'POST /computers/:id/firewall/reset': 'resources.firewalls',
   'POST /computers/:id/firewall/ingress': 'resources.firewalls',
@@ -619,6 +618,8 @@ export const LACKS_SENTENCES: Readonly<Record<string, string>> = {
   'This token does not have permission to copy firewall rules': 'resources.firewalls',
   'This token does not have permission to copy network rules': 'computers.features.networking',
   'This token does not have permission to create AI-enabled computers': 'computers.features.ai',
+  'This token does not have permission to create AI-enabled computers. Send "ai": false for a computer without AI, or use a token that may use AI.': 'computers.features.ai',
+  'This token does not have permission to create AI-enabled computers. A copy takes AI over from its source, which has it on: use a token that may use AI.': 'computers.features.ai',
   'This token does not have permission to create computers': 'computers.create',
   'This token does not have permission to create hoody_kit-enabled computers': 'computers.features.hoody_kit',
   'This token does not have permission to create projects': 'projects.create',

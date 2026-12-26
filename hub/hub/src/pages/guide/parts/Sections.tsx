@@ -2,16 +2,18 @@
 // closing note, so each reads the same way; the page assembles them in order.
 import {
   ActionCards,
+  ActionMenu,
   AnatomySection,
   EmptyState,
+  Icon,
+  IconButton,
   Link,
   PageLinkTo,
+  Row,
   RowNote,
   ShortcutTable,
   Stack,
-  SubSection,
   SuggestionActions,
-  TextButton,
   askOn,
   followPageLink,
   useGo,
@@ -30,7 +32,7 @@ import { computerSel, hostEnv } from '@core';
 import { links as ai } from '../../ai/links';
 import { links as board, useBoardAddEntry } from '../../board/links';
 import { links as bots } from '../../bots/links';
-import { links as computers } from '../../computers/links';
+import { boardSession, links as computers } from '../../computers/links';
 import { links as files } from '../../files/links';
 import { links as home } from '../../home/links';
 import { links as programs } from '../../programs/links';
@@ -45,11 +47,19 @@ import {
   kitUrl,
   type DoorId,
   type GuideFacts,
+  type LinkRow,
   type SectionId,
 } from '../logic';
 import { AddressRow } from './AddressRow';
 import { DoorPanel } from './DoorPanel';
+import { TopicList } from './TopicList';
 import s from './guide.module.css';
+
+/** The icon of each program: the marks a computer's Connect tab gives them, all of them outlines here. */
+const PROGRAM_ICON: Readonly<Record<LinkRow[0], IconName>> = {
+  terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser', code: 'file-code', notes: 'notes', workspaces: 'apps', sqlite: 'database',
+  pipe: 'share', cron: 'schedules', notifications: 'bell', exec: 'scripts', curl: 'globe', watch: 'eye', http: 'link',
+};
 
 interface SectionProps {
   id: SectionId;
@@ -69,6 +79,22 @@ export function Section({ id, title, lede, actions, state, note, children }: Sec
     <AnatomySection id={`guide-${id}`} headingStyle="feature" title={title} description={lede} actions={actions} state={state} note={note}>
       {children}
     </AnatomySection>
+  );
+}
+
+/** Short lines of a section, each with a small mark that says what it is about. */
+function Points({ children }: { children: ReactNode }) {
+  return <ul className={s.points}>{children}</ul>;
+}
+
+function Point({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <li className={s.point}>
+      <span className={s.pointMark}>
+        <Icon name={icon} />
+      </span>
+      <span>{children}</span>
+    </li>
   );
 }
 
@@ -112,7 +138,7 @@ export function AskSection({ onOpenAsk }: { onOpenAsk: (text: string) => void })
         <SuggestionActions
           label={t('ask.draft')}
           actions={[
-            { id: 'processes', label: t('ask.processes'), icon: 'terminal', onPress: () => onOpenAsk(t('ask.processes')) },
+            { id: 'processes', label: t('ask.processes'), icon: 'computer', onPress: () => onOpenAsk(t('ask.processes')) },
             { id: 'space', label: t('ask.space'), icon: 'files', onPress: () => onOpenAsk(t('ask.space')) },
           ]}
         />
@@ -152,16 +178,23 @@ export function LinksSection({ facts, error, onRetry }: { facts: GuideFacts | un
         : rows.length === 0
           ? { kind: 'notHere', title: t('links.noAddress'), body: '', icon: 'link' }
           : undefined;
+  const warning = `${t('links.warn')} ${t('links.http')}`;
   const moreText = t('links.more', { examples: t('links.and', { a: `-${MORE_LINK_SLUGS[0]}-1`, b: `-${MORE_LINK_SLUGS[1]}-1` }) });
-  const lede = shown ? `${t('links.lede')} ${t('links.http')} ${moreText}` : t('links.lede');
   const web = hostEnv().browserPage === true;
   return (
-    <Section id="links" title={t('links.title')} lede={lede} state={state}>
+    <Section id="links" title={t('links.title')} lede={t('links.lede')} state={state} note={shown ? moreText : undefined}>
+      {shown && (
+        <Points>
+          <Point icon="lock">
+            <RowNote>{warning}</RowNote>
+          </Point>
+        </Points>
+      )}
       {!failed && c ? (
         web ? (
-          <ul className={s.list}>
+          <ul className={s.addresses}>
             {rows.map((r) => (
-              <AddressRow key={r.key} program={t(`program.${r.key}`)} url={withPath(r.key, r.url)} ids={[c.id, c.project]} open={r.open} />
+              <AddressRow key={r.key} icon={PROGRAM_ICON[r.key]} program={t(`program.${r.key}`)} url={withPath(r.key, r.url)} ids={[c.id, c.project]} open={r.open} />
             ))}
           </ul>
         ) : (
@@ -213,14 +246,14 @@ interface Tool {
 // only where the Board can take it (a Board this load serves, a computer whose addresses build). The Agent card is a
 // conversation in the Hub's own AI page, never a program address.
 const BOARD_PROGRAMS: ReadonlySet<string> = new Set(['terminal', 'screen', 'files', 'browser']);
-// The More programs card names two more programs a Board tile shows (code, sqlite): each gets a text Put on Board that
-// names it ("Put Code on Board"), so the two are told apart; BoardAddButton shows it only where the Board can take it.
+// The More programs card names two more programs a Board tile shows (code, sqlite): its Put on Board is a small menu whose
+// entries name them ("Put Code on Board"), so the two are told apart; it shows only where the Board can take them.
 const MORE_ON_BOARD = ['code', 'sqlite'] as const;
 const TOOLS: readonly Tool[] = [
   { id: 'agent', icon: 'agent', href: ai.newChat, docs: '/kit/agent/', action: 'tool.agentAction' },
   { id: 'terminal', icon: 'terminal', href: computers.list, on: computers.item, docs: '/kit/terminals/' },
   { id: 'screen', icon: 'display', href: computers.list, on: computers.desktop, docs: '/kit/displays/' },
-  { id: 'files', icon: 'files', href: computers.list, on: (handle) => files.at(handle), docs: '/kit/files/' },
+  { id: 'files', icon: 'kit-files', href: computers.list, on: (handle) => files.at(handle), docs: '/kit/files/' },
   { id: 'browser', icon: 'browser', href: computers.list, on: computers.item, docs: '/kit/browser/' },
   { id: 'board', icon: 'board', href: board.board },
   { id: 'bots', icon: 'bot', href: bots.list, docs: '/kit/agent/bot-urls/' },
@@ -237,32 +270,37 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
   const boardOn = usePageLink('board') !== null;
   // Without a Files page in this load, its card goes where it goes with no computer: the list.
   const filesOn = usePageLink('files') !== null;
+  const moreOnBoard = MORE_ON_BOARD.flatMap((p) =>
+    boardAdd(on, { program: p }).map((entry) => ({ ...entry, id: p, label: t('tools.putWhat', { what: t(`program.${p}`) }), icon: PROGRAM_ICON[p] })),
+  );
   return (
     <Section id="tools" title={t('tools.title')} lede={name ? t('tools.lede', { computer: name }) : t('tools.lede0')}>
+      {/* Every card reads the same way: what it opens and its docs at the start, Put on Board as one icon at the end. */}
       <ActionCards
+        equal
         label={t('tools.title')}
         cards={[
           ...TOOLS.filter((tool) => tool.id !== 'board' || boardOn).map((tool) => {
             const title = tool.id === 'bots' ? t('tool.bots.name') : tool.id === 'board' ? t('tool.board.name') : t(`program.${tool.id as 'agent'}`);
             const docs = tool.docs && facts ? docsUrl(facts.docsBase, tool.docs) : '';
-            const addEntry = BOARD_PROGRAMS.has(tool.id) ? boardAdd(on, { program: tool.id })[0] : undefined;
+            const addEntry = BOARD_PROGRAMS.has(tool.id) ? boardAdd(on, { program: tool.id, session: boardSession(tool.id) })[0] : undefined;
             return {
               id: tool.id,
               icon: tool.icon,
               title,
               body: t(`tool.${tool.id as 'agent'}`),
               actions: (
-                <>
-                  <PageLinkTo href={c && tool.on && (tool.id !== 'files' || filesOn) ? tool.on(computerSel(c)) : tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
-                  {addEntry && (
-                    <TextButton aria-label={t('tools.putWhat', { what: title })} onPress={addEntry.onAction}>
-                      {t('tools.addToBoard')}
-                    </TextButton>
-                  )}
-                  {docs && (
-                    <Link href={docs} variant="nav">{t('action.docs')}</Link>
-                  )}
-                </>
+                <div className={s.toolActions}>
+                  <Row justify="between">
+                    <Row gap={3} wrap>
+                      <PageLinkTo href={c && tool.on && (tool.id !== 'files' || filesOn) ? tool.on(computerSel(c)) : tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
+                      {docs && (
+                        <Link href={docs} variant="nav">{t('action.docs')}</Link>
+                      )}
+                    </Row>
+                    {addEntry && <IconButton icon="board" size="sm" label={t('tools.putWhat', { what: title })} onPress={addEntry.onAction} />}
+                  </Row>
+                </div>
               ),
             };
           }),
@@ -272,17 +310,12 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
             title: t('tool.more'),
             body: t('tool.moreBody'),
             actions: (
-              <>
-                <PageLinkTo href={programs.list}>{t('tool.moreAction')}</PageLinkTo>
-                {MORE_ON_BOARD.map((p) => {
-                  const addEntry = boardAdd(on, { program: p })[0];
-                  return addEntry ? (
-                    <TextButton key={p} literal onPress={addEntry.onAction}>
-                      {t('tools.putWhat', { what: t(`program.${p}`) })}
-                    </TextButton>
-                  ) : null;
-                })}
-              </>
+              <div className={s.toolActions}>
+                <Row justify="between">
+                  <PageLinkTo href={programs.list}>{t('tool.moreAction')}</PageLinkTo>
+                  {moreOnBoard.length > 0 && <ActionMenu icon="board" size="sm" label={t('tools.addToBoard')} items={moreOnBoard} />}
+                </Row>
+              </div>
             ),
           },
         ]}
@@ -291,13 +324,13 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
   );
 }
 
-const RECIPES: readonly { n: 1 | 2 | 3 | 4 | 5 | 6; href: string }[] = [
-  { n: 1, href: computers.list },
-  { n: 2, href: bots.list },
-  { n: 3, href: '/home' },
-  { n: 4, href: '/home' },
-  { n: 5, href: bots.list },
-  { n: 6, href: '/home' },
+const RECIPES: readonly { n: 1 | 2 | 3 | 4 | 5 | 6; icon: IconName; href: string }[] = [
+  { n: 1, icon: 'browser', href: computers.list },
+  { n: 2, icon: 'qr', href: bots.list },
+  { n: 3, icon: 'realm', href: '/home' },
+  { n: 4, icon: 'search', href: '/home' },
+  { n: 5, icon: 'scripts', href: bots.list },
+  { n: 6, icon: 'play', href: '/home' },
 ];
 
 export function TrySection() {
@@ -311,6 +344,7 @@ export function TrySection() {
         label={t('try.title')}
         cards={recipes.map((r) => ({
           id: `recipe-${r.n}`,
+          icon: r.icon,
           title: t(`recipe.${r.n}`),
           body: t(r.body),
           actions: <PageLinkTo href={r.href}>{t('try.action')}</PageLinkTo>,
@@ -325,8 +359,21 @@ export function RealmsSection({ facts }: { facts: GuideFacts | undefined }) {
   const coarse = useMedia('(pointer: coarse)');
   const phone = useIsPhone();
   const touch = coarse || phone;
-  const docs = useDocsLink(facts, '/concepts/realms-projects/');
-  return <Section id="realms" title={t('realms.title')} lede={t('realms.lede')} actions={headLinks(docs)} note={!touch ? t('realms.hint', { keys: 'Alt R' }) : undefined} />;
+  const docs = facts ? docsUrl(facts.docsBase, '/concepts/realms-projects/') : '';
+  return (
+    <Section id="realms" title={t('realms.title')} lede={t('realms.lede')} note={!touch ? t('realms.hint', { keys: 'Alt R' }) : undefined}>
+      <Points>
+        <Point icon="realm">{t('realms.pick')}</Point>
+        <Point icon="key">{t('realms.keys')}</Point>
+        {docs ? (
+          <li className={s.pointLink}>
+            <Icon name="guide" />
+            <Link href={docs} variant="nav">{t('realms.how')}</Link>
+          </li>
+        ) : null}
+      </Points>
+    </Section>
+  );
 }
 
 export function TopicsSection({ topics }: { topics: readonly GuideTopic[] | undefined }) {
@@ -336,13 +383,7 @@ export function TopicsSection({ topics }: { topics: readonly GuideTopic[] | unde
       {topics && topics.length === 0 ? (
         <EmptyState size="sm" icon="info" title={t('topics.none')} />
       ) : topics ? (
-        <Stack gap={5}>
-          {topics.map((topic) => (
-            <SubSection key={`${topic.pageId}:${topic.id}`} id={`guide-topic-${topic.pageId}-${topic.id}`} title={topic.title} description={topic.body}>
-              <RowNote>{t('topics.from', { page: topic.pageTitle })}</RowNote>
-            </SubSection>
-          ))}
-        </Stack>
+        <TopicList topics={topics} />
       ) : null}
     </Section>
   );
@@ -363,6 +404,14 @@ export function KeysSection() {
 
 export function LookSection() {
   const t = useStrings(strings);
-  // Lede-only section without an empty ruled body box.
-  return <Section id="look" title={t('look.title')} lede={t('look.body')} />;
+  // A terminal has no Style menu and keeps no look of its own: it says only what it follows.
+  const web = hostEnv().browserPage === true;
+  return (
+    <Section id="look" title={t('look.title')} note={web ? t('look.saved') : undefined}>
+      <Points>
+        <Point icon="moon">{t('look.body')}</Point>
+        {web ? <Point icon="sliders">{t('look.style')}</Point> : null}
+      </Points>
+    </Section>
+  );
 }

@@ -30,7 +30,8 @@ const inDialog = (page: Page) => page.evaluate(() => document.activeElement?.clo
 test('Enter held on a plan\'s own button opens the checkout and does nothing in it; a second Enter neither', async ({ page }) => {
   await gotoHub(page, '/billing');
   await watch(page);
-  await page.getByRole('button', { name: 'Choose Plus' }).focus();
+  // The one on the plan's card: the head of its column in Compare plans holds the same button again.
+  await page.getByRole('group', { name: 'Plus', exact: true }).getByRole('button', { name: 'Choose Plus' }).focus();
   await page.keyboard.press('Enter');
   await hold(page);
   await page.keyboard.up('Enter');

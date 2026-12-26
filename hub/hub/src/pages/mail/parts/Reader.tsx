@@ -11,7 +11,7 @@ import {
 import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { InvalidMailViewLink, batchesOf, source, useAllPages, useThread, useWrite, viewLink, type MsgRef, type MsgSet, type ReportVars } from '../data';
 import {
-  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, sendTone, senderWarnings, sendingMode, unreadInFolder, heldFor,
+  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, sendTone, sendUnknown, senderWarnings, sendingMode, unreadInFolder, heldFor,
   type Address, type AuthResult, type BatchAction, type Domain, type BatchItemResult, type Folder, type MessageDetail, type MessageRow, type ReportKind, type Send,
 } from '../logic';
 import { routes } from '../routes';
@@ -255,7 +255,7 @@ function Summary({ m, onOpen, focusRef }: { m: MessageRow; onOpen: () => void; f
     // The spaces between the parts are for the terminal, which draws the row as one line of text (the web's flex row
     // drops white space and keeps its gap). The files mark is a labelled icon, as on the list's rows: the terminal
     // draws an unlabelled word icon as nothing, which left the files unsaid and two spaces in their place.
-    <TextButton literal className={s.summary} onPress={onOpen} aria-expanded={false} ref={focusRef}>
+    <TextButton literal look="row" className={s.summary} onPress={onOpen} aria-expanded={false} ref={focusRef}>
       <MailIdentity address={m.from} name={m.fromName} small />{' '}
       <bdi className={s.writer}>{who}</bdi>{' '}
       {m.unread && <><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly>{' '}</>}
@@ -334,7 +334,7 @@ function SentCard({ row, pending, known, onOpen, waiting = false, refresh, wentS
         {said && sendState === 'held' && <Notice level="calm">{t('compose.sentHeld')}</Notice>}
         {/* Partly delivered: the card lists no recipients, so its sentence says where to see them. */}
         {said && sendState === 'partially_failed' && <Notice level="calm">{t('reader.sentPartly')}</Notice>}
-        {said && (sendState === 'deferred' || sendState === 'bounced' || sendState === 'failed') && <Notice level="calm">{t(`delivery.what.${sendState}`)}</Notice>}
+        {said && (sendState === 'deferred' || sendState === 'bounced' || sendState === 'failed') && <Notice level="calm">{t(live.data && sendUnknown(live.data) ? 'delivery.what.unconfirmed' : `delivery.what.${sendState}`)}</Notice>}
         {!words.trim() && files > 0
           ? <Notice level="calm">{t('attach.title', { count: files })}</Notice>
           : <MailFrame plain mint={noMint} title={who} text={words} />}
@@ -409,8 +409,8 @@ function Conversation({ head, current, children, answers, after }: { head: Head;
       ? { ...range, before: range.before + SUMMARY_BATCH, focus: Math.max(0, start - SUMMARY_BATCH) }
       : { ...range, after: range.after + SUMMARY_BATCH, focus: end });
     return (
-      <div role="listitem">
-        <TextButton literal className={`${s.summary} ${s.reveal}`} onPress={reveal}>
+      <div role="listitem" className={s.quiet}>
+        <TextButton literal look="row" className={`${s.summary} ${s.reveal}`} onPress={reveal}>
           <Icon name={earlier ? 'chevron-up' : 'chevron-down'} size="sm" />
           {t(earlier ? 'reader.earlier' : 'reader.later')}
           <bdi>{t('reader.count', { count: hidden.length })}</bdi>
@@ -436,7 +436,7 @@ function Conversation({ head, current, children, answers, after }: { head: Head;
       <SentCard row={m} known={head.sends.find((x) => x.sendId !== null && x.sendId === m.sendId)} onOpen={() => head.select(m.messageId)} wentSeen={head.wentSeen} />
     </div>
   ) : (
-    <div key={m.key} role="listitem">
+    <div key={m.key} role="listitem" className={s.quiet}>
       <Summary m={m} onOpen={() => head.select(m.messageId)} focusRef={at === range.focus ? firstRevealed : undefined} />
     </div>
   ));
@@ -1234,7 +1234,9 @@ export function Delivery({ sendId, mayCancel = true }: { sendId: string; mayCanc
     >
       <HeldWrites write={cancel as never} text={t('held.cancel')} dismissOnly />
       {s && <SendPill send={s} />}
-      {st === 'deferred' || st === 'bounced' || st === 'partially_failed' || st === 'failed' ? <Notice level="calm">{t(`delivery.what.${st}`)}</Notice> : null}
+      {/* Failed because the mail servers' answer was lost: it may have gone, so it is never called unsent. */}
+      {s && sendUnknown(s) ? <Notice level="calm">{t('delivery.what.unconfirmed')}</Notice>
+        : st === 'deferred' || st === 'bounced' || st === 'partially_failed' || st === 'failed' ? <Notice level="calm">{t(`delivery.what.${st}`)}</Notice> : null}
       {/* Why it was blocked, in words: the AI filter's daily allowance says what to do; any other says what stopped it. */}
       {s?.blockReason && <Notice level="warn">{blockedWords(t, s.blockReason)}</Notice>}
       {rows.length > 0 && <ItemList label={t('delivery.title')} items={rows} />}

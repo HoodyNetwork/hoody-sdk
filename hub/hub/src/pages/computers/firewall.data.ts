@@ -6,6 +6,7 @@
 // while nothing is held on that computer (and nothing else while a reset is held).
 import { coreSource, defineRoute, type SourceTable } from '@core';
 import { addProved, matchBodyOf, listOf, exactKey, removeProved, resetProved, ruleKey, shapeKey, toggleProved, type FwList, type FwRule, type RuleState } from './parts/Firewall.logic';
+import { networkSettingOf, type NetworkSetting, type SettingRead } from './parts/NetworkSetting.logic';
 
 const RULE_BODY = ['action', 'protocol', 'description', 'destination_port', 'source_port', 'state', 'icmp_type', 'icmp_code'] as const;
 
@@ -19,6 +20,10 @@ export const firewallRoutes = {
   toggleIn: defineRoute({ method: 'PATCH', path: '/computers/:id/firewall/ingress', scope: 'realm', body: [...RULE_BODY, 'source'] }),
   toggleOut: defineRoute({ method: 'PATCH', path: '/computers/:id/firewall/egress', scope: 'realm', body: [...RULE_BODY, 'destination'] }),
 };
+
+/** The computer's own network setting (a proxy for all its traffic, or a block of it), which stands apart from the firewall.
+ *  Read only, for what the Network tab says about internet access. */
+export const networkSettingRoute = defineRoute({ method: 'GET', path: '/computers/:id/network', scope: 'realm' });
 
 export const FW_LOCK = 'computer.firewall';
 
@@ -83,6 +88,16 @@ export const firewallTable: SourceTable = {
       },
       staleTime: 0,
     },
+    networkSetting: {
+      route: networkSettingRoute,
+      input: (p: FwVars) => ({ params: { id: p.computer } }),
+      select: (raw, p: FwVars): NetworkSetting => {
+        const n = networkSettingOf(raw, p.computer);
+        if (!n) throw new Error('NETWORK_SETTING_UNREADABLE');
+        return n;
+      },
+      staleTime: 0,
+    },
   },
   changes: {
     fwAddIn: add('ingress'),
@@ -109,6 +124,14 @@ export const firewallTable: SourceTable = {
 const source = coreSource('computers', firewallTable);
 export const firewallSource = source;
 export const useFirewall = (computer: string, enabled: boolean) => source.useQuery<FwList, FwVars>('fwRules', { computer }, { enabled: enabled && !!computer });
+/** Whether the computer's network setting blocks its outgoing traffic, as far as it is known, and a new read of it. A failed read
+ *  proves nothing: what was read before may be old. */
+export function useNetworkSetting(computer: string, enabled = true): { setting: SettingRead; busy: boolean; again: () => void } {
+  const q = source.useQuery<NetworkSetting, FwVars>('networkSetting', { computer }, { enabled: enabled && !!computer });
+  const read = q.data?.computer === computer ? q.data : undefined;
+  const setting = q.isError ? 'unread' : read ? (read.blocks ? 'blocks' : 'open') : q.fetchStatus === 'paused' ? 'unread' : 'reading';
+  return { setting, busy: q.isFetching, again: () => void q.refetch() };
+}
 export const useAddRule = (dir: 'ingress' | 'egress') => source.useMutation<{ warnings: unknown[] } | undefined, RuleVars>(dir === 'ingress' ? 'fwAddIn' : 'fwAddOut');
 export const useRemoveRule = (dir: 'ingress' | 'egress') => source.useMutation<unknown, RuleVars>(dir === 'ingress' ? 'fwRemoveIn' : 'fwRemoveOut');
 export const useToggleRule = (dir: 'ingress' | 'egress') => source.useMutation<unknown, ToggleVars>(dir === 'ingress' ? 'fwToggleIn' : 'fwToggleOut');

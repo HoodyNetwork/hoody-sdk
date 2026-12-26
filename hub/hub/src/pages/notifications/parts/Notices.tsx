@@ -6,11 +6,12 @@ import { hostEnv } from '@core';
 import {
   AnatomySection,
   DataTable,
+  IconMark,
   MarkCell,
   EmptyState,
   ListDetailPage,
   NoAccessState,
-  UnreadMark,
+  RowNote,
   When,
   createColumnHelper,
   useDataView,
@@ -34,15 +35,24 @@ function useNoticeColumns() {
   const web = hostEnv().browserPage === true;
   return useMemo(
     () => [
+      // The web's row is a message row (as the Inbox and Support): a mark, the title over what it is about, the date at
+      // the end. The mark says open or resolved, and the word stands in the second line.
+      ...(web
+        ? [
+            col.display({
+              id: 'mark',
+              header: t('an.col.status'),
+              enableSorting: false,
+              meta: { list: 'lead', listWraps: true },
+              cell: (c) => (c.row.original.status === 'open' ? <IconMark icon="warn" tone="warn" /> : <IconMark icon="check" />),
+            }),
+          ]
+        : []),
       col.accessor('title', {
         header: t('an.col.title'),
         meta: { pinned: true, minWidth: 220, size: 'fill', list: 'primary', listWraps: true },
         cell: (c) => (
-          <MarkCell
-            weight={c.row.original.status === 'open' ? 'strong' : 'quiet'}
-            mark={web ? <UnreadMark unread={c.row.original.status === 'open'} label={t('an.status.open')} /> : undefined}
-            gutter={web}
-          >
+          <MarkCell weight={c.row.original.status === 'open' ? 'strong' : 'quiet'} gutter={false}>
             {c.getValue()}
           </MarkCell>
         ),
@@ -58,15 +68,16 @@ function useNoticeColumns() {
       col.accessor('status', {
         header: t('an.col.status'),
         meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => t(n.status === 'open' ? 'an.status.open' : 'an.status.resolved'), fitPad: web ? 54 : 16, priority: 1, list: 'meta' },
-        cell: (c) => <NoticeStatus status={c.getValue()} />,
+        cell: (c) => (web ? t(c.getValue() === 'open' ? 'an.status.open' : 'an.status.resolved') : <NoticeStatus status={c.getValue()} />),
       }),
       col.accessor('updatedAt', {
         id: 'updated',
         header: t('an.col.updated'),
-        meta: { width: '112px', align: 'end', size: 'fit', fitText: (n: AbuseNotice) => (n.updatedAt ? shortWhen(n.updatedAt) : t('an.timeUnknown')), priority: 2, list: 'meta' },
+        meta: { width: '112px', align: 'end', size: 'fit', fitText: (n: AbuseNotice) => (n.updatedAt ? shortWhen(n.updatedAt) : t('an.timeUnknown')), priority: 2, list: web ? 'status' : 'meta', listMiddle: web },
         cell: (c) => {
           const v = c.getValue();
-          return v ? <When at={v} text={shortWhen(v)} /> : t('an.timeUnknown');
+          const when = v ? <When at={v} text={shortWhen(v)} /> : t('an.timeUnknown');
+          return web ? <RowNote>{when}</RowNote> : when;
         },
       }),
     ],
@@ -122,7 +133,7 @@ export function Notices() {
         list={account ? <NoticesTable view={view} columns={columns} total={total} capped={capped} onReload={() => void list.refetch()} /> : <NoAccessState title={t('an.noTokenTitle')} body={t('an.noToken')} signOut />}
         detail={null}
       />
-      {account && <NoticeDrawer id={selected} title={shown?.title} onClose={() => select(undefined)} />}
+      {account && <NoticeDrawer id={selected} title={shown?.title} onClose={() => select(undefined, { replace: true })} />}
     </>
   );
 }

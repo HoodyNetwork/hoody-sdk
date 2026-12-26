@@ -5,8 +5,9 @@
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
  ! This computer needs an update before the Hub   [Open the Guide]  [Try again]
-   can show all of its logs. The Guide shows how
-   to update it.
+   can show all of its logs. A restart brings the
+   latest version.
+   Restart atlas
    Time     Result              From    What happened                     Took
    ── Today ──                                                                █
  ▌ 08:59:49 ● OK                Visits  GET 200 …/session/resize        295 ms░
@@ -19,6 +20,5 @@
    08:58:33 ● OK                Visits  GET 200 …/session                36 ms░
    08:58:22 ● Not found         Visits  DELETE 404 …/health             479 ms░
    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1 442 ms░
-   08:58:00 ● OK                Visits  POST 200 Screen: sent /input    405 ms░
  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

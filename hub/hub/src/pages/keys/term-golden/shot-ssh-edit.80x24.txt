@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Keys and tokens                                          [Use with your agent]
- A key lets your agent, the CLI or the SDK act for you. Give each one its
- own key, with an end date.
+ Each computer holds one key. Pick another computer in the top bar to
+ change its own.
   API keys 5 keys   SSH keys   Shared access 0 shares
  ──────────────────━━━━━━━━━━──────────────────────────────────────────────────
- ─────────────────────────────────────────────────────────────────────────────
-                                                                              ▄
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
  Computer                            atlas                                    █
                                                                               █
  Current key                         ana@laptop · ed25519 ⓘ                   █
@@ -13,12 +13,12 @@
  Connect                             ssh atlas.ssh.cloud.example  [copy]      █
                                                                               █
                                                                               █
- │                                                                            ▀
- │  Public key
- │  ┃
- │
- │
- │
- │  Paste your .pub file, for example id_ed25519.pub. Never paste a private
- │  key.
+ ── Replace key ──────────────────────────────────────────────────────────────█
+ Public key                                                                   █
+ ┃                                                                            █
+                                                                              █
+                                                                              █
+
+ Paste your .pub file, for example id_ed25519.pub. Never paste a private key.
+ ▸ How do I get a key?
  Typing · Esc leaves the field · Ctrl+K commands

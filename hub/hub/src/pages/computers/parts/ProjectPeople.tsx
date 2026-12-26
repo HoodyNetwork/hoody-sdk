@@ -7,7 +7,7 @@
 // page, up to its bound) and says how it reads now; only the person's warned Dismiss ends the hold. While held, no
 // people write on that project is offered, whichever account it would name.
 import { useCore } from '@core';
-import { type ActionSpec, AnatomySection, Band, Button, ConfirmDialog, createColumnHelper, DataTable, EmptyState, RadioGroup, Row, type RowActionEntry, Stack, Tag, TextField, useStrings } from '@kit';
+import { type ActionSpec, AnatomySection, artPeople, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawing, EmptyState, RadioGroup, Row, type RowActionEntry, Stack, Tag, TextField, useStrings } from '@kit';
 import { type ComponentProps, useState } from 'react';
 import { type MemberHold, type MemberAdd, type MemberRemove, type MemberSet, readRosterAll, type RosterRead, useAddMember, useMemberHolds, useRemoveMember, useSetMember } from '../data';
 import strings from '../strings.en.json';
@@ -212,7 +212,7 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
           sortParam={false}
           onRowAction={false}
           // Nobody else only when the list was read whole; otherwise the band above says what is not known.
-          empty={<EmptyState size="sm" title={whole ? t('pp.people.none') : t('pp.people.noneShown')} />}
+          empty={<EmptyState size="sm" picture={whole ? <Drawing art={artPeople} /> : undefined} title={whole ? t('pp.people.none') : t('pp.people.noneShown')} />}
           actions={actions}
         />
       </AnatomySection>

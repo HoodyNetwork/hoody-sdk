@@ -1,4 +1,6 @@
 {
+  "live.title": "Canlı durum",
+  "live.help": "Bot'larınızın ne yaptığına ve bunun yaklaşık ne kadar süreceğine dair kısa ifadeler. Sözcükleri seçmek için Hub, Hoody'nin karar modeline bir görevin başlığını, araç adlarını, dosya türlerini, sayıları ve süreleri gönderebilir; iletilerinizi, dosya içeriklerini, komutları veya adresleri asla göndermez.",
   "credit.loading": "AI kredisi okunuyor…",
   "credit.separate": "Ücretli yapay zeka, AI kredinizi kullanır. Yüklenen bakiye ayrı olarak cüzdanınıza eklenir.",
   "empty.reading": "Henüz gösterilecek sunucu kotası yok.",
@@ -19,9 +21,9 @@
   "credit.button": "AI kredisi ekleyin",
   "credit.why": "Henüz kullanılamıyor. AI kredisi ekleme özelliği planlanıyor. Şimdilik daha yüksek yapay zeka kotası için daha üst bir sunucu planı seçin.",
   "aiu.lane.chat": "Sohbet",
-  "aiu.lane.decisions": "Hızlı kararlar",
+  "aiu.lane.decisions": "Başlıklar ve hızlı kontroller",
   "aiu.lane.search": "Web araması",
-  "aiu.lane.speech": "Konuşma",
+  "aiu.lane.speech": "Seslendirme",
   "aiu.lane.transcription": "Yazıya döküm",
   "aiu.off": "Bu sunucuda yok",
   "aiu.unknown": "Ölçüm yok",

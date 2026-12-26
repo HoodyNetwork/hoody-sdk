@@ -9,32 +9,32 @@
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
  Vault                 │ │ Change billing term                                          Esc × │d dates               │█
                        │ │ ────────────────────────────────────────────────────────────────── │                      │█
-On atlas ▾             │ │                                                                    │                      │█
- Programs              │ │   Server                                                    Plan   │, 2026                │█
- Schedules             │ │   Swift Otter                                               Plus   │                      │█
- Scripts               │ │   Nothing is charged today. Your choice applies at renewal.        │                      │█
- Logs                  │ │   Paid until: Nov 22, 2026                                         │ov 22, 2026 ($100.00) │█
- Tunnels               │ │                                                                    │                      │█
- Notes                 │ │                                                                    │enewals               │
- AI    Waiting for you │ │ Billing term                                                       │──────────────────────┘
- VMs                   │ │ │ Yearly ▾                                                         │
-                       │ │                                                                    │──────────────────────┐
-                       │ │                                         [Close]   Schedule switch  │                      │
-                       │ └────────────────────────────────────────────────────────────────────┘                      │
-                       │  │ [Claim bonus] GitHub account: @octocat                                                   │
-                       │  │ One bonus per Hoody account and per GitHub account.                                      │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+On atlas ▾             │ │ Server      Swift Otter                                            │                      │█
+ Programs              │ │ Plan        Plus                                                   │, 2026                │█
+ Schedules             │ │ Paid until  Nov 22, 2026                                           │                      │█
+ Scripts               │ │ Nothing is charged today. Your choice applies at renewal.          │                      │█
+ Logs                  │ │                                                                    │ov 22, 2026 ($100.00) │█
+ Tunnels               │ │ Billing term                                                       │                      │█
+ Notes                 │ │ │ Yearly ▾                                                         │enewals               │█
+ AI    Waiting for you │ │                                                                    │──────────────────────┘█
+ VMs                   │ │                                         [Close]   Schedule switch  │                       ▀
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │  Your servers                                                          How to cancel a server
+                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
+                       │  If it is off or the balance is too low, the server stops on the date shown.
+                       │
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
 Account                │
-▌Plans & Billing       │
- Referrals             │  Your servers
- Keys and tokens       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone
- API                   │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
- Notifications      26 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
- Account               │  date shown.
-                       │  How to cancel a server
- + Rent servers        │
- Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+▌Plans & Billing       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Referrals             │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Keys and tokens       │
+ API                   │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Notifications      26 │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
+ Account               │
+                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ + Rent servers        │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($100.00) · $100.00/yr
+ Guide                 │     · [■ on ] Auto-renew on · Add $57.50 before this renewal.
  Support             2 │
-                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
-hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+hub.example.test       │    Pro plan · Singapore · Switches to yearly billing ($250.00) on Dec 5, 2026
  Page shortcuts paused

@@ -11,5 +11,6 @@
   "file.not_file": "{{path}}はファイルではありません。",
   "file.too_big": "{{path}}は大きすぎて添付できません。",
   "file.unreadable": "{{path}}を読み取れませんでした。",
-  "file.unsupported": "ここではパスを指定してファイルを添付できません。"
+  "file.unsupported": "ここではパスを指定してファイルを添付できません。",
+  "file.reading": "ファイルを読み取り中です。追加が終わるまで送信は保留されます。"
 }

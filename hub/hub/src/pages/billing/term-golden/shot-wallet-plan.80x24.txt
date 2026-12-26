@@ -8,17 +8,17 @@
  │    Available balance               │  │                                   │█
  │   $120.00                          │  │   Swift Otter                     │█
  │                                    │  │ S Renews yearly on Nov 22, 2026   │█
- │                                    │  │   ($100.00)                       │█
- │   Pays for servers and domains.    │  │                                   │
- │   Bonus and Referral credit        │  │ Manage servers and renewals       │
- │   normally pay for servers only.   │  │                                   │
+ │   Pays for servers and domains.    │  │   ($100.00)                       │█
+ │   Bonus and Referral credit        │  │                                   │█
+ │   normally pay for servers only.   │  │ Manage servers and renewals       │█
  │   Review AI usage                  │  │                                   │
  │                                    │  │                                   │
  │   Your reservations                │  │                                   │
  └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
- Your servers
+ Your servers                                           How to cancel a server
  Auto-renew is free to turn on. With it on, a plan renews from your wallet,
  never your card. If it is off or the balance is too low, the server stops on
+ the date shown.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

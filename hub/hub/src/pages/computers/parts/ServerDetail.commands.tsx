@@ -34,8 +34,11 @@ type Shown =
 /** The change each kind of command is sent as (data.ts keys): a hold is told by the one that sent it. */
 const CHANGE = { read: 'runCommand', graceful: 'rebootGraceful', forced: 'rebootForced' } as const;
 
-export function ServerControl({ serverId, rentalId, serverName, computerCount }: { serverId: string; rentalId: string; serverName: string; computerCount: number | undefined }) {
+/** `computerCount`: how many of the person's computers are on the server; undefined: not known. `sure`: that count is from a list
+ *  that fit one page. One read in several pages can lack a computer, so its count is only a least: a number too small reads as safe. */
+export function ServerControl({ serverId, rentalId, serverName, computerCount, sure = false }: { serverId: string; rentalId: string; serverName: string; computerCount: number | undefined; sure?: boolean }) {
   const t = useStrings(strings);
+  const onIt = computerCount === undefined || (!sure && computerCount === 0) ? t('sd.cmd.confirm.unknown') : t(sure ? 'sd.cmd.confirm.on' : 'sd.cmd.confirm.atLeast', { count: computerCount });
   const list = useServerCommands(serverId, true);
   const pick = (i: Record<string, unknown>) => i.serverId === serverId;
   const vars = (i: Record<string, unknown>): RunVars => ({
@@ -204,9 +207,10 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
 
   function item(c: ServerCommand, missing: boolean): ItemProps {
     const kind = c.reboot;
-    const rate = kind ? rebootRateWords(c, t) : rateWords(c, t);
+    const rate = kind ? '' : rateWords(c, t);
     const describe = kind ? t(`sd.cmd.reboot.${kind}.meta`) : c.description;
-    const meta = [describe, rate].filter((x) => x !== '');
+    // A reboot says what it does in one line; the wait it puts on the next one is in its question, where it is decided.
+    const meta = (kind ? [describe] : [describe, rate]).filter((x) => x !== '');
     const reason = why(missing);
     const action: ActionSpec = {
       id: `run-${c.id}`,
@@ -219,6 +223,7 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
     };
     return {
       id: c.id,
+      leading: kind === 'forced' ? 'warn' : kind ? 'reload' : c.slug.includes('uptime') ? 'clock' : 'terminal',
       title: c.name,
       ...(meta.length === 2 ? { meta: [meta[0] as string, meta[1] as string] as const } : meta.length === 1 ? { meta: [meta[0] as string] as const } : {}),
       // "Asks before running" is the row's status; its tip says what the confirm covers (for a forced reboot, the caution).
@@ -228,6 +233,7 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
   }
 
   const confirmKind = confirm?.cmd.reboot ?? null;
+  const nextWait = confirm && confirmKind ? rebootRateWords(confirm.cmd, t) : '';
   return (
     <>
       <AnatomySection
@@ -266,8 +272,9 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
         confirmIcon="reload"
         confirmLabel={confirmKind ? t(`sd.cmd.reboot.${confirmKind}.confirm.go`) : t('sd.cmd.confirm.go', { command: confirm?.cmd.name ?? '' })}
         tone="danger"
-        consequences={[computerCount === undefined ? t('sd.cmd.confirm.unknown') : t('sd.cmd.confirm.on', { count: computerCount })]}
-        consequenceIcons={['computer']}
+        // A reboot: how many computers, which of them come back, and the wait it puts on the next one, a line each.
+        consequences={[onIt, ...(confirmKind ? [t('sd.cmd.reboot.after')] : []), ...(nextWait ? [nextWait] : [])]}
+        consequenceIcons={['computer', ...(confirmKind ? (['reload'] as const) : []), ...(nextWait ? (['clock'] as const) : [])]}
         onConfirm={() => {
           const c = confirm;
           setConfirm(null);

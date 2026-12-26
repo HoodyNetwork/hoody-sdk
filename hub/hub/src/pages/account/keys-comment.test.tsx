@@ -33,8 +33,9 @@ describe('a long SSH key comment', () => {
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     const note = await within(table).findByText(LONG, {}, { timeout: 8000 });
     expect(LONG.length).toBeGreaterThan(40);
-    expect(note.tagName).toBe('BDI');
+    // The note's own box holds the words and takes their direction.
+    expect(note.getAttribute('dir')).toBe('auto');
     expect(note.textContent).toBe(LONG);
-    expect(note.parentElement?.className.split(/\s+/).length).toBe(2);
+    expect(note.className.split(/\s+/).length).toBe(2);
   });
 });

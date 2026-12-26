@@ -50,7 +50,10 @@ async function show(bot: BotView): Promise<void> {
     await router.load();
   });
   await flush();
+  await openFold();
 }
+/** The setting stands under "More for experts". */
+const openFold = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
 beforeEach(() => {
   boot({ realm: R1 });
   queryClient.clear();
@@ -100,6 +103,7 @@ async function host(first: BotView, answer: Parameters<typeof Host>[0]['answer']
     await router.load();
   });
   await flush();
+  await openFold();
 }
 
 describe('the setting', () => {
@@ -185,13 +189,13 @@ describe('what the agent may not do', () => {
     expect(queryLimit()).toBeNull();
   });
 
-  it('a refused limit is told on the group from the agent\'s field, never its text, and the edit is kept', async () => {
+  it('a refused limit is told at the field the agent named, never in its text, and the edit is kept', async () => {
     await host(botWith(unset), () => ({ outcome: 'failed', code: 'bad_request', details: { field: 'max_parallel_helpers' } }));
     await setLimit('2');
     await userEvent.click(save());
     await flush();
-    const group = screen.getByRole('group', { name: strings['workers.parallel.title'] });
-    expect(group).toHaveAccessibleDescription(strings['workers.refused.max_parallel_helpers']);
+    expect(screen.getByText(strings['workers.refused.max_parallel_helpers'])).toBeVisible();
+    expect(limit()).toHaveAccessibleDescription(expect.stringContaining(strings['workers.refused.max_parallel_helpers']));
     expect(limit().value).toBe('2');
     expect(limit()).toHaveAttribute('aria-invalid', 'true');
   });

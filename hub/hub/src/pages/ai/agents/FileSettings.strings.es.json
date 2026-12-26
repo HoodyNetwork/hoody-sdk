@@ -35,7 +35,7 @@
   "compaction_max_tokens.field": "Tokens de 8192 a 1 000 000 000",
   "compaction_max_tokens.value": "{{n}} tokens",
   "ask_timeout.label": "Esperar respuesta",
-  "ask_timeout.help": "Cuánto espera una respuesta un auxiliar de este agente. Escribe una duración como 10m o 1h30m, o un número de segundos, hasta 24 horas. Si dejas el campo vacío, se usa el valor predeterminado.",
+  "ask_timeout.help": "Cuánto espera una respuesta un ayudante de este agente. Escribe una duración como 10m o 1h30m, o un número de segundos, hasta 24 horas. Si dejas el campo vacío, se usa el valor predeterminado.",
   "ask_timeout.default": "Valor predeterminado del agente",
   "ask_timeout.field": "Duración como 10m o en segundos",
   "ask_timeout.value": "Hasta {{time}}",

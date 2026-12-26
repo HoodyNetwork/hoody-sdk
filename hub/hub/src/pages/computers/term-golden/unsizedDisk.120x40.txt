@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ Board                 │
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
+                       │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
+On atlas ▾             │  Connect storage you have elsewhere, then open it as a folder on this
+ Programs              │  computer.
+ Schedules             │  · No storage connected yet.
+ Scripts               │    Works with Amazon S3, Google Drive, Dropbox,
+ Logs                  │    Microsoft OneDrive, Box, MEGA and 98 more
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

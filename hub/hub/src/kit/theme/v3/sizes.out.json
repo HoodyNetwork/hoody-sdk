@@ -7,14 +7,14 @@
  "structuralMax.readStored": "text:too-big",
  "prompt": {
   "schemaDefs": {
-   "bytes": 24278,
+   "bytes": 24306,
    "defs": 21
   },
   "schemaInline": {
-   "bytes": 70339
+   "bytes": 70367
   },
   "compact": {
-   "bytes": 22858,
+   "bytes": 22886,
    "defs": 21
   },
   "namedDefs": 21,

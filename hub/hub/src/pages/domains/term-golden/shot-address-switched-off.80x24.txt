@@ -4,21 +4,21 @@
  ──────────────────────────────────────────────────────────────────────────────
  https://summer-menu.link.example/  [copy]                                    █
                                                                               █
- ● Off                                                                        █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ State                               ● Off                                    █
+                                                                              █
                                                                               █
  Computer                                                                     █
  │ ● atlas ▾                                                                  █
                                                                               █
  What it opens (unavailable)                                                  █
- │ Another app, by port ▾                                                     █
-                                                                              █
- Port the app listens on (unavailable)                                        █
- │ 3000                                                                       █
-                                                                              █
- [ ] The app serves HTTPS itself                                              █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────█
- This address                                                                 █
+ │ Another app, by port ▾
+
+ Port the app listens on (unavailable)
+ │ 3000
+
+ [ ] The app serves HTTPS itself
 
  ──────────────────────────────────────────────────────────────────────────────
  Addresses on this domain are switched off for now.             [Close]   Save

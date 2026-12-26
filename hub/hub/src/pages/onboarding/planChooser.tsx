@@ -1,8 +1,8 @@
 // The paid plans beside the wait (Skip the queue): the plans on sale as the kit's offer-first plan cards, cheapest first
 // and marked as the lowest price, each with Choose <plan> into Billing's own checkout for that plan. The plans are core's
 // plans read (the one Billing reads, data.ts usePlans) and every figure is the read's own: nothing is priced here. Free
-// is not on sale and never shows; the person keeps their place in line for it (the notice says so). Drawn by LoadScreen's
-// tour in the topics' place (`panel`), which holds the way back and the Monthly | Yearly switch.
+// is not on sale and never shows; the person keeps their place in line for it (the notice says so). Drawn by the
+// view in the topics' place (`panel`), which holds the way back and the Monthly | Yearly switch.
 import { Band, EmptyState, ErrorState, Link, LinkButton, PlanCard, PlanGrid, Skeleton, StatusPill, formatMemory, formatNumber, formatStorage, useStrings, type PlanCardProps } from '@kit';
 import { priceText, rankOffers, shownMonthly, shownTerm, type PlanOffer } from './logic';
 import strings from './strings.en.json';

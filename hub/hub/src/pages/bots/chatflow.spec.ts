@@ -25,11 +25,10 @@ const open = async (page: Page, app?: string) => {
   await gotoHub(page, `${URL}${app ? `&app=${app}` : ''}`, { state: 'channelGroupAsks' });
 };
 
-/** The Needs you words of Support chat's row, whole or cut: '' when they end before the content edge of their cell (or list line) and
- * before the row's buttons start. A cell's end padding is where an ellipsis cuts, so the words must end before it. */
+/** The words of the group that asks (a row of its own over the apps), whole or cut: '' when they end before the content edge of
+ * their row and before its button starts. The row's end padding is where an ellipsis would cut, so the words must end before it. */
 async function needsCut(apps: Locator): Promise<string> {
-  const first = strings['apps.need.requested_one'].replace('{{count}}', '1');
-  const needs = apps.getByRole('row', { name: /Support chat/ }).getByText(strings['apps.needsMore'].replace('{{first}}', first).replace('{{count}}', '1'), { exact: true });
+  const needs = apps.locator('[data-app-asks="ch-tg"]').getByText(strings['flow.wait.requested_one'].replace('{{count}}', '1'), { exact: true });
   await expect(needs).toBeVisible();
   return needs.evaluate((el) => {
     const text = [...el.childNodes].find((x) => x.nodeType === 3 && (x.textContent ?? '').trim() !== '');
@@ -37,9 +36,9 @@ async function needsCut(apps: Locator): Promise<string> {
     const r = document.createRange();
     r.selectNodeContents(text);
     const w = r.getBoundingClientRect();
-    const cell = (el.closest('td') ?? el) as HTMLElement;
+    const cell = (el.closest('[data-app-asks]') ?? el) as HTMLElement;
     const edge = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingInlineEnd || '0');
-    const row = el.closest('tr, [role="row"]');
+    const row = el.closest('[data-app-asks]');
     const btn = [...(row?.querySelectorAll('button') ?? [])].map((b) => b.getBoundingClientRect()).find((b) => b.top < w.bottom && b.bottom > w.top && b.left >= w.left);
     // An ellipsizing box (the element or one around it, up to the cell) whose content runs past it is cutting the words.
     let cut = false;
@@ -50,8 +49,8 @@ async function needsCut(apps: Locator): Promise<string> {
   });
 }
 
-// A list field never wraps and a table cell ellipsizes, so the Needs you words must show whole at every
-// width, not just at a phone and a desktop: the table drops columns by their floors, and the Needs column's floor is its words.
+// The words of what waits must show whole at every width, not just at a phone and a desktop: their row wraps them beside its
+// Review.
 for (const w of [320, 360, 390, 600, 768, 900, 1024, 1100, 1350]) {
   test.describe(`Needs you at ${w}px`, () => {
     test.beforeEach(async ({ hubPage }) => {
@@ -76,13 +75,12 @@ for (const w of [390, 1350]) {
       await open(page);
       // The Apps section (head with Add / Pause all / menu, then the table) and the glance.
       const apps = page.locator('#bot-apps');
-      // channelGroupAsks: the asking group is Support chat's first fix, so its Review is the row's inline action.
+      // channelGroupAsks: the asking group has a row of its own over the apps, with its Review.
       await expect(apps.getByRole('button', { name: strings['flow.wait.go.requested'], exact: true })).toBeVisible();
       // The head menu always holds Settings for all chat apps; at phone width it takes Pause all too (the kit folds the secondary).
       await expect(apps.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
       if (w > 600) await expect(apps.getByRole('button', { name: strings['chan.pauseAll'], exact: true })).toBeVisible();
       expect(await pastEdge(apps)).toEqual([]);
-      expect(await pastEdge(page.locator('#bot-apps-glance'))).toEqual([]);
     });
 
     test("an app's Chats: every row's buttons and the group steps stay inside the drawer", async ({ hubPage: page }) => {

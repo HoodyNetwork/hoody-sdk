@@ -1,0 +1,76 @@
+/* The sign-in under a picked model: plain lines and one field, no box of its own (it stands inside the row it belongs to). */
+.now {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.now[data-empty] {
+  display: contents;
+}
+
+.line {
+  margin: 0;
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.title {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* What runs behind it, the terms and the details: small, and asking nothing. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* The program's terminal. Drawn from the start at the width it would be seen at, so what it prints is not cut when somebody
+   opens the details; out of sight it keeps one line of pixels, because a browser stops drawing a frame nobody can see. */
+.window {
+  --plan-window-h: 288px;
+
+  position: relative;
+  min-inline-size: 0;
+  block-size: 1px;
+  overflow: clip;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.window[data-shown] {
+  block-size: var(--plan-window-h);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.window > * {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--plan-window-h);
+}

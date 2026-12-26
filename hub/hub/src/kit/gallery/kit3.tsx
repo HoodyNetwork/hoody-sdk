@@ -7,6 +7,7 @@ import { ComputerMark } from '../data/ComputerMark';
 import { ComputerLetter, ComputerRow, ComputerRows, ComputerStatePill, type ComputerRowItem } from '../data/ComputerRow';
 import { Facts, StatusToggle, Tag } from '../data/Display';
 import { ProblemList } from '../data/ProblemList';
+import { StateRow } from '../data/StateRow';
 import { ApprovalModePieces } from './approvalMode';
 import { AskAgentPieces } from './askAgent';
 import { GlancePieces } from './glance';
@@ -275,6 +276,14 @@ export function Kit3Pieces() {
       <AnatomySection id="problem-list" title={t('problems.title')}>
         {/* ProblemList: a code check's diagnostics; with onJump each row with a line is a press, without it plain rows. */}
         <div data-gallery="problem-list"><ProblemListSpecimen /></div>
+      </AnatomySection>
+      <AnatomySection id="state-row" title={t('stateRow.title')}>
+        {/* StateRow: with a state, a fact and its action; waiting on the person; standing still. */}
+        <Stack gap={4} data-gallery="state-row">
+          <StateRow icon="key" name={t('plan.pro')} state={t('plan.yours')} tone="ok" facts={[t('plan.shared')]} action={{ id: 'open', label: t('plan.open'), onPress: () => undefined }} />
+          <StateRow icon="key" name={t('plan.pro')} state={t('plan.next')} tone="warn" waits why={[t('problems.unused')]} />
+          <StateRow icon="key" name={t('plan.free')} state={t('plan.shared')} still />
+        </Stack>
       </AnatomySection>
       <AnatomySection id="plan-cards" title={t('plan.title')}>
         {/* PlanCard: a ready card, the accent one, a plan the person has (with label | value rows), a long name and price, loading, error. */}

@@ -13,7 +13,7 @@ import { buyerFixtures } from '@core';
 import { agent, answers, approverFixtures, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, reply, type FixtureRequest } from '@core';
 import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer, type StateOpen } from '@app/fixtures';
 import { loadCatalogue7k } from '@kit';
-import { agentRules, loopRules, runRules, safetyRules, todoRules, workflowRules } from './autoFixtures';
+import { agentRules, agentSeed, loopRules, runRules, safetyRules, todoRules, workflowRules } from './autoFixtures';
 import { skillRules, skillSeed, type SkillOpts } from './knowledge/skills/fixtures';
 import { trustRules } from './knowledge/skills/fixtures.trust';
 import { githubRules, mcpRules, type GitHubOpts, type SettingsSessions } from './settings/connections/fixtures';
@@ -30,7 +30,7 @@ import { attachRules } from './parts/fixtures.attach';
 import { urlRules } from './parts/fixtures.url';
 import { shotRules } from './parts/fixtures.shot';
 import { folderRoute, rootRoute } from '../files/fixtures.links';
-import { allComputersWorld, chatRules, chatWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
+import { allComputersWorld, chatRules, chatWorld, offRules, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
 import { routes } from './routes';
 import { githubRoutes } from './settings/connections/routes';
 
@@ -157,7 +157,9 @@ const withEndpoint = (rev: string | null, readDelayMs?: number) => ({
 // The gateway at the computer-binding contract (session protocol 3 + the four ask capabilities): the settings chat opens only on it.
 const versionBase = { session_protocol_version: 3, capabilities: [...['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })), { name: 'provider_oauth_device', supported: true, available: true }, { name: 'jev_realm_settings', supported: true, available: true }, { name: 'acp_default', supported: true, available: true }] };
 
-const claudeRow = (over: Record<string, unknown> = {}) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true, ...over }] } });
+/** Google's program as a current agent lists it where nobody has used it yet: always there, not installed. */
+const googleRow = { name: 'antigravity', installed: false, install_state: 'missing_binary', logged_in: 'unknown', enabled: false, startable: false };
+const claudeRow = (over: Record<string, unknown> = {}) => ({ status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true, ...over }, googleRow] } });
 
 const spendRows = {
   rollup: [
@@ -209,6 +211,7 @@ const writesDone = {
   acpEnabled: done(),
   acpAgyEnabled: done(),
   acpDefaultPut: done(),
+  acpModelPut: done(),
   jevPut: done(),
   ...terminal,
 } satisfies FixtureState;
@@ -335,6 +338,14 @@ function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; 
   ];
 }
 
+/** The page of a computer that was stopped from somewhere else while it was open (chatsStopped): the top bar's list still said
+ *  "running" when the chats were refused, and says "stopped" once it is read again. A test gives its own `off` and stops the
+ *  computer while the page shows its chats. */
+export type StoppedComputer = NonNullable<ChatRuleOpts['off']>;
+export function stoppedRules(off: StoppedComputer = { code: 'COMPUTER_STOPPED', listed: 'stopped', late: true }) {
+  return [...offRules(off), ...tabRules({ chats: { off } })];
+}
+
 /** A realm no fixture login serves (core's fixture world lists other realms). */
 export const UNSERVED_REALM = 'abcdefabcdefabcdefabcdef';
 
@@ -399,6 +410,9 @@ const slugs = MANY.map((n) => n.toLowerCase().replace(/\W+/g, '-'));
 const modelNames = manyNames(60, 7);
 const manyModels = [...modelsBase, ...modelNames.map((n, i) => mod(`${slugs[i % slugs.length]}/${n}`, n))];
 
+/** The usual agents and Hoody's ready agent for writing skills. */
+const writerRule = reply(routes.agents, () => answers.ok({ items: [...agentSeed(), { name: 'skills-editor', labels: ['core'], provenance: 'shipped default (embedded)', description: 'Write and edit skills.' }] }));
+
 export default defineFixtures({
   default: 'default',
   states: {
@@ -444,6 +458,12 @@ export default defineFixtures({
     },
     // The agent's platform login is gone (restriction_unknown on its session lists): the chat list offers the sign-in.
     chatsSignedOut: { ...base, rules: tabRules({ chats: { signedOut: { on: true } } }) },
+    // The same refusal from an older agent, which does not say why: nobody knows whether it is signed out.
+    chatsSignInUnsure: { ...base, rules: tabRules({ chats: { signedOut: { on: true, cause: null } } }) },
+    // The agent could not ask Hoody: a failed read with Try again, no sign-in.
+    chatsHoodyAway: { ...base, rules: tabRules({ chats: { signedOut: { on: true, cause: 'platform_unavailable' } } }) },
+    // The top bar's computer is stopped: the proxy answers for its agent (503 COMPUTER_STOPPED), until its Start.
+    chatsStopped: { ...base, rules: stoppedRules() },
     // Rules & safety: the agent refuses every Pause (from running) or Resume (from paused).
     pauseRefused: { ...base, rules: tabRules({ refuse: 'pause' }) },
     resumeRefused: { ...base, rules: tabRules({ refuse: 'resume' }) },
@@ -496,6 +516,18 @@ export default defineFixtures({
       acp: ok(claudeRow()),
       acpDefault: ok({ delegated_agent: 'claude' }),
     },
+    // Claude is the default with one of its models, on an agent that says which (GET /acp/default's model).
+    claudeDefault: {
+      ...base,
+      acp: ok({ ...claudeRow(), claude_code: { models: [{ id: 'claude-opus-5-6', label: 'Opus 5.6' }, { id: 'claude-sonnet-5-6', label: 'Sonnet 5.6' }], efforts: ['low', 'high'] } }),
+      acpDefault: ok({ delegated_agent: 'claude', model: 'claude-opus-5-6', effort: '' }),
+    },
+    // As above, with nobody signed in to Claude yet: the sign-in stands in the model list's place.
+    claudeDefaultOut: {
+      ...base,
+      acp: ok(claudeRow({ logged_in: 'logged_out', login_verified: false, startable: false, login_hint: 'claude auth login' })),
+      acpDefault: ok({ delegated_agent: '', model: '', effort: '' }),
+    },
     // Claude Code's read answers late, and says the agent has no Claude Code: a connect drawer opened at Anthropic before
     // it lands opens on the plan, then falls back to the key step.
     claudeLate: { ...base, acp: { data: { status: 'ok', report: { agents: [] } }, delayMs: 2500 } },
@@ -529,6 +561,9 @@ export default defineFixtures({
     skillsMany: { ...base, rules: tabRules({ skills: { seed: manySkills } }) },
     // Skills with trust: the list and the trust change share one store per computer, so a grant shows in the next list.
     skillsTrust: { ...base, rules: [...trustRules(), ...tabRules()] },
+    // The computer lists the ready agent that writes skills (the third way of "Add a skill"); the second has no skill yet.
+    skillsWriter: { ...base, rules: [writerRule, ...tabRules()] },
+    skillsEmpty: { ...base, rules: [writerRule, ...tabRules({ skills: { seed: [] } })] },
     // Automations lists past one page; a GitHub login whose answer is lost.
     autoMany: { ...base, rules: tabRules({ many: true }) },
     // The loops listing cannot be read (its error view keeps the FAQ link).
@@ -567,10 +602,12 @@ export default defineFixtures({
  *  on Agents, the home folder in a new TODO's folder field, a loops list that cannot be read on Loops. These screens are
  *  lazy views of the tab: each waits for its text. */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
-  emptyAgents: { path: '/agents', waitForText: 'No agents are defined here.' },
-  agentCreateUnavailable: { path: '/agents', waitForText: 'No agents are defined here.' },
+  emptyAgents: { path: '/agents', waitForText: 'No agents yet' },
+  agentCreateUnavailable: { path: '/agents', waitForText: 'No agents yet' },
   folderHome: { path: '/auto/todos?new=1', waitForText: 'Home folder (/home/ada)' },
   loopsFailed: { path: '/auto/loops', waitForText: 'The service is unavailable right now.' },
   loopsRefused: { path: '/auto/loops', waitForText: 'access settings keep the Hub out' },
   allComputers: { realm: 'all' },
+  // The computer list is read again after the refusal: the top bar's dot is the stopped one from then on.
+  chatsStopped: { waitForText: '○ atlas' },
 };

@@ -161,6 +161,17 @@ describe('FilterChips option lines', () => {
   const open = (name = /^Category/) => fireEvent.click(screen.getByRole('button', { name }));
   const roleOf = (kind: 'single' | 'multi') => (kind === 'single' ? 'menuitemradio' : 'menuitemcheckbox');
 
+  it('the unfiltered choice may carry a line too (anyDescription): its description, its name still "Any"; none without it', () => {
+    const f = kinds('single');
+    const { rerender } = render(<FilterChips filters={[{ ...f, anyDescription: 'Pick one to see more.' }]} />);
+    open();
+    const any = () => screen.getByRole('menuitemradio', { name: 'Any' });
+    expect(any()).toHaveAccessibleDescription('Pick one to see more.');
+    rerender(<FilterChips filters={[f]} />);
+    expect(any()).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Pick one to see more.')).toBeNull();
+  });
+
   for (const kind of ['single', 'multi'] as const) {
     it(`${kind}: the line shows under the label and is the description; the name stays the label`, () => {
       render(<FilterChips filters={[kinds(kind)]} />);

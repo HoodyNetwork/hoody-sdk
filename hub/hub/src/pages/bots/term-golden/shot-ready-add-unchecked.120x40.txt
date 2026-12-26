@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Add Site Guard                                                                       [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+▌Bots                  │  ✓  Look at the computer
+ Email               3 │  ✓  Put its programs there
+ Domains               │  ░  Make the Bot                                                                    Can't tell
+ Board                 │  ░  Check                                                                           Can't tell
+ Demo                  │  5  Tell it what to do
+ Vault                 │
+                       │ │ ◷ Not certain yet
+On atlas ▾             │ │   The computer did not answer at the end, so it is not certain what is there. Go on checks
+ Programs              │ │   it and finishes the rest.
+ Schedules             │ │   [Add another one instead]
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                [Close]  Go on
+ Page shortcuts paused

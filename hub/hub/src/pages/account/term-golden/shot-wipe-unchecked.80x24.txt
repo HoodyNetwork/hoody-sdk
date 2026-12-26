@@ -11,10 +11,10 @@
  └────────│                                                        ▄ │───────┘
  ── Profil│ What this removes                                      █ │────────
           │                                                        █ │
- Display n│ • Close any other Hub open for this account on this    █ │y name]
-          │ device before you start.                               █ │
- Username │ • Records of other accounts on this device stay: the   █ │
+ Display n│ • Records of other accounts on this device stay: the   █ │y name]
           │ Hub keeps each account's apart.                        █ │
+ Username │ • Close any other Hub open for this account on this    █ │
+          │ device before you start.                               █ │
  Email    │ │ i Nothing was removed                                █ │ email]
           │ │   The Hub could not check: the list of this device's ▀ │
           │ │   databases, the payments saved here.                  │

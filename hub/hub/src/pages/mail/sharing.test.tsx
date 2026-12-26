@@ -121,7 +121,7 @@ describe('mail: sharing a mailbox', () => {
     await renderPage(page, { path: PATH });
     expect(await screen.findByText(strings['share.otp'], undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await userEvent.click(await screen.findByRole('option', { name: PROJECT }));
+    await userEvent.click(await screen.findByRole('radio', { name: PROJECT }));
     await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', { name: strings['share.confirmTitle'].replace('{{project}}', PROJECT) }, WAIT);
     expect(within(d).getByText(strings['share.confirmBody'].replace('{{project}}', PROJECT))).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('mail: sharing a mailbox', () => {
     await renderPage(page, { path: PATH, rules: [counted] });
     await screen.findByText(strings['share.otp'], undefined, WAIT);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await userEvent.click(await screen.findByRole('option', { name: PROJECT }));
+    await userEvent.click(await screen.findByRole('radio', { name: PROJECT }));
     await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', undefined, WAIT);
     await userEvent.click(within(d).getByRole('button', { name: /Cancel/ }));
@@ -150,6 +150,32 @@ describe('mail: sharing a mailbox', () => {
     // Still not shared: Share is still offered, and the section has no menu (the menu exists only to stop sharing).
     expect(screen.getByRole('button', { name: strings['share.go'] })).toBeInTheDocument();
     expect(noMenu()).toBe(true);
+  });
+
+  describe('an account with more projects than one page of the list holds', () => {
+    const wire = (i: number) => ({ id: String(i).padStart(24, '0'), user_id: fixtureWorld.account.id, alias: `Filler ${i}`, color: '#3B82F6', is_default: false, realm_ids: [] });
+    /** 130 others, then the project of these tests: on the second page. */
+    const rows = [...Array.from({ length: 130 }, (_, i) => wire(i)), { ...wire(999), id: fixtureWorld.projects[1]!.id, alias: PROJECT }];
+    const paged = reply(routes.projects, (req) => {
+      const n = Number(req.query.page ?? 1);
+      return { status: 200, body: { statusCode: 200, message: 'OK', data: { projects: rows.slice((n - 1) * 100, n * 100), pagination: { total: rows.length, page: n, limit: 100, totalPages: 2 } } } };
+    });
+
+    it('a project of a later page is found by its name and can be shared with', async () => {
+      await renderPage(page, { path: PATH, rules: [paged] });
+      await screen.findByText(strings['share.otp'], undefined, WAIT);
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
+      await userEvent.type(await screen.findByRole('searchbox', undefined, WAIT), PROJECT);
+      await userEvent.click(await screen.findByRole('radio', { name: PROJECT }, WAIT));
+      await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
+      expect(await screen.findByRole('alertdialog', { name: strings['share.confirmTitle'].replace('{{project}}', PROJECT) }, WAIT)).toBeInTheDocument();
+    });
+
+    it('a mailbox shared with a project of a later page names it', async () => {
+      await renderPage(page, { state: 'shared', path: PATH, rules: [paged] });
+      await list();
+      expect(await screen.findByText(PROJECT, undefined, WAIT)).toBeInTheDocument();
+    });
   });
 
   it('a member sees who has access, read only', async () => {

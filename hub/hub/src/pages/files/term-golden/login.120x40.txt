@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
+ Computers             │  The folders on your computers.
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ Board                 │
+ Demo                  │  ! This computer's access rules keep the Hub out of its files.
+ Vault                 │    They are set on the computer, under Permissions
+                       │    in Computers. Whoever manages the computer can
+On atlas ▾             │    change them.
+ Programs              │    Open in Computers
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

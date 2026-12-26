@@ -2,13 +2,7 @@
 // mono and on the terminal as well as on the web. Uses kit Fieldset, Row, Button (pressed) and ComputerMark.
 import { Button, ComputerMark, Fieldset, Row, useDocumentTheme } from '@kit';
 import { REALM_PALETTE, type RealmColor } from '@core';
-
-/** The swatch colour: the drawn theme's own --hx-r-<colour> token (realm pink differs between the themes). The terminal
- *  twin (ColourPicker.term.tsx) draws the shell's realm hex instead. */
-function hexOf(c: RealmColor): string | null {
-  if (typeof getComputedStyle !== 'function') return null;
-  return getComputedStyle(document.documentElement).getPropertyValue(`--hx-r-${c}`).trim() || null;
-}
+import { hexOf } from './realmHex';
 
 export interface ColourPickerProps {
   /** Fieldset legend ("Colour"). */

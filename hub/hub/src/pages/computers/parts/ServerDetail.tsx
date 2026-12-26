@@ -6,7 +6,7 @@
 // fallback lines became Facts rows, a Section note or a Section state.
 import { RenameServer } from './RenameServer';
 import { serverDisplay, useCore, commerceRules, listingRules, useCan, hostEnv } from '@core';
-import { CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { CardScope, CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
 import { serverPresentation, coresText, cpuKind, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
@@ -53,6 +53,12 @@ export interface ServerDetailProps {
   rentalId?: string;
   /** The page's computers (those on this server are listed). undefined: not known (still loading, or the read failed): the panel says so. */
   computers: readonly Computer[] | undefined;
+  /** `computers` was read to its end; absent: not known, and the panel says that there may be more. */
+  whole?: boolean;
+  /** Every computer of the account, in every realm and in none, from a list read to its end; absent: not known. */
+  everyone?: readonly Computer[] | undefined;
+  /** `everyone` fit one page, so none can be missing; absent: the question before a reboot says "at least". */
+  sure?: boolean;
   /** The page's paid subscriptions. undefined: not known, as for computers. */
   subs: readonly Subscription[] | undefined;
   isOpen: boolean;
@@ -66,7 +72,7 @@ function detailName(server: Server, f: ServerFacts | null, sub: Subscription | n
     city: f?.city || server.place, cpu: f?.cores ?? server.cpu, ram: f?.ramGb ?? server.ram });
 }
 
-export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, onOpenChange }: ServerDetailProps) {
+export function ServerDetailDrawer({ server, rentalId, computers, whole = false, everyone, sure = false, subs, isOpen, onOpenChange }: ServerDetailProps) {
   const t = useStrings(strings);
   const out = useOut();
   // The same read the body makes (one query): the header line says where the server is, what kind and its rental state.
@@ -137,7 +143,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
         : {})}
       size="md"
     >
-      {isOpen ? <ServerDetailBody server={server} {...(rentalId ? { rentalId } : {})} computers={computers} subs={subs} unpaidInFooter={!!unpaid} /> : null}
+      {isOpen ? <ServerDetailBody server={server} {...(rentalId ? { rentalId } : {})} computers={computers} whole={whole} everyone={everyone} sure={sure} subs={subs} unpaidInFooter={!!unpaid} /> : null}
     </Drawer>
   );
 }
@@ -166,9 +172,12 @@ export function ServerDetailBody({
   server,
   rentalId,
   computers,
+  whole = false,
+  everyone,
+  sure = false,
   subs,
   unpaidInFooter = false,
-}: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'subs'> & {
+}: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'whole' | 'everyone' | 'sure' | 'subs'> & {
   /** The drawer's footer already says since when the server is unpaid (beside Pay now): the billing facts do not say it again. */
   unpaidInFooter?: boolean;
 }) {
@@ -186,7 +195,10 @@ export function ServerDetailBody({
   const free = f?.free ?? server.free;
   const cap = f?.cap ?? server.cap;
   const full = f ? capFull(f) : serverFull(server);
-  const here = (computers ?? []).filter((c) => c.server_id === server.id || (!!f && c.server_id === f.serverId));
+  const onIt = (c: Computer) => c.server_id === server.id || (!!f && c.server_id === f.serverId);
+  const here = (computers ?? []).filter(onIt);
+  // Every computer of the person's on it, whatever realm is shown; undefined: not known.
+  const total = everyone?.filter(onIt).length;
   // By the server's id, never its name (logic.ts subOf).
   const sub = ['expired', 'terminated'].includes(f?.status || server.status) ? null : subOf(server, subs);
   const shown = detailName(server, f, sub, facts.fresh);
@@ -229,11 +241,30 @@ export function ServerDetailBody({
   const addresses = [f?.ipv4Count != null ? t('sd.ipv4', { count: f.ipv4Count }) : null].filter(Boolean);
 
   const stKey = statusKey(f?.status || server.status);
+  // A terminal shows what the server was opened for first, its computers, then its facts and its commands; the web keeps
+  // the computers and the commands after the facts and the usage.
+  const web = hostEnv().browserPage === true;
+  // One sentence, the most pressing first: the detail could not be read, the server is not listed, it is full; else the
+  // room left. The one coloured phrase is the part that is wrong. While its subscription is still being set up, the room
+  // is not yet the server's to give.
+  const settingUp = sub?.state === 'provisioning';
+  const overdue = commerceRules.owesPayment(sub);
+  const verdict = facts.isError ? (
+    <VerdictMark tone="warn">{t('sd.basic')}</VerdictMark>
+  ) : facts.isSuccess && !f ? (
+    <VerdictMark tone="warn">{t('sd.missing')}</VerdictMark>
+  ) : overdue ? null : stKey && stKey !== 'sd.status.active' ? (
+    <VerdictMark tone="warn">{t('sd.lineKindStatus', { kind: t(free ? 'srv.free' : 'srv.paid'), status: t(stKey) })}</VerdictMark>
+  ) : full && !settingUp ? (
+    <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
+  ) : cap && !settingUp ? (
+    t('sd.verdict.room', { count: Math.max(0, cap.max - cap.used) })
+  ) : null;
+  // Nothing of that to say: no plate. About's Plan and Kind rows say what the server is.
   const technical = facts.fresh?.name || f?.name || server.name;
   const masked = technical.replace(/[a-f0-9]{24}/gi, maskId);
+  // What a person asks first (its plan, place and state, then its hardware); its technical name and id are the last rows.
   const about: Fact[] = [
-    ...(technical ? [{ label: t('sd.technical'), value: <Row gap={1} justify="end" wrap><bdi>{masked}</bdi><CopyButton text={technical} label={t('sd.copyTechnical')} /></Row> }] : []),
-    ...(server.id ? [{ label: t('sd.serverId'), value: <IdChip id={server.id} /> }] : []),
     { label: t('sd.plan'), value: t(free ? 'srv.free' : 'srv.paid') },
     {
       label: t('sd.place'),
@@ -285,35 +316,25 @@ export function ServerDetailBody({
           },
         ]
       : []),
+    ...(technical ? [{ label: t('sd.technical'), value: <Row gap={1} justify="end" wrap><bdi>{masked}</bdi><CopyButton text={technical} label={t('sd.copyTechnical')} /></Row> }] : []),
+    ...(server.id ? [{ label: t('sd.serverId'), value: <IdChip id={server.id} /> }] : []),
   ];
 
-  // A terminal shows what the server was opened for first, its computers, then its facts and its commands; the web keeps
-  // the computers and the commands after the facts and the usage.
-  const web = hostEnv().browserPage === true;
-  // One sentence, the most pressing first: the detail could not be read, the server is not listed, it is full; else the
-  // room left, else its plan. The one coloured phrase is the part that is wrong. While its subscription is still being
-  // set up, the room is not yet the server's to give: its plan only.
-  const settingUp = sub?.state === 'provisioning';
-  const overdue = commerceRules.owesPayment(sub);
-  const verdict = facts.isError ? (
-    <VerdictMark tone="warn">{t('sd.basic')}</VerdictMark>
-  ) : facts.isSuccess && !f ? (
-    <VerdictMark tone="warn">{t('sd.missing')}</VerdictMark>
-  ) : overdue ? null : stKey && stKey !== 'sd.status.active' ? (
-    <VerdictMark tone="warn">{t('sd.lineKindStatus', { kind: t(free ? 'srv.free' : 'srv.paid'), status: t(stKey) })}</VerdictMark>
-  ) : full && !settingUp ? (
-    <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
-  ) : cap && !settingUp ? (
-    t('sd.verdict.room', { count: Math.max(0, cap.max - cap.used) })
-  ) : !web ? null : (
-    // Its plan only: About's Plan says it, so a terminal draws no line for it.
-    t(free ? 'sd.verdict.free' : 'sd.verdict.paid')
-  );
   const usageRows = run ? usageOf(run) : [];
   // Loading draws the kit's rows; otherwise the readings, or the note that none can be shown (or that they are old).
   const usageState: SectionState = !!f && rt.isPending ? { kind: 'loading', rows: 3 } : { kind: 'ready' };
   const usageNote = !usageRows.length ? t('sd.usageNone') : run?.stale ? t('sd.usageStale') : null;
 
+  // What the list below leaves out, in words. "None of yours" only when no realm holds one: a realm picked lists its own.
+  const listNote = (): string | null => {
+    if (computers === undefined) return t('sd.computersUnknown');
+    if (!whole) return t('sd.computersPartial');
+    if (core.realm === 'all') return here.length ? null : t('sd.computersNone');
+    if (total === undefined) return t(here.length ? 'sd.computersRealmOnly' : 'sd.computersRealmNone');
+    if (total <= here.length) return here.length ? null : t('sd.computersNone');
+    return here.length ? t('sd.computersRealmPart', { count: total }) : t('sd.computersRealmElse', { count: total });
+  };
+  const note = listNote();
   const computersHere = (
     <AnatomySection
       id="server-computers"
@@ -321,7 +342,7 @@ export function ServerDetailBody({
       // The body is the room meter (from the server's facts) and the list: both drawn as read, so ready; computers
       // not known yet are said in the note, never as none.
       state={{ kind: 'ready' }}
-      {...(computers === undefined ? { note: t('sd.computersUnknown') } : !here.length ? { note: t('sd.computersNone') } : {})}
+      {...(note ? { note } : {})}
     >
       {cap ? (
         <div className={s.roomBar}>
@@ -333,25 +354,31 @@ export function ServerDetailBody({
     </AnatomySection>
   );
   // Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
-  // rental, never a free one; inside, the API's own answer decides what is offered.
+  // rental, never a free one; inside, the API's own answer decides what is offered. A reboot stops the
+  // computers of every realm: its question states the account's number ("at least" from a list of several pages), or none
+  // while that is not known.
   const control = f && account && f.status === 'active' && !f.free && f.isVm === false ? (
-    <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={computers === undefined ? undefined : here.length} />
+    <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={total} sure={sure} />
   ) : null;
 
+  // On the web the plate stands in About, which begins the panel; a terminal says it first, on its own line.
+  const plate = overdue ? (
+    <PanelSummary label={t('sd.verdictLabel')} icon="clock" value={t('sub.stPastDue')}>
+      {verdict}
+    </PanelSummary>
+  ) : verdict !== null ? (
+    <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
+  ) : null;
+
+  // The drawer is the one frame: its sections are bands of it, not cards of their own.
   return (
+    <CardScope panelSections>
     <div className={s.stack}>
-      {!web ? (
-        // No frame, and nothing where the panel says it already (a payment overdue: its header; the plan: About).
-        verdict !== null ? <Verdict framed={false} label={t('sd.verdictLabel')}>{verdict}</Verdict> : null
-      ) : overdue ? (
-        <PanelSummary label={t('sd.verdictLabel')} icon="clock" value={t('sub.stPastDue')}>
-          {verdict}
-        </PanelSummary>
-      ) : (
-        <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
-      )}
+      {/* No frame, and nothing where the panel says it already (a payment overdue: its header; the plan: About). */}
+      {!web && verdict !== null ? <Verdict framed={false} label={t('sd.verdictLabel')}>{verdict}</Verdict> : null}
       {web ? null : computersHere}
       <AnatomySection id="server-about" title={t('sd.about')}>
+        {web ? plate : null}
         <RenameServer key={JSON.stringify([core.account, core.realm, server.id, rentalId, sub?.id, facts.fresh?.rentalId, account])}
           id={server.id} detail={account && !facts.isError ? facts.fresh : null} reading={facts.reading} refresh={facts.refreshName} />
         <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
@@ -390,6 +417,7 @@ export function ServerDetailBody({
         <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} unpaidInFooter={unpaidInFooter} />
       </AnatomySection>
     </div>
+    </CardScope>
   );
 }
 
@@ -545,6 +573,12 @@ function Billing({
       <Facts items={rows} label={t('sd.billing')} layout="spec" columns={1} />
       {!free && known ? <NotifyHint kind="rental" /> : null}
       <div className={s.row}>
+        {/* Paid, but its start did not complete: the same step as Billing's Start it again, which charges nothing. */}
+        {sub && v?.key === 'stResumeFailed' && out.has.buy ? (
+          <Button size="sm" variant="primary" onPress={() => out.pay(sub.id, back)}>
+            {t('sd.startAgain')}
+          </Button>
+        ) : null}
         {extendable && f ? (
           // The one accent of the row, unless Pay now (the panel's footer) holds it.
           <Button size="sm" variant={payShown ? 'secondary' : 'primary'} onPress={() => out.extend(f.rentalId, f.serverId ? links.server(f.serverId) : links.servers)}>

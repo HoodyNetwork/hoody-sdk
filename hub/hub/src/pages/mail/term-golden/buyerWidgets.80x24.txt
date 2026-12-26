@@ -1,17 +1,17 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Mail ▾
  Mail
- │ i Receive only. Sending email      View shared plans  Bare metal  Add funds
- │   needs a server. The Free plan
- │   isn’t available for your account
- │   or region right now. Paid plans
- │   are available. Adding funds tops
- │   up your wallet. Choose a server
- │   separately.
+ │ i Receive only. Sending email needs a server.                [Get a server]
+ │ i you@your-domain, set up by your agent. It can    ⓘ  [Use with your agent]
+ │   read and sort your email too.
  · Get your first address
    Create a mailbox to get your first address and start receiving email
    right away.
     Create mailbox
+
+
+
+
 
 
 

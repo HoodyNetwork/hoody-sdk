@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ New key                                                                              [× Close]
+ Computers             │ One key per person or program makes access easy to revoke.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Email               3 │ Name                                                                                         █
+ Domains               │ ┃ default                                                                                    █
+ Board                 │ Up to 32 letters, digits, spaces, dots, dashes or underscores.                               █
+ Demo                  │                                                                                              █
+ Vault                 │ ! Full access: whoever holds this key can use your computer as you do, your files and your   █
+                       │   sign-in included.                                                                          █
+On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │ Where and when can this key be used?                                                         █
+ Schedules             │ Limit by IP address or expiry date.                                                          █
+ Scripts               │                                                                                              █
+ Logs                  │ Allowed addresses                                                                            █
+ Tunnels               │ │ 203.0.113.7, 198.51.100.0/24                                                               █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any    █
+                       │ address can use it.                                                                          █
+                       │ [Add my IP]                                                                                  █
+                       │                                                                                              █
+                       │ Expires on                                                                                   █
+                       │ │ YYYY-MM-DD                                                                                 █
+                       │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that  █
+Account                │ day (UTC).                                                                                   █
+ Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │ Who can see these notes?                                                                     █
+ Keys and tokens       │                                                                                              █
+ API                   │ Private notes                                                                                █
+ Notifications      26 │ │                                                                                            █
+ Account               │                                                                                              █
+                       │
+ + Rent servers        │ Only you see these.
+ Guide                 │
+ Support             2 │ Note for the holder
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                            [Cancel]  Make key
+ Typing · page shortcuts paused

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Tunnels                            [Use with your agent]   + Connect a device
- Publish an app from your device through atlas, or give atlas access to a
- service on your device. 2 sessions connected to atlas · tunnel program
- running since 3 hours ago
- / Search by address…   Filters ▾                                             █
- 6 entries  [Sort by port (highest first)]  [↻ Refresh]                       █
- ▾ Connected device · 3 ● Connected                                           █
- ▌     :3000 · Web address                                                   ⋯█
-       https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid              █
-       :5173 · Web address                                                   ⋯█
-       https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid              █
-       :5432 · Inside this computer                                          ⋯█
-       127.0.0.1:5432                                                         █
- ▾ Connected device · 2 ● Connected                                           █
-       :5432 · Inside this computer                                          ⋯█
-       127.0.0.2:5432                                                         ▀
-       :6379 · Inside this computer                                          ⋯
+ 2 sessions connected to atlas · tunnel program running since 3 hours ago
+ / Search by address…   Filters ▾
+ 6 entries  [Sort by port (highest first)]  [↻ Refresh]
+ ▾ Connected device · 3 ● Connected
+ ▌     :3000 · Web address                                                    ⋯
+       https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
+       :5173 · Web address                                                    ⋯
+       https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
+       :5432 · Inside this computer                                           ⋯
+       127.0.0.1:5432
+ ▾ Connected device · 2 ● Connected
+       :5432 · Inside this computer                                           ⋯
+       127.0.0.2:5432
+       :6379 · Inside this computer                                           ⋯
        127.0.0.1:6379
  ▾ Reconnecting or closing · 1
-       :8080 · Web address                                                   ⋯
+       :8080 · Web address                                                    ⋯
        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
 
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

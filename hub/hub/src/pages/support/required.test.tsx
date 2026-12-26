@@ -7,7 +7,9 @@ import { ATTEMPT_PREFIX, readChanges, writeChanges } from '@core/change-store';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { T_OPEN, requestLog } from './fixtures';
 import { putPrefill, resetPrefillForTests, type Prefill } from './links';
+import { CATEGORIES } from './logic';
 import page from './page';
+import kitStrings from '@kit/strings.en.json';
 import strings from './strings.en.json';
 
 const SLOW = { timeout: 15000 };
@@ -42,7 +44,20 @@ describe('New ticket: validates missing required fields on press', () => {
     expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
   });
 
-  it('a category only: pressing Send ticket asks for and focuses the subject', { timeout: 60000 }, async () => {
+  it('the category list keeps an icon on every choice when it opens, and typing narrows it', { timeout: 60000 }, async () => {
+    await openWith(null);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['new.category']) }));
+    const all = await screen.findAllByRole('option');
+    expect(all).toHaveLength(CATEGORIES.length);
+    for (const o of all) expect(o.querySelector('svg'), o.textContent ?? '').not.toBeNull();
+    await userEvent.type(screen.getByRole('textbox', { name: kitStrings['select.search'] }), strings['category.billing']);
+    const left = screen.getAllByRole('option');
+    expect(left.length).toBeLessThan(all.length);
+    await userEvent.click(screen.getByRole('option', { name: strings['category.billing'] }));
+    expect(screen.getByRole('button', { name: new RegExp(strings['new.category']) })).toHaveTextContent(strings['category.billing']);
+  });
+
+  it('a category only: pressing Send ticket asks for and focuses the subject',{ timeout: 60000 }, async () => {
     const { send } = await openWith({ category: 'billing' });
     expect(off(send)).toBe(false);
     await userEvent.click(send);

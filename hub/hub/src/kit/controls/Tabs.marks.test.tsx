@@ -30,6 +30,19 @@ describe('Tabs marks', () => {
     expect(screen.getByRole('tab', { name: 'Messages' })).not.toHaveAttribute('aria-describedby');
   });
 
+  it('has one dot for the whole tab, only when a mark needs a look: red when one failed, none while all is well or paused', () => {
+    const look = (...dots: (TabMark['dot'] | undefined)[]) => {
+      const { unmount } = tabs(dots.map((dot, i) => ({ id: `m${i}`, icon: 'telegram', name: `App ${i}`, state: 'Connected', ...(dot ? { dot } : {}) })));
+      const says = screen.getByRole('tab', { name: 'Chat apps' }).querySelector('[data-mark]')?.closest('[data-tab-look]')?.getAttribute('data-tab-look') ?? null;
+      unmount();
+      return says;
+    };
+    expect(look(undefined, undefined)).toBeNull();
+    expect(look('still', undefined)).toBeNull();
+    expect(look('still', 'warn')).toBe('warn');
+    expect(look('warn', 'danger')).toBe('danger');
+  });
+
   it('draws five and says how many more; the tooltip names them all', async () => {
     tabs(MANY);
     const tab = screen.getByRole('tab', { name: 'Chat apps' });

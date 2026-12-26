@@ -6,10 +6,10 @@
  Email                 │
  Domains               │
  Board                 │
- Demo                  │  · No computers in this realm
- Vault                 │    Show all realms to see every computer on this account, or to get one.
+ Demo                  │  · AI chats run on a computer.
+ Vault                 │    Take a shared plan, or rent a whole machine.
                        │
-On this computer       │     Show all realms
+On this computer       │     Get a server   Have an invite code?
  Programs              │
  Schedules             │
  Scripts               │

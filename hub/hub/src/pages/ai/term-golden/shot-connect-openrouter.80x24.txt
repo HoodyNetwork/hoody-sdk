@@ -1,0 +1,24 @@
+ ‹ Back                                                               [× Close]
+ Connect OpenRouter
+ On atlas
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ How to connect OpenRouter                                                    █
+ (•) Sign in with OpenRouter                                                  █
+     Use your OpenRouter account                                              █
+                                                                              █
+        1. Open OpenRouter and sign in.                                       █
+                                                                              █
+        2. Approve the request. OpenRouter then opens a localhost page that   █
+           does not load. That is expected.                                   █
+                                                                              █
+        3. Copy that page's whole address from the address bar and paste it   █
+           below.                                                             █
+                                                                              █
+                                                                              █
+     [Open OpenRouter ⇗]                                                      █
+
+     Address of the page that did not load
+     │ ______________
+     It starts with localhost and holds a sign-in code. It is sent once and
+     never shown here.

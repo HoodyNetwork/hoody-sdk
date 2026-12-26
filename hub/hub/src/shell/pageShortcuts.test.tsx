@@ -26,6 +26,22 @@ describe('usePageShortcuts', () => {
     expect(e.defaultPrevented).toBe(true);
   });
 
+  it('a key that is held down runs again and again, and only once where the page says so', () => {
+    const move = vi.fn();
+    const answer = vi.fn();
+    renderHook(() => usePageShortcuts([{ key: 'j', label: 'Next', run: move }, { key: '1', label: 'Answer 1', once: true, run: answer }]));
+    for (const key of ['j', '1']) {
+      press(key);
+      const again = press(key, { repeat: true });
+      // Claimed all the same: the page behind does not get it either.
+      expect(again.defaultPrevented).toBe(true);
+    }
+    expect(move).toHaveBeenCalledTimes(2);
+    expect(answer).toHaveBeenCalledTimes(1);
+    press('1');
+    expect(answer).toHaveBeenCalledTimes(2);
+  });
+
   it('never fires while a dialog, alertdialog or menu is open (the guide j/k case)', () => {
     const run = vi.fn();
     renderHook(() => usePageShortcuts([{ key: 'j', label: 'Next section', run }]));

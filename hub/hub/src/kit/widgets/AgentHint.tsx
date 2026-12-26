@@ -1,42 +1,40 @@
 // The page's agent drawer groups each task with its preview, draft and copy actions.
 import { useMemo, useState, type ReactNode } from 'react';
-import { maskAddress, useRealms } from '@core';
-import { focusAskDock } from '../ask';
+import { maskAddress } from '@core';
 import { Button, IconButton } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { usePageLink } from '../../shell/pageLinks';
 import { Tabs } from '../controls/Tabs';
-import { Facts } from '../data/Display';
-import { IdChip } from '../data/Ids';
 import { SystemSteps } from '../data/Steps';
 import { ItemList } from '../layouts/anatomy/ItemList';
-import { Heading } from '../layouts/anatomy/Heading';
 import { SubSection } from '../layouts/anatomy/Section';
 import { Drawer } from '../overlays/Drawer';
 import { Notice } from '../states/Band';
 import { useStrings } from '../strings';
 import strings from './AgentHint.strings.en.json';
 import {
-  AGENT_HINT_CAN,
   AGENT_HINT_REACH,
   AGENT_KINDS,
-  COMPUTERS_HREF,
   CONNECT_GUIDE_HREF,
   KEYS_GUIDE_HREF,
   NEW_KEY_HREF,
   SKILLS_GUIDE_HREF,
+  canKeys,
   currentPlatformHosts,
   hideHint,
+  limitsKey,
   readAgentKind,
   readHiddenHints,
   saveAgentKind,
   setupLines,
+  wordsKey,
   type AgentHintFacts,
   type AgentHintPage,
-  type AgentHintRealm,
   type AgentKind,
 } from './agentHints';
-import { AgentChoice, CapabilityGroups, PromptDetails, PromptFold, TaskActions, actsOn, useAgentChoice, useTasks, type PromptProps } from './AgentHintParts';
+import { CapabilityGroups, HintTip, useAgentChoice, useReopen } from './AgentHintParts';
+import { PromptsTab } from './AgentHintPrompts';
+import { AgentRenew } from './AgentRenew';
 import s from './AgentHint.module.css';
 
 /** A key built from a page and an id (prompt, title, can-do row): agentHints lists them, AgentHint.test.tsx pins each. */
@@ -48,6 +46,8 @@ export interface AgentHintProps {
   page: AgentHintPage;
   /** What the page shows now (core's useAgentScopeFacts): the realm and the computer its prompts name. */
   facts: AgentHintFacts;
+  /** Domains: the server says this account can buy domains now. Left out or false, no word here names a purchase. */
+  buying?: boolean;
   /** Match a neighbouring action in a header. */
   size?: 'sm' | 'md';
 }
@@ -61,12 +61,13 @@ export function AgentHint(props: AgentHintProps) {
 
 type TabId = 'prompts' | 'setup' | 'access' | 'can';
 
-function PageHint({ page, facts, size = 'sm' }: AgentHintProps) {
+function PageHint({ page, facts, buying = false, size = 'sm' }: AgentHintProps) {
   const t = useStrings(strings);
   const [hidden, setHidden] = useState(() => readHiddenHints().has(page));
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('prompts');
-  const choice = useAgentChoice();
+  const choice = useAgentChoice(page, facts);
+  useReopen(page, facts, () => setOpen(true));
   if (hidden) return null;
   const close = () => setOpen(false);
   const hide = () => {
@@ -76,6 +77,7 @@ function PageHint({ page, facts, size = 'sm' }: AgentHintProps) {
   };
   return (
     <>
+      <HintTip page={page} buying={buying} />
       <Button variant="ghost" size={size} icon="agent" className={s.trigger} onPress={() => setOpen(true)}>
         {t('hint.label')}
       </Button>
@@ -83,7 +85,7 @@ function PageHint({ page, facts, size = 'sm' }: AgentHintProps) {
         isOpen={open}
         onOpenChange={setOpen}
         title={t('hint.title')}
-        subtitle={choice.reason ? t('hint.subCopy') : t('hint.subShort')}
+        subtitle={t('hint.sub')}
         size="md"
         resizeKey="agent-hint"
         overlayId="agent-hint"
@@ -104,10 +106,10 @@ function PageHint({ page, facts, size = 'sm' }: AgentHintProps) {
           onChange={setTab}
           panelClassName={s.panel}
           items={[
-            { id: 'prompts', label: t('hint.tab.prompts'), content: <PromptsTab choice={choice} page={page} facts={facts} close={close} /> },
+            { id: 'prompts', label: t('hint.tab.prompts'), content: <PromptsTab choice={choice} page={page} facts={facts} buying={buying} close={close} /> },
             { id: 'setup', label: t('hint.tab.setup'), content: <SetupTab close={close} /> },
-            { id: 'access', label: t('hint.tab.access'), content: <AccessTab page={page} realm={facts.realm} close={close} /> },
-            { id: 'can', label: t('hint.tab.can'), content: <CanTab page={page} /> },
+            { id: 'access', label: t('hint.tab.access'), content: <AccessTab page={page} facts={facts} close={close} /> },
+            { id: 'can', label: t('hint.tab.can'), content: <CanTab page={page} buying={buying} /> },
           ]}
         />
       </Drawer>
@@ -127,72 +129,13 @@ function HubLink({ page, href, variant, onPress, children }: { page: string; hre
   );
 }
 
-// ── Prompts ────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Keep the opened content with its trigger, even for the last task on a phone. */
+/** Keep the opened content with its trigger, even for the last group on a phone. */
 function revealRow(row: Element | null) {
   row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
 function revealGroup(trigger: HTMLButtonElement) {
   revealRow(trigger.closest('[data-expanded]'));
-}
-
-function PromptsTab(props: PromptProps) {
-  const t = useStrings(strings);
-  const realms = useRealms();
-  const { choice, close } = props;
-  const { scope, target, tasks, hand } = useTasks(props, () => {
-    // Let the drawer restore focus before the composer takes it.
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => focusAskDock()));
-  });
-  const facts = actsOn(t, scope, (thing, realm) => {
-    const tint = realm && realms.rows?.find((r) => r.id === thing.id)?.tint;
-    return (
-      <span className={s.named}>
-        {realm && <span className={s.realmMark} style={tint ? { background: `var(--hx-r-${tint})` } : undefined} aria-hidden="true" />}
-        <bdi className={s.name}>{thing.name?.trim() ? maskAddress(thing.name) : t('hint.fact.unnamed')}</bdi>
-        <IdChip id={thing.id} />
-      </span>
-    );
-  });
-  return (
-    <div className={s.stack}>
-      <AgentChoice choice={choice} />
-      <div role="group" aria-label={t('hint.actsOn')} className={s.actsOn}>
-        <span className={s.actsOnLabel} aria-hidden="true">{t('hint.actsOn')}</span>
-        <Facts layout="line" items={facts} />
-      </div>
-      {scope.kind === 'pick' && (
-        <Notice>
-          {t('hint.pick.note')}{' '}
-          <HubLink page="computers" href={COMPUTERS_HREF} variant="inline" onPress={close}>
-            {t('hint.pick.link')}
-          </HubLink>
-        </Notice>
-      )}
-      <div className={s.tasks}>
-        <Heading>{t('hint.prompts.list')}</Heading>
-        <ul className={s.prompts} aria-label={t('hint.prompts.list')}>
-          {tasks.map((task) => (
-            <li key={task.id} className={s.task} aria-label={task.title} ref={task.expanded ? revealRow : undefined}>
-              <div className={s.taskText}>
-                <span className={s.taskTitle}>{task.title}</span>
-                <p className={s.why}>{task.summary}</p>
-              </div>
-              <div className={s.actions}>
-                <TaskActions task={task} choice={choice} hand={hand} />
-              </div>
-              <PromptFold task={task} to={choice.to} className={s.fold} />
-            </li>
-          ))}
-        </ul>
-        <PromptDetails why={scope.kind === 'pick' ? undefined : target.why} reveal={revealGroup}>
-          <Notice className={s.accessNote} icon="lock">{t('hint.access.keep')}</Notice>
-        </PromptDetails>
-      </div>
-    </div>
-  );
 }
 
 // ── Set up ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -232,8 +175,11 @@ function SetupTab({ close }: { close: () => void }) {
 
 // ── Access ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHintRealm | null; close: () => void }) {
+function AccessTab({ page, facts, close }: { page: AgentHintPage; facts: AgentHintFacts; close: () => void }) {
   const t = useStrings(strings);
+  const limits = limitsKey(page);
+  // A key limited to a realm cannot use domains, so that page never offers one.
+  const realm = page === 'domains' ? null : facts.realm;
   const name = realm?.name?.trim() ? maskAddress(realm.name) : null;
   return (
     <div className={s.stack}>
@@ -246,10 +192,12 @@ function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHi
           ]}
         />
       </SubSection>
+      <AgentRenew computer={facts.computer?.computer ?? null} />
       <SubSection
         title={t('hint.access.limit')}
-        description={realm ? (name ? t('hint.access.realm', { realm: name }) : t('hint.access.realmUnnamed')) : t('hint.access.allRealms')}
+        description={page === 'domains' ? undefined : realm ? (name ? t('hint.access.realm', { realm: name }) : t('hint.access.realmUnnamed')) : t('hint.access.allRealms')}
       >
+        {limits && <p className={s.why}>{t(limits)}</p>}
         <Notice icon="lock">{t('hint.access.keep')}</Notice>
         <div className={s.links}>
           <HubLink page="keys" href={NEW_KEY_HREF} variant="nav" onPress={close}>
@@ -266,15 +214,15 @@ function AccessTab({ page, realm, close }: { page: AgentHintPage; realm: AgentHi
 
 // ── What it can do ─────────────────────────────────────────────────────────────────────────────────────────
 
-function CanTab({ page }: { page: AgentHintPage }) {
+function CanTab({ page, buying }: { page: AgentHintPage; buying: boolean }) {
   const t = useStrings(strings);
-  const rows = Array.from({ length: AGENT_HINT_CAN[page] }, (_, i) => ({ id: String(i + 1), leading: 'check' as const, title: t(k(`can.${page}.${i + 1}`)) }));
+  const rows = canKeys(page, buying).map((row) => ({ id: row, leading: 'check' as const, title: t(row) }));
   const here = t('hint.can.here');
   const everywhere = t('hint.can.everywhere');
   return (
     <div className={s.stack}>
       <div role="group" aria-label={here}>
-        <SubSection title={here} description={t(k(`hint.${page}.what`))}>
+        <SubSection title={here} description={t(wordsKey(`hint.${page}.what`, { buying }))}>
           <p className={s.why}>{t('hint.can.lead')}</p>
           <ItemList label={t('hint.can.list')} items={rows} />
         </SubSection>

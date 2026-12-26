@@ -88,6 +88,7 @@
   "sv.work.secs": "{{n}} s",
   "sv.work.mins": "{{m}} m {{s}} s",
   "sv.work.hours": "{{h}} h {{m}} m",
+  "sv.work.days": "{{d}} d",
   "sv.work.elapsed": "قيد التشغيل منذ {{time}}",
   "sv.work.stepN": "الخطوة {{n}}",
   "sv.work.quiet": "لا تحديث منذ {{time}}",

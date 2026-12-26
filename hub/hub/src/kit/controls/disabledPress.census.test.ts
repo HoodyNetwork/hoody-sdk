@@ -81,6 +81,7 @@ const ALLOW: Record<string, readonly [number, string]> = {
   'kit/controls/SideTabs.tsx': [1, 'a row toggle in the side tabs: it has no disabled state'],
   'kit/data/FilterChips.tsx': [2, 'a filter chip trigger and its clear part: neither has a disabled state'],
   'kit/data/ProblemList.tsx': [1, 'a jump-to-line link in the problem list: it has no disabled state'],
+  'kit/layouts/Layouts.tsx': [1, "the fold in a settings card's title, which opens and closes the card: it is never given isDisabled"],
   'kit/layouts/anatomy/ItemList.tsx': [1, 'the open button of an item row: it has no disabled state'],
   'kit/pickers/FileChooser.tsx': [2, 'a side place and a sort header cell: neither has a disabled state (the chooser trigger is the guarded PickerTrigger)'],
   'kit/pickers/PickCard.tsx': [1, 'the card button is only ever aria-disabled: the element still gets its click, which closes the press'],

@@ -62,10 +62,13 @@ export interface PopoverProps {
    *  hides). The trigger still opens it and gets focus back. Unset: placed against the trigger. Not used for the
    *  phone sheet. */
   anchor?: RefObject<Element | null>;
+  /** While a dialog asks about this popover's own content ("Discard changes?"): the popover lies under that dialog.
+   *  Unset: a popover stands above dialogs. The phone sheet and the terminal draw a later dialog above by themselves. */
+  underDialog?: boolean;
 }
 
 /** Anchor temporary content to an interactive trigger. */
-export function Popover({ trigger, label, title, placement = 'bottom start', width = 'md', phone = 'popover', flush, isOpen, onOpenChange, children, className, anchor }: PopoverProps) {
+export function Popover({ trigger, label, title, placement = 'bottom start', width = 'md', phone = 'popover', flush, isOpen, onOpenChange, children, className, anchor, underDialog }: PopoverProps) {
   const isPhone = useIsPhone();
   // Held here when the caller does not control it: the phone sheet needs the open state for the overlay plumbing.
   const [ownOpen, setOwnOpen] = useState(false);
@@ -91,7 +94,7 @@ export function Popover({ trigger, label, title, placement = 'bottom start', wid
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       {trigger}
-      <AriaPopover placement={placement} offset={8} className={cx(s.popover, s[width], className)} {...(anchor ? { triggerRef: anchor } : {})}>
+      <AriaPopover placement={placement} offset={8} className={cx(s.popover, s[width], underDialog && s.underDialog, className)} {...(anchor ? { triggerRef: anchor } : {})}>
         <AriaDialog className={cx(s.dialog, flush && s.flush)} aria-label={label}>
           {({ close }) => (
             <>
@@ -211,6 +214,9 @@ export interface TooltipProps {
   /** More lines under `content`, one fact each (a place, a state, a count sentence), read top to bottom; empty lines
    *  are left out. The tip then draws as IconButton's stacked tip. */
   lines?: readonly string[];
+  /** `content` and `lines` are names people gave (a server, a city), not words of the page: each reads in its own
+   *  direction (`<bdi>`), so an Arabic or Hebrew name stays in order on any page. */
+  isolate?: boolean;
   /** Keyboard equivalent shown in the hint. */
   shortcut?: string;
   /** Preferred position relative to the trigger. */
@@ -222,9 +228,10 @@ export interface TooltipProps {
 }
 
 /** Describe a trigger on hover or keyboard focus. */
-export function Tooltip({ children, content, lines, shortcut, placement = 'top', isDisabled, ...data }: TooltipProps) {
+export function Tooltip({ children, content, lines, isolate = false, shortcut, placement = 'top', isDisabled, ...data }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const more = (lines ?? []).filter((line) => line !== '');
+  const shown = (line: string): ReactNode => (isolate ? <bdi>{line}</bdi> : line);
   // Turned off, the tip forgets that it was open, so turning it back on never shows it again without a new hover or
   // focus.
   useEffect(() => {
@@ -247,13 +254,13 @@ export function Tooltip({ children, content, lines, shortcut, placement = 'top',
       <AriaTooltip placement={placement} offset={6} className={btn.tooltip} {...data}>
         {more.length > 0 ? (
           <span className={btn.tipStack}>
-            <span>{content}</span>
+            <span>{shown(content)}</span>
             {more.map((line, i) => (
-              <span key={i}>{line}</span>
+              <span key={i}>{shown(line)}</span>
             ))}
           </span>
         ) : (
-          content
+          shown(content)
         )}
         {shortcut && <Kbd>{shortcut}</Kbd>}
       </AriaTooltip>

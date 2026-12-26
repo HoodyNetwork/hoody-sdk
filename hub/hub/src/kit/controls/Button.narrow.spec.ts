@@ -7,7 +7,7 @@ import conv from '@kit/agent/Conversation.strings.en.json';
 
 const BOT = (x = '') => `/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief${x}`;
 
-// `allow`: a click on a choice that allows something, which counts only once the button has stood for 500 ms (kit useStandingPress).
+// `allow`: a click on a choice that allows something, which counts only once the button has stood for a moment (kit useStandingPress).
 type Step = { click: string } | { allow: string } | { waitFor: string } | { fill: [string, string] } | { press: string };
 const APPROVE: Step[] = [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }];
 const PLACES: Array<[string, string, string | undefined, Step[]]> = [

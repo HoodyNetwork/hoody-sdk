@@ -11,10 +11,11 @@
 // parts/Main.tsx). Every other route not built yet replaces itself with /ai/models.
 import { computerHandle, useCurrentComputer } from '@core';
 import {
-  DetailPage, Skeleton, lazyPanel, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
+  ComputerRequired, DetailPage, Skeleton, lazyPanel, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
 } from '@kit';
 import type { AgentsViewProps } from './agents/AgentsView';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { pageFaq } from './faq';
 import { chatLink, links, tailOf } from './links';
 import { ChatsHome } from './parts/Main';
 import { Conversation } from './parts/Conversation';
@@ -120,8 +121,9 @@ export default function AiTab() {
     );
   }
   return (
-    // On phones bare /ai is the chat list; every other route shows its main screen.
-    <AiLayout dest={dest} paneScreen={view === 'chats'}>
+    // On phones bare /ai is the chat list; every other route shows its main screen. New chat offers a signed-out agent's sign-in
+    // itself; a folder's page does so only on its tab Chats, so the list beside it keeps the button.
+    <AiLayout dest={dest} paneScreen={view === 'chats'} signsIn={view === 'chats' || view === 'new'}>
       {view === 'chats' || view === 'new' ? <ChatsHome /> : <Screen view={view} parts={parts} />}
     </AiLayout>
   );
@@ -199,8 +201,10 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
     case 'folder':
       return <FolderPage />;
     case 'connections':
+      // No computer: neither section has anything to show, so the page says once how to get or pick one.
+      if (!computer.link) return <ComputerRequired state="none" header={{ title: t('connections.title') }} />;
       return (
-        <DetailPage header={{ title: t('connections.title'), subtitle: t('connections.subtitle') }}>
+        <DetailPage header={{ title: t('connections.title'), subtitle: t('connections.subtitle') }} faq={{ items: pageFaq(t).items, on: 'connections', appearance: 'panel' }}>
           <GitHubAccounts />
           <McpServers computer={computer.name} />
         </DetailPage>

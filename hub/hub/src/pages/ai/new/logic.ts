@@ -2,22 +2,23 @@
 // remembered for next time. Pure: no React, no requests.
 //
 // - Agent: Work on this computer (`general`), Just chat (`chat`) or another agent of the computer's list. Product-owned
-//   agents (`bot`, `script-writer`, `github-installer`) are never offered. What an agent can do is derived from its
+//   agents (NEVER below) are never offered. What an agent can do is derived from its
 //   effective tools (agents/tools.ts reachOf over GET /agents and GET /tools), never fixed text; a `chat` someone
 //   changed says so.
 // - Until the person picks an agent themselves, a new chat starts on the agent the computer's agent reports as its
 //   configured default (General as shipped): it works on this computer.
 // - Folder: home ('') or an absolute folder, fixed once the chat starts.
-// - Approvals: Default or Strict. Runs with: Hoody models, Claude Code or Antigravity (each delegated agent only when it is
-//   ready on the computer).
+// - Approvals: Default or Strict. Runs with: a Hoody model (or one paid with a key), or a model of the person's own Claude or
+//   Google plan. It follows from the one model picked, and it stays what was picked: a plan that cannot answer yet is said
+//   (kit planStands), never swapped for a Hoody model here or anywhere: only the person does that ("Use Hoody Free this time").
 // - Antigravity: its model is '' (Antigravity's own default) or `antigravity/<id>`, one of the models the computer's agent
 //   lists for it (GET /acp/agents `antigravity.models`); nothing else is offered. How hard it thinks is '' (its own default,
 //   nothing sent) or one of the efforts the agent lists (`antigravity.efforts`), sent as the create's thinking effort.
-// - The model: a provider/model spec for Hoody models (default hoody-ai/hoody-free, never an Anthropic fallback); '' for
-//   Claude Code means Claude Code's own default model.
-// - Remembered per account: the agent the person picked (none until they pick), approvals and runs with; never the
-//   folder or the model.
-import { providers, type agent } from '@core';
+// - The model: a provider/model spec for Hoody models (default hoody-ai/hoody-free, never an Anthropic fallback); for Claude
+//   `claude-code/<id>` from the computer's own list (claudeModelFor), '' only while the computer names none.
+// - Remembered per account: the agent the person picked (none until they pick), approvals, runs with, and the picked model of a
+//   plan (it comes back as exactly that model); never the folder or a Hoody model.
+import { agent, plan, providers } from '@core';
 import { utf8Bytes } from '@core/pure';
 import { pathSplit } from '@kit/pure';
 import type { StartAuto, StartOpts } from '@kit';
@@ -47,9 +48,9 @@ export interface Choices {
 export const JUST_CHAT = 'chat';
 export const GENERAL = 'general';
 /** Agents New chat never offers: Hoody owns them and starts them itself. */
-const NEVER = new Set(['bot', 'script-writer', 'github-installer']);
+const NEVER = new Set(['bot', 'script-writer', 'github-installer', 'hub-designer']);
 
-/** What the person remembers between visits (stored per account, as this JSON); the folder and the model are not kept. */
+/** What the person remembers between visits (stored per account, as this JSON); the folder and a Hoody model are not kept. */
 export interface Remembered {
   /** The stored shape's mark: a Just chat stored under it is the person's own pick (see parseRemembered). */
   v: 2;
@@ -57,6 +58,8 @@ export interface Remembered {
   agent: AgentPick | null;
   approvals: Approvals;
   runsWith: RunsWith;
+  /** The picked model of the plan `runsWith` names (`claude-code/<id>`, `antigravity/<id>`); absent: none was picked. */
+  model?: string;
   /** Read only, never stored: a Just chat kept from before picks were marked was not kept as a pick (the page says so). */
   chatDropped?: true;
 }
@@ -89,18 +92,26 @@ export function parseRemembered(raw: unknown): Remembered {
   const approvals = raw.approvals === 'strict' ? 'strict' : raw.approvals === 'default' ? 'default' : null;
   const runsWith = raw.runsWith === 'claude' ? 'claude' : raw.runsWith === 'antigravity' ? 'antigravity' : raw.runsWith === 'hoody' ? 'hoody' : null;
   if (!approvals || !runsWith) return FIRST;
-  return { v: 2, agent, approvals, runsWith, ...(chatDropped ? { chatDropped: true as const } : {}) };
+  const model = planModelIn(runsWith, raw.model);
+  return { v: 2, agent, approvals, runsWith, ...(model ? { model } : {}), ...(chatDropped ? { chatDropped: true as const } : {}) };
+}
+
+/** A stored or picked model of the plan `runsWith` names, or '' when it is not one of that plan's (a bare plan names no model). */
+function planModelIn(runsWith: RunsWith, v: unknown): string {
+  const p = typeof v === 'string' ? plan.planModelOf(v) : null;
+  return p && p.member === runsWith && p.model !== '' ? (v as string) : '';
 }
 
 /** The stored shape of a choice (plain JSON, what parseRemembered reads): the picked agent (null: none picked),
- *  approvals and runs with; never the folder or the model. */
-export function rememberedOf(c: { agent: AgentPick | null; approvals: Approvals; runsWith: RunsWith }): Remembered {
+ *  approvals, runs with and a plan's picked model; never the folder or a Hoody model. */
+export function rememberedOf(c: { agent: AgentPick | null; approvals: Approvals; runsWith: RunsWith; model?: string }): Remembered {
   const agent: AgentPick | null = c.agent === null ? null : c.agent.kind === 'other' ? { kind: 'other', name: c.agent.name } : { kind: c.agent.kind };
-  return { v: 2, agent, approvals: c.approvals, runsWith: c.runsWith };
+  const model = planModelIn(c.runsWith, c.model);
+  return { v: 2, agent, approvals: c.approvals, runsWith: c.runsWith, ...(model ? { model } : {}) };
 }
 
-/** The person's picks on the page, field by field: only what they changed. */
-export type Picks = Partial<Pick<Remembered, 'agent' | 'approvals' | 'runsWith'>>;
+/** The person's picks on the page, field by field: only what they changed. A pick of `runsWith` brings its own `model`. */
+export type Picks = Partial<Pick<Remembered, 'agent' | 'approvals' | 'runsWith' | 'model'>>;
 
 /** `prev` with the picks over it, field by field: a field the person did not pick keeps `prev`'s value, so a pick made
  *  while the saved choices still open never overwrites the others once they open (Strict stays Strict). A first run's
@@ -110,6 +121,8 @@ export function withPicks(prev: Remembered, picks: Picks, firstRunsWith: RunsWit
     agent: 'agent' in picks ? (picks.agent ?? null) : prev.agent,
     approvals: picks.approvals ?? prev.approvals,
     runsWith: picks.runsWith ?? (prev === FIRST ? firstRunsWith : prev.runsWith),
+    // A model belongs to its own plan: a pick of another plan, or of a Hoody model, brings its own.
+    model: picks.runsWith !== undefined ? picks.model : prev.model,
   });
 }
 
@@ -217,14 +230,31 @@ export function claudeReady(c: ClaudeCode | null): boolean {
   return !!c && c.state === 'signed_in' && c.enabled && c.startable;
 }
 
-/**
- * Runs with as the screen holds it: the person's pick, but Claude Code only while it is ready (a remembered Claude Code
- * pick waits, shown as Hoody models, until the computer can run it). Before the Claude read settles, a remembered
- * Claude Code pick still shows as Hoody models: nothing is offered that cannot run.
- */
-export function runsWithNow(wanted: RunsWith, claude: ClaudeCode | null, agy: Antigravity | null = null): RunsWith {
-  if (wanted === 'antigravity') return claudeReady(agy) ? 'antigravity' : 'hoody';
-  return wanted === 'claude' && claudeReady(claude) ? 'claude' : 'hoody';
+/** Which plan answers a choice; null: a Hoody model or one paid with a key. */
+export const memberOf = (r: RunsWith): plan.PlanMember | null => (r === 'hoody' ? null : r);
+
+/** The Claude model a chat starts on while the person has picked none, from the computer's own list: the newest of the
+ *  strongest family it has (the order below), else the first one it names; '' (Claude's own choice) while it names none. */
+export function claudeStart(models: readonly { id: string; label: string }[] | null): string {
+  if (!models || models.length === 0) return '';
+  const { short, all } = plan.planRows('claude', models, '');
+  const family = (rows: readonly plan.PlanRow[], f: string) => rows.find((r) => new RegExp(`[/-]${f}(?:-|$)`).test(r.spec));
+  return (family(short, 'opus') ?? family(all, 'opus') ?? family(short, 'sonnet') ?? family(all, 'sonnet') ?? short[0])?.spec ?? '';
+}
+
+/** The Claude model a start names: the person's pick while the computer lists it (or has not listed any yet), else claudeStart. */
+export function claudeModelFor(pick: string, models: readonly { id: string; label: string }[] | null): string {
+  const id = pick === '' ? null : agent.claudeModelOf(pick);
+  if (id && (!models || models.length === 0 || models.some((m) => m.id === id))) return pick;
+  return claudeStart(models);
+}
+
+/** Whether a plan's model picked by its name is not among the ones the computer names now. Not known while it names none; a
+ *  plain name ("opus") stands for whatever the computer has. */
+export function planModelGone(pick: string, models: readonly { id: string }[] | null | undefined): boolean {
+  if (!models || models.length === 0 || plan.planStandIn(pick)) return false;
+  const id = plan.planModelOf(pick)?.model ?? '';
+  return id !== '' && !models.some((m) => m.id === id);
 }
 
 /** Antigravity's effort as a start takes it: one the computer's agent lists for it, else '' (its own default). */
@@ -252,7 +282,8 @@ export function preselectOf(saved: Remembered, preferClaude: boolean | null, pre
   return preferClaude ? 'claude' : preferAgy ? 'antigravity' : saved.runsWith;
 }
 
-/** The model a backend starts with: Hoody models → the free Hoody model; Claude Code → its own default (''). */
+/** The model a backend starts with before anything was picked: Hoody models → the free Hoody model; a plan → none yet (''),
+ *  which claudeModelFor turns into a model of the computer's list. */
 export function defaultModel(r: RunsWith): string {
   return r === 'hoody' ? providers.FREE : '';
 }

@@ -1,7 +1,7 @@
 // The deliberate resend of a held money request. Check again only reads; this is the one way
 // to send the kept request again. It is never automatic and never the default button: the place that draws it says what it
 // may charge (resendSentence), the ConfirmDialog says it again, and only that dialog's confirm sends.
-import { Button, ConfirmDialog, useStrings } from '@kit';
+import { Button, ConfirmDialog, RowNote, useStrings } from '@kit';
 import { useState } from 'react';
 import { cents, usd } from '../logic';
 import strings from '../strings.en.json';
@@ -30,11 +30,12 @@ export function ResendHint({ what }: { what: Parameters<typeof resendSentence>[1
   return <>{resendSentence(t, what)}</>;
 }
 
-/** The Retry-After seconds left before Resend may send, as a sentence for the line under the outcome banner (never
- *  inside its role="alert": it ticks every second). */
-export function RetryIn({ s: secs }: { s: number }) {
+/** The note under the outcome banner (never inside its role="alert": it ticks every second): the Retry-After seconds left
+ *  before Resend may send, then what it may charge. The note holds the sentence itself, not a component that says it: in a
+ *  terminal a component in a note is a part beside its words, without the note's muted colour. */
+export function ResendNote({ retryIn, what }: { retryIn: number; what: Parameters<typeof resendSentence>[1] }) {
   const t = useStrings(strings);
-  return <>{t('mkt.retryIn', { s: secs })}</>;
+  return <RowNote>{retryIn > 0 ? t('mkt.retryIn', { s: retryIn }) : resendSentence(t, what)}</RowNote>;
 }
 
 export function Resend<C>({

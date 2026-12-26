@@ -16,6 +16,8 @@ import { cellWidth } from '../term/prim/TableCells';
 import { focusMark } from '../term/prim/FocusInk';
 import { openMenu, registerSwitcher, setAccountShortcuts, switcherShown, toggleMenu, useOpenMenu, useSwitcherShown } from '../term/shell/menus-store';
 
+export type { AskRow } from './Switchers';
+
 /** Opens the computer switcher, as Alt+C does. Without a mounted switcher it does nothing (useComputerSwitcherReady). */
 export const openComputerSwitcher: typeof Web.openComputerSwitcher = () => {
   if (switcherShown('computer')) openMenu('computer');
@@ -23,6 +25,10 @@ export const openComputerSwitcher: typeof Web.openComputerSwitcher = () => {
 
 /** Reports whether the terminal can open its computer chooser. */
 export const useComputerSwitcherReady: typeof Web.useComputerSwitcherReady = () => useSwitcherShown('computer');
+
+/** A terminal's top bar keeps its switchers: no design draws there, so neither of these two is ever the case. */
+export const useSwitcherInMenu: typeof Web.useSwitcherInMenu = () => false;
+export const openMenuSwitcher: typeof Web.openMenuSwitcher = () => false;
 
 /** A realm label up to this many cells is never cut: a long computer name beside it takes the loss (at 80 columns the
  *  bar drew `◆ 0123…ef` beside `● my-computer-copy…`). A longer realm name shrinks like the computer's. */

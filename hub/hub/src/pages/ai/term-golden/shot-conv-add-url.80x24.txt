@@ -5,20 +5,20 @@
 ─────┌────────────────────────────────────────────────────────────────────┐─────
  │ Ru│ Attach a web page                                            Esc × │
      │ ────────────────────────────────────────────────────────────────── │
- ✦ Ag│ This chat’s computer reads the page and adds it to your message  █ │
- ▸ 3 │ as a file. The Hub doesn’t fetch the page. Nothing is sent yet.  █ │
-     │                                                                  █ │
- This│ Web address                                                      █ │
- mode│ ┃  https://example.com/article                                   █ │
-     │                                                                  █ │    ▄
- Open│ Attach it                                                        █ │    █
-     │ ┌──────────────────────────────┐ ┌──────────────────────────────┐█ │    █
- ▸ Or│ │ (•) As Markdown              │ │ ( ) As it is                 │█ │    █
-     │ │     The page's main text,    │ │     The file exactly as the  │█ │    █
- [Cop│ │     cleaned up by a hidden   │ │     site sends it: HTML,     │█ │    █
-     │ │     browser on this          │ │     JSON, plain text or an   │  │    █
- ┌───│ │     computer. Best for       │ │     image. Text up to 24 KB. │  │───┐
- │ Me│ ↓ PgDn                                                             │   │
- └───│                                                 [Cancel]   Attach  │───┘
- [+] └────────────────────────────────────────────────────────────────────┘ [▾]
+ ✦ Ag│ This chat’s computer reads the page, not the Hub. Nothing is sent  │
+ ▸ 3 │ yet.                                                               │
+     │                                                                    │
+ This│ Web address                                                        │
+ mode│ ┃  https://example.com/article                                     │
+     │                                                                    │    ▄
+ Open│ Attach it as a file                                                │    █
+     │ (•) As Markdown  ( ) As it is                                      │    █
+ ▸ Or│ The main text, cleaned up by a hidden browser. Best for articles   │    █
+     │ and docs.                                                          │    █
+ [Cop│                                                                    │    █
+     │                                                 [Cancel]   Attach  │    █
+ ┌───└────────────────────────────────────────────────────────────────────┘───┐
+ │ Message your agent on atlas…                                               │
+ └────────────────────────────────────────────────────────────────────────────┘
+ [+]  [/ Commands]  [Ask when needed] [Review off]                [Send ↵]  [▾]
  Typing · page shortcuts paused

@@ -134,6 +134,6 @@ export { listingsOf } from './servers/listing';
 export { cheapestMonth, delivery, splitTerm, type Listing } from './servers/logic';
 
 export const availabilityLinks = {
-  plans: links.plans, servers: links.servers(), funds: links.funds(),
+  plans: links.plans, servers: links.servers(),
   subscriptions: links.subscriptions, reservations: links.servers({ tab: 'reservations' }),
 };

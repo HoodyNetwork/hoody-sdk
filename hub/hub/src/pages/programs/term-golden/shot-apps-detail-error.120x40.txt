@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Programs  Esc
- Computers             │  btop  ✗ Error                                                                + Launch an app
- Files                 │
- Bots                  │  │ ! The app exited with code 1.                                                  [Try again]
- Email               3 │
- Domains               │  Opens in  Terminal
- Board                 │  Where     Terminal 15008
- Demo                  │  Started   yesterday
- Vault                 │  Source    Installed
-                       │  Handle    f6a7…f6a7  [copy]
-On atlas ▾             │
-▌Programs              │                                                                                        [copy]
- Schedules             │   $ /usr/bin/btop
+ Computers             │  btop  ✗ Error                                                                             [⋯]
+ Files                 │  Terminal ·  yesterday
+ Bots                  │
+ Email               3 │  │ ! The app exited with code 1.                                                  [Try again]
+ Domains               │
+ Board                 │  ▸ Details
+ Demo                  │
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │  Remove from this list                                                               [Remove]
+▌Programs              │  Only this row goes. Nothing on the computer changes.
+ Schedules             │
  Scripts               │
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
  Tunnels               │
- Notes                 │  Remove from this list                                                               [Remove]
- AI    Waiting for you │  Only this row goes. Nothing on the computer changes.
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -9,6 +9,8 @@
 //   - Rows (All providers): one ListItemButton per provider, its mark, name and facts ("88 models · API key"), named
 //     "OpenAI · 88 models · API key" for readers, that opens the drill-in (or setup without one).
 //   - A page change says the section's new range (a polite status line) and moves focus to its first new control.
+//   - With account cards that take the API key too (`accounts.keys`), a provider that has its card stands in no list below, but
+//     for Needs attention, which says what is wrong with it.
 //   - Other ways are always drawn, also while the catalogue cannot be read. `locked`: they are disabled (the
 //     caller is saving), with "Wait for the save to finish".
 //   - An included provider (Hoody AI) has nothing to set up: its facts say "Included with Hoody", and under verb
@@ -102,10 +104,25 @@ function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claud
 export const dirControlId = (base: string, kind: 'setup' | 'open' | 'row', providerId: string): string => `${base}-${kind}-${providerId.replace(/[^\w-]/g, '_')}`;
 
 /** Group providers by availability and setup state. */
-export function ProviderDirectory({ accounts, computer, evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, hasGoogleAccount, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
+export function ProviderDirectory({ accounts: given, computer, evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, hasGoogleAccount, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
   const t = useStrings(strings);
   const word = providerWord ?? t('mc.provider');
-  const dir = useMemo(() => providers.directory(evidence, { purpose, verb, current, defaultSpec, offer }), [evidence, purpose, verb, current, defaultSpec, offer]);
+  const whole = useMemo(() => providers.directory(evidence, { purpose, verb, current, defaultSpec, offer }), [evidence, purpose, verb, current, defaultSpec, offer]);
+  // A key that is stored but was never checked has no row beside its card, so the card says that it is there.
+  const stored = (id: string) => [...whole.connected, ...whole.suggested, ...whole.all].some((p) => p.id === id && p.state === 'stored');
+  const accounts = given?.keys ? { ...given, keys: {
+    claude: given.keys.claude === true || stored('anthropic'),
+    antigravity: given.keys.antigravity === true || stored('google'),
+    chatgpt: given.keys.chatgpt === true || stored('openai'),
+  } } : given;
+  // One place per provider. OpenAI keeps its row while its card can only read the computer again (no way to the key there).
+  const carded: readonly string[] = !accounts?.keys ? [] : [
+    ...(accounts.claude ? ['anthropic'] : []),
+    ...(accounts.antigravity ? ['google'] : []),
+    ...(accounts.chatgpt && (accounts.chatgpt.device !== 'unknown' || accounts.keys.chatgpt) ? ['openai'] : []),
+  ];
+  const others = (rows: DirProvider[]) => rows.filter((p) => !carded.includes(p.id));
+  const dir = { ...whole, connected: others(whole.connected), suggested: others(whole.suggested), all: others(whole.all) };
   const cat = evidence.catalogue.state === 'ok' ? evidence.catalogue.value.cat : null;
   const [own, setOwn] = useState<DirPages>(NO_PAGES);
   const pages = givenPages ?? own;

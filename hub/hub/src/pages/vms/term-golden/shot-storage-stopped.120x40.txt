@@ -5,17 +5,17 @@
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Board                 │  ── Storage ─────────────────────────────────────────────────────── [+ Make the disk bigger] ─
- Demo                  │  The VM's disk, its disc drives and its shared folder.
- Vault                 │  Size  64 GB
-                       │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
-On atlas ▾             │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
- Programs              │  Drive 3 · Empty                                                                           [⋯]
- Schedules             │
- Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │
+ Board                 │  ── Storage ──────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Disk                                                                 [+ Make the disk bigger]
+ Vault                 │    64 GB
+                       │
+On atlas ▾             │  Disc drives
+ Programs              │  Drive 1                                                                                   [⋯]
+ Schedules             │    /var/lib/hoody-vm/isos/win11.iso
+ Scripts               │  Drive 2                                                                                   [⋯]
+ Logs                  │    /usr/share/virtio-win/virtio-win.iso
+ Tunnels               │  Drive 3                                                                                   [⋯]
+ Notes                 │    Empty
  AI    Waiting for you │
 ▌VMs                   │
                        │

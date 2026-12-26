@@ -2,7 +2,7 @@
 // list-detail template once declared no loadingStates, so a hub:new-page page failed `unsettled`).
 //   NODE_ENV=test bun scripts/term/template-proof.ts [--layout <l>[,<l>]] | --all [--templates <dir>]   exit 0 = all pass
 // Never in the checkout itself (a probe page would show in a running dev server's sidebar): the hub is first synced into a private
-// copy, <HUB_WORK_DIR or TMPDIR>/template-proof/api/hub (rsync -a --delete, incremental, no node_modules/dist/caches;
+// copy, <HUB_WORK_DIR or TMPDIR>/template-proof/hub/hub (rsync -a --delete, incremental, no node_modules/dist/caches;
 // node_modules is a link back). Each layout is filled in there as src/pages/zzterm-<layout>/ (the
 // same fill as hub:new-page), drawn by that copy's page gate (goldens.ts --page, frames into a scratch dir), and removed
 // in `finally`, signal or not. The copy is kept for the next run.
@@ -16,7 +16,7 @@ import { childEnv, ioLocked } from './child-env';
 import { fillTemplate } from '../template-fill';
 
 const LIVE = path.resolve(import.meta.dir, '../..');
-const ROOT = path.join(process.env.HUB_WORK_DIR ?? process.env.TMPDIR ?? os.tmpdir(), 'template-proof', 'api');
+const ROOT = path.join(process.env.HUB_WORK_DIR ?? process.env.TMPDIR ?? os.tmpdir(), 'template-proof', 'hub');
 const HUB = path.join(ROOT, 'hub');
 if (path.resolve(HUB) === LIVE) { process.stderr.write('template-proof: the copy would be the live tree; set HUB_WORK_DIR\n'); process.exit(2); }
 {

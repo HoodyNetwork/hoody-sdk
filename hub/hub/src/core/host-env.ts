@@ -107,6 +107,10 @@ export interface HostEnv {
   /** Opens an http(s) address outside the Hub (web: a new tab; terminal: the host's browser). False when refused or
    *  impossible; absent where the host cannot (callers then show the address). Never a Hub route: those navigate. */
   openExternal?(url: string): boolean;
+  /** Tells the browser the login of one address, so a page of its own opens there without a question (web: web-login.ts;
+   *  core's login-door.ts is the only caller). False: it gave no answer in time. Absent where the host draws no pages (a
+   *  terminal). */
+  handLogin?(host: string, path: string, user: string, password: string): Promise<boolean>;
   /** Saving files to the device. Absent or null where the host cannot (a terminal): callers leave the action out. */
   readonly files?: { save(name: string, data: Blob | string): Promise<boolean> } | null;
   /** False where the host cannot keep an app-lock passcode safe (a terminal: memory storage, no cross-process lock,
@@ -146,6 +150,33 @@ function areaOf(e: StorageEvent): 'local' | 'session' {
 
 let idb: { factory: IDBFactory; vault: Vault } | null = null;
 
+let tabDoor: ((url: string) => Promise<void> | null) | null = null;
+/** What a new tab waits for before it goes to its address (login-door.ts); null: nothing. */
+export function setTabDoor(f: (url: string) => Promise<void> | null): void { tabDoor = f; }
+type HandLogin = NonNullable<HostEnv['handLogin']>;
+let loginHand: HandLogin | null = null;
+/** What the web page tells a login with (login-door.ts, its only caller, loads web-login.ts when it first needs it). Not loaded
+ *  from here: this file is in the terminal's first import, which loads nothing later (term/env/preinstall.ts). */
+export function setLoginHand(f: HandLogin): void { loginHand = f; }
+/** A web page's one way to open an address in a tab of its own: `window.open`, except where that address first has to be
+ *  made ready. The tab then opens blank in the press itself (a later one is blocked) and goes there when it is. */
+export function openTab(url: string, features: string): void {
+  const ready = tabDoor?.(url) ?? null;
+  const tab = ready && window.open('', '_blank');
+  if (!tab) { window.open(url, '_blank', features); return; }
+  const go = (): void => {
+    if (tab.closed) return;
+    // A link of its own, so that the page there learns nothing of the Hub and holds no hand on it.
+    const a = tab.document.createElement('a');
+    a.href = url;
+    a.rel = 'noreferrer';
+    tab.document.body.append(a);
+    tab.opener = null;
+    a.click();
+  };
+  ready!.then(go, go);
+}
+
 /** The browser path: each member reads its global at the call. */
 export const webHostEnv: HostEnv = {
   get local() { return (globalThis.localStorage as KeyValueStore | undefined) ?? null; },
@@ -177,7 +208,10 @@ export const webHostEnv: HostEnv = {
   get workers() { return typeof Worker === 'function'; },
   openExternal(url) {
     if (typeof window === 'undefined' || !/^https?:\/\//i.test(url)) return false;
-    try { window.open(url, '_blank', 'noopener,noreferrer'); return true; } catch { return false; }
+    try { openTab(url, 'noopener,noreferrer'); return true; } catch { return false; }
+  },
+  async handLogin(host, path, user, password) {
+    return loginHand ? loginHand(host, path, user, password) : false;
   },
   onExternalChange(cb) {
     if (typeof window === 'undefined') return noop;
@@ -382,6 +416,7 @@ const face: HostEnv = {
       return ok;
     } : undefined;
   },
+  get handLogin() { return resolve().handLogin; },
   visible: () => resolve().visible(),
   onExternalChange: (cb) => register((env) => env.onExternalChange(cb)),
   onVisibilityChange: (cb) => register((env) => env.onVisibilityChange(cb)),

@@ -3,8 +3,9 @@ export const links = {
   list: '/schedules',
   /** The schedules of one computer (core computerSel): the page shows that computer first, whatever the top bar shows. */
   computer: (sel: string) => `/schedules?computer=${encodeURIComponent(sel)}`,
-  /** One schedule selected (the row key, e.g. "cron:user/<id>"). */
-  item: (key: string) => `/schedules?sel=${encodeURIComponent(key)}`,
+  /** One schedule selected (the row key, e.g. "cron:user/<id>"), of the computer `sel` names when given: another computer can have a
+   *  schedule of the same key. */
+  item: (key: string, sel?: string) => `/schedules?${sel ? `computer=${encodeURIComponent(sel)}&` : ''}sel=${encodeURIComponent(key)}`,
   /** The New schedule drawer. */
   create: '/schedules?edit=new',
 } as const;

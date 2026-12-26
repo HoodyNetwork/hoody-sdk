@@ -1,24 +1,24 @@
  New loop                                                             [× Close]
- It repeats a prompt in one chat on atlas.
+ The same request, repeated in one open chat on atlas.
  ──────────────────────────────────────────────────────────────────────────────
- Chat * (required)                                                            █
- │ Pick a chat ▾                                                              █
-                                                                              █
- Prompt * (required)                                                          █
- ┃                                                                            █
+ What to repeat * (required)                                                  █
+ ┃ For example: check that the tests on main still pass. If one fails, say    █
+   which one and why.                                                         █
                                                                               █
                                                                               █
-                                                                              █
- Sent into the chat on every run.                                             █
+ In which chat * (required)                                                   █
+ │ Pick an open chat ▾                                                        █
+ For a Bot, ask it in its chat: it sets a timer.                              █
  ─────────────────────────────────────────────────────────────────────────────█
- Schedule                                                                     █
+ How often                                                                    █
+                                                                              █
+ Every                                  Unit                                  █
+ │ 30                                   │ minutes ▾                           █
                                                                               ▀
- Every                                  Unit
- │ 30                                   │ minutes ▾
+ [ ] Run it once right away
 
- [ ] Run once now, then on the timer
- ─────────────────────────────────────────────────────────────────────────────
- When to stop
+ Stop after this many runs
+ │ 50
 
  ──────────────────────────────────────────────────────────────────────────────
                                                          [Cancel]   Start loop

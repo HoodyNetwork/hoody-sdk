@@ -2,39 +2,39 @@
  Home                  │ New VM inside atlas                                                                  [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
- Bots                  │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Email               3 │ │                                                                                           │█
- Domains               │ │         What you get                                                                      │█
- Board                 │ │         A Linux VM inside atlas.                                                          │█
- Demo                  │ │                                                                                           │█
- Vault                 │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Email               3 │                                                                                              █
+ Domains               │ Name                                     ┃  my-vm                                            █
+ Board                 │ Lower-case letters, digits and hyphens.                                                      █
+ Demo                  │ It cannot be changed later.                                                                  █
+ Vault                 │                                                                                              █
                        │                                                                                              █
-On atlas ▾             │ 2 GB RAM · 2 CPUs · 20 GB disk · BIOS (this computer has no UEFI) · Screen on                █
- Programs              │                                                                                              █
- Schedules             │ ── The VM ───────────────────────────────────────────────────────────────────────────────────█
- Scripts               │                                                                                              █
- Logs                  │ Name                                     ┃  my-vm                                            █
- Tunnels               │ Lower-case letters, digits and hyphens.                                                      █
- Notes                 │ It cannot be changed later.                                                                  █
- AI    Waiting for you │                                                                                              █
-▌VMs                   │
+On atlas ▾             │                                                                                              █
+ Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │ System                                                                                       █
+ Scripts               │ Sets the sizes and start settings. You pick what to install below.                           █
+ Logs                  │                                                                                              █
+ Tunnels               │ (•) Linux                                                                                    █
+ Notes                 │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS                                                    █
+ AI    Waiting for you │ ( ) Windows 11 (unavailable)                                                                 █
+▌VMs                   │     Needs UEFI, which this computer does not have.                                           █
+                       │ ( ) Windows Server (unavailable)
+                       │     Needs UEFI, which this computer does not have.
+                       │ ( ) Other
+                       │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
                        │
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ System
-                       │ Sets sizes and start settings. The system itself comes from what you pick under Start from.
-                       │
-                       │ (•) Linux
-Account                │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
- Plans & Billing       │ ( ) Windows 11 (unavailable)
- Referrals             │     Needs UEFI, which this computer does not have.
- Keys and tokens       │ ( ) Windows Server (unavailable)
- API                   │     Needs UEFI, which this computer does not have.
- Notifications      26 │ ( ) Other
- Account               │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
-                       │
- + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ What goes on the disk
- Support             2 │
+Account                │ What goes on the disk
+ Plans & Billing       │
+ Referrals             │ (•) Install from an image
+ Keys and tokens       │     Boot an installer ISO from this computer or your images.
+ API                   │     (•) This computer's images  ( ) A file on this computer
+ Notifications      26 │
+ Account               │     │ Pick an image ▾
+                       │ ( ) An empty disk
+ + Rent servers        │     Create an empty disk to install onto later.
+ Guide                 │ ( ) A copy of another VM
+ Support             2 │     Clone the disk of a stopped VM on this computer.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                           [Cancel]  Create VM
  Typing · page shortcuts paused

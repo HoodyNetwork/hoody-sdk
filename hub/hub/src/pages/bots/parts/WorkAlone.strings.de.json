@@ -1,0 +1,6 @@
+{
+  "alone.need": "Der Bot kann nicht nach Zeitplan arbeiten: Der Agent auf {{computer}} ist nicht mit deinem Hoody-Konto angemeldet.",
+  "alone.key": "Mit der Anmeldung bekommt alles, was er ausführt, einen Schlüssel für dein ganzes Konto. Der Schlüssel wird ungültig, wenn du dich in diesem Browser vom Hub abmeldest oder ihn unter „Schlüssel und Token“ löschst.",
+  "alone.press": "Agenten anmelden",
+  "alone.other": "Der Hub wechselt dann zu {{computer}}."
+}

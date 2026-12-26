@@ -1,13 +1,16 @@
 // References and copyable text: CopyButton, IdChip (a masked id with copy), CopyField (a value in a field with copy),
 // CodeBlock (a command or config to copy) and the inline CodeLine, plus the shell reading that colours a CodeBlock.
-// A full 24-hex id never shows on screen, only its masked form; copying still gives the person the whole value.
+// A full 24-hex id never shows on screen, only its masked form; copying still gives the person the whole value. A value
+// that is published anyway (a DNS record: CopyField `published`) is no secret and shows whole.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
 import { ExtLink, holdsId, safeShown, secretShape, webAddress } from '../controls/Link';
+import { BIDI } from '../controls/Link.pure';
 import { SR_ONLY } from '../controls/SrOnly';
 import { stripShown } from '../bidiCopy';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import { valueDir } from './latinDir';
 import idStrings from './Ids.strings.en.json';
 import { SHELL_START, codeLineText, maskId, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
 export { SHELL_START, codeLineText, maskId, shellTokens } from './Ids.pure';
@@ -178,6 +181,12 @@ export interface CopyFieldProps {
    */
   plain?: boolean;
   /**
+   * The value is published for everybody to read (a DNS record's name or value): shown whole, on as many lines as it
+   * needs, also where it holds 24 hex digits, which are the mask's sign of an id. Only for a value that is public by nature, never to get a masked one
+   * shown; a web address that holds an id keeps its masked button.
+   */
+  published?: boolean;
+  /**
    * The Copy button's name (from strings, e.g. "Copy the sign-up link"): it tells apart several fields in one list, where
    * each button would otherwise be named only "Copy". It is also the button's tooltip.
    */
@@ -198,19 +207,19 @@ export interface CopyFieldProps {
 /** One labelled value to copy (an address, a link, a code) in a field-sized box, on one line with its Copy button.
  * Use IdChip instead for an id inline in a row, CodeBlock when the value is a command or config with lines,
  * SecretField when it is a secret. */
-export function CopyField({ label, value, masked, plain, copyName, noCopy, description, appearance, showHost, className }: CopyFieldProps) {
+export function CopyField({ label, value, masked, plain, published, copyName, noCopy, description, appearance, showHost, className }: CopyFieldProps) {
   const t = useStrings(kitStrings);
   // A secret address is the masked ExtLink button even under plain (secretShape: an id in the written authority,
   // userinfo included, or the parsed host; holdsId: a 24-hex run anywhere in the text, as written or decoded, read past
   // invisible characters). Any other value shows through safeShown: one that holds an id, as an address the parser
-  // refuses or as plain text, shows as the mask, whole; copying still gives it whole.
+  // refuses or as plain text, shows as the mask, whole; copying still gives it whole. A published value shows as it is.
   const link = webAddress(value) !== '' && (!plain || secretShape(value) || holdsId(value));
   return (
     <div className={cx(s.field, appearance === 'ticket' && s.fieldTicket, className)}>
       {label && <span className={s.fieldLabel}>{label}</span>}
       <div className={s.fieldBox}>
-        <span className={s.fieldValue} translate="no">
-          {masked ? maskId(value) : link ? <ExtLink url={value} look="nav" {...(showHost ? { showHost: true } : {})} /> : safeShown(value)}
+        <span className={cx(s.fieldValue, published && s.fieldWhole)} dir={valueDir(value)} translate="no">
+          {masked ? maskId(value) : link ? <ExtLink url={value} look="nav" {...(showHost ? { showHost: true } : {})} /> : published ? value.replace(BIDI, '') : safeShown(value)}
         </span>
         {!noCopy && <CopyButton text={value} label={copyName || t('action.copy')} />}
       </div>
@@ -261,6 +270,9 @@ export interface CodeBlockProps {
   label?: string;
   /** Visible heading for a single block, with Copy at the end. */
   header?: string;
+  /** With `code`: the Copy button's name where "Copy" alone would not say which, as when several blocks stand together
+   *  ("Copy the command: Connect"). Steps name theirs per line (CodeLine `copyLabel`). */
+  copyLabel?: string;
   /**
    * Long lines: wrap them, breaking anywhere, or keep each on one line in a scroll region
    * (focusable, with a visible bar). A single block wraps on phones and scrolls on wider screens by default. Steps wrap. Copy
@@ -300,6 +312,9 @@ export interface CodeBlockProps {
 
 const isShell = (lang: CodeLang | undefined) => lang === 'shell' || lang === 'bash' || lang === 'sh';
 const hlLang = (lang: CodeLang | undefined): HlLang | null => ((HL_LANGS as readonly string[]).includes(lang ?? '') ? (lang as HlLang) : null);
+/** A command, code and a program's output read left to right in every language: on a right-to-left page a flag's dashes, a
+ *  closing quote or an Arabic argument would move to the wrong end of the line. Plain text keeps the page's direction. */
+const codeDir = (lang: CodeLang | undefined): 'ltr' | undefined => (isShell(lang) || lang === 'ansi' || hlLang(lang) ? 'ltr' : undefined);
 
 // Only these get a colour, each a full-strength one. Strings, comments and operators stay plain text: a light reading
 // can misjudge where a string or comment ends (a heredoc, a substitution, a quote split across lines) or where a word
@@ -425,7 +440,7 @@ function colouredLines(code: string, shown: string[], lang: CodeBlockProps['lang
 /** A command, config or output on its own lines in a box, with Copy; `lines` makes it captioned steps, each with its
  * own Copy and one Copy all for multiple steps. Use CodeLine for one short typed value inside a sentence or StepList row,
  * CopyField for a single labelled value that is not code, IdChip for an id. */
-export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, exact, className }: CodeBlockProps) {
+export function CodeBlock({ code, fullText, lines, label, header, copyLabel: copyName, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, exact, className }: CodeBlockProps) {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   // The colouring is the costly part of a block: worked out again only when its code or language changes (a reply being
@@ -446,12 +461,11 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
       <figure className={cx(s.code, header && s.withHeader, !header && !noCopy && s.withCopy, className)} aria-label={label} data-raw={exact ? '' : undefined}>
         {header && <div className={s.stepsHead}>
           <span className={s.stepsTitle}>{header}</span>
-          {!noCopy && <CopyButton text={copyText} label={t('code.copy')} exact={exact} className={s.copyAll} />}
+          {!noCopy && <CopyButton text={copyText} label={copyName ?? t('code.copy')} exact={exact} className={s.copyAll} />}
         </div>}
         <pre
           className={cx(s.pre, wrap === undefined ? s.phoneWrap : wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
-          // A program's output reads left to right in every language, as a titled block does.
-          dir={header || lang === 'ansi' ? 'ltr' : undefined}
+          dir={header ? 'ltr' : codeDir(lang)}
           translate="no"
           {...(wrap && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? header ?? ti('code.region') })}
         >
@@ -462,7 +476,7 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
             </span>
           ))}
         </pre>
-        {!header && !noCopy && <CopyButton text={copyText} label={t('code.copy')} exact={exact} className={s.codeCopy} />}
+        {!header && !noCopy && <CopyButton text={copyText} label={copyName ?? t('code.copy')} exact={exact} className={s.codeCopy} />}
         {footer && <figcaption className={s.codeFooter}>{footer}</figcaption>}
       </figure>
     );
@@ -500,6 +514,7 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
               <div className={s.stepLine}>
                 <code
                   className={cx(s.stepCode, wrapSteps && s.wrap, prompt && s.prompt)}
+                  dir={codeDir(own)}
                   translate="no"
                   {...(wrapSteps ? {} : { tabIndex: 0, role: 'region', 'aria-label': line.caption ?? label ?? ti('code.region') })}
                 >
@@ -520,9 +535,24 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
   );
 }
 
-/** A short, already formatted value with no copy action. Pass only the text safe to show. */
-export function Code({ children }: { children: string }) {
-  return <code className={s.codeInlineText} translate="no" title={children}>{children}</code>;
+export interface CodeProps {
+  /** The text safe to show. */
+  children: string;
+  /** A command: a line breaks between its words first, and inside one ("hoody-agent" at its hyphen) only when that word alone is
+   *  wider than the line. */
+  wholeWords?: boolean;
+  /** Not code but the page's own words, a way through its menus ("Bots → Chat apps"): read in the page's direction. */
+  pageWords?: boolean;
+}
+
+/** A short, already formatted value with no copy action. Pass only the text safe to show. Code reads from the left in every
+ *  language: a right-to-left page would draw the timer "0 2 * * *" as "* * * 2 0", another timer, and "/fork" as "fork/". */
+export function Code({ children, wholeWords = false, pageWords = false }: CodeProps) {
+  return (
+    <code className={s.codeInlineText} translate="no" title={children} {...(pageWords ? {} : { dir: 'ltr' as const })}>
+      {wholeWords ? children.split(/( +)/).map((word, i) => (i % 2 === 0 ? <span key={i} className={s.codeWord}>{word}</span> : word)) : children}
+    </code>
+  );
 }
 
 export interface CodeLineProps {
@@ -534,6 +564,8 @@ export interface CodeLineProps {
   masked?: boolean;
   /** The Copy button's name when "Copy this line" would not say which ("Copy the CNAME"). */
   copyLabel?: string;
+  /** As on Code: the page's own words, read in the page's direction. */
+  pageWords?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -542,13 +574,13 @@ export interface CodeLineProps {
 type LineInput = (CodeLineProps & { children?: never }) | (Omit<CodeLineProps, 'value'> & { value?: never; children: string });
 
 /** One inline value and its copy control. The visible text wraps and a masked value copies in full. */
-export function CodeLine({ value: given, children, copy, masked, copyLabel, className }: LineInput) {
+export function CodeLine({ value: given, children, copy, masked, copyLabel, pageWords = false, className }: LineInput) {
   const value = given ?? children;
   const ti = useStrings(idStrings);
   const shown = masked ? maskId(value) : value;
   return (
     <span className={cx(s.codeInline, className)}>
-      <Code>{shown}</Code>
+      <Code pageWords={pageWords}>{shown}</Code>
       <CopyButton text={copy ?? value} label={copyLabel ?? ti('code.copyLinePlain')} className={cx(s.copyCell, s.codeInlineCopy)} />
     </span>
   );

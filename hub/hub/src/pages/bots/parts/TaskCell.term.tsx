@@ -10,6 +10,8 @@ import type strings from '../strings.en.json';
 import type * as Web from './TaskCell';
 import { taskLineWords, taskTitle } from './taskWords';
 
+export type { TaskOpen } from './TaskCell';
+
 function TaskCell({ task, t, now }: { task: Delegate; t: Translate<typeof strings>; now: number }) {
   const title = taskTitle(task, t);
   const line = taskLineWords(taskLineOf(task), t, now);

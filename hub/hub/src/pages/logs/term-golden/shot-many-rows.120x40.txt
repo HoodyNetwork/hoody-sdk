@@ -11,7 +11,7 @@
                        │  Files failed 63 times ✗ Failed                                                            [⋯]
 On atlas ▾             │  Agent: 45 problems ! Problem                                                              [⋯]
  Programs              │  Terminal: 45 problems ! Problem                                                           [⋯]
- Schedules             │  18 more kinds
+ Schedules             │  [18 more kinds]
  Scripts               │
 ▌Logs                  │    Time     Result              From    What happened                                    Took
  Tunnels               │    ── Today ──                                                                               █

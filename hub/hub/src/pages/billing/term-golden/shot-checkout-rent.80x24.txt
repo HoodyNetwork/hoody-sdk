@@ -1,14 +1,14 @@
  Rent a server                                                        [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
+ Your purchase
+ Singapore M for 30 days
+ Singapore, SG
+ This adds a new server. Your free server Vivid Hawk stays as it is.
 
-   Your purchase                                                First payment
-   Singapore M for 30 days                                      $39.00
-   Singapore, SG
-   This adds a new server. Your free server Vivid Hawk stays as it is.
-
-
+ ──────────────────────────────────────────────────────────────────────────────
  Total first payment                                                     $39.00
+
  Wallet balance                                                          $42.50
 
  This charges at most $39.00. If the price goes up, you are asked again.

@@ -113,11 +113,11 @@ test('choosing the plan says where a Claude plan works; its setup leaves for the
   }
 });
 
-test('a list that takes Claude Code\'s models opens on the plan, its setup the first action', async () => {
+test('a list that takes Claude\'s models opens on the plan, its setup the first action', async () => {
   await draw({ hasClaudePlan: true, claude: true, leave, purpose: 'agent', rules: providers.rulesFor('agent'), offer: { claude: true } });
   await press('Anthropic');
   const f = await press('Set up Anthropic');
-  expect(f).toContain('Chats that Claude Code runs on atlas use your Claude plan.');
+  expect(f).toContain('Chats with Claude on atlas use your Claude plan.');
   expect(f).toContain('Set up your Claude account');
   expect(f).not.toContain('Anthropic API key');
 });

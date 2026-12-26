@@ -56,6 +56,7 @@ export function singleBuildPlaces(env: Readonly<Record<string, string | undefine
 export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, listsAlternative, sharedForInline, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
 import { SIZE_BUDGET, INLINE_SCRIPTS, BUNDLE_FONT_LICENSES, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, sharedForInline, type LanguageEncoding } from './build-single-assemble';
 import { languageTables, languageTags } from './lang-tables';
+import { hubDesignerFor } from '../vite.modes';
 
 /** The notices the file carries, as [name shown in the file, path]: the package's THIRD-PARTY-NOTICES.md (hub/ sits in
  *  the hoody-sdk package, so it is one level up), the Hub's LICENSE (Apache-2.0, also the text for its Apache-2.0
@@ -171,7 +172,9 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
   // Folders of src/ whose texts this file does not carry.
   const without: string[] = [
   ];
-  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(Object.fromEntries(Object.entries(languageTables(src, tag)).filter(([file]) => !without.some((dir) => file.startsWith(dir)))))] as const);
+  // The designer's tables ride along exactly when the one-file build has its flag on (the stage build's define).
+  const parts = { designer: hubDesignerFor('build', 'production') };
+  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(Object.fromEntries(Object.entries(languageTables(src, tag, parts)).filter(([file]) => !without.some((dir) => file.startsWith(dir)))))] as const);
   const blocks = languageBlocks(tongues, 'gzip' satisfies LanguageEncoding, (text) => zlib.gzipSync(text, { level: 9, memLevel: 9 }));
   const { html: unlabelled, problems } = assemble({
     stageHtml: fs.readFileSync(htmlPath, 'utf8'),

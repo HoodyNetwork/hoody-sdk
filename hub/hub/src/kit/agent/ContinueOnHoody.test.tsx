@@ -57,8 +57,14 @@ describe('the offer under a limit', () => {
   });
   it('a used-up plan is told from a busy minute, and both offer it', () => {
     view([user('u1'), limit('l1')], continueOnHoodyItems(hosted().host), reading('rejected'));
-    expect(screen.getByText(strings['tm.hoodyUsed'])).toBeTruthy();
+    // Until when, where the reading names it; without a time it says "for now".
+    const [before, after] = strings['tm.hoodyUsedUntil'].split('{{time}}') as [string, string];
+    expect(screen.getByText((x) => x.startsWith(before) && x.endsWith(after) && /\d\d:\d\d/.test(x))).toBeTruthy();
     expect(button()).toBeTruthy();
+    cleanup();
+    const timeless = reading('rejected');
+    view([user('u1'), limit('l1')], continueOnHoodyItems(hosted().host), { ...timeless, windows: timeless.windows.map((w) => ({ ...w, resetsAt: 0 })) });
+    expect(screen.getByText(strings['tm.hoodyUsed'])).toBeTruthy();
     cleanup();
     view([user('u1'), limit('l1')], continueOnHoodyItems(hosted().host), reading('allowed'));
     expect(screen.getByText(strings['tm.hoodyDesc'])).toBeTruthy();

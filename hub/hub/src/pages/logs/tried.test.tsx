@@ -39,8 +39,9 @@ describe('the band over rows that stayed after a failed read', () => {
   afterEach(cleanup);
   it('a computer that needs an update: "all of its logs", with rows under it', () => {
     notes('update');
-    expect(screen.getByText(table['st.updateSome']!)).toBeInTheDocument();
-    expect(screen.queryByText(table['st.update']!)).toBeNull();
+    // The restart's sentence stands behind it in the same line.
+    expect(screen.getByText(table['st.updateSome']!, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(table['st.update']!, { exact: false })).toBeNull();
   });
   it('private logs: no button that changes nothing (no Try again, no way out of the Hub)', () => {
     notes('private');

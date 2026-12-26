@@ -4,7 +4,7 @@
 //
 // Three parts, so the rule holds for the places that exist and for the next one:
 //   1. INVENTORY: every source file that draws a Hoody or Hub mark (BrandMark, the shared mark geometry, the busy mark,
-//      the map pin, the setup tally, the sign-in grid, the Hoody mark icon) is listed here with the places it draws.
+//      the map pin, the sign-in grid, the Hoody mark icon) is listed here with the places it draws.
 //      A new file that draws one fails until it is classified with its pair.
 //   2. BINDING: each place names the CSS (or SVG) that paints its mark and its ground; the test reads those rules, so a
 //      place whose colour moves to another token fails here, not on a screen.
@@ -271,18 +271,6 @@ const PLACES: Record<string, Place> = {
     ground: '--hx-bg',
     binds: [css('kit/data/BrandMark.module.css', '.brand', 'color', 'var(--hx-ink)'), css('shell/notices.module.css', '.screen', 'background', 'var(--hx-bg)')],
   },
-  maintenanceArt: {
-    name: 'the maintenance art\'s mark, in its card',
-    mark: '--hx-ink',
-    ground: '--card-body',
-    binds: [text('shell/MaintenanceArt.tsx', 'd={BRAND_MARK_PATH} fillRule="evenodd" fill="var(--hx-ink)"'), css('kit/layouts/Layouts.module.css', '.panel,\n.settingsSection,\n.settingsSummaryCard,\n.wizardSummary', 'background', 'var(--card-body)')],
-  },
-  maintenanceCorner: {
-    name: 'the maintenance art\'s lifted corner of the mark',
-    mark: '--hx-mark-lit',
-    ground: '--card-body',
-    binds: [text('shell/MaintenanceArt.tsx', 'fill="var(--hx-mark-lit)"'), css('kit/layouts/Layouts.module.css', '.panel,\n.settingsSection,\n.settingsSummaryCard,\n.wizardSummary', 'background', 'var(--card-body)')],
-  },
   gridLit: {
     name: 'the sign-in grid\'s H lit under the pointer (one-file sign-in, maintenance screen)',
     mark: '--hx-mark-lit',
@@ -294,18 +282,6 @@ const PLACES: Record<string, Place> = {
     mark: '--hx-ink',
     ground: '--hx-bg',
     binds: [css('standalone/HGrid.module.css', '.mark', 'fill', 'var(--hx-ink)'), css('standalone/FirstRun.module.css', '.screen', 'background', 'var(--hx-bg)'), css('shell/notices.module.css', '.screen', 'background', 'var(--hx-bg)')],
-  },
-  tally: {
-    name: 'the setup tally: the h in ink on the 64 px accent tile',
-    mark: '--hx-acc-ink',
-    ground: '--hx-acc',
-    binds: [css('kit/states/LoadScreen.module.css', '.markWrap', 'background', 'var(--hx-acc-ink)'), css('kit/states/LoadScreen.module.css', '.mark', 'fill', 'var(--hx-acc)')],
-  },
-  agentLesson: {
-    name: 'the setup screen\'s Agent lesson: the Hoody mark icon on its fixed dark tile',
-    mark: '--hx-verdict-good',
-    ground: '--hx-verdict-bg',
-    binds: [css('kit/states/LoadScreen.module.css', '.cardIcon', 'color', 'var(--hx-verdict-good)'), css('kit/states/LoadScreen.module.css', '.cardIcon', 'background', 'var(--hx-verdict-bg)')],
   },
   mapPin: {
     name: 'the dotted map\'s pin and card mark (Home setup, the banner over news in the notice inspector): the h in ink on the accent square',
@@ -333,17 +309,6 @@ const PLACES: Record<string, Place> = {
       css('shell/Sidebar.module.css', '.current,\n.current[data-hovered],\n.current[data-pressed]', 'color', 'var(--nav-pick-ink)'),
     ],
   },
-  orbit: {
-    name: 'the Hub mark on the white block in the domain illustration',
-    mark: '--hx-acc-ink',
-    ground: '--hx-paper',
-    binds: [
-      text('pages/domains/parts/Orbit.tsx', "const white = 'var(--hx-paper)'"),
-      text('pages/domains/parts/Orbit.tsx', "const black = 'var(--hx-acc-ink)'"),
-      text('pages/domains/parts/Orbit.tsx', '<Block {...LOGO} fill={white} side={white} stroke={black} />'),
-      text('pages/domains/parts/Orbit.tsx', '<path d={MARK_BARS} transform={face(LOGO.x0, LOGO.y1, BASE.h + LOGO.h, (LOGO.x1 - LOGO.x0) / MARK)} fill={black}'),
-    ],
-  },
   agentSummary: {
     name: 'the selected Hoody model on a model summary',
     mark: '--hx-verdict-bg',
@@ -352,6 +317,25 @@ const PLACES: Record<string, Place> = {
       text('kit/pickers/ModelBrowser.tsx', "icon={source?.id.startsWith('hoody-ai') ? 'logo' : 'ai'}"),
       css('kit/states/PanelSummary.module.css', '.mark', 'color', 'var(--hx-verdict-bg)'),
       css('kit/states/PanelSummary.module.css', '.mark', 'background', 'var(--hx-acc)'),
+    ],
+  },
+  modelRow: {
+    name: 'Hoody Free in a form\'s list of models (one joined list of choices)',
+    mark: '--hx-ink',
+    ground: '--hx-card',
+    binds: [
+      text('kit/pickers/planRows.ts', "icon: 'logo', mark: 'free'"),
+      css('kit/forms/ChoiceCards.module.css', '.choices[data-joined]', 'background', 'var(--hx-card)'),
+      css('kit/forms/ChoiceCards.module.css', '.choices[data-joined] .mark', 'color', 'var(--hx-ink)'),
+    ],
+  },
+  modelRowChosen: {
+    name: 'the same row while it is the chosen one',
+    mark: '--hx-ink',
+    ground: '--hx-raised',
+    binds: [
+      css('kit/forms/ChoiceCards.module.css', '.choices[data-joined] .choice[data-selected]', 'background', 'var(--hx-raised)'),
+      css('kit/forms/ChoiceCards.module.css', '.choices[data-joined] .mark', 'color', 'var(--hx-ink)'),
     ],
   },
   computerInclusion: {
@@ -505,6 +489,28 @@ const PLACES: Record<string, Place> = {
       css('kit/data/ActionCards.module.css', '.card', 'background', 'var(--hx-raised)'),
     ],
   },
+  agentPick: {
+    name: 'the Hub mark on the Hoody Agent card of "Use with your agent" (the card\'s ground on an ink square)',
+    mark: '--hx-card',
+    ground: '--hx-ink',
+    binds: [
+      text('kit/widgets/AgentHintPrompts.tsx', '<span className={s.hoody} aria-hidden="true"><Icon name="logo" /></span>'),
+      css('kit/widgets/AgentHintPrompts.module.css', '.hoody', 'color', 'var(--hx-card)'),
+      css('kit/widgets/AgentHintPrompts.module.css', '.hoody', 'background', 'var(--hx-ink)'),
+    ],
+  },
+  feedAsker: {
+    name: 'the Hub mark where Hoody itself asks about a new Feed, no Bot yet (ink on the card: the draft\'s sheet, the question, Start)',
+    mark: '--hx-ink',
+    ground: '--hx-card',
+    binds: [
+      text('pages/feed/parts/FirstDraft.tsx', '<span className={s.hoody}><Icon name="logo" /></span>'),
+      css('pages/feed/parts/First.module.css', '.hoody', 'color', 'var(--hx-ink)'),
+      css('pages/feed/parts/First.module.css', '.sheet', 'background', 'var(--hx-card)'),
+      css('pages/feed/feed.module.css', '.card', 'background', 'var(--hx-card)'),
+      css('pages/feed/feed.module.css', '.left', 'background', 'var(--hx-card)'),
+    ],
+  },
   qr: {
     name: 'the Hub mark in a QR code (the code\'s own ink on its own white, in both themes)',
     mark: '#111111',
@@ -521,19 +527,19 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'standalone/Card.tsx': ['signinLogo', 'gridLit', 'gridMark'],
   'standalone/HGrid.tsx': ['gridLit', 'gridMark'],
   'shell/notices.tsx': ['maintenanceLogo', 'gridLit', 'gridMark'],
-  'shell/MaintenanceArt.tsx': ['maintenanceArt', 'maintenanceCorner'],
-  'kit/icons.tsx': ['agentLesson', 'agentsRail', 'agentsRailNow', 'agentsList', 'agentsEmpty', 'agentChip'],
+  'kit/icons.tsx': ['agentsRail', 'agentsRailNow', 'agentsList', 'agentsEmpty', 'agentChip'],
   'kit/states/HoodyLoader.tsx': ['workBar'],
   'kit/agent/SessionView.tsx': ['workBar'],
   'kit/agent/ActivityLine.tsx': ['workBar'],
-  'kit/states/LoadScreen.tsx': ['tally', 'agentLesson'],
-  'pages/domains/parts/Orbit.tsx': ['orbit'],
   'kit/pickers/ModelBrowser.tsx': ['agentSummary'],
+  'kit/pickers/planRows.ts': ['modelRow', 'modelRowChosen'],
   'pages/ai/parts/Connect.tsx': ['disconnect'],
   'pages/computers/parts/create/Summary.tsx': ['computerInclusion'],
   'pages/support/parts/Message.tsx': ['supportAuthor'],
   'pages/vault/parts/EntryMark.tsx': ['managedEntry'],
   'shell/install/InstallApp.tsx': ['install'],
+  'kit/widgets/AgentHintPrompts.tsx': ['agentPick'],
+  'kit/tiles/Missing.tsx': ['agentChip'],
   'kit/widgets/WorldArt.tsx': ['mapPin'],
   'pages/home/parts/SetupPanel.tsx': ['mapPin'],
   'pages/notifications/parts/Inbox.tsx': ['feedUnread', 'feedUnreadDanger', 'feedUnreadWarn', 'feedRead', 'feedReadDanger', 'feedReadWarn', 'noticeHead', 'noticeHeadOnePane', 'newsCard'],
@@ -545,16 +551,17 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'pages/ai/agents/List.tsx': ['agentsList', 'agentsEmpty'],
   'pages/ai/agents/Tools.tsx': ['agentsEmpty'],
   'pages/ai/new/NewChat.tsx': ['agentChip'],
+  // Begin.tsx and Start.tsx of the Feed show the same mark through its Asker.
+  'pages/feed/parts/FirstDraft.tsx': ['feedAsker'],
 };
 
-/** What makes a file a mark draw site: it renders the logo, the busy mark, the map pin, the tally, the grid, uses the
+/** What makes a file a mark draw site: it renders the logo, the busy mark, the map pin, the grid, uses the
  *  shared geometry, or names the Hoody mark icon or the Hub mark icon. */
 const DRAWS = [
   /<BrandMark\b/,
   /\bMARK_BARS\b/,
   /<HoodyLoader\b/,
   /<WorldArt\b/,
-  /<LoadScreen\b/,
   /<HGrid\b/,
   /from '\.\/HGrid\.module\.css'/,
   /\bBRAND_MARK_PATH\b/,
@@ -565,6 +572,8 @@ const DRAWS = [
   /['"]hoody-ai-agent['"]/,
   /(?:name|icon)=["']logo["']|(?:name|icon): ['"]logo['"]/,
   /(?:name|icon)=\{[^}]*\?\s*['"]logo['"]/,
+  // the included agent on the new computer summary: the agent's own mark, on the yellow plate
+  /icon: 'agent', label: t\('create\.inc\.agent'\)/,
 ];
 
 function sources(): string[] {
@@ -650,29 +659,9 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
   });
 
   // The pair the rule forbids is what the light ground would get from the highlight itself: this is why the lit grid H
-  // and the maintenance corner take --hx-mark-lit, never --hx-acc (a regression control: the predicate does catch it).
+  // takes --hx-mark-lit, never --hx-acc (a regression control: the predicate does catch it).
   it.each(['', 'chalk'] as const)('control: --hx-acc on the light page ground fails (highlight %s)', (hl) => {
     const map = themeMap('light', hl);
     expect(pairFault(colour(map, 'var(--hx-acc)'), colour(map, 'var(--hx-bg)'))).not.toBeNull();
   });
-
-  // The tally's accent tile on its card (.plate, --hx-raised): the tile edge is the square's own edge. Only the light
-  // chalk highlight makes the tile the card's own white; there the tile keeps a muted 1 px outline (LoadScreen.module.css).
-  const tallyOutline = /:root\[data-hx-hl=chalk\]:not\(\[data-hx-theme=dark\]\) \.mark \{[^}]*outline:\s*var\(--bw\) solid var\(--hx-muted-fill\);/;
-  for (const look of LOOK_NAMES)
-  for (const theme of THEMES)
-    for (const hl of HIGHLIGHTS)
-      it(`the tally tile stands apart from its card in ${lookLabel(look, theme)}, highlight ${hl || 'yellow'} (light chalk: by its outline)`, () => {
-        const map = themeMap(theme, hl, look);
-        const card = colour(map, 'var(--hx-raised)');
-        expect(read('kit/states/LoadScreen.module.css')).toContain('.plate {\n  gap: var(--sp-4);\n  padding: var(--sp-5);\n  color: var(--hx-ink);\n  background: var(--hx-raised);');
-        // Another look whose accent stands apart from its card even under light chalk needs no outline there.
-        if (theme === 'light' && hl === 'chalk' && (look === DEFAULT || ratio(colour(map, 'var(--hx-acc)'), card) < 1.05)) {
-          expect(ratio(colour(map, 'var(--hx-acc)'), card)).toBeLessThan(1.05);
-          expect(strip(read('kit/states/LoadScreen.module.css'))).toMatch(tallyOutline);
-          expect(ratio(colour(map, 'var(--hx-muted-fill)'), card)).toBeGreaterThanOrEqual(3);
-        } else {
-          expect(ratio(colour(map, 'var(--hx-acc)'), card), `${hex(colour(map, 'var(--hx-acc)'))} on ${hex(card)}`).toBeGreaterThanOrEqual(1.05);
-        }
-      });
 });

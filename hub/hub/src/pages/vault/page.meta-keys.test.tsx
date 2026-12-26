@@ -212,9 +212,12 @@ describe('the lock marker follows the value', () => {
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'pw-1');
   };
 
-  it('a plain value over an envelope drops the marker, keeping the person’s keys', async () => {
+  it('a plain value over an envelope, chosen by the person, drops the marker, keeping the person’s keys', async () => {
     await renderPage(page, { state: 'metaRich', path: '/vault?sel=enc.meta&edit=replace:enc.meta' });
     await userEvent.type(await screen.findByLabelText(strings['edit.value']), 'now-plain');
+    // An encrypted entry starts on Encrypt: Plain is a choice of its own.
+    await waitFor(() => expect(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) })).toBeChecked());
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.plain']) }));
     await save();
     await waitFor(() => expect(puts()).toHaveLength(1));
     const m = lastPut().metadata;

@@ -150,6 +150,8 @@ export default [
   { name: 'chooser-confirming', path: '?tab=chooser&ch=confirming', act: [{ click: 'role=button[name="Set up Anthropic"]' }, { fill: 'css=[data-chooser] input[type="password"]', text: 'sk-sample' }, { click: 'role=button[name="Check and save"]' }, { waitFor: 'text=Key saved. Checking Anthropic…' }] },
   { name: 'chooser-unconfirmed', path: '?tab=chooser&ch=unconfirmed', act: [{ click: 'role=button[name="Set up Anthropic"]' }, { fill: 'css=[data-chooser] input[type="password"]', text: 'sk-sample' }, { click: 'role=button[name="Check and save"]' }, { waitFor: 'role=button[name="Check again"]' }] },
   { name: 'chooser-still-needs', path: '?tab=chooser&ch=still', act: [{ click: 'role=button[name="Set up Anthropic"]' }, { fill: 'css=[data-chooser] input[type="password"]', text: 'sk-sample' }, { click: 'role=button[name="Check and save"]' }, { waitFor: 'text=Anthropic still needs setup.' }] },
-  // The load screen tab (kit/states/LoadScreen): its specimens on one page.
-  { name: 'loadscreen', path: '?tab=loadscreen', waitForText: 'Setting up your workspace', extra: ['390-dark'] },
+  // The short model list of a form: Claude's sign-in under its row, what connects ChatGPT, and the same list in a chat's drawer.
+  { name: 'modelpick-form', path: '?tab=modelpick&mp=form', waitForText: 'More models' },
+  { name: 'modelpick-form-connect', path: '?tab=modelpick&mp=form', act: [{ click: 'role=radio[name=/ChatGPT/]' }] },
+  { name: 'modelpick-form-drawer', path: '?tab=modelpick&mp=form', act: [{ click: 'role=button[name="Model"]' }, { waitFor: 'role=dialog' }] },
 ] satisfies Shots;

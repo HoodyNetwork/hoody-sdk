@@ -4,12 +4,12 @@
  │ i Test sent. Waiting for your program to answer…
   Settings   Deliveries
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── Webhook ───────────────────────────────────────────────────────────────────
  Sends to        https://hooks.example.test/mail
  When            After delivery
  Mailboxes       All mailboxes, all realms
  Signing secret  Ends in k3Qz
  Calls today     37 of 10,000
-
 
 
 

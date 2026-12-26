@@ -105,6 +105,8 @@ function PanelDrawer(props: OptionsPanelProps) {
   const saved = cat && draft ? saveDraft(cat, program, draft) : null;
   const dirty = !!(cat && draft && initial && saved && !sameSaved(saved, saveDraft(cat, program, initial)));
   const canSave = dirty || (stale.length > 0 && !!saved);
+  // Text a field holds that is no value yet (a theme with a mistake in it) is not in the draft: closing asks before it goes too.
+  const holdsText = Object.keys(bad).length > 0;
 
   const [open, setOpen] = useState<string | null>(() => {
     if (!cat || !initial) return null;
@@ -225,7 +227,7 @@ function PanelDrawer(props: OptionsPanelProps) {
           t('panel.subtitle', { name: tileName, computer: computerName })
         )
       }
-      dirty={dirty}
+      dirty={dirty || holdsText}
       cancel={ctx ? (footer ? undefined : true) : true}
       footer={footer}
       actions={ctx ? <ActionMenu label={t('panel.more')} items={[{ id: 'reset', icon: 'reload', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}

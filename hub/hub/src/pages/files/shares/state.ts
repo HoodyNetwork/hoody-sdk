@@ -13,16 +13,28 @@ export const SHARE_SENTENCES = {
     'The share could not be set up on the server. To retry, turn the share on again (set enabled to true); if it keeps failing, contact support.',
   DEFERRED:
     'This share reaches many computers, so it is being set up in the background. It becomes available within a few minutes.',
+  PARTLY_CONNECTED:
+    'Some computers could not be connected or checked just now, so they may or may not have the folder at the moment. This is retried automatically.',
+  NONE_CONNECTED:
+    'No computer could be connected or checked just now, so each may or may not have the folder at the moment. This is retried automatically.',
+  OWN_NOT_CONNECTED:
+    'This folder could not be connected or checked on this computer just now. This is retried automatically.',
+  OWN_SOME_NOT_CONNECTED:
+    'This folder could not be connected or checked on some of your computers just now. This is retried automatically.',
   TEARDOWN_INCOMPLETE:
-    'The share could not be fully switched off on the server. To retry, turn the share on again (set enabled to true).',
+    'Some computers may still have their old access to this folder. We keep trying to remove it. After that, turn the share on again (set enabled to true).',
   CROSS_SERVER_UNAVAILABLE:
     'Sharing with computers on other servers is unavailable right now. To set it up again later, turn the share on again (set enabled to true).',
   UNREACHABLE_CONSUMER:
     'This share cannot reach one or more of its computers. Check the share path and turn the share on again (set enabled to true) to retry, or contact support.',
   SWITCHED_OFF_DRAINING:
-    'Sharing has been switched off, but the remote copy is still finishing its writes — access ends automatically within a few minutes.',
+    'This share has been switched off, but some computers may still have access. We keep trying to remove it.',
   SOURCE_MISSING:
     'Source directory not found on the owner computer — sharing is paused for this share and resumes automatically once the directory is restored.',
+  SOURCE_NO_ANSWER:
+    'The shared folder could not be checked. Sharing resumes automatically.',
+  SOURCE_RESTORING:
+    'The computer that gives this share is being restored from a snapshot. Sharing starts automatically once the restore has finished; contact support if this lasts.',
   RW_PAUSED_OWNER_QUOTA_UNSUPPORTED:
     'The owner host cannot currently enforce a read-write disk quota, so read-write sharing is paused for this share. ' +
     'It resumes automatically once the owner host has enforced disk quotas.',
@@ -88,7 +100,10 @@ export function reasonOf(message: string | null): ShareReason | null {
 }
 
 // Sentences of a share that heals by itself while the servers catch up: read again soon, offer nothing.
-const WAITING: ReadonlySet<ShareReason> = new Set(['DEFERRED', 'OWNER_HOST_NOT_READY', 'RECEIVER_HOST_NOT_READY', 'CONSUMER_STILL_HELD', 'SWITCHED_OFF_DRAINING']);
+const WAITING: ReadonlySet<ShareReason> = new Set(['DEFERRED', 'OWNER_HOST_NOT_READY', 'RECEIVER_HOST_NOT_READY', 'CONSUMER_STILL_HELD', 'SWITCHED_OFF_DRAINING', 'SOURCE_RESTORING']);
+// The share is out, but one or more receivers could not be connected or checked: they may or may not have the folder, so
+// it reads neither as on nor as interrupted. The servers try again by themselves.
+const UNCONFIRMED: ReadonlySet<ShareReason> = new Set(['PARTLY_CONNECTED', 'NONE_CONNECTED', 'OWN_NOT_CONNECTED', 'OWN_SOME_NOT_CONNECTED']);
 // Read and write is held while the owner side cannot bound it; read only works now.
 const PAUSED_RW: ReadonlySet<ShareReason> = new Set(['RW_PAUSED_OWNER_QUOTA_UNSUPPORTED', 'RW_PAUSED_NESTED_SUBVOLUME', 'RW_PAUSED_NO_QUOTA', 'RW_PAUSED_SQUASH_ACL']);
 // The owner's server stopped answering; the share comes back with it.
@@ -97,9 +112,9 @@ const OWNER_DOWN: ReadonlySet<ShareReason> = new Set(['OWNER_UNREACHABLE_NOTHING
 const MAY_HAVE_LOST: ReadonlySet<ShareReason> = new Set(['OWNER_UNREACHABLE_RELEASED', 'OWNER_UNREACHABLE_UNCONFIRMED']);
 // Interrupted until the person changes something: read only is the way out.
 const READ_ONLY_FIX: ReadonlySet<ShareReason> = new Set(['RW_REFUSED_NESTED_SUBVOLUME', 'RW_REFUSED_NO_QUOTA', 'RW_SQUASH_ACL_FAILED']);
-// Interrupted, but the share comes back by itself (the folder returns, the servers get a read-only folder ready, or
-// the pair can never cross servers here).
-const HEALS_ALONE: ReadonlySet<ShareReason> = new Set(['SOURCE_MISSING', 'RO_PAUSED_SQUASH_ACL', 'CROSS_SERVER_NOT_AVAILABLE_HERE']);
+// Interrupted, but the share comes back by itself (the folder returns or answers again, the servers get a read-only
+// folder ready, or the pair can never cross servers here).
+const HEALS_ALONE: ReadonlySet<ShareReason> = new Set(['SOURCE_MISSING', 'SOURCE_NO_ANSWER', 'RO_PAUSED_SQUASH_ACL', 'CROSS_SERVER_NOT_AVAILABLE_HERE']);
 
 /** A change of this share the Hub has sent and not yet heard back about. */
 export type ShareHold = 'creating' | 'turningOff' | 'turningOn' | 'changing' | 'stopping';
@@ -158,6 +173,7 @@ export function shareState(row: ShareRow, ctx: ShareContext): ShareState {
   if (!row.enabled) return at('off', 'turnOn', reason === 'SWITCHED_OFF_DRAINING' ? 'fast' : 'slow');
   if (reason !== null) {
     if (WAITING.has(reason)) return at('waiting', null, 'fast');
+    if (UNCONFIRMED.has(reason)) return at('unclear', null);
     if (PAUSED_RW.has(reason)) return at('pausedRw', row.mode === 'readwrite' ? 'readOnly' : null);
     if (OWNER_DOWN.has(reason)) return at('ownerDown', null);
     if (HEALS_ALONE.has(reason)) return at('interrupted', null);

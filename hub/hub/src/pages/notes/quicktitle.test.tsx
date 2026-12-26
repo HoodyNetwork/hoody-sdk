@@ -26,6 +26,15 @@ describe('New note quick title', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 8000 });
   });
 
+  // A phone shows no tip on the clock, so the field itself says that it replaces what is typed.
+  it('the field says on the page that the clock replaces the title', async () => {
+    await renderPage(page, {});
+    await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
+    await open();
+    expect(await screen.findByLabelText(strings['new.field'])).toHaveAccessibleDescription(strings['new.clockHelp']);
+    expect(screen.getByText(strings['new.clockHelp'])).toBeVisible();
+  });
+
   it('Cancel asks for a typed title, not for the clock\'s own name', async () => {
     await renderPage(page, {});
     await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });

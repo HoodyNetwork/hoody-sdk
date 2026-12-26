@@ -4,10 +4,9 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-/** The file with every language is about 17.2 MiB (18,042,762 bytes measured 2026-12-20, with the Email page and the
- *  Hub looks; 15,886,339 bytes on 2026-12-08); the limit leaves room for about a tenth more, rounded up to a whole
- *  MiB. */
-export const SIZE_BUDGET = 19 * 1024 * 1024;
+/** The file with every language is about 18.9 MiB (19,852,108 bytes measured 2026-12-25, with the Feed, the ready-made Bots'
+ *  packed texts and a computer's own sign-in; 18,042,762 bytes on 2026-12-20); the limit is the next whole MiB. */
+export const SIZE_BUDGET = 20 * 1024 * 1024;
 /** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */
 export type LanguageEncoding = 'gzip' | 'json';
 
@@ -83,8 +82,9 @@ export function rawTextProblem(text: string, tag: 'script' | 'style'): string | 
 }
 
 /** `</script` inside the bundle can only sit in a string, template or regex literal (comments are stripped): `<\/` reads
- *  the same there. */
-const escapeScript = (js: string): string => js.replace(/<\/(script)/gi, '<\\/$1');
+ *  the same there. So can `<!--` (a ready-made Bot's program that reads web pages holds it): `\x3C` is the same sign in all
+ *  three, and the minifier writes a comparison with a negated decrement as `< !--`, never in this form. */
+const escapeScript = (js: string): string => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--');
 
 const dataUrl = (type: string, bytes: Buffer): string => `data:${type};base64,${bytes.toString('base64')}`;
 

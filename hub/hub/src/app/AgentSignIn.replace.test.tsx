@@ -2,12 +2,14 @@
 // Replaced in '@core': the offer read (agentReplaceOffer), the replace (replaceAgentLogin), the sign-in, Check again, the session
 // check and the context. Pinned: the action shows only when the agent can replace a sign-in that no longer works; one press sends
 // one replace; a sign-in that still works, or an unknown outcome, never gets a second one; "could not check" may be tried again.
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as Core from '@core';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AgentSignIn, useAgentSignIn, type SignInComp } from './AgentSignIn';
+import { isolateLatin } from '@kit/strings';
+import { AGENT_SIGN_OUT, AgentSignIn, useAgentSignIn, withSignOut, type SignInComp } from './AgentSignIn';
+import arabic from './agentSignIn.strings.ar.json';
 import strings from './agentSignIn.strings.en.json';
 
 const w = vi.hoisted(() => ({
@@ -16,6 +18,7 @@ const w = vi.hoisted(() => ({
   offered: true,
   replace: [] as unknown[],
   signIn: { kind: 'notAllowed', reason: 'otherAccount' } as unknown,
+  check: 'ready' as 'ready' | 'login' | 'account',
   setComp: (_: SignInComp) => {},
 }));
 
@@ -30,7 +33,7 @@ vi.mock('@core', async (orig) => {
     agentReplaceOffer: async () => { w.calls.push('offer'); return w.offer; },
     replaceAgentLogin: async () => { w.calls.push('replace'); return w.replace.length > 1 ? w.replace.shift() : w.replace[0]; },
     signInAgent: async () => { w.calls.push('signIn'); return w.signIn; },
-    checkAgentLogin: async () => { w.calls.push('check'); return 'ready'; },
+    checkAgentLogin: async () => { w.calls.push('check'); return w.check; },
     watchComputer: () => () => {},
   };
 });
@@ -42,7 +45,12 @@ const signedIn: SignInComp = { id: 'c1', name: 'atlas', agent: { writer: true } 
 function Harness({ first }: { first: SignInComp }) {
   const [comp, setComp] = useState(first);
   w.setComp = setComp;
-  const reread = async () => { w.calls.push('reread'); setTimeout(() => act(() => setComp(signedIn)), 0); return true; };
+  const reread = async () => {
+    w.calls.push('reread');
+    if (w.check !== 'ready') { act(() => setComp(w.check === 'login' ? signedOut : first)); return false; }
+    setTimeout(() => act(() => setComp(signedIn)), 0);
+    return true;
+  };
   const st = useAgentSignIn(comp, null, reread);
   return <AgentSignIn comp={comp} state={st} place="own" />;
 }
@@ -50,14 +58,83 @@ const box = () => screen.getByTestId('agent-signin');
 const replaceBtn = () => screen.queryByRole('button', { name: strings['signin.replace'] });
 const sent = () => w.calls.filter((c) => c === 'replace').length;
 
-beforeEach(() => { w.calls = []; w.offer = true; w.offered = true; w.replace = [{ kind: 'signedIn' }]; w.signIn = { kind: 'notAllowed', reason: 'otherAccount' }; });
+beforeEach(() => { w.calls = []; w.offer = true; w.offered = true; w.replace = [{ kind: 'signedIn' }]; w.signIn = { kind: 'notAllowed', reason: 'otherAccount' }; w.check = 'ready'; });
+
+/** The one notice, with the command to copy and one Check again. */
+const wayOut = () => {
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([strings['signin.copyCommand'], strings['signin.check']]);
+  expect(box().textContent.split(AGENT_SIGN_OUT)).toHaveLength(2);
+  expect(box()).toHaveTextContent(/then come back here\./);
+};
+const checkAgain = () => userEvent.click(screen.getByRole('button', { name: strings['signin.check'] }));
+
+it.each(['signin.otherAccount', 'signin.otherAccount.writer', 'signin.why.liveLogin'] as const)('in Arabic too the command stands as code, whole, and nothing of the sentence is lost (%s)', (key) => {
+  // As the page shows it: invisible marks around the path (kit/strings.ts isolateLatin).
+  const shown = isolateLatin(arabic[key]);
+  expect(shown).not.toContain(AGENT_SIGN_OUT);
+  const { container } = render(<p>{withSignOut(shown)}</p>);
+  expect(container.querySelector('code')).toHaveTextContent(new RegExp(`^${AGENT_SIGN_OUT}$`));
+  const plain = (text: string) => text.replace(/[\u2066\u2069]/g, '');
+  expect(plain(container.textContent)).toBe(plain(shown));
+});
+
+// New Bot was closed (a new `view`) while the sign-in ran: the place itself says nothing any more, so `late` is told, once, that it worked.
+it.each([
+  ['the sign-in', 'signedIn', signedOut, ['late:atlas:true']], ['the sign-in', 'refused', signedOut, []],
+  ['the replace', 'signedIn', other, ['late:atlas:true']], ['the replace', 'refused', other, []],
+] as const)('the view is over before %s ends as %s: only a sign-in that worked is told', async (_what, kind, comp, told) => {
+  let done: (r: unknown) => void = () => {};
+  const answer = new Promise((d) => { done = d; });
+  w.signIn = answer;
+  w.replace = [answer];
+  const reread = async () => { w.calls.push('reread'); return true; };
+  const late = async (c: SignInComp, proven: boolean) => { w.calls.push(`late:${c.name}:${String(proven)}`); return true; };
+  const h = renderHook(({ view }) => useAgentSignIn(comp, null, reread, view, late), { initialProps: { view: 'open' } });
+  if (comp === other) await waitFor(() => expect(h.result.current.replace).toBe('offer'));
+  let out: Promise<void> = Promise.resolve();
+  act(() => { out = comp === other ? h.result.current.replacePress() : h.result.current.press(); });
+  h.rerender({ view: 'closed' });
+  await act(async () => { done(kind === 'signedIn' ? { kind } : { kind, reason: 'refused' }); await out; });
+  expect(w.calls.filter((c) => c === 'reread' || c.startsWith('late'))).toEqual([...told]);
+  expect(h.result.current.shown).toBeNull();
+});
 
 describe('the agent holds another account\'s sign-in', () => {
-  it('an agent that cannot replace it: the plain note, no action', async () => {
+  it.each([
+    ['the page says so', other, false],
+    ['a press found it', signedOut, false],
+    ['a replace found it still working', other, true],
+  ] as const)('%s, and nothing here changes it: the command and Check again, until the agent is signed out', async (_what, first, offer) => {
+    w.offer = offer;
+    w.replace = [{ kind: 'refused', reason: 'liveLogin' }];
+    render(<Harness first={first} />);
+    if (first === signedOut) await userEvent.click(screen.getByRole('button', { name: strings['signin.press'] }));
+    if (offer) await userEvent.click(await screen.findByRole('button', { name: strings['signin.replace'] }));
+    await waitFor(wayOut);
+    w.check = 'account';
+    await checkAgain();
+    await waitFor(() => expect(w.calls).toContain('reread'));
+    await waitFor(wayOut);
+    w.check = 'login';
+    await checkAgain();
+    expect(await screen.findByRole('button', { name: strings['signin.press'] })).toBeEnabled();
+    expect(box()).not.toHaveTextContent(AGENT_SIGN_OUT);
+  });
+  it('the page\'s own read says signed out by itself: the notice goes without a press', async () => {
+    w.replace = [{ kind: 'refused', reason: 'liveLogin' }];
+    render(<Harness first={other} />);
+    await userEvent.click(await screen.findByRole('button', { name: strings['signin.replace'] }));
+    await waitFor(wayOut);
+    act(() => w.setComp(signedOut));
+    expect(await screen.findByRole('button', { name: strings['signin.press'] })).toBeEnabled();
+    expect(box()).not.toHaveTextContent(AGENT_SIGN_OUT);
+    expect(w.calls).not.toContain('check');
+  });
+  it('an agent that cannot replace it: the plain note, no replace', async () => {
     w.offer = false;
     render(<Harness first={other} />);
     await waitFor(() => expect(w.calls).toContain('offer'));
-    expect(box()).toHaveTextContent('sign it out: run /hoody/plugins/agent/hoody-agent logout in a terminal on that computer.');
+    expect(box()).toHaveTextContent('sign it out: run /hoody/plugins/agent/hoody-agent logout in a terminal on that computer, then come back here.');
     expect(replaceBtn()).toBeNull();
   });
   it('shared access: the offer is never read, no action', async () => {
@@ -90,6 +167,13 @@ describe('the agent holds another account\'s sign-in', () => {
     expect(await screen.findByRole('button', { name: strings['signin.check'] })).toBeInTheDocument();
     expect(replaceBtn()).toBeNull();
     expect(sent()).toBe(1);
+  });
+  it.each(['disabled', 'notThisBox', 'computerLogin'])('a replace that no press here can bring about (%s): said so, the command to copy, and Check again once', async (reason) => {
+    w.replace = [{ kind: 'refused', reason }];
+    render(<Harness first={other} />);
+    await userEvent.click(await screen.findByRole('button', { name: strings['signin.replace'] }));
+    await waitFor(() => expect(box()).toHaveTextContent(strings['signin.notDone.own']));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([strings['signin.copyCommand'], strings['signin.check']]);
   });
   it('the agent could not check the sign-in: said so, Try again sends one more', async () => {
     w.replace = [{ kind: 'refused', reason: 'notChecked' }, { kind: 'signedIn' }];

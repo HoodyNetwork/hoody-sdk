@@ -147,7 +147,7 @@ function Body() {
         <WidgetActions>
           {/* The card's own View all opens the inbox: its first action writes instead. */}
           {write && <LinkButton href={links.compose} size="sm">{t('widget.compose')}</LinkButton>}
-          {canManage && <LinkButton href={links.newThrowaway} size="sm">{t('widget.throwaway')}</LinkButton>}
+          {canManage && <LinkButton href={links.newThrowaway} size="sm" icon="plus">{t('widget.throwaway')}</LinkButton>}
         </WidgetActions>
       )}
     </>

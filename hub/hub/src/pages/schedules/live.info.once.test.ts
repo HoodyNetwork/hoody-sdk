@@ -17,7 +17,9 @@ function world(health: () => Promise<unknown>): { call: Call; asked: ReadName[] 
     runs: () => ok({ runs: [] }),
     execList: () => ok({ schedules: [] }),
     curlList: () => ok({ items: [] }),
+    curlSaved: () => ok({ entries: [] }),
     loops: () => ok({ items: [], meta: { total: 0 } }),
+    once: () => Promise.reject({ status: 404 }),
   };
   return { call: (name) => { asked.push(name); return base[name](); }, asked };
 }

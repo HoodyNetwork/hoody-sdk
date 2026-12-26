@@ -22,7 +22,7 @@ const where: StepWhereProps = {
   schedule: null, onSchedule: () => undefined, link: false, onLink: () => undefined, onSubmit: () => undefined,
 };
 const api = (build: Build) => ({ build, run: async () => undefined, stop: async () => undefined, checkAgain: async () => undefined, askReplace: false, confirmReplace: async () => undefined, cancelReplace: () => undefined, builtWith: null, keep: () => undefined }) as unknown as UseBuild;
-const step = (build: Build) => <StepBuild b={null} draftId="dddddddddd" computer="atlas" description="d" api={api(build)} code="" codeEdited={false} onWriteMyself={() => undefined} />;
+const step = (build: Build) => <StepBuild b={null} draftId="dddddddddd" computer="atlas" description="d" api={api(build)} code="" codeEdited={false} onStart={() => undefined} onUseBuilt={() => undefined} onWriteMyself={() => undefined} />;
 const lead = strings['flow.built.lead'].replace('{{computer}}', 'atlas');
 
 describe('New script, Where it answers', () => {

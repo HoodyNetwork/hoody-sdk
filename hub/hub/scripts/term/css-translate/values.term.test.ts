@@ -98,6 +98,8 @@ describe('tokens.css', () => {
   });
   test('wide width class keeps the desktop tab height', () => {
     const t = loadTokens(css, envFor(WIDTH_CLASSES.wide!));
-    expect(t.values.get('--tabs-h')).toBe('34px');
+    // A tab is as tall as every other control: 40px, not the 44px of a narrow or touch screen.
+    expect(t.values.get('--tabs-h')).toBe('var(--ctl-h)');
+    expect(t.values.get('--ctl-h')).toBe('40px');
   });
 });

@@ -28,7 +28,7 @@ Account                │     deploy on SFTP server                            
  Plans & Billing       │     Backups box at /mnt/hoody/box · Files waiting
  Referrals             │
  Keys and tokens       │     Amazon S3 or compatible                                      ● Not open [Open as folder] ⋯
- API                   │     Open it as a folder to use its files on this computer
+ API                   │     Open it as a folder to use its files on the Files page
  Notifications      26 │
  Account               │
                        │

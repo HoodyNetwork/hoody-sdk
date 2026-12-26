@@ -40,6 +40,16 @@ describe('computerStanding: the display state, or expired', () => {
   });
 });
 
+describe('computerState and computerDisplayState agree on a computer being made', () => {
+  it('every word of one being made or started is starting in both, never one that needs a look', () => {
+    for (const s of ['creating', 'copying', 'claiming', 'starting', 'provisioning', 'restarting', 'pending', 'Claiming']) {
+      expect(computerState(s), s).toBe('starting');
+      expect(computerDisplayState(s), s).toBe('starting');
+    }
+    for (const s of ['failed', 'deleting', 'exploded', '']) expect(computerState(s), s).toBe('attention');
+  });
+});
+
 describe('computerState reads only a string', () => {
   it('an array or an object is never a state word, and never throws', () => {
     expect(computerState(['stopped'])).toBe('attention');

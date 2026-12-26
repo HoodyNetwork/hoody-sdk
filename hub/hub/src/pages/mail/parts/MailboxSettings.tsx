@@ -5,8 +5,8 @@
 // with delete access may change the display name and signature.
 // Every section's own read draws in that section's state; Save appears in a section footer once a change is made.
 import {
-  AccountModelSelect, Band, Button, ConfirmDialog, DateTimeField, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, Notice, NumberField, Select, SettingGroup, SettingsPage, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes,
-  TextButton, showErrorToast, showToast, useGo, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState,
+  AccountModelSelect, Band, Button, ConfirmDialog, DateTimeField, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, LeaveGuard, Notice, NumberField, Select, SettingGroup, SettingsPage, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes,
+  TextButton, showErrorToast, showToast, useGo, useLiveRoute, usePathname, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState,
 } from '@kit';
 import { downloadApi, hostEnv, realmLabel, useRealms, type HeldRow } from '@core';
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { armorPublicKey, exportMoving, maskUrlQuery, exportsPoll, keyFileKind, p
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, StoppedBand, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { HeldWrites, StoppedBand, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, useRestoreMailbox, when } from './common';
 import { SharingBody, SharingHeld, useSharing } from './Sharing';
 
 /** The largest public key file the page reads. */
@@ -62,7 +62,9 @@ const UNSETTLED = { kind: 'pending' } as const;
 function useEdits<F extends object>(read: F | undefined, readAt: number | undefined, unanswered: readonly Unanswered[], reread: () => Promise<F | undefined>) {
   type Held = { readonly [K in keyof F]?: { readonly from: F[K]; readonly to: F[K] } };
   const [held, setHeld] = useState<Held>({});
-  const [sending, setSending] = useState(false);
+  // What the save now out sent, until it is answered.
+  const [going, setGoing] = useState<Partial<F> | null>(null);
+  const sending = going !== null;
   // What a save just stored, shown until the next read is in (the one on hand still has the old values).
   const [stored, setStored] = useState<{ at: number; values: Partial<F> } | null>(null);
   const open = unanswered.length > 0;
@@ -126,6 +128,9 @@ function useEdits<F extends object>(read: F | undefined, readAt: number | undefi
       for (const x of unanswered) await x.check(x.row);
     },
     sending,
+    /** While a save is out: whether an edit is not on its way with it (typed since, the old value typed back included, or
+     *  left out of that save). Leaving the page would lose it. */
+    late: going !== null && keys.some((k) => held[k]!.to !== (k in going ? going[k] : saved?.[k])),
     set: (p: Partial<F>) => {
       if (saved) setHeld((h) => ({ ...h, ...Object.fromEntries((Object.keys(p) as (keyof F)[]).map((k) => [k, { from: h[k] ? h[k].from : saved[k], to: p[k] }])) }) as Held);
     },
@@ -134,7 +139,7 @@ function useEdits<F extends object>(read: F | undefined, readAt: number | undefi
     /** Runs a save of `values`, which answers its outcome (null: nothing was sent). The edits stay unless it is done. */
     send: async (values: Partial<F>, run: () => Promise<Outcome | null>) => {
       if (unsettled) return;
-      setSending(true);
+      setGoing(values);
       try {
         const outcome = await run();
         if (outcome === 'pending') {
@@ -147,7 +152,7 @@ function useEdits<F extends object>(read: F | undefined, readAt: number | undefi
         if (now !== undefined) setStored((s) => ({ at: now, values: s?.at === now ? { ...s.values, ...values } : values }));
         startFrom(values);
       } finally {
-        setSending(false);
+        setGoing(null);
       }
     },
   };
@@ -182,10 +187,13 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
   const took = (b: Mailbox) => setAnswer((a) => (a && (a.revision ?? 0) > (b.revision ?? 0) ? a : b));
   const m = answer && (answer.revision ?? 0) > (read.revision ?? 0) ? { ...read, ...answer } : read;
   const owner = m.role === 'owner';
-  const manage = ctx.canManage;
-  // Why a setting is read-only here: a paused account or a key without manage first (the shared manageOff), then the
-  // person's access to this mailbox.
-  const manageWhy = manageOff(t, ctx);
+  const manage = ctx.canManage && m.state !== 'deleting';
+  // Why a setting is read-only here: a paused account or a key without manage first (the shared manageOff), then a
+  // mailbox being deleted (only a restore, an export and Stop sharing are taken then), then the person's access to it.
+  const restoreOff = manageOff(t, ctx);
+  const deleting = m.state === 'deleting';
+  const restoreBox = useRestoreMailbox();
+  const manageWhy = restoreOff ?? (deleting ? t('box.deleting') : undefined);
   const ownerWhy = manageWhy ?? (owner ? undefined : t('role.owner'));
   // Plus addressing off the plan: an off switch stays off (the API refuses turning it on); one that is on can go off.
   const plusOff = ctx.usage?.items.get('plus_addressing_allowed')?.allowed === false && !m.plus;
@@ -224,14 +232,29 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
   const data = useData(t, m, !owner || !ctx.canRead, ownerWhy, deleteWhy);
   const pgp = usePgp(t, m.id, owner, manageWhy);
   const uses = useMailboxRules(m, owner, pgp.list);
+  // Typed text not saved yet, in any section: one question for the whole page before a way out drops it. Text on its way is
+  // not asked about: its save goes on when the page is left and says how it ended, or keeps its band (unsettled). What was
+  // typed since that save went out is not on its way, so it is (`late`). A mailbox being deleted takes no text any more,
+  // so there is none to lose.
+  const unsaved = !deleting && [identity, filter, reply].some((s) => !s.unsettled && (s.sending ? s.late : s.dirty));
   return (
+    <>
+    <LeaveGuard active={unsaved} />
     <SettingsPage
       // The section strip closes the header: one line under it, not the header's own as well.
       header={{ title: m.address ?? t('box.untitled'), subtitle: owner ? undefined : t(`role.${m.role}`), breadcrumbs: crumbs, tabsFollow: true }}
       notice={
         <>
           <HeldWrites write={setW} text={heldText(setW.held[0])} overlay="mail-mailboxset-held" />
+          <HeldWrites write={restoreBox.write} text={t('held.restore')} overlay="mail-restore-held" />
           <StoppedBand />
+          {deleting ? (
+            <Band tone="warn" icon="warn" /* noDetails: a state of the mailbox, not a failed request */
+              actions={owner && m.restorable ? <Button size="sm" icon="reload" busy={restoreBox.write.running} isDisabled={restoreOff !== undefined} disabledReason={restoreOff} onPress={() => void restoreBox.restore(m.id)}>{t('addr.restore')}</Button> : undefined}>
+              {/* Only the owner may restore it: to anybody else, neither the button nor its last moment. */}
+              {t('box.deleting')}{!owner ? null : m.restorable ? m.restoreUntil ? ` ${t('box.restoreUntil', { when: when(m.restoreUntil) })}` : null : ` ${t('addr.restoreGone')}`}
+            </Band>
+          ) : null}
           {owner ? null : <Band tone="neutral" icon="info">{t('box.ownerOnly')}</Band>}
         </>
       }
@@ -258,6 +281,7 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
         { id: 'rules', hidden: !owner, title: t('box.rules'), state: uses.state, content: <RulesBody m={m} v={uses} owner={owner} /> },
       ]}
     />
+    </>
   );
 }
 
@@ -331,6 +355,8 @@ function useIdentity(m: Mailbox, why: string | undefined, owner: boolean, save: 
     check: form.check,
     moved: form.moved,
     busy: busy || form.sending,
+    sending: form.sending,
+    late: form.late,
     submit: () => void form.send(changed, () => save({
       ...(changed.name === undefined ? {} : { display_name: changed.name || null }),
       ...(changed.sig === undefined ? {} : { signature_text: changed.sig || null }),
@@ -384,6 +410,8 @@ function useFilter(t: T, mb: string, owner: boolean, off: string | undefined) {
     check: form.check,
     moved: form.moved,
     busy: form.sending,
+    sending: form.sending,
+    late: form.late,
     why,
     submit: () => form.send(changed, async () => {
       const r = await setW.run({ mb, patch: changed });
@@ -426,12 +454,17 @@ function FilterBody({ v, owner, disabled }: { v: ReturnType<typeof useFilter>; o
   return (
     <>
       {v.unavailable ? <Notice level="calm">{t('aifilter.unavailable')}</Notice> : v.planOff ? <Notice level="calm">{t('ent.ai_filter_allowed.off')}</Notice> : null}
-      <AccountModelSelect label={t('aifilter.model')} value={f.model} onChange={(m) => v.set({ model: m })} isDisabled={disabled} description={noModel ? t('aifilter.pickFirst') : undefined} />
-      <SettingSwitch label={t('aifilter.in')} help={t('aifilter.inHelp')} isSelected={f.enabledIn} isDisabled={disabled || noModel || (v.planOff && !f.enabledIn) || (v.unavailable && !v.savedIn)} onChange={(on) => v.set({ enabledIn: on })} />
-      <TextField label={t('aifilter.rulesIn')} value={f.rulesIn} onChange={(x) => v.set({ rulesIn: x })} multiline rows={4} isDisabled={disabled || noModel} description={t('aifilter.rulesHelp')} />
-      <SettingSwitch label={t('aifilter.out')} help={!f.enabledOut ? sendOff(t, ctx) ?? t('aifilter.outHelp') : t('aifilter.rulesOutHelp')} isSelected={f.enabledOut} isDisabled={disabled || noModel || (!f.enabledOut && (v.planOff || !v.canSend)) || (v.unavailable && !v.savedOut)} onChange={(on) => v.set({ enabledOut: on })} />
-      {f.enabledOut && <TextField label={t('aifilter.rulesOut')} value={f.rulesOut} onChange={(x) => v.set({ rulesOut: x })} multiline rows={4} isDisabled={disabled || noModel} />}
-      <SettingSwitch label={t('aifilter.strict')} help={t('aifilter.strictHelp')} isSelected={f.strict} isDisabled={disabled || noModel} onChange={(on) => v.set({ strict: on })} />
+      <AccountModelSelect label={t('aifilter.model')} value={f.model} onChange={(m) => v.set({ model: m })} isDisabled={disabled} description={noModel && !disabled ? t('aifilter.pickFirst') : undefined} />
+      {/* Without a model nothing below can be used: it opens with the model (and stays while something is set). */}
+      {noModel && !f.enabledIn && !f.enabledOut && !f.strict && f.rulesIn === '' ? null : (
+        <>
+          <SettingSwitch label={t('aifilter.in')} help={t('aifilter.inHelp')} isSelected={f.enabledIn} isDisabled={disabled || noModel || (v.planOff && !f.enabledIn) || (v.unavailable && !v.savedIn)} onChange={(on) => v.set({ enabledIn: on })} />
+          <TextField label={t('aifilter.rulesIn')} value={f.rulesIn} onChange={(x) => v.set({ rulesIn: x })} multiline rows={4} isDisabled={disabled || noModel} description={t('aifilter.rulesHelp')} />
+          <SettingSwitch label={t('aifilter.out')} help={!f.enabledOut ? sendOff(t, ctx) ?? t('aifilter.outHelp') : t('aifilter.rulesOutHelp')} isSelected={f.enabledOut} isDisabled={disabled || noModel || (!f.enabledOut && (v.planOff || !v.canSend)) || (v.unavailable && !v.savedOut)} onChange={(on) => v.set({ enabledOut: on })} />
+          {f.enabledOut && <TextField label={t('aifilter.rulesOut')} value={f.rulesOut} onChange={(x) => v.set({ rulesOut: x })} multiline rows={4} isDisabled={disabled || noModel} />}
+          <SettingSwitch label={t('aifilter.strict')} help={t('aifilter.strictHelp')} isSelected={f.strict} isDisabled={disabled || noModel} onChange={(on) => v.set({ strict: on })} />
+        </>
+      )}
       <ChangedElsewhere shown={v.moved} />
       {v.dirty || v.busy ? (
         <FormFooter /* noDetails: a refused save is told by tell() as an error toast with its details */ dirty={v.dirty} busy={v.busy} outcome={v.unsettled ? UNSETTLED : undefined} onCheck={v.check} toastOnLeave={false} submitDisabled={v.why !== undefined} reason={v.why} explain onSubmit={() => void v.submit()} onDiscard={v.discard} submitLabel={t('box.save')} />
@@ -528,6 +561,8 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
     check: form.check,
     moved: form.moved,
     busy: form.sending,
+    sending: form.sending,
+    late: form.late,
     why,
     submit: () => void saveIt(),
     discard: form.discard,
@@ -552,16 +587,23 @@ function AutoReplyBody({ v, owner, disabled }: { v: ReturnType<typeof useAutoRep
   const badRange = a.startsAt !== null && a.endsAt !== null && a.endsAt <= a.startsAt;
   // The same reason the save gives (the plan, a paused account or key, receive only, sending not full).
   const onWhy = v.onWhy;
+  // Off with nothing written: the switch alone. The form opens with it, and stays while it holds something. A switch that
+  // cannot be turned on yet opens nothing, so there the form stands: it can be written and saved for later.
+  const open = a.enabled || (!disabled && onWhy !== undefined) || v.savedOn || v.dirty || a.subject !== '' || a.body !== '' || a.startsAt !== null || a.endsAt !== null;
   return (
     <>
-      <SettingSwitch label={t('ar.on')} help={(!a.enabled && onWhy) || t('ar.onHelp')} isSelected={a.enabled} isDisabled={disabled || (!a.enabled && onWhy !== undefined)} onChange={(on) => v.set({ enabled: on })} />
-      <TextField label={t('compose.subject')} value={a.subject} onChange={(x) => v.set({ subject: x })} isDisabled={disabled} isRequired />
-      <TextField label={t('ar.message')} value={a.body} onChange={(x) => v.set({ body: x })} multiline rows={5} isDisabled={disabled} isRequired />
-      <SubSection title={t('ar.when')}>
-        <DateTimeField label={t('ar.starts')} description={t('ar.startsHelp')} value={a.startsAt} onChange={(x) => v.set({ startsAt: x })} isDisabled={disabled} />
-        <DateTimeField label={t('ar.ends')} description={t('ar.endsHelp')} value={a.endsAt} onChange={(x) => v.set({ endsAt: x })} isDisabled={disabled} errorMessage={badRange ? t('ar.badRange') : undefined} />
-        <NumberField label={t('ar.once')} value={a.onceDays} onChange={(x) => v.set({ onceDays: x })} minValue={1} maxValue={365} isDisabled={disabled} />
-      </SubSection>
+      <SettingSwitch label={t('ar.on')} help={(!a.enabled && onWhy) || t(open ? 'ar.onHelp' : 'ar.offHelp')} isSelected={a.enabled} isDisabled={disabled || (!a.enabled && onWhy !== undefined)} onChange={(on) => v.set({ enabled: on })} />
+      {open ? (
+        <>
+          <TextField label={t('compose.subject')} value={a.subject} onChange={(x) => v.set({ subject: x })} isDisabled={disabled} isRequired />
+          <TextField label={t('ar.message')} value={a.body} onChange={(x) => v.set({ body: x })} multiline rows={5} isDisabled={disabled} isRequired />
+          <SubSection title={t('ar.when')}>
+            <DateTimeField label={t('ar.starts')} description={t('ar.startsHelp')} value={a.startsAt} onChange={(x) => v.set({ startsAt: x })} isDisabled={disabled} />
+            <DateTimeField label={t('ar.ends')} description={t('ar.endsHelp')} value={a.endsAt} onChange={(x) => v.set({ endsAt: x })} isDisabled={disabled} errorMessage={badRange ? t('ar.badRange') : undefined} />
+            <NumberField width="sm" label={t('ar.once')} value={a.onceDays} onChange={(x) => v.set({ onceDays: x })} minValue={1} maxValue={365} isDisabled={disabled} />
+          </SubSection>
+        </>
+      ) : null}
       <ChangedElsewhere shown={v.moved} />
       {v.dirty || v.busy ? (
         <FormFooter /* noDetails: a refused save is told by tell() as an error toast with its details */ dirty={v.dirty} busy={v.busy} outcome={v.unsettled ? UNSETTLED : undefined} onCheck={v.check} toastOnLeave={false} submitDisabled={v.why !== undefined} reason={v.why} explain onSubmit={v.submit} onDiscard={v.discard} submitLabel={t('box.save')} />
@@ -614,6 +656,8 @@ function useData(t: T, m: Mailbox, exportOff: boolean, off: string | undefined, 
 function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<typeof useData>; disabled: boolean; save: Save; busy: boolean }) {
   const t = useStrings(strings);
   const go = useGo();
+  const here = usePathname();
+  const live = useLiveRoute();
   const ctx = useMailCtx();
   const { empty, del } = v;
   // Unknown storage (or no known ceiling) is said in words, never drawn as an empty meter.
@@ -709,7 +753,14 @@ function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<ty
           });
         }} />
       <ConfirmDialog overlayId="mail-mailboxsettings-confirm-2" tone="danger" isOpen={v.deleting} onOpenChange={v.setDeleting} title={t('addr.deleteTitle', { address: m.address ?? t('box.untitled') })} body={t('addr.deleteFull')} confirmLabel={t('addr.delete')}
-        onConfirm={() => { v.setDeleting(false); void del.run({ id: m.id }).then((r) => { if (tell(t, t('addr.deleteFailed'), r, () => del.check())) go('/mail/addresses'); }); }} />
+        onConfirm={() => {
+          v.setDeleting(false);
+          void del.run({ id: m.id }).then((r) => {
+            // `gone` asks nothing about typed text, so it moves the person only while this mailbox's page is still the one
+            // shown: an answer that comes after they went on to another page leaves that page, and its text, alone.
+            if (tell(t, t('addr.deleteFailed'), r, () => del.check()) && live() === here) go('/mail/addresses', { gone: true });
+          });
+        }} />
     </>
   );
 }

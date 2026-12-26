@@ -34,6 +34,8 @@ export interface ViewFilter<T> {
   display?: 'chip' | 'segmented';
   /** Localized label for the unfiltered choice of an optional single filter. Defaults to “Any”. */
   anyLabel?: string;
+  /** One short line under that choice in the filter's menu (resolved string; FilterChip `anyDescription`). */
+  anyDescription?: string;
   /** A required single choice (an Unread | Archive switch): it always has a value, `defaultValue`
    * when the URL has none (the default is never written). No "Any", no ×, not counted as a filter,
    * kept by Clear filters; still sent in `query.filters`. */
@@ -166,7 +168,9 @@ export interface DataView<T> {
   selectedRows: T[];
   /** The open row (?sel=), for ListDetailPage and the table's selected look. */
   activeId: string | undefined;
-  open: (id: string | undefined, opts?: { replace?: boolean }) => void;
+  /** `gone`: no question about unsaved changes holds this step: the open row was just deleted here, or the same row stays
+   *  open under a new id (its computer was renamed) and keeps what was typed. */
+  open: (id: string | undefined, opts?: { replace?: boolean; gone?: boolean }) => void;
   isLoading: boolean;
   /** The rows on screen are older than the current query (a refresh is running). */
   isRefreshing: boolean;
@@ -205,7 +209,7 @@ function accessorOf<T>(c: ColumnDef<T, unknown>): ((row: T) => unknown) | undefi
 type Patch = Record<string, string | undefined>;
 
 /** Several search parameters written in one history step. */
-function useSearchState(): [Readonly<Record<string, string>>, (patch: Patch, opts?: { replace?: boolean }) => void] {
+function useSearchState(): [Readonly<Record<string, string>>, (patch: Patch, opts?: { replace?: boolean; gone?: boolean }) => void] {
   // The router's default parser turns ?q=12 into a number and ?x=true into a boolean: every
   // value the view reads is a string. The page's own location (PageNavHold): a page kept on screen while the next one
   // loads never reads, adopts or strips the next page's keys.
@@ -223,7 +227,7 @@ function useSearchState(): [Readonly<Record<string, string>>, (patch: Patch, opt
   const navigate = useNavigate();
   const router = useRouter();
   const write = useCallback(
-    (patch: Patch, opts?: { replace?: boolean }) => {
+    (patch: Patch, opts?: { replace?: boolean; gone?: boolean }) => {
       // A page kept hidden never moves the address of the page shown (useGo, useSearchParam do the same), and a page
       // kept on screen while the next one loads never writes the next page's location (its debounce firing late would
       // clear the next page's `page`): the same ownership rule as the entry stamp below.
@@ -243,6 +247,7 @@ function useSearchState(): [Readonly<Record<string, string>>, (patch: Patch, opt
           return out;
         }) as never,
         replace,
+        ...(opts?.gone ? { ignoreBlocker: true } : {}),
       });
     },
     [navigate, hold, router],
@@ -700,6 +705,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
           options,
           display: f.display,
           anyLabel: f.anyLabel,
+          anyDescription: f.anyDescription,
           required: f.required,
           range: f.range,
           filter: filterValues[f.id],
@@ -734,7 +740,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   // comes back with the rows).
   const selectedRows = useMemo(() => (selected.size === 0 ? [] : matchedRows.filter((r) => selected.has(getRowId(r)))), [matchedRows, selected, getRowId]);
   const activeId = search[keys.sel];
-  const open = useCallback((id: string | undefined, opts?: { replace?: boolean }) => write({ [keys.sel]: id }, { replace: opts?.replace ?? false }), [write, keys.sel]);
+  const open = useCallback((id: string | undefined, opts?: { replace?: boolean; gone?: boolean }) => write({ [keys.sel]: id }, { replace: opts?.replace ?? false, gone: opts?.gone ?? false }), [write, keys.sel]);
 
   const filterParams = useMemo(() => {
     const out: Record<string, string> = {};

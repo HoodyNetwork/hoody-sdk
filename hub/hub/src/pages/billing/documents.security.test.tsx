@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog, findTable } from '@app/testing.either';
 import { reply } from '@core';
 import { bump, identity, setIdentity } from '@core/ctx';
 import { resetChanges } from '@core/changes';
@@ -111,7 +112,7 @@ describe('Documents: rights and accounts', { timeout: 90_000 }, () => {
   it('a token that lacks the right to read billing details (refused before sending) is told so, and cannot create an invoice', async () => {
     await renderPage(page, { path: PATH, rules: [unsent(docRoutes.profile, { code: 'TOKEN_LACKS', perm: 'financial.billing.read_details' })] });
     await screen.findByText(s['doc.profile.denied'], undefined, T);
-    const g = await screen.findByRole('grid', { name: s['doc.buy.title'] }, T).catch(() => screen.findByRole('table', { name: s['doc.buy.title'] }, T));
+    const g = await findTable({ name: s['doc.buy.title'] }, T);
     await within(g).findByText('AI balance', undefined, T);
     expect(within(g).getAllByRole('button', { name: s['doc.gen.action'] })[0]).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByText(s['doc.gen.waiting'])).toBeNull();
@@ -153,10 +154,10 @@ describe('Documents: rights and accounts', { timeout: 90_000 }, () => {
     const e = handoff('', 'POST', `/wallet/invoices/generate/${'a'.repeat(24)}`)!;
     expect(e.code).toBe('STANDALONE_SETTINGS_HANDOFF');
     await renderPage(page, { path: PATH, rules: [unsent(docRoutes.generate, e)] });
-    const g = await screen.findByRole('grid', { name: s['doc.buy.title'] }, T).catch(() => screen.findByRole('table', { name: s['doc.buy.title'] }, T));
+    const g = await findTable({ name: s['doc.buy.title'] }, T);
     const row = (await within(g).findAllByText('AI balance', undefined, T))[0]!.closest('[role="row"], tr') as HTMLElement;
     await userEvent.click(within(row).getByRole('button', { name: s['doc.gen.action'] }));
-    const q = await screen.findByRole('alertdialog', { name: s['doc.gen.title'] }, T).catch(() => screen.findByRole('dialog', { name: s['doc.gen.title'] }, T));
+    const q = await findDialog({ name: s['doc.gen.title'] }, T);
     await userEvent.click(within(q).getByRole('button', { name: s['doc.gen.confirm'] }));
     await screen.findByText(kit['err.standaloneSettings'], undefined, T);
     expect(screen.getAllByRole('link', { name: kit['handoff.open'] }).length).toBeGreaterThan(0);
@@ -171,7 +172,7 @@ describe('Documents: rights and accounts', { timeout: 90_000 }, () => {
     const d = await screen.findByRole('dialog', { name: 'Invoice INV-20261214-000002' }, T);
     await userEvent.click(await within(d).findByRole('button', { name: s['doc.reissue.action'] }, T));
     const name = 'Replace INV-20261214-000002?';
-    const q = await screen.findByRole('alertdialog', { name }, T).catch(() => screen.findByRole('dialog', { name }, T));
+    const q = await findDialog({ name }, T);
     await userEvent.click(within(q).getByRole('button', { name: s['doc.reissue.confirm'] }));
     await within(d).findByText(kit['err.standaloneSettings'], undefined, T);
     expect(within(d).getAllByRole('link', { name: kit['handoff.open'] }).length).toBeGreaterThan(0);

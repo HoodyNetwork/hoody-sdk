@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots › Paper Clerk
+ Paper Clerk   Not tested yet                                            + Add
+ Turns photos and PDFs of receipts and invoices into a table with sums.
+ ── What you get ─────────────────────────────────────────────────────────────█
+                                                                              █
+    Paper Clerk · Example message                                             █
+    Entered: Rewe, 23 Dec, 41.27 EUR (food).                                  █
+    Shell, 22 Dec, 58.90 EUR (travel).                                        █
+    Please check the second (no. 35): the single amounts make 53.90.          █
+    December so far: 34 papers, 1012.40 EUR.
+    Not counted until you have checked it: no. 35.
+
+
+
+ What it costs
+  Two things can cost money: the AI, paid through the model you choose, and
+  the computer it lives on, which has to stay on.
+  Its AI works each time you give it something, and when it has something to
+  tell you by itself, such as a reminder.
+ ── How it goes ──────────────────────────────────────────────────────────────
+ YOU ─────────────────────────────────────────────────────────────────────────
+ 01  Press Add and answer 2 questions
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

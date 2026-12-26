@@ -35,6 +35,9 @@ export interface FilterChip {
   display?: 'chip' | 'segmented';
   /** Localized label for the unfiltered choice of an optional single filter. Defaults to “Any”. */
   anyLabel?: string;
+  /** One short line under that choice in the chip's menu: what picking a value opens up ("Pick one mailbox to see its
+   *  +tags."). A resolved string; the segmented display shows no line. */
+  anyDescription?: string;
   /** Always has a value (an Unread | Archive switch): no "Any", no ×, not counted, not cleared. */
   required?: boolean;
   /** Range filters: bounds, step and how a number reads. */

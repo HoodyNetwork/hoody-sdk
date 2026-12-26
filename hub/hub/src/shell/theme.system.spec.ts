@@ -47,8 +47,8 @@ test('@theme a dark browser with empty storage draws dark, and a scheme switch f
 test('@theme the account menu checks System; a saved Light stays light under a dark browser and across a reload', async ({ page, context }) => {
   await open(page, unpinned('/keys'));
   await page.getByRole('button', { name: 'Account menu' }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'System theme' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('menuitemradio', { name: 'Light theme' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'System', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('menuitemradio', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-hx-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('hub_theme_v1'))).toBe('light');
   await page.reload();

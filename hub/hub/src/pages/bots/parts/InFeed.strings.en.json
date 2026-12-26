@@ -1,0 +1,16 @@
+{
+  "waits_one": "In the Feed {{feed}}: {{count}} question waits",
+  "waits_other": "In the Feed {{feed}}: {{count}} questions wait",
+  "in": "In the Feed {{feed}}",
+  "open": "Open",
+  "openOne": "Open the Feed {{feed}}",
+  "row": "Feed",
+  "put": "Put it into a Feed",
+  "begin": "Start a Feed",
+  "visitors": "Not while it has visitors",
+  "beside": "Show the Feed beside the conversation",
+  "besideWaits_one": "Show the Feed beside the conversation: {{count}} question waits",
+  "besideWaits_other": "Show the Feed beside the conversation: {{count}} questions wait",
+  "close": "Close the Feed",
+  "page": "Open the Feed's page"
+}

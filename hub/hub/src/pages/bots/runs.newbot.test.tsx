@@ -1,19 +1,46 @@
-// Vitest: New Bot's Runs on. Hoody AI models stays the default and an untouched form sends the create body it always did (byte
-// for byte); Claude Code adds backend "acp" and, when a model is picked, delegated_model; an agent that does not list bot_backend
-// keeps the choice off and says why. The drawer hands the create its vars; createBotFlow turns them into the body.
+// Vitest: what New Bot hands the create. Hoody Free stays the default and an untouched form sends the create body it always did
+// (byte for byte); Claude, picked in the list, adds backend "acp" and, when a model is named, delegated_model; an agent that does
+// not list bot_backend runs no Bot on a plan and says why. createBotFlow turns the drawer's vars into the body. This harness
+// answers no Claude read, and its models only where a case asks for them (`models`): a computer nothing is read of has no
+// Claude to choose, one whose models are read has. The way with every answer is plan.walk.live.test.tsx.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
-import { answers, bootFixtureCore, CoreQueryProvider, reply, type agent } from '@core';
-import mcStrings from '@kit/pickers/ModelChooser.strings.en.json';
+import type * as Core from '@core';
+import { answers, bootFixtureCore, CoreQueryProvider, plan, reply, type providers } from '@core';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import signStrings from '@kit/pickers/PlanSignIn.strings.en.json';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { createBotFlow, registerTargets, ROUTES, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
 import { NewBotDrawer } from './parts/NewBotDrawer';
 import strings from './strings.en.json';
 
-const h = vi.hoisted(() => ({ setOpen: undefined as undefined | ((o: boolean) => void), ran: [] as unknown[], cap: true as boolean | null | undefined, capFor: {} as Record<string, boolean | null>, asked: [] as Array<string | undefined>, retries: 0, claude: undefined as unknown, create: undefined as unknown }));
+const h = vi.hoisted(() => ({ setOpen: undefined as undefined | ((o: boolean) => void), ran: [] as unknown[], cap: true as boolean | null | undefined, capFor: {} as Record<string, boolean | null | undefined>, asked: [] as Array<string | undefined>, retries: 0, models: false, create: undefined as unknown }));
+// The computer's models, where a case has them read: Hoody Free ready, Anthropic needing a key (as newbot.claudeplan.test.tsx).
+vi.mock('@core', async (orig) => {
+  const real = await orig<typeof Core>();
+  type Settled = providers.Settled<unknown>;
+  const ok = (body: unknown) => () => Promise.resolve<Settled>({ ok: true, body });
+  const st = (state: string, via: string, methods: string[]) => ({ state, via, methods, alternatives: {}, output_cap: true, shares_with: [] });
+  const free = { spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' };
+  const providersApi: typeof real.providers.providersApi = (...a) => {
+    const unread = real.providers.providersApi(...a);
+    if (!h.models) return unread;
+    return {
+      ...unread,
+      version: ok({ capabilities: [] }),
+      providers: ok({ providers: [
+        { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready', 'included', []) },
+        { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', status: st('needs_key', 'stored_key', ['api_key']) },
+      ] }),
+      models: (q: { ready?: boolean } = {}) => ok({ models: q.ready ? [free] : [free, { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' }] })(),
+      auth: ok({ auth: { ready: false, api_key_stored: false } }),
+    };
+  };
+  return { ...real, providers: { ...real.providers, providersApi } };
+});
 vi.mock('./data', async (real) => ({
   ...(await real<typeof Data>()),
   useCreateBot: () => h.create,
@@ -22,25 +49,26 @@ vi.mock('./data', async (real) => ({
     h.asked.push(id);
     return { cap: id === undefined ? undefined : id in h.capFor ? h.capFor[id] : h.cap, retry: () => { h.retries++; } };
   },
-  useClaudeSet: () => ({ data: h.claude, isError: false, isPending: false }),
 }));
 
 const atlas: Computer = { id: 'c1', name: 'Atlas', server: 'srv-c1', flag: '🇸🇬', state: 'running', listState: 'ok', suspended: 0, hasMore: false } as Computer;
 const borealis: Computer = { ...atlas, id: 'c2', name: 'Borealis', server: 'srv-c2' } as Computer;
-const READY: agent.ClaudeSet = { state: 'ready', models: [{ id: 'haiku', label: 'haiku' }, { id: 'sonnet', label: 'sonnet' }] } as unknown as agent.ClaudeSet;
+const SLOW = { timeout: 8000 };
 const create = () =>
   ({
     run: async (v: NewBotVars) => { h.ran.push(v); return { outcome: 'done' }; },
     outcome: 'idle', data: undefined, code: undefined, details: undefined, idem: undefined, running: false, readBack: async () => true, dismiss: () => undefined, reset: () => undefined,
   }) as unknown as Change<NewBotResult, NewBotVars>;
 
-async function mount(cap: boolean | null | undefined = true, opts: { open?: boolean; computers?: Computer[]; capFor?: Record<string, boolean | null> } = {}) {
+beforeEach(() => plan.endPlanJobs());
+
+async function mount(cap: boolean | null | undefined = true, opts: { open?: boolean; computers?: Computer[]; capFor?: Record<string, boolean | null | undefined>; models?: boolean } = {}) {
   h.ran = [];
+  h.models = opts.models ?? false;
   h.cap = cap;
   h.capFor = opts.capFor ?? {};
   h.asked = [];
   h.retries = 0;
-  h.claude = READY;
   h.create = create();
   registerTargets([{ id: 'c1', project_id: 'p-1', server_name: 'srv-c1' }, { id: 'c2', project_id: 'p-1', server_name: 'srv-c2' }]);
   const isOpen = opts.open ?? true;
@@ -59,92 +87,70 @@ async function mount(cap: boolean | null | undefined = true, opts: { open?: bool
   const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
   return { d, createButton: () => within(d).getByRole('button', { name: strings['newBot.create'] }) };
 }
-// Create judges the model first: this harness answers no model reads, so once the read settles as failed the starting Hoody Free
-// needs the person's say-so, and the second Create sends (as newbot.computer.test.tsx).
-async function createBot(button: () => HTMLElement) {
-  await userEvent.click(button());
-  await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, { timeout: 8000 }));
-  await userEvent.click(button());
-  await waitFor(() => expect(h.ran).toHaveLength(1));
-}
+const claude = (d: HTMLElement) => within(d).findByRole('radio', { name: 'Claude' }, SLOW);
 
-// Opens the model chooser and picks the Claude account card.
-async function chooseClaudeAccount(d: HTMLElement) {
-  await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
-  const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-  await userEvent.click(within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] }));
-}
-
-describe('New Bot: Runs on (merged into Model chooser)', () => {
-  it('Hoody Free is the default; created untouched, the vars name no Claude Code', async () => {
+describe('New Bot: which model answers', () => {
+  it('Hoody Free is the default; created untouched, the vars name no plan', async () => {
     const { d, createButton } = await mount();
-    expect(within(d).getByText('Hoody Free')).toBeInTheDocument();
-    // No account is chosen: no "via Claude Code" line and no Claude model asked.
-    expect(within(d).queryByText(strings['model.via.claude'].replace('{{computer}}', 'Atlas'))).toBeNull();
-    expect(within(d).queryByText(strings['runs.model'])).toBeNull();
-    await createBot(createButton);
+    expect(await within(d).findByRole('radio', { name: 'Hoody Free' })).toBeChecked();
+    // Nothing was read, so Hoody Free needs the person's say-so, and the second Create sends (as newbot.computer.test.tsx).
+    await userEvent.click(createButton());
+    await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, SLOW));
+    await userEvent.click(createButton());
+    await waitFor(() => expect(h.ran).toHaveLength(1));
+    expect(h.ran[0]).toMatchObject({ model: 'hoody-ai/hoody-free' });
     expect(h.ran[0]).not.toHaveProperty('claude');
   });
 
-  it('Claude account with haiku: the vars carry it, and what Claude Code needs is said', async () => {
+  it('"Claude" pressed on a computer that could not be read: its row says so, nothing is chosen, and Create stays Hoody Free\'s', async () => {
     const { d, createButton } = await mount();
-    await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-    const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
-    // The card says that the account is ready on the Bot's computer, then what it runs through.
-    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.ready']}\n${mcStrings['mc.via.claude']}`);
-    await userEvent.click(card);
-    expect(within(d).getByText(strings['model.via.claude'].replace('{{computer}}', 'Atlas'))).toBeInTheDocument();
-    const picker = within(d).getAllByRole('button', { name: new RegExp(strings['runs.model']) }).find((x) => x.getAttribute('aria-haspopup') === 'listbox')!;
-    await userEvent.click(picker);
-    await userEvent.click(await screen.findByRole('option', { name: 'haiku' }));
-    await createBot(createButton);
-    expect(h.ran[0]).toMatchObject({ claude: { model: 'haiku' } });
-  });
-
-  it('Claude Code not installed on the computer: the card says so and offers the way to set it up', async () => {
-    const { d } = await mount();
-    h.claude = { state: 'absent', models: [] };
-    await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-    const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
-    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.setup']}\n${mcStrings['mc.via.claude']}`);
-    expect(card).not.toBeChecked();
-    // The way forward is named: where the setup is finished, with its button.
-    expect(within(chooser).getByText(mcStrings['mc.account.where'])).toBeInTheDocument();
-    expect(within(chooser).getByRole('button', { name: mcStrings['mc.account.connect.claude'] })).toBeInTheDocument();
-  });
-
-  it('"use your own account" opens the chooser at the account cards: Claude, OpenAI, Google', async () => {
-    const { d } = await mount();
-    await userEvent.click(within(d).getByRole('button', { name: strings['newbot.ownAccount'] }));
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-    const cards = within(within(chooser).getByRole('radiogroup', { name: mcStrings['mc.accounts'] })).getAllByRole('radio');
-    expect(cards).toHaveLength(3);
-    expect(cards[0]).toHaveAccessibleName(mcStrings['mc.account.claude']);
-    expect(cards[1]).toHaveAccessibleName(mcStrings['mc.account.openai']);
-    expect(cards[2]).toHaveAccessibleName(mcStrings['mc.account.antigravity']);
-    await waitFor(() => expect(cards[0]).toHaveFocus());
-    // Once the Bot runs on an account, the line has said its piece.
-    await userEvent.click(cards[0]!);
-    expect(within(d).queryByRole('button', { name: strings['newbot.ownAccount'] })).toBeNull();
-  });
-
-  it('an agent that does not list bot_backend: the Claude card says it needs a newer agent, and the drawer says to update it', async () => {
-    const { d, createButton } = await mount(false);
-    expect(within(d).getByText(strings['model.membersOld'].replace('{{computer}}', 'Atlas'))).toBeInTheDocument();
+    await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW);
+    await userEvent.click(await claude(d));
+    expect((await within(d).findAllByText(pickStrings['row.why.unread'].replace('{{name}}', 'Claude'), undefined, SLOW)).length).toBeGreaterThan(0);
+    expect(await claude(d)).not.toBeChecked();
+    expect(within(d).getByRole('radio', { name: 'Hoody Free' })).toBeChecked();
     expect(createButton()).not.toBeDisabled();
-    await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-    const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
-    // Never offered as a way to run the Bot: a press opens the API key, the way this agent has.
-    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.unavailable']}\n${mcStrings['mc.account.keyInstead']}`);
-    await userEvent.click(card);
-    expect(within(d).queryByText(strings['model.via.claude'].replace('{{computer}}', 'Atlas'))).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['newbot.pickModel'].replace('{{name}}', 'Claude') })).toBeNull();
+    expect(h.ran).toHaveLength(0);
+  });
+
+  it('only "Claude" pressed on a computer whose Claude could not be read: Create makes nothing, the button asks for a model of it', async () => {
+    const { d, createButton } = await mount(true, { models: true });
+    await userEvent.click(await claude(d));
+    const pickOne = await within(d).findByRole('button', { name: strings['newbot.pickModel'].replace('{{name}}', 'Claude') }, SLOW);
+    await userEvent.click(pickOne);
+    expect(h.ran).toHaveLength(0);
+    // Hoody Free stays one press away.
+    await userEvent.click(within(d).getByRole('radio', { name: 'Hoody Free' }));
+    await waitFor(() => expect(createButton()).not.toBeDisabled(), SLOW);
+    expect(within(d).queryByRole('button', { name: strings['newbot.pickModel'].replace('{{name}}', 'Claude') })).toBeNull();
+  });
+
+  it('the arrow keys only move between the rows; Enter chooses', async () => {
+    const { d } = await mount(true, { models: true });
+    const free = await within(d).findByRole('radio', { name: 'Hoody Free' });
+    await claude(d);
+    act(() => free.focus());
+    await userEvent.keyboard('{ArrowDown}');
+    expect(await claude(d)).toHaveFocus();
+    expect(free).toBeChecked();
+    expect(within(d).queryByText(signStrings['runs.claude'].replace('{{computer}}', 'Atlas'))).toBeNull();
+    await userEvent.keyboard('{Enter}');
+    expect(await claude(d)).toBeChecked();
+    expect(await within(d).findByText(signStrings['runs.claude'].replace('{{computer}}', 'Atlas'))).toBeInTheDocument();
+  });
+
+  it('a refused model is said at the list, and nothing but the list is offered', async () => {
+    const { d } = await mount();
+    h.create = { ...(create() as object), outcome: 'failed', code: 'model_unavailable' };
+    // A press draws the form again, now with the failed create.
+    await userEvent.type(within(d).getAllByRole('textbox')[0]!, 'Ledger');
+    expect(await within(d).findByText(strings['newBot.model.refused'])).toBeInTheDocument();
+    expect(await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW)).toBeInTheDocument();
   });
 });
 
-describe('New Bot: Runs on', () => {
+describe('New Bot: an agent that runs no Bot on a plan', () => {
   it('opened on a computer, then closed (it stays mounted, keeping the computer): no bot_backend read behind it', async () => {
     await mount(true);
     expect(h.asked).toContain('c1');
@@ -152,21 +158,43 @@ describe('New Bot: Runs on', () => {
     expect(h.asked.at(-1)).toBeUndefined();
   });
 
-  it('Claude account chosen, then a computer whose agent is too old: back to Hoody Free, Create not held', async () => {
-    const { d, createButton } = await mount(true, { computers: [atlas, borealis], capFor: { c2: false } });
-    await chooseClaudeAccount(d);
+  it('it does not list bot_backend: Claude\'s row stays, a press on it says why it cannot be used and chooses nothing, and Hoody Free is created as before', async () => {
+    const { d, createButton } = await mount(false);
+    await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW);
+    await userEvent.click(await claude(d));
+    // No model was read here either, so that is the reason (planRows' tests have the others).
+    expect((await within(d).findAllByText(pickStrings['row.why.unread'].replace('{{name}}', 'Claude'), undefined, SLOW)).length).toBeGreaterThan(0);
+    expect(await claude(d)).not.toBeChecked();
+    expect(within(d).getByRole('radio', { name: 'Hoody Free' })).toBeChecked();
+    // Hoody Free was not read: it needs the person's say-so, and the second Create sends, with no plan.
+    await userEvent.click(createButton());
+    await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, SLOW));
+    await userEvent.click(createButton());
+    await waitFor(() => expect(h.ran).toHaveLength(1));
+    expect(h.ran[0]).toMatchObject({ model: 'hoody-ai/hoody-free' });
+    expect(h.ran[0]).not.toHaveProperty('claude');
+  });
+
+  it('Claude chosen, then a computer whose agent is too old: the choice stays, its row says what is wrong, and Hoody Free is one press', async () => {
+    const { d, createButton } = await mount(true, { models: true, computers: [atlas, borealis], capFor: { c2: false } });
+    await userEvent.click(await claude(d));
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['picker.computer.label']) }));
     const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
     await userEvent.click(within(list).getByText('Borealis'));
-    expect(within(d).getByText('Hoody Free')).toBeInTheDocument();
-    expect(within(d).queryByText(strings['runs.model'])).toBeNull();
-    expect(within(d).getByText(strings['model.membersOld'].replace('{{computer}}', 'Borealis'))).toBeInTheDocument();
+    expect(await within(d).findByText(signStrings['why.agentOld'].replace('{{computer}}', 'Borealis').replace('{{name}}', 'Claude'), { exact: false })).toBeInTheDocument();
+    expect(await claude(d)).toBeChecked();
+    expect(within(d).getByRole('button', { name: strings['newbot.pickModel'].replace('{{name}}', 'Claude') })).toBeDisabled();
+    await userEvent.click(within(d).getByRole('radio', { name: 'Hoody Free' }));
     expect(createButton()).not.toBeDisabled();
   });
 
-  it('a failed capability read says so with Check again, never "Checking…"', async () => {
-    const { d } = await mount(null);
-    expect(within(d).getAllByText(strings['runs.capFailed'].replace('{{computer}}', 'Atlas')).length).toBeGreaterThan(0);
+  it('a failed capability read is said only where Claude is chosen, with Check again, never "Checking…"', async () => {
+    const { d } = await mount(null, { models: true });
+    const failed = strings['runs.capFailed'].replace('{{computer}}', 'Atlas');
+    await claude(d);
+    expect(within(d).queryByText(failed)).toBeNull();
+    await userEvent.click(await claude(d));
+    expect(await within(d).findByText(failed)).toBeInTheDocument();
     expect(within(d).queryByText(strings['runs.capUnknown'].replace('{{computer}}', 'Atlas'))).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: strings['runs.capRetry'] }));
     expect(h.retries).toBe(1);

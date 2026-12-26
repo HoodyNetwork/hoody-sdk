@@ -239,7 +239,6 @@ export const PANELS: Readonly<Record<TileProgram, Panel>> = {
         { kind: 'seg', id: 'order', key: 'files.order', choices: [ch(null, 'order.asc'), ch('desc', 'order.desc')] },
       ] },
       { id: 'look', rows: [
-        { kind: 'select', id: 'theme', key: 'files.theme', choices: [DEF, ...['oc-1', 'aura', 'ayu', 'carbonfox', 'catppuccin', 'dracula', 'gruvbox', 'monokai', 'nightowl', 'nord', 'onedarkpro', 'shadesofpurple', 'solarized', 'tokyonight', 'vesper'].map((v) => ({ ...ch(v, 'ftheme.' + v), swatch: FILES_THEME_SWATCH[v] }))] },
         { kind: 'seg', id: 'colorScheme', key: 'files.scheme', choices: [ch(null, 'scheme.system'), ch('light', 'scheme.light'), ch('dark', 'scheme.dark')] },
         { kind: 'select', id: 'font', key: 'files.font', choices: [DEF, ...['ibm-plex-mono', 'cascadia-code', 'fira-code', 'hack', 'inconsolata', 'intel-one-mono', 'iosevka', 'jetbrains-mono', 'meslo-lgs', 'roboto-mono', 'source-code-pro', 'ubuntu-mono'].map((v) => ch(v, 'ffont.' + v))] },
         { kind: 'int', id: 'fontSize', key: 'files.fontSize', unit: 'unit.px' },
@@ -321,7 +320,6 @@ export const PANELS: Readonly<Record<TileProgram, Panel>> = {
     },
     sections: [
       { id: 'look', rows: [
-        { kind: 'select', id: 'theme', key: 'notes.theme', choices: [DEF, ...['oc-1', 'hc-black', 'aura', 'ayu', 'carbonfox', 'catppuccin', 'dracula', 'gruvbox', 'monokai', 'nightowl', 'nord', 'onedarkpro', 'shadesofpurple', 'solarized', 'tokyonight', 'vesper'].map((v) => ch(v, 'ftheme.' + v))] },
         { kind: 'seg', id: 'colorScheme', key: 'notes.scheme', choices: [ch(null, 'scheme.system'), ch('light', 'scheme.light'), ch('dark', 'scheme.dark')] },
         { kind: 'select', id: 'font', key: 'notes.font', choices: [DEF, ...['ibm-plex-mono', 'cascadia-code', 'fira-code', 'hack', 'inconsolata', 'intel-one-mono', 'iosevka', 'jetbrains-mono', 'meslo-lgs', 'roboto-mono', 'source-code-pro', 'ubuntu-mono'].map((v) => ch(v, 'ffont.' + v))] },
       ] },

@@ -20,10 +20,11 @@ import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Pressable } from '../../term/prim';
 import { useHoverFill, gutterText, PressFace, PickerFace, StateBlock } from '@term/kit';
 import { registerList, type ListKeys } from '@term/prim';
+import { clickOpened, DOUBLE_MS, secondOfOpening } from '../../term/prim/arrival';
 import { TableMark } from '../../term/prim/TableMark';
 import { registerSearchTarget, searchFieldMounted } from '../../term/prim/searchPresence';
 import { cellWidth, clipCells, cutCells, oneLine, type CellCut } from '../../term/prim/TableCells';
-import { ClipRow, ClipText } from '../../term/prim/TableClip';
+import { ClipRemeasure, ClipRow, ClipText } from '../../term/prim/TableClip';
 import { FlatLine } from '../../term/prim/FlatLine';
 import { useTableHome } from '../../term/prim/TableHome';
 import { useClipboard, type CopyFn } from '../../term/prim';
@@ -37,6 +38,7 @@ import { SHORT_ROWS } from '../layouts/termBreaks';
 import { useRegionRows, useScrollOwner } from '../layouts/termScroll';
 import { pieces } from '../layouts/termParts';
 import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
@@ -92,8 +94,6 @@ const MARK = '•';
 const MARK_COLOUR: Readonly<Record<Web.DataTableMarkTone, Colour>> = { acc: 'accText', ink: 'ink' };
 /** A checkbox column: "[x]" and a space. */
 const CHECK_W = 4;
-/** Two clicks on one row within this many ms open it. */
-const DOUBLE_MS = 400;
 /** The group indent, as the web's --group-indent (cells). */
 const INDENT = 2;
 /** The most lines a table that does not fill its pane (one in a page that scrolls) shows at once; past it, it scrolls. */
@@ -120,8 +120,6 @@ function textCell<T>(ctx: CellContext<T, unknown>): ReactNode {
   return typeof v === 'string' ? oneLine(v) : ((v as { toString?: () => string }).toString?.() ?? null);
 }
 
-/** One stable component type for every function cell (the web's CellHost): a new `cell` function keeps the cell's
- *  hooks and focus. */
 /** True inside a list-presentation row: a page's `data-lead-dup` mark (its copy of what the list's lead column draws,
  *  hidden there by the web's `.list [data-lead-dup]`) is left out, so a row never shows the lead twice ("█ █ atlas"). */
 const InListRow = createContext(false);
@@ -149,6 +147,8 @@ function rootHas(node: unknown, attr: string): boolean {
  *  wrap too. `onPageWraps`: the cell says whether the page marked it data-meta-wraps. */
 const MetaFieldCtx = createContext<{ rail: boolean; wraps: boolean; onPageWraps: (id: string, on: boolean) => void } | null>(null);
 
+/** One stable component type for every function cell (the web's CellHost): a new `cell` function keeps the cell's
+ *  hooks and focus. */
 function CellHost<T>({ render, ctx }: { render: (ctx: CellContext<T, unknown>) => ReactNode; ctx: CellContext<T, unknown> }) {
   const listRow = useContext(InListRow);
   const field = useContext(MetaFieldCtx);
@@ -218,11 +218,11 @@ function writeStored(key: string | undefined, v: Stored, preview: boolean): void
   }
 }
 
-/** A first read that failed (nothing to keep on screen): the table's name and why (the page's own words, else the
- *  error's mapped sentence, else the generic title), then Try again and the error's Details, as the web's ErrorState. */
 /** The most cells a list keeps for its status column so the statuses start under each other. */
 const STATUS_ALIGN_MAX = 16;
 
+/** A first read that failed (nothing to keep on screen): the table's name and why (the page's own words, else the
+ *  error's mapped sentence, else the generic title), then Try again and the error's Details, as the web's ErrorState. */
 function FirstReadError({ label, errorBody, error, onRetry }: { label: string; errorBody?: ReactNode; error: unknown; onRetry?: () => void }) {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
@@ -577,7 +577,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const onBody = useCallback((w: number, h: number) => { onBodySize(w, h); measureAbove(); }, [onBodySize, measureAbove]);
   const width = size?.width ?? 100;
   const leafs = table.getAllLeafColumns();
-  const statusId = leafs.find((c) => c.columnDef.meta?.list === 'status')?.id;
+  const status = leafs.find((c) => c.columnDef.meta?.list === 'status');
+  const statusId = status?.columnDef.meta?.statusOf ?? status?.id;
   const fitRows = table.getFilteredRowModel().rows;
   const indent = groupBy && groups?.length ? (parents ? 2 * INDENT : INDENT) : 0;
   const marked = Boolean(rowMark);
@@ -695,19 +696,36 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // Row identity: the cursor is a row id. When the rows change (a streamed update, a sort, a filter), the cursor stays
   // on the same row wherever it went; only when that row is gone does it keep its index (clamped). Every move of the
   // cursor records its row at once, so rows rebuilt in the same render (a parent that maps them anew) keep the move.
-  let at = Math.min(cursor, Math.max(0, rowItems.length - 1));
+  // One exception: other words in the search, or a filter set to another value, ask for other rows. They put the cursor on
+  // the first row (Enter opens the best hit, not a row the cursor happened to be on) and hold it there until a server list's
+  // rows for them have come; a move of the cursor or the wheel meanwhile is the person's own and ends it. What only takes
+  // something away (the search or a filter cleared) keeps the row, and so does a filter that appears without a value.
+  // The words are the applied ones: a server view's box is ahead of its rows.
+  const askedText = (view?.serverMode ? view.query.q : query ?? '').trim();
+  const askedSet = (filters ?? []).filter((f) => !f.required && f.value !== undefined && f.value !== '').map((f) => `${f.id}=${f.value}`);
+  const askedSig = [askedText, ...askedSet].join('\u0000');
+  const [asked, setAsked] = useState({ sig: askedSig, text: askedText, set: askedSet, first: false });
+  if (asked.sig !== askedSig) {
+    const more = (askedText !== '' && askedText !== asked.text) || askedSet.some((f) => !asked.set.includes(f));
+    setAsked({ sig: askedSig, text: askedText, set: askedSet, first: more });
+  }
+  const onFirst = asked.sig === askedSig && asked.first;
+  const freeCursor = () => setAsked((a) => (a.first ? { ...a, first: false } : a));
+  let at = onFirst ? 0 : Math.min(cursor, Math.max(0, rowItems.length - 1));
   const seenItems = useRef(rowItems);
   if (seenItems.current !== rowItems) {
     seenItems.current = rowItems;
     const id = cursorId.current;
     const i = id === undefined ? -1 : rowItems.findIndex((x) => x.item.row.id === id);
-    if (i >= 0) at = i;
+    if (i >= 0 && !onFirst) at = i;
     if (at !== cursor) setCursor(at);
-  }
+  } else if (onFirst && cursor !== 0) setCursor(0);
   const live = useRef(at);
   // The cursor (index and row) is published at commit, as the table's keys are (keyLive): a render that waits (a switch
   // to another table, deferred and suspended) never moves the cursor the shown table's keys read.
   useLayoutEffect(() => { live.current = at; cursorId.current = rowItems[at]?.item.row.id; });
+  const rowsPending = view?.isRefreshing === true;
+  useLayoutEffect(() => { if (onFirst && !rowsPending) setAsked((a) => (a.first ? { ...a, first: false } : a)); }, [onFirst, rowsPending]);
   const [menu, setMenuState] = useState<{ id: string; at: number } | null>(null);
   const searchHandle = useRef<Focusable | null>(null);
   const setMenu = (m: { id: string; at: number } | null) => setMenuState(m);
@@ -883,6 +901,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const moveTo = (i: number, extend = false) => {
     held.current = null;
     steered.current = true;
+    freeCursor();
     const n = Math.max(0, Math.min(rowItems.length - 1, i));
     const from = rowItems[live.current]?.item.row;
     live.current = n;
@@ -925,6 +944,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const onTableKey = (k: Key): boolean => {
       const row = rowItems[live.current]?.item.row;
       if (k.ctrl || k.meta) return false;
+      // `g` came just before: this letter names the page to go to, and is never this row's own key.
+      if (jumpTakes(hubKey(k).key)) return false;
       switch (isSpace(k) ? 'space' : k.name) {
         case 'down': case 'j': moveTo(live.current + 1, k.shift); return true;
         case 'up': case 'k': moveTo(live.current - 1, k.shift); return true;
@@ -948,9 +969,12 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
           // A row action's `key` is the web's KeyboardEvent.key ('p', 'F2', 'Delete'), matched as the web matches it: the
           // engine's own name ('f2', 'delete') is not that, so it goes through the shell's web view of the key.
           const webKey = hubKey(k).key;
-          const hit = (actionMap.get(row.id) ?? []).find((a): a is RowAction => a !== '-' && a.key === webKey && !a.isDisabled);
-          if (!hit) return false;
-          runAction(hit, clip.copy);
+          const keyed = (actionMap.get(row.id) ?? []).filter((a): a is RowAction => a !== '-' && a.key === webKey);
+          if (keyed.length === 0) return false;
+          // The key is this row's even while its action is off: passed on, the page's own shortcut of the same letter would
+          // act on whatever is open beside the list.
+          const hit = keyed.find((a) => !a.isDisabled);
+          if (hit) runAction(hit, clip.copy);
           return true;
         }
       }
@@ -970,7 +994,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   useEffect(() => registerList({ node: () => focusBox.current, keys: () => answersLive.current() }), []);
   const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox), [focus.ref]);
   // A detail closed (ListPane.returnTo, n grows on each close): the row that was open gets the cursor and the focus,
-  // also when this table was drawn again new (one pane). Nothing when the table already has the focus.
+  // also when this table was drawn again new (one pane; a list whose questions come back), which has the focus by itself on its first
+  // row. Nothing when the table has the focus and the person moved in it.
   const returnTo = pane.returnTo;
   const returned = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -978,7 +1003,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     const i = rowItems.findIndex((r) => r.item.row.id === returnTo.id);
     if (i < 0) return; // not drawn yet (rows still loading): try again when they come
     returned.current = returnTo.n;
-    if (focus.focused) return;
+    if (focus.focused && steered.current) return;
     live.current = i;
     cursorId.current = returnTo.id;
     setCursor(i);
@@ -1015,6 +1040,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
 
   const lastClick = useRef<{ id: string; time: number } | null>(null);
   const clickRow = (i: number, row: Row<T>) => {
+    if (secondOfOpening()) return;
     const now = Date.now();
     const again = lastClick.current && lastClick.current.id === row.id && now - lastClick.current.time < DOUBLE_MS;
     lastClick.current = { id: row.id, time: now };
@@ -1029,7 +1055,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       if (again && pickOne && !lockedLive.current && confirm) { lastClick.current = null; confirm(row.original); }
       return;
     }
-    if (wasCursor || again) { live.current = i; cursorId.current = row.id; setCursor(i); openRow(row); return; }
+    if (wasCursor || again) { live.current = i; cursorId.current = row.id; setCursor(i); clickOpened(); openRow(row); return; }
     moveTo(i);
   };
 
@@ -1318,7 +1344,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const wheel = (e: MouseEvent) => {
     const dir = e.scroll?.direction;
     const by = (dir === 'up' ? -1 : dir === 'down' ? 1 : 0) * 3;
-    if (by) { held.current = null; steered.current = true; }
+    if (by) { held.current = null; steered.current = true; freeCursor(); }
     if (by) setTop((tp) => (wheelTop.current = scrollBy(keepInView(tp, cursorLine(live.current), cursorH(live.current), viewH, totalLines), by, viewH, totalLines)));
   };
   // The wheel moved the view off the cursor: keepInView would pull it back, so the cursor follows into the view.
@@ -1507,8 +1533,9 @@ function drawsText(n: unknown, skip?: unknown): boolean {
 /** A list row's meta line: parts joined by " · ", where a part that draws nothing (a component rendering null) takes
  *  no joiner either. After each commit every part is checked for drawn text; a joiner sits between two drawn parts.
  *  A part's `label` is not its text: a field whose value draws nothing hides its label too (the web's
- *  `.listItem:has(> .listValue:empty)`). */
-function MetaLine({ parts, onAny }: { parts: { key: string; wraps?: boolean; label?: ReactNode; node: ReactNode }[]; onAny: (has: boolean) => void }): ReactElement {
+ *  `.listItem:has(> .listValue:empty)`). `lookNow` gets a function that looks at the parts again: a line its row hides
+ *  hears of no size change, so the row asks it. */
+function MetaLine({ parts, onAny, lookNow }: { parts: { key: string; wraps?: boolean; label?: ReactNode; node: ReactNode }[]; onAny: (has: boolean) => void; lookNow: { current: () => void } }): ReactElement {
   const [drawn, setDrawn] = useState<Record<string, boolean>>({});
   const set = (k: string, on: boolean) => setDrawn((d) => (d[k] === on ? d : { ...d, [k]: on }));
   const refs = useRef<Record<string, BoxRenderable | null>>({});
@@ -1517,9 +1544,9 @@ function MetaLine({ parts, onAny }: { parts: { key: string; wraps?: boolean; lab
   useEffect(() => {
     let any = false;
     for (const p of parts) { const on = drawsText(refs.current[p.key], labels.current[p.key]); set(p.key, on); any ||= on; }
-    // "Nothing drawn" is believed only after the second look below: said at once it hides the line, and a hidden line
-    // stays empty for good.
+    // "Nothing drawn" is believed only after the second look below: said at once it would hide a line that is about to draw.
     if (any || !fresh.current) onAny(any);
+    lookNow.current = () => { for (const p of parts) resized(p.key); };
   });
   // A second look shortly after mounting: a line mounted late (a row whose meta line turns into the wrapping one once
   // its cell says so) is read before its words are in the engine.
@@ -1533,6 +1560,9 @@ function MetaLine({ parts, onAny }: { parts: { key: string; wraps?: boolean; lab
   known.current = drawn;
   const [, look] = useState(0);
   const resized = (k: string): void => { if (drawsText(refs.current[k], labels.current[k]) !== (known.current[k] !== false)) look((n) => n + 1); };
+  // A joiner that comes or goes moves the parts after it, while the row around them keeps its size: the row measures its
+  // cut again then, or its "…" stays where the parts stood before.
+  const remeasure = useContext(ClipRemeasure);
   let seen = false;
   return (
     <>
@@ -1543,7 +1573,7 @@ function MetaLine({ parts, onAny }: { parts: { key: string; wraps?: boolean; lab
         return (
           // The joiner is in one box with the part it leads, so a part that moves to the next line takes it along: a
           // line never ends with " ·".
-          <Box key={p.key} dir="row" shrink={p.wraps ? 1 : 0} {...(p.wraps ? { raw: { minWidth: 0, maxWidth: '100%' } } : {})}>
+          <Box key={p.key} dir="row" shrink={p.wraps ? 1 : 0} onSize={() => remeasure?.()} {...(p.wraps ? { raw: { minWidth: 0, maxWidth: '100%' } } : {})}>
             {joiner ? <Text colour="faint">{' · '}</Text> : null}
             <Box dir="row" shrink={p.wraps ? 1 : 0} {...(p.wraps ? { wrap: true, gapY: 0, raw: { minWidth: 0, maxWidth: '100%' } } : {})} boxRef={(n: BoxRenderable | null) => { refs.current[p.key] = n; }} onSize={() => resized(p.key)}>{p.label ? <Box dir="row" shrink={0} hidden={!on} boxRef={(n: BoxRenderable | null) => { labels.current[p.key] = n; }}>{p.label}</Box> : null}{p.node}</Box>
           </Box>
@@ -1686,7 +1716,11 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
   useLayoutEffect(() => { const b = statusBox.current; if (onStatusW && b && b.width > 0) onStatusW(row.id, b.width); }, [onStatusW, row.id]);
   const [metaAt, setMetaAt] = useState<number | null>(null);
   const measure = useRef<() => void>(() => {});
+  const lookAtMeta = useRef<() => void>(() => {});
   measure.current = () => {
+    // A hidden line is not laid out, so a part that draws late (Programs' sandbox state, once its answer is there) changes
+    // no size anybody hears of: while the line is hidden, each frame of the row looks at it.
+    if (!hasMeta) lookAtMeta.current();
     const r = rowBox.current, n = nameBox.current ?? primaryBox.current;
     if (!r || !n || r.isDestroyed || n.isDestroyed) return;
     const at = Math.max(0, n.screenX - r.screenX);
@@ -1723,7 +1757,7 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
           <Box dir="row" hidden={!hasMeta}>
             <TableMark width={metaAt ?? leadW}>{' '}</TableMark>
             <Box dir="row" wrap gapY={0} grow={1} shrink={1} raw={{ minWidth: 0 }} onSize={(_w: number, h: number) => { if (h > 0) onLines(row.id, h); }}>
-              <DefaultInk colour="muted"><MetaLine parts={metaParts} onAny={onAny} /></DefaultInk>
+              <DefaultInk colour="muted"><MetaLine parts={metaParts} onAny={onAny} lookNow={lookAtMeta} /></DefaultInk>
             </Box>
           </Box>
         ) : (
@@ -1731,7 +1765,7 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
           <TableMark width={metaAt ?? leadW}>{' '}</TableMark>
           <Box dir="row" grow={1} shrink={1} clip drops>
             {/* The dim tone for every part that has no colour of its own (a page's span); links and tones keep theirs. */}
-            <ClipRow><DefaultInk colour="muted"><MetaLine parts={metaParts} onAny={onAny} /></DefaultInk></ClipRow>
+            <ClipRow><DefaultInk colour="muted"><MetaLine parts={metaParts} onAny={onAny} lookNow={lookAtMeta} /></DefaultInk></ClipRow>
           </Box>
         </Box>
         )}

@@ -30,14 +30,15 @@ const toMenuItem = (a: Exclude<AnyAction, { href: string }>): MenuAction => ({
 
 /** What the bar draws and what its ⋯ holds, for a narrow or a wide content area (`withoutPrimary`: the primary is not drawn). */
 export function splitActions(actions: SectionActions, narrow: boolean, withoutPrimary = false): BarSplit {
-  const secondary = actions.secondary ?? [];
+  const secondary: readonly AnyAction[] = actions.secondary ?? [];
   const shown: AnyAction[] = [];
   const folded: MenuAction[] = [];
-  // A bar with no primary to lead it keeps its first action drawn when narrow: folding every action would leave a lone ⋯
-  // with nothing named beside it (a card whose only actions are secondary).
-  const leads = narrow && (actions.primary === undefined || withoutPrimary);
+  // A bar with no primary to lead it keeps one action drawn when narrow, the one that says so (`leads`), else its first:
+  // folding every action would leave a lone ⋯ with nothing named beside it (a card whose only actions are secondary).
+  const alone = narrow && (actions.primary === undefined || withoutPrimary);
+  const lead = alone ? Math.max(0, secondary.findIndex((a) => !isLinkSpec(a) && a.leads === true)) : -1;
   secondary.forEach((a, i) => {
-    if (narrow && !isLinkSpec(a) && !(leads && i === 0)) folded.push(toMenuItem(a));
+    if (narrow && !isLinkSpec(a) && i !== lead) folded.push(toMenuItem(a));
     else shown.push(a);
   });
   const rest = actions.menu ?? [];
@@ -75,6 +76,8 @@ export function assertDistinctList(list: readonly (AnyAction | undefined)[], men
   walk(menu);
 }
 
-/** The focus-follow key of a row of actions: an action that turns disabled is a new element (a ReasonButton). */
+/** The focus-follow key of a row of actions: an action that turns disabled is a new element (a ReasonButton). A place with no
+ *  action counts too, as a blank (never trim it): a bar whose primary becomes its last secondary, both with one id, is told
+ *  apart by the blank of the missing primary alone. */
 export const actionShape = (list: readonly (AnyAction | undefined)[]): string =>
   list.map((a) => (a ? `${a.id}${isLinkSpec(a) || a.disabledReason === undefined ? '' : '!'}` : '')).join(' ');

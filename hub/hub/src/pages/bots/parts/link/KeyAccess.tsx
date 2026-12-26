@@ -1,16 +1,33 @@
 // What a Bot's key can do: the choice in the key form, and the notice about full keys nobody has decided about (made before
 // there was a choice, or without naming one), with its two ways out (limit them all, or decide key by key).
-import { Band, Checkbox, CheckboxGroup, ChoiceCards, ConfirmDialog, Drawer, FormSection, OutcomeBanner, RowNote, Stack, TextButton, useStrings } from '@kit';
+import { Band, Checkbox, CheckboxGroup, ChoiceCards, ConfirmDialog, Drawer, FormSection, Icon, OutcomeBanner, Row, RowNote, SettingSwitch, Stack, TextButton, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { heldAttempt, type Change, type EditKeyFields, type KeyAccess, type KeyAccessCap, type LinkKey } from '../../data';
 import { DrawerFooter, dialogOutcome } from '../Bits';
 import strings from '../../strings.en.json';
+import { TooOldLine } from '../AgentTooOld';
 import words from './Access.strings.en.json';
 
 export type KeyChange = Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>;
 
-/** The two cards of the key form. `was`: the key's current right (none for a new key), so the form says what a change does. */
-export function KeyAccessField({ value, was, cap, onChange, locked }: { value: KeyAccess; was?: KeyAccess; cap: KeyAccessCap; onChange: (v: KeyAccess) => void; locked: boolean }) {
+/** What the chosen right means, one short line each: a check for what the key opens, a cross for what it never does, the info mark
+ *  for what is good to know. */
+function Means({ lines }: { lines: readonly { mark: 'check' | 'x' | 'info'; text: string }[] }) {
+  return (
+    <Stack gap={1}>
+      {lines.map((x) => (
+        <Row key={x.text} gap={2} align="start">
+          <Icon name={x.mark} size="sm" tone="muted" />
+          <RowNote>{x.text}</RowNote>
+        </Row>
+      ))}
+    </Stack>
+  );
+}
+
+/** The two cards of the key form: what each is for in one sentence, the rest under the chosen one. `was`: the key's current
+ *  right (none for a new key), so the form says what a change does. */
+export function KeyAccessField({ value, was, cap, computerId = '', onChange, locked }: { value: KeyAccess; was?: KeyAccess; cap: KeyAccessCap; computerId?: string; onChange: (v: KeyAccess) => void; locked: boolean }) {
   const a = useStrings(words);
   return (
     <FormSection title={a('title')}>
@@ -22,24 +39,30 @@ export function KeyAccessField({ value, was, cap, onChange, locked }: { value: K
         options={[
           {
             value: 'chat',
+            icon: 'message',
             name: a('chat'),
             line: a('chat.line'),
             detail: (
               <Stack gap={2}>
-                {cap === false && <Band tone="warn" size="table" /* noDetails: the computer's agent is older; nothing was refused */>{a('chat.agentOld')}</Band>}
+                {cap === false && <Band tone="warn" size="table" /* noDetails: the computer's agent is older; nothing was refused */><TooOldLine computerId={computerId} needs="bot_key_access">{a('chat.agentOld')}</TooOldLine></Band>}
                 {was === 'full' && <Band size="table">{a('chat.stops')}</Band>}
-                <RowNote>{a('chat.note')}</RowNote>
+                <Means lines={[{ mark: 'x', text: a('chat.not') }, { mark: 'x', text: a('chat.web') }, { mark: 'info', text: a('chat.note') }]} />
               </Stack>
             ),
           },
           {
             value: 'full',
+            icon: 'key',
             name: a('full'),
             line: a('full.line'),
-            detail:
-              was === 'chat' ? <Band tone="warn" size="table" /* noDetails: says what Save will do; nothing was refused */>{a('full.before')}</Band>
-              : was === undefined && cap === false ? <RowNote>{a('full.agentOld')}</RowNote>
-              : undefined,
+            detail: (
+              <Stack gap={2}>
+                {was === 'chat' ? <Band tone="warn" size="table" /* noDetails: says what Save will do; nothing was refused */>{a('full.before')}</Band>
+                  : was === undefined && cap === false ? <Band size="table" /* noDetails: the computer's agent is older; nothing was refused */><TooOldLine computerId={computerId} needs="bot_key_access">{a('full.agentOld')}</TooOldLine></Band>
+                  : null}
+                <Means lines={[{ mark: 'check', text: a('full.work') }, { mark: 'info', text: a('full.approve') }]} />
+              </Stack>
+            ),
           },
         ]}
       />
@@ -47,14 +70,32 @@ export function KeyAccessField({ value, was, cap, onChange, locked }: { value: K
   );
 }
 
-/** Beside a key just made: that it can only chat, and whether its computer takes such a key yet. Nothing for any other key. */
-export function MadeAccess({ access, cap }: { access: KeyAccess | undefined; cap: KeyAccessCap }) {
+/** Whether whoever holds the key can send files. Off for every key until its owner turns it on. */
+export function KeyFilesField({ value, onChange, locked }: { value: boolean; onChange: (v: boolean) => void; locked: boolean }) {
   const a = useStrings(words);
+  return (
+    <FormSection title={a('files.title')}>
+      <SettingSwitch label={a('files')} help={a('files.line')} isSelected={value} onChange={onChange} isDisabled={locked} />
+    </FormSection>
+  );
+}
+
+/** Where the API offers no choice every key has full access: what that opens, said where a key is made or changed. */
+export function KeyOpens() {
+  const a = useStrings(words);
+  return <Band tone="warn" live="off" size="table" /* noDetails: says what the key opens; nothing was refused */>{a('opens')}</Band>;
+}
+
+/** Beside a key just made: that it can only chat, and whether its computer takes such a key yet; what it opens where the API
+ *  offers no choice. Nothing for a key whose full access was picked. */
+export function MadeAccess({ access, cap, computerId = '' }: { access: KeyAccess | undefined; cap: KeyAccessCap; computerId?: string }) {
+  const a = useStrings(words);
+  if (access === undefined) return <KeyOpens />;
   if (access !== 'chat') return null;
   return (
     <>
       <RowNote>{a('chat.made')}</RowNote>
-      {cap === false && <Band tone="warn" size="table" /* noDetails: the computer's agent is older; nothing was refused */>{a('chat.agentOld')}</Band>}
+      {cap === false && <Band tone="warn" size="table" /* noDetails: the computer's agent is older; nothing was refused */><TooOldLine computerId={computerId} needs="bot_key_access">{a('chat.agentOld')}</TooOldLine></Band>}
     </>
   );
 }

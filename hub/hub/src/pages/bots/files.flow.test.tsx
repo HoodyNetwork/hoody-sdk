@@ -1,7 +1,7 @@
 import { CoreQueryProvider, heldChanges, queryClient } from '@core';
 import { reloadChangesForTests } from '@core/changes';
 import { boot, calls, onFetch } from '@core/test/env';
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerTargets, saveSettingsSend, SAY_LOCK, useFileDelete, useSay, viewOf } from './data';
@@ -69,7 +69,8 @@ describe('sending Bot files', () => {
     expect(await screen.findByText('notes.txt')).toBeInTheDocument();
     expect(screen.getByText(strings['files.refuse.type'].replace('{{name}}', 'scan.pdf'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['say.send'] }));
-    expect(await screen.findByText(strings['say.sent'])).toBeInTheDocument();
+    // Taken: the box is empty again, and says nothing more (the conversation shows the message).
+    await waitFor(() => expect(screen.queryByText('notes.txt')).toBeNull());
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ attachments: [textFile] }]);
   });
 });
@@ -84,6 +85,19 @@ describe('file cards and settings', () => {
     expect(screen.getByText(/File expired/)).toBeInTheDocument();
     expect(screen.getByText(/File deleted/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('a file of any other type from a helper is a plain download: name and size, nothing read before the press', async () => {
+    onFetch(() => ({ status: 404, body: { code: 'not_found' } }));
+    const { container } = render(<FileCards bot={{ key, uid: 'bot-1', editable: true }} files={[
+      { id: fileId, ref: 'f3', name: 'page.html', kind: 'other', media: 'application/octet-stream', size: 2048, state: 'released' },
+    ]} />, { wrapper: CoreQueryProvider });
+    expect(screen.getByText('page.html')).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(strings['files.kind.other']))).toHaveTextContent(/2/);
+    expect(container.querySelector('img, iframe, object, embed')).toBeNull();
+    expect(calls).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: strings['files.download'].replace('{{name}}', 'page.html') }));
+    expect(calls.map((c) => new URL(c.url).pathname).filter((p) => p.endsWith(`/files/${fileId}/content`))).toHaveLength(1);
   });
 
   it('keeps a lost delete held through a 404, then accepts the exact tombstone', async () => {

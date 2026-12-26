@@ -27,21 +27,125 @@
   margin: 0;
 }
 
-/* A short list of facts: the labels as wide as the longest one, every value starting at one edge, in a wider popover
-   (InfoTip.tsx's ROWS_MAX_W) so a value keeps its line. */
+/* A short list of facts, a small card: a heading with a line under it, then the facts one under the other, each name small
+   over its value, every value starting at one edge. InfoTip.tsx's ROWS_MAX_W equals its width. */
 .list {
-  --tip-max-w: 340px;
+  --tip-max-w: 320px;
+}
+
+.list .body {
+  padding: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.headTitle {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  font-weight: var(--fw-semibold);
+}
+
+/* Up to three statements, a card of its own: the heading, then one picture, a few bold words and a quiet line each. Always
+   the same width, whatever its words. InfoTip.tsx's POINTS_MAX_W equals it. */
+.card {
+  --tip-max-w: 336px;
+
+  inline-size: min(var(--tip-max-w), calc(100vw - 2 * var(--sp-4)));
+}
+
+/* On a phone: as wide as the page's content. */
+.cardPhone {
+  --tip-max-w: 100vw;
+}
+
+.card .body {
+  padding: 0;
+}
+
+.card .head {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.points {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-4);
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-3);
+}
+
+/* The icon tile of the drawer's choice cards (forms/ChoiceCards .mark). */
+.pointMark {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+.pointWords {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+.pointLead {
+  font-weight: var(--fw-semibold);
+}
+
+.pointNote {
+  color: var(--hx-muted);
+  font: var(--t-small);
 }
 
 .rows {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--sp-1) var(--sp-3);
   margin: 0;
+  padding: var(--sp-1);
+}
+
+.row {
+  position: relative;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-1);
+}
+
+/* Room for the copy icon at the row's end, the same in every row. */
+.rowCopies {
+  padding-inline-end: var(--sp-8);
+}
+
+.rowCopies:hover {
+  background: var(--pop-hover);
 }
 
 .rowLabel {
   color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Beside the name, over the copy icon's column: it moves nothing. */
+.rowDone {
+  position: absolute;
+  color: var(--hx-ink);
+  inset-block-start: var(--sp-1);
+  inset-inline-end: var(--sp-2);
 }
 
 .rowValue {
@@ -50,9 +154,46 @@
 }
 
 .rowNote {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-block-size: var(--sp-5);
   color: var(--hx-muted);
+  column-gap: var(--sp-1);
   font: var(--t-small);
+}
+
+.mono {
+  font: var(--t-mono);
+  white-space: nowrap;
+}
+
+/* A technical value on a line of its own: quiet, as high as the note line. */
+.rowValue > .mono {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--sp-5);
+  color: var(--hx-muted);
+}
+
+/* The row's button lies over the whole row, its icon at the end of the last line, beside what it copies. */
+.rowPress {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 var(--sp-1) var(--sp-half);
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-muted);
+  cursor: pointer;
+  inset: var(--sp-1); /* its focus ring ends at the row's edge */
+}
+
+.rowPress:hover {
+  color: var(--hx-ink);
 }
 
 .faq {
@@ -139,6 +280,7 @@
 
 .icon:focus-visible,
 .mark:focus-visible,
+.rowPress:focus-visible,
 .term:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -161,6 +303,7 @@
 @media (forced-colors: active) {
   .icon:focus-visible,
   .mark:focus-visible,
+  .rowPress:focus-visible,
   .term:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);

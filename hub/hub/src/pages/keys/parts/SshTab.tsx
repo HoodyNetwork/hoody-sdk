@@ -1,7 +1,9 @@
 // SSH key tab: the key of the computer the top bar shows (a container field; there is no account-level key).
 // A private key is refused before anything else. An unknown answer reads the computer back; nothing is resent.
 import {
+  AnatomySection,
   Button,
+  ComputerLink,
   ComputerRequired,
   ConfirmDialog,
   DetailPage,
@@ -30,6 +32,7 @@ import {
   capture,
   computerSel,
   heldChanges,
+  hostEnv,
   keepsChanges,
   onBump,
   type HeldChange,
@@ -149,8 +152,10 @@ export function SshTab({
   const [editing, setEditing] = useState(false);
   /** A key made here that went through: its computer and file, for the steps that finish it on the person's machine. */
   const [finished, setFinished] = useState<{ computer: string; name: string; file: string } | null>(null);
-  // Every key line sent per computer (Save or the help's Use): once its key is among them, the help never again says
-  // it was not sent. A Dismiss proves nothing, so nothing is taken out.
+  /** The key last made in the help: its public line, and the file it was downloaded as. */
+  const [made, setMade] = useState<{ line: string; file: string } | null>(null);
+  // Every key line sent per computer: once its key is among them, the help never again says it was not sent. A Dismiss
+  // proves nothing, so nothing is taken out.
   const [sentKeys, setSentKeys] = useState<Record<string, readonly string[]>>({});
   const [text, setText] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -173,7 +178,13 @@ export function SshTab({
   };
   // One result per computer it was sent for: a switch of the computer on screen moves none of them.
   const results = useSyncExternalStore(subscribeKept, () => kept);
-  const [removing, setRemoving] = useState(false);
+  const [removing, setRemovingState] = useState(false);
+  /** The key the open Remove question is about, as it was shown at the press; null when no question is open. */
+  const asked = useRef<string | null>(null);
+  const setRemoving = (key: string | false) => {
+    asked.current = key === false ? null : key;
+    setRemovingState(key !== false);
+  };
   const live = useRef<string | undefined>(undefined);
   // A route change, page hide or core ending the context (realm, account, sign-out) drops what was typed: a key
   // text typed for one account is never left behind for the next, and a private key pasted by mistake goes too.
@@ -331,6 +342,51 @@ export function SshTab({
     }
   };
 
+  /** Remove takes off whatever key the computer holds, so the computer is read again first: only the key the question
+   *  was about is removed. Another key there by now, or a read that cannot tell, sends nothing and says so. */
+  const remove = async (): Promise<void> => {
+    const key = asked.current;
+    if (!c || key === null || busy || result?.kind === "pending") return;
+    const target = c.id;
+    const name = c.name;
+    setBusy(true);
+    let now: string | undefined;
+    try {
+      // Its own read: one already out from before the press may answer with the key as it was.
+      const r = await freshComputer(target, { own: true });
+      now = r.data?.id === target ? r.data.ssh_public_key : undefined;
+    } catch {
+      now = undefined;
+    } finally {
+      setBusy(false);
+    }
+    // The question closed while it was read (another computer, realm or account, the page left): nothing is sent.
+    if (asked.current !== key || live.current !== target) return;
+    if (now !== undefined && applied(now, key)) return send(null);
+    // Another key: the question was about one that is gone. The tab shows what is there now; asking again is a new press.
+    if (now !== undefined) {
+      setRemoving(false);
+      void comp.refetch();
+    }
+    // Another tab or page left a change of this computer open during that read: that change stays what is shown, with
+    // its Check again. "Nothing was sent" put over it would hide it while core still refuses every send.
+    const h = heldChanges("computer.ssh_key").find((x) => heldComputer(x) === target);
+    if (h) {
+      setRemoving(false);
+      put(heldResult(h, target, name));
+      return;
+    }
+    put({
+      kind: "not_sent",
+      want: null,
+      computer: target,
+      name,
+      note: t(now === undefined ? "ssh.rmUnread" : "ssh.rmChanged", { name }),
+      realm: capture().realm,
+      n: ++sends,
+    });
+  };
+
   const save = () => {
     const chk = checkSshKey(text);
     if (!chk.ok) {
@@ -342,7 +398,8 @@ export function SshTab({
     setFieldError(undefined);
     // The key as sent (its spaces made plain), shown in the box.
     setText(chk.key);
-    void send(chk.key);
+    // A key made in the help goes with its file's name (the same key data; the comment after it may have been changed).
+    void send(chk.key, made && chk.key.split(" ")[1] === made.line.split(" ")[1] ? made.file : undefined);
   };
 
   // True only when a fresh read proved what happened (kit rule: an unknown-outcome toast closes only on true).
@@ -615,19 +672,19 @@ export function SshTab({
     );
   // (A change sent for a computer that is no longer on screen keeps its banner below the empty state.)
   else {
-    const nameHref = computerHref(c.id, c.name);
     const keySummary = display ? (display.name ? `${display.name} · ${display.algo}` : display.algo) : null;
     body = (
       <div className={s.ssh}>
         <SettingGroup label={t("ssh.group")}>
           <SettingRow label={t("ssh.computer")}>
-            {nameHref ? <Link href={nameHref}>{c.name}</Link> : c.name}
+            <ComputerLink name={c.name} id={c.id} />
           </SettingRow>
           <SettingRow
             label={t("ssh.current")}
             actions={
               !editing ? (
                 <Button
+                  size={display ? "sm" : "md"}
                   variant={display ? "secondary" : "primary"}
                   isDisabled={busy || result?.kind === "pending"}
                   onPress={() => {
@@ -638,6 +695,10 @@ export function SshTab({
                 >
                   {display ? t("ssh.replace") : t("ssh.set")}
                 </Button>
+              ) : hostEnv().browserPage === true ? (
+                // An empty place for the button keeps the group's three columns: without it the values jump to the end
+                // of the card while the editor is open, and the command to copy is cut. The terminal has no such columns.
+                <></>
               ) : undefined
             }
           >
@@ -666,8 +727,8 @@ export function SshTab({
                   size="sm"
                   isDisabled={busy || result?.kind === "pending"}
                   onPress={() => {
-                    setRemoving(true);
-                    if (c) drop(c.id);
+                    setRemoving(c.ssh_public_key ?? false);
+                    drop(c.id);
                   }}
                 >
                   {t("ssh.remove")}
@@ -677,7 +738,7 @@ export function SshTab({
           ) : null}
         </SettingGroup>
         {editing && (
-          <div className={s.sshEdit}>
+          <AnatomySection id="keys-ssh-edit" title={display ? t("ssh.saveReplace") : t("ssh.set")} state={{ kind: "ready" }}>
             <TextField
               key={refusals}
               // The editor that replaces one that refused a private key takes the focus with its error: the person
@@ -716,25 +777,23 @@ export function SshTab({
               isDisabled={busy}
               {...{ "data-secret": "masked" }}
             />
-            {/* A key made here is named for this computer; "Use this key on this computer" puts its public line in the
-                field and sends it through the same save (its change outcome). Nothing is sent before that press. */}
+            {/* A key made here is named for this computer; downloading it puts its public line in the field. Nothing is
+                sent before Save, and once it is saved the finished block below shows how to connect. */}
             <SshKeyHelp
               computer={c.name}
               {...(host ? { host } : {})}
-              useSets
+              isDisabled={busy}
+              value={text}
+              saveLabel={display ? t("ssh.saveReplace") : t("ssh.save")}
+              finishesAfterSave
               sentKeys={sentKeys[c.id] ?? []}
-              onKey={(k, file) => {
-                setText(k);
-                const chk = checkSshKey(k);
-                if (!chk.ok) {
-                  setFieldError(t(`ssh.e.${chk.why}` as K));
-                  return;
-                }
+              onKey={(line, file) => {
+                setText(line);
                 setFieldError(undefined);
-                void send(chk.key, file);
+                setMade(line ? { line, file } : null);
               }}
             />
-            <div className={s.sshActions}>
+            <Row gap={2} justify="end" wrap>
               {/* Cancel first, then the action: the order of every form footer. */}
               <Button chip={false}
                 onPress={() => {
@@ -753,8 +812,8 @@ export function SshTab({
               >
                 {display ? t("ssh.saveReplace") : t("ssh.save")}
               </Button>
-            </div>
-          </div>
+            </Row>
+          </AnatomySection>
         )}
         {finished && finished.computer === c.id && (
           <section
@@ -785,19 +844,15 @@ export function SshTab({
           busy={busy}
           outcome={result && removing ? { kind: result.kind, message: result.note } : undefined}
           onCheck={() => check()}
-          onConfirm={() => void send(null)}
+          onConfirm={() => void remove()}
         />
       </div>
     );
   }
 
   return (
-    <DetailPage header={chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
-      {c && (
-        <div className={s.sshSub}>
-          <RowNote>{t("ssh.sub")}</RowNote>
-        </div>
-      )}
+    // The page's line is about this tab's keys, as on Shared access (a computer has one key, no end date).
+    <DetailPage header={c ? { ...chrome.header, subtitle: t("ssh.sub") } : chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
       {body}
       {/* With no computer on screen, or one that can no longer be read (deleted), the banners sit below. */}
       {(!c || !!comp.error) && bannerNodes}

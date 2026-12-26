@@ -9,8 +9,6 @@
  (•) $69 for 30 days                                               $69 / month
  ( ) $189 for 90 days                                    $63 / month  Save 8%
  ( ) $690 for 365 days                               $56.71 / month  Save 17%
- Rental                                                                    $69
- ─────────────────────────────────────────────────────────────────────────────
  Total first payment                                                       $69
  Billed every 30 days.
  Left in stock   2
@@ -18,6 +16,8 @@
                  If it takes longer than 60 minutes, you get a voucher. Then
                  about 15 minutes of setup.
  After the term  Held 3 days after the term. After the hold the server is
+                 released and its data is deleted.
+
  ──────────────────────────────────────────────────────────────────────────────
  $69 for 30 days                                         Your balance covers it
                                                               Rent this server

@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
 import { coreSource, defineRoute } from '@core';
-import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
+import { boot, calls, onFetch, R1, settle, type Reply } from '@core/test/env';
 import { interpolate } from '@kit';
 import type { Computer, Server } from '../types';
 import { useRunner } from './runner';
@@ -99,7 +99,7 @@ const posts = () => calls.filter((c) => c.method === 'POST');
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await settle();
 };
-const body = <ServerDetailBody server={server} computers={computers} subs={[]} />;
+const body = <ServerDetailBody server={server} computers={computers} whole everyone={computers} sure subs={[]} />;
 const mount = async () => {
   render(<QueryClientProvider client={queryClient}>{body}</QueryClientProvider>);
   await act(flush);
@@ -184,6 +184,8 @@ describe('server control', () => {
       expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.title`], { server: 'Swift Otter' }))).toBeInTheDocument();
       expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.body`], { server: 'Swift Otter' }))).toBeInTheDocument();
       expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 2 }))).toBeInTheDocument();
+      // Which computers come back is a line of its own in the question, before the person confirms.
+      expect(within(dialog).getByText(detail['sd.cmd.reboot.after'])).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: goOf(kind) })).toBeInTheDocument();
       expect(posts()).toHaveLength(0);
       await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
@@ -194,10 +196,8 @@ describe('server control', () => {
     // that every computer comes back.
     expect(detail['sd.cmd.reboot.graceful.confirm.body']).toMatch(/stopped cleanly/);
     expect(detail['sd.cmd.reboot.forced.confirm.body']).toMatch(/not stopped first, so unsaved work in them is lost/);
-    for (const k of ['sd.cmd.reboot.graceful.confirm.body', 'sd.cmd.reboot.forced.confirm.body', 'sd.cmd.reboot.after'] as const) {
-      expect(detail[k]).toMatch(/set to start automatically \(the default\) start again/);
-      expect(detail[k]).toMatch(/automatic start turned off stay stopped/);
-    }
+    expect(detail['sd.cmd.reboot.after']).toMatch(/set to start automatically \(the default\) start again/);
+    expect(detail['sd.cmd.reboot.after']).toMatch(/automatic start turned off stay stopped/);
   });
 
   it('a confirmed reboot is sent once to its own operation, with no command body, and its start is said in its own words', async () => {
@@ -507,13 +507,24 @@ describe('server control', () => {
 
   it('the warning says how many of the person\'s computers are on the server, and says so when that is not known', async () => {
     cleanup();
-    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={[computers[0] as Computer]} subs={[]} /></QueryClientProvider>);
+    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={[computers[0] as Computer]} whole everyone={[computers[0] as Computer]} sure subs={[]} /></QueryClientProvider>);
     await act(flush);
     await press(restartBtn);
     let dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_one'], { count: 1 }))).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
     await act(flush);
+    // The same from a list of several pages, which can lack a computer: only a least, and none found says nothing.
+    for (const [everyone, words] of [[[computers[0] as Computer], interpolate(detail['sd.cmd.confirm.atLeast_one'], { count: 1 })], [[], detail['sd.cmd.confirm.unknown']]] as const) {
+      cleanup();
+      render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={everyone} whole everyone={everyone} subs={[]} /></QueryClientProvider>);
+      await act(flush);
+      await press(restartBtn);
+      dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(words)).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
+      await act(flush);
+    }
     cleanup();
     render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={undefined} subs={[]} /></QueryClientProvider>);
     await act(flush);
@@ -521,6 +532,27 @@ describe('server control', () => {
     dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(detail['sd.cmd.confirm.unknown'])).toBeInTheDocument();
     expect(within(dialog).getByText(/Running computers are not stopped first/)).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('with a realm picked and the account\'s computers not known the warning states no number: the list holds that realm\'s only, the server stops them all', async () => {
+    boot({ realm: R1 });
+    queryClient.clear();
+    serve();
+    world.commands = [{ ...uptime, id: '5'.repeat(24), slug: 'medium-quiet', name: 'Medium quiet', risk_level: 'medium' }, graceful, forced];
+    for (const list of [[], computers]) {
+      cleanup();
+      render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={list} whole subs={[]} /></QueryClientProvider>);
+      await act(flush);
+      for (const name of [runBtn('Medium quiet'), gracefulBtn, forcedBtn]) {
+        await press(name);
+        const dialog = await screen.findByRole('alertdialog');
+        expect(within(dialog).getByText(detail['sd.cmd.confirm.unknown']), name).toBeInTheDocument();
+        expect(dialog, name).not.toHaveTextContent(/of your computers (is|are) on this server\./);
+        await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
+        await act(flush);
+      }
+    }
     expect(posts()).toHaveLength(0);
   });
 
@@ -647,7 +679,7 @@ describe('server control', () => {
 
   it('a server with no computers of the person says so in the warning', async () => {
     cleanup();
-    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={[]} subs={[]} /></QueryClientProvider>);
+    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={server} computers={[]} whole everyone={[]} sure subs={[]} /></QueryClientProvider>);
     await act(flush);
     await press(restartBtn);
     const dialog = await screen.findByRole('alertdialog');
@@ -812,20 +844,25 @@ describe('server control layout and words', () => {
     await tipOf('Odd', interpolate(detail['sd.cmd.asksTip'], { server: 'Swift Otter' }));
   });
 
-  it('rate words come from the answer: each reboot row its own wait and no daily limit; a reading keeps the generic words', async () => {
+  it('rate words come from the answer: each reboot question its own wait, its row none and no daily limit; a reading keeps the generic words', async () => {
     world.commands = [{ ...uptime, cooldown_seconds: 300, rate_limit_per_day: 3 }, graceful, forced];
     await mount();
     await screen.findByText(/Get system uptime/);
-    const g = rowOf(graceful.name);
-    expect(within(g).getByText(/the next reboot of either kind can be sent 25 minutes later\./)).toBeInTheDocument();
-    expect(within(g).queryByText(/reboots? a day/)).toBeNull();
-    const f = rowOf(forced.name);
-    expect(within(f).getByText(/the next reboot of either kind can be sent 10 minutes later\./)).toBeInTheDocument();
-    expect(within(f).queryByText(/reboots? a day/)).toBeNull();
-    expect(within(f).queryByText(/Minimum time between runs/)).toBeNull();
     const u = rowOf('Uptime');
     expect(within(u).getByText(/Minimum time between runs: 5 minutes\./)).toBeInTheDocument();
     expect(within(u).getByText(/At most 3 runs a day\./)).toBeInTheDocument();
+    // The wait a reboot puts on the next one is said where the reboot is decided, not in its row.
+    for (const [kind, wait] of [['graceful', '25 minutes'], ['forced', '10 minutes']] as const) {
+      const row = rowOf(nameOf(kind));
+      expect(within(row).queryByText(/the next reboot of either kind/)).toBeNull();
+      expect(within(row).queryByText(/reboots? a day|Minimum time between runs/)).toBeNull();
+      await press(btnOf(kind));
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(new RegExp(`the next reboot of either kind can be sent ${wait} later\\.`))).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
+      await act(flush);
+    }
+    expect(posts()).toHaveLength(0);
     cleanup();
     queryClient.clear();
     world.commands = [uptime];
@@ -852,8 +889,9 @@ describe('server control layout and words', () => {
     ];
     await mount();
     expect(within(rowOf('Short')).getByText(/Minimum time between runs: 1 minute 1 second\./)).toBeInTheDocument();
-    expect(within(rowOf(reboot.name)).getByText(/can be sent 1 minute 1 second later\./)).toBeInTheDocument();
     expect(within(rowOf('Long')).getByText(/Minimum time between runs: 25 hours\./)).toBeInTheDocument();
+    await press(restartBtn);
+    expect(within(await screen.findByRole('alertdialog')).getByText(/can be sent 1 minute 1 second later\./)).toBeInTheDocument();
   });
 
   it('only a daily limit: one sentence for a command; a reboot row shows no rate words (no daily-limit text)', async () => {

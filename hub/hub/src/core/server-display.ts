@@ -1,6 +1,7 @@
 // Presentation only. No routing host, rental id, subscription id or revision belongs in a label.
 import { formatMemory } from '../kit/format';
-import { makeT } from '../kit/strings';
+import { makeT, shownInOrder } from '../kit/strings';
+import { routingNode } from './hosts';
 import words from './listing-facts.strings.en.json';
 
 const t = makeT(words);
@@ -69,7 +70,7 @@ export function serverDisplay(f: ServerPresentation): ServerDisplay {
   const plan = serverFragment(f.plan), city = serverFragment(f.city);
   const cpu = positive(f.cpu), ram = positive(f.ram);
   const count = cpu ? t(kind === 'dedicated' ? 'server.dedicatedCores' : kind === 'server' ? 'server.cores' : 'server.vcpu', { count: cpu }) : '';
-  return { label: [plan || t(`server.${kind}`), city, count, ram ? formatMemory(ram) : ''].filter(Boolean).join(' · '),
+  return { label: shownInOrder([plan || t(`server.${kind}`), city, count, ram ? formatMemory(ram) : ''].filter(Boolean).join(' · ')),
     named: false, includesCity: !!city, includesSize: !!(cpu || ram), includesPlan: !!plan };
 }
 
@@ -105,6 +106,35 @@ export function computerPlace(row: unknown): string {
 export function computerPlaces(rows: readonly unknown[]): string[] {
   const facts = rows.map(computerPresentation);
   return serverDisplays(facts).map((d, i) => placedLabel(facts[i]!, d));
+}
+
+/** A computer's server as facts: how it is called for people, its exact name (`host`, the one in the computer's addresses,
+ *  which support asks for) and its city while the name does not say it already. The exact name is a fact of its own, never
+ *  part of a label. `saved`: the name is the one saved for the server, not a label made of its facts. */
+export interface ServerPlace {
+  readonly name: string;
+  readonly saved?: true;
+  readonly host?: string;
+  readonly city?: string;
+}
+
+/** The exact name of a row's server: a host name, and none that carries a whole id (an older API's paid server). */
+const exact = (row: unknown): string => {
+  const node = routingNode(obj(row));
+  return /^[a-z0-9][a-z0-9.-]{0,252}$/i.test(node) && !/[a-f0-9]{24}/i.test(node) ? node : '';
+};
+
+/** The server of each listed computer, named as computerPlaces names it. Where the row tells nothing else that sets its
+ *  server apart (no saved name, no city, no size), the exact name is the name: "Server" alone is no answer to "which one".
+ *  Null where there is no exact name either. */
+export function computerServers(rows: readonly unknown[]): (ServerPlace | null)[] {
+  const facts = rows.map(computerPresentation);
+  return serverDisplays(facts).map((d, i) => {
+    const host = exact(rows[i]);
+    if (!d.named && !d.includesCity && !d.includesSize) return host ? { name: host } : null;
+    const city = d.includesCity ? '' : facts[i]!.city;
+    return { name: d.label, ...(d.named ? { saved: true as const } : {}), ...(host ? { host } : {}), ...(city ? { city } : {}) };
+  });
 }
 
 /** GET /servers, /rentals and usage snapshots. Only a real rental establishes dedicated hardware by itself. */

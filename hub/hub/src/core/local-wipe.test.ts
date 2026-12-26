@@ -284,13 +284,17 @@ describe('every store readable, every payment settled', () => {
     expect(w.navs).toEqual([]);
     expect(localStorage.getItem('hub_money_pending')).toContain('kpay00000000000004');
   });
-  it('a kept checkout return or resume marker is a payment not proven settled', async () => {
+  it('what was being chosen when Add funds opened is no payment: the notes of it hold nothing', async () => {
     await tab();
-    for (const k of ['hub_topup_return', 'hub_buy_resume', 'hub_market_resume']) {
-      sessionStorage.setItem(k, '{}');
-      expect(await removeLocalData(localWipeWarning()!, run)).toEqual({ kind: 'payments' });
-      sessionStorage.removeItem(k);
-    }
+    sessionStorage.setItem('hub_buy_resume', JSON.stringify({ kind: 'subserver', user: UID, plan: 'starter', title: 'Starter', at: Date.now() }));
+    sessionStorage.setItem('hub_market_resume', JSON.stringify({ kind: 'stock', id: 'st1', days: '30', at: Date.now() }));
+    expect(localWipeWarning()!.payments).toBe('settled');
+  });
+  it('a kept checkout return is a payment not proven settled', async () => {
+    await tab();
+    sessionStorage.setItem('hub_topup_return', '{}');
+    expect(await removeLocalData(localWipeWarning()!, run)).toEqual({ kind: 'payments' });
+    sessionStorage.removeItem('hub_topup_return');
     for (const k of ['hub_money_upgrade', 'hub_market_pending', 'hub.v3.rent_pending', 'hub.v3.topup_pending']) {
       localStorage.setItem(k, JSON.stringify([{ user_id: UID }]));
       expect((await removeLocalData(localWipeWarning()!, run)).kind).toBe('payments');

@@ -26,3 +26,24 @@ describe('reads after a change', () => {
     expect(reads('destinationResume')).toEqual(expect.arrayContaining(['destinations', 'fwdRules']));
   });
 });
+
+// A change whose answer got lost is settled by its own reads: its proof gets their answers in the order they are named.
+describe('deleting or restoring a mailbox, its answer lost', () => {
+  const ID = '7b0000000000000000000002';
+  const proved = (k: 'mailboxRemove' | 'mailboxRestore', state: string): unknown => {
+    const box = { id: ID, state };
+    const answers: Record<string, readonly unknown[]> = { mailbox: [box], mailboxes: [{ items: [box], next: null }], usage: [{}] };
+    const { proves } = (mailTable.changes as unknown as Record<string, { proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => unknown }>)[k]!;
+    return proves({ id: ID }, reads(k).map((r) => answers[r]!));
+  };
+
+  it('is known to have gone through once the mailbox shows it', () => {
+    expect(proved('mailboxRemove', 'deleting')).toBe('applied');
+    expect(proved('mailboxRestore', 'active')).toBe('applied');
+  });
+
+  it('stays unknown while the mailbox shows what it was', () => {
+    expect(proved('mailboxRemove', 'active')).toBeUndefined();
+    expect(proved('mailboxRestore', 'deleting')).toBeUndefined();
+  });
+});

@@ -66,10 +66,14 @@ const mailbox = (id: string, address: string, o: W = {}): W => ({
   plus_addressing: true, created_at: NOW - 40 * DAY, retention_days: 'none', trash_days: 30, realm_ids: [REALM], project_id: null, pgp_encrypt_fingerprint: null, revision: 1, ...o,
 });
 
-/** Each sample domain's own proof value (the API gives every claim its own); a domain added here gets the first. */
+/** Each sample domain's own proof value (the API gives every claim its own, 32 hex digits after the name); a domain added
+ *  here gets the first. */
 const PROOF: Readonly<Record<string, string>> = {
-  [id24('d0', 1)]: 'hoody-verify=a41d07c2', [id24('d0', 3)]: 'hoody-verify=5be18f60', [id24('d0', 4)]: 'hoody-verify=c93a2d4b',
+  [id24('d0', 1)]: 'hoody-verify=a41d07c29e5b4f3086d1c7ea52b9f604',
+  [id24('d0', 3)]: 'hoody-verify=5be18f60d2734ac9b8150fe67c3da942',
+  [id24('d0', 4)]: 'hoody-verify=c93a2d4b71f046e5a02c8db93e6f5718',
 };
+export const PROOF_NEW = 'hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce';
 /** What the last check saw where a sample domain differs from what its states alone say: shop.example.test has added
  *  nothing yet, and on mail.example.test the DNS provider put the domain after each MX host (the classic slip the page's
  *  hint is about), so both MX values are wrong. */
@@ -85,7 +89,7 @@ function domainDetail(d: W): W {
   const proved = d.state !== 'pending_proof' && d.state !== 'review';
   const mxOk = d.mx_state === 'ok', dkimOk = d.dkim_state === 'ok';
   const seen = (vals: string[]) => (d.last_check_at === null ? null : vals);
-  const proof = PROOF[String(d.id)] ?? 'hoody-verify=7f3c9a1e';
+  const proof = PROOF[String(d.id)] ?? PROOF_NEW;
   const own = SEEN[String(d.id)] ?? {};
   const mx = own.mx ?? (mxOk ? ['mx1.hoody.email', 'mx2.hoody.email'] : ['mx1.hoody.email']);
   return {
@@ -392,6 +396,11 @@ export interface Opts {
   readonly suspended?: boolean;
   /** With `suspended`: the hold's reason (default auto_bounce; pool_low: the send pool's low-pool pause). */
   readonly holdReason?: string;
+  /** Hoody's own stop of everybody's outgoing email: the usage read says held (`kill_switch`, the word it also uses for
+   *  a stop of this account alone), forwarding is paused with it, and the account's own read has no hold. */
+  readonly pausedForAll?: boolean;
+  /** Ada's work mailbox is being deleted: it can be restored for six more days. */
+  readonly workDeleting?: boolean;
   /** An editor with no mailbox of their own: only the shared orders@ mailbox (Work on). Use with `editor` (its mail reads as the main mailbox's). */
   readonly sharedOnly?: boolean;
   /** The account is frozen: mail reads, writes are off. */
@@ -485,7 +494,7 @@ function freshWorld(o: Opts): World {
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, unread: { inbox: 2, held: 1, spam: 1 } }),
   ] : [
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, subdomain: SUB, unread: { inbox: 2, held: 1, spam: 1 } }),
-    mailbox(MB_WORK, `work@${SUB.domain_name}`, { display_name: 'Ada at work', unread: { inbox: 1, held: 0, spam: 0 }, storage: { used_bytes: o.near ? 1_990_000_000 : 64_000_000, max_bytes: 2048 * 1024 * 1024, as_of: NOW } }),
+    mailbox(MB_WORK, `work@${SUB.domain_name}`, { display_name: 'Ada at work', unread: { inbox: 1, held: 0, spam: 0 }, storage: { used_bytes: o.near ? 1_990_000_000 : 64_000_000, max_bytes: 2048 * 1024 * 1024, as_of: NOW }, ...(o.workDeleting ? { state: 'deleting', restore_until: NOW + 6 * DAY, restorable: true } : {}) }),
     mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: o.member ? 'read' : o.editor ? 'edit' : 'owner', realm_ids: [REALM], project_id: o.shared || o.member ? PROJECT_SHARED : null }),
   ];
   const everyAddress: W[] = o.empty || o.noAccount ? [] : [
@@ -637,8 +646,8 @@ export function world(o: Opts = {}): FixtureRule[] {
     // A shared-only editor's summary lists none of theirs, as the API's (it counts the person's own mailboxes).
     const mbs = visible().filter((m) => !o.sharedOnly || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, unread: m.unread }));
     return {
-      mailboxes: mbs, unread_total: mbs.reduce((n, m) => n + Number((m.unread as W).inbox), 0), sending_state: o.suspended ? 'held' : 'ok',
-      forwarding_paused: o.fwdPaused === true, domains_failing: o.domainFailing ? 1 : 0, poll_seconds: 60, ...(o.realmLimited ? {} : { sends_today: 12, sends_max: 100 }),
+      mailboxes: mbs, unread_total: mbs.reduce((n, m) => n + Number((m.unread as W).inbox), 0), sending_state: o.suspended || o.pausedForAll ? 'held' : 'ok',
+      forwarding_paused: o.fwdPaused === true || o.pausedForAll === true, domains_failing: o.domainFailing ? 1 : 0, poll_seconds: 60, ...(o.realmLimited ? {} : { sends_today: 12, sends_max: 100 }),
     };
   };
   return [
@@ -664,7 +673,7 @@ export function world(o: Opts = {}): FixtureRule[] {
         items: lower
           ? tierItems(lower, { mailboxesUsed: ownCount, zero: o.noServer === 'zero', noUsed: o.realmLimited === true, sendsUsed: sendsFull ? 5 : o.sendsUsed })
           : usageItems({ sendsUsed: sendsFull ? 100 : o.sendsUsed, mailboxesUsed: o.mailboxesFull ? 10 : visible().length, mode: o.notEntitled ? 'none' : 'full', forwarding: !o.forwardingOff, noUsed: o.realmLimited === true, noDomains: o.notEntitled === true, zeroAliases: o.zeroAliases }),
-        sending: { mode: o.notEntitled || o.noServer ? 'none' : 'full', state: o.suspended ? 'held' : 'ok', ...(o.suspended ? { reason_code: o.holdReason ?? 'auto_bounce' } : {}), external_available: true },
+        sending: { mode: o.notEntitled || o.noServer ? 'none' : 'full', state: o.suspended || o.pausedForAll ? 'held' : 'ok', ...(o.suspended ? { reason_code: o.holdReason ?? 'auto_bounce' } : o.pausedForAll ? { reason_code: 'kill_switch' } : {}), external_available: true },
         forwarding: { available: o.forwardingOff ? 'off' : 'on' }, hooks: { computer_targets_available: !o.computerHooksOff }, image_proxy: !o.noImageProxy, ai_filter: { available: true },
         mailboxes: visible().filter((m) => !lower || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, storage_used_bytes: (m.storage as W).used_bytes, storage_max_bytes: (m.storage as W).max_bytes, sends_today: lower === 'free' ? Math.min(4, o.sendsUsed ?? 0) : lower ? 0 : 4, sends_max: lower === 'free' ? 5 : lower ? 0 : 250 })),
       });
@@ -1210,6 +1219,10 @@ export default defineFixtures({
     usageNear: world({ near: true }),
     /** Sending held (bounce rate). */
     suspended: world({ suspended: true }),
+    /** Outgoing email stopped for everybody: nothing is wrong with this account. */
+    pausedForAll: world({ pausedForAll: true }),
+    /** A mailbox being deleted: no inbox in the rail, its row and its own page say until when it can be restored. */
+    workDeleting: world({ workDeleting: true }),
     /** The account is frozen: mail reads, every write is off. */
     accountFrozen: world({ frozen: true }),
     /** Forwarding not released yet. */

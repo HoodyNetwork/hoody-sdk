@@ -3,14 +3,14 @@
  Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]
  Files                 │  Command
  Bots                  │
- Email               3 │  in 3 days   Oct 26, 02:00
- Domains               │  in 4 days   Oct 27, 02:00
- Board                 │  in 5 days   Oct 28, 02:00
- Demo                  │
- Vault                 │
-                       │  History                                                                                     █
-On atlas ▾             │  Times are in the computer's time zone.                                                      █
- Programs              │                                                                                              █
+ Email               3 │  in 9 hours  02:00
+ Domains               │  in 2 days   Oct 25, 02:00
+ Board                 │  in 3 days   Oct 26, 02:00
+ Demo                  │  in 4 days   Oct 27, 02:00
+ Vault                 │  in 5 days   Oct 28, 02:00                                                                   █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │  History                                                                                     █
 ▌Schedules             │      Started                  Result                                                  Took   █
  Scripts               │      Today 02:00              ✓ Worked                                          1 min 34 s   █
  Logs                  │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █

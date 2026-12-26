@@ -157,7 +157,7 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
   );
   const actionRow = showActions ? (
     <Box dir="row" gap={1} shrink={0} wrap>
-      {actions}
+      {typeof actions === 'function' ? actions(ids) : actions}
       {revealShown && reveal ? (
         <Button size="sm" variant="ghost" autoFocus={refocus.current} onPress={() => setOpen(true)} isDisabled={locked} literal={reveal.literal}>{reveal.label}</Button>
       ) : null}

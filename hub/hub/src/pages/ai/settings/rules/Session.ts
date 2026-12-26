@@ -23,7 +23,7 @@ import type { Live, HoldRec } from './Session.pure';
 export { SETTINGS_AGENT, scopeKeyOf, createBody, SessionError, isLostSession } from './Session.pure';
 export type { SettingsAt, CreateBody, SessionApi, SessionFailure, SessionState, Hold, SettingsSessions, SessionDeps } from './Session.pure';
 import type { SettingsAt, SessionApi, SessionFailure, Hold, SettingsSessions, SessionDeps } from './Session.pure';
-import { agent, agentLoginOf, agentSignInRoutes, api, capture, hostEnv, isRealmOrGlobal, newKey, outcomeOf } from '@core';
+import { agent, agentLoginOf, agentSignInRoutes, api, capture, hostEnv, isRealmOrGlobal, newKey, outcomeOf, restartedSince } from '@core';
 import { leases as pageLeases, type LeaseHandle, type LeaseManager } from '@kit';
 import { capOn, capsOk, checkStarted, gatedCreate, routes as askRoutes, seg } from '@ask/io';
 import { sessionRoutes } from './routes';
@@ -125,7 +125,7 @@ export function createSettingsSessions(deps: SessionDeps = {}): SettingsSessions
     const sid = (res as { session_id?: unknown } | null)?.session_id;
     const bad = checkStarted(res, { realm: at.realm, container: at.target.container.id, owner });
     if (!seg(sid)) throw new SessionError('unknown');
-    const made = { at, sid, handle: null as unknown as LeaseHandle, ref: refOf(at, sid), version };
+    const made = { at, sid, handle: null as unknown as LeaseHandle, ref: refOf(at, sid), version, since: Date.now() };
     // MISMATCH (well-formed evidence of another binding) is a binding failure; MISSING (the reply lacks the evidence) proves nothing
     // either way and reads unknown. Either way the session this create made is never used, so it is closed.
     if (bad) { void io.close(at, sid, false).catch(() => undefined); throw new SessionError(bad === 'MISMATCH' ? 'binding' : 'unknown'); }
@@ -140,6 +140,8 @@ export function createSettingsSessions(deps: SessionDeps = {}): SettingsSessions
 
   async function ensureOpen(h: HoldRec): Promise<Live> {
     if (h.dead || h.gen !== gen) throw new SessionError('superseded');
+    // The computer was restarted since: what its older agent could do says nothing about the one that answers now.
+    if (cur && restartedSince(cur.at.target.container.id, cur.since)) replaceLost(cur.sid);
     if (cur) return cur;
     if (!opening || opening.gen !== gen) {
       const mine = gen;

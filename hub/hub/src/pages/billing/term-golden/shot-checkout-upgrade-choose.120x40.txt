@@ -3,26 +3,26 @@
  Computers             │ Choose plan
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   ↑ New plan                                                                  Price
- Board                 │   Pro                                                                         $25.00 / month
- Demo                  │   Swift Otter is on Plus. Pick a bigger plan for it.
- Vault                 │   Included Hoody AI
-                       │
-On atlas ▾             │
- Programs              │ Computers               30
- Schedules             │ vCPU cores              6
- Scripts               │ Memory                  16 GB
- Logs                  │ Disk                    200 GB
- Tunnels               │ Disk speed              800 MiB/s
- Notes                 │ Network                 200 Mbps
- AI    Waiting for you │ Snapshots per computer  100
- VMs                   │ Custom computer URLs    250
-                       │ Bot URLs                250
-                       │ Included Hoody AI       5× the standard AI allowance
+ Email               3 │ ↑ New plan                                                                      Price
+ Domains               │ Pro                                                                             $25.00 / month
+ Board                 │ Swift Otter is on Plus. Pick a bigger plan for it.
+ Demo                  │ Included Hoody AI
+ Vault                 │
+                       │ Computers               30
+On atlas ▾             │ vCPU cores              6
+ Programs              │ Memory                  16 GB
+ Schedules             │ Disk                    200 GB
+ Scripts               │ Disk speed              800 MiB/s
+ Logs                  │ Network                 200 Mbps
+ Tunnels               │ Snapshots per computer  100
+ Notes                 │ Custom computer URLs    250
+ AI    Waiting for you │ Bot URLs                250
+ VMs                   │ Included Hoody AI       5× the standard AI allowance
                        │
                        │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
                        │ What an upgrade does
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │

@@ -46,6 +46,7 @@
   "loading": "불러오는 중…",
   "notFound": "이 주소에 페이지가 없어요.",
   "leave.intro": "지금 Hub에서 나갈까요?",
+  "leave.botDraft": "Bot 메시지 입력란에 쓴 내용은 보관되지 않아요.",
   "leave.confirm": "그래도 나가기",
   "leave.body_other": "이 Hub에서 업로드 또는 변경 작업 {{count}}건이 아직 진행 중이에요. 나가면 작업이 중단되지만 각 작업은 이미 반영됐을 수 있어요. 나중에 다시 확인하세요.",
   "account.leave": "Hub 나가기",

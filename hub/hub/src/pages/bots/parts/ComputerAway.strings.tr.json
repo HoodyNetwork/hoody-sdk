@@ -1,0 +1,11 @@
+{
+  "gone": "Bu Bot'un bilgisayarı burada yok",
+  "goneBody": "Silinmiş olabilir, başka bir grupta olabilir veya size ait olmayabilir. Başka bir gruptaysa o gruba geçin. Değilse listeden başka bir Bot seçin.",
+  "goneEverywhereBody": "Silinmiş olabilir veya size ait olmayabilir. Listeden başka bir Bot seçin.",
+  "goneLine": "Bu Bot'un bilgisayarı burada yok. Silinmiş olabilir, başka bir grupta olabilir veya size ait olmayabilir. Başka bir gruptaysa o gruba geçin.",
+  "goneEverywhereLine": "Bu Bot'un bilgisayarı burada yok. Silinmiş olabilir veya size ait olmayabilir.",
+  "unsure":"Bu Bot'un bilgisayarı bulunamadı",
+  "unsureBody": "Hub buradaki bilgisayarların tümünü tek seferde okuyamadı. Bu yüzden bu bilgisayarın artık olmadığı kesin değil. Tekrar deneyin veya listeden başka bir Bot seçin.",
+  "later": "Bu Bot burada açılamıyor",
+  "laterBody": "Bot'lar sayfası buradaki ilk {{max}} bilgisayarı listeler ve {{name}} bunların arasında değil. Daha az bilgisayarı olan bir grupta da varsa o gruba geçin."
+}

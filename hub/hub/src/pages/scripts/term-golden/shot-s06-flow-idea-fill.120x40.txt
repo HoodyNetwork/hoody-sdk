@@ -11,17 +11,17 @@
                        │  A key is made for you when it goes live.
 On atlas ▾             │
  Programs              │
- Schedules             │  Questions
-▌Scripts               │  ▸ What is a script?
- Logs                  │  ▸ Do I need to know how to code?
- Tunnels               │  ▸ What can a script do?
- Notes                 │  ▸ How does the assistant write a script?
- AI    Waiting for you │  ▸ How do I make a script run on a schedule?
- VMs                   │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+ Schedules             │
+▌Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
 Account                │
@@ -33,7 +33,7 @@ Account                │
  Account               │
                        │
  + Rent servers        │
- Guide                 │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: the computer checks the code.
 hub.example.test       │  [Back]                                                                   [Cancel]   Continue

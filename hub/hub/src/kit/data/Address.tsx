@@ -2,6 +2,7 @@
 // (core maskAddress: the middle of every 24-hex id hidden), while Copy, Open and the QR code take the whole address.
 import type { ReactNode } from 'react';
 import { maskAddress } from '@core';
+import { openTab } from '../../core/host-env';
 import { IconButton, cx } from '../controls/Button';
 import { ExtLink, webAddress } from '../controls/Link';
 import { QrButton } from '../qr/Qr';
@@ -66,7 +67,7 @@ export function AddressField({ url, label, idle, resetKey, reach, className }: A
           label={t(idle ? 'address.openIdle' : 'address.open', { what: label })}
           isDisabled={!web}
           onPress={() => {
-            if (web) window.open(web, '_blank', 'noopener');
+            if (web) openTab(web, 'noopener');
           }}
         />
         <QrButton url={web || undefined} name={label} size="sm" {...(resetKey !== undefined ? { resetKey } : {})} {...(reach !== undefined ? { reach } : {})} />

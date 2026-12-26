@@ -108,7 +108,7 @@ const counted = (n: number) => ({ count: n, n: formatNumber(n) });
 export const MAIL_DOMAIN = '@hoody.email';
 
 /** An InfoTip's list of facts. */
-type TipRows = Exclude<InfoTipProps['text'], string>;
+type TipRows = Extract<InfoTipProps['text'], readonly { label: string }[]>;
 
 /** The row's value, short enough for a narrow card on its label line: mailboxes and the domain they are on, then what
  *  the plan may send a day (the numbers from the API answer only). The ramp start is in the tip (emailTip). */

@@ -29,15 +29,18 @@ describe('Launcher list', () => {
     expect(await screen.findByText(strings['chip.sharesTip'])).toBeInTheDocument();
   });
 
-  it('keeps a distinct, stable kit tint across recent and catalogue entries', async () => {
+  it('gives an app one mark: the same in the recent, catalogue and opened lists, another app another one', async () => {
     const { panel, catalog } = await launcher();
-    const tint = (row: HTMLElement) => row.querySelector('[class*="rc-"]')?.className.match(/\brc-\w+/)?.[0];
+    const mark = (row: HTMLElement) => row.querySelector('svg')?.innerHTML;
     const copies = within(panel).getAllByRole('row', { name: /Firefox/ });
     expect(copies).toHaveLength(2);
-    const firefox = tint(copies[0]!);
+    const firefox = mark(copies[0]!);
     expect(firefox).toBeTruthy();
-    expect(tint(copies[1]!)).toBe(firefox);
-    const jupyter = tint(within(catalog).getByRole('row', { name: /JupyterLab/ }));
+    expect(mark(copies[1]!)).toBe(firefox);
+    // The Apps tab behind the drawer (hidden from assistive tech while the drawer is open).
+    const opened = screen.getByRole('table', { name: strings['tab.open'], hidden: true });
+    expect(mark(within(opened).getByRole('row', { name: /Firefox/, hidden: true }))).toBe(firefox);
+    const jupyter = mark(within(catalog).getByRole('row', { name: /JupyterLab/ }));
     expect(jupyter).toBeTruthy();
     expect(jupyter).not.toBe(firefox);
   });

@@ -1,0 +1,12 @@
+{
+  "add": "Aggiungi una skill",
+  "way.hub": "Trovane una nello Skill Hub",
+  "way.hub.line": "Skill pubblicate da altre persone. Ne leggi una prima di installarla.",
+  "way.import": "Porta qui da Claude o Codex",
+  "way.import.line": "Copia le skill che conservano già su questo computer.",
+  "way.write": "Fattene scrivere una",
+  "way.write.line": "Avvia una nuova chat con un agente che scrive skill insieme a te.",
+  "empty.title": "Qui non ci sono ancora skill",
+  "empty.body": "Una skill insegna agli agenti un'attività, come compilare un PDF.",
+  "empty.hint": "Oppure metti una cartella con un file SKILL.md sotto ~/.hoody/skills sul computer."
+}

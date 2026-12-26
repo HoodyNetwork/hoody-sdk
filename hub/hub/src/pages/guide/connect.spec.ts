@@ -1,4 +1,4 @@
-// Guide Connect's ways to connect and their panel are one framed block,
+// Guide Connect's ways to connect (a list with icons) and their panel stand side by side with no frame of their own,
 // and every kit step code line is a 34 px box with its copy button attached as a 36 px cell. Measured through the real
 // page and the kit gallery in both themes; text and code colours keep 4.5:1 on their new fills.
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -31,78 +31,54 @@ async function connect(page: Page, theme: 'light' | 'dark') {
   await gotoHub(page, '/guide#connect', { theme });
   const rail = page.getByRole('group', { name: strings['connect.pickDoor'] });
   await expect(rail).toBeVisible();
-  return { rail, plate: rail.locator('xpath=..'), panel: rail.locator('xpath=..').getByRole('region').first() }; // reason: the plate's own panel region comes before any region inside it
+  const box = rail.locator('xpath=../..'); // the box that holds the list of ways and the panel
+  return { rail, box, panel: box.getByRole('region').first() }; // reason: the panel's own region comes before any region inside it
 }
+
+/** The first solid background under an element's text. */
+const fill = (l: Locator) =>
+  l.evaluate((el) => {
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const c = getComputedStyle(n).backgroundColor;
+      if (/^rgb\([^/]*\)$/.test(c)) return c;
+    }
+    return 'rgb(255, 255, 255)';
+  });
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`ways to connect (${theme})`, () => {
-    test('the rail and its panel are one framed plate, the current way opens into the panel', async ({ page }) => {
-      const { rail, plate, panel } = await connect(page, theme);
+    test('the ways and their panel stand side by side with no frame, each way with its icon', async ({ page }) => {
+      const { rail, box, panel } = await connect(page, theme);
       const doors = rail.getByRole('button');
-      const current = rail.locator('[aria-pressed="true"]');
-      const other = rail.locator('[aria-pressed="false"]').first();
-      expect(await style(plate, 'border-top-width')).toBe('1px');
-      expect(await style(plate, 'border-top-style')).toBe('solid');
-      expect(await style(rail, 'border-right-width')).toBe('1px');
-      // the rail is 176 px from the frame's inner edge, with no gap before the panel
-      const pb = (await plate.boundingBox())!;
+      expect(await style(box, 'border-top-width')).toBe('0px');
+      expect(await style(box, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+      expect(await style(panel, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+      // the ways are 176 px wide, a gap stands before the panel, and both begin at one height
       const rb = (await rail.boundingBox())!;
       const qb = (await panel.boundingBox())!;
-      expect(Math.round(rb.x - pb.x)).toBe(1);
       expect(Math.round(rb.width)).toBe(176);
-      expect(Math.round(qb.x - (rb.x + rb.width))).toBe(0);
-      // 42 px rows split by a 1 px line, square
-      expect(Math.round((await doors.first().boundingBox())!.height)).toBe(42);
-      expect(await style(other, 'border-bottom-width')).toBe('1px');
-      expect(await style(other, 'border-top-left-radius')).toBe('0px');
-      // the current way takes the panel colour and covers the rail's line
-      // the panel shows the plate's fill (it paints none of its own)
-      const panelBg = await style(plate, 'background-color');
-      expect(['rgba(0, 0, 0, 0)', panelBg]).toContain(await style(panel, 'background-color'));
-      expect(await style(current, 'background-color')).toBe(panelBg);
-      expect(await style(rail, 'background-color')).not.toBe(panelBg);
-      const cb = (await current.boundingBox())!;
-      expect(Math.round(cb.x + cb.width)).toBe(Math.round(rb.x + rb.width));
-      expect(await style(current, 'box-shadow')).toMatch(/inset 4px 0px 0px 0px|4px 0px 0px 0px inset/);
+      expect(qb.x).toBeGreaterThan(rb.x + rb.width);
+      expect(Math.round(qb.y)).toBe(Math.round(rb.y));
+      await expect(doors.locator('svg')).toHaveCount(await doors.count());
       // text keeps 4.5:1 on its fill
-      const railBg = rgb(await style(rail, 'background-color'));
-      expect(contrast(rgb(await style(other, 'color')), railBg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(rgb(await style(current, 'color')), rgb(panelBg))).toBeGreaterThanOrEqual(4.5);
-      if (theme === 'light') {
-        expect(await style(plate, 'border-top-color')).toBe('rgb(156, 156, 156)');
-        expect(railBg.slice(0, 3)).toEqual([228, 228, 228]);
-        expect(panelBg).toBe('rgb(248, 248, 248)');
-        expect(await style(other, 'border-bottom-color')).toBe('rgb(207, 207, 207)');
-        expect(await style(other, 'color')).toBe('rgb(92, 92, 92)');
-        expect(await style(current, 'color')).toBe('rgb(16, 16, 16)');
-        expect(await style(current, 'box-shadow')).toContain('rgb(238, 255, 34)');
-        expect(await style(panel, 'padding')).toBe('14px 16px 18px');
+      for (const way of [rail.locator('[aria-pressed="true"]'), rail.locator('[aria-pressed="false"]').first()]) {
+        expect(contrast(rgb(await style(way, 'color')), rgb(await fill(way)))).toBeGreaterThanOrEqual(4.5);
       }
     });
 
-    test('the current way keeps its panel fill under hover and press, and its 4 px bar beside the focus ring', async ({ page }) => {
-      const { rail, plate } = await connect(page, theme);
+    test('the arrow keys, Home and End pick a way and focus it, and the focused way shows the ring', async ({ page }) => {
+      const { rail } = await connect(page, theme);
+      const way = (id: 'ai' | 'coding' | 'browser') => rail.getByRole('button', { name: strings[`door.${id}`] });
       const current = rail.locator('[aria-pressed="true"]');
-      const panelBg = await style(plate, 'background-color');
-      await current.hover();
-      await expect(current).toHaveAttribute('data-hovered');
-      expect(await style(current, 'background-color'), 'hovered: the panel fill stays under the tint').toBe(panelBg);
-      expect(await style(current, 'background-image'), 'hovered: the hover tint is laid over it').toContain('linear-gradient');
-      await page.mouse.down();
-      await expect(current).toHaveAttribute('data-pressed');
-      expect(await style(current, 'background-color'), 'pressed: the panel fill stays under the tint').toBe(panelBg);
-      expect(await style(current, 'background-image'), 'pressed: the press tint is laid over it').toContain('linear-gradient');
-      await page.mouse.up();
-      await page.mouse.move(0, 0);
-      // reach the current way by Tab (keyboard focus shows the ring; a scripted focus() does not)
       await current.focus();
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.press('Tab');
-      await expect(current).toBeFocused();
-      await expect(current).toHaveAttribute('data-focus-visible');
-      const shadow = await style(current, 'box-shadow');
-      expect(shadow, 'focused: the 4 px bar stays').toMatch(/inset 4px 0px 0px 0px|4px 0px 0px 0px inset/);
-      expect(shadow, 'focused: the focus ring shows beside it').toMatch(/0px 0px 0px 4px(?! inset)/);
+      await page.keyboard.press('Home');
+      await expect(way('ai')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(way('coding')).toBeFocused();
+      await expect(way('coding')).toHaveAttribute('aria-pressed', 'true');
+      expect(await style(way('coding'), 'box-shadow')).not.toBe('none');
+      await page.keyboard.press('End');
+      await expect(way('browser')).toBeFocused();
     });
 
     test('a refused copy cell keeps its fill on hover', async ({ page }) => {

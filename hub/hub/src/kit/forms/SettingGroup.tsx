@@ -268,8 +268,8 @@ export interface GroupRowProps {
   /** Stop tracking a `pending` outcome: a text button after Check again on the row's outcome line (Outcome `onStop`).
    *  The page asks first in its own words; absent = no button. */
   onStop?: () => void;
-  /** Controls associated with this content. */
-  actions?: ReactNode;
+  /** What stands at the row's end: its buttons, or a state that has no control here. A function gets the row's ids, as `children`. */
+  actions?: ReactNode | ((ids: SettingIds) => ReactNode);
   /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
   /** Extra class for the component root. */
@@ -444,7 +444,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
         )}
         {code && (
           <code className={s.code} data-sg-code="">
-            {code}
+            <bdi dir="ltr">{code}</bdi>
           </code>
         )}
       </div>
@@ -459,7 +459,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
             )}
             {(showActions || reset) && (
               <div className={s.actions} data-sg-actions="" data-act-slot="">
-                {showActions && actions}
+                {showActions && (typeof actions === 'function' ? actions(ids) : actions)}
                 {showActions && revealShown && reveal && (
                   <Button ref={opener} size="sm" variant="ghost" aria-expanded={false} aria-controls={editorId} onPress={() => setOpen(true)} isDisabled={locked} literal={reveal.literal} data-sg-opener="">
                     {reveal.label}

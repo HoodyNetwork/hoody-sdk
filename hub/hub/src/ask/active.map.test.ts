@@ -49,7 +49,7 @@ function fake(init: Partial<Snapshot> = {}, ahead: Partial<Record<string, (...a:
     activation: () => ({ journal: true, ref: { computer: 'c', realm: REF.realm, sid: 'S', target: {} }, strict: false }),
     send: m('send', () => false), decide: m('decide'), answer: m('answer'), stop: m('stop'), check: m('check'), checkDecision: m('checkDecision'),
     dismissDecision: m('dismissDecision'), canDismiss: m('canDismiss', () => false), attach: m('attach'), unattach: m('unattach'),
-    checkNow: m('checkNow'),
+    checkNow: m('checkNow'), takeBack: m('takeBack', () => null), waitsForSignIn: () => false, leftUnsent: () => false, leftInChat: () => false,
     attemptOf: (k: string) => att.get(k),
     decisionProof: (r: string) => proofs.get(r),
     claimWaiting: (r: string) => waiting.has(r),

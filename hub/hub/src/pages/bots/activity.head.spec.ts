@@ -46,7 +46,8 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   test.describe(`at ${width} px`, () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await gotoHub(page, URL, { state: 'idle' });
+      // Nothing waits, no task either: the thread opens at its end, not at a card.
+      await gotoHub(page, URL, { state: 'quietNoTasks' });
       await expect(page.getByRole('textbox', { name: 'Message the Bot' })).toBeVisible();
       await expect.poll(async () => (await look(page)).left, 'opens at its end').toBeLessThanOrEqual(1);
       const dock = (await page.locator('#hub-main [data-say-dock]').boundingBox())!;

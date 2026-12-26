@@ -1,0 +1,7 @@
+{
+  "open": "Demander à l'équipe",
+  "label": "De quelle aide avez-vous besoin ?",
+  "withPage": "Joint à l'envoi : cette page ({{page}}). Ne collez jamais de mots de passe, de clés ni de jetons.",
+  "withComputer": "Joint à l'envoi : cette page ({{page}}) et le nom de votre ordinateur ({{computer}}). Ne collez jamais de mots de passe, de clés ni de jetons.",
+  "sent": "Envoyé. Nous répondons dans Support."
+}

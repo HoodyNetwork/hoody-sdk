@@ -111,6 +111,8 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
   const set =
     <K extends keyof Form>(k: K) =>
     (v: Form[K]) => {
+      // While a save is out nothing changes (the fields are held too): the drawer closes on what was sent.
+      if (busy) return;
       setForm((f) => ({ ...f, [k]: v }));
       setRefusal(null);
       setPre(null);
@@ -202,9 +204,11 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
           known={known}
           used={used}
           busy={busy}
+          locked={busy}
           set={set}
           errOf={errOf}
           onPreset={(pr) => {
+            if (busy) return;
             setForm(applyPreset(form, pr, known));
             setRefusal(null);
             setUsed(pr);

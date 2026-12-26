@@ -1,7 +1,5 @@
-// The Keys title is on the first row under the top bar, as on every other page. Keys has a frame of its own
-// (parts/Frame.tsx) whose header keeps 16px above it on the web (keys.module.css .frameHead); in a terminal that was
-// one blank row above the title, on a page with 22 rows at 80x24. The terminal's value is a row of
-// scripts/term/css-translate/term-decls.ts.
+// The Keys title is on the first row under the top bar, as on every other page: a blank row above it is one of the 22
+// rows a page has at 80x24.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 

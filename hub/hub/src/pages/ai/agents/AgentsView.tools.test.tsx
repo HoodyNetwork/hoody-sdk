@@ -146,12 +146,20 @@ const rerender = async (p: AgentsViewProps) => { await act(async () => { setProp
 // A row's name carries its description too, so the agent is chosen by its own name cell (exact text).
 const pick = async (name: string) => {
   const index = await screen.findByRole('table', { name: agentStrings['list.label'] });
+  // The agents Hoody starts itself stand in a group that is closed at first.
+  if (name === 'bot') await userEvent.click(await within(index).findByRole('button', { name: new RegExp(`^${agentStrings['group.owned']}`), expanded: false }));
   await userEvent.click(await within(index).findByText(name, { selector: 'bdi' }));
 };
-// Each tools group is a fold, open until the person closes it; a box is reached by pressing every closed group's title first.
+/** The words of an agent's row in the list. */
+const listRow = (name: string) => within(screen.getByRole('table', { name: agentStrings['list.label'] })).getByText(name, { selector: 'bdi' }).closest('tr')!.textContent ?? '';
+/** Opens More settings (the agent's file, its settings, Reset and Delete). */
+const openMore = () => { for (const b of screen.queryAllByRole('button', { name: agentStrings['more.open'], expanded: false })) fireEvent.click(b); };
+// The list of ticks is a fold on the agent's page, and each tools group in it another; a box is reached by pressing every closed
+// title first.
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ticksTitle = new RegExp(`^(${esc(w('fold.choose'))}|${esc(w('fold.see'))})`);
 const groupTitle = new RegExp(`^(${(['group.coding', 'group.agents', 'group.web', 'group.todos', 'group.automation', 'group.memory', 'group.logs', 'group.fleet', 'group.more', 'group.other'] as const).map((g) => esc(w(g))).join('|')}) · `);
-const openGroups = () => { for (const b of screen.queryAllByRole('button', { name: groupTitle, expanded: false })) fireEvent.click(b); };
+const openGroups = () => { for (const title of [ticksTitle, groupTitle]) for (const b of screen.queryAllByRole('button', { name: title, expanded: false })) fireEvent.click(b); };
 /** A tool's English name, the name its box has (an id the table does not know shows as itself). */
 const toolName = (tool: string): string => (toolNames as Record<string, string>)[`name.${tool}`] ?? tool;
 const box = (tool: string) => { openGroups(); return screen.getByRole('checkbox', { name: toolName(tool) }); };
@@ -169,33 +177,52 @@ afterEach(() => {
 });
 
 describe('the tools on the agent page', () => {
-  it('choosing an agent shows its tools (groups with counts) between the overview and the file', async () => {
+  it('choosing an agent shows its tools (groups with counts) after its model and before the file', async () => {
     await show();
     await pick('helper');
     const tools = await screen.findByRole('heading', { name: strings.title });
+    // How far the tools reach is said at once; the list of ticks waits in its fold, whose line says how many are on.
+    const ticks = await screen.findByRole('button', { name: ticksTitle });
+    expect(ticks).toHaveAttribute('aria-expanded', 'false');
+    expect(ticks.textContent).toContain(w('group.count', { on: 2, total: 6 }));
+    expect(screen.queryByRole('checkbox', { name: toolName('read_file') })).toBeNull();
     await ready('read_file', true);
     // Each group's fold title carries its on/total count.
     expect(screen.getAllByRole('button', { name: new RegExp(`^${esc(w('group.title', { group: w('group.coding'), count: w('group.count', { on: 2, total: 5 }) }))}`) })).toHaveLength(1);
     // Nothing ticked differently yet: no save bar (it shows only while ticks are unsaved).
     expect(screen.queryByRole('button', { name: w('save.list') })).toBeNull();
     await fileLoaded('helper');
-    const overview = screen.getByRole('article', { name: /helper/ });
+    const model = screen.getByRole('heading', { name: agentStrings['ov.how'] });
     const file = editorOf('helper')!;
-    expect(overview.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(model.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(tools.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the list of ticks stays open while a tick is not saved, whatever is pressed, and can be closed again after Discard', async () => {
+    await show();
+    await pick('helper');
+    await ready('bash', true);
+    await userEvent.click(box('bash'));
+    const ticks = () => screen.getByRole('button', { name: ticksTitle });
+    await userEvent.click(ticks());
+    expect(ticks()).toHaveAttribute('aria-expanded', 'true');
+    expect(box('bash')).not.toBeChecked();
+    await userEvent.click(box('bash'));
+    await userEvent.click(ticks());
+    await waitFor(() => expect(ticks()).toHaveAttribute('aria-expanded', 'false'));
   });
 
   it('a product-owned agent shows its tools read-only: the overview\'s owned note (the tools say it no second time), no Save', async () => {
     await show();
     await pick('bot');
-    expect(await screen.findByText(agentStrings['ov.owned'])).toBeTruthy();
+    expect(await screen.findByText(agentStrings['ov.ownedBot'])).toBeTruthy();
     expect(screen.queryByText('Hoody sets these tools.')).toBeNull();
     await ready('bash', true);
     expect(box('bash')).toBeDisabled();
     expect(screen.queryByRole('button', { name: w('save.list') })).toBeNull();
   });
 
-  it('Save sends one setAgentTools with the whole list (no toggle) and the overview follows the list read again', async () => {
+  it('Save sends one setAgentTools with the whole list (no toggle) and the list\'s row follows the list read again', async () => {
     await show();
     await pick('helper');
     await ready('bash', true);
@@ -208,8 +235,7 @@ describe('the tools on the agent page', () => {
     expect(changes()[0]!.method).toBe('PATCH');
     expect(changes()[0]!.path).toBe('/agents/helper/tools');
     expect(changes()[0]!.body).toEqual({ tools: ['read_file'] });
-    const overview = screen.getByRole('article', { name: /helper/ });
-    await waitFor(() => expect(within(overview).getByText(fill(agentStrings['tools.count_one'], { count: 1 }))).toBeTruthy());
+    await waitFor(() => expect(listRow('helper')).toContain(fill(agentStrings['tools.count_one'], { count: 1 })));
   });
 
   it('strict with nothing ticked: the button says Save: no tools and the body carries none: true', async () => {
@@ -221,8 +247,7 @@ describe('the tools on the agent page', () => {
     await userEvent.click(screen.getByRole('button', { name: w('save.none') }));
     await waitFor(() => expect(changes()).toHaveLength(1));
     expect(changes()[0]!.body).toEqual({ tools: [], none: true });
-    const overview = screen.getByRole('article', { name: /helper/ });
-    await waitFor(() => expect(within(overview).getByText(agentStrings['tools.none'])).toBeTruthy());
+    await waitFor(() => expect(listRow('helper')).toContain(agentStrings['tools.none']));
   });
 
   it('another agent gets a fresh editor, and a delete under the same name (the host stays) gives the tools a fresh one too', async () => {
@@ -238,6 +263,7 @@ describe('the tools on the agent page', () => {
     await ready('bash', true);
     await userEvent.click(box('bash'));
     await fileLoaded('helper');
+    openMore();
     await userEvent.click(screen.getByRole('button', { name: ws('danger.delete') }));
     await userEvent.type(within(screen.getByRole('alertdialog')).getByRole('textbox'), 'helper');
     await userEvent.click(screen.getByRole('button', { name: ws('danger.delete.confirm') }));

@@ -1,0 +1,24 @@
+ Swift Otter                                                          [× Close]
+ Singapore · Bare metal · Active
+ ──────────────────────────────────────────────────────────────────────────────
+ ── Computers on this server ─────────────────────────────────────────────────█
+ None of this realm's computers is on this server. 3 of your computers in     █
+ other realms or in no realm are.                                             █
+                                                                              █
+ ── About this server ────────────────────────────────────────────────────────█
+ Plan            Paid                                                         █
+ Place           SG Singapore                                                 █
+ Status          ● Active                                                     █
+ Kind            Bare metal                                                   █
+ Hardware        16 dedicated cores · 64 GB RAM · 1 TB disk                   █
+ Technical name                                                     n12 [copy]
+ Server ID       5e00…0012 [copy]
+
+ ── Server control ⓘ ─────────────────────────────────────────────────────────
+ ◷ Uptime                                                                [Run]
+   How long the server has been running.
+ ↻ Graceful reboot · Asks before running                             [Reboot…]
+   Stops your running computers cleanly, then restarts the server.
+ ! Forced reboot · Asks before running                         [Force reboot…]
+   Restarts the server immediately; running computers are not stopped first.
+ Computers set to start automatically (the default) start again after the

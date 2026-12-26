@@ -240,7 +240,7 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
         }
       >
         <span className={m.line}>
-          <StatusPill tone="warn" icon="clock">{t('e.waitingPill')}</StatusPill>
+          <StatusPill tone="warn" icon="hourglass">{t('e.waitingPill')}</StatusPill>
           <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
         </span>
       </SettingRow>

@@ -98,7 +98,7 @@ export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: Abort
     authDefault: (which) => write(routes.authDefault, { params: { pid: 'openai' }, body: { default: which } }),
     oauthStart: (_another, idem) => write(routes.oauthStart, { body: { method: 'device_code' }, idem }),
     oauthCancel: (job) => write(routes.oauthCancel, { params: { job } }),
-    signOut: () => write(routes.signOut),
+    signOut: (pid) => write(routes.signOut, { params: { pid } }),
     pkceStart: (pid, idem) => write(routes.pkceStart, { params: { pid }, body: {}, idem }),
     pkceCode: async (pid, job, body) => {
       try {

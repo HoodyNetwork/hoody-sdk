@@ -26,6 +26,9 @@ describe('conversation spacing', () => {
     expect(rule(css, '.where:has(> .model)')).toBeNull();
     expect(rule(css, '.where')).toContain('min-block-size: var(--xs-press-h)');
   });
+  it('a line under a card\'s buttons keeps clear of their focus ring', () => {
+    expect(rule(read('Conversation.module.css'), '.card > .cardUnknown')).toContain('margin-block-start: var(--sp-2)');
+  });
   it('Details sub-sections stand apart', () => {
     expect(rule(read('DetailsPanel.module.css'), ".body [data-hub-section=sub] + [data-hub-section=sub]")).toContain('margin-block-start: var(--sp-4)');
   });

@@ -336,13 +336,14 @@ describe('on the page', () => {
     expect(within(dialog).queryByRole('button', { name: strings['keyShare.qrShow'] })).toBeNull();
   }, 30000);
 
-  it('a new Bot made without a link says nothing about a link spreading', async () => {
+  it('a new Bot made without a link opens its chat and says nothing about a link spreading', async () => {
     await renderPage(page, { state: 'newBotNoLink', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
-    expect(await within(dialog).findByText(strings['newBot.done'])).toBeInTheDocument();
-    expect(within(dialog).queryByText(CREATED_NOTE)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['keyShare.qrShow'] })).toBeNull();
+    // No key's secret and no link to show once: the drawer closes by itself.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['newBot.title'] })).toBeNull());
+    expect(screen.queryByText(CREATED_NOTE)).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['keyShare.qrShow'] })).toBeNull();
   }, 30000);
 
   it('a new Bot that stopped part-way (name taken) says nothing about a link spreading', async () => {

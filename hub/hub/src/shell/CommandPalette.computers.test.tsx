@@ -44,14 +44,14 @@ async function open(pages: readonly unknown[], shell: ShellData = data) {
 }
 
 // React Aria draws the list's empty state inside an element of the menuitem role: it is not a row.
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => x !== 'No matching commands.');
+const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
 
 describe('CommandPalette: computers by name', () => {
   it('a typed name lists that computer, marked as a computer, and Enter opens it on the Computers page', async () => {
     const navigate = await open([HOME, COMPUTERS]);
     await userEvent.keyboard('devbox-rp-d');
     expect(rows()).toEqual(['devbox-rp-dComputer']);
-    expect(screen.queryByText('No matching commands.')).toBeNull();
+    expect(screen.queryByText('Nothing found')).toBeNull();
     await userEvent.keyboard('{Enter}');
     expect(navigate).toHaveBeenCalled();
     expect(JSON.stringify(navigate.mock.calls[0]?.[0])).toContain('devbox-rp-d.aaaaaaaa1111');
@@ -80,6 +80,6 @@ describe('CommandPalette: computers by name', () => {
     await open([HOME]);
     await userEvent.keyboard('devbox-rp-d');
     expect(rows()).toEqual([]);
-    expect(screen.getByText('No matching commands.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
   });
 });

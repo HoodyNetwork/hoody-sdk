@@ -13,7 +13,7 @@
 // coverage() does not prove the list complete. Load more stays on the list.
 import { computerSel } from '@core';
 import { links as computerLinks } from '../../computers/links';
-import { followPageLink, usePageLink, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
+import { followPageLink, usePageLink, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, Row, RowNote, SegmentedControl, Stack, Tag, TextButton, agentLogin, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useServerTips, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
 import { AgentSignIn, useAgentSignIn, type AgentSignInState, type SignInComp } from '@app/AgentSignIn';
 // eslint-disable-next-line no-restricted-imports -- column definitions for the kit DataTable, as every list page does
 import { createColumnHelper } from '@tanstack/react-table';
@@ -32,7 +32,9 @@ import strings from './Pane.strings.en.json';
 import { listShows, useRowChat } from './RowChat';
 import { chatChanged, onChatChanged } from './chatChanged';
 import { useOpenChatComputer } from './chatComputer';
+import { ComputerNotice, type ComputerBandState } from './ComputerBand';
 import { useOpenRowKept } from './openRowKept';
+import { useStoppedHere } from './stoppedHere';
 import s from './Pane.module.css';
 
 const col = createColumnHelper<ChatRow>();
@@ -54,6 +56,10 @@ export interface ChatListProps {
   /** One folder's chats only (the folder page): the folder filter is pinned and not offered. The agent cannot
    *  filter by folder, so the loaded pages are filtered here and no "of N" total is shown. */
   folder?: string;
+  /** Prefix of the list's keys in the address, beside a screen whose own list has the plain ones (Agents). */
+  param?: string;
+  /** The page beside the list has the agent's sign-in itself: a signed-out list says so in one line, without a second button. */
+  signInBeside?: boolean;
   /** More notes for the list's one stack under its toolbar (the pane's unconfirmed forks). */
   note?: ReactNode;
 }
@@ -138,12 +144,16 @@ export function ChatList(props: ChatListProps) {
   // again, the interval) clears the refusal while it runs and a scope switch drops This computer's list, so a hook
   // inside the place would forget a sign-in that may have gone through and offer a second one when the next refusal
   // draws the place again.
-  const comp = useMemo<SignInComp>(() => ({ id: at.target.container.id, name: computerName, agent: { writer: false, writerWhy: 'login', signIn: 'offer' } }), [at.target.container.id, computerName]);
+  const unsure = agentLogin(chats.error) === 'unsure';
+  const comp = useMemo<SignInComp>(() => ({ id: at.target.container.id, name: computerName, agent: { writer: false, writerWhy: 'login', signIn: 'offer', unsure } }), [at.target.container.id, computerName, unsure]);
   const state = useAgentSignIn(comp, null, () => chats.reread());
   const signIn = { comp, state };
+  // The computer does not run (its proxy answered in its place): said here with its Start, held above the list for the same
+  // reason. Earlier rows stay, with the table's warning.
+  const off = useStoppedHere(at.target.container.id, computerName, props.handle, { error: chats.rows && chats.rows.length > 0 ? null : chats.error, reading: chats.isPending, refetch: chats.refetch });
   // The folder page lists one folder of one computer: no scope.
-  if (props.folder !== undefined) return <HereList {...props} signIn={signIn} />;
-  return scope === 'all' ? <AllList {...props} scope={scope} setScope={setScope} /> : <HereList {...props} signIn={signIn} scope={scope} setScope={setScope} />;
+  if (props.folder !== undefined) return <HereList {...props} signIn={signIn} off={off} />;
+  return scope === 'all' ? <AllList {...props} scope={scope} setScope={setScope} /> : <HereList {...props} signIn={signIn} off={off} scope={scope} setScope={setScope} />;
 }
 
 interface Scoped { scope?: ChatScope; setScope?: (v: ChatScope) => void }
@@ -273,14 +283,18 @@ function NoneShown({ t, refresh, more, secondary }: { t: T; refresh: () => void;
 
 /** The list's place when the agent refused it because its platform login is gone (kit agentSignedOut): the shared sign-in
  *  with its own button (the Bots and Schedules way), proven by this list's own read; never "This didn't load", which reads
- *  like an outage that Try again could end. `secondary`: the way to All computers, as NoneShown carries it. Draws only: the
- *  sign-in's state is ChatList's. */
-function SignedOut({ comp, state, secondary }: { comp: SignInComp; state: AgentSignInState; secondary?: ReactNode }) {
+ *  like an outage that Try again could end. `secondary`: the way to All computers, as NoneShown carries it, under the box.
+ *  Draws only: the sign-in's state is ChatList's. At the top of the list's place and as wide as it (the table centres
+ *  whatever stands there, one beside the other). `beside`: the page has the box, here stands only one line. */
+function SignedOut({ comp, state, beside, secondary }: { comp: SignInComp; state: AgentSignInState; beside: boolean; secondary?: ReactNode }) {
+  const t = useStrings(strings);
   return (
-    <>
-      <AgentSignIn comp={comp} state={state} place="own" />
-      {secondary}
-    </>
+    <div className={s.stopped}>
+      <Stack gap={3}>
+        {beside ? <RowNote>{t(comp.agent.unsure ? 'list.agentUnsure' : 'list.agentOut')}</RowNote> : <AgentSignIn comp={comp} state={state} place="own" />}
+        {secondary && <Row>{secondary}</Row>}
+      </Stack>
+    </div>
   );
 }
 
@@ -293,7 +307,7 @@ function useOpenComputerId(openComputer: string | undefined): string | null | un
   return own.k === 'found' ? own.at.id : null;
 }
 
-function HereList({ at, chats, handle, computerName, openKey, openComputer, folder, note: extra, scope, setScope, signIn }: ChatListProps & Scoped & SignInHeld) {
+function HereList({ at, chats, handle, computerName, openKey, openComputer, folder, param = '', signInBeside = false, note: extra, scope, setScope, signIn, off }: ChatListProps & Scoped & SignInHeld & { off: ComputerBandState | null }) {
   const t = useStrings(strings);
   const openId = useOpenComputerId(openComputer);
   const go = useGo();
@@ -331,16 +345,17 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
     onDeleted: (chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); chatChanged(chat); },
   });
   const view = useDataView<ChatRow>({
-    rows: signedOut ? NO_ROWS : rows,
+    rows: signedOut || off ? NO_ROWS : rows,
     columns,
     getRowId: (r) => r.key,
     search: (r) => [r.title, r.bot],
     filters,
     sort: '-when',
     group,
-    isLoading: chats.isPending,
-    error: signedOut ? undefined : (chats.error ?? undefined),
+    isLoading: chats.isPending && !off,
+    error: signedOut || off ? undefined : (chats.error ?? undefined),
     context: `${at.target.container.id}|${at.realm}`,
+    param,
   });
 
   // The Needs-you words: a failed gates or waiting-chat read (Refresh reads it again), or waiting chats beyond those
@@ -386,7 +401,8 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
       onRefresh={chats.refetch}
       {...(extra ? { toolbarNote: extra } : {})}
       {...(scope && setScope ? { toolbarEnd: <ScopeControl t={t} scope={scope} onChange={setScope} /> } : {})}
-      empty={signedOut ? <SignedOut comp={signIn.comp} state={signIn.state} secondary={toAll} /> : rows && rows.length === 0 ? <NoneShown t={t} refresh={chats.refetch} more={chats.loadMore} secondary={toAll} /> : undefined}
+      // At the top of the list's place and as wide as it: the table centres whatever stands there.
+      empty={off ? <div className={s.stopped}><ComputerNotice state={off} more={toAll} /></div> : signedOut ? <SignedOut comp={signIn.comp} state={signIn.state} beside={signInBeside} secondary={toAll} /> : rows && rows.length === 0 ? <NoneShown t={t} refresh={chats.refetch} more={chats.loadMore} secondary={toAll} /> : undefined}
       {...(total !== null ? { total } : {})}
       {...(chats.loadMore ? { onLoadMore: chats.loadMore } : {})}
       loadingMore={chats.loadingMore}
@@ -398,7 +414,7 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
   );
 }
 
-function AllList({ at, openKey, openComputer, note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
+function AllList({ at, openKey, openComputer, param = '', note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
   const t = useStrings(strings);
   const go = useGo();
   const columns = useChatColumns(t);
@@ -428,9 +444,10 @@ function AllList({ at, openKey, openComputer, note: extra, scope, setScope }: Ch
     } else return true;
     return false;
   });
+  const serverTips = useServerTips();
   const groups: TableGroup[] = followed.map((c) => {
     const note = all.errorOf?.(c.id) ? null : groupNote(t, c.name, shown.get(c.id), () => all.refreshOf(c.id));
-    return { id: c.id, label: c.name, showEmpty: !all.errorOf?.(c.id), ...(note ? { note } : {}) };
+    return { id: c.id, label: c.name, ...serverTips(c.id), showEmpty: !all.errorOf?.(c.id), ...(note ? { note } : {}) };
   });
   // No row at all: the table draws its empty state, no group, so each computer's note names it above the list.
   // Each names its computer; none carries a Refresh: the empty state's own Refresh re-reads every computer.
@@ -469,6 +486,7 @@ function AllList({ at, openKey, openComputer, note: extra, scope, setScope }: Ch
     isLoading: all.isPending,
     error: all.error ?? undefined,
     context: `all|${at.realm}`,
+    param,
   });
   // The open chat's row, on ITS computer as the open chat finds it (chatComputer); without one named, the top bar's (as before).
   // A computer not found, or a handle two computers share, marks no row (the open chat refuses it too).

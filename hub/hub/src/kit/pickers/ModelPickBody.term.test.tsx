@@ -10,6 +10,7 @@ import { FocusRoot, PaneSize } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { act, getAllByRole, queryAllByRole, semanticsOf, type SemRoot } from '../../term/prim/semantics';
 import { evidence7k } from './fixtures/evidence7k';
+import accountWords from './ModelChooser.strings.en.json';
 import type { SetupRequest } from './ModelBrowser';
 import { ModelPickBody, windowText, type ModelPickBodyProps } from './ModelPickBody';
 import { NO_MODEL_PREFS, type ModelPrefs } from './modelPickLogic';
@@ -92,6 +93,36 @@ test('every model: one page of twenty with a pager; a row that needs setup opens
   act(getAllByRole(tree(), 'button', { name: 'Next' })[0]!, 'press');
   await settle();
   expect(options()[0]!.name).not.toBe(first);
+}, 30_000);
+
+test('every model of a signed-in Google plan is a row, and one behind the first three can be chosen', async () => {
+  const models = ['one', 'two', 'three', 'four', 'five'].map((n) => ({ id: `gemini-${n}`, label: `Gemini plan ${n}` }));
+  const evidence = { ...evidence7k('freeOnly'), claude: { state: 'ok' as const, value: { state: 'absent' as const, models: [], efforts: [], google: { state: 'ready' as const, login: 'in' as const, models } } } };
+  await draw({ evidence, purpose: 'default', rules: providers.rulesFor('default', { plans: true }) });
+  await settle();
+  const plan = options().filter((o) => o.name.startsWith('Gemini plan'));
+  expect(plan.map((o) => o.name)).toEqual(models.map((m) => m.label));
+  act(plan[3]!, 'press');
+  await settle();
+  expect(chosen).toMatchObject([{ kind: 'model', spec: 'antigravity/gemini-four', readiness: 'ready' }]);
+}, 30_000);
+
+test('the accounts of all three stand above the list, also where nobody has signed in; walking over them starts nothing', async () => {
+  const pressed: string[] = [];
+  await draw({ evidence: evidence7k('freeOnly'), accounts: { claude: 'signedOut', antigravity: 'setup', onChoose: (m) => { pressed.push(m); }, onSetup: (m) => { pressed.push(m); }, chatgpt: { api: null, device: false, onSignIn: () => { pressed.push('chatgpt'); } } } });
+  await settle();
+  // The terminal's cards carry the short names; the list's own filter ("Ready", "All") is a group of radios too.
+  const names: string[] = [accountWords['mc.account.title.claude'], accountWords['mc.account.title.antigravity'], accountWords['mc.account.title.chatgpt']];
+  const cards = queryAllByRole(tree(), 'radio').filter((r) => names.includes(r.name));
+  expect(cards.map((r) => r.name)).toEqual(names);
+  act(cards[0]!, 'focus');
+  t!.mockInput.pressArrow('down');
+  t!.mockInput.pressArrow('down');
+  await settle();
+  expect(pressed).toEqual([]);
+  t!.mockInput.pressEnter();
+  await settle();
+  expect(pressed).toEqual(['chatgpt']);
 }, 30_000);
 
 test("a can't-tell row asks first; Use it anyway chooses it with consent", async () => {

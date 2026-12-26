@@ -3,6 +3,7 @@
 import { byLocale, hubLocale } from './lang';
 import { countryFlag as flagOf } from './countryFlag';
 import { FLAG_GAP, flagCode } from './flag';
+import { shownInOrder } from './strings';
 
 const numberFmt = byLocale((l) => new Intl.NumberFormat(l));
 const compactFmt = byLocale((l) => new Intl.NumberFormat(l, { notation: 'compact', maximumFractionDigits: 1 }));
@@ -61,7 +62,7 @@ function scaleSize(value: number, step: number, units: readonly string[], digits
     }
     const digits = digitsOf(i, v);
     const rounded = Math.round(v * 10 ** digits) / 10 ** digits;
-    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(rounded)} ${units[i]}`;
+    return shownInOrder(`${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(rounded)} ${units[i]}`);
   }
 }
 

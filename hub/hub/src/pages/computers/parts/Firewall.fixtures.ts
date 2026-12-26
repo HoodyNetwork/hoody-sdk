@@ -4,7 +4,7 @@
 // matches anything; the state counts), a switch sets the state of the first rule matching every field but the state,
 // a reset empties both lists. The computers page's fixtures spread firewallFixtureRules() into their reads.
 import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
-import { firewallRoutes } from '../firewall.data';
+import { firewallRoutes, networkSettingRoute } from '../firewall.data';
 
 type Wire = Record<string, string>;
 type Dir = 'ingress' | 'egress';
@@ -30,8 +30,9 @@ const same = (a: Wire, b: Wire) => JSON.stringify(Object.entries(a).sort()) === 
 const ni = (protocol: string, port?: string): Wire => rule('No internet (Hub switch)', { action: 'drop', protocol, ...(port ? { destination_port: port } : {}), state: 'enabled' });
 
 /** The firewall routes for one fixture state: `empty` starts every computer with no rules; `down` answers 503 busy;
- *  `noInternet` adds the No internet group, whole ('on') or one rule of it ('partial'). */
-export function firewallFixtureRules(o: { empty?: boolean; down?: boolean; noInternet?: 'on' | 'partial' } = {}): FixtureRule[] {
+ *  `noInternet` adds the No internet group, whole ('on') or one rule of it ('partial'). Every computer has no network
+ *  setting of its own; `settingBlocks` gives it one that blocks all outgoing traffic. */
+export function firewallFixtureRules(o: { empty?: boolean; down?: boolean; noInternet?: 'on' | 'partial'; settingBlocks?: boolean } = {}): FixtureRule[] {
   const group = o.noInternet === 'on' ? [ni('tcp', '1-65535'), ni('udp', '1-65535'), ni('icmp4')] : o.noInternet === 'partial' ? [ni('tcp', '1-65535')] : [];
   const hosts = new Map<string, Record<Dir, Wire[]>>();
   const host = (r: FixtureRequest) => {
@@ -71,6 +72,7 @@ export function firewallFixtureRules(o: { empty?: boolean; down?: boolean; noInt
     return answers.ok({ statusCode: 200, data: {} });
   };
   return [
+    reply(networkSettingRoute, () => answers.ok({ statusCode: 200, data: o.settingBlocks ? { configured: true, type: 'block', status: 'running', remote_status: { is_running: true } } : { configured: false } })),
     reply(firewallRoutes.rules, (r) => {
       if (o.down) return busy();
       const h = host(r);

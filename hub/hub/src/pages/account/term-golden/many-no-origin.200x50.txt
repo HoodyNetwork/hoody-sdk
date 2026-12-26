@@ -14,8 +14,8 @@ On atlas ▾             │   Security history      │ │                    
  Schedules             │   Emails                │ │                                                                                       │                                             █
  Scripts               │   Elsewhere             │ │ Account ID                               64f0…0001 [copy]                             │                                             █
  Logs                  │   This device           │ │                                                                                       │                                             █
- Tunnels               │   Questions             │ │ Delete account                                                                        │                                             ▀
- Notes                 │                         │ │ Account deletion goes through support.                                                │
+ Tunnels               │   Questions             │ │ Delete account                                                                        │                                             █
+ Notes                 │                         │ │ Account deletion goes through support.                                                │                                             ▀
  AI    Waiting for you │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
  VMs                   │                         │
                        │                         │ ┌ Password ─────────────────────────────────────────────────────────────────────────────┐
@@ -27,8 +27,8 @@ On atlas ▾             │   Security history      │ │                    
                        │                         │ ┌ Two-step sign-in ─────────────────────────────────────────────────────────────────────┐
                        │                         │ │                                                                                       │
                        │                         │ │ Two-step sign-in                         ● On           [New backup codes] [Turn off] │
-                       │                         │ │ Signing in asks for a code from your     · Backup                                     │
-                       │                         │ │ authenticator app, or a backup code.     codes left: 8                                │
+                       │                         │ │ Signing in also asks for a code.         · Backup                                     │
+                       │                         │ │                                          codes left: 8                                │
                        │                         │ │ ───────────────────────────────────────────────────────────────────────────────────── │
                        │                         │ │                                                                                       │
                        │                         │ │ Ask for a code when API keys change                                           [■ on ] │

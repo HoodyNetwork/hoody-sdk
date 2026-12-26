@@ -7,7 +7,7 @@ describe('computer read reasons', () => {
   const answers: [number, string | null, ReadReason][] = [
     [403, 'REALM_SCOPE_FORBIDDEN', 'realm'], [403, 'realm_not_allowed', 'realm'], [403, 'realm_blocked', 'realm'],
     [401, null, 'password'], [403, null, 'access'], [403, 'INSUFFICIENT_PERMISSIONS', 'access'],
-    [503, 'restriction_unknown', 'signedOut'], [503, 'daemon_paused', 'paused'],
+    [503, 'restriction_unknown', 'signInUnsure'], [409, 'hoody_auth_expired', 'signedOut'], [503, 'daemon_paused', 'paused'],
     [426, null, 'update'], [409, 'needs_update', 'update'], [429, null, 'rate'], [400, 'RATE_LIMITED', 'rate'],
     [408, null, 'timeout'], [504, null, 'timeout'], [502, null, 'service'], [503, null, 'service'],
     [409, 'DAEMON_PROGRAM_NOT_RUNNING', 'service'], [500, 'COMPUTER_HOST_UNAVAILABLE', 'service'],
@@ -19,6 +19,12 @@ describe('computer read reasons', () => {
       expect(readReason({ ...failed, status, code }, 'reachable')).toBe(reason);
     });
   }
+
+  it('an agent that says why it cannot tell which realms its login may use is read by that', () => {
+    const at = { ...failed, status: 503, code: 'restriction_unknown' };
+    expect(readReason({ ...at, loginCause: 'login_refused' }, 'reachable', 'program')).toBe('signedOut');
+    expect(readReason({ ...at, loginCause: 'platform_unavailable' }, 'reachable', 'program')).toBe('hoodyAway');
+  });
 
   it('never says "sign in again" for a refusal by a program on the computer: its access settings ask for a password or keep the Hub out', () => {
     expect(readReason({ ...failed, status: 401 }, 'reachable', 'program')).toBe('password');

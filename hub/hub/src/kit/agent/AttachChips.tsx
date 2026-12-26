@@ -4,6 +4,7 @@
 // sent message alike; the dialog shows the same address, so it lives exactly as long as the chip's own thumbnail does.
 import { useState, type ReactNode, type Ref } from 'react';
 import { TextButton } from '../controls/Link';
+import { OWN_WORDS } from '../forms/framePress';
 import { Icon } from '../icons';
 import { Row } from '../layouts/Stack';
 import { ScrollRegion } from '../layouts/ScrollRegion';
@@ -18,11 +19,11 @@ export function AttachList({ label, big, children }: { label: string; big?: bool
   return <ul className={s.attList} aria-label={label} {...(big ? { 'data-big': '' } : {})}>{children}</ul>;
 }
 
-/** An image shows its thumbnail when it has one (else the display glyph); any other file shows the document glyph (`file`,
+/** An image shows its thumbnail when it has one (else the picture glyph); any other file shows the document glyph (`file`,
  *  never the folder of `files`). `onBroken`: the browser could not draw the image (the host then stops showing it as one). */
 export function AttachThumb({ kind, url, onBroken }: { kind: 'image' | 'text'; url?: string | null; onBroken?: () => void }) {
   if (kind === 'text') return <Icon name="file" />;
-  return url ? <AttachPicture look="thumb" url={url} alt="" onBroken={onBroken} /> : <Icon name="display" />;
+  return url ? <AttachPicture look="thumb" url={url} alt="" onBroken={onBroken} /> : <Icon name="file-image" />;
 }
 
 /** Identify one attachment and expose its removal action. */
@@ -46,7 +47,7 @@ export function AttachChip({ kind, url, name, meta, action, onBroken, itemRef, t
       {shows
         ? <TextButton literal className={s.attOpen} aria-label={t('agent.attOpen', { name })} onPress={() => setOpen(true)}><AttachThumb kind={kind} url={url} onBroken={onBroken} /></TextButton>
         : <AttachThumb kind={kind} url={url} />}
-      <span className={s.attText}>
+      <span className={s.attText} {...OWN_WORDS}>
         <span className={s.attName}>{name}</span>
         {meta && <span className={s.attMeta}>{meta}</span>}
       </span>

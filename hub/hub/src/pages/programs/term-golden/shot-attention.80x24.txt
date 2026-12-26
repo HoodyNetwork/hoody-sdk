@@ -17,8 +17,8 @@
 
 
  Saved policy
- Files are read-only except /hoody/storage/apps/web/data
- Ports named: 8000 (listening is not limited in this network mode)
+ Files      Files are read-only except /hoody/storage/apps/web/data
+ Network    Ports named: 8000 (others allowed)
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

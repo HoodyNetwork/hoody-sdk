@@ -10,6 +10,6 @@
   "stop.stopped": "답변을 중지했어요.",
   "stop.alreadyFinished": "이미 답변이 끝났어요.",
   "stop.mayNotHaveStopped": "답변이 중지되지 않았을 수 있어요. 대화를 확인하세요.",
-  "stage.stt": "듣는 중",
-  "stage.tts": "말하는 중"
+  "stage.stt": "음성 인식",
+  "stage.tts": "음성 생성"
 }

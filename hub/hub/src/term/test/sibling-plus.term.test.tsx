@@ -18,7 +18,7 @@ import { installStyleTable } from '../../../scripts/term/style-table';
 import an from '../../kit/layouts/anatomy/anatomy.module.css';
 import { ownRules } from './ownRules';
 
-beforeEach(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 /** A form's foot bar: the outcome note on a line of its own (hidden while empty), then the hint, then the actions. */

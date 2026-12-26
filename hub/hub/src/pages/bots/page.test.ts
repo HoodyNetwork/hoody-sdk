@@ -1,17 +1,28 @@
 // Vitest: the bots page in its fixture states, by keyboard and role.
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localSetting } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 import ipStrings from '@kit/forms/IpAllowlistField.strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import N from '@kit/agent/NeedsBar.strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import rowWords from './parts/TabRow.strings.en.json';
 
 // The page loads lazily: load it once so no test pays for the first import.
 // The page opens on cards; List (the remembered choice) is the dense table. Set once the page is up: a render starts with
 // clean storage.
 const asTable = () => act(async () => void localSetting('hub.v3.table.present.bots').set('list'));
 afterEach(() => void localSetting('hub.v3.table.present.bots').set(null));
+// The whole list draws only the rows its box has room for: give every box a size.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
+});
+afterEach(() => void vi.restoreAllMocks());
 beforeAll(async () => {
   await import('./view');
 }, 30000);
@@ -127,10 +138,15 @@ describe('bots list', () => {
 });
 
 describe('a Bot waiting for you', () => {
-  it('pins the card above the tabs, on every tab', async () => {
+  it('shows the card in Messages; another tab names it in one line and offers no answer', async () => {
     await open('waitingApprove', '&tab=work');
-    expect(await screen.findByRole('region', { name: K['agent.needsApproval'] })).toBeInTheDocument();
+    const line = await screen.findByRole('region', { name: N['needs.aria'] });
+    expect(line).toHaveTextContent('npm install && npm run build');
     expect(screen.getByRole('tab', { name: new RegExp(strings['tab.work']) })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toBeNull();
+    await userEvent.click(within(line).getByRole('button', { name: N['needs.show'] }));
+    expect(await screen.findByRole('region', { name: K['agent.needsApproval'] })).toBeInTheDocument();
   });
 
   it('approves once and says the decision was used', async () => {
@@ -159,16 +175,17 @@ describe('a Bot waiting for you', () => {
 describe('the Bot page', () => {
   it('insets the tab strip like the header and the body, not flush against the list', async () => {
     await open('idle');
-    const tab = (await screen.findAllByRole('tab', { name: strings['tab.activity'] }))[0]!;
+    const tab = (await screen.findAllByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) }))[0]!;
     const root = tab.closest('.tabsInset');
     expect(root).not.toBeNull();
     expect(root?.firstElementChild?.contains(tab)).toBe(true);
   });
 
-  it('shows nothing pinned when nothing waits', async () => {
-    await open('idle');
+  it('shows no card, no line and no count when nothing waits', async () => {
+    await open('quietNoTasks');
     await screen.findByRole('tab', { name: strings['tab.activity'] });
     expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
+    expect(screen.queryByRole('region', { name: N['needs.aria'] })).toBeNull();
   });
 
   it('opens Settings at a section from the URL and from the model chip', async () => {
@@ -180,20 +197,22 @@ describe('the Bot page', () => {
   it('saves a model on choice, without a Save button', async () => {
     await open('idle', '&settings=model');
     const dialog = await screen.findByRole('dialog', { name: /Settings for Chief/ });
-    // The kit chooser: a ready model saves on the press, once the computer's models are read.
-    await within(dialog).findByRole('option', { name: /Hoody Free/ }, { timeout: 8000 });
-    await userEvent.click(within(dialog).getByRole('option', { name: /Hoody Fast/ }));
+    // The one list of rows, and every other model behind "More models": a ready one saves on the press.
+    expect(await within(dialog).findByRole('radio', { name: /Hoody Free/ }, { timeout: 8000 })).toBeChecked();
+    await userEvent.click(await within(dialog).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
+    await userEvent.click(await within(dialog).findByRole('option', { name: /Hoody Fast/ }, { timeout: 8000 }));
     expect(await within(dialog).findByText(strings['model.saved'])).toBeInTheDocument();
+    expect(await within(dialog).findByRole('radio', { name: /Hoody Fast/ })).toBeChecked();
     expect(within(dialog).queryByRole('button', { name: strings['ui.save'] })).toBeNull();
   });
 
   it('lists every model once', async () => {
     await open('idle', '&settings=model');
     const dialog = await screen.findByRole('dialog', { name: /Settings for Chief/ });
-    await within(dialog).findByRole('option', { name: /Hoody Free/ }, { timeout: 8000 });
+    await within(dialog).findByRole('radio', { name: /Hoody Free/ }, { timeout: 8000 });
     const names = within(dialog)
-      .getAllByRole('option')
-      .map((r) => r.getAttribute('data-spec'));
+      .getAllByRole('radio')
+      .map((r) => r.closest('label')?.textContent ?? r.getAttribute('aria-label') ?? '');
     expect(names.length).toBeGreaterThan(2);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -302,11 +321,10 @@ describe('new Bot', () => {
     // The model list belongs to a computer: nothing is read until one is chosen.
     await renderPage(page, { path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
-    // The form says it in one row: the model's name, and that it is included once the computer's models are read.
-    const included = await within(dialog).findByText(strings['newBot.model.included'], undefined, { timeout: 8000 });
-    expect(included.parentElement).toHaveTextContent('Hoody Free');
-    // Change shows the chooser, with that model selected.
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.model.changeName'] }));
+    // The form says it in one row, chosen.
+    expect(await within(dialog).findByRole('radio', { name: /Hoody Free/ }, { timeout: 8000 })).toBeChecked();
+    // More models shows the whole list, with that model selected.
+    await userEvent.click(await within(dialog).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
     const hoody = await within(dialog).findByRole('option', { name: /Hoody Free/ }, { timeout: 8000 });
     expect(hoody).toHaveAttribute('aria-selected', 'true');
   });
@@ -314,8 +332,8 @@ describe('new Bot', () => {
   it('on a computer whose agent lists no provider, Hoody Free is gone: Create says so and makes no Bot', async () => {
     await renderPage(page, { state: 'noModels', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.model.changeName'] }));
-    await within(dialog).findByText(/No models on this computer/, undefined, { timeout: 8000 });
+    await userEvent.click(await within(dialog).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
+    await within(dialog).findByText(/This computer no longer lists/, undefined, { timeout: 8000 });
     expect(within(dialog).queryByRole('option', { name: /Hoody Free/ })).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.model.back'] }));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
@@ -352,12 +370,15 @@ describe('new Bot', () => {
     expect(within(dialog).queryByText(/https:\/\//)).not.toBeInTheDocument();
   });
 
-  it('creates the Bot and says where each step stands', async () => {
-    await renderPage(page, { path: '/bots?drawer=new&initial=c-atlas' });
+  it('creates the Bot and opens its chat by itself', async () => {
+    const { router } = await renderPage(page, { path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await within(dialog).findByRole('radio', { name: /Hoody Free/ }, { timeout: 8000 });
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
-    expect(await within(dialog).findByText(strings['newBot.done'])).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: strings['newBot.open'] })).toBeEnabled();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['newBot.title'] })).toBeNull(), { timeout: 8000 });
+    const at = router.state.location.search as Record<string, unknown>;
+    expect(String(at.sel)).toMatch(/^c-atlas~/);
+    expect(at.drawer).toBeUndefined();
   });
 });
 
@@ -382,7 +403,7 @@ describe('chat apps and tasks', () => {
     await open('idle', '&tab=apps');
     const table = await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') });
     expect(within(table).getByRole('row', { name: /Support chat/ })).toBeInTheDocument();
-    expect(screen.getByText(strings['chan.state.needs_owner'])).toBeInTheDocument();
+    expect(screen.getByText(rowWords.noOwner)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['chan.add'] })).toBeInTheDocument();
   });
 

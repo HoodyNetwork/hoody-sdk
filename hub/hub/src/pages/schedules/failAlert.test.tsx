@@ -76,7 +76,7 @@ describe('useScheduleFailAlert', () => {
     expect(world.alerts).toEqual([]);
     h.rerender({ r: [row('cron:user/a1', 'failed', 100), row('cron:user/b2', 'failed', 200)], s: 'c1' });
     await flush();
-    expect(world.alerts).toEqual([['schedule', { title: strings['alert.failTitle'], body: strings['alert.failBody'], tag: 'cron:user/b2', to: '/schedules?sel=cron%3Auser%2Fb2' }]]);
+    expect(world.alerts).toEqual([['schedule', { title: strings['alert.failTitle'], body: strings['alert.failBody'], tag: 'cron:user/b2', to: '/schedules?computer=computer.c1&sel=cron%3Auser%2Fb2' }]]);
     expect(JSON.stringify(world.alerts)).not.toContain('payroll');
     h.rerender({ r: [row('cron:user/a1', 'failed', 100), row('cron:user/b2', 'failed', 200)], s: 'c1' });
     await flush();
@@ -87,7 +87,17 @@ describe('useScheduleFailAlert', () => {
     const h = mount([row('a', 'worked', 1), row('b', 'worked', 1)], 'c1');
     h.rerender({ r: [row('a', 'failed', 2), row('b', 'failed', 2)], s: 'c1' });
     await flush();
-    expect(world.alerts).toEqual([['schedule', { title: strings['alert.failTitle'], body: strings['alert.failBody'], to: '/schedules' }]]);
+    expect(world.alerts).toEqual([['schedule', { title: strings['alert.failTitle'], body: strings['alert.failBody'], to: '/schedules?computer=computer.c1' }]]);
+  });
+
+  it('the link names the computer the schedule failed on, by its name and the end of its id, never the whole id', async () => {
+    const id = 'c0a7150000000000000000a1';
+    const h = renderHook(({ r }: { r: SchedRow[] }) => useScheduleFailAlert(r, id, 'atlas'), { initialProps: { r: [row('exec:backup.ts', 'worked', 1)] } });
+    h.rerender({ r: [row('exec:backup.ts', 'failed', 2)] });
+    await flush();
+    const to = (world.alerts[0]![1] as { to: string }).to;
+    expect(to).toBe('/schedules?computer=atlas.0000000000a1&sel=exec%3Abackup.ts');
+    expect(to).not.toContain(id);
   });
 
   it('another computer\'s rows are a first read: its failures never alert', async () => {

@@ -9,7 +9,7 @@ import { heldChanges } from '@core';
 import { bump, setRealm } from '@core/ctx';
 import { queryClient } from '@core/query';
 import { boot, onFetch, R1, R2, settle } from '@core/test/env';
-import { useAutoRenew, useClaimBonus } from './data';
+import { useAutoRenew } from './data';
 
 const wrap = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 const flush = async (): Promise<void> => {
@@ -23,10 +23,8 @@ describe('held changes under a billing lock are listed for the realm shown only'
     // Every PUT and POST answers 502: the outcome is unknown, so core holds the change. Reads fail, so nothing proves it.
     onFetch((c) => (c.method === 'GET' ? { status: 500, body: {} } : { status: 502, body: {} }));
     let renew!: ReturnType<typeof useAutoRenew>;
-    let claim!: ReturnType<typeof useClaimBonus>;
     function Probe() {
       renew = useAutoRenew();
-      claim = useClaimBonus();
       return null;
     }
     render(<Probe />, { wrapper: wrap });
@@ -48,7 +46,7 @@ describe('held changes under a billing lock are listed for the realm shown only'
       bump('switch');
       await flush();
     });
-    return { renew: () => renew, claim: () => claim };
+    return { renew: () => renew };
   }
 
   it("lists only the shown realm's holds, and Dismiss frees those and leaves the other realm's held", async () => {
@@ -77,23 +75,5 @@ describe('held changes under a billing lock are listed for the realm shown only'
       other = await h.renew().holds();
     });
     expect(other.map((x) => x.vars.id)).toEqual(['in-b']);
-  });
-
-  it('an account-wide claim hold is listed in every realm', async () => {
-    const h = await twoRealms();
-    await act(async () => {
-      expect((await h.claim().run()).outcome).toBe('pending');
-      await flush();
-    });
-    await act(async () => {
-      setRealm(R2);
-      bump('switch');
-      await flush();
-    });
-    let shown!: Awaited<ReturnType<ReturnType<typeof h.claim>['holds']>>;
-    await act(async () => {
-      shown = await h.claim().holds();
-    });
-    expect(shown).toHaveLength(1);
   });
 });

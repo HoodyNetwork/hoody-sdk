@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │ Model                     │   ── Helpers ─────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   When a job is big, your Bot calls in helpers. Each does one
+ Demo                  │ │ Voice                     │   part, at the same time, and your Bot turns it all into one
+ Vault                 │ │ The helpers it starts     │   answer for you.
+                       │ │▌Helpers                   │
+On atlas ▾             │ │ Guardrails and limits     │   Which model do they use?
+ Programs              │ │                           │   A combined model can’t run helpers, so choose a model for
+ Schedules             │ │                           │   them.
+ Scripts               │ │ Advanced                  │
+ Logs                  │                             │   (•) Hoody Free
+ Tunnels               │                             │       Included
+ Notes                 │                             │   ( ) Claude
+ AI    Waiting for you │                             │       Your Claude plan
+ VMs                   │                             │   ( ) Gemini
+                       │                             │       Your Google account
+                       │                             │   ( ) ChatGPT
+                       │                             │       Your ChatGPT account
+                       │                             │   More models
+                       │                             │
+                       │                             │   Only the helpers use this model. A small, fast one often
+Account                │                             │   costs less.
+ Plans & Billing       │                             │
+ Referrals             │                             │   For new helpers after you save. Helpers at work keep theirs.
+ Keys and tokens       │                             │   The Bot learns of the change in its next message.
+ API                   │                             │   ▸ More for experts  You can leave this closed.
+ Notifications      26 │                             │   ▸ When does my Bot use helpers?
+ Account               │                             │
+                       │                             │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Page shortcuts paused

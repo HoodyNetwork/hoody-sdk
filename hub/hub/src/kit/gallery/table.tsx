@@ -163,8 +163,60 @@ function FilterChipStates({ t }: { t: T }) {
   );
 }
 
+/** The ways a page places its table: in the page's own scroll (`page`), in a region of its own (`fill`), under a most
+ *  height (`cap`), as a rail beside a detail (`rail`); each as columns or as two-line rows. */
+const WAYS = {
+  'page-table': { fill: false, presentation: 'table' },
+  'page-list': { fill: false, presentation: 'list' },
+  'page-groups': { fill: false, presentation: 'list' },
+  'open-table': { presentation: 'table' },
+  'open-list': { presentation: 'list' },
+  'bare-list': { presentation: 'list', bare: true },
+  'fill-table': { presentation: 'table' },
+  'fill-list': { presentation: 'list' },
+  'fill-groups': { presentation: 'list' },
+  'cap-table': { fill: false, presentation: 'table', maxHeight: 400 },
+  'cap-list': { fill: false, presentation: 'list', maxHeight: 400 },
+  rail: { presentation: 'list', railLayout: { standalone: true } },
+  'page-rail': { fill: false, presentation: 'list', railLayout: { standalone: true } },
+  'page-cards': { fill: false, presentation: 'cards' },
+} as const;
+type Way = keyof typeof WAYS;
+
+/** Any number of rows in one way, alone on the tab: ?tab=table&rows=5000&way=page-list, with &more=6 in pages of six
+ *  that "Show more" adds to (DataTable.rows.spec.ts). */
+function ManyRows({ t, count, way, more }: { t: T; count: number; way: Way; more: number }) {
+  const columns = useComputerColumns(t);
+  const rows = useMemo(() => Array.from({ length: count }, (_, i): Computer => ({ ...COMPUTERS[i % COMPUTERS.length]!, id: `m${i}`, name: `computer-${i}` })), [count]);
+  const view = useDataView({ rows, columns, getRowId: (r) => r.id, search: ['name'], param: 'm', ...(more ? { pageSize: more, more: true } : {}) });
+  const grouped = way.endsWith('groups');
+  const region = way.startsWith('fill') || way === 'rail';
+  return (
+    <div className={region ? s.short : undefined} data-specimen="many-rows">
+      <DataTable
+        label={t('detail.title')}
+        view={view}
+        columns={columns}
+        getRowId={(r) => r.id}
+        search={t('search')}
+        countLabel={(n) => t('count', { count: n })}
+        selectable="pick"
+        actions={(r) => computerActions(t, r)}
+        sortParam={false}
+        noViewMenu
+        {...(grouped ? { groupBy: (r: Computer) => r.state, groups: STATES.map((id) => ({ id, label: t(`state.${id}`) })) } : {})}
+        {...WAYS[way]}
+      />
+    </div>
+  );
+}
+
 export function TableGallery() {
   const t = useTableStrings();
+  const [many] = useSearchParam('rows');
+  const [way] = useSearchParam('way');
+  const [more] = useSearchParam('more');
+  if (many && way && way in WAYS) return <ManyRows t={t} count={Number(many)} way={way as Way} more={Number(more ?? 0)} />;
   return (
     <Stack gap={5}>
       <FullTable t={t} />

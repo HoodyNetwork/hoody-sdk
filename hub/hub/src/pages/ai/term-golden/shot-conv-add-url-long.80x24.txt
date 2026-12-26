@@ -5,15 +5,15 @@
 ─────┌────────────────────────────────────────────────────────────────────┐─────
  │ Ru│ Attach a web page                                            Esc × │
      │ ────────────────────────────────────────────────────────────────── │
- ✦ Ag│ Attach it                                                          │
- ▸ 3 │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
-     │ │ (•) As Markdown              │ │ ( ) As it is                 │  │
- This│ │     The page's main text,    │ │     The file exactly as the  │  │
- mode│ │     cleaned up by a hidden   │ │     site sends it: HTML,     │▄ │
-     │ │     browser on this          │ │     JSON, plain text or an   │█ │    ▄
- Open│ │     computer. Best for       │ │     image. Text up to 24 KB. │█ │    █
-     │ │     articles and docs.       │ │                              │█ │    █
- ▸ Or│ └──────────────────────────────┘ └──────────────────────────────┘█ │    █
+ ✦ Ag│ yet.                                                               │
+ ▸ 3 │                                                                  █ │
+     │ Web address                                                      █ │
+ This│ │ https://example.com/long-page                                  █ │
+ mode│                                                                  █ │
+     │ Attach it as a file                                              █ │    ▄
+ Open│ (•) As Markdown  ( ) As it is                                    █ │    █
+     │ The main text, cleaned up by a hidden browser. Best for articles █ │    █
+ ▸ Or│ and docs.                                                        █ │    █
      │                                                                  █ │    █
  [Cop│ ! This page is longer than 24 KB of text, the most one message   █ │    █
      │   file holds. You can attach the first 24 KB; the rest is left   █ │    █

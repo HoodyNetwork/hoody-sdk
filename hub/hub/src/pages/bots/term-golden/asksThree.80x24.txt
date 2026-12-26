@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+
+ Chief 19 days ago [Copy]
+ Understood. I will change the limit and ask before any restart.
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
+ │ 1 of 3  Previous request  Next request                                    │
+ │  Chief wants to run a command  (write)                                    │
+ │                                                                           │
+ │ Shell [copy]                                                              │
+ │  npm install && npm run build                                             │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ │ ▸ Why am I asked?                                                         │
+ └───────────────────────────────────────────────────────────────────────────┘
+ ◷ Waiting for you ! 2 tasks waiting for you · 1 working                [Stop]
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │▄
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ If you write now, the waiting step won't run. The Bot can ask again.         █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

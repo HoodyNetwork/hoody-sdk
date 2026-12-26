@@ -5,18 +5,18 @@
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
- Board                 │  │   This script changed since you opened it.
- Demo                  │  │   [Load the saved version]                                                                █
- Vault                 │                                                                                              █
-                       │  [copy]                                                                                      █
-On atlas ▾             │  Script code                                                                                 █
- Programs              │  │ // @label Weather lookup                                                                  █
- Schedules             │    // @description Current weather for a city.                                               █
-▌Scripts               │    export default async function (request: Request) {                                        █
- Logs                  │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
- Tunnels               │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
- Notes                 │      return Response.json(await res.json());                                                 █
- AI    Waiting for you │    }                                                                                         █
+ Board                 │  │   [Load the saved version]
+ Demo                  │                                                                                              ▄
+ Vault                 │  [copy]                                                                                      █
+                       │  Script code                                                                                 █
+On atlas ▾             │  │ // @label Weather lookup                                                                  █
+ Programs              │    // @description Current weather for a city.                                               █
+ Schedules             │    export default async function (request: Request) {                                        █
+▌Scripts               │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
+ Logs                  │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
+ Tunnels               │      return Response.json(await res.json());                                                 █
+ Notes                 │    }                                                                                         █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
@@ -27,12 +27,12 @@ On atlas ▾             │  Script code                                       
 Account                │                                                                                              █
  Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  Enter new line · Tab next control · Ctrl+S save                                             █
+ Keys and tokens       │  Enter new line · Tab next control · Ctrl+S save                                             █
+ API                   │                                                                                              █
  Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  Versions
- + Rent servers        │  Every save is kept, newest first. Restore puts an older one back as a new save.
+ Account               │  Versions                                                                                    ▀
+                       │  The last 30 saves at most, each for up to 30 days, newest first. Restore puts an older one
+ + Rent servers        │  back as a new save.
  Guide                 │
  Support             2 │  20 days ago                                                                        [Preview]
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────

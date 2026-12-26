@@ -58,7 +58,7 @@ export function computerMenu(
   onAction: (c: Computer, a: ComputerAction) => void,
   opts: { terminal: boolean; logs: boolean; lifecycleOff?: string; defaults?: DefaultMenu } = { terminal: true, logs: true },
 ): MenuEntry[] {
-  const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'copy' | 'trash' | 'terminal' | 'check' | 'logs' | 'clock'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
+  const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'copy' | 'trash' | 'terminal' | 'arrow-right' | 'logs' | 'camera' | 'link'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
     id,
     label,
     onAction: () => onAction(c, id),
@@ -72,8 +72,10 @@ export function computerMenu(
   });
   const out: MenuEntry[] = [];
   // The line under the label says what it does, in short (the head button's tooltip has the whole sentence).
-  if (!current) out.push(item('makeCurrent', tt('menu.makeCurrent'), { icon: 'check', description: tt('menu.makeCurrent.note') }));
-  if (opts.terminal) out.push(item('openTerminal', tt('menu.openTerminal'), { icon: 'terminal' }));
+  if (!current) out.push(item('makeCurrent', tt('menu.makeCurrent'), { icon: 'arrow-right', description: tt('menu.makeCurrent.note') }));
+  const terminalUrl = programUrl(c, 'terminal');
+  const noTerminal = terminalUrl ? {} : { isDisabled: true, disabledReason: tt('menu.noTerminal') };
+  if (opts.terminal) out.push({ ...(item('openTerminal', tt('menu.openTerminal'), { icon: 'terminal' }) as Exclude<MenuEntry, '-'>), ...noTerminal });
   out.push(...lifecycle);
   // See logs only where this load serves Logs (opts.logs: useOut().has.logs); else the entry would do nothing.
   if (opts.logs && c.status && /fail|error/i.test(c.status)) out.push(item('logs', tt('menu.logs'), { icon: 'logs' }));
@@ -88,14 +90,13 @@ export function computerMenu(
   // Left out for a key without the snapshot rights (taking one also needs the update right); off with its reason for a
   // computer neither running nor stopped.
   if (allows(caps, 'snapshot') && allows(caps, 'rename')) {
-    const e = item('snapshot', tt('menu.snapshot'), { icon: 'clock' }) as Exclude<MenuEntry, '-'>;
+    const e = item('snapshot', tt('menu.snapshot'), { icon: 'camera' }) as Exclude<MenuEntry, '-'>;
     out.push(canTakeNow(c.status) ? e : { ...e, isDisabled: true, disabledReason: tt('menu.snapshotState') });
   }
   out.push('-');
   // The terminal's address only: a conversation with the computer's agent is the Hub's own (AI), never a link.
-  const term = item('copyTerminal', tt('menu.copyTerminal'), { icon: 'copy' }) as Exclude<MenuEntry, '-'>;
-  const u = programUrl(c, 'terminal');
-  out.push(u ? { ...term, copy: u } : { ...term, isDisabled: true, disabledReason: tt('menu.noTerminal') });
+  const term = item('copyTerminal', tt('menu.copyTerminal'), { icon: 'link' }) as Exclude<MenuEntry, '-'>;
+  out.push(terminalUrl ? { ...term, copy: terminalUrl } : { ...term, ...noTerminal });
   if (allows(caps, 'delete')) {
     out.push('-');
     const del = item('delete', tt('menu.delete'), { icon: 'trash', tone: 'danger' }) as Exclude<MenuEntry, '-'>;

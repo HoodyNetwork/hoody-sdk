@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "승인을 요청했어요",
+  "gateRow.question": "질문했어요",
+  "gateRow.end.open": "응답 대기",
+  "gateRow.end.gone": "더 이상 대기 중이 아님",
+  "gateRow.end.approved": "한 번만 허용됨",
+  "gateRow.end.allowed_session": "이 세션에서 허용됨",
+  "gateRow.end.denied": "거부됨",
+  "gateRow.end.answered": "답변함",
+  "gateRow.end.auto_approved": "설정에 따라 허용됨",
+  "gateRow.end.timed_out": "시간 내 응답 없음",
+  "gateRow.end.superseded": "새 메시지로 대체됨"
+}

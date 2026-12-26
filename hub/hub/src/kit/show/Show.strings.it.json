@@ -1,0 +1,41 @@
+{
+  "way.picture": "Mostra il mio schermo",
+  "way.picture.desc": "Un'immagine di una finestra, di una scheda o del tuo schermo",
+  "way.photo": "Scatta una foto",
+  "way.choose": "Scegli una foto",
+
+  "off.framed": "Apri l'Hub in una scheda a parte per mostrare il tuo schermo",
+  "off.full": "Questo messaggio non può contenere altre immagini",
+  "blind": "Il modello di questa chat non può vedere le immagini. Scegli prima un altro modello.",
+
+  "asking": "Scegli cosa mostrare nella finestra del browser",
+
+  "picture.body": "Non è stato inviato nulla. Prima guarda l'immagine.",
+  "picture.use": "Aggiungi al messaggio",
+  "picture.again": "Rifai l'immagine",
+  "picture.undo": "Annulla modifica",
+  "picture.tool": "Cosa fa il riquadro che disegni",
+  "picture.black": "Oscura",
+  "picture.cut": "Ritaglia",
+  "picture.black.hint": "Trascina su ciò che l'AI non deve vedere.",
+  "picture.cut.hint": "Trascina sulla parte che vuoi tenere.",
+  "picture.alt": "L'immagine del tuo schermo",
+  "picture.keys": "Le frecce spostano un riquadro, Maiusc e le frecce ne cambiano le dimensioni, Invio lo applica, Esc lo toglie.",
+  "picture.standing": "Invio applica il riquadro, Esc lo toglie.",
+  "picture.box":"Riquadro: {{x}}% da sinistra, {{y}}% dall'alto, largo {{w}}%, alto {{h}}%.",
+  "picture.changed": "L'immagine è cambiata.",
+  "picture.whole": "Questo è tutto il tuo schermo. Per mostrare meno, premi “Rifai l'immagine” e scegli una sola finestra.",
+
+  "said.system": "Il tuo sistema non permette a questo browser di vedere lo schermo. Consentilo nelle impostazioni della privacy, poi riprova.",
+  "said.system.mac": "Il tuo Mac non permette a questo browser di vedere lo schermo. Consentilo in Impostazioni di Sistema, Privacy e Sicurezza, Registrazione schermo e audio di sistema, poi riapri il browser.",
+  "said.failed": "Il browser non ha fornito nessuna immagine. Riprova.",
+  "said.large": "Questa immagine è troppo grande per la chat. Ritaglia la parte che ti interessa.",
+
+  "paste.body": "Questo browser non può creare l'immagine per te. Fai tu uno screenshot:",
+  "paste.mac": "Premi Control, Maiuscole, Comando e 4, poi trascina sulla parte da mostrare.",
+  "paste.windows": "Premi Windows, Maiusc e S, poi trascina sulla parte da mostrare.",
+  "paste.linux": "Premi Stamp, scegli la parte da mostrare e copiala.",
+  "paste.other": "Fai uno screenshot come al solito sul tuo dispositivo e copialo.",
+  "paste.then": "Poi incollalo nella casella del messaggio.",
+  "paste.ok": "Capito"
+}

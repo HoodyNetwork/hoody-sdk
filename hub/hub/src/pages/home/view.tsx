@@ -29,12 +29,14 @@ import {
   useSearchParam,
   SR_ONLY,
   useStrings,
+  useThemeLayout,
 } from '@kit';
-import { hostEnv, startingWaitMs, useClaimCheck, useCore, useRealms } from '@core';
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { hostEnv, startingWaitMs, useAnyBot, useClaimCheck, useCore, useRealms } from '@core';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Block, BlockAt, Blocks } from '@kit';
 import { availabilityLinks } from '../billing/links';
 import { links as computers } from '../computers/links';
+import { HomeTile, HomeTiles, homeTilesHands, type HomeTilesHands } from '../dashboards/links';
 import { links as guide } from '../guide/links';
 import { BuyServer, links as tour, useOfferWays, useOnSale } from '../onboarding/links';
 import { links as homeLinks } from './links';
@@ -87,7 +89,7 @@ import {
 import { Bands } from './parts/Bands';
 import { HomeComposed, type PageParts } from './parts/HomeComposed';
 import { useHomeArrangement, type HomeTheme } from './parts/useHomeArrangement';
-import { homeCards, isHomeCard, toContributions, withoutRepeats, type Card, type HomeCard } from './parts/contributions';
+import { homeCards, isHomeCard, QuietRows, toContributions, withoutRepeats, type Card, type HomeCard } from './parts/contributions';
 import { Customize } from './parts/Customize';
 import { EmptyRealm } from './parts/EmptyRealm';
 import { ErrorBoundary } from './parts/ErrorBoundary';
@@ -99,6 +101,7 @@ import { RealmsCard } from './parts/RealmsCard';
 import { ClaimOutcome, HeldSetup } from './parts/HeldSetup';
 import { SetupPanel } from './parts/SetupPanel';
 import { ShortcutsCard } from './parts/ShortcutsCard';
+import { StarOffer } from './parts/StarOffer';
 import { startHidden } from './parts/start';
 import { StartHere } from './parts/StartHere';
 import { claimOf, startHoldsPrimary, useStart, type StartCard } from './parts/useStart';
@@ -107,7 +110,7 @@ import { Welcome } from './parts/Welcome';
 import { WidgetFrame } from './parts/WidgetFrame';
 import { usePageTarget } from './parts/usePageTarget';
 import { AddWidget, isUrlCard, UrlWidgetCard, useUrlWidgets, type UrlCard } from './widgets';
-import { visibleHeaderControl } from './parts/focus';
+import { focusIn, pageTitle, visibleHeaderControl } from './parts/focus';
 import h from './parts/home.module.css';
 import s from './parts/parts.module.css';
 import strings from './strings.en.json';
@@ -122,7 +125,7 @@ export default function HomePage() {
   const [setupParam] = useSearchParam('setup');
   const overview = useOverview({ setupAsked: setupParam === '1' });
   const ov = overview.data;
-  const { setFlag } = useWidgetPrefs();
+  const { prefs, status: prefsStatus, setFlag } = useWidgetPrefs();
   const hour = ov?.hour ?? new Date().getHours();
   const computer = ov?.computers.find((c) => c.id === ov.pickedId);
   const greeting = t(greetingKey(hour));
@@ -167,7 +170,9 @@ export default function HomePage() {
   }, [startTour, setFlag, goTour]);
   // The first computer already runs and Home never opened the tour: no redirect; the Welcome shows for this page load
   // (a short entry: Open and the tour). Stored when shown, so it happens once; Hide closes it even if the store did not hold.
-  const offerTour = autoTour && !!ov && !!tourLink && mode === 'ready' && offersTour({ prefsRead: ov.prefsRead === true, shared: ov.shared, toured: ov.toured === true, introHidden: ov.introHidden, firstRunning: ov.firstRunning === true });
+  // It waits until Start here is through or hidden: one card at a time says what to do first.
+  const [startOpen, setStartOpen] = useState<boolean>();
+  const offerTour = startOpen === false && autoTour && !!ov && !!tourLink && mode === 'ready' && offersTour({ prefsRead: ov.prefsRead === true, shared: ov.shared, toured: ov.toured === true, introHidden: ov.introHidden, firstRunning: ov.firstRunning === true });
   const [tourOffer, setTourOffer] = useState<'none' | 'shown' | 'closed'>('none');
   useEffect(() => {
     if (!offerTour || tourOffer !== 'none') return;
@@ -175,7 +180,11 @@ export default function HomePage() {
     setFlag('toured');
   }, [offerTour, tourOffer, setFlag]);
   const tourFirst = tourOffer === 'shown';
-  const welcome = !!ov && !!mode && welcomeVisible({ account, mode, onboarding, introHidden: ov.introHidden, asked: introParam === '1' || tourFirst });
+  const welcomeDue = !!ov && !!mode && welcomeVisible({ account, mode, onboarding, introHidden: ov.introHidden, asked: introParam === '1' || tourFirst });
+  // By itself the Welcome never stands under an open Start here; "What is Hoody?" in the header opens it any time. The
+  // setup screen keeps its own order (its Welcome explains Hoody while the server is made).
+  const welcomeWaits = welcomeDue && introParam !== '1' && mode !== 'setup' && startOpen !== false;
+  const welcome = welcomeDue && !welcomeWaits;
 
   // Hide closes the Welcome whatever opened it (the stored onboarding, ?intro=1, or both); focus moves to the
   // header button that opens it again.
@@ -197,26 +206,55 @@ export default function HomePage() {
   }, [refocus, welcome]);
 
   const ready = mode === 'ready' || mode === 'pick-one';
-  const head = titleOf({ mode, setup: ov?.setup, firstRun: welcome && onboarding && !!computer && mode === 'ready', userName: ov?.userName, computerName: computer?.name, computerRunning: computer?.running, hour });
+  const head = titleOf({ mode, setup: ov?.setup, firstRun: welcomeDue && onboarding && !!computer && mode === 'ready', userName: ov?.userName, computerName: computer?.name, computerRunning: computer?.running, hour });
   const title = t(head.key, { greeting, ...head.params });
   const reread = () => overview.refetch();
   const toggleCustomize = () => setCustomize(customizing ? undefined : '1', { replace: true });
   // Setup draws the Welcome only once its body shows (the setup panel): never over the skeleton or the read error.
   const setupBody = mode !== 'setup' || (!overview.error && !overview.isPending && !!ov?.setup);
-  const reopen = ov?.setup !== 'unavailable' && account && setupBody && mode !== 'shared-empty' && !welcome;
+  // A design whose bar leaves the realm and the computer out, and whose Home holds the person's own tiles alone, has none of
+  // it in Home's head either, nor the way to the tour: whoever asked for so little gets their name and what they asked for. With
+  // any of the Hub's cards there the head keeps the line, since those cards are of that realm and computer.
+  const bar = useThemeLayout();
+  const quiet = bar.quiet === true && themed?.arrangement.dashboard !== undefined && !themed.arrangement.dashboard.cards.some((c) => isCardBlock(c.block));
+  const reopen = !quiet && ov?.setup !== 'unavailable' && account && setupBody && mode !== 'shared-empty' && !welcome;
   // A session without the Welcome (an access key) still gets a way back to the tour: the header links it.
-  const tourEntry = !account && !!tourTarget && !!mode && mode !== 'setup' && mode !== 'shared-empty';
+  const tourEntry = !quiet && !account && !!tourTarget && !!mode && mode !== 'setup' && mode !== 'shared-empty';
 
   // Customize is the person's (it beats the theme); under a designer preview nothing may be stored, so it is not offered.
-  const canCustomize = ready && !theme?.preview;
+  // Nor in the head of such a quiet Home: there is no card of the Hub to arrange. Search and its key still open it.
+  const canCustomize = ready && !theme?.preview && !quiet;
   // On phones "What is Hoody?" stays a labelled control of its own (under the title); only Customize folds into the menu.
   const menu = canCustomize ? [{ id: 'customize', label: t('action.customize'), icon: 'sliders' as const, onAction: toggleCustomize }] : [];
+
+  // The star button: only while the person waits for a free server (the setup panel says so: calm) and is known
+  // to pay for nothing, until its link or the Welcome panel's was followed once (Home's preference, which sign-out purges:
+  // once per sign-in in this browser). Drawn once all of that is known, so it never flashes up and goes. None in a
+  // terminal: the Welcome panel has its link.
+  const [calm, setCalm] = useState(false);
+  const star = calm && ov?.nothingPaid === true && hostEnv().browserPage === true && prefsStatus !== 'loading' && prefsStatus !== 'locked' && prefs.starHidden !== true;
+  // The button goes with its press: the keyboard's place moves to the title beside it.
+  const starFollowed = () => {
+    setFlag('starHidden');
+    pageTitle()?.focus({ preventScroll: true });
+  };
+  // It also goes by itself, when the state changes. If the keyboard was on it, the same title takes it: once the new page
+  // stands (the header may be a new one), and only if nothing on that page took the focus itself.
+  const starHeldFocus = useRef(false);
+  const starGoing = useCallback(() => {
+    if (focusIn('[data-star-button]')) starHeldFocus.current = true;
+  }, []);
+  useLayoutEffect(() => {
+    if (!starHeldFocus.current) return;
+    starHeldFocus.current = false;
+    if (!focusIn('body *')) pageTitle()?.focus({ preventScroll: true });
+  });
 
   const parts: PageParts = {
     faq: phoneStep ? { items: pageFaq(t).items } : undefined,
     header: {
         title,
-        context: ov ? (
+        context: ov && !quiet ? (
           <>
             <HomeContext ov={ov} computer={computer} />
             {/* On phones "What is Hoody?" sits under the title, labelled, so the title keeps the header's width. */}
@@ -235,8 +273,10 @@ export default function HomePage() {
             )}
           </>
         ) : undefined,
-        actions: (reopen || canCustomize || tourEntry) && (
+        actions: (star || reopen || canCustomize || tourEntry) && (
           <>
+            {/* First: it grows to its number, and goes, on the free side, so the controls after it keep their place. */}
+            {star && <StarOffer onFollowed={starFollowed} onGoing={starGoing} />}
             <span className={s.customizeFull} data-home-header="">
               {(reopen || tourEntry) && (
                 <span data-home-reopen="">
@@ -268,7 +308,7 @@ export default function HomePage() {
   const checking = !!ov?.accountEmpty && !ov.shared;
   const listError = <ListError error={overview.error} onRetry={() => void reread()} retrying={overview.isFetching} />;
   const body = ov && mode && (
-    <Body ov={ov} mode={mode} theme={themed} parts={parts} welcome={welcome} onHideWelcome={hideWelcome} customizing={customizing && !theme?.preview} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true })} onReread={reread} setupError={overview.error} retrying={overview.isFetching} />
+    <Body ov={ov} mode={mode} theme={themed} parts={parts} welcome={welcome} welcomeWaits={welcomeWaits} onStartOpen={setStartOpen} onHideWelcome={hideWelcome} customizing={customizing && !theme?.preview} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true })} onReread={reread} setupError={overview.error} retrying={overview.isFetching} onCalm={setCalm} />
   );
 
   if (themed?.arrangement.dashboard && (overview.isPending || !body)) {
@@ -331,6 +371,8 @@ function stateBlock(node: ReactNode, inGrid?: ReactNode): Block {
   };
 }
 
+const NO_TILE_IDS: readonly string[] = [];
+
 interface DashboardScreenArgs {
   tpl: HomeTemplate;
   /** Body's lead blocks by id (null: nothing to say now). */
@@ -344,7 +386,13 @@ interface DashboardScreenArgs {
   all: readonly (Card | UrlCard)[];
   hiddenKeys: ReadonlySet<string>;
   offerInstall: boolean;
+  /** The theme's own tiles: placed among the cards like a pinned block, never in Customize. */
+  tileIds: readonly string[];
+  /** Hands each tile what the one host beside the screen draws for it. */
+  hands: HomeTilesHands;
 }
+/** The place of a tile while its code is on its way. */
+const TILE_WAITS = <Widget title=""><Skeleton variant="widget" /></Widget>;
 
 /** The theme's dashboard screen as the person adjusted it: the lead in the theme's order (the required blocks it left
  *  out back at FULL's place), then the shown cards in the effective order with the blocks the theme pins among them
@@ -364,11 +412,15 @@ function dashboardScreen(a: DashboardScreenArgs): { lead: Entry[]; cards: Entry[
     blocks[id] = stateBlock(node);
     leadEntries.push({ block: id, size: 'default' });
   }
-  const pinned = pinnedInCards(a.tpl, isCardBlock).filter((p) => (p.block === 'home.install' ? a.offerInstall : lead.get(p.block) != null));
+  const tileOf = (block: string): string | undefined => a.tileIds.find((id) => block === `home.${id}`);
+  const pinned = pinnedInCards(a.tpl, isCardBlock).filter((p) => (p.block === 'home.install' ? a.offerInstall : tileOf(p.block) !== undefined || lead.get(p.block) != null));
   const cards: Entry[] = [];
+  // The one host of all tiles comes with the first of them; it draws only their questions.
+  const first = pinned.find((p) => tileOf(p.block) !== undefined)?.block;
   for (const x of cardsSequence<Card | UrlCard>(a.all, (k) => !a.hiddenKeys.has(k), pinned)) {
     if (isPinned(x)) {
-      blocks[x.block] = x.block === 'home.install' ? { node: () => a.installNode } : stateBlock(lead.get(x.block));
+      const tile = tileOf(x.block);
+      blocks[x.block] = tile !== undefined ? { node: () => <Suspense fallback={TILE_WAITS}>{x.block === first && <HomeTiles hands={a.hands} />}<HomeTile id={tile} hands={a.hands} /></Suspense> } : x.block === 'home.install' ? { node: () => a.installNode } : stateBlock(lead.get(x.block));
       cards.push({ block: x.block, size: x.size });
       continue;
     }
@@ -422,6 +474,10 @@ interface BodyProps {
   theme?: HomeTheme;
   parts: PageParts;
   welcome: boolean;
+  /** The Welcome is due and waits for Start here: the install offer waits too, the Ask box stands under the open card. */
+  welcomeWaits: boolean;
+  /** Dashboard only: whether Start here is on the screen (undefined: not known yet). */
+  onStartOpen: (open: boolean | undefined) => void;
   onHideWelcome: () => void;
   customizing: boolean;
   onCustomize: () => void;
@@ -430,6 +486,8 @@ interface BodyProps {
   /** Setup only: the setup state could not be read (the rejection), with nothing read before. */
   setupError?: unknown;
   retrying?: boolean;
+  /** Setup only: whether the setup panel shows a calm state (the header's star button). */
+  onCalm: (calm: boolean) => void;
 }
 
 /** A theme's screen as Home hands it to the kit: the screen's template and the page's parts. */
@@ -448,10 +506,15 @@ function Needs({ ov, mode }: { ov: Overview; mode: HomeMode }) {
     () => needsItems({ botsWaiting: mode === 'setup' ? undefined : waiting, computers: ov.computers, held, sending }),
     [waiting, ov.computers, held, sending, mode],
   );
-  return <NeedsYou items={items} realm={ov.realm} />;
+  return (
+    <>
+      <NeedsYou items={items} realm={ov.realm} />
+      <QuietRows />
+    </>
+  );
 }
 
-function Body({ ov, mode, theme, parts, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying }: BodyProps) {
+function Body({ ov, mode, theme, parts, welcome, welcomeWaits, onStartOpen, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying, onCalm }: BodyProps) {
   const t = useStrings(strings);
   // The dashboard's own state is the shown account's: keyed by its id, not by a display name two accounts may share.
   const shownAccount = useCore().account ?? '';
@@ -463,6 +526,11 @@ function Body({ ov, mode, theme, parts, welcome, onHideWelcome, customizing, onC
   const start = useStart({ ov, mode, ...(free ? { claim: claimOf(retry) } : {}) });
   const { prefs } = useWidgetPrefs();
   const quiet = !startHidden(prefs) && startHoldsPrimary(start);
+  // No card is an answer only once it is known whether the account has a Bot; an account Home saw from its first day has
+  // the card until both of its last steps are done.
+  const anyBot = useAnyBot();
+  const startOpen = mode === 'setup' ? undefined : startHidden(prefs) ? false : start ? true : ov.onboarding || ov.botMade || anyBot !== undefined ? false : undefined;
+  useLayoutEffect(() => onStartOpen(startOpen), [onStartOpen, startOpen]);
   const account = !ov.shared;
   const screen: HomeScreen = mode === 'setup' ? 'setup' : 'dashboard';
   const tpl = theme?.arrangement[screen];
@@ -480,7 +548,7 @@ function Body({ ov, mode, theme, parts, welcome, onHideWelcome, customizing, onC
   const heldSetup = <><HeldSetup />{free && <ClaimOutcome retry={retry} />}</>;
   // The state's own control comes first (SetupPanel, the chooser), Needs you right after it.
   if (mode === 'setup')
-    return <Setup key={shownAccount} ov={ov} themed={themed} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} error={setupError} retrying={retrying} />;
+    return <Setup key={shownAccount} ov={ov} themed={themed} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} error={setupError} retrying={retrying} onCalm={onCalm} />;
   const setupBand = setupError ? (
     <Band tone="warn" error={setupError} actions={<TextButton onPress={() => void onReread()} busy={retrying}>{t('setup.capacity.again')}</TextButton>}>
       {t('setupFailed.title')}
@@ -497,13 +565,13 @@ function Body({ ov, mode, theme, parts, welcome, onHideWelcome, customizing, onC
     ['home.needs-you', needs],
     ['home.setup-error', setupBand],
     ['home.availability-replacing', ov.replacement ? <FreePlanAvailability compact mode="replacing" onRefresh={onReread} /> : null],
-    ['home.availability-reserved', ov.reserved ? <FreePlanAvailability compact mode="paidReserved" onRefresh={onReread} /> : null],
+    ['home.availability-reserved', ov.reserved ? <FreePlanAvailability compact mode={ov.reservedMore ? 'reservedMore' : 'paidReserved'} onRefresh={onReread} /> : null],
     ['home.empty-realm', mode === 'empty-realm' ? <EmptyRealm realm={ov.realm} quiet={quiet} offered={quiet && start?.items.some((x) => x.id === 'computer' && x.button !== undefined) === true} /> : null],
   ]);
   return (
     <>
       {!themed && <FullLead parts={lead} screen="dashboard" />}
-      <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} start={start} themed={themed && { ...themed, lead }} welcome={welcome} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
+      <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} start={start} themed={themed && { ...themed, lead }} welcome={welcome} welcomeWaits={welcomeWaits} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
     </>
   );
 }
@@ -523,10 +591,10 @@ function EmptyShared({ ov }: { ov: Overview }) {
   );
 }
 
-/** The all-realms account with no computer: provisioning polls until the first computer shows up; the Welcome (map
- *  only: no computer to place or open) and how Hoody fits together sit right under the setup panel (whose
+/** The all-realms account with no computer: provisioning polls until the first computer shows up; the Welcome (no
+ *  computer to open yet) and how Hoody fits together sit right under the setup panel (whose
  *  own control stays first). */
-function Setup({ ov, themed, onReread, needs, welcome, onHideWelcome, error, retrying }: { ov: Overview; themed?: Themed; onReread: () => Promise<boolean>; needs: ReactNode; welcome: boolean; onHideWelcome: () => void; error?: unknown; retrying?: boolean }) {
+function Setup({ ov, themed, onReread, needs, welcome, onHideWelcome, error, retrying, onCalm }: { ov: Overview; themed?: Themed; onReread: () => Promise<boolean>; needs: ReactNode; welcome: boolean; onHideWelcome: () => void; error?: unknown; retrying?: boolean; onCalm: (calm: boolean) => void }) {
   const t = useStrings(strings);
   // Answered checks so far. A check is armed only after the last one answered: a read that fails stops them (the
   // panel then offers Check again, and an answered Check again starts them again).
@@ -586,13 +654,13 @@ function Setup({ ov, themed, onReread, needs, welcome, onHideWelcome, error, ret
         <>
           {preparing && !startHidden(prefs) && <StartHere card={preparing} />}
           {buys ? <BuyServer /> : (
-            <FreePlanAvailability home={shown === 'unavailable'} destinations={availabilityLinks} onRefresh={recheck}
+            <FreePlanAvailability destinations={availabilityLinks} onRefresh={recheck}
               mode={ov.setupPreparing ? 'preparing' : shown === 'owned' && ov.setupRoom === 'none' ? 'full' : shown} />
           )}
           <HeldSetup />
         </>
       ) : shown ? (
-        <SetupPanel ov={ov} unknown={ov.setupUnknown} unknownError={ov.setupError} onRedeemed={() => setRedeemed(true)} canStart={ov.setupCanStart} inviteAllowed={ov.setupInviteAllowed} kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} ageSec={ov.setupAgeSec ?? 0} polls={polls} since={coming ? since : undefined} stopped={halted || over} onReread={recheck} onRestart={() => { setPolls(0); setHalted(false); }} />
+        <SetupPanel ov={ov} unknown={ov.setupUnknown} unknownError={ov.setupError} onRedeemed={() => setRedeemed(true)} canStart={ov.setupCanStart} inviteAllowed={ov.setupInviteAllowed} kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} ageSec={ov.setupAgeSec ?? 0} polls={polls} since={coming ? since : undefined} stopped={halted || over} onReread={recheck} onRestart={() => { setPolls(0); setHalted(false); }} onCalm={onCalm} />
       ) : (
         <section className={s.canvas}>
           <ErrorState title={t('setupFailed.title')} body={t('setupFailed.body')} error={error ?? undefined} onRetry={() => void onReread()} retrying={retrying} />
@@ -708,13 +776,15 @@ interface DashboardProps {
    *  in the default Hub: Body draws the lead itself, and the cards keep their own order and sizes. */
   themed?: Themed & { lead: ReadonlyMap<string, ReactNode> };
   welcome: boolean;
+  /** BodyProps.welcomeWaits. */
+  welcomeWaits: boolean;
   onHideWelcome: () => void;
   customizing: boolean;
   onCustomize: () => void;
   onDoneCustomizing: () => void;
 }
 
-function Dashboard({ ov, mode, start, themed, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing }: DashboardProps) {
+function Dashboard({ ov, mode, start, themed, welcome, welcomeWaits, onHideWelcome, customizing, onCustomize, onDoneCustomizing }: DashboardProps) {
   const t = useStrings(strings);
   const go = useGo();
   const realms = useRealms();
@@ -751,7 +821,7 @@ function Dashboard({ ov, mode, start, themed, welcome, onHideWelcome, customizin
   const themeDefault = useMemo(() => (tpl ? themeCards(tpl, arrange(cards, DEFAULT_PREFS).all.map((c) => c.key)) : undefined), [tpl, cards]);
   const { all, shown, hidden: hiddenKeys } = arrange(cards, prefs, themeDefault);
   // The one-time offer belongs to this browser, outside the account's saved dashboard order.
-  const offerInstall = account && !welcome && !customizing && hostEnv().browserPage;
+  const offerInstall = account && !welcome && !welcomeWaits && !customizing && hostEnv().browserPage;
   const displayCards = offerInstall ? ['install' as const, ...shown] : shown;
   // One primary per screen: Open leads unless another control holds it. A stopped or paused computer gets its Start or
   // Resume as the primary on the Your computer card (when that card is shown), and with every card hidden Customize is
@@ -807,7 +877,9 @@ function Dashboard({ ov, mode, start, themed, welcome, onHideWelcome, customizin
       onHide={onHideWelcome}
     />
   );
-  const askNode = !welcome && computer && account && <AskStrip name={computer.name} quiet={startPrimary} fleet={ov.listWhole && !ov.bands.offline && !ov.bands.stale && !ov.bands.partial ? ov.computers : undefined} state={computer.running ? 'running' : computer.state === 'starting' ? 'starting' : computer.displayState === 'stopped' ? 'stopped' : 'down'} />;
+  // Under an open Start here the Ask box stands while the Welcome waits: a new account can ask from its first day. Not
+  // while it is unknown whether the card shows: the Welcome could take the box's place a moment later.
+  const askNode = !welcome && (!welcomeWaits || startCard !== null) && computer && account && <AskStrip name={computer.name} computer={computer.id} quiet={startPrimary} fleet={ov.listWhole && !ov.bands.offline && !ov.bands.stale && !ov.bands.partial ? ov.computers : undefined} state={computer.running ? 'running' : computer.state === 'starting' ? 'starting' : computer.displayState === 'stopped' ? 'stopped' : 'down'} />;
   const customizeNode = customizing && (
     <Customize
       all={all}
@@ -830,7 +902,10 @@ function Dashboard({ ov, mode, start, themed, welcome, onHideWelcome, customizin
   );
   const cardNode = (item: Card | UrlCard): ReactNode =>
     isUrlCard(item) ? <UrlWidgetCard card={item} web={web} onHide={(key) => hideWidget(key, themeDefault)} /> : isHomeCard(item) ? own(item) : <WidgetFrame item={item} />;
-  const emptyNode = shown.length === 0 && !customizing && (
+  const layoutTiles = useThemeLayout().tiles;
+  const tileIds = themed && layoutTiles ? layoutTiles.map((x) => x.id) : NO_TILE_IDS;
+  const [hands] = useState(homeTilesHands);
+  const emptyNode = shown.length === 0 && tileIds.length === 0 && !customizing && (
     <section className={s.canvas}>
       {/* No card at all is every card hidden (Shortcuts is always offered): say so, with the way back. */}
       <EmptyState
@@ -847,14 +922,14 @@ function Dashboard({ ov, mode, start, themed, welcome, onHideWelcome, customizin
   );
 
   // Under a theme the keyboard group holds the whole screen (onKeyDown leaves the page's own header out).
-  const screenBlocks = themed && tpl ? dashboardScreen({ tpl, lead: themed.lead, startNode, welcomeNode, askNode, installNode, cardNode, all, hiddenKeys, offerInstall: !!offerInstall }) : undefined;
-  const composed = themed && screenBlocks ? <HomeComposed theme={themed.theme} screen="dashboard" parts={themed.parts} lead={screenBlocks.lead} cards={screenBlocks.cards} blocks={screenBlocks.blocks} /> : null;
+  const screenBlocks = themed && tpl ? dashboardScreen({ tpl, lead: themed.lead, startNode, welcomeNode, askNode, installNode, cardNode, all, hiddenKeys, offerInstall: !!offerInstall, tileIds, hands }) : undefined;
+  const screenNode = themed && screenBlocks ? <HomeComposed theme={themed.theme} screen="dashboard" parts={themed.parts} lead={screenBlocks.lead} cards={screenBlocks.cards} blocks={screenBlocks.blocks} /> : null;
 
   return (
     <div className={s.keys} ref={gridRef} onKeyDown={onKeyDown} role="presentation">
-      {composed ? (
+      {screenNode ? (
         <>
-          {composed}
+          {screenNode}
           {/* Customize is a drawer over the page: it needs no place in the theme's screen. */}
           {customizeNode}
           {/* No card shows (the theme leaves some out, the person hid the rest): the same note and way back as in Full. */}

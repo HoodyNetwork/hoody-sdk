@@ -24,16 +24,16 @@ On atlas ▾             │      ! worker                              ✗ Not 
                        │        job-10                              ● Running · 10 min     20009                    ⋯██
                        │        job-11                              ● Running · 10 min     20010                    ⋯██
                        │        job-12                              ● Running · 10 min     20011                    ⋯░█
-Account                │        job-13                              ● Running · 10 min     20012                    ⋯░▀
- Plans & Billing       │        job-14                              ● Running · 10 min     20013                    ⋯░
- Referrals             │        job-15                              ● Running · 10 min     20014                    ⋯░
- Keys and tokens       │        job-16                              ● Running · 10 min     20015                    ⋯░
- API                   │        job-17                              ● Running · 10 min     20016                    ⋯░
- Notifications      26 │        job-18                              ● Running · 10 min     20017                    ⋯░
- Account               │        job-19                              ● Running · 10 min     20018                    ⋯░
-                       │        job-20                              ● Running · 10 min     20019                    ⋯░
- + Rent servers        │        job-21                              ● Running · 10 min     20020                    ⋯░
- Guide                 │        job-22                              ● Running · 10 min     20021                    ⋯░
+Account                │        job-13                              ● Running · 10 min     20012                    ⋯░█
+ Plans & Billing       │        job-14                              ● Running · 10 min     20013                    ⋯░█
+ Referrals             │        job-15                              ● Running · 10 min     20014                    ⋯░█
+ Keys and tokens       │        job-16                              ● Running · 10 min     20015                    ⋯░█
+ API                   │        job-17                              ● Running · 10 min     20016                    ⋯░█
+ Notifications      26 │        job-18                              ● Running · 10 min     20017                    ⋯░█
+ Account               │        job-19                              ● Running · 10 min     20018                    ⋯░█
+                       │        job-20                              ● Running · 10 min     20019                    ⋯░█
+ + Rent servers        │        job-21                              ● Running · 10 min     20020                    ⋯░█
+ Guide                 │        job-22                              ● Running · 10 min     20021                    ⋯░█
  Support             2 │        job-23                              ● Running · 10 min     20022                    ⋯░
                        │
 hub.example.test       │  1–50 of 79 ‹ ›

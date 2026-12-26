@@ -9,7 +9,8 @@
 // (chatNewAgentLink against the realm the Agents page reads now, aiRealm.ts: the realm goes along when it is another; not offered when
 // no link can name it). Inside the tab, after its own sections, the chat's own automatic-review and helpers settings (ChatSettings).
 // Those pages (Agents, Models & keys) act on the TOP BAR's computer: New agent and the provider jumps are offered only for a chat on
-// it (`onTop`); a chat on another computer keeps its own reads and switches here, without them.
+// it (`onTop`); a chat on another computer keeps its own reads and switches here, without them. So is New chat, for a chat on Claude's or
+// Google's own program. The rows above the model list (`modelRows`) connect a provider on the chat's own computer, whichever it is.
 import { useSyncExternalStore } from 'react';
 import { agent, useRealms, type Target } from '@core';
 import { useAiRealm } from '../aiRealm';
@@ -58,5 +59,5 @@ export function SessionPanel({ target, onTop, session, computer, realm, realmId,
   // The chat's own automatic-review and helpers settings: only for the open chat (its capability table and its key), drawn inside
   // the tab, after its own sections.
   const own = source ? <ChatSettings target={target} session={session} realm={realmId} source={source} /> : undefined;
-  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode {...(onTop ? { onSetup: setUp, onProviders: () => go(links.connect()) } : { setupElsewhere: computer })} strictFaq={byId.strictApprovals} {...(newAgentHref ? { onNewAgent: () => go(newAgentHref) } : {})} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} {...(own ? { extra: own } : {})} />;
+  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode modelRows {...(onTop ? { onSetup: setUp, onProviders: () => go(links.connect()), onNewChat: () => go(links.newChat) } : { setupElsewhere: computer })} strictFaq={byId.strictApprovals} {...(newAgentHref ? { onNewAgent: () => go(newAgentHref) } : {})} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} {...(own ? { extra: own } : {})} />;
 }

@@ -4,7 +4,7 @@
 // Nothing a connect carries is kept: only the provider and the account name, as the program lists them. Pending
 // uploads (files not yet in the storage): deliver marks an item delivering, stop holds an uploading item, discard
 // removes it; `meanwhile` stands in for the program or another client finishing or ending one.
-import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { storageRoutes } from './routes';
 
 /** A pending upload as GET /api/v1/pending-uploads lists it, and its files as the files page lists them. */
@@ -29,8 +29,9 @@ export interface StorageOpts {
   /** The status a new mount is listed with (default active). */
   mountStatus?: string;
   /** Called for every list read. */
-  /** How the lists answer now (read on each request): ok (default), fail (500) or slow (one minute). */
-  lists?: (which: 'backends' | 'mounts' | 'held') => 'ok' | 'fail' | 'slow';
+  /** How the lists answer now (read on each request): ok (default), fail (500), slow (one minute), or the proxy in front
+   *  of the computer in its place: locked (its access settings ask for a password), stopped (it is off). */
+  lists?: (which: 'backends' | 'mounts' | 'held') => 'ok' | 'fail' | 'slow' | 'locked' | 'stopped';
   /** A stop whose upload process does not confirm its exit: the cancel is under way, the item still delivering,
    *  and the program answers 409 PENDING_UPLOAD_BUSY. */
   stopUnconfirmed?: boolean;
@@ -58,6 +59,14 @@ const statsAnswer = (d: { usage: number; total: number }) => ({ success: true, d
 const hex = (n: number, len: number) => n.toString(16).padStart(len, '0').slice(-len);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
+/** What the proxy in front of a computer answers in its place (core edgeCodes.ts): its code stands in a header and in
+ *  the body beside the sentence. */
+const proxySays = (status: number, code: string, error: string): FixtureAnswer => ({ status, headers: { 'x-hoody-error-code': code }, body: { error, errorCode: code } });
+export const proxyAnswers = {
+  locked: proxySays(401, 'AUTH_REQUIRED', 'Authentication required.'),
+  stopped: proxySays(503, 'COMPUTER_STOPPED', 'Computer is stopped. Start it, then try again.'),
+};
+
 export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
   const stores = new Map<string, StorageFixture>();
   let seq = 0;
@@ -75,6 +84,7 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
   const pathsOf = (st: StorageFixture, id: string) => st.mounts.filter((m) => m.backend_id === id).map((m) => m.mount_path);
   const listAnswer = (which: 'backends' | 'mounts' | 'held', body: unknown) => {
     const how = opts.listFails ? 'fail' : (opts.lists?.(which) ?? 'ok');
+    if (how === 'locked' || how === 'stopped') return proxyAnswers[how];
     return how === 'fail' ? answers.refused(500, 'BROKEN') : how === 'slow' ? answers.slow(body, 60_000) : answers.ok(body);
   };
   const lastPart = (r: FixtureRequest, from: number) => decodeURIComponent((r.path.split('?')[0] ?? '').split('/')[from] ?? '');

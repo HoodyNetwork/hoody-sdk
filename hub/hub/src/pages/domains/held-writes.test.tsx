@@ -8,6 +8,7 @@
 // edit sends only what was typed.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { invalidate, table } from './data';
 import { resetFixtureServer } from './fixtures';
@@ -29,7 +30,7 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key] as string);
 const named = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const lastButton = (scope: HTMLElement, name: string | RegExp) => within(scope).getAllByRole('button', { name }).at(-1)!;
-const alert = async (name: string) => screen.findByRole('alertdialog', { name }).catch(() => screen.findByRole('dialog', { name }));
+const alert = (name: string) => findDialog({ name });
 const AGREE = named(strings['buy.agree']);
 const iso = (ms: number) => new Date(ms).toISOString();
 

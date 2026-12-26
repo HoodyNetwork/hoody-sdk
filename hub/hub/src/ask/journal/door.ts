@@ -311,7 +311,7 @@ function ticketOf(a: readonly unknown[]): Rec | null {
  *  interface without this list: the guard hands out these names and nothing else. */
 const MEMBERS: Record<keyof AgentIO, true> = {
   health: true, version: true, authStatus: true, probe: true, signIn: true, sessions: true, create: true, attach: true, turn: true,
-  turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
+  turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, planAgents: true, planOn: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
   turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, claudeCode: true, delegated: true, replay: true, transcript: true, confirm: true, answer: true,
   approval: true, yolo: true, cancel: true, reviewReports: true, cancelTask: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
 };

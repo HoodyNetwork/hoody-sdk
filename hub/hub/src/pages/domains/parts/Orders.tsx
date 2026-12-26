@@ -1,7 +1,7 @@
 // A domain's orders (its registration and its renewals), newest first: what each was, where it is, what it charged and
 // whether it was refunded. A row opens the order. The API lists this domain row's orders (`?domain=<id>`, data useOrders).
 // A list for one row of a name: an earlier registration of the same name is its own row, with its own orders.
-import { AnatomySection, Band, DataTable, EmptyState, IconMark, StatusPill, createColumnHelper, formatDate, statusPillMetrics, useDataView, useGo, useStrings } from '@kit';
+import { AnatomySection, artReceipt, Band, DataTable, Drawing, EmptyState, IconMark, StatusPill, createColumnHelper, formatDate, statusPillMetrics, useDataView, useGo, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { useOrders } from '../data';
 import { links } from '../links';
@@ -93,7 +93,7 @@ export function DomainOrders({ d }: { d: Domain }) {
         countLabel={(n) => t('orders.count', { count: n })}
         actions={(o) => [{ id: 'open', label: t('orders.open', { what: orderWhat(t, o) }), rowOpen: true, onAction: () => go(links.order(o.id)) }]}
         storageKey="domains-orders"
-        empty={<EmptyState size="sm" icon="wallet" title={t('orders.empty.title')} body={t('orders.empty.body', { name: d.name })} />}
+        empty={<EmptyState size="sm" icon="wallet" picture={<Drawing art={artReceipt} />} title={t('orders.empty.title')} body={t('orders.empty.body', { name: d.name })} />}
       />
     </AnatomySection>
   );

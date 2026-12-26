@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
+▌Computers             │  Your servers and subscriptions, and how many computers run on each.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  / Search servers           Filters ▾                  3 servers  [↻ Refresh]  More actions ▾█
+ Board                 │                                                                                              █
+ Demo                  │  ▌ B Bright Lynx › · Medium · Paid plan                                            [Pay now]██
+ Vault                 │    DE Frankfurt                                                                             ██
+                       │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
+On this computer ▾     │    2 computers ›                                                                            ██
+ Programs              │    Plan limit of 8 computers                                                                ██
+ Schedules             │    ● Payment overdue                                                                        ██
+ Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ██
+ Logs                  │    AI USE                                                                                   ██
+ Tunnels               │    Chat                    ██████████ ✗ 100%                                                ██
+ Notes                 │    Titles and quick checks ████████░░ ! 80%                                                 ██
+ AI                    │    Web search              ██░░░░░░░░ 20%                                                   ██
+ VMs                   │    Speech                  ░░░░░░░░░░ 0%                                                    ██
+                       │    Transcription           Not on this server                                               ██
+                       │    [ Full: Get more AI]                                                                     ██
+                       │                                                                                             ██
+                       │    S Swift Otter › · Large · Bare metal                                                     ██
+                       │    SG Singapore                                                                             ██
+                       │    16 dedicated cores · 64 GB RAM · 1 TB disk                                               ██
+Account                │    0 computers in this realm, 3 in all ›                                                    ██
+ Plans & Billing       │    ● Active                                                                                 ██
+ Referrals             │    Renews Dec 10, 2026                                                                      ██
+ Keys and tokens       │    AI USE                                                                                   ██
+ API                   │    AI use can't be read for this server right now.                                          ██
+ Notifications      26 │                                                                                             ░█
+ Account               │    V Vivid Hawk › · Free                                                                    ░█
+                       │    US Ashburn                                                                               ░█
+ + Rent servers        │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
+ Guide                 │    3 computers ›                                                                            ░█
+ Support             2 │    Get more room                                                                            ░█
+                       │    ● Active                                                                                 ░
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

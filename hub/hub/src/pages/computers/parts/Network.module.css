@@ -55,10 +55,15 @@
   overflow-wrap: anywhere;
 }
 
-/* Each part of the line gives way and wraps beside the others; the dot keeps its size (below). */
+/* Each part of the line gives way and wraps beside the others; the dot keeps its size (below), and so does the short
+   word at the end: a part that may break anywhere gives way down to one letter, so "(now)" would break in the middle. */
 .boxMain > span {
   flex: 0 1 auto;
   min-width: 0;
+}
+
+.boxMain > .tags {
+  flex: none;
 }
 
 .boxMain > .dot,

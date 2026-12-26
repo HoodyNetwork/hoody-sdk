@@ -73,7 +73,8 @@ describe('a task\'s approval card', () => {
 // to whatever Bot has the address now): neither place that sends words sends any, by the button or by Enter, until a read answers.
 describe('nothing is sent on a page whose Bot could not be refreshed', () => {
   it.each([
-    ['the message bar', '', strings['say.send'], strings['say.sent'], () => document.querySelector('[data-say-dock]') as HTMLElement, 0],
+    // Taken, the message would stand in the conversation as one that waits, or the box say that it was not sent.
+    ['the message bar', '', strings['say.send'], strings['say.notSent'], () => document.querySelector('[data-say-dock]') as HTMLElement, 0],
     ['a message about a task', '&tab=work&msg=s-wait', strings['task.msgSend'], strings['task.msgSent'], () => screen.getByRole('textbox', { name: strings['task.msgLabel'] }).closest('[role="dialog"]') as HTMLElement, 1],
   ] as const)('%s: Send waits and the words stay; it can send again once the Bot is read', async (_name, extra, send, sent, scope, place) => {
     const { queryClient } = await renderPage(page, { state: 'tasksLive', path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });

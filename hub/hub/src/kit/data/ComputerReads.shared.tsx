@@ -1,10 +1,12 @@
 // One disclosure for the whole list. The terminal and web only differ in how a line wraps.
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { reachOf, routeScopeOf, SourceError } from '@core';
+import { loginWanted, onLoginSaved, openLogin, reachOf, routeScopeOf, SourceError, useLoginRev } from '@core';
 import { Disclosure } from '../controls/Disclosure';
 import { TextButton } from '../controls/Link';
 import { ErrorDetails } from '../states/ErrorDetails';
 import { errorSentence, infoOf } from '../states/errorDetails.pure';
+import { RestartLine } from '../states/RestartComputer';
+import stateStrings from '../states/strings.en.json';
 import { useStrings } from '../strings';
 import { When } from './When';
 import { maskId } from './Ids.pure';
@@ -56,6 +58,7 @@ type Read = ReturnType<typeof describeRead>;
 
 export function ReadList({ failures, words, Line }: ComputerReadsProps &{ Line: ComponentType<ReadLineProps> }) {
   const t = useStrings(strings);
+  const ts = useStrings(stateStrings);
   const [clock, tick] = useState(0);
   const now = Math.max(clock, Date.now());
   const reads = failures.map((f) => describeRead(f, now));
@@ -91,6 +94,13 @@ export function ReadList({ failures, words, Line }: ComputerReadsProps &{ Line: 
     }
   };
   const many = reads.length > 1;
+  // A computer that asks for a login (core/computer-login.ts): the row of the refused read leads to the Hub's form for that
+  // address, and it is read again once the login was given.
+  useLoginRev();
+  const loginOf = (r: Read) => (r.info?.loginAt === undefined ? null : loginWanted(r.info.loginAt));
+  const askedLogin = useRef<(computers: (at: string) => boolean) => void>(() => undefined);
+  askedLogin.current = (has) => retry(reads.filter((r) => r.info?.loginAt !== undefined && has(r.info.loginAt)));
+  useEffect(() => onLoginSaved((has) => askedLogin.current(has)), []);
   /** The reason's sentence: the page's own words first, then the kit's. */
   const sentence = (r: Read): string => {
     const own = words?.[r.reason];
@@ -101,11 +111,14 @@ export function ReadList({ failures, words, Line }: ComputerReadsProps &{ Line: 
   };
   const line = (r: Read) => {
     const action = r.action;
+    const place = loginOf(r);
     const label = (text: string) => many && r.name ? t('groupNotes.actionOn', { action: text, name: r.name }) : undefined;
     const message = sentence(r);
-    const words = r.name ? t('groupNotes.named', { name: r.name, note: message }) : message;
+    const plain = r.name ? t('groupNotes.named', { name: r.name, note: message }) : message;
+    const words = r.restart && r.reason === 'update' ? <RestartLine {...r.restart}>{plain}</RestartLine> : plain;
     return (
       <Line key={r.id} main={!many} live={!many} wait={r.seconds ? t('read.wait', { seconds: r.seconds }) : undefined} context={r.context} previous={r.previous != null && <>{t('read.previous')} <When at={r.previous} /></>} words={words} actions={<>
+        {place && <TextButton aria-label={label(ts('state.signIn'))} onPress={() => openLogin(place)}>{ts('state.signIn')}</TextButton>}
         {/* eslint-disable-next-line jsx-a11y/no-autofocus -- only a terminal page sets it (STATE_FIRST_FOCUS), when this state is all it shows */}
         {action && <TextButton literal aria-label={label(action.label)} busy={action.busy} isDisabled={action.disabled} autoFocus={action.autoFocus} onPress={action.onPress}>{action.label}</TextButton>}
         {r.retry && <TextButton aria-label={label(t('read.retry'))} busy={busy(r)} isDisabled={r.seconds > 0} onPress={() => retry([r])}>{t('read.retry')}</TextButton>}

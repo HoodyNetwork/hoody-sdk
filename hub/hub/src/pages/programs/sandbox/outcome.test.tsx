@@ -48,8 +48,33 @@ describe('a save outcome shows where the person looks', () => {
     await userEvent.type(mem, '64M');
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     const note = await screen.findByText(t('sb.out.notAppliedT'));
-    const policy = await screen.findByRole('list', { name: t('sb.row.configured') });
+    const policy = await screen.findByLabelText(t('sb.row.configured'), { selector: 'dl' }, { timeout: 8000 });
     expect(note.compareDocumentPosition(policy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('while a save is out', () => {
+  it('the settings are held: nothing typed then is lost when the drawer closes on what was sent', async () => {
+    let read: () => void = () => {};
+    let out: Promise<void> | null = null;
+    const w: SandboxWorld = { status: { '7': statusFor({ process: { max_memory: '32M' } }) }, sent: [], statusGate: async () => { if (out) await out; } };
+    panel(w);
+    const d = await openEditor();
+    const mem = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+    await userEvent.clear(mem);
+    await userEvent.type(mem, '64M');
+    // The read before the send waits.
+    out = new Promise<void>((r) => { read = r; });
+    await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
+    await waitFor(() => expect(within(d).getByRole('button', { name: t('sb.ed.saving') })).toBeDisabled());
+    expect(mem).toBeDisabled();
+    expect(within(d).getByRole('textbox', { name: t('sb.ed.maxPids') })).toBeDisabled();
+    await userEvent.type(mem, '9');
+    expect(mem).toHaveValue('64M');
+    out = null;
+    read();
+    await waitFor(() => expect(w.sent).toEqual([{ id: '7', body: { sandbox: { process: { max_memory: '64M' } } } }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
 

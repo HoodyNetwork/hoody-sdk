@@ -58,7 +58,7 @@
   "mcp.title": "通过 MCP 连接 Bot",
   "mcp.desc": "每个 Bot 都有自己的地址和密钥。",
   "mcp.bot": "打开 Bot 的“链接和密钥”标签页",
-  "mcp.open": "打开机器人",
+  "mcp.open": "打开 Bot 列表",
   "mcp.key": "为此客户端创建链接密钥",
   "mcp.access": "此处请使用 Bot 密钥。请勿泄露账号密钥。",
   "mcp.address": "将 Bot 的 MCP 地址添加到你的客户端",

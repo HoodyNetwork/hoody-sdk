@@ -36,7 +36,6 @@
   "checks.last": "Son kontrol",
   "checks.next": "Sonraki otomatik kontrol",
   "checks.never": "Henüz değil",
-  "purpose.prove": "Alan adının size ait olduğunu kanıtlar.",
   "purpose.sign": "Hoody'nin gönderdiğiniz e-postaları imzalamasını sağlar; Hoody dışına gönderim için gereklidir.",
   "purpose.receive": "{{domain}} için gelen e-postaları Hoody'ye getirir. Bu ad için diğer MX kayıtlarını kaldırın.",
   "purpose.send": "Hoody bu kayıtları da ister.",

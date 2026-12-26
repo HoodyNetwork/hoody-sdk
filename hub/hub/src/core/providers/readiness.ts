@@ -1,5 +1,6 @@
 // One spec's readiness from the evidence: the catalogue rules in their order
 // (catalogueReadiness: gone, needs_key, ready, unknown), and Claude Code rows from the scoped Claude read.
+import { AGY } from '../agent/antigravity';
 import { claudeModelOf } from '../agent/claude';
 import type { ClaudeSet } from '../agent/types';
 import { catalogueReadiness, isClaudeMember, obj, prefixOf } from './catalogue';
@@ -37,6 +38,19 @@ export function claudeMemberProblems(ev: Evidence, spec: string): string[] {
   return claudeMembersNeedingSetup(ev.catalogue.value.cat, ev.claude.value, spec);
 }
 
+/** A model of Google's plan (`antigravity`, `antigravity/<id>`): read with Claude's, never a catalogue row. */
+export const isGooglePlan = (spec: string): boolean => spec === AGY || spec.startsWith(`${AGY}/`);
+
+/** The readiness of one model of Google's plan. An answer that did not read Google's proves nothing. */
+function googleReadiness(ev: Evidence, spec: string): Ready | 'gone' {
+  const set = ev.claude && ev.claude.state === 'ok' ? ev.claude.value.google : undefined;
+  if (!set || set.missing) return 'unknown';
+  const r = CLAUDE_STATE[set.state];
+  // Models not read yet: an id is neither there nor gone.
+  if (r === 'gone' || spec === AGY || set.models.length === 0) return r;
+  return set.models.some((m) => `${AGY}/${m.id}` === spec) ? r : 'gone';
+}
+
 /**
  * ready | needs_key | unknown | gone. A part that is not ok proves nothing: unknown (judge refuses a loading part
  * before asking). Claude Code rows: the Claude read's state; a model it does not list is gone (Claude's default always is listed).
@@ -44,6 +58,7 @@ export function claudeMemberProblems(ev: Evidence, spec: string): string[] {
 export function readinessOf(ev: Evidence, spec: string): Ready | 'gone' {
   const claude = claudeModelOf(spec);
   if (claude !== null) return ev.claude && ev.claude.state === 'ok' ? claudeReadiness(ev.claude.value, claude) : 'unknown';
+  if (isGooglePlan(spec)) return googleReadiness(ev, spec);
   if (ev.catalogue.state !== 'ok') return 'unknown';
   const r = catalogueReadiness(ev.catalogue.value.cat, spec);
   // Claude Code members: a member the Claude read shows needs setup or is gone makes the ensemble need setup.

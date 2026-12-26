@@ -1,7 +1,7 @@
 {
   "stop.open": "Parar tudo neste realm…",
   "stop.title": "Parar tudo no realm {{realm}}?",
-  "stop.body": "Interrompe o que está em execução no realm {{realm}} em {{computer}}: conversas no meio de um turno, tarefas em segundo plano e tarefas do shell iniciadas pelos agentes. As mensagens na fila permanecem lá e podem ser processadas depois. Os ciclos de repetição ficam pausados, sem exclusão. Os outros realms não sofrem alterações.",
+  "stop.body": "Interrompe o que está em execução no realm {{realm}} em {{computer}}: conversas no meio de um turno, tarefas em segundo plano e tarefas do shell iniciadas pelos agentes. As mensagens na fila permanecem lá e podem ser processadas depois. Os loops ficam pausados, sem exclusão. Os outros realms não sofrem alterações.",
   "stop.estimate_one": "Cerca de {{count}} item parece estar em execução. É uma estimativa. O total exato só fica disponível após a operação.",
   "stop.estimate_many": "Cerca de {{count}} itens parecem estar em execução. É uma estimativa. O total exato só fica disponível após a operação.",
   "stop.estimate_other": "Cerca de {{count}} itens parecem estar em execução. É uma estimativa. O total exato só fica disponível após a operação.",

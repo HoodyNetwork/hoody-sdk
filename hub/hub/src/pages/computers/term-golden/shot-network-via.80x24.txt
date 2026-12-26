@@ -9,9 +9,8 @@
    Firewall             4 of 500 █░░░░░░░░░                                   █
                                                                               █
  ── Internet access ⓘ ────────────────────────────── [Block internet access] ─█
- Whether atlas can open new connections to the internet.                      █
-     ✓ Allowed atlas can open connections to the internet.                    ▀
-
+     ✓ Allowed atlas can open connections to the internet.                    █
+                                                                              █
  ── Where your traffic comes out ─────────────────── [Use another exit…] [⋯] ─
  Sites see the exit, not you. A change applies to everyone who uses
  atlas's proxy.
@@ -21,4 +20,5 @@
    Your app  →  atlas's proxy  →    proxy           →  The internet
                                   now · another        websites and services
                                   computer
+                                  (current exit)
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

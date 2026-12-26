@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
+ Computers             │  6 schedules on atlas · next: call-the-dentist tomorrow
+ Files                 │
+ Bots                  │  / Search schedules
+ Email               3 │  (•) Any  ( ) Commands 0  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 6  Status ▾
+ Domains               │  6 schedules  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Next run ↑         Name                                   Last result               On
+ Vault                 │  ▌ Due now              ask-about-the-flight   Agent timer   · Not finished yet  [■ on ]     ⋯
+                       │    tomorrow             call-the-dentist   Agent timer       · Not run yet       [■ on ]     ⋯
+On atlas ▾             │    Doesn't run again    back-up-photos   Agent timer         ! Cut off                       ⋯
+ Programs              │    Can't tell           renew-the-passport   Agent timer     · Can't tell        [■ on ]     ⋯
+▌Schedules             │    Doesn't run again    send-the-invoice   Agent timer       ✓ Done                          ⋯
+ Scripts               │    Doesn't run again    water-the-plants   Agent timer       ! Missed                        ⋯
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

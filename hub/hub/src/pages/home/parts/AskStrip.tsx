@@ -17,15 +17,16 @@ import s from './parts.module.css';
 // Starter ideas (each one the shipped Agent can finish with its own tools). A chip
 // fills the box and never sends; 'bot' is open: it starts the sentence and the person finishes it. Each is a
 // labelled suggestion in a list, and the row wraps onto more rows instead of scrolling sideways.
-const IDEA_ICONS = { agents: 'ai', online: 'reload', running: 'terminal', backup: 'clock', bot: 'bot' } as const;
+const IDEA_ICONS = { agents: 'ai', online: 'reload', running: 'computer', backup: 'clock', bot: 'bot' } as const;
 const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
 
 /** `state`: the named computer's state when Home knows it. A computer that is not running cannot answer yet: the card
  *  says so in one line, leaves out the starter that asks what is running, and its submit is not the page's primary
- *  (the Your computer card's Start or Resume is, when it shows). `quiet`: the Start here card holds the page's primary. */
-export function AskStrip({ name, bare, state, fleet, quiet = false }: { name: string; fleet?: readonly HomeComputer[]; bare?: boolean; quiet?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
+ *  (the Your computer card's Start or Resume is, when it shows). `quiet`: the Start here card holds the page's primary.
+ *  `computer`: the named computer's id, which the question is for. */
+export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: { name: string; computer?: string; fleet?: readonly HomeComputer[]; bare?: boolean; quiet?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
   const t = useStrings(strings);
-  const open = useAskPrefill();
+  const open = useAskPrefill(computer);
   const dock = useAskDock();
   const phone = useIsPhone();
   const [text, setText] = useState('');
@@ -120,7 +121,7 @@ export function AskStrip({ name, bare, state, fleet, quiet = false }: { name: st
       <ul className={cx(s.chips, hero && s.heroIdeas)} aria-label={t('ask.chips')}>
         {chips.map((id) => (
           <li key={id}>
-            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}`, { name }))}>
+            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} wrap className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}`, { name }))}>
               {t(`ask.chip.${id}`, { name: chipName })}
             </Button>
           </li>

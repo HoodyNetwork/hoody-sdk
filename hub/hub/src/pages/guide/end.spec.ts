@@ -61,7 +61,7 @@ const toEnd = (page: Page) => page.evaluate(() => { const m = document.getElemen
  * A section other than the last whose heading cannot reach the top of the page's scroller, even at the end of the
  * scroll: the case the jump hold exists for. Picked from the live layout, so the test follows the Guide's content.
  * Only the index's sections count (the kit marks them `data-hub-section=""`): the topics other pages contribute are
- * SubSections of the one Topics section (`guide-topic-<page>-<id>`, `data-hub-section="sub"`), never index entries.
+ * list rows of the one Topics section (`guide-topic-<page>-<id>`), never index entries.
  */
 async function tooNearTheEnd(page: Page): Promise<string | undefined> {
   await expect(page.getByRole('heading', { level: 2, name: strings['look.title'] })).toBeAttached();

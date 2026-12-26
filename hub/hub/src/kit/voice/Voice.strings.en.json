@@ -1,7 +1,7 @@
 {
   "mic.label": "Talk",
   "mic.why.notSetUp": "Voice isn't set up for this Bot",
-  "mic.why.agentOld": "This computer's agent can't talk yet. Update it from Computers",
+  "mic.why.agentOld": "This computer's agent can't talk yet.",
   "mic.why.ownTab": "Open the Hub in its own tab to talk",
   "bar.label": "Talk",
   "hold.idle": "Hold to talk",

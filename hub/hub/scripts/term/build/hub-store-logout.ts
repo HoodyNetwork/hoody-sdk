@@ -15,9 +15,11 @@
 //    'done';
 //  - a mint whose record is still open may have made a key the list does not name: counted in `open`, never revoked
 //    here (the Hub's next start settles it), and the result is 'kept'.
+//  - an account with a store in both places (hub-store.ts hubStoreDirs) has both looked through; one behind a linked
+//    `~/.hoody` cannot be opened, so it is 'unreadable', never 'done'.
 import nodeFs from 'node:fs';
 import { openBootMints, readBootKeys, revokeBootKeys } from '../../../src/term/app/boot-keys';
-import { hubStoreDir, openHubStore, type HubStore, type StoreIo, type TryLock } from './hub-store';
+import { hubStoreDirs, openHubStore, type HubStore, type StoreIo, type TryLock } from './hub-store';
 
 export type LogoutKeysState = 'none' | 'busy' | 'unreadable' | 'done' | 'kept';
 export interface LogoutKeys {
@@ -44,15 +46,26 @@ export interface RevokeKeptBootKeysOptions {
 
 const result = (state: LogoutKeysState, revoked = 0, left = 0, open = 0): LogoutKeys => ({ state, revoked, left, open });
 
-/** Revokes the account's kept boot keys. Never throws, never creates a store. */
+/** What is said of two stores: the one that needs the person most. */
+const WORST: readonly LogoutKeysState[] = ['none', 'done', 'kept', 'unreadable', 'busy'];
+
+/** Revokes the account's kept boot keys, in every place its store may be in. Never throws, never creates a store. */
 export async function revokeKeptBootKeys(o: RevokeKeptBootKeysOptions): Promise<LogoutKeys> {
-  const dir = o.uid ? hubStoreDir(o.home, o.apiOrigin, o.uid) : null;
-  if (!dir || !o.home) return result('none');
+  let all = result('none');
+  if (!o.uid || !o.home) return all;
+  for (const dir of hubStoreDirs(o.home, o.apiOrigin, o.uid)) {
+    const r = await revokeIn(dir, o.home, o);
+    all = result(WORST.indexOf(r.state) > WORST.indexOf(all.state) ? r.state : all.state, all.revoked + r.revoked, all.left + r.left, all.open + r.open);
+  }
+  return all;
+}
+
+async function revokeIn(dir: string, home: string, o: RevokeKeptBootKeysOptions): Promise<LogoutKeys> {
   // openHubStore makes a missing directory: look first, so a logout never leaves a store behind.
   try { nodeFs.lstatSync(dir); } catch (e) { return result((e as { code?: string }).code === 'ENOENT' ? 'none' : 'unreadable'); }
   let store: HubStore;
   try {
-    store = openHubStore(dir, { home: o.home, tryLock: o.tryLock, ...(o.now ? { now: o.now } : {}), ...(o.io ? { io: o.io } : {}) });
+    store = openHubStore(dir, { home, tryLock: o.tryLock, ...(o.now ? { now: o.now } : {}), ...(o.io ? { io: o.io } : {}) });
   } catch {
     return result('unreadable');
   }

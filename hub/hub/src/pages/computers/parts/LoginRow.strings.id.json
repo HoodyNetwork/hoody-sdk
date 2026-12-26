@@ -1,0 +1,11 @@
+{
+  "login.name": "Info masuk di perangkat ini",
+  "login.wanted": "Program-programnya meminta nama pengguna dan kata sandi.",
+  "login.own": "{{user}}, diingat",
+  "login.ownPage": "{{user}}, sampai Anda menutup Hub",
+  "login.project": "{{user}}, diingat untuk seluruh proyek",
+  "login.projectPage": "{{user}}, untuk seluruh proyek sampai Anda menutup Hub",
+  "login.signIn": "Masuk",
+  "login.change": "Ubah",
+  "login.forget": "Lupakan"
+}

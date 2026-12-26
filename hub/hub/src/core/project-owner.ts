@@ -9,12 +9,14 @@
 //   - One read per account, core generation and project for the whole load: every caller of the same project shares it,
 //     and it is never sent again for that key. A failed read stays false until the generation moves (a realm or account
 //     change, a sign-out) or the page loads again: never retried on its own, so a page full of frames sends one read
-//     per project.
+//     per project. Only a person's press reads it again (isOwnProjectNow: the login form of a computer, which says first
+//     that the owner could not be read: projectOwnerUnread).
 //   - The read goes through defineQuery's fetch (core's query client, no React provider needed), so a part drawn alone
 //     in a test or the terminal still renders; nothing is read without an account.
 //   - useOthersProject() answers the other question, for a control that only a project's owner can use: see there.
 import { useCallback, useEffect, useState } from 'react';
 import { projectReadRoute } from './agent-signin';
+import { snapshot } from './ctx';
 import { defineQuery, useCore } from './query';
 import { probeRoute } from './realm';
 
@@ -57,6 +59,7 @@ export function useOthersProject(enabled = true): { readonly isOthers: (pid: str
 /** Owners read this load, by `<account>|<gen>|<pid>`: the owner's id ('' for a failed or unreadable read), or the read
  *  still out. */
 const owners = new Map<string, string | Promise<string>>();
+const readOwner = (pid: string): Promise<string> => projectRead.fetch(pid).then((raw) => projectOwnerOf(raw, pid), () => '');
 
 /** Whether `pid` is the signed-in account's own project: true, false, or null while its read is out (see the contract). */
 export function useOwnProject(pid: string): boolean | null {
@@ -68,7 +71,7 @@ export function useOwnProject(pid: string): boolean | null {
     let on = true;
     let out = owners.get(key) as Promise<string> | undefined;
     if (!out) {
-      const read: Promise<string> = projectRead.fetch(pid).then((raw) => projectOwnerOf(raw, pid), () => '');
+      const read = readOwner(pid);
       owners.set(key, read);
       void read.then((v) => { if (owners.get(key) === read) owners.set(key, v); });
       out = read;
@@ -79,4 +82,23 @@ export function useOwnProject(pid: string): boolean | null {
   if (!key) return false;
   const got = owners.get(key);
   return typeof got === 'string' ? got === account : null;
+}
+/** Whether useOwnProject is false for this project only because its owner could not be read. */
+export function projectOwnerUnread(pid: string): boolean {
+  const { account, gen } = snapshot();
+  return owners.get(`${account}|${gen}|${pid}`) === '';
+}
+/** How long a press waits for that read; no answer by then counts as a failed one. */
+const PRESS_MS = 5_000;
+/** useOwnProject for the moment of a press: a read that failed goes out once more. Null: another account is shown by now, so
+ *  what was pressed is not to be done any more. */
+export async function isOwnProjectNow(pid: string): Promise<boolean | null> {
+  const { account, gen } = snapshot(), key = `${account}|${gen}|${pid}`;
+  if (!account || !pid) return false;
+  const read = owners.get(key) || readOwner(pid).then((v) => { owners.set(key, v); return v; });
+  const found = await new Promise<string>((r) => {
+    const timer = setTimeout(r, PRESS_MS, '');
+    void Promise.resolve(read).then((v) => { clearTimeout(timer); r(v); });
+  });
+  return snapshot().account === account ? found === account : null;
 }

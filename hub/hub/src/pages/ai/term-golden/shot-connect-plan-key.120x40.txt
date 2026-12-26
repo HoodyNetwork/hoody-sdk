@@ -7,7 +7,7 @@
  Domains               │
  Board                 │ How do you want to use Claude on atlas?
  Demo                  │ ( ) Use your Claude account
- Vault                 │     via Claude Code on atlas
+ Vault                 │     on atlas
                        │ (•) Use an API key
 On atlas ▾             │     Pay as you go on your own key
  Programs              │

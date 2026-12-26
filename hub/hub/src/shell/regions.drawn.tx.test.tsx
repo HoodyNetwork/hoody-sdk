@@ -8,11 +8,12 @@
 // Each case is checked against FULL at the same width, so the test fails if the shell stops drawing the part at all.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openAskDock, useAskDock } from '@kit/ask';
 import { previewTheme } from '@core/themeApply';
+import { HUB_LANGUAGES } from '@kit/lang';
 import { definePage, type PageManifest } from '@kit/page';
 import { CURRENT } from '@kit/theme/v3/catalogue';
 import { buildFull } from '@kit/theme/v3/documents';
@@ -20,6 +21,7 @@ import { canonicalText, readReadyMade } from '@kit/theme/v3/read';
 import { buildPageRouter } from '../app/pageRouter';
 import { AppShell } from './AppShell';
 import { drawnTier, fullShell, type ShellTier, type TierId } from './grid/shellGrid';
+import words from './strings.en.json';
 import { installThemeApply } from './themePreview';
 
 vi.mock('../ask', () => ({
@@ -64,7 +66,7 @@ const titled = (name: string) =>
     );
   };
 const page = (id: string, name: string): PageManifest =>
-  definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: titled(name) }), status: 'ready', sensitive: false, strings: { title: name } });
+  definePage({ id, path: `/${id}`, title: 'title', nav: { group: 'main', order: 0, icon: 'hoody-overview', label: 'title' }, layout: 'settings', load: async () => ({ default: titled(name) }), status: 'ready', sensitive: false, strings: { title: name } });
 
 /** Closes Ask when the test ends (the dock's state is kept for the process). */
 function AskCloser({ on }: { on: { close?: () => void } }) {
@@ -167,6 +169,127 @@ describe('a phone tier with tabbar "none" draws no tab bar; navAt "inline" draws
     await drawn(375, d);
     expect(tabbar()).toBeNull();
     expect(cols()).toBe('0 minmax(0, 1fr)');
+  });
+});
+
+describe('the top bar draws the parts the tier names, and the account menu always', () => {
+  const bar = () => document.querySelector('header')!;
+  /** The controls in the bar, by their names. */
+  const names = () => [...bar().querySelectorAll('button, a')].map((x) => x.getAttribute('aria-label') ?? x.textContent ?? '');
+  const field = () => bar().querySelector('[data-step]');
+  const account = () => screen.queryByRole('button', { name: words['top.account'] });
+  const withZones = (zones: string[]) => {
+    const d = fullJson();
+    d.layout.shell.tiers.desktop.topbar = zones;
+    return d;
+  };
+  it('every part at 1440 draws the same bar as a Hub without a design', async () => {
+    await drawn(1440, null);
+    const before = names();
+    expect(field()).not.toBeNull();
+    expect(before).toContain(words['top.ask']);
+    act(() => void previewTheme(read(withZones(['brand', 'context', 'palette', 'actions', 'account']))));
+    expect(names()).toEqual(before);
+  });
+  it('only the search field: no pickers, no AI, the account menu stays', async () => {
+    await drawn(1440, null);
+    const before = names().length;
+    act(() => void previewTheme(read(withZones(['palette', 'account']))));
+    expect(field()).not.toBeNull();
+    expect(names()).toHaveLength(2);
+    expect(before).toBeGreaterThan(2);
+    expect(account()).not.toBeNull();
+  });
+  it('a design that leaves the account out still has it, and nothing else', async () => {
+    await drawn(1440, withZones(['brand']));
+    expect(field()).toBeNull();
+    expect(names()).toEqual([words['social.x'], words['social.github'], words['top.account']]);
+    expect(account()).not.toBeNull();
+  });
+  it('without "brand" X and GitHub leave the bar, and AI stays', async () => {
+    await drawn(1440, withZones(['palette', 'actions', 'account']));
+    expect(names()).toContain(words['top.ask']);
+    expect(names()).not.toContain(words['social.x']);
+    expect(names()).not.toContain(words['social.github']);
+  });
+});
+
+describe('a design without a menu has its way Home in the top bar', () => {
+  const home = () => document.querySelector<HTMLAnchorElement>('header a[data-hub-home]');
+  /** FULL with `edit` applied to the tier drawn at `width`. */
+  const tier = (width: number, edit: (t: Doc, d: Doc) => void) => {
+    const d = fullJson();
+    edit(d.layout.shell.tiers[width < 768 ? 'phone' : width < 1280 ? 'tablet' : 'desktop'], d);
+    return d;
+  };
+  const noMenu = (t: Doc) => void (t.nav = 'none');
+  it.each([1440, 800])('no menu at %i: the first thing in the bar, named Home, and it goes there', async (width) => {
+    await drawn(width, tier(width, noMenu));
+    expect(sidebar()).toBeNull();
+    expect(document.querySelector('header a, header button')).toBe(home());
+    expect(within(document.querySelector('header')!).getByRole('link', { name: 'Home' })).toBe(home());
+    expect(home()!.getAttribute('href')).toMatch(/\/home$/);
+    expect(home()!.getAttribute('aria-current')).toBe('page');
+  });
+  it('its word stands beside the icon at 1440, the icon alone at 800', async () => {
+    await drawn(1440, tier(1440, noMenu));
+    expect(home()!.textContent).toBe('Home');
+    cleanup();
+    await drawn(800, tier(800, noMenu));
+    expect(home()!.textContent).toBe('');
+  });
+  it('a bar that names no pickers, or nothing at all, still has it first', async () => {
+    await drawn(1440, tier(1440, (t) => { t.nav = 'none'; t.topbar = ['palette', 'account']; }));
+    expect(document.querySelector('header a, header button')).toBe(home());
+    act(() => void previewTheme(read(tier(1440, (t) => { t.nav = 'none'; t.topbar = ['account']; }))));
+    expect(home()).not.toBeNull();
+  });
+  it('a design that renames Home says its word', async () => {
+    await drawn(1440, tier(1440, (t, d) => {
+      t.nav = 'none';
+      d.nav.groups.flatMap((g: Doc) => g.entries).find((e: Doc) => e.id === 'home').label = { text: Object.fromEntries(HUB_LANGUAGES.map((l) => [l.tag, l.tag === 'en' ? 'Bridge' : 'Brücke'])) };
+    }));
+    expect(home()!.textContent).toBe('Bridge');
+  });
+  /** A menu and tabs that list no Home. */
+  const unlisted = (width: number, more: string) => tier(width, (_t, d) => {
+    d.nav.more = more;
+    for (const g of d.nav.groups) g.entries = g.entries.filter((e: Doc) => e.id !== 'home');
+    d.nav.tabs = ['ai', 'computers'];
+  });
+  const menuAt = (width: number) => (width < 768 ? tabbar() : sidebar());
+  it.each([1440, 375])('a menu or tabs without Home and more "none" at %i: there', async (width) => {
+    await drawn(width, unlisted(width, 'none'));
+    expect(menuAt(width)).not.toBeNull();
+    expect(home()).not.toBeNull();
+  });
+  it.each([1440, 375])('a menu or tabs without Home and more "drawer" at %i: not there, Home is under More', async (width) => {
+    await drawn(width, unlisted(width, 'drawer'));
+    expect(menuAt(width)).not.toBeNull();
+    expect(home()).toBeNull();
+    if (width < 768) act(() => document.querySelector<HTMLElement>('[data-hub-tabbar] button')!.click());
+    expect(sidebar()!.querySelector('a[href$="/home"]')).not.toBeNull();
+  });
+  it('a phone: only without the tab bar', async () => {
+    await drawn(375, tier(375, noMenu));
+    expect(tabbar()).not.toBeNull();
+    expect(home()).toBeNull();
+    act(() => void previewTheme(read(tier(375, (t) => { t.nav = 'none'; t.tabbar = 'none'; }))));
+    expect(tabbar()).toBeNull();
+    expect(home()).not.toBeNull();
+  });
+  it('the usual menu, the rail and a menu on the right: not there', async () => {
+    await drawn(1440, null);
+    expect(home()).toBeNull();
+    act(() => void previewTheme(read(tier(1440, (t) => void (t.nav = 'rail')))));
+    expect(sidebar()).not.toBeNull();
+    expect(home()).toBeNull();
+    act(() => void previewTheme(read(tier(1440, (t) => {
+      t.areas = (t.areas as string[][]).map((row) => [...row].reverse());
+      t.cols = [...t.cols].reverse();
+    }))));
+    expect(sidebar()).not.toBeNull();
+    expect(home()).toBeNull();
   });
 });
 

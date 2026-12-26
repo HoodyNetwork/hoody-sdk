@@ -1,0 +1,19 @@
+{
+  "bot.waits": "Vous attend",
+  "program.running": "En cours",
+  "program.starting": "Démarrage",
+  "program.stopping": "Arrêt",
+  "program.stopped": "Arrêté",
+  "program.fault": "Ne fonctionne pas",
+  "program.unknown": "État inconnu",
+  "computers.fine_one": "{{count}} ordinateur, aucune panne",
+  "computers.fine_many": "{{count}} ordinateurs, aucune panne",
+  "computers.fine_other": "{{count}} ordinateurs, aucune panne",
+  "computers.fault_one": "{{count}} ordinateur est en panne",
+  "computers.fault_many": "{{count}} ordinateurs sont en panne",
+  "computers.fault_other": "{{count}} ordinateurs sont en panne",
+  "bots.fine": "Aucun Bot ne vous attend",
+  "bots.waits_one": "{{count}} Bot vous attend",
+  "bots.waits_many": "{{count}} Bots vous attendent",
+  "bots.waits_other": "{{count}} Bots vous attendent"
+}

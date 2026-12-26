@@ -26,6 +26,8 @@ import { usePathname, useSearch } from '../nav';
 import { declaredPaths, hasRepeatedKey, hubWebAddress as address, recordHandoffDraw, routeOf, shownAddress, type HandoffPlace } from './handoff.pure';
 import { useLocationPart } from '../navPart';
 import { Box, Pressable, Text, type Key } from '../../term/prim';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { useCopyText, COPIED_MS } from './termCopy';
 import { useRouter } from '@tanstack/react-router';
 import { PX_GLYPHS, iconText } from '../icons.glyphs';
@@ -145,6 +147,8 @@ function HandoffBody({ reason, computer, what, size, route = '/', declared = NO_
   const copyFailed = canQr ? t('handoff.copyFailedQr') : open ? t('handoff.copyFailedOpen') : shownUrl === url ? t('handoff.copyFailed') : t('handoff.copyFailedBare');
   const onKey = (k: Key): boolean => {
     if (k.ctrl || k.meta || k.option) return false;
+    // `g` came just before: this letter names the page to go to (`g c` is Computers, not Copy link).
+    if (jumpTakes(hubKey(k).key)) return false;
     const run = (act as Record<string, (() => void) | undefined>)[k.name];
     if (!run || (k.name === 'o' && !open) || (k.name === 'r' && !canQr)) return false;
     run();

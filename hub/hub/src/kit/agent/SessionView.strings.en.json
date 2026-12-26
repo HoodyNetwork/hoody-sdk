@@ -88,6 +88,7 @@
   "sv.work.secs": "{{n}} s",
   "sv.work.mins": "{{m}} m {{s}} s",
   "sv.work.hours": "{{h}} h {{m}} m",
+  "sv.work.days": "{{d}} d",
   "sv.work.elapsed": "Running for {{time}}",
   "sv.work.stepN": "step {{n}}",
   "sv.work.quiet": "no update for {{time}}",

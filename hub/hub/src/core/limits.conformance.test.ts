@@ -531,6 +531,8 @@ const UNROUTED: Record<string, string[]> = {
   // the Relations read, through memory.graph (its route is in data.ts, handed the limit in a read object): GRAPH_CHUNK 500 at first, and
   // Read more adds GRAPH_CHUNK up to GRAPH_MAX 5000, the agent's cap; GET /memory/graph publishes no maximum
   'src/pages/ai/knowledge/memory/Relations.tsx limit': ['?', '?'],
+  // the icon of the rule kind "limit" (not allowed), not a request
+  'src/pages/ai/settings/rules/Rules.tsx limit': ['?'],
   // a checkbox group's prop (how many boxes may be ticked), not a request
   'src/kit/forms/fields.term.tsx limit': ['?'],
   // 500: the models read's route is core's shared providers.providerRoutes.models, out of the scan's reach; GET /models publishes no
@@ -546,6 +548,10 @@ const UNROUTED: Record<string, string[]> = {
   'src/pages/domains/routes.ts limit': ['?'],
   // WAIT: how the same refusal field is kept for a free address's change limit, not a request
   'src/pages/domains/addresses/routes.ts limit': ['?'],
+  // a Feed's own setting `limit` (auto, off or an amount a day): how it is read, how its sheet sends it, and the sample Feed's; not a page size
+  'src/pages/feed/parse.ts limit': ['?'],
+  'src/pages/feed/parts/SettingsSheet.tsx limit': ['?', '?'],
+  'src/pages/feed/sampleEngine.ts limit': ['?'],
   // limitOf: marks a failed answer as the model's own limit (used-up plan, busy minute), not a request
   'src/ask/source.ts limit': ['?'],
   'src/pages/mail/routes.ts limit': ['?', '?', '?', '?'],

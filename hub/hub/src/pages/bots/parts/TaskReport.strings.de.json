@@ -1,0 +1,17 @@
+{
+  "report.done": "Fertig",
+  "report.failed": "Fehlgeschlagen",
+  "report.stopped": "Gestoppt",
+  "report.showAll": "Alles anzeigen",
+  "report.showAllOne": "Alles anzeigen: {{title}}",
+  "report.showLess": "Weniger anzeigen",
+  "report.showLessOne": "Weniger anzeigen: {{title}}",
+  "report.open": "Aufgabe öffnen",
+  "report.openOne": "Aufgabe öffnen: {{title}}",
+  "report.newTab": "In neuem Tab öffnen",
+  "report.newTabOne": "In neuem Tab öffnen: {{title}}",
+  "report.copy": "Bericht kopieren",
+  "report.cut": "Der Bericht wurde hier abgeschnitten.",
+  "report.cutOpen": "Der Bericht wurde hier abgeschnitten. Öffne die Aufgabe, um den Rest zu lesen.",
+  "report.key": "Neuesten Bericht ganz oder gekürzt anzeigen"
+}

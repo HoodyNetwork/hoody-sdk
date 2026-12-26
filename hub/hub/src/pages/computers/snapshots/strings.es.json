@@ -50,6 +50,7 @@
   "zip.title": "Descargar carpetas",
   "zip.lede": "Cada carpeta se descarga como un solo archivo .zip, directamente de {{name}} a tu navegador, que muestra el progreso.",
   "zip.notRunning": "Inicia la computadora para descargar sus archivos.",
+  "zip.noKit": "Esta computadora se creó sin el Kit de Hoody, así que no tiene el programa de archivos que necesita la descarga.",
   "zip.noAddress": "El programa de archivos de esta computadora aún no tiene dirección.",
   "zip.field": "Carpeta",
   "zip.fieldHelp": "Una ruta completa, como /home/me/project.",

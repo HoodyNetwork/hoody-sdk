@@ -17,6 +17,7 @@ const menu = scenarios('ActionMenu', ActionMenu, {
     plain: 'drops the three-dot glyph look of the default trigger on the web; the terminal trigger opens and names the menu the same',
     phone: 'the phone tray: a narrow terminal keeps the anchored list',
     title: 'the phone tray title; no tray in a terminal',
+    titleIsData: 'the writing direction of the phone tray title; no tray in a terminal, and it is always left to right',
   },
   unsupported: {
     trigger: 'a custom trigger gets the opener as its press on both; covered by the default trigger cases',

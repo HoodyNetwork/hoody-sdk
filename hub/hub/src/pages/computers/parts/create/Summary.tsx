@@ -29,9 +29,9 @@ function Included({ kit, dev, ai }: { kit: boolean; dev: boolean; ai: boolean })
     ...(kit ? ([
       { icon: 'terminal', label: t('program.terminal') },
       { icon: 'display', label: t('program.screen') },
-      { icon: 'files', label: t('program.files') },
+      { icon: 'kit-files', label: t('program.files') },
       { icon: 'browser', label: t('program.browser') },
-      { icon: 'hoody-ai-agent', label: t('create.inc.agent') },
+      { icon: 'agent', label: t('create.inc.agent') },
     ] as const) : []),
     { icon: 'link', label: t('create.inc.links') },
     ...(dev ? ([{ icon: 'hoody-code', label: t('create.inc.dev') }] as const) : []),

@@ -1,6 +1,6 @@
 // "How Hoody fits together": the four ideas a newcomer needs, in the order they nest (realms hold computers,
-// programs and an agent run on a computer, Bots reach it from anywhere). An ordered list; the arrows between the
-// steps are decoration. Shown in the Welcome panel and under the setup panel.
+// programs and an agent run on a computer, Bots reach it from anywhere). An ordered list; the numbers say
+// the order, and nothing is drawn between the steps. Shown in the Welcome panel and under the setup panel.
 import { CHAT_SLOTS, ChatNames, Icon, useStrings, type IconName } from '@kit';
 import strings from '../strings.en.json';
 import s from './home.module.css';

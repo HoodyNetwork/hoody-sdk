@@ -1,8 +1,9 @@
 // Vitest: the Bot chat's one activity line (activityState.ts: what it says; activityTiming.ts: when). Measured live
 // before it: three "working" signals at once, Working, Idle, Working within 0.9 s between two turns, a queue line that
-// outlived its queue. These pin the order of what the line says (the Bot itself only: its tasks are BackgroundWork's), the
-// timing that keeps it steady, and that a false claim never waits out a timer.
+// outlived its queue. These pin the order of what the line says (the Bot itself first, then its tasks), what the tasks add to its
+// words, the timing that keeps it steady, and that a false claim never waits out a timer.
 import { describe, expect, it } from 'vitest';
+import type { Delegate } from './data';
 import { lineKey, lineOf, stopPlace, type ActivityFacts, type LineKind, type LineTarget } from './activityState';
 import { BUSY_DELAY_MS, drawnLine, LINE_HOLD_MS, LINE_NONE, LINE_SETTLE_MS, stepLine, type LineState } from './activityTiming';
 import { lineWords } from './parts/ActivityTab';
@@ -27,7 +28,8 @@ describe('what the line says (lineOf)', () => {
     expect(lineOf(ok)?.k).toBe('stopping');
     expect(lineOf({ ...ok, stopping: false })?.k).toBe('writing');
     expect(lineOf({ ...ok, stopping: false, writing: false })?.k).toBe('working');
-    expect(lineOf({ ...ok, stopping: false, writing: false, turnRunning: false })).toEqual({ k: 'queued', tone: 'wait', count: 2 });
+    expect(lineOf({ ...ok, stopping: false, writing: false, turnRunning: false })).toEqual({ k: 'tasks', tone: 'busy', queued: 2 });
+    expect(lineOf({ ...ok, stopping: false, writing: false, turnRunning: false, tasksBusy: false })).toEqual({ k: 'queued', tone: 'wait', count: 2 });
   });
 
   it('offline and unreachable say whether work may still run there', () => {
@@ -36,8 +38,9 @@ describe('what the line says (lineOf)', () => {
     expect(lineOf(f({ conn: 'offline', tasksBusy: true }))?.work).toBe(true);
   });
 
-  it("the Bot's tasks alone are no line: the background work line says them, once", () => {
-    expect(lineOf(f({ tasksBusy: true }))).toBeNull();
+  it("the Bot's tasks alone are said on the same line; tasks that all wait on the person stand still", () => {
+    expect(lineOf(f({ tasksBusy: true }))).toEqual({ k: 'tasks', tone: 'busy' });
+    expect(lineOf(f({ tasksBusy: true, tasksWait: true }))).toEqual({ k: 'tasks', tone: 'wait' });
     expect(lineOf(f({ tasksBusy: true, turnRunning: true }))).toEqual({ k: 'working', tone: 'busy' });
   });
 
@@ -46,15 +49,42 @@ describe('what the line says (lineOf)', () => {
     const working = lineOf(f({ turnRunning: true, queued: 2 }));
     expect(working).toEqual({ k: 'working', tone: 'busy', queued: 2 });
     const t = ((k: string) => S[k as keyof typeof S] ?? k) as unknown as Parameters<typeof lineWords>[0];
-    expect(lineWords(t, working!)).toEqual({ words: S['line.working'], meta: ['line.metaQueued'] });
+    expect(lineWords(t, working!)).toMatchObject({ words: S['line.working'], meta: ['line.metaQueued'] });
     expect(lineWords(t, { k: 'working', tone: 'busy' }).meta).toBeNull();
+  });
+
+  describe('what the tasks add to the words (lineWords)', () => {
+    const t = ((k: string, v: Record<string, unknown> = {}) => Object.entries(v).reduce((x, [n, y]) => x.replace(`{{${n}}}`, String(y)), S[(k in S ? k : `${k}_${v.count === 1 ? 'one' : 'other'}`) as keyof typeof S] ?? k)) as unknown as Parameters<typeof lineWords>[0];
+    const task = (sessionId: string, o: Partial<Delegate> = {}): Delegate => ({ sessionId, title: `Job ${sessionId}`, state: 'working', computerId: 'c', model: 'm', waitingOn: null, startedAt: '2026-12-25T06:00:00Z', ...o });
+    const wait = task('w', { state: 'waiting', asks: [{ id: 'g', kind: 'approval', summary: 'bash: ls' }] } as Partial<Delegate>);
+    const at = Date.parse('2026-12-25T06:00:00Z');
+
+    it('one task at work is named with its own time, also while the Bot works itself', () => {
+      for (const k of ['tasks', 'working'] as const) expect(lineWords(t, { k, tone: 'busy' }, { tasks: [task('a')], turnAt: 5 })).toMatchObject({ words: 'Working on: Job a', name: 'Job a', since: at, more: '' });
+      expect(lineWords(t, { k: 'writing', tone: 'busy' }, { tasks: [task('a')], turnAt: 5 })).toMatchObject({ words: S['line.writing'], since: 5, more: '1 task' });
+    });
+
+    it('several are counted beside the words, since the first of them began', () => {
+      const two = [task('a', { startedAt: '2026-12-25T06:05:00Z' }), task('b')];
+      expect(lineWords(t, { k: 'tasks', tone: 'busy' }, { tasks: two })).toMatchObject({ words: S['line.working'], since: at, more: '2 tasks' });
+    });
+
+    it('a task that waits is said beside the words, never a second "working"', () => {
+      expect(lineWords(t, { k: 'working', tone: 'busy' }, { tasks: [task('a'), task('b'), wait], turnAt: 5 })).toMatchObject({ words: S['line.working'], more: '1 task needs approval' });
+      expect(lineWords(t, { k: 'tasks', tone: 'busy' }, { tasks: [task('a'), wait] })).toMatchObject({ words: '1 task needs approval · 1 working', since: null, more: '' });
+      expect(lineWords(t, { k: 'tasks', tone: 'wait' }, { tasks: [wait] })).toMatchObject({ words: '1 task needs approval', since: null });
+    });
+
+    it("until the list is read, the Bot's own count", () => {
+      expect(lineWords(t, { k: 'tasks', tone: 'busy' }, { busyCount: 2 })).toMatchObject({ words: '2 active tasks', since: null, more: '' });
+    });
   });
 
   it("under the Bot's own card the line says only that it waits, at once and never a second working", () => {
     const waits = lineOf(f({ gate: true, turnRunning: true, queued: 1, tasksBusy: true }));
     expect(waits).toEqual({ k: 'waiting', tone: 'wait' });
     const t = ((k: string) => S[k as keyof typeof S] ?? k) as unknown as Parameters<typeof lineWords>[0];
-    expect(lineWords(t, waits!, 'Read deploy log')).toEqual({ words: S['status.waiting'], meta: null });
+    expect(lineWords(t, waits!, { turnAt: 5 })).toEqual({ words: S['status.waiting'], name: null, meta: null, more: '', since: null });
     expect(stepLine(LINE_NONE, waits, 0).s.drawn).toBe(true);
   });
 
@@ -67,7 +97,7 @@ describe('what the line says (lineOf)', () => {
 
 describe('where Stop is (stopPlace)', () => {
   // Every kind of line there is, and none (its words wait, or a reply just ended).
-  const KINDS: Record<LineKind, 'line' | 'header'> = { working: 'line', writing: 'line', waiting: 'line', queued: 'line', stopping: 'header', reconnecting: 'header', unreachable: 'header', offline: 'header' };
+  const KINDS: Record<LineKind, 'line' | 'header'> = { working: 'line', writing: 'line', tasks: 'line', waiting: 'line', queued: 'line', stopping: 'header', reconnecting: 'header', unreachable: 'header', offline: 'header' };
   const run1 = { online: true, turn: true, messages: true, stopping: false };
 
   it('a running turn on the Messages tab: the line has it for its own words and with none, the header for every other', () => {

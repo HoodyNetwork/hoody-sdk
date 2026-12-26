@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Chats   Agents   Automations  ▌Knowledge   Settings                          █
-  Skills   Instructions  ▌Memory                                               █
- Memory                                                                        █
- What agents learned while working on atlas. Agents recall it when it          █
- fits the task.                                                                █
- Memory of                                                                     █
- (•) Realm Personal  ( ) Global                                                █
- │ i Realm Personal · Choosing this realm's  Use this computer   Hide details  █
- │   memory host… · memory on                                                  █
-                                                                               █
-   ─────────────────────────────────────────────────────────────────────────   █
-                                                                               █
-   Agents remember what they learn in realm Personal                [■ on ]    █
-   Turns memory on or off for every agent in realm Personal on                 █
-   atlas. What is stored stays.                                                █
-                                                                               █
-                                                                               █
-                                                                               █
-   Memory hosts                                                                █
-   State      Choosing a memory host
-   Computers  atlas · this computer
+  Chats   Agents   Automations  ▌Knowledge   Settings
+  Skills   Instructions  ▌Memory
+ Memory
+ What agents learned while working in your projects.
+ Used by chats and by your Bots' helpers here, not by the Bot's own ⓘ
+ conversation.
+ │ i Realm Personal · Choosing the computer that keeps     [Use this computer]
+ │   this realm's memory…
+ ──────────────────────────────────────────────────────────────────────────────
 
+ Agents remember what they learn                                       [■ on ]
+ Applies to every agent in realm Personal on atlas. Turning it off
+ deletes nothing.
+
+ Memory of ⓘ                                    (•) Realm Personal  ( ) Global
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ▾ Details
+
+   Where it is kept
+   State      Choosing the computer that keeps it
+   Computers  atlas · this computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

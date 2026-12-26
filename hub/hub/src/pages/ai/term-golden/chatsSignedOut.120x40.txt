@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat
- Computers             │  ▌✦ Chats     Agents     Automations     Knowledge     Settings
- Files                 │  │
- Bots                  │  │  The agent on atlas isn't signed in.
- Email               3 │  │
- Domains               │  │  [Sign the agent in]
- Board                 │  │
- Demo                  │  │  It signs in to your Hoody account and stays signed in until you sign out of the Hub. Its
- Vault                 │  │  key is on the Keys page.
-                       │  │
-On atlas ▾             │  Show all computers
+ Computers             │  ▌  Chats     Agents     Automations     Knowledge     Settings
+ Files                 │
+ Bots                  │   │
+ Email               3 │   │  The agent on atlas isn't signed in.
+ Domains               │   │
+ Board                 │   │  [Sign the agent in]
+ Demo                  │   │
+ Vault                 │   │  It then stays signed in to your Hoody account until you sign out with hoody logout on
+                       │   │  this device or its key ends (Keys page).
+On atlas ▾             │   │
  Programs              │
- Schedules             │
+ Schedules             │   Show all computers
  Scripts               │
  Logs                  │
  Tunnels               │

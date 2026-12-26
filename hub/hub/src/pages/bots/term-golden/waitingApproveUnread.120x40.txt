@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
+ Demo                  │    │ The deploy failed because the build step ran out of memory. I suggest raising the
+ Vault                 │    │ limit to 2 GB.
+                       │    │ [Open task]  [copy]
+On atlas ▾             │
+ Programs              │                                                           Direct message 19 days ago [Copy]
+ Schedules             │                                            Do that, but ask me before restarting anything.
+ Scripts               │
+ Logs                  │    Chief 19 days ago [Copy]
+ Tunnels               │    Understood. I will change the limit and ask before any restart.
+ Notes                 │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+ AI    Waiting for you │    │ 1 of 2  Previous request  Next request                                               │
+ VMs                   │    │  Chief asks for your OK                                                              │
+                       │    │                                                                                      │
+                       │    │ bash: mkdir -p site/part-01 mkdir -p site/part-02 mkdir -p site/part-03 mkdir -p     │
+                       │    │ site/part-04 mkdir -p site/part-05 mkdir -p site/part-06 mkdir -p site/part-07 mkdir │  █
+                       │    │ -p site/part-08 mkdir -p site/part-09 mkdir -p site/part-10 mkdir -p site/part-11    │  █
+                       │    │ mkdir -p site/part-12 mkdir -p site/part-13 mkdir -p…                                │  █
+                       │    │ ! This is only the beginning of the command.                                         │  █
+Account                │    │ Try again  Open in AI                                                                │  █
+ Plans & Billing       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+ Referrals             │    │ ▸ Why am I asked?                                                                    │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    ◷ Waiting for you ! 1 task needs approval · 1 working                             [Stop]  █
+ Notifications      26 │                                                                                              █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    If you write now, the waiting step won't run. The Bot can ask again.                      █
+                       │                                                                                              █
+hub.example.test       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,6 +1,5 @@
 // Edit a key: the form opens as the key is; only the groups changed are sent,
 // each whole; a fresh read proves an edit only when every field sent reads as sent.
-import { ALLOWLIST_MAX } from "@core";
 import { describe, expect, it } from "vitest";
 import { REALM_A, REALM_B, keys, templates } from "./fixtures";
 import {
@@ -13,7 +12,7 @@ import {
   guardedEdit,
   normToken,
 } from "./logic";
-import { shareLimitsProblems } from "./share-logic";
+import { KEY_IPS_MAX, shareLimitsProblems } from "./share-logic";
 import strings from "./strings.en.json";
 import type { NewKeyForm, RawToken } from "./types";
 
@@ -108,15 +107,18 @@ describe("edit: only what changed is sent, each group whole", () => {
     expect(edit(editForm(ci, cat), { ips: "" }).body).toEqual({ ip_whitelist: ["*"] });
     expect(edit(editForm(ci, cat), { ips: " 203.0.113.7/32 , " }).groups).toEqual([]);
     expect(edit(editForm(ci, cat), { ips: "10.0.0.999" }).errors).toEqual({ ips: "bad" });
-    // More valid addresses than the Hub takes is "many", in its own words; a wrong entry among them is still "bad".
-    const many = (n: number) => Array.from({ length: n }, (_, i) => `203.0.113.${i + 1}`).join(", ");
-    expect(edit(editForm(ci, cat), { ips: many(ALLOWLIST_MAX) }).errors).toBeUndefined();
-    expect(edit(editForm(ci, cat), { ips: many(ALLOWLIST_MAX + 1) }).errors).toEqual({ ips: "many" });
-    expect(edit(editForm(ci, cat), { ips: `${many(ALLOWLIST_MAX + 1)}, 10.0.0.999` }).errors).toEqual({ ips: "bad" });
-    expect(shareLimitsProblems({ days: 7, at: null, ips: many(ALLOWLIST_MAX + 1), who: "" }, NOW).ips).toBe("ipsMany");
+    // A key takes 1,000 addresses, as the API does (a program's own list takes 32). More valid ones than that is "many",
+    // in its own words; a wrong entry among them is still "bad".
+    expect(KEY_IPS_MAX).toBe(1000);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `10.0.${Math.floor(i / 250)}.${(i % 250) + 1}`).join(", ");
+    expect(edit(editForm(ci, cat), { ips: many(KEY_IPS_MAX) }).errors).toBeUndefined();
+    expect(edit(editForm(ci, cat), { ips: many(KEY_IPS_MAX + 1) }).errors).toEqual({ ips: "many" });
+    expect(edit(editForm(ci, cat), { ips: `${many(KEY_IPS_MAX + 1)}, 10.0.0.999` }).errors).toEqual({ ips: "bad" });
+    expect(shareLimitsProblems({ days: 7, at: null, ips: many(KEY_IPS_MAX), who: "" }, NOW).ips).toBeUndefined();
+    expect(shareLimitsProblems({ days: 7, at: null, ips: many(KEY_IPS_MAX + 1), who: "" }, NOW).ips).toBe("ipsMany");
     expect(shareLimitsProblems({ days: 7, at: null, ips: "10.0.0.999", who: "" }, NOW).ips).toBe("ips");
-    expect(strings["e.ips.many"]).toContain(String(ALLOWLIST_MAX));
-    expect(strings["share.ipsMany"]).toContain(String(ALLOWLIST_MAX));
+    expect(strings["e.ips.many"]).toContain(KEY_IPS_MAX.toLocaleString("en-US"));
+    expect(strings["share.ipsMany"]).toContain(KEY_IPS_MAX.toLocaleString("en-US"));
   });
 
   it("rights send the tree with vault and events together; Full sends Full's tree (no template, no admin)", () => {

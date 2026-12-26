@@ -7,7 +7,12 @@ import strings from './strings.en.json';
 import './testWaits';
 
 // The setup panel's 'provisioning', forced as home.states.test does (no fixture read answers it today).
-const forced = vi.hoisted(() => ({ provisioning: false }));
+const forced = vi.hoisted(() => ({ provisioning: false, startHidden: false }));
+vi.mock('./parts/start', async (orig) => {
+  const start = await orig<Record<string, unknown>>();
+  const real = start.startHidden as (prefs: unknown) => boolean;
+  return { ...start, startHidden: (prefs: unknown) => forced.startHidden || real(prefs) };
+});
 vi.mock('@core', async (orig) => {
   const core = await orig<Record<string, unknown>>();
   const real = core.useSetupState as (o?: { enabled?: boolean }) => { data?: unknown };
@@ -19,11 +24,14 @@ vi.mock('@kit', async (orig) => {
 });
 afterEach(() => {
   forced.provisioning = false;
+  forced.startHidden = false;
 });
 
 describe('home: the setup panel', () => {
+  // With the Start here card over it the panel draws no steps of its own (setup-waiting.test.tsx).
   it('shows the arrival milestones without claiming progress it did not read', async () => {
     forced.provisioning = true;
+    forced.startHidden = true;
     await renderPage(page, { state: 'provisioning', realm: 'all' });
     await screen.findByText(strings['setup.provisioning.title']);
     const list = screen.getByRole('list', { name: /setup steps/i });

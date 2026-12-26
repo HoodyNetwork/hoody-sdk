@@ -10,6 +10,11 @@
   margin-block-end: var(--sp-2);
 }
 
+/* Empty, the line stays for a screen reader's next message but takes no room: the list starts at the body's top. */
+.status:empty {
+  position: absolute;
+}
+
 .list {
   margin: 0;
   padding: 0;
@@ -50,12 +55,13 @@
 .name {
   overflow: hidden;
   color: var(--hx-ink);
-  font-size: var(--fs-md);
+  font: var(--t-body-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .short {
+  flex: none;
   color: var(--hx-faint);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);

@@ -16,8 +16,9 @@ import type { Computer, Realm } from '../types';
 import s from './parts.module.css';
 import { useServerName } from './useServerName';
 
-/** The resolved display label and flag. Keep a city out of the secondary text if the fallback already includes it. */
-export function ServerLabel({ computer, place = true, cityOnly = false, name }: { computer: Computer; place?: boolean; cityOnly?: boolean; name?: string }) {
+/** The resolved display label and flag. Keep a city out of the secondary text if the fallback already includes it.
+ *  `whole`: a fact's value, which wraps; without it the label is one line (a list row) and ends in an ellipsis. */
+export function ServerLabel({ computer, place = true, cityOnly = false, name, whole = false }: { computer: Computer; place?: boolean; cityOnly?: boolean; name?: string; whole?: boolean }) {
   const sv = { ...serverLabel(computer), ...(name !== undefined ? { name } : {}) };
   const city = sv.place ? sv.place.split(',')[0]?.trim() : '';
   if (cityOnly && city && !sv.name) {
@@ -33,7 +34,7 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name }: 
   // No name known (a paid plan's server before its own name is read): its place alone, when shown and known.
   if (!sv.name && !(place && sv.place)) return null;
   return (
-    <span className={s.serverLabel}>
+    <span className={whole ? `${s.serverLabel} ${s.serverWhole}` : s.serverLabel}>
       <Flag cc={sv.cc}>
         <span>
           <bdi>{sv.name}</bdi>

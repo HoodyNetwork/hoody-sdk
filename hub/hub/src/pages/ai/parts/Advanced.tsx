@@ -1,10 +1,11 @@
 // Advanced: the exact pins (ids in mono), agents with their own model, ensembles (read-only) and the
-// guardrail checker. Collapsed by default; every control here saves on its own and is read back.
+// guardrail checker. The card's own title folds it (view.tsx, `fold`), closed at first; every control here saves on its own
+// and is read back.
 // A checker change whose outcome is unknown is held by core (../checkerHold.ts), keyed by the project, computer and realm,
 // never kept in this component: leaving Settings, a realm switch and back (the section is drawn again) or another tab
 // shows "may have gone through" with Check again, and the switch and the model stay off until a read-back shows the change
 // or the person stops tracking it after the kit's warning.
-import { Combobox, Disclosure, OutcomeBanner, Select, SettingGroup, SettingRow, SettingSwitch, useStrings } from '@kit';
+import { Combobox, OutcomeBanner, RestartLine, Select, SettingGroup, SettingRow, SettingSwitch, Stack, useStrings } from '@kit';
 import { useMemo, useState } from 'react';
 import { checkChecker, sendChecker, stopChecker, useHeldChecker, type CheckerBody } from '../checkerHold';
 import { checkerWireRealm } from '../flows-checker';
@@ -34,7 +35,6 @@ export function AdvancedSection() {
   const { m, api, reload } = useAi();
   const [ui, setUi] = useState<Ui | null>(null);
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
   const d = m.defaults;
   const chk = m.checker;
   const realm = m.realm;
@@ -100,67 +100,69 @@ export function AdvancedSection() {
     banner && banner.kind === 'banner' && !banner.fix ? t('adv.checkerNoFix') : '',
     guardedNote,
   ].filter(Boolean);
-  const checkerHelp = checkerNotes.length > 0 ? checkerNotes.join(' ') : undefined;
+  const checkerWords = checkerNotes.length > 0 ? checkerNotes.join(' ') : undefined;
+  const checkerHelp = banner && banner.kind === 'old' ? <RestartLine onReady={reload}>{checkerWords}</RestartLine> : checkerWords;
   const shownAccounts = (m.accounts ?? []).filter((a) => !REALM_RE.test(a.id));
   return (
-    <Disclosure title={open ? t('adv.hide') : t('adv.show')} isExpanded={open} onExpandedChange={setOpen}>
-      <div>
-        <SettingGroup>
-          {d && (
-            <>
-              <SettingRow fact label={t('adv.helperPin')} help={t('adv.helperPinHint', { agent: d.helper.agent || t('adv.none') })}>
-                <CodeLeaf>{d.helper.model ? idText(d.helper.model) : t('adv.unset')}</CodeLeaf>
-              </SettingRow>
-              <SettingRow fact label={t('adv.botPin')} help={t('adv.botPinHint')}>
-                <CodeLeaf>{d.bots.model ? idText(d.bots.model) : t('adv.unset')}</CodeLeaf>
-              </SettingRow>
-              {d.others.map((o) => (
-                <SettingRow fact key={o.agent} label={t('adv.agentOwn', { agent: o.agent })} help={modelLabel(m.models, o.model)}>
-                  <CodeLeaf>{idText(o.model)}</CodeLeaf>
-                </SettingRow>
-              ))}
-            </>
-          )}
-          {fusion.length > 0 && (
-            <SettingRow fact label={t('adv.ensembles')} help={t('adv.ensemblesHint')}>
-              {fusion.map((f) => f.label).join(t('adv.sep'))}
+    <Stack gap={4}>
+      {/* One list, every row alike: first what is set elsewhere (readings), then what can be changed here. The switch row in the
+          field group sets every reading on the end edge, where the switch and the list end too; on a phone each value has the
+          line under its name. */}
+      <SettingGroup variant="field">
+        {d && (
+          <>
+            <SettingRow label={t('adv.helperPin')} help={t('adv.helperPinHint', { agent: d.helper.agent || t('adv.none') })}>
+              {d.helper.model ? <CodeLeaf>{idText(d.helper.model)}</CodeLeaf> : t('adv.unset')}
             </SettingRow>
-          )}
-          {/* A failed or absent checker read still says how many chats have guardrails. */}
-          {m.loads.checker === 'error' && <SettingRow label={t('adv.checker')} help={[t('adv.checkerFailed'), guardedNote].filter(Boolean).join(' ')} />}
-          {!chk && m.loads.checker !== 'error' && guardedNote && <SettingRow label={t('adv.checker')} help={guardedNote} />}
-          {/* The checker: its switch, then the model it uses while it is on (a row of its own, the field named by the row). */}
-          {chk && m.loads.checker !== 'error' && (chk.enabled !== null && guard && !(banner && !banner.fix) ? (
-            <SettingSwitch label={t('adv.checker')} help={checkerHelp} isSelected={chk.enabled} isDisabled={locked} onChange={(v) => void apply({ enabled: v })} />
-          ) : (
-            <SettingRow label={t('adv.checker')} help={checkerHelp} />
-          ))}
-          {chk && m.loads.checker !== 'error' && choices.length > 1 && guard && chk.enabled !== false && (
-            <SettingRow label={t('adv.checkerModel')}>
-              {({ helpId }) => (
-                <CheckerPick
-                  label={t('adv.checkerModel')}
-                  describedBy={helpId || undefined}
-                  options={orderChoices(choices).map((c) => (c.spec === DECIDE ? { value: c.spec, label: c.label, description: t('adv.decideDesc') } : { value: c.spec, label: c.label }))}
-                  value={chk.model ?? DECIDE}
-                  onChange={(v: string) => void apply({ model: v })}
-                  isDisabled={locked}
-                  searchable={choices.length > SEARCH_FROM}
-                />
-              )}
+            <SettingRow label={t('adv.botPin')} help={t('adv.botPinHint')}>
+              {d.bots.model ? <CodeLeaf>{idText(d.bots.model)}</CodeLeaf> : t('adv.unset')}
             </SettingRow>
-          )}
-          <SettingRow fact label={t('adv.accounts')} help={t('adv.accountsHint')}>
-            <CodeLeaf>{shownAccounts.map((a) => a.id).join(tk('adv.sep'))}</CodeLeaf>
-          </SettingRow>
-        </SettingGroup>
-        {shown ? (
-          // Stop tracking is offered only once no request of the change may still be out (core refuses it before).
-          <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} attempt={shown.id} onDismiss={shown.inFlight ? undefined : () => void stopChecker(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads the checker back */ />
-        ) : (
-          ui && <OutcomeBanner kind={ui.kind} body={ui.message} attempt={ui} onDismiss={ui.kind === 'done' ? () => setUi(null) : undefined} />
+            {d.others.map((o) => (
+              <SettingRow key={o.agent} label={t('adv.agentOwn', { agent: o.agent })} help={modelLabel(m.models, o.model)}>
+                <CodeLeaf>{idText(o.model)}</CodeLeaf>
+              </SettingRow>
+            ))}
+          </>
         )}
-      </div>
-    </Disclosure>
+        {fusion.length > 0 && (
+          <SettingRow label={t('adv.ensembles')} help={t('adv.ensemblesHint')}>
+            {fusion.map((f) => f.label).join(t('adv.sep'))}
+          </SettingRow>
+        )}
+        <SettingRow label={t('adv.accounts')} help={t('adv.accountsHint')}>
+          <CodeLeaf>{shownAccounts.map((a) => a.id).join(tk('adv.sep'))}</CodeLeaf>
+        </SettingRow>
+        {/* A failed or absent checker read still says how many chats have guardrails. */}
+        {m.loads.checker === 'error' && <SettingRow label={t('adv.checker')} help={[t('adv.checkerFailed'), guardedNote].filter(Boolean).join(' ')} />}
+        {!chk && m.loads.checker !== 'error' && guardedNote && <SettingRow label={t('adv.checker')} help={guardedNote} />}
+        {/* The checker: its switch, then the model it uses while it is on (a row of its own, the field named by the row). */}
+        {chk && m.loads.checker !== 'error' && (chk.enabled !== null && guard && !(banner && !banner.fix) ? (
+          <SettingSwitch label={t('adv.checker')} help={checkerHelp} isSelected={chk.enabled} isDisabled={locked} onChange={(v) => void apply({ enabled: v })} />
+        ) : (
+          <SettingRow label={t('adv.checker')} help={checkerHelp} />
+        ))}
+        {chk && m.loads.checker !== 'error' && choices.length > 1 && guard && chk.enabled !== false && (
+          <SettingRow label={t('adv.checkerModel')}>
+            {({ helpId }) => (
+              <CheckerPick
+                label={t('adv.checkerModel')}
+                describedBy={helpId || undefined}
+                options={orderChoices(choices).map((c) => (c.spec === DECIDE ? { value: c.spec, label: c.label, description: t('adv.decideDesc') } : { value: c.spec, label: c.label }))}
+                value={chk.model ?? DECIDE}
+                onChange={(v: string) => void apply({ model: v })}
+                isDisabled={locked}
+                searchable={choices.length > SEARCH_FROM}
+              />
+            )}
+          </SettingRow>
+        )}
+      </SettingGroup>
+      {shown ? (
+        // Stop tracking is offered only once no request of the change may still be out (core refuses it before).
+        <OutcomeBanner kind="pending" body={pendingUi().message} onCheck={check} checking={checking} result={still === shown.id ? t('def.stillNot') : null} attempt={shown.id} onDismiss={shown.inFlight ? undefined : () => void stopChecker(shown)} /* noDetails: a change whose answer never came has no rejection; Check again reads the checker back */ />
+      ) : (
+        ui && <OutcomeBanner kind={ui.kind} body={ui.message} attempt={ui} onDismiss={ui.kind === 'done' ? () => setUi(null) : undefined} />
+      )}
+    </Stack>
   );
 }

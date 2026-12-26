@@ -227,6 +227,7 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   const notesAt = refusal === 'protected' || refusal === 'noPlace' ? notesUrl(computer) : null;
   // The clock button's name, and the field help where that name is the short one (notesPlan QUICK_TITLE_SHORT).
   const quickLabel = QUICK_TITLE_SHORT ? t('new.quickTitleShort') : t('new.quickTitleName');
+  // A phone never shows the button's tip, so the line under the field says that it replaces a title already typed.
   const quickHelp = QUICK_TITLE_SHORT ? t('new.quickTitleName') : t('new.clockHelp');
   const isChecking = !!sentOf && phase.k === 'checking' && phase.sent.id === sentOf.id;
 

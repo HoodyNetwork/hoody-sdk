@@ -8,17 +8,17 @@
    [Try again]                                                                █
    ▸ Details                                                                  █
                                                                               █
-         We couldn’t check Free plan availability.                            █
-         [View shared plans]  Bare metal  Add funds                           █
-         Adding funds tops up your wallet. Choose a server separately.        █
+            We couldn’t check Free plan availability.  Get a server           █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
  HOW HOODY FITS TOGETHER                                                      █
-
- 1. Realms
-    Separate spaces for work, a client or a project. The menu at the top picks
+                                                                              █
+ 1. Realms                                                                    █
+    Separate spaces for work, a client or a project. The menu at the top picks█
     one.
 
  2. Computers
     Real Linux machines that you own, each with its own address.
+
+ 3. On each computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

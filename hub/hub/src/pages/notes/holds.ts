@@ -4,6 +4,7 @@
 import { usePrefUpdate, useRealms } from '@core';
 import { showToast, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
+import { TITLE_MAX } from './logic';
 import { routes } from './routes';
 import strings from './strings.en.json';
 import type { SentNote } from './types';
@@ -79,13 +80,14 @@ export interface Kept {
   computer: string;
   holds: Record<string, HeldNote>;
 }
+/** The stored value read back. A title is measured as the form measures it (logic.ts checkTitle): in characters. */
 export const parseKept = (raw: unknown): Kept => {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const holds: Record<string, HeldNote> = {};
   const h = o.holds && typeof o.holds === 'object' && !Array.isArray(o.holds) ? (o.holds as Record<string, unknown>) : {};
   for (const [id, s] of Object.entries(h).slice(0, 16)) {
     const x = s && typeof s === 'object' ? (s as Record<string, unknown>) : {};
-    if (ID.test(id) && typeof x.id === 'string' && typeof x.parentId === 'string' && typeof x.name === 'string' && x.id.length <= 64 && x.parentId.length <= 64 && x.name.length <= 200) {
+    if (ID.test(id) && typeof x.id === 'string' && typeof x.parentId === 'string' && typeof x.name === 'string' && x.id.length <= 64 && x.parentId.length <= 64 && Array.from(x.name).length <= TITLE_MAX) {
       const sending = x.phase === 'sending' && typeof x.sentAt === 'number' && Number.isFinite(x.sentAt);
       const nb = typeof x.nb === 'string' && ID.test(x.nb) ? x.nb : null;
       const uid = typeof x.uid === 'string' && ID.test(x.uid) ? x.uid : null;

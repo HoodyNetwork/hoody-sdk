@@ -50,7 +50,7 @@ export function ConnectProxy({ c }: { c: Computer }) {
       info={t('proxy.uses', { name: c.name })}
       actions={url ? {
         secondary: [
-          { id: 'proxy-browser', label: t('proxy.browser'), icon: 'guide', opens: 'dialog', onPress: () => setHow('browser') },
+          { id: 'proxy-browser', label: t('proxy.browser'), icon: 'pane-single', opens: 'dialog', onPress: () => setHow('browser') },
           { id: 'proxy-scripts', label: t('proxy.scripts'), opens: 'dialog', onPress: () => setHow('scripts') },
         ],
       } : undefined}

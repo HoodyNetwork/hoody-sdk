@@ -69,8 +69,13 @@ test('a live task\'s approval card offers the Bot\'s Allow everything: it opens 
   const view = page.getByRole('dialog', { name: 'Deploy the staging site' });
   const offer = view.getByRole('button', { name: strings['allow.cardAll'] });
   await expect(offer).toBeEnabled();
-  // Beside it, the card names Allow once and Deny as the call-only choices.
+  // Under "Why am I asked?" the card names Allow once and Deny as the call-only choices.
+  await view.getByText('Why am I asked?', { exact: true }).click();
   await expect(view.getByText('Allow once and Deny apply to this call only.')).toBeVisible();
+  // It is the card's last button, below the edge of a low window. A press counts only once it has stood for a moment (kit
+  // useStandingPress), so it is brought into view first: the click itself would scroll to it and press at once.
+  await offer.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1000);
   await offer.click();
   // The setting itself, never a confirm of the card's own: the switch focused and unchanged; the task stays in the address.
   await expect(page).toHaveURL(/settings=behaviour/);

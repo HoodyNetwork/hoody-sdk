@@ -1,4 +1,4 @@
-// Playwright: an agent's page in the whole Hub. Its tools come in folds, one per group of
+// Playwright: an agent's page in the whole Hub. Its tools stand in one fold; in it they come in folds, one per group of
 // the agent's own, titled with the group and its on/total count and closed until opened; a tool's line is its English
 // name; a search opens the groups it finds tools in. "New chat with this agent" opens New chat on that agent
 // (/ai/new?agent=<name>).
@@ -20,6 +20,9 @@ test.beforeEach(async ({ page }) => {
 test('the tools groups are folds, closed by default; a line is the English name; a search opens the groups it finds tools in', async ({ page }) => {
   await gotoHub(page, '/ai/agents/general');
   await expect(page.getByRole('heading', { name: toolStrings.title, exact: true })).toBeVisible({ timeout: 20_000 });
+  // The whole list of ticks is a fold of its own, closed until the person wants to choose tools one by one.
+  await expect(page.getByRole('searchbox', { name: toolStrings.search })).toHaveCount(0);
+  await page.getByRole('button', { name: new RegExp(`^${esc(toolStrings['fold.choose'])}`) }).click();
   const coding = fold(page, toolStrings['group.coding']);
   const agents = fold(page, toolStrings['group.agents']);
   await expect(coding).toHaveAttribute('aria-expanded', 'false');

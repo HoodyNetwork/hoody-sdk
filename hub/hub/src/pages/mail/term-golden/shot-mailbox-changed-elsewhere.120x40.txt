@@ -11,22 +11,22 @@
                        │   Inboxes               │
 On atlas ▾             │   A ada@hoody.email  2  │ Subject * (required)
  Programs              │   A work@ada.hoody.… 1  │ │ On leave
- Schedules             │   O orders@hoodymail.…  │ Message * (required)
- Scripts               │                         │ │ Back in June
- Logs                  │                         │
- Tunnels               │                         │
+ Schedules             │   O orders@hoodymail.…  │ Message * (required)                                               █
+ Scripts               │                         │ │ Back in June                                                     █
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │                                                                    █
  Notes                 │                         │                                                                    █
  AI    Waiting for you │                         │                                                                    █
  VMs                   │                         │                                                                    █
                        │                         │ Schedule and frequency                                             █
                        │                         │ Start                                                              █
                        │                         │ │ YYYY-MM-DD      │ HH:MM                                          █
-                       │                         │ Empty: starts now.                                                 █
-                       │                         │ End                                                                █
-                       │                         │ │ YYYY-MM-DD      │ HH:MM                                          █
+                       │                         │ Empty: starts now.                                                 ▀
+                       │                         │ End
+                       │                         │ │ YYYY-MM-DD      │ HH:MM
 Account                │                         │ Empty: on until you turn it off.
  Plans & Billing       │                         │ Reply to the same sender at most once every (days)
- Referrals             │                         │ │ [−] 7                                                         [+]
+ Referrals             │                         │ │ [−] 7                    [+]
  Keys and tokens       │                         │ │ ! This was changed somewhere else, so your edits are not saved
  API                   │                         │ │   yet. Fields you didn't edit now show the new version. Save
  Notifications      26 │                         │ │   keeps your edits; Discard drops them.

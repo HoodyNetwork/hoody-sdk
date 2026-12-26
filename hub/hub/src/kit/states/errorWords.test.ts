@@ -35,6 +35,21 @@ describe('errorWords', () => {
     expect(strings['err.computerExpired']).toMatch(/delete it/);
     expect(key({ pending: true, status: 409, code: 'COMPUTER_EXPIRED' })).toBe('err.pending');
   });
+  // A rename, change or delete refused for a reason the API names: the person reads it, never only "it changed in the
+  // meantime" or a bare "This didn't go through". The codes are put in as core keeps them once a route declares them.
+  it('a computer or project refused for a reason of its own says which', () => {
+    const refused = (code: string, over: Partial<ErrorInfo> = {}) => errorWords({ ...info({ status: 409 }), code, ...over }).key;
+    const words = strings as Record<string, string>;
+    expect(refused('COMPUTER_FINALIZING')).toBe('err.computerFinalizing');
+    expect(refused('COMPUTER_QUARANTINED')).toBe('err.computerQuarantined');
+    expect(refused('COMPUTER_OPERATION_IN_PROGRESS')).toBe('err.computerBusy');
+    expect(refused('COMPUTER_NAME_IN_USE')).toBe('err.computerNameInUse');
+    expect(refused('PROJECT_DELETION_IN_PROGRESS')).toBe('err.projectDeleting');
+    expect(refused('COMPUTER_OPERATION_IN_PROGRESS', { outcome: 'pending' })).toBe('err.pending');
+    expect(words['err.computerBusy']).toMatch(/still running on this computer.*try again/);
+    expect(words['err.computerNameInUse']).toMatch(/already has a computer with that name/);
+    expect(words['err.projectDeleting']).toMatch(/already being deleted/);
+  });
   // A restore refused because the computer gives a shared folder (409 COMPUTER_SHARES_FOLDERS): that nothing was
   // restored, why, and both ways on, never "it changed in the meantime"; a pending outcome still wins. The code is
   // put in here as core keeps it once a route declares it (the snapshots tab's restore does).
@@ -56,6 +71,17 @@ describe('errorWords', () => {
     expect(key({ status: 503 })).toBe('err.server');
     expect(key({ pending: true, status: 503, code: 'API_MAINTENANCE' })).toBe('err.pending');
     expect(strings['err.maintenance']).toBe('Hoody is under maintenance. Try again later.');
+  });
+  // The agent's 503 restriction_unknown: with the cause platform_unavailable the computer has no way to Hoody just now; without
+  // one (an older agent) nothing more is known than that the call failed, and a pending outcome still wins.
+  it('an agent that could not ask Hoody says so, and only then', () => {
+    const e = { status: 503, code: 'restriction_unknown' };
+    expect(key({ ...e, details: { cause: 'platform_unavailable' } })).toBe('err.hoodyAway');
+    expect(key({ ...e, details: { cause: 'login_refused' } })).toBe('err.server');
+    expect(key(e)).toBe('err.server');
+    expect(key({ status: 503, code: 'SOMETHING_NEW', details: { cause: 'platform_unavailable' } })).toBe('err.server');
+    expect(key({ ...e, pending: true, details: { cause: 'platform_unavailable' } })).toBe('err.pending');
+    expect(strings['err.hoodyAway']).toBe("This computer can't reach Hoody right now. Try again in a moment.");
   });
   it('says how long to wait when the API said so', () => {
     expect(errorWords(info({ status: 429, code: 'RATE_LIMITED', retryAfter: 12 }))).toEqual({ key: 'err.rateLimitedIn', vars: { seconds: 12 } });
@@ -101,6 +127,22 @@ describe('errorWords', () => {
     expect(table['err.demoReadOnly']).not.toMatch(/fail|error|couldn't|could not|refused/i);
     // Answered, the same code is not the Hub's own refusal: it gets no demo words.
     expect(key({ status: 403, code: 'DEMO_READ_ONLY' })).toBe('err.forbidden');
+  });
+  it('a Hub that cannot keep a record, or is open read-only, says why changes are off and what helps, never "try again"', () => {
+    // core/attempts.ts and the terminal's live-policy.ts row 6 refuse every change unsent with these codes.
+    for (const [code, word, helps] of [
+      ['NOT_DURABLE', 'err.notKept', /open the Hub again/],
+      ['TERM_READ_ONLY', 'err.readOnlyHub', /Another Hub is open .* read-only/],
+    ] as const) {
+      const refused = { status: 0, notSent: true, code };
+      expect(info(refused)).toMatchObject({ outcome: 'not_sent', code });
+      expect(key(refused)).toBe(word);
+      expect(ERROR_WORD_KEYS).toContain(word);
+      const words = (strings as Record<string, string>)[word];
+      expect(words).toMatch(/^Nothing was sent/);
+      expect(words).toMatch(helps);
+      expect(words).not.toMatch(/try again/i);
+    }
   });
   it('a page override replaces one code, never an outcome\'s words', () => {
     const words = { NOT_FOUND: 'err.conflict' } as const;

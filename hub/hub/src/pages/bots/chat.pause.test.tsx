@@ -83,21 +83,25 @@ describe('the Chat apps tab', () => {
     expect(screen.getByText(new RegExp(strings['apps.meta.appsPaused_other'].replace('{{count}}', '3')))).toBeInTheDocument();
   });
 
-  /** Every app's Needs you cell says Nothing and no row offers a fix (owner, privacy, requested groups, webhook...). */
+  /** No app's row says that anything waits, and none offers a fix (owner, privacy, requested groups, webhook...); no group's
+   *  row stands over the apps. */
   const asksNothing = (table: HTMLElement) => {
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.length).toBeGreaterThan(0);
-    const fixes = Object.entries(strings).filter(([k]) => k.startsWith('flow.wait.go.')).map(([, v]) => v);
+    const rows = within(table).getAllByRole('row').filter((r) => r.querySelector('td') !== null);
+    expect(rows).toHaveLength(3);
+    const said = Object.entries(strings).filter(([k]) => k.startsWith('flow.wait.'));
+    const fixes = said.filter(([k]) => k.startsWith('flow.wait.go.')).map(([, v]) => v);
+    const sentences = said.filter(([k]) => !k.startsWith('flow.wait.go.')).map(([, v]) => v.replace('{{count}} ', ''));
     for (const r of rows) {
-      expect(r.querySelectorAll('td')[5]?.textContent).toBe(strings['apps.needsNone']);
+      for (const w of sentences) expect(r).not.toHaveTextContent(w);
       for (const f of fixes) expect(within(r).queryByRole('button', { name: f })).toBeNull();
     }
+    expect(document.querySelector('[data-app-asks]')).toBeNull();
   };
 
   // A paused app asks nothing (no badge, no waiting lines), as does every app while the Bot has them paused.
   const waits = () => screen.getByRole('tab', { name: strings['tab.apps'] }).querySelectorAll('[data-mark][data-dot="warn"]').length;
 
-  it('paused apps mark nothing as waiting on the Chat apps tab and in the Needs you column', async () => {
+  it('paused apps mark nothing as waiting on the Chat apps tab and in their rows', async () => {
     await tab('channelsPaused');
     await screen.findByRole('button', { name: strings['chan.resumeAll'] });
     expect(waits()).toBe(0);
@@ -111,11 +115,11 @@ describe('the Chat apps tab', () => {
     asksNothing(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
   });
 
-  it('the same apps, not paused, are marked as waiting on the tab and say what waits in the Needs you column', async () => {
+  it('the same apps, not paused, are marked as waiting on the tab and say what waits in their rows', async () => {
     await tab();
     await screen.findByRole('button', { name: strings['chan.pauseAll'] });
     expect(waits()).toBe(2);
-    expect(screen.getAllByText(strings['apps.need.privacy']).length).toBeGreaterThan(0);
+    expect(await screen.findByText(strings['flow.wait.privacy'])).toBeInTheDocument();
   });
 
   it('an empty list of a paused Bot still offers Resume all', async () => {

@@ -36,6 +36,8 @@ export interface Api extends providers.ProvidersApi {
   /** PUT /acp/agents/antigravity/enabled. */
   acpAgyEnabled(realm: string, enabled: boolean): Promise<Settled<unknown>>;
   acpDefaultPut(realm: string, agent: '' | 'claude' | 'antigravity'): Promise<Settled<unknown>>;
+  /** PUT /acp/agents/{agent}/model: the model and effort its chats start with ('' is its own default). */
+  acpModelPut(realm: string, agent: 'claude', model: string, effort: string): Promise<Settled<unknown>>;
   jevPut(realm: string | null, guard: { realm: string; realmSettings: boolean }, body: { enabled?: boolean; model?: string }): Promise<Settled<unknown>>;
 
   // ── the computer's terminal program (Claude Code setup) ──

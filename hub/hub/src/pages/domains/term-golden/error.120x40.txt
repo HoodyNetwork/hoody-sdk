@@ -4,24 +4,24 @@
  Files                 │   Your domains   Find a domain   Prices   Contacts
  Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Email                 │
-▌Domains               │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
- Board                 │  ✗ This didn't load
- Demo                  │    The server had a problem. Try again in a moment.
- Vault                 │    [Try again]
-                       │    ▸ Details
-On this computer       │
- Programs              │
+▌Domains               │  │ i From an idea to your own website, without leaving Hoody. Ask    ⓘ  [Use with your agent]
+ Board                 │  │   your agent to find the name, buy it and put your site on it.
+ Demo                  │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ✗ This didn't load
+                       │    The server had a problem. Try again in a moment.
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
  Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ Who registers my domain?
- Tunnels               │  ▸ Is the domain mine, and can I move it elsewhere?
- Notes                 │  ▸ How long does registering take, and why is a name unavailable?
- AI    Waiting for you │  ▸ Will my contact details be public?
- VMs                   │  ▸ Does my domain renew by itself?
-                       │  ▸ What happens if my domain expires?
-                       │  ▸ Can I use my domain with my Hoody computers?
-                       │  ▸ How long does pointing a domain take?
-                       │  ▸ My domain uses my own nameservers. What changes?
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
 Account                │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

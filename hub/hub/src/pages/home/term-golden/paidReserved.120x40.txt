@@ -3,8 +3,8 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │
- Email               3 │  · Your reservation is pending. You can create a computer once the server
- Domains               │    is ready.
+ Email               3 │  · Your reservation is pending
+ Domains               │    You can create a computer once the server is ready.
  Board                 │
  Demo                  │    [Your reservations]  Refresh
  Vault                 │  Read the Guide

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
+ Computers                            [Use with your agent]   + Get a computer
+ Your computers: start them, open a terminal, and manage access.
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ i borealis is still being made. Its server is being prepared, which can take █
+   several minutes. There is nothing you need to do.                          █
+ Computers 8 · 2 running · 2 stopped · 1 failed · 3 starting    Servers 3     █
+ / Search computers     Filters ▾                                             █
+ 8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
+ ▌ █ atlas · Home base  Current                                   ● Starting ⋯█
+    █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM   █
+   █ borealis · Acme storefront                                   ● Starting ⋯█
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM           █
+   █ cedar · Home base                                            ● Stopped  ⋯█
+    █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM   █
+   █ dune · Experiments                                           ● Starting ⋯█
+    █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                      █
+   █ ember · Acme storefront                                      ✗ Failed   ⋯█
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
+   █ fjord · Home base                                            ● Paused   ⋯
+    █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
+   █ granite · Acme storefront                                    ● Running  ⋯
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

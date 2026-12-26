@@ -46,8 +46,8 @@ export function ExportDialog({ t, snap, logs, isOpen, onClose }: { t: T; snap: S
                 value={what}
                 onChange={setWhat}
                 options={[
-                  { value: 'view', label: t('ex.view'), description: t('ex.viewHelp') },
-                  { value: 'all', label: t('ex.allShort'), description: t('ex.allHelp') },
+                  { value: 'view', icon: 'filter', label: t('ex.view'), description: t('ex.viewHelp') },
+                  { value: 'all', icon: 'logs', label: t('ex.allShort'), description: t('ex.allHelp') },
                 ]}
               />
             )}

@@ -1,13 +1,13 @@
-import { FreePlanAvailability } from '@kit';
+import { FreePlanAvailability, useServerStep, Drawing, artNotebook } from '@kit';
 // The notes page: one table of the recent notes of your computers, grouped by computer, with the selected note open beside it
 // (over it on a phone; layout `list-detail`). useDataView owns search, the Computer filter, sort and the URL (?q, ?computer, ?sort,
 // ?sel). Each computer's group row carries what Notes there said (and Try again) and Open Notes; the empty card or the page header owns New note.
 // The Hub reads titles only: the note itself is the Notes program's own page for it, shown in a frame (parts/NoteFrame.tsx) or opened in a new tab.
 import { computerSel, filterComputer, hostEnv, isFramed, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
-import { AgentHint, Button, Disclosure, Facts, ComputerReads, type ComputerReadFailure, MarkCell, Monogram, RowNote, Stack, StatusPill, SubSection, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
+import { AgentHint, Band, Button, Disclosure, Facts, ComputerReads, type ComputerReadFailure, MarkCell, Monogram, Stack, StatusPill, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useServerTips, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
-import { shownOf, useApi, useComputers, useLinkedComputer, useNotes } from './data';
+import { shownOf, useApi, useComputers, useLinkedComputer, useNoteGone, useNotes } from './data';
 import { useInFlight, useNotesKept } from './holds';
 import { ID, agentCommand, clean, emptyIsError, emptyKinds, emptyNoneYet, emptyOpenTarget, emptyWays, isDenied, noteLink, noteUrl, type EmptyWay } from './logic';
 import { DeleteNote } from './parts/DeleteNote';
@@ -333,6 +333,7 @@ function NotesBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the key and what the form needs
   }, [newParam, computers.data, reading, can]);
 
+  const serverTips = useServerTips();
   const groups = useMemo<TableGroup[]>(
     () =>
       shown
@@ -343,7 +344,10 @@ function NotesBody() {
           return {
             id: c.id,
             label: c.name,
+            ...serverTips(c.id),
             extraEnd: true,
+            // No list was read: its state says so, and no "0" stands for notes nobody counted (the terminal draws none either).
+            ...(l?.state !== 'ok' && hostEnv().browserPage === true ? { countLabel: '' } : {}),
             // Hide empty groups on web while searching; keep unreadable groups on terminal so unsearched computers stay visible.
             showEmpty: hostEnv().browserPage === true ? view.q.trim() === '' : view.q.trim() === '' || l?.state !== 'ok',
             text: <GroupNote part="text" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={null} />,
@@ -351,7 +355,7 @@ function NotesBody() {
           };
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- placeOf reads notes.loads
-    [shown, notes.loads, one, view.q],
+    [shown, notes.loads, one, view.q, serverTips],
   );
 
   // Clicking a row opens its note beside the table; the row menu's Open here is that same action.
@@ -371,7 +375,7 @@ function NotesBody() {
     const readOnly = noteLink(base, r.userId, r.note.id, true);
     if (!base) {
       return inDetail
-        ? [{ id: 'no-address', label: t('action.noAddress'), icon: 'info', ...noAddress(), onAction: () => undefined }]
+        ? [{ id: 'no-address', label: t('action.copyLink'), icon: 'link', ...noAddress(), onAction: () => undefined }]
         : [];
     }
     return [
@@ -418,7 +422,8 @@ function NotesBody() {
             '-' as const,
           ]
         : [
-            { id: 'no-address', label: t('action.noAddress'), icon: 'info', ...noAddress(), onAction: () => undefined },
+            // The entry keeps its own name; its reason stands under it, once.
+            { id: 'no-address', label: t('action.openNote'), icon: 'external', ...noAddress(), onAction: () => undefined },
             '-' as const,
           ];
     return [
@@ -475,6 +480,10 @@ function NotesBody() {
   const onRemoveEnd = useCallback<OnRemoveEnd>((a, end) => removeEnd.current(a, end), []);
 
   const none = computers.data?.length === 0;
+  // No computer at all: the way to one is the whole page, and a note opened by an old link is a line above it, never a second pane.
+  // Where the whole list could not be read, the pane keeps the error and its Try again.
+  const onlyStart = none && !byId.has(selCid ?? '') && !linked.failed;
+  const step = useServerStep();
   // Only a settled empty or error state has its own primary action. While loading, the header owns New note.
   const listEmpty = rows.length === 0 && !computers.isPending && !reading;
   // The Computer filter on one computer with no search: what that computer's Notes answered, not the generic "nothing
@@ -509,8 +518,13 @@ function NotesBody() {
   // is addressed by its id alone; its title is Notes' own, in the frame.
   const selRow = sel === undefined ? undefined : rows.find((r) => r.id === sel) ?? unlistedRow(sel);
   const selComputer = selRow ? byId.get(selRow.computerId) : undefined;
+  // Such a note may also be deleted, and its own page in the frame then stays empty: Notes is asked for that one note, and
+  // only its own "not found" says so here. A note made just now is never asked about.
+  const selLoad = selComputer ? notes.loads[selComputer.id] : undefined;
+  const asked = selRow !== undefined && fresh?.id !== selRow.id && !rows.some((r) => r.id === selRow.id);
+  const gone = useNoteGone(api, asked ? selComputer : undefined, selLoad?.state === 'ok' ? selLoad.me.notebookId : undefined, selRow?.note.id ?? '');
   const detail =
-    selRow && selComputer ? (
+    selRow && selComputer && !gone ? (
       <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow, true)} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} onRefresh={() => void computers.refetch()} onComputers={toComputers} />
     ) : sel !== undefined ? (
       <NoteMissing
@@ -520,6 +534,8 @@ function NotesBody() {
         onRetryList={() => (!computers.data ? void computers.refetch() : linked.retry())}
         onRetry={() => { const c = byId.get(sel.split('~')[0] ?? ''); if (c) notes.reload(c); }}
         onComputers={toComputers}
+        gone={gone}
+        onBack={() => view.open(undefined)}
       />
     ) : null;
 
@@ -539,17 +555,7 @@ function NotesBody() {
   const tableView = { ...view, chips, error: view.error ?? (failedAll ? kinds.failed : oneFailed ? [oneFailed] : undefined), clearAll: () => { if (pick !== undefined) choose(''); view.clearAll(); } };
   // The read notice already owns the individual and combined retries for these errors.
   const noticeRetries = !view.error && failures.length > 0 && (!!oneFailed || !otherFailures.length);
-  const list = none && !view.error && !view.isFiltered ? (
-    <SubSection title={t('empty.title')}>
-      <FreePlanAvailability compact>
-        {/* An account that can get a computer keeps today's words above its Get a computer. */}
-        <Stack gap={2} align="start">
-          <RowNote>{t('empty.body')}</RowNote>
-          {toComputers ? <Button variant="primary" onPress={toComputers}>{t('action.getComputer')}</Button> : null}
-        </Stack>
-      </FreePlanAvailability>
-    </SubSection>
-  ) : (
+  const list = (
     <DataTable
       label={t('table')}
       columns={columns}
@@ -568,16 +574,18 @@ function NotesBody() {
       groups={groups}
       // One header line per computer: its name and count, what Notes said and Open Notes.
       storageKey="notes"
-      // No note to list: the kit empty state says what each computer's Notes answered.
-      empty={
+      // No note to list: the kit empty state says what each computer's Notes answered. An account with no server gets
+      // the way to one; an account with a server and no computer gets a computer on it.
+      empty={none && step ? <FreePlanAvailability mode={step.mode} title={t('empty.title')} onRefresh={step.refresh} /> : (
         <EmptyState
-          icon="notes"
+          icon="kit-notes"
+          picture={!shown.length || noneYet ? <Drawing art={artNotebook} /> : undefined}
           title={!shown.length ? t('empty.title') : noneYet ? t('empty.noneTitle') : t('empty.someTitle')}
-          body={shown.length ? emptyBody : undefined}
-          action={shown.length ? way(ways[0], true) : undefined}
+          body={shown.length ? emptyBody : none ? t('empty.body') : undefined}
+          action={shown.length ? way(ways[0], true) : none && toComputers ? <Button variant="primary" onPress={toComputers}>{t('action.getComputer')}</Button> : undefined}
           secondary={way(ways[1], false)}
         />
-      }
+      )}
     />
   );
 
@@ -585,7 +593,7 @@ function NotesBody() {
     <>
       <ListDetailPage
         storageKey="notes"
-        banner={failures.length ? <ComputerReads failures={failures} /> : undefined}
+        banner={failures.length ? <ComputerReads failures={failures} /> : onlyStart && sel !== undefined && !linked.pending ? <Band tone="neutral" live="off">{t('note.noComputer')} {t('note.noComputerBody')}</Band> : undefined}
         header={{
           title: t('title'),
           subtitle: t('subtitle'),
@@ -614,7 +622,7 @@ function NotesBody() {
             }
           : {})}
         list={list}
-        detail={detail}
+        detail={onlyStart ? null : detail}
       />
       {adding && (
         <NewNote

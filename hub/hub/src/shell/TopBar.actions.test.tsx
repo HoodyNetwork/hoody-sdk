@@ -35,15 +35,15 @@ vi.stubGlobal('matchMedia', (q: string) => {
 });
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
-async function show(width: number, unread?: number, unreadCapped?: boolean) {
+async function show(width: number, unread?: number, unreadCapped?: boolean, zones?: readonly string[]) {
   vw = width;
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <PagesProvider pages={[pg('home'), pg('notifications')]}><TopBar onOpenPalette={() => {}} onOpenShortcuts={() => {}} /></PagesProvider> }),
+    routeTree: createRootRoute({ component: () => <PagesProvider pages={[pg('home'), pg('notifications')]}><TopBar zones={zones} onOpenPalette={() => {}} onOpenShortcuts={() => {}} /></PagesProvider> }),
     history: createMemoryHistory({ initialEntries: ['/home'] }),
   });
   await act(async () => {
     render(
-      <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], unread, unreadCapped }}>
+      <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], unread, unreadCapped, signOut: () => {} }}>
         <RouterProvider router={router} />
       </ShellDataProvider>,
     );
@@ -110,6 +110,19 @@ describe('top bar actions', () => {
     const bell = screen.getByRole('button', { name: named('6') });
     expect(bell.className).toMatch(/ghost/);
     expect(bell.className).not.toMatch(/secondary/);
+  });
+
+  it.each([1440, 390])('a design whose own list leaves the actions out loses AI, never the bell nor the account menu with Sign out (%i)', async (width) => {
+    for (const zones of [['palette'], ['context', 'account'], ['brand']]) {
+      await show(width, 6, false, zones);
+      expect(screen.queryByRole('button', { name: strings['top.ask'] }), zones.join()).toBeNull();
+      const bell = screen.getByRole('button', { name: named('6') });
+      const account = screen.getByRole('button', { name: strings['top.account'] });
+      expect(after(bell, account), zones.join()).toBe(true);
+      act(() => account.click());
+      expect(screen.getByRole('menuitem', { name: strings['account.signOut'] }), zones.join()).not.toHaveAttribute('aria-disabled', 'true');
+      cleanup();
+    }
   });
 
   it('below 1024 the icon-only AI is a framed plate too', async () => {

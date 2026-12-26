@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots › Paper Clerk
+ Computers             │  Paper Clerk   Not tested yet                                                           + Add
+ Files                 │  Turns photos and PDFs of receipts and invoices into a table with sums.
+▌Bots                  │
+ Email               3 │  ── What you get ────────────────────────────────────────────────────────────────────────────█
+ Domains               │                                                                                              █
+ Board                 │     Paper Clerk · Example message                                                            █
+ Demo                  │     Entered: Rewe, 23 Dec, 41.27 EUR (food).                                                 █
+ Vault                 │     Shell, 22 Dec, 58.90 EUR (travel).                                                       █
+                       │     Please check the second (no. 35): the single amounts make 53.90.                         █
+On atlas ▾             │     December so far: 34 papers, 1012.40 EUR.                                                 █
+ Programs              │     Not counted until you have checked it: no. 35.                                           █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  What it costs                                                                               █
+ Notes                 │   Two things can cost money: the AI, paid through the model you choose, and the computer it  █
+ AI    Waiting for you │   lives on, which has to stay on.                                                            █
+ VMs                   │   Its AI works each time you give it something, and when it has something to tell you by     █
+                       │   itself, such as a reminder.                                                                █
+                       │                                                                                              █
+                       │  ── How it goes ─────────────────────────────────────────────────────────────────────────────█
+                       │  YOU ────────────────────────────────────────────────────────────────────────────────────────█
+                       │  01  Press Add and answer 2 questions
+                       │      Which currency do you usually pay in?
+Account                │      What is the table for? (household, business, a club)
+ Plans & Billing       │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at
+ Referrals             │      any time.
+ Keys and tokens       │  02  Send it a document, or write what you need
+ API                   │
+ Notifications      26 │  PAPER CLERK ────────────────────────────────────────────────────────────────────────────────
+ Account               │  03  Answers you
+                       │      In its chat on your Bots page, and in Telegram, Slack or Discord if you connect them.
+ + Rent servers        │  04  Looks every 10 minutes
+ Guide                 │      Its own program looks for what is new or due, without AI.
+ Support             2 │      Writes to you by itself, usually at most 6 messages a day. Urgent news comes in
+                       │      addition.
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

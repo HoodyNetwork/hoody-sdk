@@ -27,6 +27,8 @@ import {
   type OutcomeKind,
   type RowActionEntry,
   type ViewFilter,
+  Drawing,
+  artKey,
 } from "@kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { links } from "../links";
@@ -1115,6 +1117,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const emptyState = emptyAll ? (
     <EmptyState
       icon="key"
+      picture={<Drawing art={artKey} />}
       title={t("st.empty.title")}
       body={t("st.empty.body")}
       hint={t("st.empty.hint")}
@@ -1250,7 +1253,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
               onOpen={(x) => dv.open(handleOf(x))}
             />
           ) : keys ? (
-            <EmptyState icon="warn" title={t("insp.notFound")} size="sm" />
+            <EmptyState icon="not-found" title={t("insp.notFound")} size="sm" />
           ) : null
         }
       />

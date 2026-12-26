@@ -53,7 +53,7 @@ export default [
   { name: 'setup', path: '?setup=new', waitForText: 'What to connect' },
   { name: 'setup-command', path: '?setup=new', act: [{ waitFor: 'text=Open the tunnel' }, { hover: 'text=If it fails' }] },
   { name: 'setup-risky', path: '?setup=new', act: [{ fill: 'role=textbox[name="Port"s]', text: '5432' }, { waitFor: 'text=often belongs to a database' }, { hover: 'text=often belongs to a database' }] },
-  { name: 'setup-pull', path: '?setup=new', act: [{ click: 'text=Give this computer private access to a service on your device' }, { click: 'role=button[name=/^Advanced/]' }, { fill: 'role=textbox[name="Port on atlas"s]', text: '5432' }, { waitFor: 'text=tunnel pull' }, { hover: 'text=tunnel pull' }] },
+  { name: 'setup-pull', path: '?setup=new', act: [{ click: 'text=Reach a service on your device' }, { click: 'role=button[name=/^Advanced/]' }, { fill: 'role=textbox[name="Port on atlas"s]', text: '5432' }, { waitFor: 'text=tunnel pull' }, { hover: 'text=tunnel pull' }] },
   { name: 'setup-login', path: '?setup=new', act: [{ click: 'role=button[name=/^Advanced/]' }, { click: 'text=atlas protects its programs with a password' }, { fill: 'role=textbox[name="User name"s]', text: 'ops' }, { waitFor: 'text=--kit-user' }, { hover: 'text=--kit-user' }] },
   { name: 'setup-sdk', path: '?setup=new', act: [{ click: 'role=radio[name="SDK"s]' }, { waitFor: 'text=box.tunnel.expose' }, { hover: 'text=box.tunnel.expose' }] },
   // The first step's Why open, and a field to fix (the run step waits and says so).

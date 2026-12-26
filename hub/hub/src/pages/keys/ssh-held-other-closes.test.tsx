@@ -7,10 +7,18 @@ import page from './page';
 import strings from './strings.en.json';
 import type * as Data from './data';
 
+const reads = vi.hoisted(() => ({ n: 0 }));
 vi.mock('./data', async (importOriginal) => {
   const real = await importOriginal<typeof Data>();
-  // The computer's fresh read finds it gone, so the Check goes straight to settling the change.
-  return { ...real, useFreshComputer: () => async () => ({ gone: true }) };
+  return {
+    ...real,
+    // Remove's own read finds the key it asked about. The next one, the Check's, finds the computer gone, so the Check
+    // goes straight to settling the change.
+    useFreshComputer: () => {
+      const fresh = real.useFreshComputer();
+      return async (id: string) => (reads.n++ === 0 ? fresh(id) : { data: undefined, error: true, gone: true });
+    },
+  };
 });
 
 describe('keys: SSH remove checked into another page\'s hold', () => {

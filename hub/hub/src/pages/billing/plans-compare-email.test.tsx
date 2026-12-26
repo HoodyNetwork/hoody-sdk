@@ -1,7 +1,7 @@
-// Compare plans has an Email row, right after Free AI: each column's email in the plan cards' own words (mailboxes and
+// Compare plans has an Email row, first under "Email and addresses": each column's email in the plan cards' own words (mailboxes and
 // sending, own domains on the line under it, the cards' tip), from GET /mail/plans for the kind of purchase the column
 // buys (a plan on sale = a subserver plan, Bare metal = a rented server; Free is no column). No number is the Hub's own;
-// the words are the cards' helpers' (emailValue, emailTip), so the row never words a plan otherwise than its card. While the read is on its way or when it failed, each cell is a dash and nothing is raised.
+// the words are the cards' helpers' (emailValue, emailTip), so the row never words a plan otherwise than its card. While the read is on its way or when it failed, each cell says "Not listed" and nothing is raised.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { makeT } from '@kit/strings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,10 +47,11 @@ const PLUS = MAIL_PLANS.paid_plans?.plus as MailPlanLimits;
 const PRO = MAIL_PLANS.paid_plans?.pro as MailPlanLimits;
 
 describe('the Email row of Compare plans', () => {
-  it('is labelled Email, as the cards name their line, right after Free AI', async () => {
+  it('is labelled Email, as the cards name their line, the first row under its heading', async () => {
     await renderPage(page, { path: '/billing' });
     const labels = grid(await table()).map((r) => r[0]);
-    expect(labels.indexOf(strings['plans.email'])).toBe(labels.indexOf(strings['plans.includedAi']) + 1);
+    expect(labels.indexOf(strings['plans.cmp.group.email'])).toBeGreaterThan(0);
+    expect(labels.indexOf(strings['plans.email'])).toBe(labels.indexOf(strings['plans.cmp.group.email']) + 1);
     expect(strings['plans.email']).toBe('Email');
   });
 
@@ -126,7 +127,7 @@ describe('the Email row of Compare plans', () => {
   });
 
   for (const state of ['plans-email-pending', 'plans-email-error']) {
-    it(`${state}: a dash named Not listed in every column, the rest of the table drawn, and nothing raised`, async () => {
+    it(`${state}: Not listed in words in every column, the rest of the table drawn, and nothing raised`, async () => {
       const def = await renderPage(page, { path: '/billing' });
       await table();
       const baseline = alertTexts();
@@ -134,7 +135,9 @@ describe('the Email row of Compare plans', () => {
       await renderPage(page, { state, path: '/billing' });
       const tb = await table();
       expect(emailRow(tb).slice(1)).toEqual([strings['plans.notListed'], strings['plans.notListed'], strings['plans.notListed']]);
-      expect(grid(tb).find((r) => r[0] === strings['col.price'])?.[1]).toMatch(/\$\d/);
+      expect(tb.querySelectorAll('tr[data-row-id="email"] [role="img"]')).toHaveLength(0);
+      // The heads hold the prices: every plan's and Bare metal's.
+      expect([...tb.querySelectorAll('thead th')].slice(1).map((h) => /\$\d/.test(h.textContent ?? ''))).toEqual([true, true, true]);
       expect(alertTexts()).toEqual(baseline);
     });
   }

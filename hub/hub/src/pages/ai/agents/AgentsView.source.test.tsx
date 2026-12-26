@@ -23,7 +23,7 @@ vi.mock('./data', () => ({ useAgents: () => W.read, agentsSource: { useQueryHash
 vi.mock('./Tools', () => ({ AgentTools: () => null }));
 // The settings rows read the same file through their own calls; how they and the editor wait for each other is
 // AgentsView.filesettings.test.tsx. Here each agentSourceApi call is the editor's.
-vi.mock('./FileSettings', () => ({ AgentFileSettings: () => null }));
+vi.mock('./FileSettings', () => ({ AgentFileSettings: () => null, fileSettingHeld: () => false }));
 vi.mock('./sourceApi', async (orig) => {
   const real = await orig<typeof SourceApiMod>();
   return {
@@ -121,6 +121,8 @@ describe('changing the agent the view keeps itself', () => {
 });
 
 async function deleteIt(name: string) {
+  // Reset and Delete stand in the More settings fold.
+  await press(strings['more.open']);
   await press(words('danger.delete'));
   await userEvent.type(within(screen.getByRole('alertdialog')).getByRole('textbox'), name);
   await press(words('danger.delete.confirm'));

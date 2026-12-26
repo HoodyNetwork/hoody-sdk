@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
+import { ShellPicture } from '../drawings/ShellPicture';
 import type { IconName } from '../icons';
 import { useStrings } from '../strings';
 import { useShellData } from '../../shell/context';
@@ -26,13 +27,15 @@ export interface FirstUseStateProps {
   hint?: ReactNode;
   /** Choose the component size for the available space. */
   size?: Size;
+  /** A kit `Drawing` in place of the icon tile (EmptyState `picture`). */
+  picture?: ReactNode;
   /** Extra class for the component root. */
   className?: string;
 }
 
 /** Nothing here yet, and the person has never made one: teach in a sentence, offer the first step. */
-export function FirstUseState({ icon, title, body, action, learn, hint, size = 'md', className }: FirstUseStateProps) {
-  return <EmptyState icon={icon} title={title} body={body} action={action} secondary={learn} hint={hint} size={size} className={className} />;
+export function FirstUseState({ icon, title, body, action, learn, hint, size = 'md', picture, className }: FirstUseStateProps) {
+  return <EmptyState icon={icon} title={title} body={body} action={action} secondary={learn} hint={hint} size={size} picture={picture} className={className} />;
 }
 
 export interface NoMatchStateProps {
@@ -122,5 +125,5 @@ export function OfflineState({ onRetry, retrying, size = 'md', className }: Offl
       {t('state.retry')}
     </Button>
   );
-  return <EmptyState icon="globe" title={t('recipe.offline.title')} body={t('recipe.offline.body')} action={action} size={size} className={className} />;
+  return <EmptyState icon="globe" picture={size === 'md' ? <ShellPicture kind="offline" /> : undefined} title={t('recipe.offline.title')} body={t('recipe.offline.body')} action={action} size={size} className={className} />;
 }

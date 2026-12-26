@@ -3,6 +3,7 @@
 // missing from it is not gone. Once the listing is whole again, Check again proves it.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import fs from '@kit/forms/forms.strings.en.json';
 import { resetFiles, skipInListingWhile } from './fixtures';
 import page from './page';
@@ -14,7 +15,7 @@ const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 // The first render loads the page's chunks; under host load that alone can pass the 5 s default.
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] }, { timeout: 30_000 })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const row = async (name: RegExp) => within(await table()).findByRole('row', { name });
-const dialog = () => screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+const dialog = () => findDialog();
 const held = () => screen.queryAllByText(/may have gone through/i);
 /** Presses Check again and waits until that check has ended: the kit shows "Checking…" from the press until core's
  *  read-back (its reads, then its proof) has returned, so the hold is judged before anything is asserted. */

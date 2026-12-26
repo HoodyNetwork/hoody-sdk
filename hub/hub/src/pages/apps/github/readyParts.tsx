@@ -1,7 +1,9 @@
 // The parts of Ready (From GitHub's second step) both siblings draw the same way: the block's way out and the program's
 // facts. Ready.tsx (browser) and Ready.term.tsx (terminal) keep only their own frame, mark and keys. It imports no
 // stylesheet, so the terminal Hub loads it too.
-import { Row, Tag, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
+import { RestartLine, Row, Tag, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
+import type { Target } from '@core';
+import { useState } from 'react';
 import type { Repo } from '../github';
 import strings from '../strings.en.json';
 import { homepageOf, type LibraryProgram } from './library';
@@ -12,8 +14,9 @@ import { links as computerLinks } from '../../computers/links';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** A block's way out, as the run card's BlockView offers it: Open Programs (start its agent), Open Computers (start
- *  the computer, or see what is wrong with it), New computer when the agent doesn't answer; nothing for the rest (a
- *  block only the Agent can clear has no way out in the Hub; Start is the Try again). */
+ *  the computer, or see what is wrong with it), New computer when the agent doesn't answer; nothing for the rest (an agent
+ *  that is too old has its restart in the words, BlockWords; another block only the Agent can clear has no way out in the
+ *  Hub; Start is the Try again). */
 export function BlockActions({ b }: { b: Block }) {
   const t = useStrings(strings);
   const go = useGo();
@@ -29,6 +32,17 @@ export function BlockActions({ b }: { b: Block }) {
       ) : null}
     </>
   );
+}
+
+/** The words of an agent that is too old, with its computer's restart behind them; what they said is past after it. */
+export function OldAgentWords({ on, onReady, children }: { on: Target | null; onReady?: () => unknown; children: string }) {
+  const [saidAt] = useState(() => Date.now());
+  return <RestartLine target={on} {...(onReady ? { onReady } : {})} saidAt={saidAt}>{children}</RestartLine>;
+}
+
+/** A block's words. */
+export function BlockWords({ b, on, children }: { b: Block; on: Target | null; children: string }) {
+  return b.key === 'unsupported' ? <OldAgentWords on={on}>{children}</OldAgentWords> : children;
 }
 
 const opensAs = (t: T, p: LibraryProgram): string =>

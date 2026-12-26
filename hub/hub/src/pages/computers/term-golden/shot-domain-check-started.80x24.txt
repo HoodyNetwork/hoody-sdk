@@ -16,9 +16,9 @@
  www.example.org ! Action needed
    CNAME is not pointing here yet
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ THE ROUTE                                                                 │
- │ One CNAME record sends your domain to this alias.                         │
- │ The Hub can't read your DNS. The HTTPS status above shows what            │
+ ── The route ────────────────────────────────────────────────────────────────
+
+ One CNAME record sends your domain to this alias.
+ The Hub can't read your DNS. The HTTPS status above shows what our server
  ──────────────────────────────────────────────────────────────────────────────
                                                                         [Close]

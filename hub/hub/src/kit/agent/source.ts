@@ -10,6 +10,7 @@ import type { DecidedView, GateView, GateChoice } from './GateCard';
 import type { RateLimitReading } from './rateLimit';
 import type { ShellJobStops } from './shellJobStop';
 import type { agent } from '@core';
+import type { ReactNode } from 'react';
 
 /** The canonical conversation reference: a computer by handle, a realm, a session id. */
 export interface ConvRef {
@@ -30,11 +31,15 @@ export type WatchRank = 'open' | 'focused' | 'dock' | 'visible' | 'bot';
 
 /** What a send or decision came to. `unknown` is never shown as done or failed. */
 export type AskRetryConfirmation = (confirm: () => Promise<SendOutcome>) => void;
-export type SendOutcome = { k: 'done' } | { k: 'refused'; code: string } | { k: 'unknown' };
+/** `why`: the host's own sentence, where it knows more than "not sent" (the agent is signed out). `inChat`: the message stands in the
+ *  chat as Not sent, with its own Send again, because the page's box no longer held it (Draft.inBox): the page says nothing more.
+ *  `pick`: `why` asks for the chat's computer to be picked in the top bar (ComposerNote.pick). */
+export type SendOutcome = { k: 'done' } | { k: 'refused'; code: string; why?: string; pick?: true; inChat?: true } | { k: 'unknown' };
 
 export interface GateRef { id: string; generation: number }
 export type Decision = { choice: GateChoice; reason?: string };
-export type Answer = string | Record<string, string>;
+/** Words, one answer per question id, or one of the question's own choices (`text`: the words that choice asks for). */
+export type Answer = string | Record<string, string> | { choice: string; text?: string };
 export interface Draft {
   /** A decline belongs to the question the person saw, even if a new card has replaced it. */
   decline?: GateRef;
@@ -45,6 +50,9 @@ export interface Draft {
   /** The person's explicit "Send anyway" for a message the host holds as a possible duplicate. Honoured only by a send `can('send')`
    *  allows; it never makes a refused send go. */
   anyway?: boolean;
+  /** Asked once, when the message turns out not to have been sent: does the page's box still hold exactly this message? Then it
+   *  stands there alone, to be sent from there; else it stays in the chat. Absent: the page has no such box. */
+  inBox?: () => boolean;
 }
 /** A send whose outcome is not known: what Check again reads. */
 export interface PendingRef { key: string; kind: 'create' | 'turn' | 'message' | 'interrupt' | 'stop' | 'decision' }
@@ -143,7 +151,8 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   // `end`: the line says how a turn that did not complete ended, with the agent's own code ('' for none). Read, never drawn.
   // `limit`: the model was busy or its plan's limit is reached; the host's way on (SessionView limitOffer) is drawn under
   // the last one while nothing was sent after it (`limitKeyOf`).
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; limit?: true; credit?: CreditLinks; link?: { label: string; href: string };
+  // `signIn`: the model's sign-in or its plan did not hold; the host's way on (SessionView signIn) is drawn the same way.
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string };
       /** How a workflow run went: a failed one is the run's failure, never this turn's (no Retry of the message goes with it). */
       run?: true });
 
@@ -157,10 +166,34 @@ export function limitKeyOf(blocks: readonly ConvBlock[]): string | null {
   return null;
 }
 
+/** The newest turn stopped because the model's sign-in or its plan does not hold: that line, or null (as limitKeyOf). */
+export function signInKeyOf(blocks: readonly ConvBlock[]): string | null {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i] as ConvBlock;
+    if (b.k === 'user') return null;
+    if (b.k === 'line' && b.signIn) return b.key;
+  }
+  return null;
+}
+
+/** What a host needs to draw the way on under such a line (SessionView signIn). */
+export interface SignInTurn {
+  /** The agent's own code of the failure. Read, never drawn. */
+  code: string;
+  /** What the person had written, '' when the line answers no message of theirs. */
+  text: string;
+  /** When they had written it (epoch ms), 0 when that is not known. */
+  at: number;
+  /** The turn's own Retry as "Send again", null where the turn offers none. The host shows it only once the plan can answer. */
+  again: ReactNode;
+}
+
 export interface GateEntry {
   key: string;
   /** A queued reply was refused while this same question stayed open. */
   declineRefused?: true;
+  /** The agent refused the last answer and the question still waits: the agent's reason, '' when it gave none. */
+  answerRefused?: string;
   /** The gate this card was drawn for: a decision names it, never a gate that replaced it before the repaint. */
   ref: GateRef;
   gate: GateView;
@@ -211,6 +244,10 @@ export interface ConvComputer {
   starting?: true;
   /** A stopped computer whose last Start was refused (never while a start runs). */
   refused?: true;
+  /** A stopped computer whose server ended: nothing can start it, so no Start is offered. */
+  expired?: true;
+  /** With `unreachable`: the agent does answer, but not for this chat (gone, or not reachable for this account). */
+  chat?: true;
 }
 /** One file the chat's edit tools changed, from the tools' own inputs: `diff` is an edit's replaced and new text (each
  *  possibly cut, `cut`), `meta` the host's one-line size, `unsure` a call whose outcome is not known (it may have run),

@@ -16,7 +16,9 @@ const words = (frame: string, x: number): string => frame.split('\n').map((l) =>
 for (const [cols, rows] of [[80, 24], [120, 40]] as const)
   test(`${cols}x${rows}: a copied computer's chat app says what to do first, with Turn on here in view`, async () => {
     s = await renderPage({ page: 'bots', fx: 'channelCopied', path: '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=apps&app=ch-tg', cols, rows, settleMs: 3000 });
-    for (let i = 0; i < 8 && !button(strings['setup.elsewhere.go']); i++) await s.settle();
+    // Until both are there: the first draw of a process can hold the button a moment before the frame shows its words.
+    const end = performance.now() + 60_000;
+    while (!(button(strings['setup.elsewhere.go']) && s.frame.includes('This computer is a copy')) && performance.now() < end) { await new Promise((r) => setTimeout(r, 100)); await s.settle(); }
     const go = button(strings['setup.elsewhere.go']);
     expect(go, s.frame).toBeDefined();
     const frame = s.frame;

@@ -1,5 +1,5 @@
 // "Use from your PC": the computer pane A shows, and how to reach its files from a PC.
-// The tab asks one question first, "What do you want to do?", as four plain choices (kit RadioGroup cards, kept in the
+// The tab asks one question first, "What do you want to do?", as one list of four choices (kit ChoiceCards, kept in the
 // URL as way=): a folder on the PC (hoody mount), a network drive (the files address, nothing to install), a PC folder
 // inside the computer (hoody share), or from code (the Hoody SDK). Under it only the chosen way shows, as numbered steps:
 // install (a picker over every install method, each with its sign-in line), what else the PC needs, then the lines to
@@ -12,13 +12,14 @@
 // ~/hoody/ (logic mountFolderName: a name or leaf that could leave it gives the id tail instead), and a pane A path that
 // is not one the page opens, or holds a ' or a control character, gets no folder-only line (logic mountPathOk).
 // Layout: kit sections only.
-import { AddressText, AnatomySection, Band, Button, CodeBlock, CopyButton, Disclosure, Facts, QrButton, RadioGroup, Row, RowNote, SegmentedControl, SettingGroup, SettingRow, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, webAddress, type CodeLine, type Fact } from '@kit';
+import { AddressText, AnatomySection, Band, Button, ChoiceCards, CodeBlock, ComputerLink, CopyButton, Disclosure, Facts, QrButton, Row, RowNote, SegmentedControl, SettingGroup, SettingRow, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, webAddress, type CodeLine, type Fact, type IconName } from '@kit';
 import { hostEnv, maskAddress } from '@core';
 import { useMemo, useState } from 'react';
 import { DriveSection, MountDialog } from '../Mount';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
 import { mountFolderName, mountPathOk, paneNamed, panesOf, partsOf } from '../logic';
 import mountStrings from '../Mount.strings.en.json';
+import type { FirstPane } from '../viewmode';
 import strings from './pc.strings.en.json';
 
 /** A shell word: as is when it needs no quoting, else in single quotes. */
@@ -30,6 +31,8 @@ const cmd = (caption: string, shown: string, copy: string): CodeLine => ({ capti
  *  leaves the URL clean. */
 export const WAYS = ['folder', 'drive', 'share', 'code'] as const;
 export type Way = (typeof WAYS)[number];
+/** Each way's mark in the choice: a folder, a drive on the network, a folder that goes up, code. */
+const WAY_ICON: Record<Way, IconName> = { folder: 'files', drive: 'server', share: 'upload', code: 'scripts' };
 /** The way the URL names; the first when it names none or one that does not exist. */
 export const wayOf = (v: string | undefined): Way => WAYS.find((w) => w === v) ?? WAYS[0];
 
@@ -49,26 +52,26 @@ export const SDK_INSTALL = { npm: 'npm install hoody-sdk', bun: 'bun add hoody-s
 export const SDK_MANAGERS = ['npm', 'bun'] as const;
 export type SdkManager = (typeof SDK_MANAGERS)[number];
 
-export function PcPanel({ computers }: { computers: FilesComputers }) {
+export function PcPanel({ computers, first = 'only' }: { computers: FilesComputers; first?: FirstPane }) {
   const t = useStrings(strings);
   const search = useSearch();
   const canChange = useCanChange();
   const [wayParam, setWay] = useSearchParam('way');
   const c = paneNamed(computers, panesOf(search).a);
   const wayOptions = useMemo(
-    () => WAYS.map((w) => ({ value: w, label: t(`way.${w}`, { name: c?.name ?? '' }), description: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
+    () => WAYS.map((w) => ({ value: w, icon: WAY_ICON[w], name: t(`way.${w}`, { name: c?.name ?? '' }), line: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
     [t, c?.name],
   );
-  if (!c) return <AnatomySection id="files-pc-pick" title={t('pick.title')} description={t('pick.body')} />;
+  if (!c) return <AnatomySection id="files-pc-pick" title={t('pick.title')} description={first === 'left' ? t('pick.bodyLeft') : first === 'from' ? t('pick.bodyFrom') : t('pick.body')} />;
   const address = filesAddress(c);
   const way = wayOf(typeof wayParam === 'string' ? wayParam : undefined);
   const name = c.name;
   return (
     <Stack>
-      <AnatomySection id="files-pc-way" title={t('way.title')} description={t('way.body')} note={t('notOffered')} notePlacement="header">
-        <RadioGroup<Way>
-          aria-label={t('way.title')}
-          variant="cards"
+      <AnatomySection id="files-pc-way" title={t('way.title')} description={t('way.body')} note={t('notOffered')}>
+        <ChoiceCards<Way>
+          joined
+          label={t('way.title')}
           options={wayOptions}
           value={way}
           onChange={(w) => setWay(w === WAYS[0] ? undefined : w)}
@@ -169,7 +172,7 @@ function Needs({ c, step, fuse }: { c: FilesComputer; step: number; fuse?: boole
   ];
   return (
     <AnatomySection id="files-pc-needs" title={t('step', { n: String(step), what: t('need.more') })} description={t('need.moreBody')}>
-      <Facts layout="plain" items={needs} columns={1} label={t('need.more')} />
+      <Facts layout="grid" items={needs} columns={1} label={t('need.more')} />
     </AnatomySection>
   );
 }
@@ -237,7 +240,7 @@ function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) 
   const t = useStrings(strings);
   const id = c.id, m = maskId(c.id);
   const start = cmd(t('share.start'), `hoody -c ${m} share ~/Projects/site`, `hoody -c ${id} share ~/Projects/site`);
-  const readOnly = cmd(t('share.readOnly'), `hoody -c ${m} share ~/docs --read-only`, `hoody -c ${id} share ~/docs --read-only`);
+  const readOnly = cmd(t('share.readOnly'), `hoody -c ${m} share ~/Projects/site --read-only`, `hoody -c ${id} share ~/Projects/site --read-only`);
   const lines: CodeLine[] = [
     ...(canChange ? [start, readOnly] : [readOnly, start]),
     { caption: t('share.list'), code: 'hoody share list' },
@@ -289,7 +292,7 @@ function About({ c, address, canChange, drive }: { c: FilesComputer; address: st
   const [mounting, setMounting] = useState(false);
   const web = webAddress(address);
   const facts: Fact[] = [
-    { label: t('atGlance.computer'), value: <Row gap={2} align="center">{c.name}<CopyButton text={c.id} label={t('atGlance.copyId')} /></Row> },
+    { label: t('atGlance.computer'), value: <Row gap={2} align="center"><ComputerLink name={c.name} id={c.id} /><CopyButton text={c.id} label={t('atGlance.copyId')} /></Row> },
     { label: t('atGlance.rules'), value: t(c.rules === 'set' ? 'atGlance.rules.set' : c.rules === 'open' ? 'atGlance.rules.open' : 'atGlance.rules.unknown') },
     { label: t('atGlance.session'), value: t(canChange ? 'atGlance.session.change' : 'atGlance.session.read') },
     ...(address ? [] : [{ label: t('atGlance.address'), value: t('atGlance.noAddress') }]),
@@ -297,7 +300,7 @@ function About({ c, address, canChange, drive }: { c: FilesComputer; address: st
   return (
     <AnatomySection id="files-pc-glance" title={t('atGlance.title')} description={t('atGlance.body')}>
       <Stack>
-        <Facts layout="plain" columns={1} items={facts} label={t('atGlance.title')} />
+        <Facts layout="grid" columns={3} items={facts} label={t('atGlance.title')} />
         {address && !drive ? (
           <SettingGroup label={t('atGlance.address')}>
             <SettingRow

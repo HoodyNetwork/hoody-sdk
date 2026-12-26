@@ -269,6 +269,7 @@ describe('exact values the corpus does not reach', () => {
       library: { bytes: 24576, depth: 6 },
       'v3-document': { bytes: 24576, depth: 12 },
       'v3-proposal': { bytes: 32768, depth: 12 },
+      'v3-kept': { bytes: 98304, depth: 16 },
     });
   });
 

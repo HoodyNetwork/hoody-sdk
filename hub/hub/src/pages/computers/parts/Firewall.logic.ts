@@ -166,7 +166,7 @@ export function parsePorts(input: string): Array<readonly [number, number]> | nu
 }
 const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
 const IPV4_OR_CIDR = new RegExp(`^${OCTET}(?:\\.${OCTET}){3}(?:/(\\d{1,2}))?$`);
-/** Comma-separated IPv4 addresses or CIDR ranges (the API's isValidIPv4List). */
+/** Comma-separated IPv4 addresses or CIDR ranges, by the API's own rule. */
 export const validAddresses = (input: string): boolean =>
   input.split(',').every((item) => {
     const m = IPV4_OR_CIDR.exec(item.trim());

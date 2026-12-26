@@ -159,6 +159,28 @@ describe('readSetupState with a paid plan', () => {
     answers({ status: 200, body: { data: [closed], total: 5000, limit: 1, offset: 0 } });
     await expect(readSetupState()).rejects.toMatchObject({ status: expect.any(Number) });
   });
+  it.each([
+    ['no plan, rental or order', subs(), rentals(), true],
+    ['an ended plan and an ended rental', subs({ ...live, state: 'terminated' }), rentals({ ...rental, status: 'expired' }), true],
+    ['the free server\'s own row', subs(), rentals({ ...rental, status: 'hold', is_free_tier: true }), true],
+    ['a plan past due', subs({ ...live, state: 'past_due' }), rentals(), undefined],
+    ['a plan on hold', subs({ ...live, state: 'held' }), rentals(), undefined],
+    ['a plan with a change running', subs({ ...live, active_operation_id: 'op1' }), rentals(), undefined],
+    ['a plan state this Hub does not know', subs({ ...live, state: 'later_state' }), rentals(), undefined],
+    ['a rented server on hold', subs(), rentals({ ...rental, status: 'hold' }), undefined],
+  ] as const)('on the free list with %s: nothingPaid %s', async (_n, sub, rent, nothing) => {
+    boot({ realm: 'all' });
+    const orders = subs();
+    onFetch((c) => (isList(c) ? empty : isGate(c) ? waiting : isSubs(c) ? sub : isRentals(c) ? rent : c.url.includes('/reservations') ? orders : { status: 404, body: {} }));
+    const state = await readSetupState();
+    expect(state.kind).toBe('waiting');
+    expect(state.nothingPaid).toBe(nothing);
+  });
+  it('orders that could not be read: nothingPaid is not said', async () => {
+    boot({ realm: 'all' });
+    answers(subs());
+    expect((await readSetupState()).nothingPaid).toBeUndefined();
+  });
   it('paidPlaceable reads only a whole live row', () => {
     expect(paidPlaceable(live, Date.parse('2026-12-03T00:00:00Z'))).toBe(true);
     expect(paidPlaceable(null)).toBe(false);

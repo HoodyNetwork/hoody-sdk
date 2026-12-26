@@ -1,0 +1,11 @@
+{
+  "login.name": "Login on this device",
+  "login.wanted": "Its programs ask for a user name and password.",
+  "login.own": "{{user}}, remembered",
+  "login.ownPage": "{{user}}, until you close the Hub",
+  "login.project": "{{user}}, remembered for the whole project",
+  "login.projectPage": "{{user}}, for the whole project until you close the Hub",
+  "login.signIn": "Sign in",
+  "login.change": "Change",
+  "login.forget": "Forget"
+}

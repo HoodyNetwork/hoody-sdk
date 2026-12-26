@@ -6,35 +6,35 @@
  Email               3 │                            ── Bots ───────────────────────────────────── [Open Bots] [Docs] ─
  Domains               │  │ Ask your agent          Talk to a Bot from a chat app, an AI app or its own link. It runs
  Board                 │  │ Connect                 agent sessions and reports back.
- Demo                  │  │ Skills                   Bot URL
- Vault                 │  │ Build your own          ▌AI apps     OpenAI-compatible apps use the base with /v1.
-                       │  │ Every link               MCP         Anthropic-compatible apps use the base without it.
-On atlas ▾             │  │▌Bots                     Chat apps
- Programs              │  │ Tools                                AI apps                     Get the address in Bots
- Schedules             │  │ Try this                             1. OpenAI-compatible base
- Scripts               │  │ Realms                                https://‹bot›.hoody.bot/v1
- Logs                  │  │ Topics                                copy (Get the address in Bots)
- Tunnels               │  │ Keyboard                             2. Anthropic-compatible base
- Notes                 │  │ Look                                  https://‹bot›.hoody.bot
- AI    Waiting for you │                                          copy (Get the address in Bots)
- VMs                   │   [j] [k] move between                  3. Use it with Claude Code
-                       │   sections                               ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot          █
-                       │                                          ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude           █
-                       │                                          copy (Get the address in Bots)                      ▀
-                       │                                         Open Bots
-                       │
-                       │
-Account                │
- Plans & Billing       │                            ── Tools ─────────────────────────────────────────────────────────
- Referrals             │                            The tools, for when you want to see or touch. Each one opens on
- Keys and tokens       │                            the computer picked in the top bar: atlas.
- API                   │                            Agent
- Notifications      26 │                            Your AI next to your files. Watch it, steer it.
- Account               │                            New conversation  Docs
-                       │
- + Rent servers        │                            Terminal
-▌Guide                 │                            A full shell in a tab, shared with your agent.
- Support             2 │                            Open  Add to Board  Docs
-                       │
-hub.example.test       │                            Desktop
+ Demo                  │  │ Skills                   Bot URL    OpenAI-compatible apps use the base with /v1.
+ Vault                 │  │ Build your own          ▌AI apps    Anthropic-compatible apps use the base without it.
+                       │  │ Every link               MCP
+On atlas ▾             │  │▌Bots                     Chat apps  AI apps                        Get the address in Bots
+ Programs              │  │ Tools                               1. OpenAI-compatible base
+ Schedules             │  │ Try this                             https://‹bot›.hoody.bot/v1
+ Scripts               │  │ Realms                               copy (Get the address in Bots)
+ Logs                  │  │ Topics                              2. Anthropic-compatible base
+ Tunnels               │  │ Keyboard                             https://‹bot›.hoody.bot
+ Notes                 │  │ Look                                 copy (Get the address in Bots)
+ AI    Waiting for you │                                        3. Use it with Claude Code
+ VMs                   │   [j] [k] move between                  ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot
+                       │   sections                              ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude
+                       │                                         copy (Get the address in Bots)
+                       │                                        Open Bots
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                            ── Tools ─────────────────────────────────────────────────────────█
+Account                │                            The tools, for when you want to see or touch. Each one opens on
+ Plans & Billing       │                            the computer picked in the top bar: atlas.
+ Referrals             │                            Agent
+ Keys and tokens       │                            Your AI next to your files. Watch it, steer it.
+ API                   │                            New conversation Docs
+ Notifications      26 │
+ Account               │                            Terminal
+                       │                            A full shell in a tab, shared with your agent.
+ + Rent servers        │                            Open Docs                                  [Put Terminal on Board]
+▌Guide                 │
+ Support             2 │                            Desktop
+                       │                            The computer's desktop, live, on any device.
+hub.example.test       │                            Open Docs                                   [Put Desktop on Board]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

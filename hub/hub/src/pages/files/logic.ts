@@ -209,7 +209,7 @@ export function entryOk(e: Entry): boolean {
 export function problemOf(err: unknown, rules: Rules): Problem {
   const e = (err ?? {}) as Partial<Pick<SourceError, 'kind' | 'status' | 'code'>>;
   const st = typeof e.status === 'number' ? e.status : null;
-  if (st === 401) return 'access';
+  if (st === 401 || e.code === 'COMPUTER_LOGIN') return 'access';
   // Only rules known to be set explain a 403; with rules not known the cause is not said.
   if (st === 403) return rules === 'set' ? 'access' : rules === 'unknown' ? 'denied' : 'refused';
   if (st === 404) return 'gone';

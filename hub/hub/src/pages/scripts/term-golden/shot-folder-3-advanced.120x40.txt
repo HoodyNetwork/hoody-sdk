@@ -4,37 +4,37 @@
  Files                 │  schedule.
  Bots                  │  Folder 3 Back to folder 1
  Email               3 │
- Domains               │  / Search                   Status ▾  Computer ▾                                             █
- Board                 │  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                              █
- Demo                  │                                                                                              █
- Vault                 │      Script ↑                                 Status               Address                   █
-                       │  ▾ atlas · 2                                                                                 █
-On atlas ▾             │      Inventory count                          ● Working            /inventory               ⋯█
- Programs              │      Counts what is left in the shop.         Last run succeeded                             █
- Schedules             │      Weekly report                            ● Working            /reports/weekly          ⋯█
-▌Scripts               │      A short report every Monday.             Last run succeeded                             █
- Logs                  │                                                                                              █
- Tunnels               │    borealis Runs an older Scripts program. You can read and test its scripts. To change them…█
- Notes                 │                                                                                              █
- AI    Waiting for you │    cedar Turned off. Start it to see its scripts.                                            █
- VMs                   │                                                                                              █
-                       │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…█
-                       │                                                                                              █
-                       │  ▾ Advanced                                                                                  █
-                       │    Script folder                                                                             █
-                       │    │ 3                                           [Open folder]                               █
-                       │    Each folder has its own web address and its own scripts. Most people only use folder 1.   █
-Account                │    This folder serves only its own scripts.                                                  █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  Questions                                                                                   █
- API                   │  ▸ What is a script?                                                                         █
- Notifications      26 │  ▸ Do I need to know how to code?                                                            █
- Account               │  ▸ What can a script do?                                                                     █
-                       │  ▸ How does the assistant write a script?                                                    █
- + Rent servers        │  ▸ How do I make a script run on a schedule?                                                 █
- Guide                 │  ▸ What is a public link, and how is its name chosen?                                        █
- Support             2 │  ▸ How does a script key work?                                                               █
-                       │  ▸ Where do I keep secrets such as passwords or API keys?                                    █
-hub.example.test       │  ▸ What are magic comments, and what do the settings do?
+ Domains               │  / Search                   Status ▾  Computer ▾
+ Board                 │  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │      Script ↑                                  Status               Address
+                       │  ▾ atlas · 2
+On atlas ▾             │      Inventory count                           ● Working            /inventory               ⋯
+ Programs              │      Counts what is left in the shop.          Last run succeeded
+ Schedules             │      Weekly report                             ● Working            /reports/weekly          ⋯
+▌Scripts               │      A short report every Monday.              Last run succeeded
+ Logs                  │
+ Tunnels               │    borealis Runs an older Scripts program. You can read and test its scripts. To change them,…
+ Notes                 │
+ AI    Waiting for you │    cedar Turned off. Start it to see its scripts.
+ VMs                   │
+                       │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…
+                       │
+                       │  ▾ Advanced
+                       │    Script folder
+                       │    │ 3                                           [Open folder]
+                       │    Each folder has its own web address and its own scripts. Most people only use folder 1.
+Account                │    This folder serves only its own scripts.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

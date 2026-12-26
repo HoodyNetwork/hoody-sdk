@@ -18,7 +18,6 @@ import { useKeyList, useUnshownHolds } from "../data";
 import type { TabId } from "../screens";
 import { UnshownHolds } from "./UnshownHolds";
 import strings from "../strings.en.json";
-import s from "./keys.module.css";
 
 export type { TabId } from "../screens";
 
@@ -77,11 +76,8 @@ export function useKeysChrome({ tab, primary, primaryQuiet = false, counts }: Ch
   const header: Chrome["header"] = {
     title: t("title"),
     subtitle: t("subtitle"),
-    actions: (
-      <span className={s.headActions}>
-        <AgentHint page="keys" facts={agentFacts} size="md" />
-      </span>
-    ),
+    // Straight in the header's own actions, as on every page: the header lines its words up with the title on a phone.
+    actions: <AgentHint page="keys" facts={agentFacts} />,
     primary,
     primaryQuiet,
     primaryAsFab: !primaryQuiet,

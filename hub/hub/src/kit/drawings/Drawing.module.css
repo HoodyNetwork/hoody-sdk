@@ -1,0 +1,312 @@
+/* Drawing (drawings/Drawing.tsx): the materials of the Bot and of the Hoody computer and one for ways and free places, each
+   a token of the ink family, the same in both themes; then the colours of the helpers and of the ready-made Bots. Sizes are
+   the drawing's own (width and height on the svg). */
+.drawing {
+  display: block;
+  flex: none;
+
+  /* Whole squares at every width: a place too narrow for it gives the next smaller whole number of page pixels to a drawing
+     pixel, never one in between and never less than one. --drawing-w (Drawing.tsx): how many drawing pixels it is wide. */
+  max-width: max(var(--drawing-w) * 1px, round(down, 100%, var(--drawing-w) * 1px));
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* A large one (48 pixels at three to one) goes down to two to one on a phone: still whole squares. */
+@container content (width < 600px) {
+  .drawing[data-drawing-large] {
+    inline-size: 96px;
+  }
+}
+
+/* A drawing that reads from here to there turns round with the page. One with the Bot in it never does. */
+.drawing[data-drawing-mirror]:dir(rtl) {
+  scale: -1 1;
+}
+
+/* A clock or a prompt in it turns back in its own box: its place is mirrored, its look is not. */
+.drawing[data-drawing-mirror]:dir(rtl) .keep {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: -1 1;
+}
+
+/* A ready-made Bot on a dark card: its case takes the light of its edges, and the edges the next grey. */
+/* stylelint-disable-next-line selector-attribute-quotes -- Drawing.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+:root[data-hx-theme=dark] .drawing[data-drawing-bright] {
+  --drawing-case: var(--hx-verdict-hatch);
+  --drawing-top: var(--hx-btn-line);
+}
+
+.screen {
+  fill: var(--hx-verdict-bg);
+}
+
+/* With a little ink: dark on the white card, a step lighter on the dark one, or a dark case would sink into it. */
+.case {
+  fill: var(--drawing-case, color-mix(in srgb, var(--hx-verdict-seg) 85%, var(--hx-ink)));
+}
+
+.top {
+  fill: var(--drawing-top, color-mix(in srgb, color-mix(in srgb, var(--hx-btn-line) 70%, var(--hx-verdict-seg)) 88%, var(--hx-ink)));
+}
+
+.pale {
+  fill: var(--hx-verdict-next);
+}
+
+/* Silver, four steps of it round `pale`: the light from above, the front, the side in the shade, the lines between parts. */
+.light {
+  fill: color-mix(in srgb, var(--hx-verdict-next) 40%, var(--hx-verdict-ink));
+}
+
+.front {
+  fill: color-mix(in srgb, var(--hx-verdict-next) 75%, var(--hx-verdict-ink));
+}
+
+.side {
+  fill: color-mix(in srgb, var(--hx-verdict-next) 80%, var(--hx-verdict-bg));
+}
+
+.seam {
+  fill: color-mix(in srgb, var(--hx-verdict-next) 65%, var(--hx-verdict-bg));
+}
+
+.lit {
+  fill: var(--hx-acc);
+}
+
+.line {
+  fill: var(--hx-btn-line);
+}
+
+/* One colour for each of several that stand together, and for what differs. */
+.orange {
+  fill: var(--hx-r-orange);
+}
+
+.teal {
+  fill: var(--hx-r-teal);
+}
+
+.blue {
+  fill: var(--hx-r-blue);
+}
+
+/* A ready-made Bot's clothes and tools, in the colour of its mark (botShape.ts), and the sheet it writes on. */
+.green {
+  fill: var(--hx-r-green);
+}
+
+.yellow {
+  fill: var(--hx-r-yellow);
+}
+
+.coral {
+  fill: var(--hx-verdict-danger);
+}
+
+.paper {
+  fill: var(--hx-paper);
+}
+
+/* The Bot shuts its eye for a moment, about once in seven seconds. */
+.blink {
+  animation: drawing-blink calc(8 * var(--dur-pulse)) step-end infinite;
+}
+
+.shut {
+  opacity: 0;
+  animation: drawing-shut calc(8 * var(--dur-pulse)) step-end infinite;
+}
+
+/* It waves three times when it comes, then stands still. */
+.wave {
+  animation: drawing-wave var(--dur-pulse) step-end 3;
+}
+
+/* Three lights take turns; the two that wait stay in sight. */
+.turn1,
+.turn2,
+.turn3 {
+  animation: drawing-turn calc(3 * var(--dur-pulse)) step-end infinite;
+}
+
+.turn2 {
+  animation-delay: var(--dur-pulse);
+}
+
+.turn3 {
+  animation-delay: calc(2 * var(--dur-pulse));
+}
+
+/* What a ready-made Bot does once on its own page (shapes.ts Once; Drawing.tsx gives the class when it is seen). */
+.lift {
+  animation: drawing-lift var(--dur-pulse) step-end 1;
+}
+
+.look {
+  animation: drawing-look calc(2 * var(--dur-pulse)) step-end 1;
+}
+
+.rise {
+  animation: drawing-rise calc(2 * var(--dur-pulse)) steps(7) 1;
+}
+
+/* Each is gone a beat longer than the one before, so one comes at a time. */
+.tick1,
+.tick2,
+.tick3,
+.tick4 {
+  animation: drawing-tick calc(var(--dur-pulse) / 2) step-end 1;
+}
+
+.tick2 {
+  animation-duration: var(--dur-pulse);
+}
+
+.tick3 {
+  animation-duration: calc(1.5 * var(--dur-pulse));
+}
+
+.tick4 {
+  animation-duration: calc(2 * var(--dur-pulse));
+}
+
+@keyframes drawing-blink {
+  96% {
+    opacity: 0;
+  }
+
+  98% {
+    opacity: 1;
+  }
+}
+
+@keyframes drawing-shut {
+  96% {
+    opacity: 1;
+  }
+
+  98% {
+    opacity: 0;
+  }
+}
+
+@keyframes drawing-wave {
+  50% {
+    transform: translate(-1px, 2px);
+  }
+}
+
+@keyframes drawing-turn {
+  0% {
+    opacity: 1;
+  }
+
+  34% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes drawing-lift {
+  10% {
+    transform: translateY(-1px);
+  }
+
+  20% {
+    transform: translateY(-2px);
+  }
+
+  30% {
+    transform: translateY(-3px);
+  }
+
+  75% {
+    transform: translateY(-1px);
+  }
+
+  85% {
+    transform: none;
+  }
+}
+
+@keyframes drawing-look {
+  15% {
+    transform: translateX(-2px);
+  }
+
+  45% {
+    transform: translateX(2px);
+  }
+
+  75% {
+    transform: none;
+  }
+}
+
+/* Seven steps of two pixels: at the lowest the whole sun is behind the Bot. */
+@keyframes drawing-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+@keyframes drawing-tick {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Still: every light on, the eye open, the hand up. The picture without motion is the whole picture. */
+@media (prefers-reduced-motion: reduce) {
+  .blink,
+  .shut,
+  .wave,
+  .turn1,
+  .turn2,
+  .turn3,
+  .lift,
+  .look,
+  .rise,
+  .tick1,
+  .tick2,
+  .tick3,
+  .tick4 {
+    animation: none;
+  }
+}
+
+:root[data-hx-perf] .drawing :is(.blink, .shut, .wave, .turn1, .turn2, .turn3, .lift, .look, .rise, .tick1, .tick2, .tick3, .tick4) {
+  animation: none;
+}
+
+/* The system's own colours: forms in the text colour, screens and paper as the page, so what stands on them still reads. */
+@media (forced-colors: active) {
+  .screen,
+  .paper {
+    fill: canvas;
+  }
+
+  .case,
+  .pale,
+  .light,
+  .front,
+  .lit,
+  .orange,
+  .teal,
+  .blue,
+  .green,
+  .yellow,
+  .coral {
+    fill: canvastext;
+  }
+
+  .top,
+  .side,
+  .seam,
+  .line {
+    fill: graytext;
+  }
+}

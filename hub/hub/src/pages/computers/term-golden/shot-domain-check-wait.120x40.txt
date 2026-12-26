@@ -17,15 +17,15 @@ On atlas ▾             │   8, 2026, 10:00 AM, or use a domain you registered
  Tunnels               │ www.example.org ! Action needed                                                              █
  Notes                 │   CNAME is not pointing here yet                                                             █
  AI    Waiting for you │                                                                                              █
- VMs                   │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │ │ THE ROUTE                                                                                 │█
-                       │ │ One CNAME record sends your domain to this alias.                                         │█
-                       │ │ The Hub can't read your DNS. The HTTPS status above shows what                            │█
-                       │ │ our server sees.                                                                          │█
-                       │ │ Type    CNAME                                                                             │█
-                       │ │ Name    The address you want, such as app (for app.example.com)                           │█
-Account                │ │ Access  The computer's access rules still apply at your domain, just as at the alias.     │█
- Plans & Billing       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ VMs                   │ ── The route ────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │ One CNAME record sends your domain to this alias.                                            █
+                       │ The Hub can't read your DNS. The HTTPS status above shows what our server sees.              █
+                       │ Type    CNAME                                                                                █
+                       │ Name    The address you want, such as app (for app.example.com)                              █
+                       │ Access  The computer's access rules still apply at your domain, just as at the alias.        █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test [copy]    █
  API                   │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow    █

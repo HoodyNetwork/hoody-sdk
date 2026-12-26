@@ -1,4 +1,6 @@
 {
+  "live.title": "ライブステータス",
+  "live.help": "Botが今していることと、かかる時間の目安を短い言葉で示します。言葉を選ぶために、タスクの名前、ツールの名前、ファイルの種類、件数、時間をHoodyの判断モデルに送ることがありますが、メッセージ、ファイルの中身、コマンド、アドレスを送ることはありません。",
   "credit.loading": "AIクレジットを読み取り中…",
   "credit.separate": "有料AIにはAIクレジットが使われます。チャージした金額は、これとは別にウォレットに追加されます。",
   "empty.reading": "表示できるサーバーの利用枠はまだありません。",
@@ -18,7 +20,7 @@
   "credit.button": "AIクレジットを追加",
   "credit.why": "AIクレジットは提供予定です。現時点でAIの利用枠を増やすには、上位のサーバープランを選んでください。",
   "aiu.lane.chat": "チャット",
-  "aiu.lane.decisions": "すばやい判断",
+  "aiu.lane.decisions": "タイトルと簡単なチェック",
   "aiu.lane.search": "ウェブ検索",
   "aiu.lane.speech": "音声",
   "aiu.lane.transcription": "文字起こし",

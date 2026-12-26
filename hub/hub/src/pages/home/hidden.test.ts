@@ -110,7 +110,7 @@ describe('redeem hold', () => {
     await screen.findByText(strings['setup.mailbox.title'] ?? /./);
     expect(screen.queryByRole('link', { name: onboardingStrings['offer.metal.go'] })).toBeNull();
     expect(screen.queryByRole('link', { name: onboardingStrings['offer.shared.go'] })).toBeNull();
-    expect(screen.queryByRole('link', { name: kitStates['availability.metal'] })).toBeNull();
+    expect(screen.queryByRole('link', { name: kitStates['availability.get'] })).toBeNull();
   });
 
   it('shows the load failure once, with a retry', async () => {

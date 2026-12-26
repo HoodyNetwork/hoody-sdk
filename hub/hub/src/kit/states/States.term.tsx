@@ -6,6 +6,7 @@
 import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './States';
 import { Button } from '../controls/Button';
+import { Link } from '../controls/Link';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from './stopQuestion';
 import { useRevealInDialog } from '../overlays/termReveal';
@@ -18,7 +19,7 @@ import { cellWidth } from '@term/prim';
 import { StateBlock, stateMark } from '@term/kit';
 import { ErrorDetails } from './ErrorDetails';
 import { useTermSize } from '../layouts/termParts';
-import { KIND_OUTCOME, errorSentence, pendingFacts, shownKind, useErrorInfo } from './errorDetails.pure';
+import { KIND_OUTCOME, errorComputerWay, errorSentence, pendingFacts, shownKind, useErrorInfo } from './errorDetails.pure';
 import { useInRail } from './emptyScope';
 import stateStrings from './strings.en.json';
 
@@ -137,7 +138,9 @@ export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retryi
   const ts = useStrings(stateStrings);
   const info = useErrorInfo(error);
   const pending = pendingFacts(info);
-  const extra = pending ? pendingSecondary : secondary;
+  // The page's own way out first; without one, the way the words name (a computer that is off, or that keeps the Hub out).
+  const way = !pending && secondary == null && info ? errorComputerWay(info, errorWords, ts) : null;
+  const extra = pending ? pendingSecondary : way ? <Link href={way.href}>{way.text}</Link> : secondary;
   const own = pending ? { title: t('outcome.pending.title'), body: undefined } : { title, body };
   const mapped = info && (pending || body !== null) ? errorSentence(info, errorWords, ts) : undefined;
   const text = own.body !== undefined ? own.body : (mapped ?? (own.title === undefined ? t('state.errorBody') : null));

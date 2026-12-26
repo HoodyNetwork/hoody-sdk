@@ -6,11 +6,12 @@
                                                                               █
                                                                               █
    ── Files ────────────────────────────────────────────────────────────────  █
-   Choose what you can send this Bot and how long it keeps files.             █
+   Send your Bot a photo or a document and it can work with it. Choose here   █
+   what it takes.                                                             █
    ─────────────────────────────────────────────────────────────────────────  █
                                                                               █
    Accept files from me                                             [■ on ]   █
-   Allow attachments in messages you send this Bot.
+   Allow attachments in messages you send this Bot.                           █
 
    Accept any file type from me                                     [□ off]
    The Bot can give these files to its helpers, so send only files

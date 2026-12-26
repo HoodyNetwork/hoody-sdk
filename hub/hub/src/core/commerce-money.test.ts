@@ -1,11 +1,11 @@
-// commerce.ts, the money side: routes and hosts, plans, wallet (transfer, top-up, return), GitHub bonus, subscriptions,
+// commerce.ts, the money side: routes and hosts, plans, wallet (transfer, top-up, return), subscriptions,
 // the buy / Pay now / upgrade attempts with their key stores, the pending-store lock, deadline fences, resume markers.
 // It runs on the real core (test/env.ts + test/commerce-env.ts); the owner of a request is the bearer user of the call.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { api, onPending, setOtpPrompt, type PendingNotice } from './api';
 import {
-  availability, balances, bounds, catalogue, claimBonus, clearBuyResume, commerceRoutes, consumeIntent, createAttempt as realCreateAttempt, createTopUp,
-  dropTopupReturn, getSubscription, githubBonus, loadSubscriptions, marketLatch, pendingUpgrade, planChip, plans, readBuyResume,
+  availability, balances, bounds, catalogue, clearBuyResume, clearResumeOf, commerceRoutes, consumeIntent, createAttempt as realCreateAttempt, createTopUp,
+  dropTopupReturn, getSubscription, loadSubscriptions, marketLatch, paymentsSettled, pendingUpgrade, planChip, plans, readBuyResume,
   readIntent, readTopupReturn, resetCommerce, setAutoRenew, shownOwner, SUBS, topup, transfer, verifyReturn, writeBuyResume,
   writePayResume,
 } from './commerce';
@@ -42,15 +42,15 @@ const envOk = (d: unknown): Reply => ({ status: 201, body: envelope(d) });
 const jsonLocal = (k: string) => JSON.parse(localStorage.getItem(k) || '[]') as Array<Record<string, unknown>>;
 
 // ── routes ───────────────────────────────────────────────────────────────
-describe('routes: the subscription family on the realm host; market, wallet, plans and bonus on base', () => {
+describe('routes: the subscription family on the realm host; market, wallet and plans on base', () => {
   // [method, concrete path, expected scope, how the old table named it]. The old regex table is now one declared
   // route per row (commerce.ts), so a row is "known" when a declared route has this method, path shape and scope.
   const table: Array<[string, string, string]> = [
     ['GET', '/offers', 'base'], ['GET', '/servers/available', 'base'], ['POST', '/offers/:id/reserve', 'base'], ['POST', '/servers/:id/rent', 'base'],
     ['GET', '/reservations', 'base'], ['GET', '/reservations/:id', 'base'], ['GET', '/rentals', 'base'], ['GET', '/wallet/balances', 'base'],
-    ['GET', '/wallet/payment-availability', 'base'], ['GET', '/wallet/github-bonus', 'base'],
+    ['GET', '/wallet/payment-availability', 'base'],
     ['GET', '/wallet/payments/card/intents/:id', 'base'], ['GET', '/wallet/payments/crypto/intents/:id', 'base'], ['POST', '/wallet/transfers', 'base'],
-    ['POST', '/wallet/github-bonus/claim', 'base'], ['POST', '/wallet/payments/card/checkout', 'base'], ['POST', '/wallet/payments/crypto/invoice', 'base'],
+    ['POST', '/wallet/payments/card/checkout', 'base'], ['POST', '/wallet/payments/crypto/invoice', 'base'],
     ['GET', '/meta/subserver-plans', 'base'], ['GET', '/subserver-plans', 'base'], ['GET', '/subserver-subscriptions/quote', 'realm'],
     ['POST', '/subserver-subscriptions', 'realm'], ['GET', '/subserver-subscriptions/:id/quote', 'realm'], ['POST', '/subserver-subscriptions/:id/pay', 'realm'],
     ['POST', '/subserver-subscriptions/:id/upgrade', 'realm'], ['PUT', '/subserver-subscriptions/:id/auto-renew', 'realm'],
@@ -125,7 +125,7 @@ describe('realm hosts per family: what each flow sends where', () => {
     expect(hosts()).toEqual(['GET /meta/subserver-plans base', 'GET /subserver-subscriptions/quote realm', 'GET /users/auth/me base', 'POST /subserver-subscriptions realm']);
     expect(calls.filter((r) => hostOf(r) !== 'base').every((r) => hostOf(r) === `${R1}.${DOMAIN}`)).toBe(true);
   });
-  it('Pay now, auto-renew and the by-id read on the realm host; plans, wallet and bonus on base', async () => {
+  it('Pay now, auto-renew and the by-id read on the realm host; plans and wallet on base', async () => {
     const s = shopAt(R1);
     const ctx = s.ctx();
     const a = createAttempt('pay', { sub: { id: 'x1' } });
@@ -135,9 +135,8 @@ describe('realm hosts per family: what each flow sends where', () => {
     expect(await getSubscription(ctx, 'x1')).toMatchObject({ id: 'x1' });
     await plans(ctx);
     await balances(ctx).catch(() => null);
-    await githubBonus(ctx);
     expect(hosts()).toEqual(['GET /subserver-subscriptions/x1/quote realm', 'GET /users/auth/me base', 'POST /subserver-subscriptions/x1/pay realm',
-      'PUT /subserver-subscriptions/x1/auto-renew realm', 'GET /subserver-subscriptions/x1 realm', 'GET /subserver-plans base', 'GET /wallet/balances base', 'GET /wallet/github-bonus base']);
+      'PUT /subserver-subscriptions/x1/auto-renew realm', 'GET /subserver-subscriptions/x1 realm', 'GET /subserver-plans base', 'GET /wallet/balances base']);
   });
   it('in All mode the whole subscription family goes to base', async () => {
     const s = shopAt('all');
@@ -389,31 +388,6 @@ describe('parity: payment return (the boot stash)', () => {
   it('an unknown provider verifies against the card intents (card)', () => {
     shop({ session: { hub_topup_return: JSON.stringify({ payment: id, provider: 'x', at: Date.now() }) } });
     expect(readTopupReturn()!.provider).toBe('card');
-  });
-});
-
-describe('parity: GitHub connection bonus', () => {
-  it('a cold read failure renders nothing ({enabled:false})', async () => {
-    const s = shop({ fetch: () => ({ status: 500, body: {} }) });
-    expect(await githubBonus(s.ctx())).toEqual({ enabled: false });
-  });
-  it('a claim whose answer is lost is "retry" with a refetch, never "nothing added"', async () => {
-    const s = shop({ fetch: () => ({ status: 0, network: true }) });
-    const ctx = s.ctx();
-    expect(await claimBonus(shownOwner(ctx), ctx)).toEqual({ result: 'retry', refetch: true });
-  });
-  it('granted then refetch balances and status', async () => {
-    const s = shop({ fetch: () => ({ status: 200, body: envelope({ result: 'granted' }) }) });
-    const ctx = s.ctx();
-    expect((await claimBonus(shownOwner(ctx), ctx)).refetch).toBe(true);
-  });
-  it('another user signed in: the claim is not sent', async () => {
-    const s = shop({ fetch: () => ({ status: 200, body: envelope({ result: 'granted' }) }) });
-    const ctx = s.ctx();
-    const own = shownOwner(ctx);
-    s.switchTo(UB);
-    expect((await claimBonus(own, ctx).catch((x: { notSent: boolean }) => x) as { notSent: boolean }).notSent).toBe(true);
-    expect(calls.length).toBe(0);
   });
 });
 
@@ -1194,6 +1168,19 @@ describe('parity: the buy / Pay now top-up continuation (legacy writeResume / wr
     await createAttempt('buy', { plan: PLAN }).quote();
     expect(sessionStorage.getItem('hub_buy_resume')).not.toBeNull();
     clearBuyResume();
+    expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
+  });
+  it('a purchase that went through drops its own marker, never another purchase\'s; the marker is no payment', () => {
+    const s = tabFor();
+    writeBuyResume(shownOwner(s.ctx()), FAM, 'Starter');
+    expect(paymentsSettled()).toBe('settled');
+    clearResumeOf('buy', 'other-family');
+    clearResumeOf('pay', FAM);
+    expect(readBuyResume()).toMatchObject({ plan: FAM });
+    clearResumeOf('buy', FAM);
+    expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
+    writePayResume(shownOwner(s.ctx()), { id: 'x1' }, { title: 'Starter' });
+    clearResumeOf('pay', 'x1');
     expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
   });
 });

@@ -18,13 +18,13 @@
 // would be hit first.
 // A block that touches SSH (22) or a Hoody kit port needs the computer's name typed: that traffic arrives from the
 // host, so blocking it can cut the computer off from the Hub.
-import { firewallSource, FW_LOCK, useAddRule, useFirewall, useRemoveRule, useResetFirewall, useToggleRule, type RuleVars, type ToggleVars } from '../firewall.data';
+import { firewallSource, FW_LOCK, useAddRule, useFirewall, useRemoveRule, useNetworkSetting, useResetFirewall, useToggleRule, type RuleVars, type ToggleVars } from '../firewall.data';
 import { alive, capture, heldChanges, onAuthPurge, sendingChanges, useChangesVersion, useCore, useRealms, type Ctx, type HeldChange } from '@core';
 import { readProblem, refusalOf, unreadableIn, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 import type { T, Outcome } from './Firewall.pure';
 export { readProblem, shownOrder, refusalOf, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 export type { ReadProblem } from './Firewall.pure';
-import { AnatomySection, AskAgentDrawer, Band, Button, ChoiceCards, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, EmptyState, FormFooter, FormSection, IconMark, IpAllowlistField, readIpFrom, resetAskAgentForTests, Row, SegmentedControl, Select, Stack, StatusPill, Switch, TextField, ReasonButton, useAskAgent, Verdict, useStrings, withAskAgent, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
+import { AnatomySection, artShield, AskAgentDrawer, Band, Button, ChoiceCards, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, Drawing, EmptyState, FormFooter, FormSection, IconMark, IpAllowlistField, readIpFrom, resetAskAgentForTests, Row, SegmentedControl, Select, Stack, StatusPill, Switch, TextField, ReasonButton, useAskAgent, Verdict, useStrings, withAskAgent, type IconName, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMyIp } from '../data';
 import type { Computer } from '../types';
@@ -56,6 +56,7 @@ import {
   type Protocol,
 } from './Firewall.logic';
 import { inPlace, isNoInternetRule, NO_INTERNET_RULES, nextStep, noInternetState, type NoInternetHandle } from './NoInternet.logic';
+import { shownAccess } from './NetworkSetting.logic';
 import { ExitIp } from './ExitIp';
 import { QuietNote } from './TabA';
 import strings from './Firewall.strings.en.json';
@@ -96,6 +97,8 @@ function useSending(computer: string, realm: string | null | undefined): number 
 type Editing = { mode: 'add'; form: FwForm; start: FwForm } | { mode: 'edit'; form: FwForm; start: FwForm; old: FwRule };
 const sameForm = (a: FwForm, b: FwForm) => (Object.keys(a) as Array<keyof FwForm>).every((k) => a[k] === b[k]);
 const openForm = (form: FwForm) => ({ form, start: form });
+/** What each preset is about, as its mark in the menu: five of six entries start with the same word. */
+const PRESET_ICON: Record<PresetId, IconName> = { inboundExceptWeb: 'globe', privateOut: 'hoody-network', addresses: 'ip', mail: 'mail' };
 /** How long, and how often, the list re-reads after a start reached the Agent (4 reads a minute; the API allows 60). */
 const AGENT_POLL_MS = 10 * 60_000;
 const AGENT_POLL_EVERY = 15_000;
@@ -137,6 +140,12 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   // rule, the Internet access group): losing it stops the rest, as another change starting does.
   const canWriteRef = useRef(canWrite);
   canWriteRef.current = canWrite;
+  // The computer's own network setting can block what every rule allows: the state then says Blocked, and the band says why.
+  // The ref is read when an Allow run ends: the note says "allowed again" only when the setting is known not to block.
+  const net = useNetworkSetting(c.id);
+  const settingBlocks = net.setting === 'blocks';
+  const settingRef = useRef(net.setting);
+  settingRef.current = net.setting;
   // A change of several steps (an edit's remove, a preset's rules, the Internet access group) belongs to the view it
   // started in: once this section is gone (another tab or computer shown) or the context it started in ended (account,
   // realm or computer switched: core's alive), no later step is read or sent. `ctx` is the one captured at its start.
@@ -447,7 +456,7 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       const next = fresh ? nextStep(fresh, mode) : ({ kind: 'unknown' } as const);
       if (next.kind === 'unknown') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t('ni.readFailed')}` });
       if (next.kind === 'blocked') return setNotice({ tone: 'warn', text: `${stoppedAt(done)}${t(next.why === 'twins' ? 'ni.blockedErr' : 'ni.blockedOther')}` });
-      if (next.kind === 'done') return setNotice({ tone: 'neutral', text: t(mode === 'on' ? 'ni.done.on' : 'ni.done.off', { name: c.name }) });
+      if (next.kind === 'done') return setNotice({ tone: 'neutral', text: t(mode === 'on' ? 'ni.done.on' : settingRef.current === 'open' ? 'ni.done.off' : 'ni.done.offSetting', { name: c.name }) });
       // The way on names what the page shows after this read: the Blocked choice when off, Finish / Remove when partly set.
       if (done >= NI_MAX_STEPS) return setNotice({ tone: 'warn', text: t(noInternetState(fresh) === 'off' ? 'ni.limitOff' : 'ni.limit', { count: done }) });
       const m = muts[next.rule.direction];
@@ -470,8 +479,11 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
     : waiting ? waitWhyOwn
     : null;
   // Mid-run the rules read are a step of this page's own change: no "Partly blocked" verdict until it ends.
-  const pill = q.isPending || (groupRun && ni === 'partial') ? null : accessPill(ni);
-  const niHandle = useMemo<NoInternetHandle>(() => ({ state: q.isPending ? 'reading' : ni, canChange: accessReason === null, block: () => setNiAsk(c.id) }), [q.isPending, ni, accessReason, c.id]);
+  const shown = q.isPending ? 'reading' : shownAccess(ni, net.setting);
+  const pill = shown === 'reading' || (groupRun && ni === 'partial') ? null : accessPill(shown);
+  // Blocked by the setting: the exit's own "Block internet access" says it is blocked now, and offers no rules that change nothing.
+  const niState = q.isPending ? 'reading' : settingBlocks ? shown : ni;
+  const niHandle = useMemo<NoInternetHandle>(() => ({ state: niState, canChange: accessReason === null, block: () => setNiAsk(c.id) }), [niState, accessReason, c.id]);
 
   const openPreset = (id: PresetId | 'port') => {
     setNotice(null);
@@ -483,13 +495,13 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   // of this computer is on its way or held, each says why it waits.
   const waitWhy = locked ? { isDisabled: true, disabledReason: lockedWhy } : {};
   const rowActions = (rule: FwRule): RowActionEntry[] => [
-    { id: 'edit', label: t('fw.row.edit'), inline: true, opens: true, ...waitWhy, onAction: () => { setFormOutcome(undefined); setEditing({ mode: 'edit', ...openForm(formOf(rule)), old: rule }); } },
-    { id: 'toggle', label: rule.state === 'enabled' ? t('fw.row.off') : t('fw.row.on'), opens: true, ...waitWhy, onAction: () => setAsk({ kind: 'toggle', rule }) },
+    { id: 'edit', label: t('fw.row.edit'), icon: 'pen', inline: true, opens: true, ...waitWhy, onAction: () => { setFormOutcome(undefined); setEditing({ mode: 'edit', ...openForm(formOf(rule)), old: rule }); } },
+    { id: 'toggle', label: rule.state === 'enabled' ? t('fw.row.off') : t('fw.row.on'), icon: rule.state === 'enabled' ? 'pause' : 'play', opens: true, ...waitWhy, onAction: () => setAsk({ kind: 'toggle', rule }) },
     '-',
-    { id: 'delete', label: t('fw.row.delete'), tone: 'danger' as const, opens: true, ...waitWhy, onAction: () => setAsk({ kind: 'delete', rule }) },
+    { id: 'delete', label: t('fw.row.delete'), icon: 'trash', tone: 'danger' as const, opens: true, ...waitWhy, onAction: () => setAsk({ kind: 'delete', rule }) },
   ];
 
-  const presetItems = [...PRESETS.map((id) => ({ id, label: t(`fw.preset.${id}`), opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => openPreset(id) })), { id: 'port', label: t('fw.preset.port'), opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => openPreset('port') }];
+  const presetItems = [...PRESETS.map((id) => ({ id, label: t(`fw.preset.${id}`), icon: PRESET_ICON[id], opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => openPreset(id) })), { id: 'port', label: t('fw.preset.port'), icon: 'lock' as const, opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => openPreset('port') }];
   const fwState: SectionState = q.isPending
     ? { kind: 'loading', rows: 3, variant: 'table' }
     : q.isError || !l
@@ -504,12 +516,14 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       headingStyle="group"
       id="net-access"
       title={t('ni.title')}
-      description={t('ni.desc', { name: c.name })}
+      // Known: the line under it says the answer, so the question over it goes.
+      {...(shown === 'on' || shown === 'off' ? {} : { description: t('ni.desc', { name: c.name }) })}
       info={t('ni.what')}
       // A read-only session gets no write action: the state and its line stay.
       // Secondary: the tab's one decisive action is the firewall's Add a rule.
       // When partial, the header has no action: Finish blocking and Remove its rules sit on the state row.
-      actions={canWrite && ni !== 'partial' ? {
+      // Blocked by the computer's own setting and not by the rules: no Block beside the word Blocked.
+      actions={canWrite && ni !== 'partial' && !(ni !== 'on' && settingBlocks) ? {
         secondary: [ni === 'on'
           ? { id: 'ni-allow', label: t('ni.allowGo'), onPress: () => void runGroup('off'), ...(accessReason ? { disabledReason: accessReason } : {}) }
           : { id: 'ni-block', label: t('ni.blockGo'), opens: 'dialog', onPress: () => setNiAsk(c.id), ...(accessReason ? { disabledReason: accessReason } : {}) }],
@@ -518,6 +532,25 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         groupRun ? (
           <Band /* noDetails: nothing was refused; this page's own Block / Allow run is on its way */ tone="neutral" size="table">
             {t(groupRun === 'on' ? 'ni.working.on' : 'ni.working.off', { name: c.name })}
+          </Band>
+        ) : settingBlocks ? (
+          // It is turned off with a command, somewhere else: Check again reads it, so the band goes once it is off.
+          <Band
+            /* noDetails: the computer's own setting, in words; nothing was refused */
+            tone="warn"
+            size="table"
+            actions={<Button size="sm" variant="ghost" busy={net.busy} onPress={net.again}>{t('ni.check')}</Button>}
+          >
+            {t('ni.setting', { name: c.name })}
+          </Band>
+        ) : ni === 'off' && net.setting === 'unread' ? (
+          <Band
+            /* noDetails: a read that failed, in words; what it means for the page is all there is to say */
+            tone="warn"
+            size="table"
+            actions={<Button size="sm" variant="ghost" busy={net.busy} onPress={net.again}>{t('ni.check')}</Button>}
+          >
+            {t('ni.unknownSetting', { name: c.name })}
           </Band>
         ) : ni === 'unknown' && !q.isPending ? (
           <Band
@@ -536,14 +569,15 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         <p className={f.state}>
           <IconMark icon="globe" tone={pill.tone === 'ok' ? 'ok' : pill.tone === 'danger' ? 'danger' : pill.tone === 'warn' ? 'warn' : 'neutral'} />
           <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>
-          <span className={f.stateLine}>{t(ni === 'on' ? 'ni.now.on' : 'ni.now.off', { name: c.name })}</span>
+          {ni !== shown ? null : <span className={f.stateLine}>{t(ni === 'on' ? 'ni.now.on' : 'ni.now.off', { name: c.name })}</span>}
         </p>
       ) : pill && ni === 'partial' && l ? (
         <Row gap={3} wrap align="center" justify="between">
           <p className={f.state}>
-            <IconMark icon="globe" tone="warn" />
-            <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>
-            <span className={f.stateLine}>{t('ni.partial', { name: c.name, have: inPlace(l), total: NO_INTERNET_RULES.length })}</span>
+            {/* The setting blocks everything, as the band says: this line then speaks of the rules only. */}
+            <IconMark icon="globe" tone={settingBlocks ? 'neutral' : 'warn'} />
+            {settingBlocks ? null : <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>}
+            <span className={f.stateLine}>{t(settingBlocks ? 'ni.rulesSet' : 'ni.partial', { name: c.name, have: inPlace(l), total: NO_INTERNET_RULES.length })}</span>
           </p>
           {canWrite ? (
             <Row gap={2} wrap>
@@ -563,7 +597,8 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         onOpenChange={(o) => !o && setNiAsk(null)}
         title={t('ni.ask.title', { name: c.name })}
         body={t('ni.ask.body', { name: c.name })}
-        confirmIcon="lock"
+        consequences={[t('ni.ask.stops'), t('ni.ask.keeps'), t('ni.ask.scope')]}
+        confirmIcon="shield"
         confirmLabel={t('ni.ask.go')}
         onConfirm={() => { if (niAsk === c.id && canWrite) void runGroup('on'); }}
       />
@@ -580,8 +615,8 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       actions={withAskIfRead({
         ...(canWrite && l ? { primary: { id: 'fw-add', label: t('fw.add'), opens: 'dialog' as const, onPress: () => { setNotice(null); setFormOutcome(undefined); setEditing({ mode: 'add', ...openForm(blankForm('ingress')) }); }, ...(locked ? { disabledReason: lockedWhy } : {}) } } : {}),
         menu: [
-          ...(canWrite && l ? [{ id: 'presets', label: t('fw.presets'), items: presetItems }] : []),
-          ...(canWrite && l ? ['-' as const, { id: 'reset', label: t('fw.reset'), tone: 'danger' as const, opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => setAsk({ kind: 'reset' }) }] : []),
+          ...(canWrite && l ? [{ id: 'presets', label: t('fw.presets'), icon: 'lock' as const, items: presetItems }] : []),
+          ...(canWrite && l ? ['-' as const, { id: 'reset', label: t('fw.reset'), icon: 'reload' as const, tone: 'danger' as const, opens: true, isDisabled: locked, ...(locked ? { disabledReason: lockedWhy } : {}), onAction: () => setAsk({ kind: 'reset' }) }] : []),
         ],
       })}
       notices={
@@ -709,7 +744,7 @@ function AskDialogs({ ask, name, l, t, waiting, stale, onClose, onChange, guarde
         consequenceIcons={['lock', 'server']}
         consequences={[t('fw.cut.c1', { name }), t('fw.cut.c2')]}
         confirmText={name}
-        confirmIcon="lock"
+        confirmIcon="shield"
         confirmLabel={t('fw.cut.go')}
         onConfirm={() => {
           if (ask?.kind !== 'cut' || stale) return;
@@ -882,14 +917,17 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
         <FormSection label={t('fw.form.sec.rule')}>
           <SegmentedControl<Direction> label={t('fw.form.direction')} showLabel items={[{ id: 'ingress', label: t('fw.inbound') }, { id: 'egress', label: t('fw.outbound') }]} value={form.direction} onChange={(v) => set({ direction: v })} />
           <ChoiceCards<Action>
+            joined
             label={t('fw.form.action')}
             value={form.action}
             onChange={(v) => set({ action: v })}
             options={ACTION_OPTS.map((v) => ({
               value: v,
-              icon: v === 'allow' ? 'check' : 'x',
+              icon: v === 'allow' ? 'check' : v === 'reject' ? 'reply' : 'x',
               name: t(`fw.form.action.${v}`),
               ...(v === 'allow' ? { detail: <QuietNote>{t('fw.form.allowNote')}</QuietNote> } : {}),
+              // A web address is served by Hoody's edge, which waits for the computer: a refusal is no quicker there.
+              ...(v === 'reject' && form.direction === 'ingress' && form.protocol === 'tcp' ? { detail: <QuietNote>{t('fw.form.refuseNote')}</QuietNote> } : {}),
             }))}
           />
         </FormSection>
@@ -1114,13 +1152,13 @@ function RulesTable({ name, l, actions }: { name: string; l: FwList; actions?: R
       countLabel={(n) => t('fw.count', { count: n })}
       empty={
         none ? (
-          <EmptyState size="sm" icon="lock" title={t('fw.empty.title')} body={t('fw.empty.body', { name })} />
+          <EmptyState size="sm" icon="shield" picture={<Drawing art={artShield} />} title={t('fw.empty.title')} body={t('fw.empty.body', { name })} />
         ) : (
           // Rules exist but none is a row (only Internet access's, or only rules the page can't read): each direction's
           // note on its own line, named by its direction, never "no rules".
           <EmptyState
             size="sm"
-            icon="lock"
+            icon="shield"
             title={t('fw.noRows')}
             body={(['ingress', 'egress'] as const).map((d) => lineOf(d)).filter((x): x is string => x !== undefined).map((x) => <span key={x} className={s.line}>{x}</span>)}
           />

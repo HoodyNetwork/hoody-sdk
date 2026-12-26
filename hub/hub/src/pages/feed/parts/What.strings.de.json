@@ -1,0 +1,12 @@
+{
+  "bots_one": "Dein Bot {{bots}} fragt, du wählst eine Antwort, und Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "bots_other": "Deine Bots {{bots}} fragen, du wählst eine Antwort, und Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "nobody": "Kleine Fragen kommen, du wählst eine Antwort, und Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "short_one": "Dein Bot {{bots}} fragt, du wählst, Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "short_other": "Deine Bots {{bots}} fragen, du wählst, Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "many_one": "Dein Bot fragt, du wählst, Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "many_other": "Deine {{count}} Bots fragen, du wählst, Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "shortNobody": "Du wählst eine Antwort, Entwürfe entstehen. Ohne dein Ja geht nichts hinaus.",
+  "more_one": "{{count}} weiterer",
+  "more_other": "{{count}} weitere"
+}

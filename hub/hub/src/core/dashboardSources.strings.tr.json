@@ -1,0 +1,16 @@
+{
+  "bot.waits": "Sizi bekliyor",
+  "program.running": "Çalışıyor",
+  "program.starting": "Başlatılıyor",
+  "program.stopping": "Durduruluyor",
+  "program.stopped": "Durduruldu",
+  "program.fault": "Çalışmıyor",
+  "program.unknown": "Durum bilinmiyor",
+  "computers.fine_one": "{{count}} bilgisayar, arıza yok",
+  "computers.fine_other": "{{count}} bilgisayar, arıza yok",
+  "computers.fault_one": "{{count}} bilgisayarda arıza var",
+  "computers.fault_other": "{{count}} bilgisayarda arıza var",
+  "bots.fine": "Sizi bekleyen Bot yok",
+  "bots.waits_one": "{{count}} Bot sizi bekliyor",
+  "bots.waits_other": "{{count}} Bot sizi bekliyor"
+}

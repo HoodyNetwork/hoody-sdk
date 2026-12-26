@@ -4,30 +4,30 @@
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
  Email               3 │ │ The Bot itself            │
- Domains               │ │ Model                     │   ── Advanced ───────────────────────────── [Set in Helpers] ─
- Board                 │ │ Behaviour                 │   Model routing is configured in Helpers. The other runtime
- Demo                  │ │ Voice                     │   limits are read-only.
- Vault                 │ │ The helpers it starts     │   Model routing        Off
-                       │ │ Helpers                   │   Replies later        Off
-On atlas ▾             │ │ Guardrails and limits     │   Waits for a reply    30 seconds
- Programs              │ │                           │   Realtime items kept  200
- Schedules             │ │                           │
- Scripts               │ │▌Advanced                  │
- Logs                  │
- Tunnels               │
- Notes                 │
- AI    Waiting for you │
- VMs                   │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+ Domains               │ │ Model                     │   ── Advanced ────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   For people who connect their own programs to this Bot. You
+ Demo                  │ │ Voice                     │   can look at these values here, not change them.
+ Vault                 │ │ The helpers it starts     │   ────────────────────────────────────────────────────────────
+                       │ │ Helpers                   │
+On atlas ▾             │ │ Guardrails and limits     │   Replies later                   Off
+ Programs              │ │                           │   On: a program gets the Bot's
+ Schedules             │ │                           │   answer at once, without
+ Scripts               │ │▌Advanced                  │   waiting for its helpers.
+ Logs                  │                             │
+ Tunnels               │                             │   Waits for a reply               30 seconds
+ Notes                 │                             │   How long an answer to a
+ AI    Waiting for you │                             │   program waits for helpers the
+ VMs                   │                             │   Bot has just started. Not used
+                       │                             │   while “Replies later” is on.
+                       │                             │
+                       │                             │   Live items kept                 200
+                       │                             │   The most items this Bot takes
+                       │                             │   over live connections, all
+                       │                             │   together. After that it
+Account                │                             │   refuses new ones.
+ Plans & Billing       │                             │
+ Referrals             │                             │
+ Keys and tokens       │                             │
  API                   │
  Notifications      26 │
  Account               │

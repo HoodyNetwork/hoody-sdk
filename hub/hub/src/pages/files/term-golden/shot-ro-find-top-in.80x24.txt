@@ -1,9 +1,8 @@
- Find in /home                                                        [× Close]
+ ‹ Other folders                                                      [× Close]
+ Find in /home
  Type part of a name and press Enter. Everything below this folder is
  searched.
  ──────────────────────────────────────────────────────────────────────────────
- Other folders
-
  │ / a                                       ×  Find
 
  4 matches. A search looks at up to 50,000 items, so a very big folder may hold

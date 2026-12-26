@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "Terlalu banyak pesan sekaligus. Tunggu sebentar, lalu kirim lagi.",
   "textResult.service_unavailable": "Bot sedang tidak dapat menerima pesan ini. Kirim lagi.",
   "textResult.other": "Pesan tidak dikirim.",
-  "textDropped.access_revoked": "Pesan ini tidak dikirim: pengirim mungkin sudah tidak punya izin mengirim pesan ke Bot ini.",
+  "textDropped.access_revoked": "Pesan ini tidak dikirim: pengirimnya tidak boleh lagi mengirim pesan ke Bot ini.",
   "textDropped.key_conflict": "Pesan ini tidak dikirim: Bot gagal menyampaikannya. Kirim lagi.",
   "textDropped.file_unavailable": "Pesan ini tidak dikirim: Bot gagal menyiapkan file-nya. Kirim lagi.",
   "textDropped.file_busy": "Pesan ini tidak dikirim: ada file yang dilampirkan ke terlalu banyak pesan atau tugas yang menunggu. Kirim lagi nanti.",

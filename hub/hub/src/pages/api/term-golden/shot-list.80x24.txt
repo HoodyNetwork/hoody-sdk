@@ -4,10 +4,10 @@
  documentation.
   Connect   Endpoints
  ──────────━━━━━━━━━━━─────────────────────────────────────────────────────────
- / Search endpoints     Filters ▾                   1537 endpoints  [↻ Refresh]
- ▸ Agent · 26 resources · 393 endpoints Agent · Agents · Audio                █
- ▸ Account API · 42 resources · 463 endpoints Abuse Notices · Activity Logs ·…█
- ▸ Browser · 8 resources · 70 endpoints Browser Interaction · Browser State ·…█
+ / Search endpoints     Filters ▾                   1578 endpoints  [↻ Refresh]
+ ▸ Agent · 27 resources · 426 endpoints Agent · Agents · Audio                █
+ ▸ Account API · 42 resources · 461 endpoints Abuse Notices · Activity Logs ·…█
+ ▸ Browser · 8 resources · 80 endpoints Browser Interaction · Browser State ·…█
  ▸ Code · 4 resources · 11 endpoints extensions · health · static             █
  ▸ Cron · 4 resources · 16 endpoints crontab · entries · events               █
  ▸ cURL · 7 resources · 24 endpoints curl · events · jobs                     █

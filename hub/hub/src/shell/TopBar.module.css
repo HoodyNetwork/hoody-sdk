@@ -150,9 +150,21 @@
   flex: 1;
 }
 
-.context,
-.context:empty + .search {
+/* The page's margin sits before the first thing drawn: the pickers, or what stands there where a design leaves them out. */
+.bar > :first-child,
+.context:empty:first-child + .search {
   margin-inline-start: var(--pad-page);
+}
+
+/* The way Home (TopBar.tsx HomeButton): a square with the icon alone where the bar has no room for the word. */
+.home {
+  display: inline-flex;
+  flex: none;
+}
+
+.home > a:not([data-words]) {
+  inline-size: var(--ctl-h);
+  padding-inline: 0;
 }
 .end {
   position: relative;
@@ -397,7 +409,8 @@
   }
 }
 
-/* Phone: the AI tab lives below. Keep the bell, resources and account actions here. */
+/* Phone: the AI tab lives below, Skills / SDK in the account menu. The bell and the account stay, and the name of the
+   computer has the rest of the bar. */
 @media (width < 768px) {
   .bar {
     gap: var(--sp-1);
@@ -406,15 +419,22 @@
     scrollbar-gutter: auto;
   }
 
+  /* A design that leaves the pickers out: the icons keep to the bar's end, where they always are. */
+  .bar:not(:has(> .context)) > .search,
+  .bar:not(:has(> .context, > .search)) > .end {
+    margin-inline-start: auto;
+  }
+
   /* The avatar's own hit area completes the page gutter. */
   .end {
     margin-inline-end: var(--sp-2);
     padding-inline-start: 0;
   }
 
-  /* On the frameless touch button the mark follows the icon inside the hit area. */
+  /* On the frameless touch button the mark follows the icon inside the hit area, one step down over its shoulder: the bar
+     is hardly taller than the button, and a mark on top of the icon would touch the window's edge. */
   .bell .bellCount {
-    inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm));
+    inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm) + var(--sp-1));
     inset-inline-end: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--sp-3));
   }
 
@@ -428,7 +448,7 @@
   }
 
   .assistant,
-  .part:not([data-hub-topbar-part='guide:links']) {
+  .parts {
     display: none;
   }
 }
@@ -494,7 +514,7 @@
     gap: 0;
   }
 
-  .context {
+  .bar > .context:first-child {
     margin-inline-start: var(--sp-1);
   }
 

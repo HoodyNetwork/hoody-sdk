@@ -4,21 +4,21 @@
  ──────────────────────────────────────────────────────────────────────────────
   ✓  What to connect                                                          █
                                                                               █
-     ┌──────────────────────────────────┐ ┌──────────────────────────────────┐█
-     │ (•) Publish an app from your     │ │ ( ) Give this computer private   │█
-     │     device                       │ │     access to a service on your  │█
-     │     Web pages and WebSockets, at │ │     device                       │█
-     │     a web address.               │ │     Any TCP service, such as a   │█
-     │                                  │ │     database.                    │▀
-     └──────────────────────────────────┘ └──────────────────────────────────┘
-     ▸ Which one should I pick?
-
-  ✓  On your device
+     (•) Publish an app from your device                                      █
+         Web pages and WebSockets, at a web address.                          █
+     ( ) Reach a service on your device                                       █
+         Private to this computer. Any TCP service, such as a database.       █
+     ▸ Which one should I pick?                                               █
+                                                                              █
+  ✓  On your device                                                           ▀
 
      Host                                  Port
      │ __________________________________  │ 3000
-     Leave blank to use the device         If the app’s address ends in :3000,
-     running the tunnel.                   enter 3000.
+     Leave blank for the device itself.    If it runs on :3000, enter 3000.
 
+     ▸ Advanced: fixed port or password
+
+  3  ┌───────────────────────────────────────────────────────────────────────┐
+     │ Run on your device                                                    │
  ──────────────────────────────────────────────────────────────────────────────
                                                                         [Close]

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]
+ Home                  │ Swift Otter                                                                          [× Close]
+▌Computers             │ Singapore · Bare metal · Active
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Domains               │ None of this realm's computers is on this server. 3 of your computers in other realms or in  █
+ Board                 │ no realm are.                                                                                █
+ Demo                  │                                                                                              █
+ Vault                 │                                                                                              █
+                       │ ── About this server ────────────────────────────────────────────────────────────────────────█
+On this computer ▾     │ Plan            Paid                                                                         █
+ Programs              │ Place           SG Singapore                                                                 █
+ Schedules             │ Status          ● Active                                                                     █
+ Scripts               │ Kind            Bare metal                                                                   █
+ Logs                  │ Hardware        16 dedicated cores · 64 GB RAM · 1 TB disk                                   █
+ Tunnels               │ Technical name                                                                     n12 [copy]█
+ Notes                 │ Server ID       5e00…0012 [copy]                                                             █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │ ── Server control ⓘ ─────────────────────────────────────────────────────────────────────────█
+                       │ ◷ Uptime                                                                                [Run]█
+                       │   How long the server has been running.                                                      █
+                       │ ↻ Graceful reboot · Asks before running                                             [Reboot…]█
+                       │   Stops your running computers cleanly, then restarts the server.                            █
+                       │ ! Forced reboot · Asks before running                                         [Force reboot…]█
+Account                │   Restarts the server immediately; running computers are not stopped first.                  █
+ Plans & Billing       │ Computers set to start automatically (the default) start again after the reboot; computers   █
+ Referrals             │ with automatic start turned off stay stopped.                                                █
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Account               │ This server's CPU, memory and disk space are shared by all the computers
+                       │ on it.
+ + Rent servers        │ CPU 37%
+ Guide                 │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Support             2 │
+                       │ Memory 61%
+hub.example.test       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Page shortcuts paused

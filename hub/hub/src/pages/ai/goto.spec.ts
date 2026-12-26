@@ -24,16 +24,19 @@ for (const size of [{ width: 1440, height: 520 }, { width: 390, height: 600 }]) 
   test(`Anthropic in Connect offers the Claude plan and shows Claude Code's rows in the drawer at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
     await gotoHub(page, '/ai/models');
-    await page.locator('nav[aria-label] button[data-nav="default"]').waitFor();
+    // On a phone the page leaves its strip of sections out (noPhoneStrip): the AI tabs and the Settings tabs stand there.
+    if (size.width > 600) await page.locator('nav[aria-label] button[data-nav="default"]').waitFor();
     await page.getByRole('button', { name: strings['connect.open'] }).click();
     const dialog = page.getByRole('dialog');
     // Claude Code is Anthropic's second way: no Other way of its own, and the drawer stays open on it.
     await expect(dialog.getByRole('button', { name: kit['dir.endpoint'], exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: kit['dir.claude'], exact: true })).toHaveCount(0);
-    // The provider's row may hold more than one button (its name, its links): the first is the row itself.
-    await dialog.locator('[data-provider="anthropic"] button').first().click();
+    // Claude's account card is its one place here: it stands in no list below.
+    await expect(dialog.locator('[data-provider="anthropic"]')).toHaveCount(0);
+    // The card is pressed, as a person would: it covers its own radio.
+    await dialog.locator('label').filter({ has: page.getByRole('radio', { name: kit['mc.account.claude'] }) }).click();
     await expect(dialog.getByRole('radio', { name: new RegExp(`^${strings['connect.plan']}`) })).toBeChecked();
-    await expect(dialog.getByRole('heading', { name: /^Claude Code on / })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: /^Claude on / })).toBeVisible();
     await expect(dialog.getByRole('link', { name: strings['connect.planTerms'] })).toBeVisible();
     await expect(page).not.toHaveURL(/section=claude/);
   });

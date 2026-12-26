@@ -1,7 +1,7 @@
 {
   "mic.label": "Falar",
   "mic.why.notSetUp": "A voz ainda não foi configurada para este Bot",
-  "mic.why.agentOld": "O agente deste computador ainda não pode falar. Atualize-o em Computadores",
+  "mic.why.agentOld": "O agente deste computador ainda não pode falar.",
   "mic.why.ownTab": "Para falar, abra o Hub em uma guia separada",
   "bar.label": "Falar",
   "hold.idle": "Segure para falar",

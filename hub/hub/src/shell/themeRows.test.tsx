@@ -76,7 +76,7 @@ describe('the Theme rows', () => {
     expect(simple).toHaveAttribute('aria-checked', 'false');
     expect(full).toHaveTextContent('In the web Hub, on all your devices');
     const items = Array.from(document.querySelectorAll('[role^="menuitem"]'));
-    expect(items.indexOf(full)).toBeGreaterThan(items.indexOf(screen.getByRole('menuitemradio', { name: 'System theme' })));
+    expect(items.indexOf(full)).toBeGreaterThan(items.indexOf(screen.getByRole('menuitemradio', { name: 'System' })));
     expect(document.querySelector('[data-hub-theme-row]')).toBeNull();
   });
   it('a pick starts the switch', async () => {

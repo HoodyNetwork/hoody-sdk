@@ -18,8 +18,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { leaveCount, noteLossesConfirmed, switchLosses, useLeaveCount } from '@core';
 import { checkPasscode, forgetHere, lockView, MAX_TRIES, useLocked, useLockVersion, type CheckResult } from '@core/shell';
 import { useStrings } from '@kit/strings';
+import { sayDraftHeld } from '../../pages/bots/sayDrafts';
 import shellStrings from '../../shell/strings.en.json';
 import { Box, Mark, markSizeFor, Text, useFocusControl, useTerminalSize } from '../prim';
+import { ButtonFace } from '../prim/ButtonFace';
 import { Layer } from '../prim/Overlay';
 import { useRenderer } from '../prim/engine';
 import { hubKey } from './hubKey';
@@ -29,8 +31,11 @@ import strings from './strings.en.json';
 /** How often an open question re-reads the unsaved sentences (the web's REREAD_MS). */
 export const REREAD_MS = 1000;
 
-/** Whether leaving now loses something: work running from here, or a page's unsaved work. */
-export const somethingAtStake = (): boolean => leaveCount() > 0 || switchLosses().length > 0;
+/** Whether leaving now loses something: work running from here, a page's unsaved work, or words typed to a Bot. */
+export const somethingAtStake = (): boolean => leaveCount() > 0 || switchLosses().length > 0 || sayDraftHeld();
+
+/** What leaving loses, a sentence each: the pages' own, and `draft` while words stand in a Bot's box. */
+const lossesNow = (draft: string): string[] => (sayDraftHeld() ? [...switchLosses(), draft] : switchLosses());
 
 /** Asks for confirmation before leaving the terminal. */
 export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
@@ -39,23 +44,25 @@ export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: (
   const running = useLeaveCount();
   const [losses, setLosses] = useState<readonly string[]>([]);
   const [choice, setChoice] = useState<'stay' | 'leave'>('stay');
+  // Said so that it is true of words that wait, that are on their way and that may have arrived.
+  const draft = tt('leave.botDraft');
   useEffect(() => {
     if (!open) { setLosses([]); setChoice('stay'); return; }
     const read = () => {
-      const now = switchLosses();
+      const now = lossesNow(draft);
       setLosses((was) => (was.length === now.length && was.every((l, i) => l === now[i]) ? was : now));
     };
     read();
     const id = setInterval(read, REREAD_MS);
     (id as { unref?: () => void }).unref?.();
     return () => clearInterval(id);
-  }, [open]);
+  }, [open, draft]);
   // Nothing at stake any more: the question has its answer.
   useEffect(() => { if (open && running === 0 && losses.length === 0 && !somethingAtStake()) onLeave(); }, [open, running, losses, onLeave]);
   if (!open) return null;
   const leave = () => {
     // Only what was shown is confirmed (LeaveConfirm's rule): a sentence named since shows first.
-    const now = switchLosses();
+    const now = lossesNow(draft);
     if (now.some((l) => !losses.includes(l))) { setLosses(now); return; }
     noteLossesConfirmed(losses);
     onLeave();
@@ -80,8 +87,9 @@ export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: (
       {running > 0 && <Text colour="muted">{'• ' + tt('leave.body', { count: running })}</Text>}
       {losses.map((l, i) => <Text key={i} colour="muted">{'• ' + l}</Text>)}
       <Box dir="row" gap={2} pad={{ top: 1 }}>
-        <Box onPress={onStay}><Text bold={choice === 'stay'} inverse={choice === 'stay'}>{`[ ${t('leave.stay')} (n) ]`}</Text></Box>
-        <Box onPress={leave}><Text colour="danger" bold={choice === 'leave'} inverse={choice === 'leave'}>{`[ ${tt('leave.confirm')} (y) ]`}</Text></Box>
+        {/* The shared button face; their keys are in the footer line under them. */}
+        <Box onPress={onStay}><ButtonFace label={t('leave.stay')} focused={choice === 'stay'} /></Box>
+        <Box onPress={leave}><ButtonFace label={tt('leave.confirm')} kind="danger" focused={choice === 'leave'} /></Box>
       </Box>
     </Modal>
   );
@@ -232,7 +240,6 @@ export function TermLock() {
       kind="modal"
       level="lock"
       place={{ at: 'full' }}
-      frameTitle={t('lock.screen.title')}
       padX={2}
       onKeyFirst={(raw) => {
         if (raw.eventType === 'release') return true;

@@ -1,0 +1,73 @@
+// What Compare plans says of each plan itself: its name, price and button. In a table they are the head of the plan's column,
+// which stays in sight while the page scrolls; in less room, where no head is drawn, the price is the first row and holds the
+// button. The terminal's head is one line of words, so there the price is always a row (CompareParts.term.tsx).
+import { CellLines, RowNote } from '@kit';
+import type { ReactNode } from 'react';
+import s from '../concept/Showroom.module.css';
+import type { CmpCell } from '../plans-compare-logic';
+import { say, type T } from './Bits';
+
+/** What a plan's card above offers, made once by the page for both: its action, or the words in the action's place, and
+ *  the page's recommendation. */
+export interface CompareChoice {
+  action?: ReactNode;
+  actionNote?: string;
+  /** "Recommended", "Suggested for you": only on the plan the page recommends. */
+  pick?: string;
+}
+
+export interface ComparePlan {
+  t: T;
+  title: string;
+  /** The plan's price for the term shown, with its lines (how it is billed, what it saves). */
+  price: CmpCell | undefined;
+  choice?: CompareChoice;
+}
+
+/** True where a table's head holds each plan's price and button, so the table needs no price row. */
+export const HEAD_LEADS: boolean = true;
+
+/** The price in words and the lines under it; "Not listed" while no read gives one. */
+function priceLines(t: T, price: CmpCell | undefined): { price: string; notes: string[] } {
+  if (price?.kind === 'priced') return { price: say(t, price.word), notes: price.notes.map((n) => say(t, n)) };
+  return { price: price?.kind === 'word' ? say(t, price.word) : t('plans.notListed'), notes: [] };
+}
+
+/** The head of the label column, on one line with the plans' names. */
+export function compareWhat(t: T): ReactNode {
+  return <bdi className={s.headWhat}>{t('plans.cmp.what')}</bdi>;
+}
+
+/** The head of one plan's column: name and recommendation, price and its lines, then the card's own action or its words. */
+export function compareHead({ t, title, price, choice }: ComparePlan): ReactNode {
+  const words = priceLines(t, price);
+  return (
+    <div className={s.head}>
+      <div className={s.headWords}>
+        <div className={s.headName}>
+          <bdi className={s.headTitle}>{title}</bdi>
+          {choice?.pick && <bdi className={s.per}>{choice.pick}</bdi>}
+        </div>
+        <bdi className={s.use}>{words.price}</bdi>
+        {words.notes.map((n) => <bdi key={n} className={s.per}>{n}</bdi>)}
+      </div>
+      {choice?.action ? <div className={s.headAct}>{choice.action}</div> : choice?.actionNote && <bdi className={s.per}>{choice.actionNote}</bdi>}
+    </div>
+  );
+}
+
+/** One plan's value in the price row, where no head is drawn: the same words, then the same action. */
+export function comparePrice({ t, price, choice }: ComparePlan): ReactNode {
+  const words = priceLines(t, price);
+  return (
+    <>
+      <CellLines>
+        {words.price}
+        {words.notes.map((n) => <RowNote key={n}>{n}</RowNote>)}
+        {choice?.pick && <RowNote>{choice.pick}</RowNote>}
+        {!choice?.action && choice?.actionNote && <RowNote>{choice.actionNote}</RowNote>}
+      </CellLines>
+      {choice?.action}
+    </>
+  );
+}

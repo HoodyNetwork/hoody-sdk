@@ -65,11 +65,14 @@ function phoneCountryChoices(locale: string): (PickerItem & { name: string })[] 
 
 const typedInternational = (text: string): boolean => /^\s*(\+|00)/.test(text);
 
-/** The phone: the calling code (a country) and the number. The code follows the address's country until the person picks
- *  one; a number typed with its own code ("+44 …") picks that code. `value` is the stored form; `onChange` gets it. */
-export function PhoneField({ value, onChange, country, errorMessage, problem, focusOnError }: {
+/** The phone: the calling code (a country) and the number. For a new number the code follows the address's country until
+ *  the person picks one; a saved number keeps its own; one typed with its own code ("+44 …") picks that code. `value` is the stored form; `onChange` gets it. */
+export function PhoneField({ value, onChange, country, draft = false, errorMessage, problem, focusOnError }: {
   value: string;
   onChange: (phone: string) => void;
+  /** `value` was typed here and is not saved yet (the checkout draws this field anew when the person picks a saved owner and
+   *  comes back): a code that is the address's own then still follows the address, as while it was typed. */
+  draft?: boolean;
   /** The address's country. */
   country: string;
   errorMessage: string | undefined;
@@ -81,12 +84,13 @@ export function PhoneField({ value, onChange, country, errorMessage, problem, fo
   const locale = hubLocale();
   const choices = useMemo(() => phoneCountryChoices(locale), [locale]);
   const address = isCountryCode(country) ? country.trim().toUpperCase() : '';
-  // From a saved phone: its number, and its code's country when that is not the address's own.
+  // From a saved phone: its number and its code's country (the address's own when it has that code). It is a whole number
+  // with its code: moving to another country does not change it, so its code never follows the address.
   const [first] = useState(() => {
     const parts = phoneParts(value);
     if (!parts) return { text: value, picked: null as string | null, code: null as string | null };
-    const own = callingCodes(address).includes(parts.code);
-    return { text: parts.number, picked: own ? null : countryOfCode(parts.code), code: parts.code };
+    const follows = draft && callingCodes(address).includes(parts.code);
+    return { text: parts.number, picked: follows ? null : countryOfCode(parts.code, address), code: parts.code };
   });
   const [text, setText] = useState(first.text);
   // The country the person picked (or a saved or typed code implies); null: the address's country.
@@ -110,8 +114,9 @@ export function PhoneField({ value, onChange, country, errorMessage, problem, fo
     const intl = typedInternational(v) ? internationalPhone(v) : null;
     if (intl) {
       setCodeHint(intl.code);
-      // A typed code of another country than the one shown picks that country (the address's own when it has the code).
-      if (!phoneCountry || !callingCodes(phoneCountry).includes(intl.code)) setPicked(callingCodes(address).includes(intl.code) ? null : countryOfCode(intl.code));
+      // A typed code picks its country (the address's own when it has the code), so the field goes on showing the code that is
+      // in the number when the address moves. A country already picked that has the code stays.
+      if (picked === null || !callingCodes(picked).includes(intl.code)) setPicked(countryOfCode(intl.code, address));
     }
     send(stored(v, code));
   };
@@ -187,8 +192,10 @@ export function PhoneField({ value, onChange, country, errorMessage, problem, fo
   );
 }
 
-export function OwnerFields({ f, onField, err, problem, focus }: {
+export function OwnerFields({ f, draft = false, onField, err, problem, focus }: {
   f: ContactFields;
+  /** See PhoneField's `draft`. */
+  draft?: boolean;
   onField: (k: ContactField) => (v: string) => void;
   err: (k: ContactField) => string | undefined;
   /** The problem a field's `err` says, when shown. */
@@ -208,7 +215,7 @@ export function OwnerFields({ f, onField, err, problem, focus }: {
       </FormSection>
       <FormSection title={t('contact.g.reach')}>
         <TextField label={t('contact.f.email')} type="email" autoComplete="email" value={f.email} onChange={onField('email')} errorMessage={err('email')} focusOnError={focus === 'email'} />
-        <PhoneField value={f.phone} onChange={onField('phone')} country={f.country} errorMessage={err('phone')} problem={problem?.('phone')} focusOnError={focus === 'phone'} />
+        <PhoneField value={f.phone} onChange={onField('phone')} country={f.country} draft={draft} errorMessage={err('phone')} problem={problem?.('phone')} focusOnError={focus === 'phone'} />
       </FormSection>
       <FormSection title={t('contact.g.address')}>
         <TextField label={t('contact.f.address1')} autoComplete="address-line1" value={f.address1} onChange={onField('address1')} errorMessage={err('address1')} focusOnError={focus === 'address1'} />

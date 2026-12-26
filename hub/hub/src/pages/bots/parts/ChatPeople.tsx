@@ -58,18 +58,35 @@ export function IssuedCodeField({
   );
 }
 
-/** The rights as checkboxes. `titled`: a named set (the kit Fieldset); without it the form section around them is their title. */
-function RightsBoxes({ value, onChange, isDisabled, titled }: { value: readonly Right[]; onChange: (v: readonly Right[]) => void; isDisabled?: boolean; titled?: boolean }) {
+/** The rights as checkboxes. `titled`: a named set (the kit Fieldset); without it the form section around them is their title. The right
+ *  to decide approvals makes the Bot work for that person as for the owner: the box says so, and ticking it only asks (`onAskGates`);
+ *  the answer ticks it. */
+function RightsBoxes({ value, onChange, onAskGates, isDisabled, titled }: { value: readonly Right[]; onChange: (v: readonly Right[]) => void; onAskGates: () => void; isDisabled?: boolean; titled?: boolean }) {
   const t = useStrings(strings);
   const boxes = (
     <div className={s.field}>
-      {RIGHTS.map((r) => (
-        <Checkbox key={r} label={t(`chan.right.${r}`)} isSelected={value.includes(r)} isDisabled={isDisabled} onChange={(on) => onChange(on ? [...value, r] : value.filter((x) => x !== r))} />
+      {RIGHTS.filter((r) => r !== 'gates').map((r) => (
+        <Checkbox
+          key={r}
+          label={t(`chan.right.${r}`)}
+          isSelected={value.includes(r)}
+          isDisabled={isDisabled}
+          onChange={(on) => onChange(on ? [...value, r] : value.filter((x) => x !== r))}
+        />
       ))}
+      <Checkbox
+        label={t('chan.right.gates')}
+        description={t('chan.right.gatesHelp')}
+        isSelected={value.includes('gates')}
+        isDisabled={isDisabled}
+        onChange={(on) => { if (on) onAskGates(); else onChange(value.filter((x) => x !== 'gates')); }}
+      />
     </div>
   );
   return titled ? <Fieldset label={t('chan.person.rights')}>{boxes}</Fieldset> : boxes;
 }
+/** `rights` with the right to decide approvals, in the order the agent lists them. */
+const withGates = (rights: readonly Right[]): readonly Right[] => RIGHTS.filter((r) => r === 'gates' || rights.includes(r));
 
 interface PeopleProps {
   channel: Channel;
@@ -129,6 +146,8 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   };
   const [inviteRights, setInviteRights] = useState<readonly Right[]>(['chat']);
   const [makeHome, setMakeHome] = useState(false);
+  // The place that asks whether a person may decide approvals (the box is ticked by the answer, never by the press alone).
+  const [askGates, setAskGates] = useState<'person' | 'invite' | null>(null);
   // An invite code works only while direct messages are set to pairing: under the other policies the agent issues it and then
   // refuses to redeem it. A policy the Hub does not know yet is not blocked.
   const policy = effectiveOf(channel.view, 'dm_policy');
@@ -241,12 +260,18 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     } else if (tier === 'steer') {
       setOwner(false);
       setSteerMode(true);
-      setRights(['chat', 'control', 'gates']);
+      const decides = rights.includes('gates');
+      setRights(decides ? ['chat', 'control', 'gates'] : ['chat', 'control']);
+      if (!decides) setAskGates('person');
     } else {
       setOwner(false);
       setSteerMode(false);
       setRights(['chat']);
     }
+  };
+  const pickRights = (v: readonly Right[]) => {
+    setRights(v);
+    setTouched((o) => ({ ...o, rights: true }));
   };
   const edit = (p: Person) => {
     if (gone || ownerMoved || !live) return;
@@ -347,35 +372,38 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               action={onSettings ? <Button variant="secondary" onPress={onSettings}>{t('chan.invite.openSettings')}</Button> : undefined}
             />
           </CardScope>
+        ) : invite ? (
+          // The code with its note, or the rights to pick: never both. The steps stand in the same place, so they stay mounted.
+          <Stack gap={4}>
+            <InviteSteps channel={channel} code={<IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} onWipe={() => clearCode(botUid, channel.id)} pair={{ uid: botUid, channel }} />} />
+            <div className={s.chipRow}>
+              <Button onPress={() => clearCode(botUid, channel.id)}>{t('chan.invite.done')}</Button>
+              <Button variant="ghost" isDisabled={busy} onPress={cancelInvite}>
+                {t('chan.invite.cancel')}
+              </Button>
+            </div>
+          </Stack>
         ) : (
           <Stack gap={4}>
-            <InviteSteps channel={channel} code={invite ? <IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} onWipe={() => clearCode(botUid, channel.id)} pair={{ uid: botUid, channel }} /> : undefined} />
-            {invite ? (
-              <div className={s.chipRow}>
-                <Button onPress={() => clearCode(botUid, channel.id)}>{t('chan.invite.done')}</Button>
-                <Button variant="ghost" isDisabled={busy} onPress={cancelInvite}>
-                  {t('chan.invite.cancel')}
+            <InviteSteps channel={channel} />
+            <Stack gap={3}>
+              <PressRefused refused={line.refused} onHide={line.hide} />
+              <RightsBoxes titled value={inviteRights} onChange={setInviteRights} onAskGates={() => setAskGates('invite')} isDisabled={busy} />
+              <Checkbox label={t('chan.invite.makeHome')} isSelected={makeHome} isDisabled={busy} onChange={setMakeHome} />
+              <div>
+                <Button busy={change.running} isDisabled={busy || inviteRights.length === 0} {...(!busy && inviteRights.length === 0 ? { disabledReason: t('chan.invite.needRight') } : {})} onPress={invited}>
+                  {t('chan.invite.go')}
                 </Button>
               </div>
-            ) : (
-              <Stack gap={3}>
-                <PressRefused refused={line.refused} onHide={line.hide} />
-                <RightsBoxes titled value={inviteRights} onChange={setInviteRights} isDisabled={busy} />
-                <Checkbox label={t('chan.invite.makeHome')} isSelected={makeHome} isDisabled={busy} onChange={setMakeHome} />
-                <div>
-                  <Button busy={change.running} isDisabled={busy || inviteRights.length === 0} {...(!busy && inviteRights.length === 0 ? { disabledReason: t('chan.invite.needRight') } : {})} onPress={invited}>
-                    {t('chan.invite.go')}
-                  </Button>
-                </div>
-              </Stack>
-            )}
+            </Stack>
           </Stack>
         )}
       </AnatomySection>
 
       <Dialog
         overlayId="bots-people-add"
-        isOpen={dlg?.kind === 'add'}
+        // One window at a time: it steps aside while its question stands, and comes back with what was typed.
+        isOpen={dlg?.kind === 'add' && askGates === null}
         onOpenChange={(o) => !o && close()}
         title={t('chan.person.addTitle', { name: channel.label })}
         body={<ChatNames text={t('chan.person.addBody', { app: appSlot })} />}
@@ -415,7 +443,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               // With no owner yet the card is off and its own line says why, so the reason is the radio's description ("replaces the
               // current owner" would be wrong then).
               { value: 'owner', name: t('chan.person.owner'), line: t(hasOwner ? 'chan.person.ownerHelp' : 'chan.person.ownerNeedsPairing'), isDisabled: !hasOwner },
-              { value: 'steer', name: t('chan.person.roleSteer'), line: t('chan.person.roleSteerHelp'), detail: <RightsBoxes value={rights} onChange={setRights} /> },
+              { value: 'steer', name: t('chan.person.roleSteer'), line: t('chan.person.roleSteerHelp'), detail: <RightsBoxes value={rights} onChange={setRights} onAskGates={() => setAskGates('person')} /> },
               { value: 'talk', name: t('chan.person.roleTalk'), line: t('chan.person.roleTalkHelp') },
             ]}
           />
@@ -449,7 +477,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
       {dlg?.kind === 'edit' && (
         <Dialog
           overlayId="bots-people-edit"
-          isOpen
+          isOpen={askGates === null}
           onOpenChange={(o) => !o && close()}
           title={t('chan.person.editTitle', { name: label(dlg.person, t('chan.person.noName')) })}
           size="lg"
@@ -490,7 +518,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               ownerMoved,
             )}
             {gone && <Band size="table">{t('chan.person.gone')}</Band>}
-            <RightsBoxes value={ownerV ? RIGHTS : rightsV} onChange={(v) => { setRights(v); setTouched((o) => ({ ...o, rights: true })); }} isDisabled={ownerV} />
+            <RightsBoxes value={ownerV ? RIGHTS : rightsV} onChange={pickRights} onAskGates={() => setAskGates('person')} isDisabled={ownerV} />
           </FormSection>
         </Dialog>
       )}
@@ -520,6 +548,21 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
           onConfirm={() => void run({ action: 'personRemove', target: dlg.person.id }).then(done)}
         />
       )}
+
+      {/* In the place of the dialog that asks, or over the section that does: its answer only ticks the box there, the form's own button sends it. */}
+      <ConfirmDialog
+        overlayId="bots-people-gates"
+        isOpen={askGates !== null}
+        onOpenChange={(o) => !o && setAskGates(null)}
+        title={t('chan.gates.askTitle')}
+        body={[t('chan.right.gatesHelp'), t('chan.gates.askSetting', { setting: t('set.n.gate_deciders') })].join(' ')}
+        confirmLabel={t('chan.gates.askGo')}
+        onConfirm={() => {
+          if (askGates === 'invite') setInviteRights(withGates);
+          else pickRights(withGates(rightsV));
+          setAskGates(null);
+        }}
+      />
     </Stack>
   );
 }

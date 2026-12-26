@@ -4,7 +4,7 @@
 // heldAny): another page's declaration of the lock, or a record that names no sender. (A same-tick race between two
 // tabs, and a record another tab stored whose notification has not arrived, belong to core's admission.)
 /* eslint-disable no-restricted-globals -- two tests play change records stored with no sender or no key (an older
-   build's), which only raw storage can write (as core/core-heldany1.test.tsx). */
+   build's), which only raw storage can write (as core/core-heldany.test.tsx). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { showToast } from "@kit";
 import { act, renderPage, screen, waitFor, within } from "@app/testing";

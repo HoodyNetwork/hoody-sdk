@@ -1,0 +1,17 @@
+{
+  "report.done": "Concluída",
+  "report.failed": "Falhou",
+  "report.stopped": "Parada",
+  "report.showAll": "Mostrar tudo",
+  "report.showAllOne": "Mostrar tudo: {{title}}",
+  "report.showLess": "Mostrar menos",
+  "report.showLessOne": "Mostrar menos: {{title}}",
+  "report.open": "Abrir tarefa",
+  "report.openOne": "Abrir tarefa: {{title}}",
+  "report.newTab": "Abrir em nova guia",
+  "report.newTabOne": "Abrir em nova guia: {{title}}",
+  "report.copy": "Copiar relatório",
+  "report.cut": "O relatório foi cortado aqui.",
+  "report.cutOpen": "O relatório foi cortado aqui. Abra a tarefa para ler o resto.",
+  "report.key": "Mostrar tudo ou menos do relatório mais recente"
+}

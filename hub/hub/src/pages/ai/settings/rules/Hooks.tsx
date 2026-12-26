@@ -5,11 +5,11 @@
 // A hook the agent turned off for hidden characters says so, with the class it named; its only change is Delete, by its place
 // in the file (hooks.ts placeDeleteBody). Every hook text this section paints passes markHidden, so no hidden character is drawn raw.
 import {
-  Band, Button, CardScope, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, OutcomeBanner, Select, SettingGroup,
-  SettingRow, Skeleton, Stack, StatusPill, TextButton, useDataView, useStopQuestion, useStrings, Widget, type RowActionEntry,
+  Band, Button, CardScope, CellLines, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, hubDir, Icon, MarkCell, OutcomeBanner, RestartLine, RowNote, Select, SettingGroup,
+  SettingRow, Skeleton, softBreaks, Stack, StatusPill, TextButton, useDataView, useStopQuestion, useStringParts, useStrings, Widget, type RowActionEntry,
 } from '@kit';
-import { isRealmOrGlobal } from '@core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { hostEnv, isRealmOrGlobal } from '@core';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSettingsHold } from './data';
 import { useFeatures } from './features.data';
 import featureStrings from './strings.en.json';
@@ -19,6 +19,7 @@ import { canChange, canRemoveHidden, HIDDEN_REASON, hidesText, killScopes, refOf
 import { markHidden } from './hidden';
 import { reviewOf, type Review } from './trust';
 import { TrustDialog } from './Trust';
+import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { whenShown } from './Rules';
 import { usePlace } from './Place';
 import type { RuleScope } from './logic';
@@ -28,6 +29,7 @@ import { HookEdit } from './HookEdit';
 import { agentScopes, HookAskDialog, HookHowDialog } from './HookAsk';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+type TP = ReturnType<typeof useStringParts<typeof strings>>;
 const col = createColumnHelper<Row>();
 const word = (t: T, k: string): string => t(k as never);
 /** What the table's search box matches: the hook's name as the table shows it (its label, else its command). The columns
@@ -47,6 +49,11 @@ interface Row {
   editWhy?: NoChange;
 }
 
+/** On, off, or turned off by the agent: the State column in a table, the start of the line under the hook in a list. */
+const stateOf = ({ hook }: Row, t: T) =>
+  hook.agentOff !== '' ? <StatusPill tone="warn" dot>{t(hook.agentOff === HIDDEN_REASON ? 'state.hidden' : 'state.agentOff')}</StatusPill>
+    : <StatusPill tone={hook.disabled ? 'neutral' : 'ok'} dot>{t(hook.disabled ? 'state.off' : 'state.on')}</StatusPill>;
+
 export interface HooksSectionProps {
   /** The shown computer's name for words. */
   computer: string;
@@ -57,7 +64,7 @@ export function HooksSection({ computer }: HooksSectionProps) {
   const t = useStrings(strings);
   const { realm } = usePlace();
   // The section is a Widget: its states (loading, empty, error) come from the kit's state renderer inside it, never from the legacy Section.
-  return isRealmOrGlobal(realm) ? <HooksBody computer={computer} /> : <Widget size="l" title={t('title')} description={t('description')}>{null}</Widget>;
+  return isRealmOrGlobal(realm) ? <HooksBody computer={computer} /> : <Widget size="l" title={t('title')} description={t('description', { computer })}>{null}</Widget>;
 }
 
 /** The last answer of a change, kept until the next press. */
@@ -74,7 +81,7 @@ function HooksBody({ computer }: { computer: string }) {
   useEffect(() => { setRes(null); }, [placeKey]);
   const block = list.read?.block ?? null;
   return (
-    <Widget size="l" tall title={t('title')} description={t('description')}>
+    <Widget size="l" tall title={t('title')} description={t('description', { computer })}>
       <Stack gap={4}>
         <HeldNotice change={change} t={t} />
         {at === null ? (
@@ -109,9 +116,11 @@ function SelfTrust() {
   if (!f) return null;
   return (
     <SettingGroup label={ft('f.hooks_agent_self_trust')}>
-      <SettingRow label={ft('f.hooks_agent_self_trust')} help={ft('f.hooks_agent_self_trust.help')}>
-        <StatusPill tone={f.value ? 'ok' : 'neutral'} dot>{f.value ? ft('on') : ft('off')}</StatusPill>
-      </SettingRow>
+      <SettingRow
+        label={ft('f.hooks_agent_self_trust')}
+        help={ft('f.hooks_agent_self_trust.help')}
+        actions={<StatusPill tone={f.value ? 'ok' : 'neutral'} dot>{f.value ? ft('on') : ft('off')}</StatusPill>}
+      />
     </SettingGroup>
   );
 }
@@ -159,17 +168,34 @@ interface ListingProps {
   fresh: () => Promise<HooksBlock | null>;
 }
 
+/** A hook's command or name as a row and the delete question show it. On a right-to-left page a command still reads from its
+ *  first sign on, and a name goes by its own first letter. */
+const hookText = (text: string, kind: 'command' | 'name'): ReactNode => softBreaks(markHidden(text), kind === 'command' ? 'ltr' : 'auto');
+
 type Dlg = { kind: 'delete'; row: Row } | { kind: 'disable' } | { kind: 'how' } | { kind: 'ask' } | { kind: 'edit'; row: Row | null } | { kind: 'trust'; review: Review } | null;
 
 const scopeLabel = (s: RuleScope | null, t: T): string => (s === null ? t('scope.unknown') : word(t, `scope.${s}`));
 const eventLabel = (e: string, t: T): string => { const k = `event.${e}`; return k in strings ? word(t, k) : markHidden(e); };
-const whenText = (h: Pick<HookRow, 'event' | 'matcher'>, t: T): string => t('when', { event: eventLabel(h.event, t), matcher: h.matcher === '' ? t('any') : markHidden(h.matcher) });
+/** The events that are not about a tool: with no tool named, "(any tool)" would say nothing there. */
+const NO_TOOL: ReadonlySet<string> = new Set(['Notification', 'PreCompact', 'SessionEnd', 'SessionStart', 'Stop', 'SubagentStart', 'SubagentStop', 'UserPromptSubmit']);
+/** A list of tools inside a sentence. On a right-to-left page it is a run of its own (U+2066 … U+2069, as kit/strings.ts writes
+ *  them): broken over two lines, its last "|" otherwise goes to the line's other end. */
+const toolsText = (matcher: string): string => (hubDir() === 'rtl' && hostEnv().browserPage === true ? `\u2066${markHidden(matcher)}\u2069` : markHidden(matcher));
+const whenText = (h: Pick<HookRow, 'event' | 'matcher'>, t: T): string => (h.matcher === '' && NO_TOOL.has(h.event)
+  ? eventLabel(h.event, t)
+  : t('when', { event: eventLabel(h.event, t), matcher: h.matcher === '' ? t('any') : toolsText(h.matcher) }));
+/** `whenText` as the When column shows it, breaking inside a long list of tools; there the list is an element, so a copy of the
+ *  cell holds no invisible marks. */
+const whenShownAs = (h: Pick<HookRow, 'event' | 'matcher'>, t: T, tp: TP): ReactNode => (h.matcher !== '' && hubDir() === 'rtl' && hostEnv().browserPage === true
+  ? tp('when', { event: eventLabel(h.event, t), matcher: <bdi dir="ltr">{softBreaks(markHidden(h.matcher))}</bdi> })
+  : softBreaks(whenText(h, t)));
 /** The words for a class the agent named; one it does not know is "a character". */
 const CLASSES: Readonly<Record<string, string>> = { 'control character': 'class.control', 'bidi control character': 'class.bidi', 'zero-width character': 'class.zeroWidth', 'soft hyphen': 'class.softHyphen' };
 const classWord = (cls: string, t: T): string => word(t, Object.prototype.hasOwnProperty.call(CLASSES, cls) ? CLASSES[cls]! : 'class.unknown');
 
 function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fresh }: ListingProps) {
   const et = useStrings(editStrings);
+  const tp = useStringParts(strings);
   const cwd = at.cwd;
   const waiting = change.state !== 'free';
   const rows: Row[] = useMemo(() => {
@@ -226,14 +252,48 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
   }, [at, change, hold, reload, setRes]);
 
   const hasWhen = rows.some((r) => r.hook.when.length > 0 || r.hook.whenBad);
+  // Where each is saved is said only where it can differ: under This realm every hook is the realm's own.
+  const showWhere = cwd !== undefined || rows.some((r) => r.scope !== 'user');
   const columns = useMemo(() => [
     col.display({
-      // The hook is pinned and wraps cleanly in list view; event, condition and scope sit in meta, and state takes the status slot.
-      id: 'hook', header: t('col.hook'), meta: { minWidth: 220, pinned: true, list: 'primary', wraps: true, listWraps: true },
-      cell: (c) => { const h = c.row.original.hook; return markHidden(h.label || h.command); },
+      // The hook is pinned and wraps cleanly in list view, with the row to itself: a command is long. State, event, condition and
+      // scope sit in meta, under it.
+      // A hook with a name shows its command under it: what runs is never hidden behind a name. A long path breaks after a
+      // "/", "." or "-", not inside a word.
+      id: 'hook', header: t('col.hook'), meta: { ...TABLE_NAME, minWidth: 220 },
+      cell: (c) => {
+        const h = c.row.original.hook;
+        return (
+          <MarkCell mark={<Icon name="bolt" size="sm" />}>
+            <CellLines>
+              {h.label ? hookText(h.label, 'name') : hookText(h.command, 'command')}
+              {h.label && <RowNote>{hookText(h.command, 'command')}</RowNote>}
+            </CellLines>
+          </MarkCell>
+        );
+      },
     }),
+    col.display({
+      id: 'hookInList', header: t('col.hook'), meta: LIST_NAME,
+      cell: (c) => {
+        const h = c.row.original.hook;
+        return (
+          <MarkCell gutter={false}>
+            <CellLines>
+              {h.label ? hookText(h.label, 'name') : hookText(h.command, 'command')}
+              {h.label && <RowNote>{hookText(h.command, 'command')}</RowNote>}
+            </CellLines>
+          </MarkCell>
+        );
+      },
+    }),
+    col.display({ id: 'mark', header: t('col.hook'), meta: LEAD, cell: () => <Icon name="bolt" tone="muted" /> }),
+    // In a list the state starts the line under the hook. The status itself draws nothing there: it keeps the table until the State
+    // column no longer fits.
+    col.display({ id: 'stateKeepsTable', header: t('col.state'), meta: { table: false, list: 'status', statusOf: 'state' }, cell: () => null }),
+    col.display({ id: 'stateInList', header: t('col.state'), meta: { table: false, list: 'meta' }, cell: (c) => stateOf(c.row.original, t) }),
     // Leave room for the event and its tools alongside Saved in and State.
-    col.display({ id: 'when', header: t('col.when'), meta: { minWidth: 200, grow: 2, list: 'meta', wraps: true, listWraps: true }, cell: (c) => whenText(c.row.original.hook, t) }),
+    col.display({ id: 'when', header: t('col.when'), meta: { minWidth: 200, grow: 2, list: 'meta', wraps: true, listWraps: true }, cell: (c) => whenShownAs(c.row.original.hook, t, tp) }),
     // The condition column appears only when a Stop hook has one.
     ...(hasWhen ? [col.display({
       id: 'cond', header: t('col.cond'), meta: { minWidth: 200, priority: 1, list: 'meta', wraps: true, listWraps: true },
@@ -242,16 +302,10 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
         return h.whenBad ? t('when.unreadable') : h.when.length > 0 ? t('when.line', { atoms: whenShown(h.when.map(markHidden)) }) : '';
       },
     })] : []),
-    col.display({ id: 'where', header: t('col.where'), meta: { grow: 0, list: 'meta' }, cell: (c) => scopeLabel(c.row.original.scope, t) }),
-    col.display({
-      id: 'state', header: t('col.state'), meta: { priority: 1, grow: 0, list: 'status' },
-      cell: (c) => {
-        const h = c.row.original.hook;
-        if (h.agentOff !== '') return <StatusPill tone="warn" dot>{t(h.agentOff === HIDDEN_REASON ? 'state.hidden' : 'state.agentOff')}</StatusPill>;
-        return <StatusPill tone={h.disabled ? 'neutral' : 'ok'} dot>{t(h.disabled ? 'state.off' : 'state.on')}</StatusPill>;
-      },
-    }),
-  ], [t, hasWhen]);
+    // listWraps: a list keeps three fields and those that wrap, and with a condition this one is the fourth.
+    ...(showWhere ? [col.display({ id: 'where', header: t('col.where'), meta: { grow: 0, list: 'meta', wraps: true, listWraps: true }, cell: (c: { row: { original: Row } }) => scopeLabel(c.row.original.scope, t) })] : []),
+    col.display({ id: 'state', header: t('col.state'), meta: { priority: 1, grow: 0, list: false }, cell: (c) => stateOf(c.row.original, t) }),
+  ], [t, tp, hasWhen, showWhere]);
   const actions = (row: Row): readonly RowActionEntry[] => {
     const why = waiting ? t('waiting') : row.why ? word(t, `readonly.short.${row.why}`) : undefined;
     const off = waiting || row.why !== undefined || !row.scope;
@@ -283,7 +337,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
   return (
     <Stack gap={3}>
       {hiddenWhat.length > 0 && <Band tone="warn" size="table" /* noDetails: the agent's own state of these hooks, not a rejection */>{t('hidden.band', { what: hiddenWhat.join(', ') })}</Band>}
-      {readOnly.map((why) => <Band key={why} tone="neutral" size="table">{word(t, `readonly.${why}`)}</Band>)}
+      {readOnly.map((why) => <Band key={why} tone="neutral" size="table">{why === 'noPlace' ? <RestartLine onReady={reload}>{word(t, `readonly.${why}`)}</RestartLine> : word(t, `readonly.${why}`)}</Band>)}
       {switchedOff.length > 0 && (
         <Band tone="warn" size="table" /* noDetails: what the settings say, not a rejection */ actions={anyKillOn ? <TextButton isDisabled={killOff} onPress={openKill}>{t('enableAll')}</TextButton> : undefined}>
           {t('killed', { where: switchedOff.join(', ') })}
@@ -315,7 +369,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
           // With no hook the kit draws only this state, no toolbar: the first hook is added from here.
           // The kill switch is not offered here: with the switch off there is nothing for it to stop, and with it on the all-off
           // note above carries "Turn hooks back on…".
-          empty={<EmptyState size="sm" icon="terminal" title={t('empty.title')} body={t('empty.body')} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
+          empty={<EmptyState size="sm" icon="bolt" title={t('empty.title')} body={t('empty.body')} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
         />
       </CardScope>
       {dlg?.kind === 'disable' && killScope !== '' && (
@@ -357,7 +411,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
             dlg.row.del ? t('del.hiddenRemoved', { where: scopeLabel(dlg.row.scope, t) }) : t('del.effect', { when: whenText(dlg.row.hook, t), where: scopeLabel(dlg.row.scope, t) }),
             t(dlg.row.del?.ok ? 'del.hiddenEffect' : 'del.effect2'),
           ]}
-          note={markHidden(dlg.row.hook.command)}
+          note={hookText(dlg.row.hook.command, 'command')}
           confirmLabel={t('del.confirm')}
           tone="danger"
           onConfirm={() => {
@@ -369,7 +423,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
           }}
         />
       )}
-      {dlg?.kind === 'how' && <HookHowDialog agentOff={agentScopes(kills, cwd !== undefined).length === 0} localByHand={cwd !== undefined && kills.includes('local')} onAgent={() => { setDlg({ kind: 'ask' }); }} onSelf={() => { setDlg({ kind: 'edit', row: null }); }} onClose={() => { setDlg(null); }} />}
+      {dlg?.kind === 'how' && <HookHowDialog computer={computer} agentOff={agentScopes(kills, cwd !== undefined).length === 0} localByHand={cwd !== undefined && kills.includes('local')} onAgent={() => { setDlg({ kind: 'ask' }); }} onSelf={() => { setDlg({ kind: 'edit', row: null }); }} onClose={() => { setDlg(null); }} />}
       {dlg?.kind === 'ask' && <HookAskDialog at={at} computer={computer} scopes={kills} onClose={() => { setDlg(null); }} />}
       {dlg?.kind === 'edit' && hold && !dlg.row?.editWhy && <HookEdit at={at} hold={hold} block={block} change={change} computer={computer} hook={dlg.row?.hook ?? null} onClose={() => { setDlg(null); }} reload={reload} fresh={fresh} />}
     </Stack>

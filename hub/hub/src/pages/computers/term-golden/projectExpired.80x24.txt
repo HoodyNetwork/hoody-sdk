@@ -3,22 +3,22 @@
  Projects group your computers. Each computer is in one project.
   Computers   Servers   Projects
  ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
- ▸ How projects work  Group work by client and choose who has access.         █
- / Search projects                     3 projects  [↻ Refresh]  More actions ▾█
- ▌ █ Acme storefront›                                                        ⋯█
-   █   Acme client · 3 computers › · Only you · No project rules              █
-   █ Experiments›                                                            ⋯█
-   █   Lab · 2 computers › · Only you · No project rules                      █
-   █ Home base›  First project                                               ⋯█
-   █   Personal · 1 computer › · Only you · Project rules set                 █
-                                                                              █
- Questions                                                                    █
- ▸ What does a new computer come with?                                        █
- ▸ What are realms and projects?                                              █
- ▸ What does First project mean?                                              █
- ▸ How do I let somebody else use a computer?                                 █
- ▸ What can I do in a project shared with me?                                 ▀
- ▸ Why is a project marked “Not in this realm”?
- ▸ Who can open my computer's programs?
- ▸ How does the firewall work, and what does No internet block?
+ ▸ How projects work  Group work by client and choose who has access.
+ / Search projects                      3 projects  [↻ Refresh]  More actions ▾
+ ▌ █ Acme storefront›                                                         ⋯
+   █   Acme client · 3 computers › · Only you · No project rules
+   █ Experiments›                                                             ⋯
+   █   Lab · 2 computers › · Only you · No project rules
+   █ Home base›  First project                                                ⋯
+   █   Personal · 1 computer › · Only you · Project rules set
+
+
+
+
+
+
+
+
+
+ ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -9,7 +9,7 @@
 // read of the list never re-bases an open form silently. A record deleted elsewhere while its form is open keeps the form
 // and its draft (Save off, "Add it as a new record").
 import {
-  AnatomySection, Band, Button, CellLines, ConfirmDialog, DataTable, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, InfoTip, NumberField, Select, Stack, TextField,
+  AnatomySection, Band, Button, CellLines, ConfirmDialog, DataTable, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, InfoTip, NumberField, RowNote, Select, Stack, TextField,
   createColumnHelper, formatDateTime, formatRelative, useDataView, useDrawerParam, useStrings,
 } from '@kit';
 import { hostEnv } from '@core';
@@ -172,7 +172,7 @@ export function Dns({ d }: { d: Domain }) {
       // The value takes the room (a DKIM key, an SRV line) and wraps whole; managed records fold their lock note into the name cell.
       col.accessor('name', {
         header: t('col.recordName'),
-        meta: { pinned: true, minWidth: 160, grow: 1 },
+        meta: { pinned: true, minWidth: 160, grow: 1, wraps: true },
         cell: (c) => {
           const name = c.getValue() === '@' ? t('dns.apexName') : c.getValue();
           const by = c.row.original.managedBy;
@@ -181,14 +181,16 @@ export function Dns({ d }: { d: Domain }) {
           return (
             <CellLines>
               {name}
-              <InfoTip text={t(`dns.keptWhy.${by}`)} subject={label}>
-                {label}
-              </InfoTip>
+              <RowNote>
+                <InfoTip text={t(`dns.keptWhy.${by}`)} subject={label}>
+                  {label}
+                </InfoTip>
+              </RowNote>
             </CellLines>
           );
         },
       }),
-      col.accessor('type', { header: t('col.type'), meta: { width: '76px', priority: 1, list: 'status' } }),
+      col.accessor('type', { header: t('col.type'), meta: { size: 'fit', minWidth: 76, priority: 1, list: 'status' } }),
       col.accessor((r) => recordData(r), { id: 'value', header: t('col.value'), meta: { priority: 1, grow: 3, minWidth: 200, wraps: true, listWraps: true } }),
       // The cache time it is served with ("1 hour"); empty when the domain's DNS does not say.
       col.accessor((r) => r.ttl ?? -1, { id: 'ttl', header: t('col.ttl'), meta: { width: '104px', priority: 3, listLabel: true }, cell: (c) => (c.row.original.ttl === null ? '' : ttlWords(t, c.row.original.ttl)) }),
@@ -330,7 +332,7 @@ export function Dns({ d }: { d: Domain }) {
             },
           ]}
           storageKey="domains-dns"
-          empty={<EmptyState size="compact" icon="globe" title={off === undefined ? t('dns.empty') : t('dns.emptyReadOnly')} />}
+          empty={<EmptyState size="compact" icon="dns" title={off === undefined ? t('dns.empty') : t('dns.emptyReadOnly')} />}
         />
       </AnatomySection>
       {pinRec && (

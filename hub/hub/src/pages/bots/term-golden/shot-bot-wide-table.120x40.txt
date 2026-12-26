@@ -3,33 +3,33 @@
  Computers             │  Chief  ● Working                                                    [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │    Service: worker
- Demo                  │    Description: Background jobs for orders
- Vault                 │    Status: restarting
-                       │    Memory: 380 MB
-On atlas ▾             │    Restarts: 12
- Programs              │    Uptime: 3 minutes
- Schedules             │
- Scripts               │    Service: backup
- Logs                  │    Description: Nightly backups to storage
- Tunnels               │    Status: stopped
- Notes                 │    Memory: 0 MB
- AI    Waiting for you │    Restarts: 0
- VMs                   │    Uptime: none                                                                              █
-                       │                                                                                              █
-                       │    Service: metrics                                                                          █
-                       │    Description: Collects server statistics                                                   █
-                       │    Status: running                                                                           █
-                       │    Memory: 74 MB                                                                             █
-                       │    Restarts: 2                                                                               █
-Account                │    Uptime: 9 days                                                                            █
- Plans & Billing       │                                                                                              █
- Referrals             │    The worker keeps restarting. Want me to read its log?                                     █
- Keys and tokens       │                                                                                              █
- API                   │    … Working…                                                                        [Stop]  █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    Status: stopped
+ Demo                  │    Memory: 0 MB
+ Vault                 │    Restarts: 0
+                       │    Uptime: none
+On atlas ▾             │
+ Programs              │    Service: metrics
+ Schedules             │    Description: Collects server statistics
+ Scripts               │    Status: running
+ Logs                  │    Memory: 74 MB
+ Tunnels               │    Restarts: 2
+ Notes                 │    Uptime: 9 days
+ AI    Waiting for you │
+ VMs                   │    The worker keeps restarting. Want me to read its log?
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+                       │    │  Chief asks for your OK                                                              │  █
+                       │    │ For the task: Draft reply to a reader                                                │  █
+                       │    │                                                                                      │  █
+                       │    │ Run a command that changes files in the shop repository                              │  █
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+Account                │    │ ▸ Why am I asked?                                                                    │  █
+ Plans & Billing       │    │ The live conversation is unavailable                                                 │  █
+ Referrals             │    │ [Open task]                                                                          │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    ▘ Working on: Read deploy log ! 1 task needs approval · 19 d                      [Stop]  █
+ Notifications      26 │                                                                                              █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

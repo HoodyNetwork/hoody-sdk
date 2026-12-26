@@ -1,7 +1,7 @@
 {
   "mic.label": "说话",
   "mic.why.notSetUp": "此 Bot 尚未设置语音",
-  "mic.why.agentOld": "这台电脑上的智能体尚不支持语音。前往“电脑”页面更新",
+  "mic.why.agentOld": "这台电脑上的智能体尚不支持语音。",
   "mic.why.ownTab": "在单独的标签页中打开 Hub 即可说话",
   "bar.label": "说话",
   "hold.idle": "按住说话",

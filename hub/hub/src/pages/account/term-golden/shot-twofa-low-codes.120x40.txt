@@ -7,16 +7,16 @@
  Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
- Vault                 │  Signing in asks for a code from your       ! Backup codes
-                       │  authenticator app, or a backup code.       left: 2
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────▄
+ Vault                 │  Signing in also asks for a code.           ! Backup codes
+                       │                                             left: 2
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Programs              │                                                                                           █
  Schedules             │  Ask for a code when API keys change                                              [■ on ] █
  Scripts               │  Creating an API key, or changing its access settings, then needs a code from             █
  Logs                  │  your authenticator app.                                                                  █
  Tunnels               │                                                                                           █
- Notes                 │                                                                                           ▀
- AI    Waiting for you │
+ Notes                 │                                                                                           █
+ AI    Waiting for you │                                                                                           ▀
  VMs                   │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
                        │
                        │  No passcode

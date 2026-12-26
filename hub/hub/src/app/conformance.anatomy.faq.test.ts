@@ -1,7 +1,8 @@
 // Page FAQ conformance. A page keeps its rules and explanations in `pages/<page>/faq.ts`, which has
 // ONE form: an exported `pageFaq(t)` that declares `const items = [ { id, q, a }, … ]` as a literal array and returns `{ items, byId }`. Every `q` is
 // `t('faq.<id>.q')`; every `a` is `t('faq.<id>.a')` or a conditional between such calls of the id's answer variants (`faq.<id>.a.<variant>`);
-// `byId` maps each id to its own `items[i]`. The page's archetype root (Detail/Table/Settings/Dashboard/Wizard/ListDetail Page) is given the
+// `byId` maps each id to its own `items[i]`. An item may name its screen (`on: '<screen>'`) and its heading
+// (`group: t('faq.group.<name>')`; every question of a screen has one, or none). The page's archetype root (Detail/Table/Settings/Dashboard/Wizard/ListDetail Page) is given the
 // builder's result once, as `faq={pageFaq(t)}` (or a name bound to it, or a conditional between that and nothing); a FaqLink or an overlay
 // `faq={{ item, label }}` names `byId.<id>` of the same builder. Anything else in faq.ts or at those sites is an offence, not a case to judge.
 // The source is read as a syntax tree. The length of the answers is the detector's job (layout.explain). `faqProblems` is pure so its own
@@ -136,6 +137,8 @@ const hasJsx = (n: ts.Node): boolean => ts.isJsxElement(n) || ts.isJsxSelfClosin
 const SRC = join(import.meta.dirname, '..');
 
 const ID = /^[a-z][a-zA-Z0-9]*$/;
+/** a heading the questions stand under */
+const GROUP_KEY = /^faq\.group\.[a-z]{2,}$/;
 const PAGE_FAQ = /^pages\/([^/]+)\/faq\.ts$/;
 const ARCHETYPE = /^(?:Detail|Table|Settings|Dashboard|Wizard|ListDetail)Page$/;
 const PLURAL = /_(?:zero|one|two|few|many|other)$/;
@@ -145,7 +148,8 @@ const unparen = (e: ts.Expression): ts.Expression => (ts.isParenthesizedExpressi
 const propName = (n: ts.PropertyName): string | undefined => (ts.isIdentifier(n) || ts.isStringLiteralLike(n) ? n.text : undefined);
 
 // ── faq.ts: the one form ──
-function builderProblems(rel: string, src: string, table: Record<string, unknown>): string[] {
+/** `ons`: filled with the screen each item is on (its literal `on`), for the page's roots below; '' an item without one */
+function builderProblems(rel: string, src: string, table: Record<string, unknown>, ons: Map<string, string>): string[] {
   const out: string[] = [];
   const sf = parse(rel, src);
   const fns: ts.FunctionDeclaration[] = [];
@@ -187,6 +191,9 @@ function builderProblems(rel: string, src: string, table: Record<string, unknown
     return false;
   };
   const ids: string[] = [];
+  /** per screen, a question with a heading and one without */
+  const grouped = new Map<string, string>();
+  const bare = new Map<string, string>();
   arr.elements.forEach((el, i) => {
     const o = unparen(el);
     if (!ts.isObjectLiteralExpression(o)) return void out.push(`${rel}: items[${i}] is not an object literal`);
@@ -197,15 +204,24 @@ function builderProblems(rel: string, src: string, table: Record<string, unknown
       if (props.has(k)) return void out.push(`${rel}: items[${i}] repeats the member ${k}`);
       props.set(k, p.initializer);
     }
-    if (props.size !== 3 || !props.has('id') || !props.has('q') || !props.has('a')) return void out.push(`${rel}: items[${i}] must hold exactly id, q and a`);
+    if (props.size !== 3 + Number(props.has('on')) + Number(props.has('group')) || !props.has('id') || !props.has('q') || !props.has('a')) return void out.push(`${rel}: items[${i}] must hold exactly id, q and a (and on, the screen it is on; and group, its heading)`);
     const idE = unparen(props.get('id')!);
     if (!ts.isStringLiteralLike(idE) || !ID.test(idE.text)) return void out.push(`${rel}: items[${i}] id must be a lower camelCase string literal`);
     const id = idE.text;
+    const onE = props.has('on') ? unparen(props.get('on')!) : null;
+    if (onE && (!ts.isStringLiteralLike(onE) || !ID.test(onE.text))) return void out.push(`${rel}: item '${id}' on must be a lower camelCase string literal`);
+    const on = onE ? (onE as ts.StringLiteralLike).text : '';
+    ons.set(id, on);
     ids.push(id);
+    if (props.has('group') && !tCall(props.get('group')!, GROUP_KEY, 'group')) out.push(`${rel}: item '${id}' group must be t('faq.group.<name>')`);
+    // a screen's questions stand under headings or none does (a question on 'link' stands on no screen)
+    if (on !== 'link') (props.has('group') ? grouped : bare).set(on, id);
+    else if (props.has('group')) out.push(`${rel}: item '${id}' is on 'link', where no heading is drawn: it takes no group`);
     if (!tCall(props.get('q')!, new RegExp(`^faq\\.${id}\\.q$`), 'q')) out.push(`${rel}: item '${id}' q must be t('faq.${id}.q')`);
     if (!tCall(props.get('a')!, new RegExp(`^faq\\.${id}\\.a(?:\\.[A-Za-z][A-Za-z0-9]*)?$`), 'a')) out.push(`${rel}: item '${id}' a must be t('faq.${id}.a') or a conditional between its variants`);
   });
   if (new Set(ids).size !== ids.length) out.push(`${rel}: an item id appears twice`);
+  for (const [on, id] of bare) if (grouped.has(on)) out.push(`${rel}: item '${id}' has no group beside questions that have one`);
   // the return
   const r = unparen(ret.expression);
   const props = ts.isObjectLiteralExpression(r) ? r.properties : null;
@@ -371,9 +387,17 @@ function faqKind(e: ts.Expression, c: Ctx, depth = 0): Kind {
   if (isParamName(e, c.checker)) return 'forwarded';
   return 'foreign';
 }
-/** The FaqSpec's look (`appearance: 'quiet'`): a string literal that holds no question, so it never makes items foreign. */
+/** The FaqSpec's look (`appearance: 'quiet'`) or its screen (`on: 'rules'`): a string literal that holds no question, so it never makes
+ *  items foreign. */
 function isLookProp(p: ts.ObjectLiteralElementLike): boolean {
-  return ts.isPropertyAssignment(p) && propName(p.name) === 'appearance' && ts.isStringLiteral(unparen(p.initializer));
+  return ts.isPropertyAssignment(p) && (propName(p.name) === 'appearance' || propName(p.name) === 'on') && ts.isStringLiteral(unparen(p.initializer));
+}
+/** The screen a root's faq names: the literal `on` of its object, also as one arm of a conditional against nothing. '' when it names none. */
+function screenOf(e: ts.Expression): string {
+  e = unparen(e);
+  if (ts.isConditionalExpression(e)) return screenOf(e.whenTrue) || screenOf(e.whenFalse);
+  const on = ts.isObjectLiteralExpression(e) ? e.properties.find((p) => isLookProp(p) && propName(p.name!) === 'on') : undefined;
+  return on ? (unparen((on as ts.PropertyAssignment).initializer) as ts.StringLiteral).text : '';
 }
 function itemsKind(e: ts.Expression, c: Ctx): Kind {
   e = unparen(e);
@@ -659,6 +683,11 @@ export function faqProblems(files: Record<string, string>): string[] {
     // faq.<id>.q | faq.<id>.a | faq.<id>.a.<variant> (and their plural forms _one/_other)
     const ids = new Map<string, { q: string[]; a: string[] }>();
     for (const [key, val] of Object.entries(table)) {
+      if (GROUP_KEY.test(key)) {
+        if (typeof val !== 'string' || !val.trim()) out.push(`${dir}/strings.en.json: ${key} has an empty text`);
+        else if (val.includes('*')) out.push(`${dir}/strings.en.json: ${key} is a heading: no bold in it`);
+        continue;
+      }
       const m = /^faq\.([^.]+)\.([qa])(?:\.[A-Za-z][A-Za-z0-9]*)?(?:_(?:zero|one|two|few|many|other))?$/.exec(key);
       if (!m) {
         if (key.startsWith('faq.')) out.push(`${dir}/strings.en.json: ${key} is not faq.<id>.q or faq.<id>.a (or an a.<variant>)`);
@@ -676,14 +705,16 @@ export function faqProblems(files: Record<string, string>): string[] {
       for (const q of e.q) if (!q.trim().endsWith('?')) out.push(`${dir}: faq.${id}.q must end with "?"`);
       for (const v of [...e.q, ...e.a]) if (!v.trim()) out.push(`${dir}: faq.${id} has an empty text`);
     }
-    out.push(...builderProblems(`${dir}/faq.ts`, faqSrc, table));
+    const ons = new Map<string, string>();
+    out.push(...builderProblems(`${dir}/faq.ts`, faqSrc, table, ons));
 
     // the views: the archetype root gets the builder's result once; every FaqLink / overlay item names an item of this page
     const views = Object.keys(files).filter((f) => f.startsWith(`${dir}/`) && isSource(f));
     // every archetype root given the builder: its file, and whether it is a second-root-capable wizard (below)
     // `tag` and `bind` serve the TablePage + ListDetailPage pair below; `bind` is the symbol of `items` in a faq written { items } or { items: x }
     // `el` is the root's element (its JSX node), for the pair's never-together proof
-    const roots: { file: string; wizardOwn: boolean; tag: string; bind?: ts.Symbol; el: ts.Node }[] = [];
+    // `on` is the screen its faq names (faq={{ items, on: 'rules' }}), '' when none
+    const roots: { file: string; wizardOwn: boolean; tag: string; bind?: ts.Symbol; el: ts.Node; on: string }[] = [];
     const program = viewProgram(files, views);
     const checker = program.getTypeChecker();
     const sfs = views.map((f) => program.getSourceFile(f)!);
@@ -842,7 +873,7 @@ export function faqProblems(files: Record<string, string>): string[] {
                 const bind = only && ts.isShorthandPropertyAssignment(only) && only.name.text === 'items' ? checker.getShorthandAssignmentValueSymbol(only)
                   : only && ts.isPropertyAssignment(only) && ts.isIdentifier(only.name) && only.name.text === 'items' && ts.isIdentifier(unparen(only.initializer)) ? checker.getSymbolAtLocation(unparen(only.initializer))
                   : undefined;
-                roots.push({ file: f, wizardOwn, tag, bind, el: ts.isJsxOpeningElement(owner) ? owner.parent : owner });
+                roots.push({ file: f, wizardOwn, tag, bind, el: ts.isJsxOpeningElement(owner) ? owner.parent : owner, on: screenOf(ex) });
               }
             }
           }
@@ -891,6 +922,21 @@ export function faqProblems(files: Record<string, string>): string[] {
       visitSafe(sf);
     }
     if (roots.length === 0) out.push(`${dir}: faq.ts exists but no archetype page passes it the builder's result as faq={...}`);
+    // One list for several screens of a page: every item names the screen it is on, every root the screen it draws, and each screen has one
+    // root. No question is lost: an item's screen has its root, or it is on 'link' and a view names it as byId.<id>.
+    const screens = [...ons.values()].some((on) => on !== '');
+    if (screens || roots.some((r) => r.on !== '')) {
+      for (const [id, on] of ons) {
+        if (on === '') out.push(`${dir}/faq.ts: item '${id}' names no screen (on), as the page's other questions or its views do`);
+        else if (on === 'link' ? !views.some((f) => new RegExp(String.raw`\bbyId\.${id}\b`).test(files[f]!)) : !roots.some((r) => r.on === on))
+          out.push(`${dir}/faq.ts: item '${id}' is on '${on}', which ${on === 'link' ? 'needs a view that names it as byId.' + id : 'no archetype page draws'}`);
+      }
+      for (const r of roots) {
+        if (r.on === '' || ![...ons.values()].includes(r.on) || r.on === 'link') out.push(`${r.file}: faq={...} names ${r.on === '' ? 'no screen' : `the screen '${r.on}'`}, which no question is on`);
+        else if (roots.some((o) => o !== r && o.on === r.on)) out.push(`${r.file}: the screen '${r.on}' is drawn by more than one archetype page; a screen has one FAQ root`);
+      }
+      continue;
+    }
     // One FAQ root per page. The one exception: a second root that is a WizardPage in another view
     // file than the first, given the page's own pageFaq(t) (a wizard route of the page, such as New script, never shown with the list).
     // The same holds for a ListDetailPage in another view file given pageFaq(t) (a tab of the page with its own list pane, such as
@@ -956,6 +1002,22 @@ describe('page FAQ conformance: fixtures', () => {
   bad('a byId entry that points at another item', with_({ 'pages/x/faq.ts': FAQ_TS.replace("rate: items[0]!", "rate: items[1]!") }), /byId\.rate must be items\[i\]/);
   bad('a helper beside pageFaq', with_({ 'pages/x/faq.ts': `${FAQ_TS}\nconst z = t('faq.lost.a');` }), /holds something other than the exported pageFaq/);
 
+  // the headings
+  const GROUPED = (a: string, b: string, words: Record<string, string> = { 'faq.group.pay': 'Paying' }): Record<string, string | null> => ({
+    'pages/x/faq.ts': `export function pageFaq(t: (k: string) => string) {\n  const items = [{ id: 'rate', q: t('faq.rate.q'), a: t('faq.rate.a')${a} }, { id: 'late', q: t('faq.late.q'), a: t('faq.late.a')${b} }];\n  return { items, byId: { rate: items[0]!, late: items[1]! } };\n}`,
+    'pages/x/strings.en.json': T({ 'faq.rate.q': 'How?', 'faq.rate.a': 'x', 'faq.late.q': 'When?', 'faq.late.a': 'y', ...words }),
+  });
+  const PAY = ", group: t('faq.group.pay')";
+  it('questions under a heading of the table are clean', () => expect(faqProblems(with_(GROUPED(PAY, PAY)))).toEqual([]));
+  bad('a question without a heading beside one with', with_(GROUPED(PAY, '')), /item 'late' has no group beside questions that have one/);
+  bad('a heading that is not of the table', with_(GROUPED(PAY, ", group: 'Paying'")), /item 'late' group must be t\('faq\.group\.<name>'\)/);
+  bad('a heading read under another kind of key', with_(GROUPED(PAY, ", group: t('faq.rate.q')")), /item 'late' group must be t\('faq\.group\.<name>'\)/);
+  bad('a heading the table does not hold', with_(GROUPED(PAY, ", group: t('faq.group.late')")), /reads faq\.group\.late which the table does not hold/);
+  bad('a heading no question stands under', with_(GROUPED(PAY, PAY, { 'faq.group.pay': 'Paying', 'faq.group.old': 'Old' })), /faq\.group\.old is in the table but no item reads it/);
+  bad('an empty heading', with_(GROUPED(PAY, PAY, { 'faq.group.pay': ' ' })), /faq\.group\.pay has an empty text/);
+  bad('a heading with stars', with_(GROUPED(PAY, PAY, { 'faq.group.pay': '**Paying**' })), /no bold in it/);
+  bad('a heading on a question no page draws', with_(GROUPED(PAY, `, on: 'link'${PAY}`)), /item 'late' is on 'link', where no heading is drawn/);
+
   // the views
   bad('no view passing the builder', with_({ 'pages/x/view.tsx': 'export function V() { return <TablePage />; }' }), /no archetype page passes it/);
   bad('a root given an empty faq', with_({ 'pages/x/view.tsx': 'export function V() { return <TablePage faq={[]} />; }' }), /faq=\{\.\.\.\} is empty/);
@@ -967,6 +1029,24 @@ describe('page FAQ conformance: fixtures', () => {
   bad('a builder imported from another page under the same name', with_({ 'pages/x/view.tsx': "import { pageFaq } from '../other/faq';\nexport function V() { const f = pageFaq(t); return <TablePage faq={f}><FaqLink item={f.byId.rate}>more</FaqLink></TablePage>; }" }), /does not come from pages\/x\/faq\.ts/);
   bad('a faq given to a descendant that may drop it', with_({ 'pages/x/view.tsx': view('export function V() { const f = pageFaq(t); return <TablePage><Child faq={f} /></TablePage>; }') }), /no archetype page passes it/);
   bad('two archetype roots', with_({ 'pages/x/view.tsx': view('export function V() { const f = pageFaq(t); return <><TablePage faq={f} /><SettingsPage faq={f} /></>; }') }), /one FAQ root/);
+  // one list for several screens: each question names its screen, each root the screen it draws
+  const ONS = (a: string, b: string): Record<string, string | null> => ({
+    'pages/x/faq.ts': `export function pageFaq(t: (k: string) => string) {\n  const items = [{ id: 'rate', q: t('faq.rate.q'), a: t('faq.rate.a')${a} }, { id: 'late', q: t('faq.late.q'), a: t('faq.late.a')${b} }];\n  return { items, byId: { rate: items[0]!, late: items[1]! } };\n}`,
+    'pages/x/strings.en.json': T({ 'faq.rate.q': 'How?', 'faq.rate.a': 'x', 'faq.late.q': 'When?', 'faq.late.a': 'y' }),
+    'pages/x/view.tsx': view("export function V() { const { items } = pageFaq(t); return <TablePage faq={{ items, on: 'one' }} />; }"),
+  });
+  const TWO = (on: string, more = '') => view(`export function W({ open }: any) { const { items, byId } = pageFaq(t); return <DetailPage faq={open ? { items, on: '${on}' } : undefined}>${more}</DetailPage>; }`);
+  it('questions that each name their screen, with one root for each screen, are clean; so is one on "link" that a view names', () => {
+    expect(faqProblems(with_({ ...ONS(", on: 'one'", ", on: 'two'"), 'pages/x/b.tsx': TWO('two') }))).toEqual([]);
+    expect(faqProblems(with_({ ...ONS(", on: 'one'", ", on: 'link'"), 'pages/x/b.tsx': view('export function L() { const { byId } = pageFaq(t); return <FaqLink item={byId.late}>more</FaqLink>; }') }))).toEqual([]);
+  });
+  bad('a question on a screen no page draws', with_(ONS(", on: 'one'", ", on: 'two'")), /item 'late' is on 'two', which no archetype page draws/);
+  bad('a question on "link" that no view names', with_(ONS(", on: 'one'", ", on: 'link'")), /item 'late' is on 'link', which needs a view that names it/);
+  bad('a question without a screen beside one with', with_(ONS(", on: 'one'", '')), /item 'late' names no screen/);
+  bad('a screen that is not a literal', with_(ONS(", on: 'one'", ', on: where')), /item 'late' on must be a lower camelCase string literal/);
+  bad('a root on a screen no question is on', with_({ ...ONS(", on: 'one'", ", on: 'one'"), 'pages/x/b.tsx': TWO('two') }), /names the screen 'two', which no question is on/);
+  bad('a root that names no screen beside one that does', with_({ ...ONS(", on: 'one'", ", on: 'one'"), 'pages/x/b.tsx': view('export function W() { return <DetailPage faq={pageFaq(t)} />; }') }), /names no screen, which no question is on/);
+  bad('two roots on one screen', with_({ ...ONS(", on: 'one'", ", on: 'one'"), 'pages/x/b.tsx': TWO('one') }), /a screen has one FAQ root/);
   // the wizard exception: only a WizardPage in another file, given pageFaq(t) itself
   const WIZ = (faq: string, tag = 'WizardPage') => view(`export function W({ done }: any) { return <${tag} faq={${faq}} />; }`);
   it('a second root that is a WizardPage in another view file, given pageFaq(t) (bare or against undefined), is clean', () => {

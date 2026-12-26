@@ -80,6 +80,7 @@
   "tile.fill": "Un recuadro: borde discontinuo, fondo y contenido en vertical",
   "tile.plain": "Simple y centrado, solo con borde",
   "problems.title": "Problemas detectados al revisar código",
+  "stateRow.title": "Filas con estado",
   "problems.label": "Problemas",
   "problems.labelPlain": "Problemas, solo lectura",
   "problems.notDefined": "“fetch” no está definido",

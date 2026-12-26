@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Email               3 │ │▌Setup                     │                                                                █
+ Domains               │ │ People                    │   ┌─────────────────────────────────────────────────────────┐  █
+ Board                 │ │ Chats                     │   │ GET IT WORKING                              4 OF 5 DONE │  █
+ Demo                  │ │ Settings                  │   │ It answers in private chats, but in groups it sees only │  █
+ Vault                 │                             │   │ commands and replies.                                   │  █
+                       │                             │   │ Next: Let it read groups                                │  █
+On atlas ▾             │                             │   │ ━━━━━━━━━━━ ━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │  █
+ Programs              │                             │   └─────────────────────────────────────────────────────────┘  █
+ Schedules             │                             │                                                                █
+ Scripts               │                             │    ✓  Connect the app                                 Running  █
+ Logs                  │                             │    ✓  Become its owner                                    Ana  █
+ Tunnels               │                             │   ┌─────────────────────────────────────────────────────────┐  █
+ Notes                 │                             │   │  Optional   Privacy on                                  │  █
+ AI    Waiting for you │                             │   │ Let it read groups                                      │  █
+ VMs                   │                             │   │ In groups it sees only commands and replies.            │  █
+                       │                             │   │                                                         │  █
+                       │                             │   │ IN THE CHAT APP ───────────────────── Open @BotFather ⇗ │  █
+                       │                             │   │ 01  Send /setprivacy [copy] to @BotFather and choose    │  █
+                       │                             │   │     Disable                                             │  █
+                       │                             │   │ 02  Pick @atlas_support_bot [copy]                      │  █
+                       │                             │   │                                                         │  █
+Account                │                             │   │ BACK HERE ───────────────────────────────────────────── │  █
+ Plans & Billing       │                             │   │ 03  Add the Bot to each group again                     │  █
+ Referrals             │                             │   │ 04  Pause and resume this app                           │  █
+ Keys and tokens       │                             │   │     [Restart and check]                                 │  █
+ API                   │                             │   │ With privacy on     It sees commands and replies to it  │  █
+ Notifications      26 │                             │   │ With privacy off    It sees every message in the group  │  ▀
+ Account               │                             │   │ Reaches a group     When the Bot joins it again         │
+                       │                             │   │ Read by this page   When the app starts                 │
+ + Rent servers        │                             │   │ Admin of one group  Reads that group only; the warning  │
+ Guide                 │                             │   │                     stays                               │
+ Support             2 │                             │   │ ▸ Why turn privacy off?                                 │
+                       │                             │   └─────────────────────────────────────────────────────────┘
+hub.example.test       │                             │    ✓  Add it to a group                      Optional 1 group
+ Page shortcuts paused

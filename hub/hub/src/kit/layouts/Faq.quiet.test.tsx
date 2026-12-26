@@ -8,6 +8,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Faq, type FaqItem } from './Faq';
+import { openQuestions } from './faq.testkit';
 
 const css = readFileSync(path.join(import.meta.dirname, 'Faq.module.css'), 'utf8');
 const ITEMS: FaqItem[] = [
@@ -30,13 +31,25 @@ describe('Faq appearance="quiet"', () => {
     await mount(() => <Faq faq={{ items: ITEMS, appearance: 'quiet' }} />);
     const section = document.getElementById('faq') as HTMLElement;
     expect(section.className).toMatch(/quiet/);
+    openQuestions();
     expect(screen.getByRole('button', { name: 'What is the rate?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Why is a payout held?' })).toBeInTheDocument();
   });
 
   it('without it the section has no variant class', async () => {
     await mount(() => <Faq faq={{ items: ITEMS }} />);
-    expect((document.getElementById('faq') as HTMLElement).className).not.toMatch(/quiet/);
+    expect((document.getElementById('faq') as HTMLElement).className).not.toMatch(/quiet|panel/);
+  });
+
+  it('"panel" marks the section as one of the page\'s cards, with the same questions, and is not quiet', async () => {
+    await mount(() => <Faq faq={{ items: ITEMS, appearance: 'panel' }} />);
+    const section = document.getElementById('faq') as HTMLElement;
+    expect(section.className).toMatch(/panel/);
+    expect(section.className).not.toMatch(/quiet/);
+    openQuestions();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Questions', 'What is the rate?', 'Why is a payout held?']);
+    // The rows keep clear of the frame at the sides.
+    expect(css).toMatch(/\.panel \.groups\[data-plain\] \{\s*padding-inline: var\(--sp-3\);\s*\}/);
   });
 
   it('its rules: ink underline on hover and focus, no accent hover bar, no blue, no dash', () => {

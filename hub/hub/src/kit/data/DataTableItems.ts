@@ -12,6 +12,13 @@ export interface RowLike<T> {
 export interface TableGroup {
   id: string;
   label: string;
+  /** Names people gave that tell more of the group, shown on hover and on keyboard focus of its header, one a line: the
+   *  server a computer runs on and its city (`useServerTips`). Empty while nothing is known: the header keeps its element
+   *  and the focus when the answer comes. The terminal, a sheet and a touch screen show none. */
+  tip?: readonly string[];
+  /** The names a phone shows in `tip`'s place, as nothing hovers there: one quiet line under the group's name, on a touch
+   *  screen and a narrow inline header (under 600px) only. Empty: no line. */
+  touchLine?: readonly string[];
   /** Extra content after the count: status chips and short actions. On an inline header it keeps the name's line at
    *  every width (the label gives way, ending in an ellipsis), so keep it short; a sentence goes in `text`. */
   extra?: ReactNode;

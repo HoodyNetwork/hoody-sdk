@@ -50,6 +50,7 @@
   "zip.title": "下载文件夹",
   "zip.lede": "每个文件夹会打包成一个 .zip 文件，从 {{name}} 直接下载到浏览器。下载进度会在浏览器中显示。",
   "zip.notRunning": "启动电脑后即可下载其文件。",
+  "zip.noKit": "这台电脑创建时未包含 Hoody Kit，因此没有下载所需的“文件”工具。",
   "zip.noAddress": "这台电脑的“文件”工具还没有访问地址。",
   "zip.field": "文件夹",
   "zip.fieldHelp": "完整路径，例如 /home/me/project。",

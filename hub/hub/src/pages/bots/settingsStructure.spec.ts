@@ -1,6 +1,6 @@
 // Playwright: every section of the Bot settings drawer (a kit Section: title and one description) draws whole at
 // phone and desktop widths: its title and description are visible, nothing runs past the drawer's edge or is cut by a clipping box,
-// Helpers shows who does the work and then the Hoody model settings holding model routing, and Advanced shows its four values as Facts.
+// Helpers asks its one question and then holds the rest in a fold, and Advanced shows its three values and nothing to press.
 import { expect, type Locator } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -42,7 +42,7 @@ async function cutIn(box: Locator): Promise<string[]> {
 const SECTIONS: Array<[string, string, string, string]> = [
   ['model', 'bot-set-model', 'model.title', 'model.explainer'],
   ['behaviour', 'bot-set-behaviour', 'behaviour.title', 'behaviour.desc'],
-  ['workers', 'bot-set-workers', 'workers.who.title', 'workers.desc'],
+  ['workers', 'bot-set-workers', 'workers.title', 'workers.desc'],
   ['guardrails', 'bot-set-guard', 'guard.title', 'guard.desc'],
   ['voice', 'bot-set-voice', 'voice.title', 'voice.desc'],
   ['advanced', 'bot-set-advanced', 'advanced.title', 'advanced.desc'],
@@ -66,26 +66,29 @@ for (const width of [320, 390, 768, 1350]) {
       });
     }
 
-    test('Helpers: who does the work first, then the Hoody model settings that hold model routing', async ({ hubPage: page }) => {
+    test('Helpers: the question first, then the fold, whose open fields are whole too', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=workers`, { state: 'workersRouting' });
-      const dlg = page.getByRole('dialog');
-      const who = dlg.getByRole('heading', { name: strings['workers.who.title'], exact: true });
-      const hoody = dlg.getByRole('group', { name: strings['workers.llm.title'] });
-      const routing = hoody.getByRole('radiogroup', { name: strings['routing.mode'], exact: true });
-      await expect(who).toBeVisible();
-      await expect(routing).toBeVisible();
-      const [a, b] = [await who.boundingBox(), await routing.boundingBox()];
+      const box = page.getByRole('dialog').locator('#bot-set-workers');
+      const question = box.getByText(strings['helpers.which'], { exact: true });
+      const fold = box.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
+      await expect(question).toBeVisible();
+      await expect(fold).toBeVisible();
+      const [a, b] = [await question.boundingBox(), await fold.boundingBox()];
       expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
+      await fold.click();
+      await expect(box.getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) })).toBeVisible();
+      expect(await cutIn(box)).toEqual([]);
+      await noSideScroll(page);
     });
 
-    test('Advanced: four facts, the routing one with its way to Helpers', async ({ hubPage: page }) => {
+    test('Advanced: three values, each with its sentence, and nothing to press', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=advanced`);
-      const dlg = page.getByRole('dialog');
-      for (const k of ['advanced.routing', 'advanced.async', 'advanced.wait', 'advanced.items'] as const) await expect(dlg.getByText(strings[k], { exact: true })).toBeVisible();
-      // The section's one action stays drawn in its bar at every width: a bar with no primary keeps its first action out
-      // of "More" when narrow (the kit's actionSplit), so it is never a lone ⋯.
-      await expect(dlg.getByRole('button', { name: strings['advanced.routing.seeHelpers'] })).toBeVisible();
-      await expect(dlg.getByRole('button', { name: 'More actions', exact: true })).toHaveCount(0);
+      const box = page.getByRole('dialog').locator('#bot-set-advanced');
+      for (const k of ['advanced.async', 'advanced.wait', 'advanced.items'] as const) {
+        await expect(box.getByText(strings[k], { exact: true })).toBeVisible();
+        await expect(box.getByText(strings[`${k}.help`])).toBeVisible();
+      }
+      await expect(box.getByRole('switch')).toHaveCount(0);
     });
   });
 }

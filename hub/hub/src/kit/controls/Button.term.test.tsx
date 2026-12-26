@@ -10,6 +10,7 @@
 // - IconButton: its label in brackets; pressed marks ✓; description/disabledReason as the soft reason
 // - pure (Button.pure.ts): chipFor, buttonLook, anchorProps, softDisabled, softDisabledProps, isChipVariant
 import { expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, Text } from '../../term/prim';
 import { setColourTier, setThemeMode } from '../../term/prim/tokens';
@@ -55,6 +56,22 @@ test('looks and sizes', async () => {
   expect(f).toMatch(/^ Small /m);
   expect(f).toContain('[+ Ask Ctrl+J]');
   t.renderer.destroy();
+});
+
+test('long words are cut with "…", or run over several lines, whole, where the caller asks for it (wrap); a link button too', async () => {
+  const words = 'Make a Bot that watches my website and tells me when it is down';
+  const drawn = async (button: ReactNode): Promise<string> => {
+    const t = await drawTest(<FocusRoot><Box dir="column" width={30}>{button}</Box></FocusRoot>, { width: 32, height: 6 });
+    const f = t.captureCharFrame();
+    t.renderer.destroy();
+    return f;
+  };
+  for (const one of [(wrap: boolean) => <Button wrap={wrap}>{words}</Button>, (wrap: boolean) => <LinkButton href="/bots" wrap={wrap}>{words}</LinkButton>]) {
+    expect(await drawn(one(false))).toContain('…');
+    const whole = await drawn(one(true));
+    expect(whole).not.toContain('…');
+    expect(whole.replace(/\s+/g, ' ')).toContain(words);
+  }
 });
 
 test('mono: the primary is reverse video and bold, a pad cell each side; a plain button keeps its brackets', async () => {
@@ -193,6 +210,24 @@ test('InlineActions: a long label wraps inside its button, whole, with its closi
   expect(flat(f), f).toContain(WHOLE);
   // Inside the 20-cell column: no line reaches past it.
   for (const l of f.split('\n')) expect(l.trimEnd().length, f).toBeLessThanOrEqual(20);
+  t.renderer.destroy();
+});
+
+test('InlineActions: a menu alone takes the label as its name; beside an action it is More actions', async () => {
+  const more = [{ id: 'discard', label: 'Discard', onAction: () => {} }];
+  const t = await drawTest(
+    <FocusRoot>
+      <Box dir="column">
+        <InlineActions label="Actions for build one" actions={[]} more={more} />
+        <InlineActions label="Actions for build two" actions={[{ id: 'o', label: 'Open', onPress: () => {} }]} more={more} />
+      </Box>
+    </FocusRoot>,
+    { width: 40, height: 4 },
+  );
+  await t.settle();
+  const tree = semanticsOf({ root: t.renderer.root, stdin: t.renderer.stdin });
+  expect(getByRole(tree, 'button', { name: 'Actions for build one' })).toBeDefined();
+  expect(getByRole(tree, 'button', { name: 'More actions' })).toBeDefined();
   t.renderer.destroy();
 });
 

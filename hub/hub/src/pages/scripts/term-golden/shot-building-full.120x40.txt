@@ -6,23 +6,23 @@
  Email               3 │  [▾ Being built on this device · 3]                                                          █
  Domains               │    This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to     █
  Board                 │  ! scripts. Make a script live, or discard a build or a change request, to start another.    █
- Demo                  │  [▾ Show the change requests]                                                                █
- Vault                 │  Job 01                                                                                   [⋯]█
-                       │    jobs/job-01.ts · now                                                                      █
-On atlas ▾             │  Job 02                                                                                   [⋯]█
- Programs              │    jobs/job-02.ts · 1 minute ago                                                             █
- Schedules             │  Job 03                                                                                   [⋯]█
-▌Scripts               │    jobs/job-03.ts · 2 minutes ago                                                            █
- Logs                  │  Job 04                                                                                   [⋯]█
- Tunnels               │    jobs/job-04.ts · 3 minutes ago                                                            █
- Notes                 │  Job 05                                                                                   [⋯]█
- AI    Waiting for you │    jobs/job-05.ts · 4 minutes ago                                                            █
- VMs                   │  Show all 29                                                                                 █
+ Demo                  │  ▾ Show the change requests                                                                  █
+ Vault                 │    Job 01                                                                                 [⋯]█
+                       │      jobs/job-01.ts · now                                                                    █
+On atlas ▾             │    Job 02                                                                                 [⋯]█
+ Programs              │      jobs/job-02.ts · 1 minute ago                                                           █
+ Schedules             │    Job 03                                                                                 [⋯]█
+▌Scripts               │      jobs/job-03.ts · 2 minutes ago                                                          █
+ Logs                  │    Job 04                                                                                 [⋯]█
+ Tunnels               │      jobs/job-04.ts · 3 minutes ago                                                          █
+ Notes                 │    Job 05                                                                                 [⋯]█
+ AI    Waiting for you │      jobs/job-05.ts · 4 minutes ago                                                          █
+ VMs                   │    [Show all 29]                                                                             █
                        │   Turn the store feed into a daily summary                 ● Stopped borealis 40 minutes ago █
                        │   [Open] [⋯]                                                                                 █
-                       │   Warn me when the disk fills up                       ● Ready to check atlas 12 minutes ago
-                       │   [Open] [⋯]
-                       │   Every Monday at 9:00, count last week… ● Building Running a code check atlas 3 minutes ago
+                       │   Warn me when the disk fills up                       ● Ready to check atlas 12 minutes ago █
+                       │   [Open] [⋯]                                                                                 █
+                       │   Every Monday at 9:00, count last week… ● Building Running a code check atlas 3 minutes ago ▀
                        │   [Open] [⋯]
 Account                │
  Plans & Billing       │  / Search                   Status ▾  Computer ▾

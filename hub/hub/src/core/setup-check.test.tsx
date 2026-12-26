@@ -79,7 +79,7 @@ describe('readSetupState: the free-server check', () => {
   });
 
   it('setupFixtures answers each check kind as the read gives it back', async () => {
-    const want: Array<[SetupKind, Parameters<typeof setupFixtures>[1], unknown]> = [
+    const want: Array<[SetupKind, Parameters<typeof setupFixtures>[1], object]> = [
       ['checkWaiting', {}, { kind: 'checkWaiting' }],
       ['checkRequired', {}, { kind: 'checkRequired', ahead: false }],
       ['checkRequired', { ahead: true }, { kind: 'checkRequired', ahead: true }],
@@ -93,7 +93,7 @@ describe('readSetupState: the free-server check', () => {
     for (const [kind, o, w] of want) {
       boot({ realm: 'all' });
       installTransport(fixtureTransport(setupFixtures(kind, o)));
-      expect(await readSetupState()).toEqual(w);
+      expect(await readSetupState()).toEqual({ ...w, nothingPaid: true });
     }
   });
 });

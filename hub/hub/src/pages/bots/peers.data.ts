@@ -13,12 +13,17 @@
 // Locks: a change holds its pair (pause, resume, Finish, remove), its two Bots in order (allow) or its Bot (messaging) while
 // it runs and while its outcome is unknown, on every Bot's page of this Hub session. When it settles, both Bots' reads are
 // taken again; a read that started before a change is never shown as its result.
-import { alive, api, capture, defineRoute, notifyPending, onAuthPurge, onTeardown, scrubMint, versionRoute, type Ctx, type Route } from '@core';
-import { useEffect, useSyncExternalStore } from 'react';
-import { ROUTES, computerTarget, rereadAfterPeerChange } from './data';
+//
+// Two waits are the page's own, not the helper's. Messaging on a computer whose agent is not signed in: the press signs it
+// in and waits until the agent knows its owner (peers.signin.ts), then turns messaging on. A permission that is set up: it
+// is done once the answering Bot's link works, which the Hoody API says in the link's address state (`linking` until then).
+import { alive, api, capture, defineRoute, notifyPending, onAuthPurge, onTeardown, scrubMint, signInOffered, versionRoute, type AgentLogin, type Ctx, type Route } from '@core';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { ROUTES, computerTarget, linkAddressOf, rereadAfterPeerChange, type AddressState } from './data';
 import { parseBotKey } from './logic';
 import { emit, reads, storeVersion, subscribe, type PeerRead } from './peers.store';
-import { mayHaveGoneThrough, peerFailureOf, stoppedStep, type LastAttempt, type PeerFailure, type PeerSide } from './peers.logic';
+import { SIGNED_OUT_REASON, mayHaveGoneThrough, ownerGate, ownerUnknown, peerFailureOf, stoppedStep, type LastAttempt, type LinkWait, type OwnerGate, type PeerFailure, type PeerSide, type PeerStep } from './peers.logic';
+import { readAgentLogin, untilOwnerKnown, type PeerSignIn } from './peers.signin';
 import {
   allowBotPeer,
   cleanupBotPeerContacts,
@@ -71,6 +76,7 @@ const CONTACT_CODES = [
   'internal_error',
   'service_unavailable',
   'restriction_unknown',
+  'hoody_auth_expired',
   'REFRESH_UNAVAILABLE',
 ] as const;
 /** The codes a create or new-key refusal keeps (its answer holds a key, so anything unlisted is dropped): every code the
@@ -224,6 +230,11 @@ export function asHelperError(e: unknown, leg: 'api' | 'agent' = 'api', method: 
     return Object.assign(new Error('not sent'), { status: SESSION_REFUSALS.includes(code) ? 403 : 400, code });
   }
   const status = typeof o.status === 'number' && Number.isInteger(o.status) ? o.status : 0;
+  // The agent's own Hoody login ended (409): it no longer knows its owner. Said in the words the helper has for that, so the
+  // page asks the agent's sign-in status before it calls it signed out (signedOutReason below).
+  if (leg === 'agent' && status === 409 && code === 'hoody_auth_expired') {
+    return Object.assign(new Error('refused'), { status, code: 'messaging_unavailable', details: { reason: 'owner_unknown' } });
+  }
   return Object.assign(new Error('refused'), { status, code, ...(method !== 'GET' && o.notApplied === true ? { notSent: true } : {}), ...details, ...data });
 }
 
@@ -329,7 +340,28 @@ export const keyOfRef = (b: { computerId: string; realm?: string | undefined; bo
 
 export type { PeerRead } from './peers.store';
 
-const EMPTY: PeerRead = Object.freeze({ messaging: null, messagingError: null, views: null, listError: null, loading: true, at: 0 });
+const EMPTY: PeerRead = Object.freeze({ messaging: null, messagingError: null, agentLogin: null, views: null, listError: null, loading: true, at: 0 });
+
+/** The page's own waits, in ms. */
+const TIMES = {
+  /** Turning messaging on, after a sign-in: how often the Bot's messaging is read, and for how long at most. */
+  readyPollMs: 3_000,
+  readyWaitMs: 120_000,
+  /** How often a Bot whose agent does not know its owner yet is read again while shown. */
+  quickReadMs: 10_000,
+  /** How often a change still on its way to Hoody's servers is read again while shown. */
+  checkMs: 10_000,
+  /** A link that is not ready after `linkWaitMs` is said to take longer than usual, and read every `linkSlowMs`. */
+  linkWaitMs: 480_000,
+  linkSlowMs: 30_000,
+};
+let times = { ...TIMES };
+/** Sets some of the waits (tests); without a value, all are back as shipped. */
+export function setPeerTimesForTests(p: Partial<typeof TIMES> = {}): void {
+  times = { ...TIMES, ...p };
+}
+/** How many times a Bot is read at the quicker pace before the section's usual one is enough. */
+const QUICK_READS = 30;
 
 // A cached read can outlive its section. Only a mounted section can show the outcome there.
 // The mount count lives here beside its users; the read store is in peers.store.ts.
@@ -383,6 +415,8 @@ export function refreshPeers(key: string, fresh = false): Promise<void> {
   emit();
   const p = (async () => {
     const [m, l] = await Promise.allSettled([getBotMessaging(t, bot), listBotPeers(t, { bot })]);
+    // An agent that does not know its owner may only need its sign-in: its own status tells the two apart.
+    const agentLogin = await loginIfOwnerUnknown(ctx, bot.computerId, m.status === 'fulfilled' ? m.value : null, m.status === 'rejected' ? peerFailureOf(m.reason) : null);
     const now = reads.get(key);
     if (!alive(ctx) || epoch !== epochOf(key) || (now && now.seq > seq && now.at > 0) || seq < (fencedBelow.get(key) ?? 0)) {
       if (now && inflight.get(key)?.seq === seq) {
@@ -403,10 +437,14 @@ export function refreshPeers(key: string, fresh = false): Promise<void> {
         if (view.status === 'active' || view.pair.state === 'removed') halfEnds.delete(view.pair.id);
       }
       retireRepairedResumeNotices(key, l.value);
+      for (const a of attemptsOf(key)) {
+        if (a.end === 'linking' && a.pairId && l.value.find((v) => v.pair.id === a.pairId)?.pair.state !== 'active') retireLinkWaits(a.pairId);
+      }
     }
     reads.set(key, {
       messaging: m.status === 'fulfilled' ? m.value : null,
       messagingError: m.status === 'rejected' ? peerFailureOf(m.reason) : null,
+      agentLogin,
       views: l.status === 'fulfilled' ? l.value : null,
       listError: l.status === 'rejected' ? peerFailureOf(l.reason) : null,
       loading: false,
@@ -455,6 +493,12 @@ export function refreshPeersAfterLinkChange(linkId: string, botKey: string): voi
 const settledOff = (r: PeerRead | undefined): boolean =>
   !!r && (r.messagingError?.code === 'AGENT_UPDATE_NEEDED' || r.messagingError?.code === 'INVALID_INPUT' || r.listError?.code === 'FEATURE_OFF');
 
+/** Runs `step` every `ms` until the returned function is called: the one repeating timer of this file. */
+function every(ms: number, step: () => void): () => void {
+  const id = setInterval(step, ms);
+  return () => clearInterval(id);
+}
+
 /** The section's read of one Bot, read on mount and every PEER_REFETCH_MS while shown; a read of another context (an
  *  account or realm that is gone) is not shown. */
 export function usePeers(key: string): PeerRead & { refetch: () => Promise<void> } {
@@ -462,11 +506,11 @@ export function usePeers(key: string): PeerRead & { refetch: () => Promise<void>
   useEffect(() => {
     mountedReads.set(key, (mountedReads.get(key) ?? 0) + 1);
     void refreshPeers(key);
-    const id = setInterval(() => {
+    const stop = every(PEER_REFETCH_MS, () => {
       if (!settledOff(reads.get(key))) void refreshPeers(key);
-    }, PEER_REFETCH_MS);
+    });
     return () => {
-      clearInterval(id);
+      stop();
       const count = mountedReads.get(key) ?? 0;
       if (count > 1) mountedReads.set(key, count - 1);
       else mountedReads.delete(key);
@@ -479,14 +523,54 @@ export function usePeers(key: string): PeerRead & { refetch: () => Promise<void>
 /** Whether a Bot's link answers a permission that is on (peers.store.ts, the page's last read of that Bot). */
 export { linkCarriesPairs, useLinkCarriesPairs } from './peers.store';
 
-/** The other Bot's messaging, read once when it is picked in the allow flow. */
-export function readOtherMessaging(key: string): Promise<{ state: BotMessagingState | null; error: PeerFailure | null }> {
+/** The agent's sign-in status, read only when messaging says that the agent does not know its owner. */
+const loginIfOwnerUnknown = (ctx: Ctx, computerId: string, m: BotMessagingState | null, f: PeerFailure | null): Promise<AgentLogin | null> =>
+  ownerUnknown(m, f) ? readAgentLogin(ctx, computerId) : Promise.resolve(null);
+
+/** What stands between a Bot and messaging while its agent does not know its owner; null when it does (or messaging was not
+ *  read). */
+export const ownerGateOf = (r: Pick<PeerRead, 'messaging' | 'messagingError' | 'agentLogin'>): OwnerGate | null =>
+  ownerUnknown(r.messaging, r.messagingError) ? ownerGate(r.agentLogin, signInOffered(capture())) : null;
+
+/** Whether the Hub shows this computer now (the sign-in works only there: peers.signin.ts). */
+export const hubShows = (computerId: string): boolean => capture().target?.container.id === computerId;
+
+export interface OtherMessaging {
+  state: BotMessagingState | null;
+  error: PeerFailure | null;
+  /** As PeerRead.agentLogin. */
+  agentLogin: AgentLogin | null;
+}
+
+/** The other Bot's messaging, read when it is picked in the allow flow. */
+export async function readOtherMessaging(key: string): Promise<OtherMessaging> {
   const bot = botRefOf(key);
-  if (!bot) return Promise.resolve({ state: null, error: peerFailureOf(null) });
-  return getBotMessaging(hubPeerTransport(), bot).then(
-    (state) => ({ state, error: null }),
-    (e: unknown) => ({ state: null, error: peerFailureOf(e) }),
-  );
+  if (!bot) return { state: null, error: peerFailureOf(null), agentLogin: null };
+  const ctx = capture();
+  let state: BotMessagingState | null = null;
+  let error: PeerFailure | null = null;
+  try {
+    state = await getBotMessaging(hubPeerTransport(ctx), bot);
+  } catch (e) {
+    error = peerFailureOf(e);
+  }
+  return { state, error, agentLogin: await loginIfOwnerUnknown(ctx, bot.computerId, state, error) };
+}
+
+/** Runs `read` every `quickReadMs` while `on` (a Bot whose agent does not know its owner yet), QUICK_READS times at most. */
+export function useQuickReads(on: boolean, read: () => void): void {
+  const latest = useRef(read);
+  latest.current = read;
+  useEffect(() => {
+    if (!on) return;
+    let left = QUICK_READS;
+    const stop = every(times.quickReadMs, () => {
+      latest.current();
+      left -= 1;
+      if (left === 0) stop();
+    });
+    return stop;
+  }, [on]);
 }
 
 // ── attempts: kept outside the render, shown on every page of a Bot they touch ──────────
@@ -497,10 +581,11 @@ export type PeerAttemptKind = 'allow' | 'finish' | 'resume' | 'pause' | 'remove'
  * How an attempt ended. `done`: applied, on every server where that matters (a remove also counts as applied once the
  * asking Bot's own copy of the permission is gone: it holds the only key). `applying`: the account change is made, and
  * Hoody's servers have not all confirmed it yet (pause, remove). `waiting`: a permission switched on, Hoody's servers still
- * taking it. `half`: a permission that exists and is not fully set up (Finish setup, Remove). `stopped`: refused before
- * anything changed. `failed`: refused, or a fresh read showed it did not apply. `unknown`: it may have gone through.
+ * taking it. `linking`: a permission that is set up, whose answering link does not work yet (`linkWait`). `half`: a
+ * permission that exists and is not fully set up (Finish setup, Remove). `stopped`: refused before anything changed.
+ * `failed`: refused, or a fresh read showed it did not apply. `unknown`: it may have gone through.
  */
-export type PeerEnd = 'done' | 'applying' | 'waiting' | 'half' | 'stopped' | 'failed' | 'unknown';
+export type PeerEnd = 'done' | 'applying' | 'waiting' | 'linking' | 'half' | 'stopped' | 'failed' | 'unknown';
 
 /** Contact cleanup after a remove, per Bot: its contact is gone, still there (Retry cleanup takes it again), or not tried
  *  yet (a remove whose answer was lost: Check again tries it). `receipt` names only the sides still to clean. */
@@ -537,8 +622,8 @@ export interface PeerAttempt {
   expectUid: string | null;
   running: boolean;
   /** The steps that finished, and the step under way. */
-  done: BotPeerStep[];
-  current: BotPeerStep | null;
+  done: PeerStep[];
+  current: PeerStep | null;
   end: PeerEnd | null;
   /** Where a pairing stopped, which Bot it concerned, and what may be done next (the helper's own list). */
   step: BotPeerStep | null;
@@ -548,10 +633,19 @@ export interface PeerAttempt {
   /** Where the change stands on Hoody's servers (pause, resume, remove, a finished pairing). */
   hosts: BotPeerHostsState | null;
   cleanup: PeerCleanup | null;
-  /** A remove: the answering Bot's link (its Bot URL) and the generation the DELETE's answer named, so Check again can
-   *  read when every server has it (the pair itself is no longer read). */
+  /** The answering Bot's link (its Bot URL): a finished pairing waits for its address, and a remove is read from it. */
   linkId: string | null;
+  /** The generation a remove's answer named, so Check again can read when every server has it (the pair itself is no longer
+   *  read). */
   removeGeneration: number | null;
+  /** A pairing that waits for that link: how far the address is, since when it waits and when it was last read (ms). */
+  linkWait: LinkWait | null;
+  linkSince: number | null;
+  linkAt: number;
+  /** Messaging on, while the agent did not know its owner: where the sign-in and the wait stand, or why it stopped there. */
+  signIn: PeerSignIn | null;
+  /** This press signed the agent in: that holds, whatever becomes of the messaging after it. */
+  signedIn: boolean;
   /** A pairing stopped by an old copy of an earlier pair of the same Bots (no longer on the account): what "Remove the old
    *  copy" cleans; `oldCopyGone` once it did. */
   oldCopy: PeerCleanup | null;
@@ -609,7 +703,8 @@ export function clearPeerAttempt(id: number): void {
   const a = attempts.get(id);
   if (!a || a.running) return;
   // The row still needs its Resume action after the owner closes the notice.
-  if (peerCanRetryResume(a) || (a.kind === 'resume' && a.end === 'waiting')) setAttempt({ ...a, noticeHidden: true });
+  // A permission whose link does not work yet keeps saying so on its row.
+  if (peerCanRetryResume(a) || (a.kind === 'resume' && a.end === 'waiting') || a.end === 'linking') setAttempt({ ...a, noticeHidden: true });
   else {
     attempts.delete(id);
     if (a.end === 'waiting' && a.pairId && halfEnds.get(a.pairId)?.attemptId === id) halfEnds.delete(a.pairId);
@@ -685,6 +780,16 @@ function retireResumeNotices(a: PeerAttempt): void {
   }
 }
 
+/** The wait for a pair's link ends with the permission it was for: paused, removed, or set up again by a newer press. */
+function retireLinkWaits(pairId: string): void {
+  for (const a of attempts.values()) if (a.end === 'linking' && !a.running && a.pairId === pairId) attempts.delete(a.id);
+}
+
+/** The permissions that wait for their answering link, by pair id (the rows say so until it works). */
+export function linkWaitsOf(list: readonly PeerAttempt[]): Map<string, LinkWait> {
+  return new Map(list.flatMap((a) => (a.end === 'linking' && a.pairId !== null ? [[a.pairId, a.linkWait ?? 'pending'] as const] : [])));
+}
+
 export function recoverPeerResume(id: number, botKey: string, action: 'resume' | 'finish'): void {
   const a = attempts.get(id);
   if (!a || !live(a) || a.pairId === null || featureOffNow() || a.checking
@@ -738,7 +843,7 @@ export function useFeatureOff(): boolean {
 export function endOfPairing(r: BotPeerPairingResult, attemptId?: number): Partial<PeerAttempt> {
   if (r.outcome === 'done') {
     halfEnds.delete(r.pair.id);
-    return { end: 'done', step: null, failure: null, pairId: r.pair.id, hosts: r.hosts, next: [], sessions: r.sessions ?? null, answererPrivate: r.pair.answerer.visitors_enabled === false, answererLinkOff: r.answererLinkOff === true };
+    return { end: 'done', step: null, failure: null, pairId: r.pair.id, linkId: r.pair.answerer.bot_url_id || null, hosts: r.hosts, next: [], sessions: r.sessions ?? null, answererPrivate: r.pair.answerer.visitors_enabled === false, answererLinkOff: r.answererLinkOff === true };
   }
   const failure = peerFailureOf(r.error);
   if (r.outcome === 'half_finished') {
@@ -776,6 +881,9 @@ interface StartArgs {
   keyBefore?: string | null;
   expectUid?: string | null;
   cleanup?: PeerCleanup | null;
+  /** Messaging on, for a Bot whose agent does not know its owner: whether the question the owner answered said that the press
+   *  signs the agent in. Absent: messaging can be turned on as it is. */
+  signIn?: boolean;
 }
 
 function lockOf(a: StartArgs): string {
@@ -803,8 +911,9 @@ function confirmedOf(a: StartArgs): { confirmed?: BotPeerConfirmed } {
  *  links, views and logs are read again. */
 function settled(a: PeerAttempt): void {
   if (!live(a)) return;
-  if ((a.kind === 'finish' && a.end === 'done')
-    || ((a.kind === 'pause' || a.kind === 'remove') && (a.end === 'done' || a.end === 'applying'))) retireResumeNotices(a);
+  const taken = (a.kind === 'pause' || a.kind === 'remove') && (a.end === 'done' || a.end === 'applying');
+  if (taken || (a.kind === 'finish' && (a.end === 'done' || a.end === 'linking'))) retireResumeNotices(a);
+  if (taken && a.pairId) retireLinkWaits(a.pairId);
   if (a.messaging?.restart === 'done') {
     for (const older of attemptsOf(a.origin)) {
       if (older.id < a.id && older.origin === a.origin && older.expectUid === a.expectUid && !older.running
@@ -884,6 +993,11 @@ export function startPeerAttempt(args: StartArgs): { id: number; done: Promise<P
     cleanup: args.cleanup ?? null,
     linkId: null,
     removeGeneration: null,
+    linkWait: null,
+    linkSince: null,
+    linkAt: 0,
+    signIn: null,
+    signedIn: false,
     oldCopy: null,
     oldCopyGone: false,
     sessions: null,
@@ -894,6 +1008,7 @@ export function startPeerAttempt(args: StartArgs): { id: number; done: Promise<P
     ctx,
   };
   if (base.kind === 'resume') retireResumeNotices(base);
+  if ((base.kind === 'resume' || base.kind === 'finish') && base.pairId) retireLinkWaits(base.pairId);
   bump(bots);
   setAttempt(base);
   return { id: base.id, done: drive(args, base, t) };
@@ -909,16 +1024,21 @@ async function drive(args: StartArgs, base: PeerAttempt, t: BotPeerTransport): P
     if (p.phase === 'start') update({ current: p.step });
     else update({ done: now.done.includes(p.step) ? now.done : [...now.done, p.step], current: null });
   };
+  /** A pairing's end. One that is set up is done only once its answering link works: read here, then by the page's watch. */
+  const finished = async (patch: Partial<PeerAttempt>): Promise<void> => {
+    if (waitsForLink(now, patch)) update({ current: 'wait_address' });
+    update(await withLink(base.ctx, now, patch));
+  };
   try {
     switch (args.kind) {
       case 'allow': {
         if (!args.asker || !args.answerer) throw Object.assign(new Error('two Bots'), { name: 'BotPeerError', code: 'INVALID_INPUT' });
-        update(endOfPairing(await allowBotPeer(t, { asker: refOf(args.asker), answerer: refOf(args.answerer) }, { onProgress, ...confirmedOf(args) }), base.id));
+        await finished(endOfPairing(await allowBotPeer(t, { asker: refOf(args.asker), answerer: refOf(args.answerer) }, { onProgress, ...confirmedOf(args) }), base.id));
         break;
       }
       case 'finish': {
         const r = await finishBotPeer(t, args.pairId ?? '', { onProgress, ...confirmedOf(args) });
-        update({ ...endOfPairing(r, base.id), pairId: r.pair?.id ?? base.pairId });
+        await finished({ ...endOfPairing(r, base.id), pairId: r.pair?.id ?? base.pairId });
         break;
       }
       case 'resume': {
@@ -939,9 +1059,25 @@ async function drive(args: StartArgs, base: PeerAttempt, t: BotPeerTransport): P
         update(removeOutcome(r));
         break;
       }
-      case 'messagingOn':
+      case 'messagingOn': {
+        if (args.signIn !== undefined) {
+          const bot = botRefOf(args.origin);
+          if (!bot) throw Object.assign(new Error('no Bot'), { name: 'BotPeerError', code: 'INVALID_INPUT' });
+          const m = await untilOwnerKnown(base.ctx, t, bot, { consent: args.signIn, pollMs: times.readyPollMs, waitMs: times.readyWaitMs, phase: (signIn) => update({ signIn, ...(signIn.phase === 'readying' && signIn.signedIn ? { signedIn: true } : {}) }) });
+          if (m === null) {
+            update({ end: 'failed' });
+            break;
+          }
+          update({ signIn: null });
+          // Messaging was on before the agent was signed out, and works again: nothing to change, no conversation to restart.
+          if (m.enabled && m.active && (now.expectUid === null || m.botUid === now.expectUid)) {
+            update({ messaging: { setting: 'done', restart: 'none' }, end: 'done' });
+            break;
+          }
+        }
         await messagingOn(t, args.origin, now.expectUid, update);
         break;
+      }
       case 'messagingOff': {
         const bot = botRefOf(args.origin);
         if (!bot) throw Object.assign(new Error('no Bot'), { name: 'BotPeerError', code: 'INVALID_INPUT' });
@@ -960,11 +1096,49 @@ async function drive(args: StartArgs, base: PeerAttempt, t: BotPeerTransport): P
     update({ end: mayHaveGoneThrough(failure) ? 'unknown' : 'failed', failure });
   }
   if (now.failure?.code === 'FEATURE_OFF') markFeatureOff();
+  if (now.failure && ownerUnknown(null, now.failure)) update({ failure: await signedOutReason(now, now.failure) });
   if (live(now) && now.end === 'unknown' && (now.kind === 'pause' || now.kind === 'remove')
     && !now.bots.some((key) => mountedReads.has(key))) notifyPending(now.ctx);
   settled(now);
   update({ running: false, current: null });
   return now;
+}
+
+/** A refusal because an agent does not know its owner (`f`), with the reason that says so when that agent is not signed in:
+ *  then waiting changes nothing. */
+async function signedOutReason(a: PeerAttempt, f: PeerFailure): Promise<PeerFailure> {
+  const named = a.side ? a[a.side]?.computerId : undefined;
+  const computers = named ? [named] : [...new Set(a.bots.flatMap((k) => parseBotKey(k)?.computerId ?? []))];
+  const logins = await Promise.all(computers.map((id) => readAgentLogin(a.ctx, id)));
+  return logins.includes('login') ? { ...f, reason: SIGNED_OUT_REASON } : f;
+}
+
+/** An allow or a finish that ends set up, with a link that is on: the link still has to work. */
+const waitsForLink = (a: PeerAttempt, p: Partial<PeerAttempt>): boolean =>
+  (a.kind === 'allow' || a.kind === 'finish') && p.end === 'done' && p.answererLinkOff !== true && !!p.linkId;
+
+/** The state of a link's address, read now; `unknown` when no answer says. */
+async function readLinkState(ctx: Ctx, linkId: string): Promise<AddressState> {
+  try {
+    return linkAddressOf(await api(ROUTES.urlGet, { ctx, params: { id: linkId } }), linkId).address.state;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** What one read of the answering link makes of a pairing that is set up: done when its address works, else still `linking`.
+ *  Only `ready` is done: a state the API cannot give proves nothing. */
+function linkEnd(a: PeerAttempt, state: AddressState): Partial<PeerAttempt> {
+  const at = Date.now();
+  if (state === 'ready') return { end: 'done', linkWait: null, linkAt: at, done: [...a.done.filter((s) => s !== 'wait_address'), 'wait_address'] };
+  const since = a.linkSince ?? at;
+  return { end: 'linking', linkSince: since, linkAt: at, linkWait: state === 'failed' ? 'failed' : at - since >= times.linkWaitMs ? 'late' : 'pending' };
+}
+
+/** `patch` as it ends `a`, with the answering link read when it still has to work. */
+async function withLink(ctx: Ctx, a: PeerAttempt, patch: Partial<PeerAttempt>): Promise<Partial<PeerAttempt>> {
+  if (!waitsForLink(a, patch) || !patch.linkId) return patch;
+  return { ...patch, ...linkEnd(a, await readLinkState(ctx, patch.linkId)) };
 }
 
 /** Messaging on, then the conversation restart, as two outcomes. The restart goes only to the Bot the owner confirmed (its
@@ -1007,10 +1181,10 @@ async function restart(t: BotPeerTransport, key: string, uid: string | null): Pr
 }
 
 /** An attempt Check again can settle: one that may have gone through, a change Hoody's servers are still applying, a
- *  permission still waiting for them, or a remove whose cleanup is not finished. */
+ *  permission still waiting for them or for its answering link, or a remove whose cleanup is not finished. */
 export function peerCheckable(a: PeerAttempt, botKey?: string): boolean {
   if (a.running) return false;
-  if (a.end === 'unknown' || a.end === 'applying' || a.end === 'waiting' || a.cleanup?.asker === 'left' || a.cleanup?.answerer === 'left'
+  if (a.end === 'unknown' || a.end === 'applying' || a.end === 'waiting' || a.end === 'linking' || a.cleanup?.asker === 'left' || a.cleanup?.answerer === 'left'
     || (a.kind === 'resume' && a.next.includes('check'))) return true;
   if (!botKey || !peerNeedsResumeSetup(a)) return false;
   const target = peerResumeTarget(a, botKey, 'finish');
@@ -1033,12 +1207,18 @@ export async function checkPeerAttempt(id: number, botKey?: string, mode?: 'auto
     const read = inflight.get(k);
     return read?.fresh && read.epoch === epochOf(k);
   })) return;
+  // A link that takes longer than usual, or failed, is read less often.
+  if (mode === 'automatic' && a.end === 'linking' && a.linkWait !== 'pending' && Date.now() - a.linkAt < times.linkSlowMs) return;
   const t = hubPeerTransport(a.ctx);
   const marked = { ...a, checking: true };
   setAttempt(marked);
   let patch: Partial<PeerAttempt> | null = null;
   try {
-    patch = await proveAttempt(t, a);
+    if (a.end === 'linking' && a.linkId) patch = linkEnd(a, await readLinkState(a.ctx, a.linkId));
+    else {
+      patch = await proveAttempt(t, a);
+      if (patch) patch = await withLink(a.ctx, a, patch);
+    }
   } catch {
     patch = null;
   }
@@ -1051,8 +1231,13 @@ export async function checkPeerAttempt(id: number, botKey?: string, mode?: 'auto
     return;
   }
   const next = { ...still, ...patch, checking: false };
+  // The link still does not work: nothing changed for the rows, which say so from this attempt.
+  if (a.end === 'linking' && next.end === 'linking') {
+    setAttempt(next);
+    return;
+  }
   if (next.pairId !== null) {
-    if (next.end === 'done' || next.end === 'stopped' || next.end === 'failed'
+    if (next.end === 'done' || next.end === 'linking' || next.end === 'stopped' || next.end === 'failed'
       || next.kind === 'resume' || next.failure?.reason === 'key_held' || next.failure?.reason === 'paused') halfEnds.delete(next.pairId);
     else if (next.end === 'half' || next.end === 'waiting') halfEnds.set(next.pairId, { step: next.step ?? 'activate_pair', attemptId: id });
   }
@@ -1084,6 +1269,17 @@ export async function checkPeerAttempt(id: number, botKey?: string, mode?: 'auto
   }
 }
 
+/** Reads the changes still on their way again, every `checkMs`, until the returned function is called. A link that was last
+ *  read longer ago than that (its Bot's page was left and opened again) is read at once. */
+export function watchPeerAttempts(ids: readonly number[]): () => void {
+  const check = (id: number) => void checkPeerAttempt(id, undefined, 'automatic');
+  for (const id of ids) {
+    const a = attempts.get(id);
+    if (a?.end === 'linking' && Date.now() - a.linkAt >= times.checkMs) check(id);
+  }
+  return every(times.checkMs, () => ids.forEach(check));
+}
+
 /** What a fresh read proves about an unknown attempt (a patch), or null when it cannot tell. */
 export async function proveAttempt(t: BotPeerTransport, a: PeerAttempt): Promise<Partial<PeerAttempt> | null> {
   if (a.kind === 'messagingOn' || a.kind === 'messagingOff' || a.kind === 'restart') {
@@ -1091,6 +1287,8 @@ export async function proveAttempt(t: BotPeerTransport, a: PeerAttempt): Promise
     if (!bot) return null;
     const m = await getBotMessaging(t, bot);
     if (a.expectUid && m.botUid !== '' && m.botUid !== a.expectUid) return null;
+    // An agent that does not know its owner reads messaging as off whatever the setting is: that proves nothing.
+    if (m.unavailable === 'owner_unknown') return null;
     if (a.kind === 'messagingOff') return m.enabled ? { end: 'failed', failure: null } : { end: 'done', failure: null };
     if (a.messaging?.restart === 'unknown' && !m.active) return null;
     if (!m.enabled) return a.kind === 'restart' ? null : { end: 'failed', failure: null, messaging: { setting: 'failed', restart: 'none' } };
@@ -1143,7 +1341,7 @@ export async function proveAttempt(t: BotPeerTransport, a: PeerAttempt): Promise
         if (view.hosts === 'applied' && view.pair.peer_key?.published === 'enabled') {
           const answererLinkOff = await readBotPeerAnswererLinkOff(t.api, view.pair);
           return {
-            end: 'done', failure: null, pairId: view.pair.id, hosts: view.hosts, next: [],
+            end: 'done', failure: null, pairId: view.pair.id, linkId: view.pair.answerer.bot_url_id || null, hosts: view.hosts, next: [],
             sessions: view.sessions ?? a.sessions,
             answererPrivate: view.pair.answerer.visitors_enabled === false, answererLinkOff,
           };

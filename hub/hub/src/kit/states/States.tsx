@@ -16,6 +16,7 @@ import { useStopQuestion } from './stopQuestion';
 import { OUTCOME_ICON, type OutcomeKind } from '../outcome';
 import { ErrorDetails, KIND_OUTCOME, errorSentenceNode, pendingFacts, shownKind, useErrorInfo } from './ErrorDetails';
 import type { ErrorWordsOptions } from './errorWords';
+import { useComputerLogin } from './useComputerLogin';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import stateStrings from './strings.en.json';
@@ -151,6 +152,9 @@ export interface EmptyStateProps {
   /** What the state says ends by itself (a computer that is starting): the icon tile's corner slowly dims and comes back.
    *  Look only: the words say it. Still under reduced motion and in performance mode; `compact` and the terminal draw no tile. */
   waiting?: boolean;
+  /** A kit `Drawing` in place of the icon tile, where a picture explains what the place is for. Give `icon` too: `compact`
+   *  and the terminal draw no picture. */
+  picture?: ReactNode;
   /** Extra class for the empty state. */
   className?: string;
 }
@@ -175,7 +179,7 @@ function useStateFrame(asked: EmptyStateProps['size'], place?: EmptyPlaceKind) {
 }
 
 /** Describe an empty collection and its next available action. */
-export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, waiting, className }: EmptyStateProps) {
+export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, waiting, picture, className }: EmptyStateProps) {
   const { size, card, frameClass, attrs } = useStateFrame(asked, place);
   const Title = useInStrictSection() ? 'p' : 'h2';
   if (size === 'compact') {
@@ -197,9 +201,13 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
   return (
     <div className={cx(frameClass, className)} {...attrs} data-acts="" data-empty-sm={size === 'sm' ? '' : undefined}>
       {card && <CardEdge />}
-      <div className={cx(s.emptyIcon, waiting && s.waiting)}>
-        <Icon name={icon} size="lg" />
-      </div>
+      {picture ? (
+        <div className={s.emptyPicture}>{picture}</div>
+      ) : (
+        <div className={cx(s.emptyIcon, waiting && s.waiting)}>
+          <Icon name={icon} size="lg" />
+        </div>
+      )}
       <Title className={s.emptyTitle}>{title}</Title>
       {body && <p className={s.emptyBody}>{body}</p>}
       {(action || secondary) && (
@@ -259,6 +267,8 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
   const mapped = info && (pending || body !== null) ? errorSentenceNode(info, errorWords, ts) : undefined;
   const text = own.body !== undefined ? own.body : (mapped ?? (own.title === undefined ? t('state.errorBody') : null));
   const retry = pending ? undefined : onRetry;
+  // A computer that asks for a login: the way on is the Hub's form, and the read goes again once it was given.
+  const signIn = useComputerLogin(pending ? undefined : info?.loginAt, retry);
   const icon: IconName = pending ? OUTCOME_ICON.pending : OUTCOME_ICON.failed;
   if (size === 'compact') {
     return (
@@ -268,6 +278,14 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
           {own.title ?? ts('state.compactError')}
           {mapped && <span className={s.compactDetail}>{mapped}</span>}
         </span>
+        {signIn && (
+          <>
+            <span className={s.compactSep} aria-hidden="true">
+              ·
+            </span>
+            <TextButton onPress={signIn}>{ts('state.signIn')}</TextButton>
+          </>
+        )}
         {retry && (
           <>
             <span className={s.compactSep} aria-hidden="true">
@@ -291,8 +309,13 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
       </div>
       <Title className={s.emptyTitle}>{own.title ?? t('state.errorTitle')}</Title>
       {text !== null && <p className={s.emptyBody}>{text}</p>}
-      {(retry || extra) && (
+      {(signIn || retry || extra) && (
         <div className={s.emptyActions} data-act-slot="">
+          {signIn && (
+            <Button variant="primary" icon="key" onPress={signIn}>
+              {ts('state.signIn')}
+            </Button>
+          )}
           {retry && (
             <Button icon="reload" onPress={retry} busy={retrying}>
               {t('action.retry')}

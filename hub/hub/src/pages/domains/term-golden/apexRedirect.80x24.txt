@@ -16,7 +16,7 @@
  │ ● atlas ▾                                                                  █
                                                                               █
  Port                                                                         █
- │ [−] 3000                                                                [+]█
+ │ [−] 3000                 [+]                                               █
  .dev uses HTTPS only.                                                        █
                                                                               █
  [x] Also send ada.dev to www.ada.dev                                         █

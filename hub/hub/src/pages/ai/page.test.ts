@@ -74,6 +74,28 @@ describe('the page in each state', () => {
     expect(await screen.findByRole('button', { name: /Connect Anthropic/ }, SLOW)).toBeInTheDocument();
   });
 
+  it('says beside the default model that new chats use Claude while they do', async () => {
+    await renderPage(page, { path: '/ai/models', state: 'claude' });
+    expect(await screen.findByText(strings['def.helperPlan'].replace('{{name}}', strings['now.claude']), undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(strings['def.helperHint'])).toBeNull();
+  });
+
+  it('shows the stored Claude model as the default where the agent says it, with no second switch for it', async () => {
+    await renderPage(page, { path: '/ai/models', state: 'claudeDefault' });
+    expect(await screen.findByText(strings['def.botsStay'], undefined, SLOW)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Opus 5\.6/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(strings['claude.inUse'])).toBeNull();
+  });
+
+  it('lists Claude with its state once somebody is signed in, and its menu opens the Claude section', async () => {
+    await renderPage(page, { path: '/ai/models', state: 'claude' });
+    const row = await screen.findByRole('row', { name: /^Claude/ }, SLOW);
+    expect(within(row).getByText(strings['acc.ready'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['acc.lonely'])).toBeNull();
+    await userEvent.click(within(row).getByRole('button', { name: /more|actions/i }));
+    expect(await screen.findByRole('menuitem', { name: strings['acc.act.open'] })).toBeInTheDocument();
+  });
+
   it('keeps the other sections when one read fails', async () => {
     await renderPage(page, { path: '/ai/models', state: 'partial' });
     expect((await screen.findAllByText('OpenAI', undefined, SLOW)).length).toBeGreaterThan(0);
@@ -104,9 +126,12 @@ describe('the page in each state', () => {
     await renderPage(page, { path: '/ai/models' });
     await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    // Connected lists the providers already set up (to add another method or replace a key).
+    // Connected lists the providers already set up (to add another method or replace a key); OpenAI, set up with a key, has its
+    // account card, which says so, and stands nowhere else.
     const connected = await within(dialog).findByRole('region', { name: chooserStrings['dir.connected'] }, SLOW);
-    expect(within(connected).getByRole('button', { name: chooserStrings['dir.setupFor'].replace('{{provider}}', 'OpenAI') })).toBeInTheDocument();
+    expect(within(connected).getByRole('button', { name: chooserStrings['dir.viewFor'].replace('{{provider}}', 'Hoody AI') })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: chooserStrings['dir.setupFor'].replace('{{provider}}', 'OpenAI') })).toBeNull();
+    await waitFor(() => expect(within(dialog).getByRole('radio', { name: chooserStrings['mc.account.openai'] })).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.via.own_key'])), SLOW);
     expect(within(dialog).getByRole('region', { name: chooserStrings['dir.suggested'] })).toBeInTheDocument();
     // The old PREFERRED tiles and the "More providers" search are gone; Other ways are the directory's.
     expect(within(dialog).queryByRole('combobox')).toBeNull();
@@ -206,7 +231,8 @@ describe('the page in each state', () => {
 
   it('never prefills the key field and keeps it a password field', async () => {
     await renderPage(page, { path: '/ai/models?connect=google' });
-    const field = (await screen.findByLabelText(/API key/, undefined, SLOW)) as HTMLInputElement;
+    await userEvent.click(await screen.findByRole('radio', { name: strings['connect.apikey'] }, SLOW));
+    const field = (await screen.findByLabelText(/^Google Gemini API key/,undefined, SLOW)) as HTMLInputElement;
     expect(field.type).toBe('password');
     expect(field.value).toBe('');
   });

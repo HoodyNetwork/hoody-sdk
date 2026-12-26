@@ -26,16 +26,17 @@
 //   - The read's states are the kit's (SubSection state): opening, failed (with the read's error and Try again), not among the
 //     finished tasks read so far (with Search older tasks), and a task this Bot does not list (open or finished, all read).
 import {
-  Button, ChatLinkHost, Drawer, Facts, GateAllowAll, Link, LinkButton, Notice, SessionView, Spinner, StatusPill, SubSection, formatDateTime, useActiveConversationHold,
+  Button, ChatLinkHost, Drawer, Facts, GateAllowAll, GateAsker, Link, LinkButton, Notice, SessionView, Spinner, StatusPill, SubSection, formatDateTime, useActiveConversationHold,
   useEditing, useGo, useSizeClass, useStrings, type ActiveSource, type BotHome, type ConvRef, type Fact, type Translate,
 } from '@kit';
 import { runLine, runsElsewhere, type RunView } from '@ask/io';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Delegate } from '../data';
-import { plainLine, scrubSecrets } from '../logic';
 import { conversationSaysState, stateWordOf, taskLineOf } from '../task.logic';
 import strings from '../strings.en.json';
 import { useReadOnlySource } from './readOnlySource';
+import { TaskReport } from './TaskReport';
+import { reportOf } from './taskReport.pure';
 import { runWords, STATE_KEY, taskLineWords, taskTitle } from './taskWords';
 import s from './tasks.module.css';
 
@@ -89,6 +90,7 @@ export interface TaskViewProps {
 
 /** The kit's wider-choice offer under a plain name the page-anatomy walk reads as a provider (as the AI page's). */
 const AllowAllProvider = GateAllowAll.Provider;
+const AskerProvider = GateAsker.Provider;
 
 
 const TONE = { working: 'info', waiting: 'warn', question: 'warn', needsYou: 'warn', idle: 'neutral', stopping: 'warn', closed: 'neutral' } as const;
@@ -118,7 +120,8 @@ export function TaskView(p: TaskViewProps) {
       cancel={false}
       {...(actions ? { secondary: actions } : {})}
     >
-      {p.stopNote}
+      {/* Over an open task's view it stands in the view itself (Body), which takes the drawer's whole height. */}
+      {task ? null : p.stopNote}
       {p.lookup === 'opening' ? (
         <SubSection title={t('task.view.conversation')} state={{ kind: 'loading', rows: 4 }} />
       ) : p.lookup === 'failed' ? (
@@ -137,7 +140,7 @@ export function TaskView(p: TaskViewProps) {
   );
 }
 
-function Body({ task, t, runsOn, chatOn, home, aiHref, now, shown, allowAll, leaving = false, stale = false, readAt, onReopen }: TaskViewProps & { task: Delegate; t: T; onReopen: () => void }) {
+function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, shown, allowAll, leaving = false, stale = false, readAt, onReopen }: TaskViewProps & { task: Delegate; t: T; onReopen: () => void }) {
   const go = useGo();
   const word = stateWordOf(task);
   const finished = task.state === 'closed';
@@ -147,7 +150,7 @@ function Body({ task, t, runsOn, chatOn, home, aiHref, now, shown, allowAll, lea
   const { source, opening } = useActiveConversationHold(shown ? ref : null, home?.at ?? null);
   // A kept, out-of-date or finished task's conversation is read only (Live, useReadOnlySource); the same conversation, held as before.
   const readOnly = leaving || stale || finished;
-  const report = task.lastReport ? plainLine(scrubSecrets(task.lastReport), 400) : '';
+  const report = useMemo(() => (task.lastReport ? reportOf(task.lastReport, { title: task.title, short: true }) : null), [task.lastReport, task.title]);
   const warn = TONE[word] === 'warn' && word !== 'stopping';
   const live = Boolean(source && home?.at);
   // The conversation's word on the state, once it has authority (conversationSaysState): then it is newer than the list.
@@ -164,8 +167,8 @@ function Body({ task, t, runsOn, chatOn, home, aiHref, now, shown, allowAll, lea
     ...(task.startedAt ? [{ label: t('task.view.factStarted'), value: formatDateTime(task.startedAt) }] : []),
     // What it is doing as the list read it, until the conversation is read (then its own working row says it).
     ...(!authoritative && line && (task.state === 'working' || task.state === 'waiting') ? [{ label: t('task.view.factNow'), value: line, wide: true }] : []),
-    // Its last report: always once it is idle or finished, and while the conversation does not say more.
-    ...((finished || task.state === 'idle' || !authoritative) && report ? [{ label: t('task.view.lastReport'), value: report, wide: true }] : []),
+    // Its last report: always once it is idle or finished, and while the conversation does not say more. No way to the task: this is it.
+    ...((finished || task.state === 'idle' || !authoritative) && report ? [{ label: t('task.view.lastReport'), value: <TaskReport report={report} id={`task:${task.sessionId}`} title={taskTitle(task, t)} href={null} ending />, wide: true }] : []),
     // The last workflow it ran, with the way to that run's page (which shows the top bar's computer only).
     ...(task.lastRun ? [{ label: t('task.view.lastRun'), value: <LastRun run={task.lastRun} home={home} />, wide: true }] : []),
     // With no conversation to show, the facts are all there is: when they were read.
@@ -173,12 +176,16 @@ function Body({ task, t, runsOn, chatOn, home, aiHref, now, shown, allowAll, lea
   ];
   return (
     <div className={s.view}>
+      {stopNote}
       {leaving ? <Notice level="calm" inline>{t('task.view.leaving')}</Notice> : stale ? <Notice level="warn" inline>{t('bg.stale')}</Notice> : null}
       <Facts layout="line" label={t('task.view.title')} items={facts} />
       {source && live && home?.at ? (
         <ChatLinkHost value={{ chat: home.at, realm: home.realm, openHub: go }}>
           <AllowAllProvider value={allowAll && !finished && !readOnly ? { label: t('allow.cardAll'), onPress: allowAll } : null}>
-            <Live source={source} readOnly={readOnly} />
+            {/* Its cards name the Bot that asks, as the same card among the Bot's messages does (TaskAskCard). */}
+            <AskerProvider value={{ name: botName, why: t('allow.taskWhy') }}>
+              <Live source={source} readOnly={readOnly} />
+            </AskerProvider>
           </AllowAllProvider>
         </ChatLinkHost>
       ) : opening ? (

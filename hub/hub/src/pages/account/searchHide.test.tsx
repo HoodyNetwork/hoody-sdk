@@ -69,6 +69,15 @@ describe('Account in Jump to', () => {
     expect(mine.some((e) => e.to.startsWith('?section=two-step'))).toBe(true);
   });
 
+  it('the terminal: the Security card is left out, the sections it draws for that card\'s lines are kept', () => {
+    const card = mine.filter((e) => e.to === '?section=security');
+    expect(card).not.toHaveLength(0);
+    for (const twoStep of ['off', 'on'] as const) {
+      expect(shown(accountHide({ suspended: false, token: false, twoStep, terminal: true }))).toEqual(mine.filter((e) => !card.includes(e)));
+    }
+    expect(shown(accountHide({ suspended: true, token: false, twoStep: 'off', terminal: true }))).toEqual(readable);
+  });
+
   // The reader in the page's context (fixtures, core identity, capture), drawn as text by a stand-in view. The
   // default fixture has two-step on.
   const Probe = () => <output>{JSON.stringify(useAccountSearchHide())}</output>;

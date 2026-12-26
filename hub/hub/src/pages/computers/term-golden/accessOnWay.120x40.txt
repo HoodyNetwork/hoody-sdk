@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ Board                 │
+ Demo                  │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Snapshots    1 ›
+ Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ACCESS                                                                                   │█
+ Programs              │  │ On its way: this takes effect in a few seconds.                                          │█
+ Schedules             │  │ Until then, the rules from before still apply.                                           │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Who can open its programs ─────────────────────────────────────────── [✦ Ask the Agent] ─█
+ Notes                 │  This covers the computer's programs opened through their web addresses:                     █
+ AI    Waiting for you │  terminal, files, display and the others.                                                    █
+ VMs                   │  ( ) Anyone with the address                                                                 █
+                       │      No sign-in. Anyone who has a program's address, or is sent it, can open that program. · █
+                       │      Open to anyone                                                                          █
+                       │  (•) Only my IP                                                                              █
+                       │      Only connections from the address you are using now. Anyone else with the link is turned█
+                       │      away.                                                                                   █
+                       │      SG 203.0.113.7 · Singapore [copy] (i)                                                   █
+Account                │      IPv4 only. If your IP changes, you lose access to the programs.                         █
+ Plans & Billing       │  ( ) Only these IPs                                                                          █
+ Referrals             │      Only connections from the addresses you list. Anyone else with the link is turned away. █
+ Keys and tokens       │  ( ) Only people or keys I pick
+ API                   │      Each person signs in, or opens a link that carries a key. Everyone else is kept out.
+ Notifications      26 │  ( ) Private
+ Account               │      Nobody can open the programs through their addresses, you included. Shared links stop
+                       │      working.
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ── Firewall ────────────────────────────────────────────────────── [› Open firewall rules] ─
+                       │  The firewall decides which network traffic reaches atlas at all, SSH and
+hub.example.test       │  other ports included. A visit must pass both.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

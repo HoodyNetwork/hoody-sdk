@@ -19,7 +19,7 @@
 // confirm names every address, the ones no longer allowed, and the caller's own address when the list leaves it out
 // (read at the press; a read that fails says it can't tell and still asks: the list may be for another place).
 import { heldChanges } from '@core';
-import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Row, RowNote, Stack, Tag, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Icon, Row, RowNote, Stack, Tag, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { readProjectComputers, rulesVarsOf, useClearProjectRules, useMyIp, useProjectRules, useSetProjectRules } from '../data';
 import strings from '../strings.en.json';
@@ -250,10 +250,16 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
     setChoice(current);
   };
   const flag = (k: Kind) => (current === k && choice !== null && choice !== k ? <Tag>{tt('acc.current')}</Tag> : undefined);
+  // What the picked row does to the computers with rules of their own, in one line under the list, before Save…: the rows
+  // say only who gets in. An address row adds its groups to their rules; the two others take the project's away, which is
+  // a change only while another row is in force.
+  const adds = choice === 'myIp' || choice === 'ips';
+  const takes = (choice === 'none' || choice === 'private') && choice !== current;
   return (
     <Stack gap={3}>
       {editable ? (<>
       <ChoiceCards<Kind>
+        joined
         label={t('pp.rules.choice')}
         value={choice ?? undefined}
         onChange={(v) => { setChoice(v); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
@@ -285,6 +291,7 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
           { value: 'private', icon: 'lock', name: t('pp.rules.c.private'), line: t('pp.rules.c.privateHelp'), flag: flag('private') },
         ]}
       />
+      {adds || takes ? <RowNote><Icon name={takes ? 'warn' : 'info'} size="sm" /> {t(takes ? 'pp.rules.c.lose' : 'pp.rules.ledeAdded')}</RowNote> : null}
       {showSave ? (
         <SaveRow>
           {/* The rule edits' own row inside the project drawer: Discard drops the edits, Save… asks first. No Cancel here

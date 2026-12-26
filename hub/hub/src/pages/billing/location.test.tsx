@@ -201,8 +201,10 @@ describe('a subscription shows where its server is', () => {
     expect(rowOf(/Bright Lynx/)).toHaveTextContent('Frankfurt, Germany');
     expect(rowOf(/Swift Otter/)).toHaveTextContent('Singapore');
     // The fourth fixture subscription has a generated id and names no region: it shows a readable label and no place.
-    const none = rowOf(/server$/i);
+    // It is the one that is being set up.
+    const none = within(table).getByText(strings['subs.chipSettingUp']).closest('[role="row"], tr') as HTMLElement;
     expect(none).toBeTruthy();
+    expect(none).toHaveTextContent(/^Plus/);
     expect(none).not.toHaveTextContent(/#[0-9a-f]{8}/);
     expect(none).not.toHaveTextContent(/Germany|Singapore|Finland/);
   });

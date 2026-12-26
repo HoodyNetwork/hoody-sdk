@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Referrals                                                                     [Program rules]
+ Home                  │  Referrals                                                          [Refresh]  [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  Available $12.40   On hold $8.00   Level Referrer · 5%                                      █
 On atlas ▾             │                                                                                              █
- Programs              │  ── Your referral link ──────────────────────────────────────────────────────────────────────▀
+ Programs              │  ── Your referral link ──────────────────────────────────────────────────────────────────────█
  Schedules             │  Each code is its own signup link. Every code earns you the same.
  Scripts               │
  Logs                  │  Main code

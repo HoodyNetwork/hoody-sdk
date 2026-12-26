@@ -1,7 +1,7 @@
 // The Overview tab: how the script did in the last 24 hours, what failed, and the public links that open it.
 import { useEffect, useState } from 'react';
 import { computerSel } from '@core';
-import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
+import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, ErrorState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RestartLine, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
 import { HeldElsewhere } from './Bits';
 import { ScriptAddress } from './ScriptAddress';
 import { LinkNameField, useLinkName } from './LinkName';
@@ -109,7 +109,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
     ? {
         id: 'script-schedule-set',
         label: t(cron ? 'overview.schedChange' : 'overview.schedSet'),
-        icon: 'clock' as const,
+        icon: 'schedules' as const,
         ...(schedBlock ? { disabledReason: t(`overview.schedWhy.${schedBlock}`, { computer: comp.name, template: item.managed?.template ?? '' }) } : {}),
         onPress: onSetSchedule,
       }
@@ -137,9 +137,12 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
       </SubSection>
       <SubSection title={t('overview.last24')} {...(logs && logsPage ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
         {!can ? (
-          <EmptyState size="sm" icon="info" title={t('overview.noUsage')} body={t('overview.noUsageBody')} />
+          <EmptyState size="sm" icon="info" title={t('overview.noUsage')} body={<RestartLine computer={comp} onReady={onChanged}>{t('overview.noUsageBody')}</RestartLine>} />
         ) : usage.isPending ? (
           <Skeleton rows={3} />
+        ) : usage.isError && !usage.data ? (
+          // Not read is not "Nobody has called it".
+          <ErrorState size="sm" error={usage.error} onRetry={() => void usage.refetch()} />
         ) : usage.data === null || usage.data === undefined ? (
           <EmptyState size="sm" icon="clock" title={t('overview.noCalls')} body={t('overview.noCallsBody')} />
         ) : (
@@ -192,7 +195,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             items={[
               { label: t('overview.schedWhen'), value: schedWords ?? cron, mono: !schedWords },
               { label: t('overview.schedExpr'), value: t('overview.schedExprValue', { cron }), mono: true },
-              { label: t('overview.schedNext'), value: !pv || !pv.ok ? t('pick.noCalc') : pv.never ? t('pick.never') : t('overview.schedNextValue', { runs: pv.runs.map(utcText).join(' · ') }) },
+              { label: t('overview.schedNext'), value: item.status === 'off' ? t('status.off') : !pv || !pv.ok ? t('pick.noCalc') : pv.never ? t('pick.never') : t('overview.schedNextValue', { runs: pv.runs.map(utcText).join(' · ') }) },
               // Schedules opens folder 1's scripts only: a script of another folder shows its schedule without the link.
               ...(schedules ? [{ label: t('overview.schedAll'), value: t('overview.openSchedules'), href: schedules }] : []),
             ]}
@@ -265,7 +268,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
           <ul className={s.linkList}>
             {links.map((a) => (
               <li key={a.id}>
-                <span className={s.linkUrl}>
+                <span className={s.linkUrl} dir="ltr">
                   <span className={s.mono}>{a.url.replace(/^https:\/\//, '')}</span>
                   <span className={s.faint}>{a.target_path}</span>
                 </span>

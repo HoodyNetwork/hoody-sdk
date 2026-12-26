@@ -9,9 +9,9 @@
                                                                               █
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
- │                       │ │                       │ │                       │
- │  ( ) Start from an    │ │  (•) Write the code   │ │  ( ) Describe it      │
- │      idea             │ │      myself           │ │  The agent on atlas   │
+ │                       │ │                       │ │                       │█
+ │  ( ) Start from an    │ │  (•) Write the code   │ │  ( ) Describe it      │█
+ │      idea             │ │      myself           │ │  The agent on atlas   │█
  │  Ready-made scripts   │ │  For when you         │ │  is signed in to a    │
  │  you set up in a      │ │  already know the     │ │  different Hoody      │
  │  minute.              │ │  code.                │ │  account, so the      │

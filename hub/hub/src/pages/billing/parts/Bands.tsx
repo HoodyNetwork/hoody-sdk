@@ -50,16 +50,16 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
   const go = useGo();
   const here = useHereView();
   if (banned) return null;
-  const rows = subs.data ? heldRows(subs.data.subs, plans.data) : [];
+  // The server deleted first stands first, so the one the band's own time is about is always among the named ones; those
+  // with no deletion time come last. Equal times keep the list's order.
+  const deletedAt = (r: HeldRow): number => (r.deleteAt === null ? Number.MAX_VALUE : Date.parse(r.deleteAt));
+  const rows = subs.data ? [...heldRows(subs.data.subs, plans.data)].sort((a, b) => deletedAt(a) - deletedAt(b)) : [];
   const stale = here !== 'wallet' && subs.isError && subs.data !== undefined && rows.length > 0;
   const partial = here === 'wallet' ? null : (subs.data?.partial ?? null);
   const first = rows.length === 1 ? rows[0]! : null;
   const label = first?.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow');
   const all = subs.data ? subRows(subs.data.subs, plans.data) : undefined;
-  const earliestDelete = rows
-    .map((r) => r.deleteAt)
-    .filter((d): d is string => d !== null)
-    .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+  const earliestDelete = rows[0]?.deleteAt ?? null;
   return (
     <>
       {stale && (
@@ -115,7 +115,7 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
                 t('subs.heldMany', { count: rows.length })
               )}
             </span>
-            {/* Each held server keeps its own line and deletion date (the first HELD_LINES; the rest are counted). */}
+            {/* Each held server keeps its own line and deletion date (the HELD_LINES deleted first; the rest are counted). */}
             {rows.slice(0, HELD_LINES).map((r) => (
               <span key={r.id} data-held-line="">
                 <HeldWords r={r} t={t} all={all} />

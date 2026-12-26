@@ -1,22 +1,37 @@
 // Shared arrival hero card for Onboarding and Home: milestones, status stat, wait details, and scene artwork.
 // The server milestone never measures time in a queue.
 import { Fragment, type ReactNode } from 'react';
-import { Icon, RowNote, Stack, StatusPill, Widget, WidgetStat, useStrings, type IconName } from '@kit';
+import {
+  Drawing, Icon, RowNote, Stack, StatusPill, Widget, WidgetStat, artComputerOff, artComputerReady, artComputerStarting, artKey, artMailbox,
+  artSchedule, artServerCheck, artServerWait, useStrings, type IconName,
+} from '@kit';
 import { shownSteps, type Stage, type Step } from './logic';
-import { ServerArt, type Scene as ServerScene } from './ServerArt';
-import { WaitArt, type WaitScene } from './WaitArt';
 import strings from './strings.en.json';
 import s from './arrival.module.css';
 
+/** What each scene draws, never a time or a place in line. `list`, `busy` and `computer` (a server is reserved): the server,
+ *  with the Bot beside it. */
+const ART = {
+  list: artServerWait,
+  busy: artServerWait,
+  invite: artMailbox,
+  mail: artMailbox,
+  clock: artSchedule,
+  check: artServerCheck,
+  key: artKey,
+  build: artComputerStarting,
+  ready: artComputerReady,
+  computer: artServerWait,
+  muted: artComputerOff,
+} as const;
 /** `offers`: the two paid servers the card sells, as the website shows them (a picture file, arrival.module.css .servers). */
-type Scene = ServerScene | WaitScene | 'offers';
-const isWait = (scene: Scene): scene is WaitScene => scene === 'list' || scene === 'busy' || scene === 'invite';
+type Scene = keyof typeof ART | 'offers';
+const WAITS: readonly Scene[] = ['list', 'busy', 'invite'];
 
 /** Decorative only: all of the information is in the accompanying text. */
 function Art({ scene }: { scene: Scene }) {
   if (scene === 'offers') return <div className={`${s.art} ${s.servers}`} aria-hidden="true" />;
-  if (isWait(scene)) return <div className={`${s.art} ${s.artWait}`}><WaitArt scene={scene} /></div>;
-  return <div className={s.art}><ServerArt scene={scene} /></div>;
+  return <div className={WAITS.includes(scene) ? `${s.art} ${s.artWait}` : s.art}><Drawing art={ART[scene]} grain={3} /></div>;
 }
 
 const STOPPED_REASONS = new Set(['reviewDenied', 'checkRefused', 'capacity', 'mailbox']);
@@ -103,7 +118,7 @@ export function WaitDetails({ mail, time }: { mail?: string; time?: string }) {
   return (
     <Stack gap={1}>
       {mail && <DetailLine icon="mail">{mail}</DetailLine>}
-      {time && <DetailLine icon="clock">{time}</DetailLine>}
+      {time && <DetailLine icon="hourglass">{time}</DetailLine>}
     </Stack>
   );
 }
@@ -113,8 +128,8 @@ export function sceneFor(stage: Stage): Scene | undefined {
   if (stage.kind === 'ready') return 'ready';
   if (stage.kind === 'making' || stage.kind === 'planSetup' || stage.kind === 'looking') return 'build';
   if (stage.kind === 'loading') return 'clock';
-  if (stage.kind === 'unread' || stage.kind === 'failed') return 'muted';
-  if (stage.kind === 'reserved' || stage.kind === 'stopped' || stage.kind === 'choose') return 'computer';
+  if (stage.kind === 'unread' || stage.kind === 'failed' || stage.kind === 'stopped') return 'muted';
+  if (stage.kind === 'reserved' || stage.kind === 'choose') return 'computer';
   if (stage.kind !== 'blocked') return undefined;
   switch (stage.why) {
     case 'waiting': return 'list';

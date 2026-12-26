@@ -1,0 +1,17 @@
+{
+  "report.done": "Terminée",
+  "report.failed": "Échec",
+  "report.stopped": "Arrêtée",
+  "report.showAll": "Tout afficher",
+  "report.showAllOne": "Tout afficher : {{title}}",
+  "report.showLess": "Afficher moins",
+  "report.showLessOne": "Afficher moins : {{title}}",
+  "report.open": "Ouvrir la tâche",
+  "report.openOne": "Ouvrir la tâche : {{title}}",
+  "report.newTab": "Ouvrir dans un nouvel onglet",
+  "report.newTabOne": "Ouvrir dans un nouvel onglet : {{title}}",
+  "report.copy": "Copier le rapport",
+  "report.cut": "Le rapport a été coupé ici.",
+  "report.cutOpen": "Le rapport a été coupé ici. Ouvrez la tâche pour lire la suite.",
+  "report.key": "Afficher tout ou moins du dernier rapport"
+}

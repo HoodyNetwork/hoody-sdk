@@ -16,7 +16,7 @@ const has = (c: string): boolean => Object.prototype.hasOwnProperty.call(REPAIR_
 
 describe('the code table', () => {
   it('has a row for every code of the reader’s closed V3_CODES but text:* (those by family), and the gate’s word', () => {
-    expect(V3_CODES).toHaveLength(27);
+    expect(V3_CODES).toHaveLength(31);
     for (const c of V3_CODES) {
       if (c.startsWith('text:')) expect(hintFor(c), c).toBe(has(c) ? REPAIR_HINTS[c] : 'the reply is not plain strict JSON');
       else expect(has(c), c).toBe(true);

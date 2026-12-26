@@ -1,7 +1,7 @@
 // ModelBrowser while the catalogue loads: only what is real shows, the Agent's default and the held
 // model, under "Checking models…". The fallback rows are for a settled failure, never for loading.
 import { providers } from '@core';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { evidence7k } from './fixtures/evidence7k';
@@ -83,6 +83,126 @@ describe.each([
     expect(onChoose).toHaveBeenCalledTimes(1);
   });
 
+  // mutant: the list drawn at another place of the page once the models are in: every row was built again, so a press
+  // begun on a row was lost and a focused row lost the focus.
+  it.each([
+    ['the models arrive', 'threeReady', {}],
+    ['the models arrive, account cards beside the list', 'threeReady', { accounts: {} }],
+    ['the read fails', 'catalogueFailed', {}],
+  ] as const)('%s: a row in use stays the same row, with its focus and its press', async (_case, then, more) => {
+    const onChoose = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<Host evidence={evidence} onChoose={onChoose} {...more} />);
+    const row = screen.getByRole('option', { name: /^Agent's default/ });
+    await user.pointer({ keys: '[MouseLeft>]', target: row });
+    expect(row).toHaveFocus();
+    rerender(<Host evidence={evidence7k(then)} onChoose={onChoose} {...more} />);
+    expect(screen.queryByText('Checking models…')).toBeNull();
+    expect(screen.getByRole('option', { name: /^Agent's default/ })).toBe(row);
+    expect(row).toHaveFocus();
+    await user.pointer({ keys: '[/MouseLeft]', target: row });
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith({ kind: 'inherit' });
+  });
+
+  // mutant: the row next to the held model took its focus when the answer came ("Hoody Free", "Agent's default"), so the
+  // Enter meant for the held model chose that one.
+  describe.each([
+    ['', {}],
+    [', account cards beside the list', { accounts: {} }],
+  ] as const)('a model is held%s', (_cards, more) => {
+    const GONE = 'mistral/not-in-the-list';
+    // In the list that arrives: a Hoody AI model stands above the account cards, an OpenAI one below them.
+    const LISTED = 'openai/chat-latest';
+    const KEYLESS = 'anthropic/claude-fable-5';
+    const onSetup = vi.fn();
+    const current = () => screen.getByRole('option', { name: /Current/ });
+    const answer = async (value: string, then: 'threeReady' | 'catalogueFailed', focus: () => HTMLElement) => {
+      const onChoose = vi.fn();
+      onSetup.mockClear();
+      const { rerender } = render(<Host evidence={evidence} value={value} onChoose={onChoose} onSetup={onSetup} {...more} />);
+      act(() => focus().focus());
+      expect(focus()).toHaveFocus();
+      rerender(<Host evidence={evidence7k(then)} value={value} onChoose={onChoose} onSetup={onSetup} {...more} />);
+      expect(screen.queryByText('Checking models…')).toBeNull();
+      return onChoose;
+    };
+    const option = (name: RegExp) => () => screen.getByRole('option', { name });
+
+    it.each([LISTED, FREE])('focus on it, the models arrive with it (%s): it keeps the focus, and Enter chooses it', async (value) => {
+      const onChoose = await answer(value, 'threeReady', current);
+      expect(document.activeElement).toHaveAttribute('data-spec', value);
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ spec: value }));
+    });
+
+    it('focus on it, the read fails: it keeps the focus, and Enter asks first', async () => {
+      const onChoose = await answer(HELD, 'catalogueFailed', option(/^GPT-5 Current/));
+      expect(document.activeElement).toHaveAttribute('data-spec', HELD);
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Use it anyway' })).toBeInTheDocument();
+    });
+
+    // Unknown to the computer, cut off by the short list, and needing a key (it stands in the In use card, with its fix).
+    it.each([
+      [GONE, 'threeReady'],
+      [HELD, 'threeReady'],
+      [KEYLESS, 'threeReady'],
+      [GONE, 'catalogueFailed'],
+    ] as const)('focus on it, it is not among the rows that come (%s, %s): the heading takes the focus, and Enter chooses nothing', async (value, then) => {
+      const onChoose = await answer(value, then, current);
+      expect(document.querySelector(`[data-spec="${value}"]`)).toBeNull();
+      expect(screen.getByRole('heading', { level: 3, name: 'Ready to use' })).toHaveFocus();
+      if (value === KEYLESS) expect(screen.getByRole('button', { name: 'Set up Anthropic' })).toBeInTheDocument();
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).not.toHaveBeenCalled();
+      expect(onSetup).not.toHaveBeenCalled();
+    });
+
+    it.each(['threeReady', 'catalogueFailed'] as const)('focus on another row (%s): that row keeps it, and Enter chooses it', async (then) => {
+      const onChoose = await answer(HELD, then, option(/^Agent's default/));
+      expect(option(/^Agent's default/)()).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).toHaveBeenCalledExactlyOnceWith({ kind: 'inherit' });
+    });
+
+    it.each(['threeReady', 'catalogueFailed'] as const)('focus in the search box (%s): it stays there, and Enter chooses nothing', async (then) => {
+      const onChoose = await answer(HELD, then, () => screen.getByRole('searchbox'));
+      expect(screen.getByRole('searchbox')).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).not.toHaveBeenCalled();
+    });
+
+    it('the mouse button goes down on it, the models arrive, it goes up on another row: nothing is chosen', async () => {
+      const onChoose = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(<Host evidence={evidence} value={LISTED} onChoose={onChoose} {...more} />);
+      await user.pointer({ keys: '[MouseLeft>]', target: current() });
+      rerender(<Host evidence={evidence7k('threeReady')} value={LISTED} onChoose={onChoose} {...more} />);
+      expect(document.activeElement).toHaveAttribute('data-spec', LISTED);
+      await user.pointer({ keys: '[/MouseLeft]', target: option(/^Hoody Free/)() });
+      expect(onChoose).not.toHaveBeenCalled();
+    });
+
+    it('a new read starts with the focus on a ready row: the heading takes the focus, and Enter chooses nothing', async () => {
+      const onChoose = vi.fn();
+      const { rerender } = render(<Host evidence={evidence7k('threeReady')} value={HELD} onChoose={onChoose} {...more} />);
+      const row = screen.getAllByRole('option').find((o) => o.dataset.spec !== '' && o.dataset.spec !== HELD)!;
+      act(() => row.focus());
+      rerender(<Host evidence={evidence} value={HELD} onChoose={onChoose} {...more} />);
+      expect(screen.getByRole('heading', { level: 3, name: 'Checking models…' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChoose).not.toHaveBeenCalled();
+    });
+
+    it('a new read starts with the focus on the held model: it keeps the focus', () => {
+      const { rerender } = render(<Host evidence={evidence7k('threeReady')} value={LISTED} {...more} />);
+      act(() => current().focus());
+      rerender(<Host evidence={evidence} value={LISTED} {...more} />);
+      expect(document.activeElement).toHaveAttribute('data-spec', LISTED);
+    });
+  });
+
   it('search typed now shows the wait, never "no results"', async () => {
     render(<Host evidence={evidence} value={HELD} />);
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
@@ -106,9 +226,9 @@ describe.each([
     expect(document.body.textContent).not.toMatch(/upstream/i);
   });
 
-  it('a held bare Claude Code keeps its own name; a held Claude model is named for itself', () => {
+  it('a held plain Claude keeps its own name; a held Claude model is named for itself', () => {
     const { unmount } = render(<Host evidence={evidence} value="claude-code" />);
-    expect(screen.getByRole('option', { name: /^Claude Code default Current Checking/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Claude, its own choice Current Checking/ })).toBeInTheDocument();
     unmount();
     render(<Host evidence={evidence} value="claude-code/opus" fallback={[{ spec: 'claude-code/opus', label: 'Opus' }]} />);
     expect(screen.getByRole('option', { name: /^Opus Current Checking/ })).toBeInTheDocument();

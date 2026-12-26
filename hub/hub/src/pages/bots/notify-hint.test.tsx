@@ -28,7 +28,7 @@ describe('notification hints', () => {
   });
 
   it('a Bot with nothing waiting shows no hint', async () => {
-    await open('idle');
+    await open('quietNoTasks');
     await screen.findByRole('tab', { name: strings['tab.activity'] });
     expect(hints()).toEqual([]);
   });

@@ -96,6 +96,7 @@ vi.mock('./data', async (orig) => {
 import { AiDrawer } from './parts/AiDrawer';
 import type * as AgentSignInModule from './parts/AgentSignIn';
 import { useAsk } from './parts/useAsk';
+import signInStrings from '@app/agentSignIn.strings.en.json';
 import strings from './strings.en.json';
 
 const REPLY = 'Summary: Greets the caller\nPath: /hello\n```ts\nexport default function () {\n  return new Response("hi");\n}\n```';
@@ -418,7 +419,8 @@ describe('the Ask drawer on a script', () => {
     drawer();
     await userEvent.type(await screen.findByRole('textbox', { name: strings['ai.ask'] }), 'x');
     expect((await screen.findByRole('button', { name: strings['ai.send'] }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByText(strings['new.writerOtherAccount'].replace('{{computer}}', 'atlas'))).not.toBeNull();
+    // The shared box says it; the command inside the sentence is its own code element, so the drawer's whole text is read.
+    expect(screen.getByRole('dialog')).toHaveTextContent(signInStrings['signin.otherAccount.writer'].replace('{{computer}}', 'atlas'));
   });
 
   // The proposal's result is one Verdict plate, its problems a kit list, and the drawer has one primary.

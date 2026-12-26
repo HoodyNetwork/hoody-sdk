@@ -17,8 +17,8 @@
                              Save button
 
  ── Look ─────────────────────────────────────────────────────────────────────
- Light or dark follows your terminal's background, read once when the Hub
- starts. If the terminal does not report it in time and COLORFGBG does
- not name it, the Hub uses dark.
- ▸ atlas · Running · Personal                                                 ▄
+ ☾ Light or dark follows your terminal's background, read once when the
+   Hub starts. If the terminal does not report it in time and COLORFGBG
+   does not name it, the Hub uses dark.
+ ▸ atlas · Running · Personal                                                 █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

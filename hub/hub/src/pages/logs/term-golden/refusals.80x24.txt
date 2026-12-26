@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Logs                                                     [Use with your agent]
+ 50 events in the last hour, all fine.
+ │ Everything ▾                                                        [More ▾]
+ │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+                                                     [□ off] Live [Refresh] [⋯]
+   Time     Result   From   What happened                                 Took
+ ▌ 08:57:00          Visits GET 499 Notes: tried to open …/notebooks     53 ms█
+   08:57:00          Visits GET 499 Agent: tried to open …/acp/agents    52 ms█
+   08:57:00          Visits GET 404 …/nodes/a1b2c3d4e5f6a7b8c9d0e1f1     51 ms█
+   08:57:00          Visits GET 409 …/comment-anchors                    50 ms█
+   08:57:00          Visits GET 409 …/comment-anchors                    49 ms█
+   08:57:00          Visits GET 409 …/comment-anchors                    48 ms░
+   08:57:00          Visits GET 409 …/comment-anchors                    47 ms░
+   08:57:00          Visits GET 409 …/comment-anchors                    46 ms░
+   08:57:00          Visits GET 409 …/comment-anchors                    45 ms░
+   08:57:00          Visits GET 409 …/comment-anchors                    44 ms░
+   08:44:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   43 ms░
+   08:43:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   42 ms░
+   08:42:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   41 ms░
+   08:41:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   40 ms░
+   08:40:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   39 ms░
+   08:39:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   38 ms░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

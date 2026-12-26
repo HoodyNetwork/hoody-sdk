@@ -30,11 +30,14 @@ describe('computers: desktop numbers', () => {
       { terminal_id: '1602', desktop_mode: true },
       { terminal_id: '1600', desktop_mode: true },
       { terminal_id: '10000', desktop_mode: true },
+      // The proxy answers desktop addresses up to terminal 4500 only.
+      { terminal_id: '4501', desktop_mode: true },
       { terminal_id: '1604', desktop_mode: 'true' },
       { terminal_id: '16a5', desktop_mode: true },
       null,
       [],
     ])).toEqual([1, 2, 3]);
+    expect(desktopsOf([{ terminal_id: '4500', desktop_mode: true }])).toEqual([1, 2900]);
     expect(desktopsOf({ data: [] })).toEqual([1]);
     expect(desktopsOf(undefined)).toEqual([1]);
   });
@@ -45,7 +48,8 @@ describe('computers: desktop numbers', () => {
     expect(u).not.toContain('?');
     expect(u).not.toContain('#');
     expect(desktopUrl(atlas, 0)).toBe('');
-    expect(desktopUrl(atlas, 8400)).toBe('');
+    expect(desktopUrl(atlas, 2900)).toContain('-desktop-2900.');
+    expect(desktopUrl(atlas, 2901)).toBe('');
     expect(desktopUrl(atlas, 1.5)).toBe('');
   });
 
@@ -69,10 +73,10 @@ describe('computers: desktop numbers', () => {
     expect(desktopFrameAllow([desktopUrl(atlas, 1), desktopUrl(atlas, 1)], { clipboardRead: true })).toBe(DESKTOP_FRAME_FEATURES.map((f) => `${f} ${new URL(desktopUrl(atlas, 1)).origin}`).join('; '));
   });
 
-  it('the Board can address every desktop’s display (1600 + N, up to 9999) on this computer', () => {
+  it('the Board can address every desktop’s display (1600 + N, up to 4500) on this computer', () => {
     const host = { id: atlas.id, project_id: atlas.project_id, server_name: atlas.server?.name ?? atlas.server_name };
-    expect(DESKTOP_MAX).toBe(8399);
-    expect(desktopDisplay(DESKTOP_MAX)).toBe(9999);
+    expect(DESKTOP_MAX).toBe(2900);
+    expect(desktopDisplay(DESKTOP_MAX)).toBe(4500);
     for (const n of [1, 3, DESKTOP_MAX]) expect(tileHostFits('display', desktopDisplay(n), host)).toBe(true);
   });
 

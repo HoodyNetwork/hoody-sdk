@@ -8,6 +8,7 @@
 // see that. Add folder (the card head) opens a drawer with the typed path and the folder picker.
 import { AnatomySection, Band, Button, CodeLine, DataTable, Disclosure, Drawer, IconMark, InlineActions, ItemList, LinkButton, Notice, PathField, Stack, createColumnHelper, formatDateTime, useStrings, type ActionSpec, type RowActionEntry } from '@kit';
 import { useCallback, useEffect, useState } from 'react';
+import { withoutKit } from '../logic';
 import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import { MAX_DEPTH, useFolderCount, useFolderPathReads, useSubfolders, type FolderCount } from './files';
@@ -58,11 +59,14 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
     setTyped('');
   };
   // A typed folder can be added whatever the computer's state (as before the redesign); only browsing and downloading
-  // need its files program.
-  const addAction: ActionSpec = { id: 'zip-add', label: t('zip.add'), icon: 'plus', opens: 'dialog', onPress: () => { setBrowsing(null); setAdding(true); }, ...(full ? { disabledReason: t('zip.full', { max: MAX_FOLDERS }) } : {}) };
-  const browseWhy = !running ? t('zip.notRunning') : !base ? t('zip.noAddress') : undefined;
-  // Not running, or no address yet: the list stays (each Download off), and the card says why in its notices.
-  const notice = !running ? t('zip.notRunning') : !base ? t('zip.noAddress') : null;
+  // need its files program. Without the Hoody Kit no download can ever come, so there is nothing to add a folder for.
+  const noKit = withoutKit(c);
+  const addOff = noKit ? t('zip.noKit') : full ? t('zip.full', { max: MAX_FOLDERS }) : undefined;
+  const addAction: ActionSpec = { id: 'zip-add', label: t('zip.add'), icon: 'plus', opens: 'dialog', onPress: () => { setBrowsing(null); setAdding(true); }, ...(addOff ? { disabledReason: addOff } : {}) };
+  // Made without the Hoody Kit, not running, or no address yet: the list stays (each Download off), and the card says why
+  // in its notices. Without the Kit a start would change nothing, so that is said first.
+  const notice = noKit ? t('zip.noKit') : !running ? t('zip.notRunning') : !base ? t('zip.noAddress') : null;
+  const browseWhy = notice ?? undefined;
 
   // One row per folder, in the Hub's row system: a folder mark, its path (semibold), what its size check found on the
   // second line, Download as the row's one action and the rest in its ⋯.
@@ -89,7 +93,7 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
 
   return (
     <>
-      <AnatomySection headingStyle="group" id="zip" title={t('zip.title')} description={t('zip.lede', { name: c.name })} actions={{ secondary: [addAction] }} notices={notice ? <Band size="table">{notice}</Band> : undefined} state={{ kind: 'ready' }} flush>
+      <AnatomySection headingStyle="group" id="zip" title={t('zip.title')} {...(noKit ? {} : { description: t('zip.lede', { name: c.name }) })} actions={{ secondary: [addAction] }} notices={notice ? <Band size="table">{notice}</Band> : undefined} state={{ kind: 'ready' }} flush>
         <DataTable
           label={t('zip.list')}
           data={folders}

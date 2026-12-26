@@ -9,7 +9,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { useStrings, type RowAction, type RowActionEntry, type Tone } from '@kit';
 import { useCanChange, type FilesComputer } from '../data';
 import { displayName, parentOf, partsOf } from '../logic';
-import { cancel, check, followRunning, forget, type HeldLink, type LinkEntry } from '../link/data';
+import { cancel, cancelRunning, check, forget, waitsUntil, type HeldLink, type LinkEntry } from '../link/data';
 import { progressOf } from '../link/LinkBand';
 export { progressOf } from '../link/LinkBand';
 import { CHECK_WORDS, StopLink, folderName, setNote, useNote } from '../link/LinkBand';
@@ -120,7 +120,6 @@ export function LinkEntryRow({ c, e, rec, retry, put, order }: { c: FilesCompute
   const t = useStrings(strings);
   const lt = useStrings(linkStrings);
   const [stopping, setStopping] = useState(false);
-  const [failed, setFailed] = useState(false);
   const canChange = useCanChange();
   const name = displayName(e.state === 'done' || e.state === 'missing' || e.state === 'unchecked' ? (e.savedAs ?? e.filename) : e.filename);
   const base = { key: `link:${e.id}`, order, computer: c.name, what: 'download' as const, item: name, to: folderName(c, e.folder), progress: null, detail: '' };
@@ -130,12 +129,12 @@ export function LinkEntryRow({ c, e, rec, retry, put, order }: { c: FilesCompute
     case 'sending': row = { ...base, state: 'sending', actions: [] }; break;
     case 'waiting': row = { ...base, state: 'waiting', detail: t('detail.waiting', { computer: c.name }), actions: [] }; break;
     case 'accepted': {
-      const cancelIt = () => { setStopping(true); void cancel(c, e.id).then((ok) => { setStopping(false); setFailed(!ok); }); };
+      const cancelIt = () => { setStopping(true); void cancel(c, e.id).finally(() => setStopping(false)); };
       row = {
         ...base,
         progress: progressOf(lt, rec),
         state: 'running',
-        detail: failed ? lt('cancelFailed') : retry ? lt('line.unread') : lt('line.runningBusy', { folder: base.to }),
+        detail: e.stopFailed ? lt('cancelFailed') : retry ? lt('line.unread') : lt('line.runningBusy', { folder: base.to }),
         // Its record could not be read: it may have finished, so it is not counted as moving (the glance qualifies).
         stale: retry !== null,
         actions: [
@@ -148,6 +147,7 @@ export function LinkEntryRow({ c, e, rec, retry, put, order }: { c: FilesCompute
     case 'done': row = { ...base, state: 'done', actions: [clear] }; break;
     case 'missing': row = { ...base, state: 'missing', detail: t('detail.missing'), actions: [clear] }; break;
     case 'unchecked': row = { ...base, state: 'unchecked', detail: t('detail.unchecked'), actions: [clear] }; break;
+    case 'gone': row = { ...base, state: 'unknown', detail: t('detail.gone', { computer: c.name, folder: base.to }), actions: [clear] }; break;
     case 'failed': row = { ...base, state: 'failed', actions: [clear] }; break;
     case 'cancelled': row = { ...base, state: 'cancelled', actions: [clear] }; break;
     case 'refused': case 'busy': case 'notSent':
@@ -177,8 +177,11 @@ export function HeldLinkRow({ c, held, put, order }: { c: FilesComputer; held: H
   let row: TransferRow;
   if (!m) row = { ...base, state: 'unknown', detail: lt('line.unreadable', { computer: c.name }), actions: [stop] };
   else if (held.hold.inFlight) row = { ...base, state: 'elsewhere', detail: '', actions: [] };
-  // Its last answer was a 429 and no answer was lost before it: it never started. Clearing it frees the hold.
-  else if (m.phase === 'waiting' && !m.lost) row = { ...base, state: 'notSent', detail: lt('line.notSentBusy', p), actions: [{ id: 'clear', label: t('act.clear', { name }), onAction: () => void check(c, held) }] };
+  // Its last answer was a 429 and the tab that has the link may still send it again: nothing to press until then.
+  else if (waitsUntil(m, Date.now()) !== null) row = { ...base, state: 'waiting', detail: t('detail.waitingElsewhere', { computer: c.name }), actions: [] };
+  // Its last answer was a 429 and no answer was lost before it: it never started. Clearing it frees the hold, and drops
+  // the line this tab would keep for it.
+  else if (m.phase === 'waiting' && !m.lost) row = { ...base, state: 'notSent', detail: lt('line.notSentBusy', p), actions: [{ id: 'clear', label: t('act.clear', { name }), onAction: () => void check(c, held).then((r) => { if (r === 'unsent') forget(m.id); }) }] };
   else {
     const found = note && CHECK_WORDS[note] ? lt(CHECK_WORDS[note]!, p) : '';
     const doCheck = () => { setChecking(true); void check(c, held).then((r) => setNote(held.hold.id, r)).finally(() => setChecking(false)); };
@@ -194,7 +197,8 @@ export function HeldLinkRow({ c, held, put, order }: { c: FilesComputer; held: H
 }
 
 /** A download running on a shown computer that this tab does not follow. Cancel asks the computer to stop it; once
- *  asked (answered or not), this tab follows it by its id, so its record says how it ended. */
+ *  asked (answered or not), this tab follows it by its id (cancelRunning), so its record says how it ended and its line
+ *  says when the computer did not take the Cancel. */
 export function RunningRow({ c, r, put, order, stale }: { c: FilesComputer; r: LinkRecord; put: RowStore['put']; order: string; stale: boolean }) {
   const t = useStrings(strings);
   const lt = useStrings(linkStrings);
@@ -202,8 +206,7 @@ export function RunningRow({ c, r, put, order, stale }: { c: FilesComputer; r: L
   const canChange = useCanChange();
   const name = displayName(r.filename || 'download');
   const folder = r.directory === '/' || !r.directory ? c.name : displayName(partsOf(r.directory).at(-1) ?? r.directory);
-  // Whatever Cancel's answer (an accepted one can be lost), the record then decides: this tab follows the download by id.
-  const stop = () => { setStopping(true); void cancel(c, r.id).finally(() => followRunning(c, r)); };
+  const stop = () => { setStopping(true); void cancelRunning(c, r); };
   const key = `run:${c.id}:${r.id}`;
   usePut(put, key, {
     key, order, computer: c.name, what: 'download', item: name, to: folder, progress: progressOf(lt, r), state: 'running', detail: stale ? t('detail.stale') : '', stale,

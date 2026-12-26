@@ -33,8 +33,8 @@ Account                │
  Account               │
                        │
  + Rent servers        │
- Guide                 │
-▌Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  You've sent the most messages one ticket allows. Open a new ticket to go on.
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+▌Support             2 │  You've sent the most messages one ticket allows. Open a new ticket to go on.
+                       │  Your last reply wasn't sent. Its text goes into the new ticket.
 hub.example.test       │                                                                       + New ticket about this
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

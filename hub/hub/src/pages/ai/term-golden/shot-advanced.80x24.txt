@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
- ───────────────────────────────────────────────────━━━━━━━━━━─────────────────
- ── Advanced ─────────────────────────────────────────────────────────────────
- ▾ Hide advanced
-   ───────────────────────────────────────────────────────────────────────────
+ ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+ ──────────────────────────────────────────────────────━━━━━━━━━━──────────────
+ (•) 7 days  ( ) 30 days  ( ) All time
 
-   Helper model                       Follows the default
-   Set on the general agent
+ / Search                                                5 models  [↻ Refresh]
+ Recorded total $4.93. Your provider's own bill is the final word. · $4.20
+ credit left
+     Model             Provider         Calls    Success       Recorded cost
+     Hoody Free        Hoody AI           412        99%    No cost recorded
+     GPT-5             OpenAI              63        97%               $4.82
+     GPT-5 mini        OpenAI             130       100%         Under $0.01
+ ▾ Other models · 2
+     gpt-4-turbo       OpenAI               3        66%               $0.11  ▄
+     gpt-3.5-turbo     OpenAI               9       100%    No cost recorded  █
+ ── ▾ Advanced ───────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────
 
-   Bot model                          Follows the default
-   Set on the bot agent
-                                                                              ▄
-   reviewer uses its own model        openai/gpt-5-mini                       █
-   GPT-5 mini
-
-   Ensembles                          Duo ensemble
-   Combined models. Read only.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

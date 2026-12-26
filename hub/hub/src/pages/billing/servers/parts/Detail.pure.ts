@@ -166,8 +166,8 @@ export function whyStats(t: T, instant: boolean): Stat[] {
   return [
     { label: t('why.yours'), value: t('why.yours.line'), icon: 'server' },
     { label: t('why.computers'), value: t('why.computers.line'), icon: 'computer' },
-    { label: t('why.vms'), value: t('why.vms.line'), icon: 'hoody-virtual-server' },
-    { label: t('why.managed'), value: t('why.managed.line'), icon: 'hoody-kit' },
+    { label: t('why.vms'), value: t('why.vms.line'), icon: 'hoody-kit' },
+    { label: t('why.managed'), value: t('why.managed.line'), icon: 'shield' },
     ...(instant ? [{ label: t('why.instant'), value: t('why.instant.line'), icon: 'clock' as const }] : []),
   ];
 }

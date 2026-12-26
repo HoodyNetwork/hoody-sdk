@@ -493,6 +493,8 @@ describe('the agent check', () => {
       ['paused', { key: 'stopped', act: 'computers' }],
       ['starting', { key: 'starting', act: 'retry' }],
       ['provisioning', { key: 'starting', act: 'retry' }],
+      ['copying', { key: 'starting', act: 'retry' }],
+      ['claiming', { key: 'starting', act: 'retry' }],
       ['failed', { key: 'computerFailed', act: 'computers' }],
     ] as const) {
       const { io, snap } = await started({ computer: [{ ok: { data: { status, realm_ids: [] } } }] });

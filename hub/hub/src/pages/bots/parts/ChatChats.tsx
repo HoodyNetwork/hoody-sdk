@@ -1,9 +1,9 @@
 // Chat apps, Chats: the chats the Bot is in on one app. Approve or mute a chat, choose where the Bot's updates go (the home chat),
 // and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies.
-import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
+import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, When, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { homeInForce, ownerless, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
-import { homeCanTake, homeLack, privacyOn } from '../chatFlow';
+import { homeCanTake, homeLack, lostSend, privacyOn } from '../chatFlow';
 import strings from '../strings.en.json';
 import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
@@ -87,6 +87,21 @@ function HomeBand({ channel, busy, onMake, onUnmute, onSettings }: { channel: Ch
     >
       {t(lack === 'missing' ? 'chan.home.missing' : 'chan.home.dropped')}
       {fix ? ` ${t(fix)}` : null}
+    </Band>
+  );
+}
+
+/** What else the app's last error tells (lostSend), with its time. The agent's own sentence is English and never shown; one this page
+ *  does not know is named by its code. */
+function LostBand({ channel }: { channel: Channel }) {
+  const t = useStrings(strings);
+  const lost = lostSend(channel);
+  if (lost === null || !channel.lastError) return null;
+  const { code, at } = channel.lastError;
+  const say = (when: string) => (lost === 'result' ? t('chan.lost.result', { when }) : t('chan.lost.other', { code, when }));
+  return (
+    <Band tone="neutral" size="table" /* noDetails: the agent's last error code about the app, not a rejection of a request */>
+      <When at={at} live="past" label={say} dateLabel={say} />
     </Band>
   );
 }
@@ -216,11 +231,12 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
     return [settings, toggle, home, '-', forget];
   };
 
-  // The home-chat notice and the Telegram privacy warning each decide for themselves; both show when both apply.
+  // The home-chat notice, the last error and the Telegram privacy warning each decide for themselves; all that apply show.
   const hasHomeNotice = homeLack(channel) !== null && !ownerless(channel);
   const chatsNotice =
-    hasHomeNotice || privacyOn(channel) ? (
+    hasHomeNotice || lostSend(channel) !== null || privacyOn(channel) ? (
       <>
+        <LostBand channel={channel} />
         <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onSettings} />
         <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
       </>

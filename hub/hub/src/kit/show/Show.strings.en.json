@@ -1,0 +1,41 @@
+{
+  "way.picture": "Show my screen",
+  "way.picture.desc": "One picture of a window, a tab or your screen",
+  "way.photo": "Take a photo",
+  "way.choose": "Choose a photo",
+
+  "off.framed": "Open the Hub in its own tab to show your screen",
+  "off.full": "This message takes no more pictures",
+  "blind": "This chat's model can't see pictures. Choose another model first.",
+
+  "asking": "Choose what to show in your browser's window",
+
+  "picture.body": "Nothing has been sent. Look at the picture first.",
+  "picture.use": "Add to message",
+  "picture.again": "Take again",
+  "picture.undo": "Undo",
+  "picture.tool": "What drawing a box does",
+  "picture.black": "Black out",
+  "picture.cut": "Crop",
+  "picture.black.hint": "Drag over what the AI should not see.",
+  "picture.cut.hint": "Drag over the part you want to keep.",
+  "picture.alt": "The picture of your screen",
+  "picture.keys": "Arrow keys place a box, Shift and arrow keys change its size, Enter uses it, Escape removes it.",
+  "picture.standing": "Enter uses the box, Escape removes it.",
+  "picture.box":"Box: {{x}}% from the left, {{y}}% from the top, {{w}}% wide, {{h}}% high.",
+  "picture.changed": "The picture has changed.",
+  "picture.whole": "This is your whole screen. To show less, press Take again and choose one window.",
+
+  "said.system": "Your system does not let this browser see the screen. Allow it in the privacy settings, then try again.",
+  "said.system.mac": "Your Mac does not let this browser see the screen. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then open the browser again.",
+  "said.failed": "No picture came from the browser. Try again.",
+  "said.large": "This picture is too large for the chat. Crop it to the part you mean.",
+
+  "paste.body": "This browser cannot take the picture for you. Take a screenshot yourself:",
+  "paste.mac": "Press Control, Shift, Command and 4, and drag over the part to show.",
+  "paste.windows": "Press Windows, Shift and S, and drag over the part to show.",
+  "paste.linux": "Press Print Screen, choose the part to show, and copy it.",
+  "paste.other": "Take a screenshot as usual on your device, and copy it.",
+  "paste.then": "Then paste it into the message box.",
+  "paste.ok": "Got it"
+}

@@ -37,23 +37,18 @@
   display: none;
 }
 
-/* Unframed message thread in the notice drawer: hairline rows, own replies gently indented. */
-.thread {
+/* A server notice's state and dates on one line; under it an active suspension. The 8 px below are the room the kit's next
+   part does not give loose lines before it. */
+.noticeHead {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--gap-block);
+  padding-block-end: var(--sp-2);
+}
+
+/* The notice's conversation: the kit draws each message (ThreadItem). */
+.thread {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.turn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding-block: var(--sp-2);
-}
-
-.turnOwn {
-  padding-inline-start: var(--sp-4);
 }

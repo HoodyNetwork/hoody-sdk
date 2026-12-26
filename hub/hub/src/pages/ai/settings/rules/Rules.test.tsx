@@ -6,7 +6,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
@@ -20,6 +20,7 @@ import { RULES_SOURCE } from './data';
 import { createSettingsSessions, setSettingsSessionsForTests, type SessionApi, type SettingsSessions } from './Session';
 import strings from './Rules.strings.en.json';
 import aiStrings from '../../strings.en.json';
+import { answerParts } from '../../faq.testing';
 import newStrings from '../../new/NewChat.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -162,7 +163,7 @@ describe('rules: a rules-only view', () => {
   it('the section links to the rules and hooks question, which opens its answer in place', async () => {
     await show();
     await userEvent.click(await screen.findByRole('link', { name: strings.more }));
-    expect(await screen.findByText(aiStrings['faq.rulesHooks.a'])).toBeInTheDocument();
+    await waitFor(() => { for (const part of answerParts(aiStrings['faq.rulesHooks.a'])) expect(part).toBeInTheDocument(); });
   });
 
   it('reads getHookRules and opens no session, no permission and no write', async () => {
@@ -199,7 +200,7 @@ describe('rules: a rules-only view', () => {
     await show();
     const card = await rulesCard();
     expect(within(card).getByRole('link', { name: strings.more })).toBeInTheDocument();
-    expect(aiStrings['faq.rulesHooks.a']).toMatch(/settings chat: no tools, kept open while you are on the page, closed when you leave/);
+    expect(aiStrings['faq.rulesHooks.a']).toMatch(/Settings chat: makes your changes; it has no tools and closes when you leave$/);
     expect(within(card).queryByText(/settings chat/)).toBeNull();
   });
 });
@@ -215,19 +216,43 @@ describe('rules: the Rules card', () => {
     await show();
     expect(strings.title).toBe('Rules');
     const card = await rulesCard();
-    expect(await within(card).findByText(realmSummary(1, 1))).toBeInTheDocument();
-    expect(said('description')).toMatch(/limit/i);
-    expect(said('description')).toMatch(/guidance/i);
+    // What a rule is, in one line: what is not allowed, what is asked first, what to keep to; and who follows it: chats and a
+    // Bot's helpers, not the Bot's own conversation.
+    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
+    for (const word of [/may not/, /must ask/, /keep to/, /Bots' helpers follow them/, /own conversation does not/]) expect(said('description')).toMatch(word);
     expect(within(card).queryByText(/settings chat/)).toBeNull();
   });
 
-  it('the header includes the realm counts without a separate table of places', async () => {
+  it('a realm with room left names no counts; a nearly full one says them in a band above the list, without a table of places', async () => {
     live = [{ id: 'a', text: 'Never push to main', kind: 'limit', scope: 'user' }, { id: 'b', text: 'Answer in British English', kind: 'guidance', scope: 'user' }];
     await show();
     const card = await rulesCard();
-    expect((await within(card).findByText(realmSummary(1, 1))).closest('header')).toBeInTheDocument();
-    expect(within(card).queryByText(said('caps.label'))).toBeNull();
-    expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
+    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
+    expect(within(card).queryByText(/of 32/)).toBeNull();
+    cleanup();
+    live = Array.from({ length: 26 }, (_, i) => ({ id: `l${i}`, text: `Limit ${i}`, kind: 'limit', scope: 'user' }));
+    await show();
+    const full = await rulesCard();
+    expect(await within(full).findByText(realmNote(26, 0))).toBeInTheDocument();
+    expect(within(full).queryByText(said('caps.label'))).toBeNull();
+    expect(within(full).queryByLabelText(said('caps.label'))).toBeNull();
+  });
+
+  it('a row says what the rule is in words and, under its text, what it covers', async () => {
+    live = [
+      { id: 'a', text: 'Never push to main', kind: 'limit', tools: ['bash'], scope: 'user' },
+      { id: 'b', text: 'Ask before a release', kind: 'check_in', agents: ['reviewer'], scope: 'user' },
+      { id: 'c', text: 'Answer in British English', kind: 'guidance', scope: 'user' },
+      { id: 'd', text: 'Test, then commit', kind: 'playbook', scope: 'user' },
+    ];
+    await show();
+    const rowText = async (text: string) => (await screen.findByText(text)).closest('tr')!.textContent ?? '';
+    expect(await rowText('Never push to main')).toContain('Every agent · Only the tools: bash');
+    expect(await rowText('Never push to main')).toContain('Not allowed');
+    expect(await rowText('Ask before a release')).toContain(`Only the agents: reviewer · ${said('applies.judged')}`);
+    expect(await rowText('Ask before a release')).toContain('Asks you first');
+    expect(await rowText('Answer in British English')).toContain('Advice');
+    expect(await rowText('Test, then commit')).toContain('Steps to follow');
   });
 
   it('a folder keeps the counts of each place it holds (realm, shared, just me)', async () => {
@@ -274,7 +299,7 @@ const answerWith = (extra: Record<string, unknown>) => () => {
   return { status: 200, body: { ...b, rules: { ...b.rules, ...extra } } };
 };
 const capsLine = (checked: number, prompt: number) => said('caps').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt));
-const realmSummary = (checked: number, prompt: number) => [said('description'), said('caps.note').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt))].join(' ');
+const realmNote = (checked: number, prompt: number) => said('caps.note').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt));
 
 describe('rules: counts only from a whole list', () => {
   it('a list the agent says may not be complete shows no realm counts, only its warning', async () => {
@@ -283,7 +308,7 @@ describe('rules: counts only from a whole list', () => {
     const card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
     expect(within(card).getByText('Never run rm -rf')).toBeInTheDocument();
-    expect(within(card).queryByText(/In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/of 32/)).toBeNull();
   });
 
   it('a list with rule warnings is not whole either: no realm counts', async () => {
@@ -291,7 +316,7 @@ describe('rules: counts only from a whole list', () => {
     await show();
     const card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
-    expect(within(card).queryByText(/In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/of 32/)).toBeNull();
   });
 
   it('a folder whose list may not be complete shows no counts per place', async () => {
@@ -303,22 +328,23 @@ describe('rules: counts only from a whole list', () => {
     // whole: realm 1 checked; shared 2 guidance; just me 1 guidance
     expect(await within(card).findByText(capsLine(0, 2))).toBeInTheDocument();
     expect(within(card).getByText(capsLine(0, 1))).toBeInTheDocument();
-    expect(within(card).getByLabelText(said('caps.label'))).toBeInTheDocument();
+    // Folded, as no place is nearly full.
+    expect(within(card).getByRole('button', { name: said('caps.label') })).toHaveAttribute('aria-expanded', 'false');
     complete = false;
     await act(async () => { await refreshFresh(sourceReads(RULES_SOURCE, ['rules'])); });
     await flush();
     card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
-    expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
+    expect(within(card).queryByRole('button', { name: said('caps.label') })).toBeNull();
     expect(within(card).queryByText(capsLine(0, 2))).toBeNull();
     expect(within(card).queryByText(capsLine(1, 0))).toBeNull();
   });
 
-  it('a realm with command access granted shows the counts note and the grants, under the grants label', async () => {
+  it('a realm with command access granted shows the grants, under the grants label, and no counts', async () => {
     over.rules = answerWith({ exec_trust: [{ computer_id: 'c-9', realm: R1, name: 'build-box' }] });
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(realmSummary(1, 1))).toBeInTheDocument();
+    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
     // the grant is a row of the list its label names, not a list of its own beside an empty one
     expect(within(within(card).getByLabelText(said('grants.label'))).getByText('build-box')).toBeInTheDocument();
     expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
@@ -330,7 +356,7 @@ describe('rules: counts only from a whole list', () => {
     let card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
     expect(within(within(card).getByLabelText(said('grants.label'))).getByText('build-box')).toBeInTheDocument();
-    expect(within(card).queryByText(/In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/of 32/)).toBeNull();
     // the same in a folder
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
@@ -730,7 +756,8 @@ describe('rules: read only', () => {
     await show();
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
-    expect(await screen.findByText(strings['readonly.unplaced'])).toBeInTheDocument();
+    // the line goes on with what the restart does
+    expect(await screen.findByText(strings['readonly.unplaced'], { exact: false })).toBeInTheDocument();
   });
 
   it('an answer that cannot be read as a whole shows nothing editable', async () => {
@@ -973,7 +1000,8 @@ describe('rules: what a rule covers', () => {
     expect(document.body.textContent).not.toMatch(/every tool/i);
     await userEvent.click(screen.getByRole('button', { name: strings.add }));
     const dlg = await screen.findByRole('dialog');
-    expect(within(dlg).getByText(/Read-only tools count only when you name them/)).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.some'] }));
+    expect(within(dlg).getByText(/Tools that only read count only when you name them/)).toBeInTheDocument();
     expect(dlg.textContent).not.toMatch(/every tool/i);
   });
 });
@@ -1054,7 +1082,7 @@ describe('rule conditions', () => {
     await addRule('Ask before deleting branches');
     expect(calls.filter((c) => u(c.url).pathname.endsWith('/hooks/begin-write'))).toHaveLength(0);
     expect(writes()).toHaveLength(0);
-    expect(await screen.findByText(strings['notsent.CAPABILITY_MISSING'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['notsent.CAPABILITY_MISSING'], { exact: false })).toBeInTheDocument();
   });
   it('without any condition in the scope, an agent without call_when saves as before and no when is sent', async () => {
     callWhen = false;
@@ -1083,7 +1111,7 @@ describe('a narrow folder rules table keeps the condition, the type and the save
       disconnect() {}
     };
   afterEach(() => { vi.unstubAllGlobals(); });
-  // 584 px is the least the table needs here (Rule 220 + Condition 200 + Type 120 + actions 44); below it the list.
+  // 664 px is the least the table needs here (Rule 220 + Condition 200 + Type 200 + actions 44); below it the list.
   const drawnAsTable = () => document.querySelector('table colgroup') !== null;
   const open = async (width: number) => {
     vi.stubGlobal('ResizeObserver', atWidth(width));
@@ -1094,7 +1122,7 @@ describe('a narrow folder rules table keeps the condition, the type and the save
     await flush();
     return within(rowOf(await screen.findByText('Test before done')));
   };
-  for (const width of [300, 360, 450, 560, 583]) {
+  for (const width of [300, 360, 450, 560, 663]) {
     it(`at ${width} px (the list) a conditional rule still shows its condition, its type and where it is saved`, async () => {
       const r = await open(width);
       expect(drawnAsTable()).toBe(false);
@@ -1104,10 +1132,13 @@ describe('a narrow folder rules table keeps the condition, the type and the save
       // A rule with no condition keeps its own fields too.
       const l = within(rowOf(screen.getByText('Local rule')));
       expect(l.getByText(strings['kind.guidance'])).toBeInTheDocument();
+      // The type stands once, in the line under the rule: in a column beside it, a long rule had half a phone's width.
+      const under = r.getByText(strings['kind.check_in']).parentElement!;
+      expect(under.textContent).toBe([strings['kind.check_in'], strings['applies.anyAgent'], strings['applies.judged']].join(' · '));
       expect(l.getByText(strings['scope.local'])).toBeInTheDocument();
     });
   }
-  for (const width of [584, 700]) {
+  for (const width of [664, 780]) {
     it(`at ${width} px (still a table) the Condition column and the Type column are both drawn`, async () => {
       const r = await open(width);
       expect(drawnAsTable()).toBe(true);
@@ -1141,6 +1172,10 @@ describe('rules: the Tools and Agents pickers', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings.add }));
     const dlg = await screen.findByRole('dialog');
     await flush();
+    // Which tools and agents it is for is folded: a new rule is for all of them.
+    const fold = within(dlg).getByRole('button', { name: strings['dlg.some'] });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(fold);
     return dlg;
   };
   // A section of the dialog: what sits between its heading and the next one.
@@ -1266,6 +1301,7 @@ describe('rules: the Tools and Agents pickers', () => {
       await userEvent.click(await screen.findByRole('button', { name: strings.add }));
       const d = await screen.findByRole('dialog');
       await flush();
+      await userEvent.click(within(d).getByRole('button', { name: strings['dlg.some'] }));
       return d;
     };
     dlg = await again();

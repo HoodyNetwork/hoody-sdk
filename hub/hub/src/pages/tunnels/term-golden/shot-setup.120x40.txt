@@ -6,35 +6,35 @@
  Email               3 │                                                                                              █
  Domains               │  ✓  What to connect                                                                          █
  Board                 │                                                                                              █
- Demo                  │     ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐█
- Vault                 │     │ (•) Publish an app from your device      │ │ ( ) Give this computer private access to │█
-                       │     │     Web pages and WebSockets, at a web   │ │     a service on your device             │█
-On atlas ▾             │     │     address.                             │ │     Any TCP service, such as a database. │█
- Programs              │     └──────────────────────────────────────────┘ └──────────────────────────────────────────┘█
- Schedules             │     ▸ Which one should I pick?                                                               █
- Scripts               │                                                                                              █
- Logs                  │  ✓  On your device                                                                           █
-▌Tunnels               │                                                                                              █
- Notes                 │     Host                                          Port                                       █
- AI    Waiting for you │     │ __________________________________________  │ 3000                                     █
- VMs                   │     Leave blank to use the device running the     If the app’s address ends in :3000, enter  █
-                       │     tunnel.                                       3000.                                      █
-                       │                                                                                              █
-                       │     ▸ Advanced — A fixed port, or a computer that asks for a password                        █
+ Demo                  │     (•) Publish an app from your device                                                      █
+ Vault                 │         Web pages and WebSockets, at a web address.                                          █
+                       │     ( ) Reach a service on your device                                                       █
+On atlas ▾             │         Private to this computer. Any TCP service, such as a database.                       █
+ Programs              │     ▸ Which one should I pick?                                                               █
+ Schedules             │                                                                                              █
+ Scripts               │  ✓  On your device                                                                           █
+ Logs                  │                                                                                              █
+▌Tunnels               │     Host                                          Port                                       █
+ Notes                 │     │ __________________________________________  │ 3000                                     █
+ AI    Waiting for you │     Leave blank for the device itself.            If it runs on :3000, enter 3000.           █
+ VMs                   │                                                                                              █
+                       │     ▸ Advanced: fixed port or password                                                       █
                        │                                                                                              █
                        │  3  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
                        │     │ Run on your device                                                                    │█
-Account                │     │ Open a terminal on your device. Run each line in order and leave                      │█
- Plans & Billing       │     │ the terminal open.                                                                    │█
- Referrals             │     │                                                                                       │█
- Keys and tokens       │     │ (•) Command line  ( ) SDK                                                             │
- API                   │     │                                                                            [Copy all] │
- Notifications      26 │     │ 1. Install                                                                            │
- Account               │     │  $ curl -fsSL https://install.hoody.com | sh                                  [copy]  │
-                       │     │ 2. Sign in                                                                            │
- + Rent servers        │     │  $ hoody login                                                                [copy]  │
- Guide                 │     │ 3. Open the tunnel                                                                    │
- Support             2 │     │  $ hoody --computer c0a7…00a1 tunnel expose 3000                              [copy]  │
+                       │     │ Run the lines in order in a terminal, and leave it open.                              │█
+                       │     │                                                                                       │█
+Account                │     │ (•) Command line  ( ) SDK                                                             │█
+ Plans & Billing       │     │                                                                            [Copy all] │█
+ Referrals             │     │ 1. Install                                                                            │█
+ Keys and tokens       │     │  $ curl -fsSL https://install.hoody.com | sh                                  [copy]  │█
+ API                   │     │ 2. Sign in                                                                            │█
+ Notifications      26 │     │  $ hoody login                                                                [copy]  │
+ Account               │     │ 3. Open the tunnel                                                                    │
+                       │     │  $ hoody --computer c0a7…00a1 tunnel expose 3000                              [copy]  │
+ + Rent servers        │     │ Ctrl+C stops it.                                                                      │
+ Guide                 │     │                                                                                       │
+ Support             2 │     │ ▸ If it fails                                                                         │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

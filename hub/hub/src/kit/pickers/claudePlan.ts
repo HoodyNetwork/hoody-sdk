@@ -34,13 +34,20 @@ const defaultRead: PlanRead = (target, ctx, realm) => providers.call(agent.agent
 
 type Report = Pick<Memberships, Member>;
 
+/** Both always have a state, so neither card is ever missing from a list: still being read, not read, or an agent without it. */
+const READING: Report = { claude: 'checking', antigravity: 'checking' };
+const UNREAD: Report = { claude: 'unknown', antigravity: 'unknown' };
+const NONE: Report = { claude: 'unavailable', antigravity: 'unavailable' };
+
 function accountReport(answer: Settled): Report {
-  if (!answer.ok) return planOffered(answer) ? { claude: 'unknown' } : {};
+  if (!answer.ok) return planOffered(answer) ? UNREAD : NONE;
   const rows = agent.acpRows(answer.body);
+  if (rows === null) return UNREAD;
   const state = (name: Member): Report['claude'] => {
-    const row = rows?.find((a) => a.name === name);
-    if (!row) return undefined;
-    if (row.installed === true && row.logged_in === 'logged_out') return 'signedOut';
+    const row = rows.find((a) => a.name === name);
+    if (!row) return 'unavailable';
+    // Claude's program not there yet is one step for a person: signing in (it is made ready on the way).
+    if (row.logged_in === 'logged_out' ? row.installed === true : name === 'claude' && row.installed === false) return 'signedOut';
     const set = name === 'antigravity' ? agent.agyHereOf(answer.body) : agent.claudeSetOf(answer);
     if (set.state === 'ready' && row.logged_in === 'logged_in') return 'signedIn';
     return set.state === 'unknown' || set.state === 'ready' ? 'unknown' : 'setup';
@@ -66,13 +73,13 @@ export function useClaudePlan(target: Target | null, realm: string | null, o: { 
       if (!live || !alive(ctx)) return;
       // Never sent (refused before it left, or its context ended): nothing was asked, so nothing is offered.
       const asked = r.ok || (r.err.kind !== 'not_sent' && r.err.kind !== 'stale');
-      setGot({ key, offered: asked && planOffered(r), accounts: asked ? accountReport(r) : {} });
+      setGot({ key, offered: asked && planOffered(r), accounts: asked ? accountReport(r) : UNREAD });
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the read's identity (computer, realm, account, generation)
   }, [key]);
-  if (o.accounts) return got?.key === key ? got.accounts : {};
+  if (o.accounts) return !key ? {} : got?.key === key ? got.accounts : READING;
   return got !== null && got.key === key && got.offered;
 }

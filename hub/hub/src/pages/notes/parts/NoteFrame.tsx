@@ -4,7 +4,7 @@
 // another account's project, or ownership not known, gets the same list without clipboard-read. While `own` is still
 // being read (null) no frame is drawn, only the loading skeleton; a change of `own` is a new frame (an allow list counts
 // only when the frame loads).
-import { Link, Row, RowNote, Skeleton, useStrings } from '@kit';
+import { Link, ProgramDoor, Row, RowNote, Skeleton, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import strings from '../strings.en.json';
 import s from './parts.module.css';
@@ -27,6 +27,8 @@ export function NoteFrame({ src, title, tabUrl, focus = false, own = false }: { 
   const t = useStrings(strings);
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
+  /** The computer asks for a login the Hub does not have: Sign in stands in the frame's place (kit ProgramDoor). */
+  const [asks, setAsks] = useState(false);
   const wantFocus = useRef(focus);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -50,12 +52,13 @@ export function NoteFrame({ src, title, tabUrl, focus = false, own = false }: { 
   useEffect(() => {
     setLoaded(false);
     setSlow(false);
+    if (asks) return;
     const id = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(id);
-  }, [src]);
+  }, [src, asks]);
   return (
     <div ref={box} className={s.frameBox}>
-      {!loaded && (
+      {!loaded && !asks && (
         <div className={s.frameWait}>
           <Skeleton rows={3} />
           {slow && (
@@ -69,7 +72,9 @@ export function NoteFrame({ src, title, tabUrl, focus = false, own = false }: { 
         </div>
       )}
       {own === null ? null : (
-        <iframe key={`${src}#${own ? 'own' : 'other'}`} className={s.frame} src={src} title={t('note.frame', { title })} allow={noteFrameAllow(own)} sandbox={SANDBOX} referrerPolicy="origin" onLoad={(e) => { setLoaded(true); takeFocus(e.currentTarget); }} />
+        <ProgramDoor href={src} onAsks={setAsks}>
+          <iframe key={`${src}#${own ? 'own' : 'other'}`} className={s.frame} src={src} title={t('note.frame', { title })} allow={noteFrameAllow(own)} sandbox={SANDBOX} referrerPolicy="origin" onLoad={(e) => { setLoaded(true); takeFocus(e.currentTarget); }} />
+        </ProgramDoor>
       )}
     </div>
   );

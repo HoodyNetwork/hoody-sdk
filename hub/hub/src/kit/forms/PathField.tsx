@@ -8,6 +8,7 @@ import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, us
 import { ButtonContext, ComboBox, ComboBoxStateContext, FieldError, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { SrOnly } from '../data/Display';
+import { hasRtl } from '../data/latinDir';
 import { Icon } from '../icons';
 import { FileChooser } from '../pickers/FileChooser';
 import { chooserFolderOf, type ChooserPlace, type ChooserReads } from '../pickers/fileChooser';
@@ -206,9 +207,9 @@ export function PathField({ label, description, errorMessage, className, value, 
         <AfterPick pick={picked} />
         {label && <Label className={f.label}>{label}</Label>}
         {/* An input method owns its keys (Safari's candidate Enter has keyCode 229): stopped on the way down, before React
-            Aria's combo box picks a suggestion with them. */}
+            Aria's combo box picks a suggestion with them. Left to right on every page: a path, and the root before it, read so. */}
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a capture guard; the input inside is the control */}
-        <div className={cx(b.box, f.slotBox)} onKeyDownCapture={(e) => { if (isComposing(e)) e.stopPropagation(); }}>
+        <div className={cx(b.box, f.slotBox)} dir="ltr" onKeyDownCapture={(e) => { if (isComposing(e)) e.stopPropagation(); }}>
           {/* A typed absolute path reads as itself: no root before it (the host decides whether it takes one). */}
           {rootLabel !== null && !value.startsWith('/') && (
             <div className={f.prefix} data-literal="">
@@ -216,6 +217,8 @@ export function PathField({ label, description, errorMessage, className, value, 
             </div>
           )}
           <Input
+            // A path reads from its first slash on, on a right-to-left page too; an example in Arabic words reads from the right, though the box around it doesn't.
+            dir={value || !hasRtl(placeholder ?? '') ? 'ltr' : 'rtl'}
             className={cx(f.boxInput, f.mono)} placeholder={placeholder} spellCheck={false} autoComplete="off"
             onKeyDown={(e) => { if (isOwnEnter(e)) onCommit?.(); }}
             onBlur={() => onCommit?.()}

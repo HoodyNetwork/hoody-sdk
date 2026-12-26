@@ -6,10 +6,10 @@
 //     forms and popups run inside the framed page's own origin; it can never navigate the Hub (no top navigation of
 //     any kind), and gets no camera, microphone, clipboard or fullscreen. No message from a widget is ever read.
 //   - The address shows only through the kit AddressText (ids masked, isolated as left-to-right text); the name only as
-//     text inside Hub strings. Open uses window.open with noopener and noreferrer.
+//     text inside Hub strings. Open (openOutside) gives the page no opener and no referrer.
 //   - "Still loading" shows when a frame that is on screen has not loaded in SLOW_MS (a site that refuses to be framed
 //     cannot be told apart from a slow one: both keep Open in a new tab).
-import { AddressText, Button, ConfirmDialog, Dialog, EmptyState, TextField, Widget, WidgetTitle, useStrings, type MenuEntry, openOutside } from '@kit';
+import { AddressText, Button, ConfirmDialog, Dialog, EmptyState, ProgramDoor, TextField, Widget, WidgetTitle, useStrings, type MenuEntry, openOutside } from '@kit';
 import { useState } from 'react';
 import { cleanName, NAME_MAX, type WidgetSize } from './model';
 import type { UrlCard, UrlWidgets } from './store';
@@ -51,11 +51,13 @@ export function UrlWidgetCard({ card, web, onHide }: Props) {
     <Widget size={card.size} title={<WidgetTitle><bdi>{name}</bdi></WidgetTitle>} menu={menu} flush={card.frame}>
       <div className={s.body} data-size={card.size} data-frame={card.frame || undefined}>
         {card.frame ? (
-          <Frame key={generation} url={card.url} name={name} />
+          <ProgramDoor key={generation} href={card.url}>
+            <Frame url={card.url} name={name} />
+          </ProgramDoor>
         ) : (
           <EmptyState
             size="sm"
-            icon="globe"
+            icon="eye-off"
             title={t('card.blocked')}
             body={t('card.blockedBody')}
             action={

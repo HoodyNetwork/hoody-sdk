@@ -16,15 +16,16 @@ const FREE = 'hoody-ai/hoody-free';
 const GPT = 'openai/gpt-5';
 const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] });
 
-function boot() {
+/** `gate`: the computer says which providers it has only once it opens, so until then the chooser has read no models. */
+function boot(gate: Promise<void> = Promise.resolve()) {
   bootFixtureCore({
     rules: [
       reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null })),
-      reply(providers.providerRoutes.providers, answers.ok({ providers: [
+      reply(providers.providerRoutes.providers, () => gate.then(() => answers.ok({ providers: [
         { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
         { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('ready') },
         { id: 'fusion', prefix: 'fusion/', display_name: 'Model Fusion', status: st('ready') },
-      ] })),
+      ] }))),
       reply(providers.providerRoutes.models, (req) => answers.ok({
         models: req.query.ready === 'true'
           ? [{ spec: FREE }, { spec: GPT }, { spec: 'hoody-ai/hoody-decide' }, { spec: 'fusion/team' }]
@@ -34,8 +35,8 @@ function boot() {
   });
 }
 
-async function show(p: Partial<ReviewModelProps> = {}) {
-  boot();
+async function show(p: Partial<ReviewModelProps> = {}, gate?: Promise<void>) {
+  boot(gate);
   const onPick = vi.fn();
   const onRefused = vi.fn();
   const onClose = vi.fn();
@@ -91,6 +92,33 @@ describe('the review model chooser', () => {
     const drawer = await screen.findByRole('dialog', { name: strings['review.verifier_model.pick'].replace('{{name}}', 'helper') });
     await userEvent.click(await within(drawer).findByRole('option', { name: new RegExp(strings['review.auto']) }));
     expect(onPick).toHaveBeenCalledWith('verifier_model', '', false);
+  });
+  it('Automatic needs no model list: a click before the computer\'s models are read is taken, not refused', async () => {
+    const { onPick, onRefused, onClose } = await show({ member: 'verifier_model', value: 'openai/other' }, new Promise<void>(() => {}));
+    const drawer = await screen.findByRole('dialog');
+    const automatic = await within(drawer).findByRole('option', { name: new RegExp(strings['review.auto']) });
+    // The list is not there yet: none of its models is drawn.
+    expect(within(drawer).queryByRole('option', { name: /GPT-5/ })).toBeNull();
+    await userEvent.click(automatic);
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(onPick.mock.calls).toEqual([['verifier_model', '', false]]);
+    expect(onClose).toHaveBeenCalled();
+  });
+  // mutant: the rows built again when the models arrive: a press begun before that reached nobody.
+  it('Automatic pressed while the models arrive reaches the caller', async () => {
+    let answer = () => {};
+    const gate = new Promise<void>((done) => { answer = done; });
+    const { onPick, onRefused } = await show({ member: 'verifier_model', value: GPT }, gate);
+    const drawer = await screen.findByRole('dialog');
+    const row = await within(drawer).findByRole('option', { name: new RegExp(strings['review.auto']) });
+    expect(within(drawer).queryByRole('option', { name: /Hoody Free/ })).toBeNull();
+    const user = userEvent.setup();
+    await user.pointer({ keys: '[MouseLeft>]', target: row });
+    answer();
+    await within(drawer).findByRole('option', { name: /Hoody Free/ });
+    await user.pointer({ keys: '[/MouseLeft]', target: row });
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('verifier_model', '', false);
   });
   it('closed, it reads nothing and draws nothing', async () => {
     await show({ member: null });

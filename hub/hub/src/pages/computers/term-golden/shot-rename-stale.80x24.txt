@@ -10,12 +10,12 @@
           │                                                        █ │        █
  ── About │ ✗ This didn't go through                               █ │────────█
  [Rename] │ The name changed elsewhere. Review the current name and█ │        █
- Technical│ save again if you still want this change.              █ │c [copy]█
- Server ID│                                                        █ │        ▀
- Plan     │ Details                                                █ │
- Place    │                                                        █ │
- Kind     │ Current name  Denver Studio                            █ │
+ Plan     │ save again if you still want this change.              █ │        █
+ Place    │                                                        █ │        ▀
+ Kind     │ Details                                                █ │
  Allowed t│                                                        █ │
+ Technical│ Current name  Denver Studio                            █ │5 [copy]
+ Server ID│                                                        █ │
           │ Display name                                             │
  ── Plan l│ │ Denver Lab                                             │────────
  What the │ ↓ PgDn                                                   │

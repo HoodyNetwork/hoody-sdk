@@ -17,6 +17,7 @@ import { useStrings } from '../strings';
 import { forkChanged, useForkChanges } from './forkList';
 import { forkNow } from './forkNow';
 import { rateLimitBlocked, rateLimitViewAt, type RateLimitReading } from './rateLimit';
+import { rateLimitResetText } from './RateLimitChip';
 import { useFooterMenuOpen } from './Reply';
 import type { TurnMenu } from './SessionView';
 import type { ActiveSource, ForkOutcome } from './source';
@@ -201,10 +202,12 @@ export function ContinueOnHoody({ use, reading }: { use: () => TurnItems; readin
   if (!item) return null;
   const view = rateLimitViewAt(reading, Date.now());
   const used = view !== null && rateLimitBlocked(view);
+  // Until when, where the account's reading names it.
+  const until = used ? rateLimitResetText(view.governing.resetsAt, Date.now()) : '';
   return (
     <Band tone="neutral" size="table" live="off" /* noDetails: an offer, no request failed */
       actions={<Button size="sm" variant="secondary" {...(item.isDisabled ? { isDisabled: true, disabledReason: item.disabledReason } : {})} onPress={() => item.onAction?.()}>{item.label}</Button>}>
-      {used ? t('tm.hoodyUsed') : t('tm.hoodyDesc')}
+      {until !== '' ? t('tm.hoodyUsedUntil', { time: until }) : used ? t('tm.hoodyUsed') : t('tm.hoodyDesc')}
     </Band>
   );
 }

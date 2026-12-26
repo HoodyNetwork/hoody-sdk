@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "준비 완료",
   "mp.state.needs_key": "설정 필요",
-  "mp.state.unknown": "확인 불가",
+  "mp.state.unknown": "확인되지 않았지만 써 볼 수 있어요",
   "mp.setup": "이 모델을 쓰려면 {{provider}} 설정",
   "mp.setupNone": "이 모델을 쓰려면 AI 페이지에서 {{provider}} 연결",
   "mp.setupNoneOn": "이 모델을 쓰려면 상단 바에서 {{computer}} 선택 후 AI 페이지에서 {{provider}} 연결",

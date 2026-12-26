@@ -1,13 +1,13 @@
  Pay for a server                                                     [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
+ Server
+ Bright Lynx
+ Pro
 
-   Server                                                         Charged now
-   Bright Lynx                                                    $25.00
-   Pro
-
-
+ ──────────────────────────────────────────────────────────────────────────────
  Charged now                                                             $25.00
+
  Wallet balance                                                          $42.50
 
  Your server starts again and is paid until Dec 11, 2026.

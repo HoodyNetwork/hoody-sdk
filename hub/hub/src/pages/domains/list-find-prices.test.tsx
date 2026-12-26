@@ -5,6 +5,7 @@ import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@a
 import { reply, type FixtureAnswer } from '@core';
 import { tagMetrics, textWidth } from '@kit';
 import { resetFixtureServer } from './fixtures';
+import { longestOrder } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -235,7 +236,22 @@ describe('list rows on a phone', () => {
     await waitFor(() => expect(fields().length).toBeGreaterThan(0));
     const f = fields();
     expect(f.some((x) => x.text.includes(strings['col.restore']) && x.wraps)).toBe(true);
-    expect(within(com).getByText(strings['price.years'].replace('{{min}}', '1').replace('{{max}}', '10'))).toBeTruthy();
+    // The term is what one order takes here: .com allows ten years, this account orders at most three at once.
+    expect(await within(com).findByText(strings['price.years'].replace('{{min}}', '1').replace('{{max}}', '3'))).toBeTruthy();
+    expect(within(com).queryByText(strings['price.years'].replace('{{min}}', '1').replace('{{max}}', '10'))).toBeNull();
+  });
+});
+
+describe('the longest term of an order', () => {
+  it.each([
+    ['the account\'s limit under the ending\'s', { minYears: 1, maxYears: 10 }, 3, 3],
+    ['the ending\'s own longest under the limit', { minYears: 1, maxYears: 2 }, 3, 2],
+    ['the limit not read: the ending\'s own', { minYears: 1, maxYears: 10 }, undefined, 10],
+    ['a limit of zero is no limit to show', { minYears: 1, maxYears: 10 }, 0, 10],
+    ['never under the ending\'s shortest', { minYears: 5, maxYears: 10 }, 3, 5],
+    ['the catalogue does not say', { minYears: 1, maxYears: null }, 3, null],
+  ] as const)('%s', (_, row, perOrder, want) => {
+    expect(longestOrder(row, perOrder)).toBe(want);
   });
 });
 
@@ -258,13 +274,13 @@ describe('Find a domain', () => {
     expect(screen.queryByText(strings['find.recheck'])).toBeNull();
   });
 
-  it('a name without a price says why in its row and has no See the price', async () => {
+  it('a name without a price says why in its row and has no Buy', async () => {
     await renderPage(page, { path: '/domains/new' });
     await check('ada-labs.shop taken-name.com');
     const taken = rowOf(await screen.findByText('taken-name.com'));
     expect(within(taken).getByText(strings['check.why.taken'])).toBeTruthy();
-    expect(within(taken).queryByRole('button', { name: strings['find.seePrice'] })).toBeNull();
-    expect(within(rowOf(screen.getByText('ada-labs.shop'))).getByRole('button', { name: strings['find.seePrice'] })).toBeTruthy();
+    expect(within(rowOf(screen.getByText('ada-labs.shop'))).getByRole('button', { name: strings['buy.ctaNoPrice'] })).toBeTruthy();
+    for (const name of [strings['buy.ctaNoPrice'], strings['find.seePrice']]) expect(within(taken).queryByRole('button', { name })).toBeNull();
   });
 
   it('the results have no second search box', async () => {

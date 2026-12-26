@@ -24,15 +24,22 @@
 // - Approvals, said before Send: under Default the page says what the start itself does (the starter's `auto`): where a new chat
 //   starts with Allow everything switched on, the Options chip and the Approvals row say so, by the name the chat's own approvals
 //   chip shows; they say the chat asks only where it will. The page changes nothing a start does.
-// - The model chip opens the kit's ModelBrowser alone (choose a ready model), never the ModelChooser: its setup step
-//   saves keys and starts sign-ins. Setting a provider up goes to Models & keys.
+// - The model chip opens the one list of models (kit ChatModelDrawer), a plan's models among them. A plan that cannot answer yet is
+//   seen to on this page: signed in under its row, or only switched on for this realm (core plan job: it reads first).
+//   Send does the same for a remembered plan and then goes on by itself, only with the form as it was pressed; a change of the
+//   form ends that wait and the message stays in the box. "Not known" never stops anybody.
+// - A chosen plan is never answered by a Hoody model without a word: a plan that is signed out is said above the composer, and
+//   "Use Hoody Free this time" is the person's own press, for this one chat, never remembered.
+// - The message is kept in memory (draftKeep.ts) when the person looks at another page and comes back.
 import { MAX_TEXT } from '@ask/io';
-import { agent, computerSel, providers, usePrefUpdate, useCurrentComputer } from '@core';
+import { computerSel, hostEnv, plan, providers, usePrefUpdate, useCurrentComputer } from '@core';
 import {
-  Band, Button, Composer, ComputerRequired, ContextLine, CutFrame, Drawer, ErrorState, followPageLink, Icon, Link, LinkButton, ModelBrowser, PageHeader, Select, TextButton, composerCount,
-  composerPlain, SpeedBars, SrOnly, useGo, useIsPhone, usePathname, useModelCatalogue, usePageLink, useSearchParam, useShellData, useStarter, useStrings, type ComposerNote, type OtherWayOrAi, type StartAt,
+  Band, Button, ChatModelDrawer, Composer, ComputerRequired, ContextLine, CutFrame, ErrorState, followPageLink, Icon, Link, LinkButton, PageHeader, Select, TextButton, composerCount,
+  composerPlain, modelName as nameOfModel, planStands, SpeedBars, SrOnly, agentLogin, agentSignedOut, startPlan, useGo, useIsPhone, usePathname, useModelCatalogue, usePageLink, usePlanJob, usePlanNaming, usePlanView, useRowFit, useSearchParam, useServerTips, useShellData, useStarter, useStrings, type ComposerNote, type RowNeed, type StartAt,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { AgentSignIn, useAgentSignIn, useSignedInSaid, type SignInComp } from '@app/AgentSignIn';
+import { PlanScreen } from '../../board/links';
 import { links as computerLinks } from '../../computers/links';
 import { useAgents } from '../agents/data';
 import { useCatalogue } from '../agents/toolsData';
@@ -43,13 +50,13 @@ import { useAiChats, useRealmName, type AiChats } from '../parts/Pane';
 import paneStrings from '../parts/Pane.strings.en.json';
 import { AgentPicker } from './AgentPicker';
 import { useArrivalFocus } from './arrivalFocus';
-import { membershipState } from '../parts/modelAccounts';
 import { useClaude, useFolders } from './data';
+import { chatOpened, useDraft } from './draftKeep';
 import { useSlashCommands, type SlashCommand } from '../parts/slashCommands';
 import { useMentionFiles } from '../parts/mentionFiles';
-import { Block, GroupBox } from '../parts/raw';
+import { Block } from '../parts/raw';
 import {
-  agyEffortOf, agyModelOf, agySpec, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, preselectOf, reconcileAgent, runsWithNow, startOptsOf, withPicks, type AgentPick,
+  agyEffortOf, agyModelOf, approvalsStart, claudeModelFor, defaultAgent, defaultModel, folderName, linkedAgent, memberOf, modelName, noModelFor, parseRemembered, planModelGone, preselectOf, reconcileAgent, startOptsOf, withPicks, type AgentPick,
   type Approvals, type Choices, type Picks, type Remembered, type RunsWith,
 } from './logic';
 import { NeedsCard } from './NeedsCard';
@@ -64,6 +71,17 @@ export const PREF_KEY = 'hub_ai_new_v1';
 /** The most a first message may be, in code points: the chat engine's own limit, which refuses a longer start. */
 const MAX = MAX_TEXT;
 const RE24 = /^[0-9a-f]{24}$/;
+
+/** The room the composer's chips need to show every word. They shrink before the row overflows, so the row's own scroll width
+ *  never says it: chips that fill the row to its end have been cut (by a fraction of a pixel too, which the browser already
+ *  draws as "…"). By how much is not said: the model chip also holds its speed as hidden words, which count in no width. So a
+ *  row that grows tries the long words again, and the fit decides before the browser paints. */
+const chipsNeed: RowNeed = (el) => {
+  const chips = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+  if (chips.length === 0) return 0;
+  const used = Math.max(...chips.map((r) => r.right)) - Math.min(...chips.map((r) => r.left));
+  return used < el.getBoundingClientRect().width - 0.5 ? Math.ceil(used) : el.clientWidth + 2;
+};
 
 export function NewChat() {
   const tp = useStrings(paneStrings);
@@ -90,6 +108,8 @@ export function NewChat() {
 }
 
 const NO_BUILTINS: readonly SlashCommand[] = [];
+/** A plan's state that could not be read or told: the model list offers the read again. */
+const unread = (cc: { state: string } | null): boolean => cc !== null && (cc.state === 'unknown' || cc.state === 'check_failed' || cc.state === 'sign_in_unknown');
 
 function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<string | null> }) {
   const t = useStrings(strings);
@@ -110,6 +130,8 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const one = realm === 'global' || RE24.test(realm);
   const computer = c.computerName;
   const row = shell.computers.find((x) => x.id === c.at.target.container.id);
+  // Its server as people call it: shown only, never an address.
+  const serverShown = useServerTips()(c.at.target.container.id).tip?.[0];
   const stopped = row?.running === false;
   // The agent on this computer may be read: one realm and a running computer. Every read and every retry checks it.
   const readable = one && !stopped;
@@ -129,7 +151,9 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const [agentParam, setAgentParam] = useSearchParam('agent');
   const requested = agentParam && (requestedAccount === 'claude' || requestedAccount === 'antigravity') ? requestedAccount : null;
   const wanted: RunsWith = picks?.runsWith ?? requested ?? (picks ? stored.runsWith : preselect);
-  const runsWith = runsWithNow(wanted, claude.claude, claude.agy ?? null);
+  // "Use Hoody Free this time": the person's own press, for the next chat only. Never remembered; a pick or a start ends it.
+  const [once, setOnce] = useState(false);
+  const runsWith: RunsWith = once ? 'hoody' : wanted;
   // The folder and the model are this computer's: another computer starts from the defaults (its folders and catalogue are
   // its own), read from its very first render.
   const cidNow = c.at.target.container.id;
@@ -160,8 +184,19 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const linked = linkRaw === null ? null : linkedAgent(linkRaw, agents.rows);
   const agentPick = linked?.pick ?? usual;
   const dropped = linked === null && own === null && stored.agent?.kind === 'other' ? stored.agent.name : null;
+  // The model chip's catalogue: read while the chooser is open, and once for the chip's name and the no-model state. Its Claude
+  // part (GET /acp/agents, the computer's agent) names the plan's models; it is asked in the chat's realm, as every read here.
+  const wantSpecs = useMemo(() => [models.hoody].filter(Boolean), [models.hoody]);
+  const mc = useModelCatalogue(readable ? target : null, { wanted: wantSpecs, claude: true, ...(one ? { realm } : {}) });
+  const claudeModels = mc.evidence?.claude?.state === 'ok' ? mc.evidence.claude.value.models : null;
+  // A plan's model: this page's pick, else the remembered one, while the computer lists it.
+  const planPick = (m: plan.PlanMember) => models[m] || (stored.runsWith === m ? stored.model ?? '' : '');
+  // What a chat on that plan starts on: the person's pick, else the Claude model that is this computer's default for new chats.
+  const startsOn = (m: plan.PlanMember) => planPick(m) || (m === 'claude' ? claude.claudeStart ?? '' : '');
   // An Antigravity model is started only while the computer's agent still lists it; else Antigravity's own default.
-  const agyModel = agyModelOf(models.antigravity, claude.agy ?? null) === null ? '' : models.antigravity;
+  const agyPick = planPick('antigravity');
+  // One picked on this page was in the list a moment ago: the slower read of the plan never turns it into another model.
+  const agyModel = agyModelOf(agyPick, claude.agy ?? null) === null && agyPick !== models.antigravity ? '' : agyPick;
   // Its effort likewise: only one the agent still lists for it; else its own default (nothing sent).
   const agyEffort = agyEffortOf(here.agyEffort, claude.agy ?? null);
   // Automatic review for this start only (Options): off until picked here, never remembered, so no chat starts reviewed by surprise.
@@ -169,7 +204,8 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const [reviewOn, setReviewOn] = useState<{ cid: string; on: boolean }>({ cid: cidNow, on: false });
   const autoReview = reviewOn.cid === cidNow && reviewOn.on;
   const setAutoReview = (on: boolean) => setReviewOn({ cid: cidNow, on });
-  const choices: Choices = { agent: agentPick, folder, approvals: stored.approvals, runsWith, model: runsWith === 'antigravity' ? agyModel : models[runsWith], ...(runsWith === 'antigravity' ? { effort: agyEffort } : {}), autoReview };
+  const model = runsWith === 'antigravity' ? agyModel : runsWith === 'claude' ? claudeModelFor(startsOn('claude'), claudeModels) : once ? providers.FREE : models.hoody;
+  const choices: Choices = { agent: agentPick, folder, approvals: stored.approvals, runsWith, model, ...(runsWith === 'antigravity' ? { effort: agyEffort } : {}), autoReview };
   // What is remembered is the person's own pick (`own`; none stays none), never a link's agent or the computer's default.
   // Once the saved value is open, a pick also stores the shown agent (a remembered one no longer offered is dropped then);
   // while it opens, only the picked field is kept, applied onto the value when it opens.
@@ -178,7 +214,13 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
     const all: Picks = { ...(prefOpen && !('agent' in next) ? { agent: own } : {}), ...(picks ?? {}), ...next };
     setPicks(all);
     const first = preselect;
-    save((prev) => withPicks(prev, all, first));
+    // Nobody has picked a model of the plan: another pick does not save the plan along with it.
+    const saved: Picks = { ...all };
+    if (toPick && next.runsWith === undefined) {
+      delete saved.runsWith;
+      delete saved.model;
+    }
+    save((prev) => withPicks(prev, saved, first));
   };
 
   const catalogueFailed = cat.isError || cat.data === null;
@@ -188,10 +230,27 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         void cat.refetch();
       }
     : undefined;
+  // The agent's platform login is gone: the same sign-in line as the chat list's, above the message box (on a phone the list is
+  // not beside it). Kept here, above what a re-read can take away; the line stays while a read is out, in the same words. An older
+  // agent does not say whether it is signed out: `unsure`, until one of the two reads knows.
+  const loginSays = [agentLogin(c.chats.error), readable ? agentLogin(agents.error) : null];
+  const [unsure, setUnsure] = useState(false);
+  const unsureNow = loginSays.includes('signedOut') ? false : loginSays.includes('unsure') || unsure;
+  if (unsureNow !== unsure) setUnsure(unsureNow);
+  const signInComp = useMemo<SignInComp>(() => ({ id: cidNow, name: computer, agent: { writer: false, writerWhy: 'login', signIn: 'offer', unsure: unsureNow } }), [cidNow, computer, unsureNow]);
+  const signedInSaid = useSignedInSaid(computer, async () => {
+    const ready = await c.chats.reread();
+    if (ready) retryReads?.();
+    return ready;
+  });
+  const signInState = useAgentSignIn(signInComp, null, signedInSaid);
+  const [outOn, setOutOn] = useState<string | null>(null);
+  const outNow = agentSignedOut(c.chats.error) || (readable && agentSignedOut(agents.error)) || (outOn === cidNow && c.chats.isPending);
+  if (outNow !== (outOn === cidNow)) setOutOn(outNow ? cidNow : null);
+  const agentOut = outNow && !stopped;
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(requested !== null);
+  const [modelOpen, setModelOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(false);
-  const [draft, setDraft] = useState('');
   const [filesNote, setFilesNote] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const arrived = useArrivalFocus(arrival, usePathname(), inputRef);
@@ -206,21 +265,81 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const startAt = useMemo<StartAt | null>(() => (readable && c.handle ? { computer: { project: pid, id: cid, name: computer, server }, realm } : null), [readable, c.handle, pid, cid, computer, server, realm]);
   const { starter, state: start } = useStarter(startAt);
   const phase = start.phase;
+  const place = `${cid}|${realm}`;
+  const { draft, setDraft, took, giveBack } = useDraft(place, starter !== null && phase.k === 'none');
 
-  // The model chip's catalogue: read while the chooser is open, and once for the chip's name and the no-model state.
-  const wantSpecs = useMemo(() => [models.hoody].filter(Boolean), [models.hoody]);
-  // Its Claude Code part (GET /acp/agents, the computer's agent) is asked in the chat's realm, as every read here: the
-  // catalogue's own read goes in the context's realm, 'all' under All realms, which that route refuses unsent.
-  const mc = useModelCatalogue(readable ? target : null, {
-    wanted: wantSpecs,
-    claude: runsWith === 'claude',
-    reads: (tg, ctx) => ({ catalogue: providers.providersApi(tg, { ctx }), acp: () => providers.call(agent.agentRoutes.acp, { target: tg, ctx, realm }) }),
-  });
-  const rules = useMemo(() => providers.rulesFor('default'), []);
-  // Setting a provider up happens on Models & keys (Claude Code's own section for Claude Code), never here.
-  const setUpAway = (dest: string) => {
-    setModelOpen(false);
-    go(dest);
+  // The plan that answers this chat, what stands between it and an answer, and its one sign-in on this computer in this realm.
+  const member = memberOf(runsWith);
+  const planTarget = readable ? target : null;
+  const job = usePlanJob(member ?? 'claude', member ? planTarget : null, realm);
+  const plansOf = (m: plan.PlanMember) => (m === 'claude' ? claude.claude : claude.agy ?? null);
+  const cc = member && plansOf(member);
+  const signIn = usePlanView(job, cc && plan.planAnswers(cc) === false ? claude.at : null);
+  // The sign-in finished after the last read: that is the newer truth until the next read says otherwise.
+  const doneAt = signIn?.at === 'done' ? signIn.doneAt : null;
+  const stands = member === null || (doneAt !== null && (claude.at ?? 0) <= doneAt) ? 'ready' : planStands(plansOf(member));
+  const signing = signIn !== null && (signIn.at === 'working' || signIn.at === 'link' || signIn.at === 'problem');
+  // A Send that waits for its plan: the form as it was pressed. It goes on by itself only with exactly that form.
+  const [waitFor, setWaitFor] = useState<string | null>(null);
+  // The person pressed a plan's model or its sign-in here: the list closes by itself once the plan can answer.
+  const [asked, setAsked] = useState(false);
+  // The plan alone was pressed ("Claude", not signed in): once it can answer, the list shows its models and the person picks. Send
+  // starts nothing until then.
+  // A plan remembered without a model of it (or the computer's default, when that names none) that is signed out counts the same.
+  const [outOf, setOutOf] = useState<plan.PlanMember | null>(null);
+  if (member !== null && stands === 'signedOut' && startsOn(member) === '' && outOf !== member) setOutOf(member);
+  // A model remembered by its name, or the default one, that this computer does not list: nothing takes its place by itself, the person picks.
+  const missing = member !== null && !models[member] && planModelGone(startsOn(member), member === 'claude' ? claudeModels : claude.agy?.info?.models) ? plan.planModelName(startsOn(member)) : null;
+  const alone = member !== null && (missing !== null || (picks?.runsWith === member && plan.planModelOf(picks.model ?? '')?.model === '') || (outOf === member && startsOn(member) === ''));
+  const readAgain = () => {
+    claude.retry();
+    mc.retry();
+  };
+  // The plan named no model for a while and was pressed again: the person takes the one it chooses itself, on this computer.
+  const [ownChoice, setOwnChoice] = useState('');
+  const toPick = member !== null && alone && ownChoice !== `${cidNow}|${member}`;
+  const naming = usePlanNaming({ evidence: mc.evidence, scope: mc.scope, retry: readAgain }, toPick ? plan.planSpec(member, '') : null, stands === 'ready');
+  const seenDone = useRef<number | null>(doneAt);
+  useEffect(() => {
+    if (doneAt === null || seenDone.current === doneAt) return;
+    seenDone.current = doneAt;
+    readAgain();
+    if (!asked) return;
+    setAsked(false);
+    if (!toPick) setModelOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished sign-in
+  }, [doneAt]);
+  // The sign-in under way stands in the list, under its model.
+  const openSignIn = () => {
+    setAsked(true);
+    if (signIn?.at !== 'working' && signIn?.at !== 'link') startPlan(job);
+    setModelOpen(true);
+  };
+  /** A press on a model: it is the choice, at once. A plan that cannot answer yet is seen to right there. */
+  const pickModel = (spec: string) => {
+    const p = plan.planModelOf(spec);
+    setOnce(false);
+    setWaitFor(null);
+    if (!p) {
+      remember({ runsWith: 'hoody' });
+      setModels((m) => ({ ...m, hoody: spec }));
+      setModelOpen(false);
+      return;
+    }
+    const itsOwn = p.model === '' && p.member === member && toPick && naming === 'none';
+    // The plan alone is remembered for this page only: it names no model yet. Its own choice, taken, is a choice.
+    if (p.model || itsOwn) remember({ runsWith: p.member, model: spec });
+    else setPicks((was) => ({ ...(was ?? {}), runsWith: p.member, model: spec }));
+    setModels((m) => ({ ...m, [p.member]: p.model ? spec : '' }));
+    setOwnChoice(itsOwn ? `${cidNow}|${p.member}` : '');
+    if (planStands(plansOf(p.member)) === 'ready' || (p.member === member && stands === 'ready')) {
+      // No model named: the list stays open for the pick.
+      if (p.model || itsOwn) setModelOpen(false);
+      return;
+    }
+    if (!planTarget) return;
+    setAsked(true);
+    startPlan(plan.planJob({ target: planTarget, realm }, p.member));
   };
 
   // "Do it every day": the agent sets timers and loops itself, so the ask starts here, in this composer: the schedule prompt
@@ -261,12 +380,22 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
     if (phase.k === 'opened') {
       const href = chatLink({ ...phase.ref, id: cid });
       if (!starter.settle(phase)) return;
-      setDraft('');
+      chatOpened(place);
+      setOnce(false);
       setReviewOn((r) => ({ ...r, on: false }));
       if (href) go(href);
       else setUnlinked(true);
     }
-  }, [starter, phase, cid, go]);
+  }, [starter, phase, cid, place, go]);
+  useEffect(() => {
+    if (phase.k === 'notSent') giveBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per refused start in this place
+  }, [phase, place]);
+  // A start the agent refused: what the page knew of the plan may be old (signed out meanwhile), so it is read again.
+  useEffect(() => {
+    if (phase.k === 'notSent' && member !== null) readAgain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per refused start
+  }, [phase.k]);
 
   const opts = startOptsOf(choices);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
@@ -285,16 +414,70 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
             // value does not open on this browser (locked: the default only shows), unless the approvals are picked here.
             : prefStatus === 'loading' && picks?.approvals === undefined ? t('send.prefsLoading')
             : prefStatus === 'locked' && picks?.approvals === undefined ? t('send.prefsLocked')
+            : member && stands === 'tooOld' ? t(`plan.old.${member}`, { computer })
             : noModel ? t('band.noModel') : '';
   const canSend = why === '' && plain.trim() !== '' && composerCount(plain) <= MAX;
-  const send = () => {
-    if (!starter || !opts || !canSend) return;
+  const startWith = (o: NonNullable<typeof opts>) => {
+    if (!starter) return;
     setUntracked(false);
     setUnlinked(false);
+    setWaitFor(null);
     // A start the starter refuses sent nothing; the page says so.
-    setRefusedFor(starter.start(plain, opts) ? null : plain);
+    const goes = starter.start(plain, o);
+    setRefusedFor(goes ? null : plain);
+    if (goes) took(draft, starter);
+  };
+  // What a waiting Send goes on with: any change to it ends the wait (the message stays; Send again).
+  const form = JSON.stringify([cidNow, realm, plain, agentPick, folder, stored.approvals, autoReview, wanted, member ? startsOn(member) : models.hoody, agyEffort]);
+  const send = () => {
+    if (!starter || !opts || !canSend) return;
+    // A plan that the computer says cannot answer is seen to first; "not known" and "still being read" stop nobody.
+    if (stands === 'off' || stands === 'signedOut') {
+      setWaitFor(form);
+      if (stands === 'signedOut') openSignIn();
+      else if (signIn?.at !== 'working' && signIn?.at !== 'link') startPlan(job);
+      return;
+    }
+    // Under the plan's plain name nobody has picked a model, also where its state could not be read: the list says that, and how
+    // to look again.
+    if (toPick) return setModelOpen(true);
+    startWith(opts);
+  };
+  const waiting = waitFor !== null && waitFor === form;
+  // The wait goes on by itself once the plan can answer; what needs the person on the way (a sign-in, a reason) opens the list.
+  const mustSee = signIn?.at === 'link' || signIn?.at === 'problem' || (signIn?.at === 'working' && signIn.doing === 'install');
+  useEffect(() => {
+    if (waitFor === null) return;
+    if (waitFor !== form) return setWaitFor(null);
+    if (stands === 'ready') {
+      if (!canSend || !opts) return setWaitFor(null);
+      setAsked(false);
+      // Signed in under the plan's name: the message stays, and goes once a model is picked and Send is pressed.
+      if (toPick) {
+        setWaitFor(null);
+        return setModelOpen(true);
+      }
+      setModelOpen(false);
+      startWith(opts);
+    } else if (mustSee && stands === 'off') {
+      setAsked(true);
+      setModelOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the wait, the form, the plan or its sign-in moves
+  }, [waitFor, form, stands, mustSee, canSend]);
+  /** The person's own word for Hoody Free, for this chat: a message that waits goes at once. */
+  const freeThisTime = () => {
+    const goNow = waiting;
+    setOnce(true);
+    setWaitFor(null);
+    setAsked(false);
+    setModelOpen(false);
+    const free = startOptsOf({ agent: agentPick, folder, approvals: stored.approvals, runsWith: 'hoody', model: providers.FREE, autoReview });
+    if (goNow && free) startWith(free);
+    else inputRef.current?.focus();
   };
   const startNotes: ComposerNote[] = [];
+  if (waiting && member && stands === 'off' && signIn?.at === 'working') startNotes.push({ key: 'plan', text: t(`plan.getting.${member}`, { computer }), status: true });
   if (phase.k === 'waiting') startNotes.push({ key: 'start', text: t('start.waiting', { computer }), status: true });
   if (phase.k === 'starting') startNotes.push({ key: 'start', text: t('start.starting', { computer }), status: true });
   if (phase.k === 'notSent') {
@@ -309,7 +492,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
       end: (
         <>
           <TextButton onPress={() => starter?.check()}>{t('start.check')}</TextButton>
-          <TextButton onPress={() => { if (starter?.settle(phase)) setUntracked(true); }}>{t('start.untrack')}</TextButton>
+          <TextButton onPress={() => { if (starter?.settle(phase)) { giveBack(); setUntracked(true); } }}>{t('start.untrack')}</TextButton>
         </>
       ),
     });
@@ -320,18 +503,22 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const where = realmName(realm);
   const realmColor = shell.realms.find((x) => x.id === realm)?.color;
   const firstUse = c.chats.rows !== undefined && c.chats.rows.length === 0 && c.chats.total === 0;
-  const agyModels = claude.agy?.info?.models ?? null;
+  // The model in use as the list holds it (a plan with no model named is the plan's own row), and its name: the computer's own.
+  const modelSpec = member ? (alone ? '' : choices.model) || plan.planSpec(member, '') : choices.model;
+  const agyId = member === 'antigravity' ? plan.planModelOf(modelSpec)?.model ?? '' : '';
+  const planChip = member === 'antigravity'
+    ? plan.planModelName(modelSpec, claude.agy?.info?.models?.find((m) => m.id === agyId)?.label ?? '')
+    : nameOfModel(mc.evidence, modelSpec, t('model.anyName'));
+  const modelChip = member === null ? modelName(mc.evidence, choices.model, t('model.anyName'))
+    : agyEffort && member === 'antigravity' ? t('model.agyWithEffort', { model: planChip, effort: t(`model.agyEffort.${agyEffort}`) }) : planChip;
   const agyEfforts = claude.agy?.info?.efforts ?? [];
-  const agyModelName = choices.model === '' ? t('model.agyDefault') : (agyModels?.find((m) => agySpec(m.id) === choices.model)?.label ?? t('model.anyName'));
-  const claudeModels = mc.evidence?.claude?.state === 'ok' ? mc.evidence.claude.value.models : [];
-  const claudeName = claudeModels.find((m) => agent.claudeSpec(m.id) === models.claude)?.label;
-  const modelChip = runsWith === 'antigravity'
-    ? agyEffort ? t('model.agyWithEffort', { model: agyModelName, effort: t(`model.agyEffort.${agyEffort}`) }) : choices.model ? agyModelName : t('model.googleAccount')
-    : runsWith === 'claude' ? claudeName || t('model.claudeAccount') : modelName(mc.evidence, choices.model, t('model.anyName'));
+  // Above the composer, only while a chosen plan cannot answer: signed out, too old, or it could not be switched on.
+  const planStop = member === null || !readable ? null : stands === 'signedOut' ? 'out' as const : stands === 'tooOld' ? 'old' as const : stands === 'off' && signIn?.at === 'problem' ? 'stuck' as const : null;
   // The model the chip names, for its speed bars: none while an account runs the chat.
   const chipSpec = runsWith === 'hoody' ? choices.model : null;
   // On a phone the bars take the icon's room: the name stays whole and the two choices beside it get no less.
-  const barsForIcon = useIsPhone() && chipSpec === providers.FREE;
+  const phone = useIsPhone();
+  const barsForIcon = phone && chipSpec === providers.FREE;
   const agentChip = choices.agent.kind === 'chat' ? t('agent.chat') : choices.agent.kind === 'general' ? t('agent.general') : choices.agent.name;
   // What this start does about approvals, said before Send: the starter reads it from the place the chat starts in.
   const approvalsNow = approvalsStart(choices.approvals, start.auto);
@@ -343,18 +530,29 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
     ...(autoReview ? [t('summary.autoReview')] : []),
     ...(folder ? [folderName(folder)] : []),
   ].join(' · ');
+  // The chip's visible words. Its warning sign stands beside its reason: with Allow everything on, the chip says so. Where the
+  // row has no room for it (the three chips would cut each other's names: a phone, a narrow window, a long name; a terminal,
+  // whose row is full at 120 columns too), the chip's spoken name says it, and the sheet it opens.
+  const mayTell = approvalsNow === 'everything' && !phone && hostEnv().browserPage === true;
+  const everythingWords = t('options.chipSummary', { summary: tm('am.state.everything') });
+  const chipsRef = useRef<HTMLSpanElement>(null);
+  const roomy = useRowFit(chipsRef, 1, [agentChip, modelChip, chipSpec ?? '', everythingWords].join('\u0001'), mayTell, chipsNeed) === 0;
+  const optionsWords = mayTell && roomy ? everythingWords : t('options.chip');
 
   return (
     <div className={s.page}>
       <PageHeader
         title={t('title')}
         leading={<span className={s.emblem}><Icon name="hoody-ai" size="lg" /></span>}
-        subtitle={t(firstUse ? 'leadFirst' : 'lead', { computer })}
+        // While the computers are not read the name is unknown: whole sentences without it, and no dot standing for nobody.
+        subtitle={computer ? t(firstUse ? 'leadFirst' : 'lead', { computer }) : t('leadHere')}
         size="lg"
         context={
           <ContextLine
             realm={{ name: where, color: realmColor }}
-            computer={{ name: computer, tone: row?.running ? 'ok' : 'neutral', state: row?.running === undefined ? undefined : t(stopped ? 'where.stopped' : 'where.running') }}
+            {...(computer ? { computer: { name: computer, tone: row?.running ? 'ok' as const : 'neutral' as const, state: row?.running === undefined ? undefined : t(stopped ? 'where.stopped' : 'where.running') } } : {})}
+            // From the computers the shell lists; no server while that list tells none.
+            {...(computer && serverShown ? { server: { name: serverShown, flag: row?.flag } } : {})}
           />
         }
         meta={
@@ -363,7 +561,9 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
           </div>
         }
       />
-      <Bands
+      {/* The agent signed out: nothing starts before that, so its line stands alone (a stopped computer goes first). */}
+      {agentOut && <AgentSignIn comp={signInComp} state={signInState} place="own" />}
+      {!agentOut && <Bands
         c={c}
         one={one}
         realmPending={realmPending}
@@ -376,7 +576,21 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         chatDropped={stored.chatDropped === true}
         onJustChat={() => pickAgent({ kind: 'chat' })}
         onChatDroppedOk={() => remember({})}
-      />
+      />}
+      {!agentOut && planStop && member && (
+        <Band
+          tone="warn"
+          /* noDetails: the computer's own state of the plan (signed out, too old), not a failed request; the list says a sign-in's reason */
+          actions={
+            <>
+              {planStop !== 'old' && <Button size="sm" variant="secondary" literal onPress={openSignIn}>{t(planStop === 'stuck' ? 'plan.look' : `plan.sign.${member}`)}</Button>}
+              <TextButton literal onPress={freeThisTime}>{t('plan.free', { free: providers.FREE_NAME })}</TextButton>
+            </>
+          }
+        >
+          {t(`plan.${planStop}.${member}`, { computer })}{waiting ? ` ${t('plan.waits')}` : ''}
+        </Band>
+      )}
       {/* The first two starts reflect the current agent. All picks keep the draft. */}
       <div className={s.start}>
         <div className={s.composer}>
@@ -400,16 +614,18 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
             ]}
             attachments={[]}
             onAddFiles={(f) => setFilesNote(f.length > 0)}
+            // No file is taken before the chat exists, so no picture of the screen is offered here either.
+            show={false}
             onRemoveAttachment={() => {}}
             flash={false}
             onTyping={() => {}}
             slash={slash}
             mention={mention}
             tools={
-              <span className={s.chips}>
+              <span ref={chipsRef} className={s.chips}>
                 <AgentPicker
                   trigger={
-                    <Button variant="ghost" size="sm" icon="hoody-ai-agent" literal shrink isDisabled={!readable} aria-label={t('agent.chip', { name: agentChip })}>
+                    <Button variant="ghost" size="sm" icon="hoody-ai-agent" literal shrink isDisabled={!readable} aria-label={t('agent.chip', { name: choices.agent.kind === 'general' ? t('agent.generalShort') : agentChip })}>
                       {choices.agent.kind === 'general' ? t('agent.generalShort') : agentChip}
                     </Button>
                   }
@@ -422,11 +638,11 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
                   onPick={(a) => pickAgent(a, 'none')}
                 />
                 <Button variant="ghost" size="sm" icon={barsForIcon ? undefined : 'hoody-ai'} literal shrink={!barsForIcon} isDisabled={!one || stopped} onPress={() => setModelOpen(true)} aria-label={t('model.chip', { name: modelChip })} aria-describedby={chipSpec === providers.FREE ? 'ai-new-model-speed' : undefined}>
-                  {runsWith === 'antigravity' && agyEffort ? choices.model ? agyModelName : t('model.googleAccount') : modelChip}
+                  {member ? planChip : modelChip}
                   <SpeedBars spec={chipSpec} within wordsId="ai-new-model-speed" />
                 </Button>
                 <Button variant="ghost" size="sm" icon={approvalsNow === 'everything' ? 'warn' : 'sliders'} literal shrink onPress={() => setOptionsOpen(true)} aria-label={summary ? t('options.chipSummary', { summary }) : t('options.chip')}>
-                  {t('options.chip')}
+                  {optionsWords}
                 </Button>
               </span>
             }
@@ -437,12 +653,12 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
             <CutFrame innerClassName={s.choice}>
               <button type="button" className={s.sug} aria-pressed={choices.agent.kind === 'general'} onClick={() => pickAgent({ kind: 'general' })}>
                 <span className={s.symbols}>
-                  <Icon name="terminal" size="lg" />
+                  <Icon name="computer" size="lg" />
                   <Icon name={choices.agent.kind === 'general' ? 'check' : 'arrow-right'} />
                 </span>
                 <span className={s.sugText}>
                   <strong>{t('sug.general')}</strong>
-                  <span>{t('sug.generalLine', { computer })}</span>
+                  <span>{computer ? t('sug.generalLine', { computer }) : t('sug.generalHere')}</span>
                 </span>
               </button>
             </CutFrame>
@@ -481,7 +697,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
                 <Icon name="schedules" size="lg" />
                 <span className={s.sugText}>
                   <strong>{t('sug.daily')}</strong>
-                  <span>{t('sug.dailyLine', { computer, example: sa('prompt') + sa('ex.backups') })}</span>
+                  <span>{computer ? t('sug.dailyLine', { computer, example: sa('prompt') + sa('ex.backups') }) : t('sug.dailyHere', { example: sa('prompt') + sa('ex.backups') })}</span>
                   <span className={s.sugLinks}>
                     <TextButton onPress={askDaily}>{t('sug.dailyAsk')}</TextButton>
                     <Link variant="plain" href={links.newTodo}>{t('sug.todos')}</Link>
@@ -501,85 +717,46 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         approvalsUnset={(prefStatus === 'loading' || prefStatus === 'locked') && picks?.approvals === undefined}
         approvalsStart={approvalsNow}
         folders={folders}
-        claude={claude}
-        claudeReadable={readable}
         onFolder={setFolder}
         onApprovals={(a: Approvals) => remember({ approvals: a })}
         onAutoReview={setAutoReview}
-        onRunsWith={(r: RunsWith) => remember({ runsWith: r })}
-        setUpClaude={links.section('claude')}
-        setUpAgy={links.section('antigravity')}
       />
-      <Drawer resizeKey="ai-new-chat-model" overlayId="ai.new.model" isOpen={modelOpen} onOpenChange={setModelOpen} title={t('model.title')} subtitle={t('model.subtitle', { computer })} size="md">
-        {modelOpen && (
-          <GroupBox label={t('model.label')}>
-            <ModelBrowser
-              id="ai-new-model"
-              accountTarget={readable ? target : null}
-              header={{ valueLabel: modelChip, hideSummary: runsWith !== 'hoody' }}
-              evidence={mc.evidence}
-              noComputer={!target || !readable}
-              computerName={computer}
-              value={runsWith === 'hoody' ? choices.model : ''}
-              rules={rules}
-              purpose="default"
-              defaultSpec={providers.FREE}
-              offer={{ endpoint: false, claude: false }}
-              hasClaudePlan={!!membershipState(claude.claude)}
-              accounts={{
-                claude: membershipState(claude.claude),
-                antigravity: membershipState(claude.agy),
-                selected: runsWith === 'hoody' ? undefined : runsWith,
-                onChoose: (id) => {
-                  if (runsWithNow(id, claude.claude, claude.agy ?? null) === id) remember({ runsWith: id });
-                  else setUpAway(links.section(id));
-                },
-                detail: runsWith !== 'hoody' && (
-                  <>
-                    {runsWith === 'claude' ? (
-                      <Select
-                        label={t('model.memberModel')}
-                        value={models.claude}
-                        onChange={(v) => setModels((m) => ({ ...m, claude: v }))}
-                        options={[{ value: '', label: t('model.claudeDefault') }, ...claudeModels.map((m) => ({ value: agent.claudeSpec(m.id), label: m.label }))]}
-                      />
-                    ) : (
-                      <>
-                        <Select
-                          label={t('model.agyLabel')}
-                          value={agyModel}
-                          onChange={(v) => setModels((m) => ({ ...m, antigravity: v }))}
-                          options={[{ value: '', label: t('model.agyDefault') }, ...(agyModels ?? []).map((m) => ({ value: agySpec(m.id), label: m.label }))]}
-                        />
-                        {agyModels === null && <Band size="table">{t('model.agyNone', { computer })}</Band>}
-                        {agyEfforts.length > 0 && <Select<string>
-                          label={t('model.agyEffortLabel')}
-                          description={t('model.agyEffortHelp')}
-                          value={agyEffort}
-                          onChange={setAgyEffort}
-                          options={[{ value: '', label: t('model.agyEffort.default') }, ...agyEfforts.map((e) => ({ value: e, label: t(`model.agyEffort.${e}`) }))]}
-                        />}
-                      </>
-                    )}
-                    <span><Button variant="secondary" onPress={() => setModelOpen(false)}>{t('model.accountDone')}</Button></span>
-                  </>
-                ),
-              }}
-              onChoose={(ch) => {
-                if (wanted !== 'hoody') remember({ runsWith: 'hoody' });
-                setModels((m) => ({ ...m, hoody: ch.kind === 'model' ? ch.spec : '' }));
-                setModelOpen(false);
-              }}
-              onSetup={(req) => setUpAway(links.connect(req.provider))}
-              onOtherWay={(way: OtherWayOrAi) => setUpAway(way === 'claude' ? links.section('claude') : links.connect())}
-              onRetry={() => mc.pressRetry()}
-              retrying={mc.retrying}
-              backgroundFailed={mc.failedAt != null}
-            />
-            {(claude.failed || claude.claude?.state === 'unknown' || claude.agy?.state === 'unknown' || membershipState(claude.claude) === 'unknown' || membershipState(claude.agy) === 'unknown') && <Band size="table" tone="warn" actions={<TextButton onPress={claude.retry}>{t('runs.claudeRetry')}</TextButton>} /* noDetails: the membership read failed; retry the scoped read */>{t('model.membershipRead', { computer })}</Band>}
-          </GroupBox>
+      <ChatModelDrawer
+        resizeKey="ai-new-chat-model"
+        overlayId="ai.new.model"
+        isOpen={modelOpen}
+        onOpenChange={setModelOpen}
+        title={t('model.title')}
+        subtitle={t('model.subtitle', { computer })}
+        label={t('model.label')}
+        computer={{ id: cid, name: computer, project: pid, server }}
+        target={planTarget}
+        realm={realm}
+        catalogue={mc}
+        claude={claude.claude}
+        agy={claude.agy ?? null}
+        value={modelSpec}
+        picking={toPick}
+        status={naming}
+        missingName={missing}
+        stands={stands}
+        signing={signing}
+        onPick={pickModel}
+        onReady={readAgain}
+        screen={PlanScreen}
+        setting={member === 'antigravity' && stands === 'ready' && agyEfforts.length > 0 && (
+          <Select<string>
+            label={t('model.agyEffortLabel')}
+            description={t('model.agyEffortHelp')}
+            value={agyEffort}
+            onChange={setAgyEffort}
+            options={[{ value: '', label: t('model.agyEffort.default') }, ...agyEfforts.map((e) => ({ value: e, label: t(`model.agyEffort.${e}`) }))]}
+          />
         )}
-      </Drawer>
+        note={readable && (claude.failed || unread(claude.claude) || unread(claude.agy ?? null)) && (
+          <Band size="table" tone="warn" actions={<TextButton onPress={readAgain}>{t('runs.claudeRetry')}</TextButton>} /* noDetails: the sign-in read failed; retry the scoped read */>{t('model.membershipRead', { computer })}</Band>
+        )}
+      />
       <FolderDialog
         isOpen={folderOpen}
         onOpenChange={setFolderOpen}

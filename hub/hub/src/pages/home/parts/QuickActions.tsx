@@ -28,14 +28,15 @@ const PATH: Record<TileId, string> = {
   computer: computers.create,
 };
 
+/** Each tile shows its page's own icon, the one the sidebar has. */
 const ICON: Record<TileId, IconName> = {
-  bot: 'bot',
-  board: 'board',
-  script: 'scripts',
-  schedule: 'schedules',
-  keys: 'key',
-  vault: 'lock',
-  ai: 'ai',
+  bot: 'hoody-bots',
+  board: 'hoody-canvas',
+  script: 'hoody-code',
+  schedule: 'hoody-cron',
+  keys: 'hoody-private-key',
+  vault: 'page-vault',
+  ai: 'hoody-ai',
   computer: 'plus',
 };
 

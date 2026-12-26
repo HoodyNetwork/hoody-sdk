@@ -105,5 +105,5 @@ export interface SessionDeps {
   account?: () => string;
 }
 
-export interface Live { at: SettingsAt; sid: string; handle: LeaseHandle; ref: LeaseRef; version: unknown }
+export interface Live { at: SettingsAt; sid: string; handle: LeaseHandle; ref: LeaseRef; version: unknown; /** When it was opened: `version` is what the agent said then. */ since: number }
 export interface HoldRec { at: SettingsAt; key: string; gen: number; dead: boolean }

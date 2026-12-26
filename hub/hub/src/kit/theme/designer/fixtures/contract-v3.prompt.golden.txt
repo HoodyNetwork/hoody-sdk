@@ -86,7 +86,7 @@ root: object with exactly these keys:
                       slots: object with every key of "top", "main", "side", each:
                         *: list of at most 24, no two with the same block, each:
                           -: object with exactly these keys:
-                            block: one of "home.welcome", "home.computers", "home.usage" (block ids of home; each only at its own addresses and slots, see blocks)
+                            block: one of the blocks of page home (catalogue; each only at its own addresses and slots)
                             size: one of "default", "xs", "s", "m", "l", "xl", "full"
                             params: one of these 3 forms:
                               form 1: exactly "default"
@@ -113,7 +113,7 @@ root: object with exactly these keys:
                       slots: object with every key of "top", "main", each:
                         *: list of at most 24, no two with the same block, each:
                           -: object with exactly these keys:
-                            block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                            block: one of the blocks of page programs (catalogue; each only at its own addresses and slots)
                             size: one of "default", "xs", "s", "m", "l", "xl", "full"
                             params: one of these 3 forms:
                               form 1: exactly "default"
@@ -132,7 +132,7 @@ root: object with exactly these keys:
                             slots: object with every key of "main", "side", each:
                               *: list of at most 24, no two with the same block, each:
                                 -: object with exactly these keys:
-                                  block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                                  block: one of the blocks of page programs (catalogue; each only at its own addresses and slots)
                                   size: one of "default", "xs", "s", "m", "l", "xl", "full"
                                   params: one of these 3 forms:
                                     form 1: exactly "default"
@@ -154,7 +154,7 @@ root: object with exactly these keys:
                       slots: object with every key of "top", "main", each:
                         *: list of at most 24, no two with the same block, each:
                           -: object with exactly these keys:
-                            block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                            block: one of the blocks of page programs (catalogue; each only at its own addresses and slots)
                             size: one of "default", "xs", "s", "m", "l", "xl", "full"
                             params: one of these 3 forms:
                               form 1: exactly "default"
@@ -181,7 +181,7 @@ root: object with exactly these keys:
                       slots: object with every key of "top", "main", each:
                         *: list of at most 24, no two with the same block, each:
                           -: object with exactly these keys:
-                            block: one of "computers.list", "computers.notices" (block ids of computers; each only at its own addresses and slots, see blocks)
+                            block: one of the blocks of page computers (catalogue; each only at its own addresses and slots)
                             size: one of "default", "xs", "s", "m", "l", "xl", "full"
                             params: one of these 3 forms:
                               form 1: exactly "default"
@@ -200,7 +200,7 @@ root: object with exactly these keys:
                       slots: object with every key of "main", "side", each:
                         *: list of at most 24, no two with the same block, each:
                           -: object with exactly these keys:
-                            block: one of "computers.list", "computers.notices" (block ids of computers; each only at its own addresses and slots, see blocks)
+                            block: one of the blocks of page computers (catalogue; each only at its own addresses and slots)
                             size: one of "default", "xs", "s", "m", "l", "xl", "full"
                             params: one of these 3 forms:
                               form 1: exactly "default"
@@ -221,13 +221,13 @@ destinations: home, programs, computers, ai, files, settings
 label keys: nav.home, nav.programs, nav.computers, nav.ai, nav.files, nav.settings
 icons: home, grid, server, sparkle, folder, gear
 blocks (a block sits only at one of its addresses "<view>/<screen>[/<nested>]", i.e. layout.pages.<page>.views.<view>.<screen>[.nested.<nested>], in one of its slots, at most once per arrangement):
-  home.welcome (block.home.welcome): page home; at main/dashboard; slots main, top; sizes m, l, full; default main/dashboard top/full; params none
-  home.computers (block.home.computers): page home; at main/dashboard; slots main, side; sizes s, m, l; default main/dashboard main/m; params none
-  home.usage (block.home.usage): page home; at main/dashboard; slots main, side; sizes s, m; default main/dashboard side/s; params below
+  home.welcome: page home; at main/dashboard; slots main, top; sizes m, l, full; default main/dashboard top/full; params "default"
+  home.computers: page home; at main/dashboard; slots main, side; sizes s, m, l; default main/dashboard main/m; params "default"
+  home.usage: page home; at main/dashboard; slots main, side; sizes s, m; default main/dashboard side/s; params below
     params: object with exactly these keys:
       range: one of "day", "week", "month"
-  programs.list (block.programs.list): page programs; at running/list, apps/list; slots main; sizes l, full; default running/list main/full; params none
-  computers.list (block.computers.list): page computers; at computers/table; slots main; sizes m, l, full; default computers/table main/full; params below
+  programs.list: page programs; at running/list, apps/list; slots main; sizes l, full; default running/list main/full; params "default"
+  computers.list: page computers; at computers/table; slots main; sizes m, l, full; default computers/table main/full; params below
     params: object with exactly these keys:
       view: one of "rows", "cards"
-  computers.notices (block.computers.notices): page computers; at computers/table, computers/item; slots top, side; sizes s, m; default computers/table top/m; params none
+  computers.notices: page computers; at computers/table, computers/item; slots top, side; sizes s, m; default computers/table top/m; params "default"

@@ -14,15 +14,14 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = () => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
 
 describe('the Work tab', () => {
-  it('is a section with its title and description in the head, the task table following it', async () => {
+  it('is one card: its title with the count in the head, then at once the tasks', async () => {
     await open();
-    const region = await screen.findByRole('region', { name: strings['work.title'] });
+    const region = await screen.findByRole('region', { name: `${strings['work.title']} · 2` });
     expect(region.hasAttribute('data-hub-section')).toBe(true);
-    expect(within(region).getByText(strings['work.descOpen'])).toBeInTheDocument();
-    // The table follows the head as its own frame (a table inside the section would draw a frame in a frame).
+    // The rows run to the card's own edges (flush), so there is no frame in a frame.
     const table = await screen.findByRole('table', { name: strings['work.title'] });
-    expect(region.contains(table)).toBe(false);
-    expect(region.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.contains(table)).toBe(true);
+    expect(region.querySelector('[class*="panelBody"]')?.className ?? '').toMatch(/flush/);
   }, 30000);
 
   it('Message is on the task row itself and opens the message form for that task', async () => {

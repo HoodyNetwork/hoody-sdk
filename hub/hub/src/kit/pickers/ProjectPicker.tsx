@@ -7,12 +7,14 @@
 //     never reaches onChange.
 //   - A value not among the rows (not listed yet, or gone) shows `placeholder` on the trigger, never a stale name.
 //   - Loading (no rows, no error) disables the trigger; a failed read never does: the panel shows it with Try again.
+//   - `more`: `projects` is only the first part of the account's projects; the panel says what is known about the rest, and
+//     never "no match" for a project it may not have read yet (PickerPanel).
 //   - `renderCreate` adds the panel's last stop ("New project"), as PickerPanel's own.
 import type { ReactNode } from 'react';
 import { useFieldLock } from '../forms/lock';
 import { useStrings } from '../strings';
 import { ColourSquare, PickerPopover, PickerTrigger } from './ComputerPicker';
-import { PickerPanel, type PickerItem } from './PickerPanel';
+import { PickerPanel, type ListMore, type PickerItem } from './PickerPanel';
 import strings from './ProjectPicker.strings.en.json';
 
 export interface ProjectChoice {
@@ -41,6 +43,8 @@ export interface ProjectPickerProps {
   placeholder?: string;
   /** Current availability of the choices. */
   status?: { error?: unknown; onRetry?: () => void };
+  /** What `projects` leaves out of the account's list. */
+  more?: ListMore | undefined;
   /** The panel's last stop, not searched ("New project"). */
   renderCreate?: () => ReactNode;
   /** Prevent interaction while keeping the control visible. */
@@ -50,7 +54,7 @@ export interface ProjectPickerProps {
 }
 
 /** Choose a project by name or realm. */
-export function ProjectPicker({ label, projects, value, onChange, placeholder, status, renderCreate, isDisabled: disabledProp, className }: ProjectPickerProps) {
+export function ProjectPicker({ label, projects, value, onChange, placeholder, status, more, renderCreate, isDisabled: disabledProp, className }: ProjectPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -87,6 +91,7 @@ export function ProjectPicker({ label, projects, value, onChange, placeholder, s
           emptyText={t('empty')}
           renderCreate={renderCreate}
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
+          more={more}
           onChange={(ids) => {
             const id = ids[0];
             if (isDisabled) return;

@@ -12,7 +12,7 @@ export default definePage({
   path: '/domains',
   title: 'title',
   description: 'Domains: your domain names (status, renewal, owner email check), finding a name and its price, the prices of every ending, owner contacts, DNS records and pointing a domain at a computer. Buying is not open yet.',
-  nav: { group: 'main', order: 37, icon: 'globe', label: 'nav' },
+  nav: { group: 'main', order: 37, icon: 'page-domains', label: 'nav' },
   layout: 'table',
   screens: SCREENS,
   subLayouts: { find: 'detail', domain: 'detail' },

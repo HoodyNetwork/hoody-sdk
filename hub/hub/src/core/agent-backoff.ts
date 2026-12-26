@@ -10,7 +10,8 @@
 //     arrives while the computer is held neither lengthens the hold nor counts. When the time is up the next automatic
 //     read goes out again; a refusal then takes the next step. The hold's own timer alone says when its time is up: the
 //     wall clock is never read, so a clock set back or forward (or a computer asleep) neither keeps nor ends a hold.
-//   - Any 2xx answer from that computer's agent (a person's read included) ends the hold and starts the steps again.
+//   - Any 2xx answer from that computer's agent (a person's read included) ends the hold and starts the steps again; so does
+//     a login the person gave the Hub for the computer (endAgentHold, computer-login.ts).
 //   - The key is the computer: project id and computer id. Memory only: nothing is stored or shared with another tab.
 //     A generation bump (ctx.ts: realm switch, account change, sign-out) forgets every hold. An answer to a request sent
 //     before that bump, or a refusal to a request sent before the computer's last 2xx, changes nothing (agentAnswerMark,
@@ -117,6 +118,9 @@ export function noteAgentAnswer(t: Target | null | undefined, status: number, co
   holds.set(k, h);
   emit('held');
 }
+
+/** The person gave the Hub this computer's login (computer-login.ts): its hold ends and the steps start again. */
+export function endAgentHold(t: Target): void { noteAgentAnswer(t, 200, null); }
 
 /** True while the computer is held: the shell's background readers skip it. */
 export function agentHeld(t: Target | null | undefined): boolean {

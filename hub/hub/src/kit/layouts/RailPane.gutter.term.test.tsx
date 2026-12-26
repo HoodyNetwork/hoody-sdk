@@ -20,7 +20,8 @@ for (const [cols, rows, edge] of [[80, 24, 0], [240, 67, 25]] as const) {
     s = await renderPage({ page: 'ai', cols, rows });
     const frame = await s.settle();
     const inset = edge + 1;
-    expect(colOf(frame, /▌✦ Chats/)).toBe(inset);
+    // No tab of the strip has a sign here; the two cells before the words stay.
+    expect(colOf(frame, /▌ {2}Chats/)).toBe(inset);
     expect(colOf(frame, /\/ Search/)).toBe(inset);
     expect(colOf(frame, /▾ Needs you/)).toBe(inset);
     // The head's button draws its own one-cell pad before its words, as the kit button does everywhere.

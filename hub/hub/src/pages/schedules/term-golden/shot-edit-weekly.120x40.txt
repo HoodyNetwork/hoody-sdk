@@ -18,17 +18,17 @@ On atlas ▾             │ ─────────────────
  Notes                 │ Days
  AI    Waiting for you │ [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat
  VMs                   │
+                       │
+                       │
                        │ Next runs
                        │ Times are in the computer's time zone.
                        │
                        │ Every Monday at 03:30
-                       │ in 3 days   Oct 26, 03:30
-                       │ in 10 days  Nov 2, 03:30
-Account                │ in 17 days  Nov 9, 03:30
- Plans & Billing       │ in 24 days  Nov 16, 03:30
- Referrals             │ next month  Nov 23, 03:30
- Keys and tokens       │
- API                   │
+Account                │ in 3 days   Oct 26, 03:30
+ Plans & Billing       │ in 10 days  Nov 2, 03:30
+ Referrals             │ in 17 days  Nov 9, 03:30
+ Keys and tokens       │ in 24 days  Nov 16, 03:30
+ API                   │ next month  Nov 23, 03:30
  Notifications      26 │
  Account               │
                        │

@@ -13,6 +13,7 @@ import { DashboardPage, DetailPage, SettingsPage, TablePage, WizardPage } from '
 import { ListDetailPage } from './ListDetailPage';
 import { DetailPaneContext } from './pane';
 import type { FaqSpec } from './Faq';
+import { openQuestions } from './faq.testkit';
 
 const FAQ: FaqSpec = {
   items: [
@@ -35,6 +36,17 @@ async function mount(el: () => ReactElement, path = '/') {
 /** The FAQ section: the nearest section around its title. */
 const faqTitle = (level: number) => screen.getByRole('heading', { level, name: TITLE });
 const faqRoot = (level: number) => faqTitle(level).closest('section') as HTMLElement;
+/** The same, opened. */
+const faqOpen = (level: number) => {
+  const root = faqRoot(level);
+  openQuestions(root);
+  return root;
+};
+/** The page's last child is the questions (or the box the layout puts around them). */
+const last = (root: Element) => {
+  const page = root.closest('[class*="page"]') as HTMLElement;
+  return page.lastElementChild!.contains(root);
+};
 /** Whether `a` comes before `b` in the document. */
 const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 const css = (file: string) => readFileSync(join(__dirname, file), 'utf8');
@@ -52,7 +64,7 @@ describe('TablePage faq', () => {
         <p>the table</p>
       </TablePage>
     ));
-    const root = faqRoot(2);
+    const root = faqOpen(2);
     expect(within(root).getByRole('heading', { level: 3, name: 'When can I use my credit?' })).toBeInTheDocument();
     expect(within(root).getByRole('heading', { level: 3, name: 'How much do I earn?' })).toBeInTheDocument();
     expect(before(screen.getByText('the table'), root)).toBe(true);
@@ -76,17 +88,16 @@ describe('TablePage faq', () => {
 });
 
 describe('DetailPage faq', () => {
-  it('is the last region of the main column, before the facts rail, at levels 2 and 3', async () => {
+  it('ends the page, after the facts rail and the footer, at levels 2 and 3', async () => {
     await mount(() => (
-      <DetailPage header={{ title: 'web-prod-1' }} aside={<p>facts</p>} faq={FAQ}>
+      <DetailPage header={{ title: 'web-prod-1' }} aside={<p>facts</p>} footer={<button type="button">Send</button>} faq={FAQ}>
         <p>the body</p>
       </DetailPage>
     ));
-    const root = faqRoot(2);
+    const root = faqOpen(2);
     expect(within(root).getAllByRole('heading', { level: 3 })).toHaveLength(2);
-    const main = screen.getByText('the body').parentElement as HTMLElement;
-    expect(main.lastElementChild).toBe(root);
-    expect(main.contains(screen.getByText('facts'))).toBe(false);
+    expect(last(root)).toBe(true);
+    for (const el of [screen.getByText('the body'), screen.getByText('facts'), screen.getByRole('button', { name: 'Send' })]) expect(before(el, root)).toBe(true);
   });
 
   it('shows the same questions under every tab, once', async () => {
@@ -117,9 +128,11 @@ describe('DetailPage faq', () => {
         </DetailPage>
       </DetailPaneContext.Provider>
     ));
-    const root = faqRoot(3);
+    const root = faqOpen(3);
     expect(within(root).getAllByRole('heading', { level: 4 })).toHaveLength(2);
     expect(screen.queryByRole('heading', { level: 2, name: TITLE })).toBeNull();
+    // The pane scrolls its main column: the questions end it.
+    expect(screen.getByText('the body').parentElement!.lastElementChild).toBe(root);
   });
 });
 
@@ -129,19 +142,17 @@ describe('SettingsPage faq', () => {
     { id: 'password', title: 'Password', content: <p>pw</p> },
   ];
 
-  it('closes the form part after the last section, ahead of the save bar and the summary', async () => {
+  it('ends the page, after the last section, the save bar and the summary', async () => {
     await mount(() => <SettingsPage header={{ title: 'Account' }} sections={sections} summary={<p>the summary</p>} footer={<button type="button">Save</button>} faq={FAQ} />);
-    const root = faqRoot(2);
+    const root = faqOpen(2);
     expect(within(root).getAllByRole('heading', { level: 3 })).toHaveLength(2);
-    const last = screen.getByText('pw').closest('section') as HTMLElement;
-    expect(before(last, root)).toBe(true);
-    expect(before(root, screen.getByRole('button', { name: 'Save' }))).toBe(true);
-    expect(before(root, screen.getByText('the summary'))).toBe(true);
+    expect(last(root)).toBe(true);
+    for (const el of [screen.getByText('pw'), screen.getByRole('button', { name: 'Save' }), screen.getByText('the summary')]) expect(before(el, root)).toBe(true);
     // The FAQ is a section of the page for the rail and the spy.
     expect((root.closest('[data-section]') as HTMLElement).dataset.section).toBe('faq');
   });
 
-  it('puts the FAQ at the end of the wide part, ahead of its save bar', async () => {
+  it('stands under the wide part too, after its save bar', async () => {
     await mount(() => (
       <SettingsPage
         header={{ title: 'Account' }}
@@ -153,9 +164,10 @@ describe('SettingsPage faq', () => {
     ));
     const root = faqRoot(2);
     const wide = screen.getByText('the sessions').closest('[data-hub-wide-part]') as HTMLElement;
-    expect(wide.contains(root)).toBe(true);
+    expect(wide.contains(root)).toBe(false);
+    expect(last(root)).toBe(true);
     expect(before(screen.getByText('the sessions'), root)).toBe(true);
-    expect(before(root, screen.getByRole('button', { name: 'Save' }))).toBe(true);
+    expect(before(screen.getByRole('button', { name: 'Save' }), root)).toBe(true);
   });
 
   it('the rail gets "Questions" as its last entry, and only when faq is given', async () => {
@@ -180,26 +192,60 @@ describe('SettingsPage faq', () => {
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Profile', TITLE]);
   });
 
-  it('the Questions entry jumps like the others: writes ?section=faq (replace), marks it current and focuses the title', async () => {
+  /** The rail's entry (the questions' own row has the same name). */
+  const railEntry = (name: string) => within(screen.getByRole('navigation', { name: kitStrings['settings.sections'] })).getByRole('button', { name });
+  const row = () => document.querySelector<HTMLElement>('[data-faq-title]')!;
+
+  it('the Questions entry jumps like the others: writes ?section=faq (replace), marks it current, opens the questions and focuses their row; again after they were closed', async () => {
     const router = await mount(() => <SettingsPage header={{ title: 'Account' }} sections={sections} faq={FAQ} />);
-    const entry = screen.getByRole('button', { name: TITLE });
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    const entry = railEntry(TITLE);
     await act(async () => fireEvent.click(entry));
     expect(router.state.location.search).toMatchObject({ section: 'faq' });
     expect(entry).toHaveAttribute('aria-current', 'true');
-    expect(document.activeElement).toBe(faqTitle(2));
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(row());
+    await act(async () => fireEvent.click(row()));
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => fireEvent.click(entry));
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('a deep link ?section=faq makes Questions the current entry', async () => {
+  it('a deep link ?section=faq makes Questions the current entry and opens them; one to another section leaves them closed', async () => {
     await mount(() => <SettingsPage header={{ title: 'Account' }} sections={sections} faq={FAQ} />, '/?section=faq');
-    expect(screen.getByRole('button', { name: TITLE })).toHaveAttribute('aria-current', 'true');
+    expect(railEntry(TITLE)).toHaveAttribute('aria-current', 'true');
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    cleanup();
+    await mount(() => <SettingsPage header={{ title: 'Account' }} sections={sections} faq={FAQ} />, '/?section=password');
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('j walks on from the last section into Questions', async () => {
+  it('j walks on from the last section into Questions, which stay closed', async () => {
     await mount(() => <SettingsPage header={{ title: 'Account' }} sections={sections} faq={FAQ} />, '/?section=password');
     const password = screen.getByRole('button', { name: 'Password' });
     password.focus();
     await act(async () => fireEvent.keyDown(password, { key: 'j' }));
-    expect(screen.getByRole('button', { name: TITLE })).toHaveAttribute('aria-current', 'true');
+    expect(railEntry(TITLE)).toHaveAttribute('aria-current', 'true');
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('they stay closed when a section appears right after the walk; a link to them then opens them', async () => {
+    let more: () => void = () => undefined;
+    function Page() {
+      const [all, setAll] = useState(sections);
+      more = () => setAll([...sections, { id: 'late', title: 'Late', content: <p>late</p> }]);
+      return <SettingsPage header={{ title: 'Account' }} sections={all} faq={FAQ} />;
+    }
+    const router = await mount(() => <Page />, '/?section=password');
+    const password = screen.getByRole('button', { name: 'Password' });
+    password.focus();
+    await act(async () => fireEvent.keyDown(password, { key: 'j' }));
+    await act(async () => more());
+    expect(railEntry('Late')).toBeVisible();
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => router.navigate({ to: '/', search: { section: 'password' } } as never));
+    await act(async () => router.navigate({ to: '/', search: { section: 'faq' } } as never));
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
   });
 });
 
@@ -211,7 +257,7 @@ describe('DashboardPage faq', () => {
         <section>widget two</section>
       </DashboardPage>
     ));
-    const root = faqRoot(2);
+    const root = faqOpen(2);
     expect(within(root).getAllByRole('heading', { level: 3 })).toHaveLength(2);
     expect(before(screen.getByText('widget two'), root)).toBe(true);
     // Not inside the widget grid: it spans the page.
@@ -235,7 +281,7 @@ describe('WizardPage faq', () => {
         <input aria-label="Name" />
       </WizardPage>
     ));
-    const root = faqRoot(2);
+    const root = faqOpen(2);
     expect(within(root).getAllByRole('heading', { level: 3 })).toHaveLength(2);
     expect(before(screen.getByRole('textbox', { name: 'Name' }), root)).toBe(true);
     expect(before(screen.getByText('the summary'), root)).toBe(true);
@@ -270,7 +316,7 @@ describe('ListDetailPage faq', () => {
 
   it('ends the list pane with no selection, at levels 3 and 4', async () => {
     await mount(() => page(null));
-    const root = faqRoot(3);
+    const root = faqOpen(3);
     expect(within(root).getAllByRole('heading', { level: 4 })).toHaveLength(2);
     const list = screen.getByText('the list').closest('section') as HTMLElement;
     expect(list.contains(root)).toBe(true);

@@ -1,11 +1,13 @@
-// Accounts: one row per provider this computer can use. The row's menu holds what its kind can do; Test
+// Accounts: one row per provider this computer can use, a person's own Claude or Google plan among them (its menu opens its
+// own section, where the sign-in is). The row's menu holds what its kind can do; Test
 // shows its result in the row's status cell for 8 seconds; Disconnect and Replace key open their overlays.
 import { Button, createColumnHelper, DataTable, EmptyState, ErrorState, MarkCell, ProviderMark, RowNote, Stack, StatusPill, useDataView, useStrings, type MenuEntry } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { testKey } from '../flows-key';
-import { actionsFor, connectsKey, tk, usedBy, type Account } from '../logic';
+import { actionsFor, connectsKey, onlyHoody, tk, usedBy, withPlans, type Account } from '../logic';
 import { errorText } from '../words';
 import strings from '../strings.en.json';
+import { PROVIDER, USED } from './accountsWidths';
 import { useAi } from './ctx';
 import s from './parts.module.css';
 
@@ -17,7 +19,7 @@ type Test = { kind: 'valid' | 'invalid' | 'inconclusive' | 'none' | 'testing'; t
 /** Show connected providers with their checks and available actions. */
 export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (a: Account) => void; onDisconnect: (a: Account) => void; onReplace: (a: Account) => void }) {
   const t = useStrings(strings);
-  const { m, api, reload, connect } = useAi();
+  const { m, api, reload, connect, goto } = useAi();
   const [tests, setTests] = useState<Record<string, Test>>({});
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   useEffect(() => {
@@ -45,16 +47,18 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
     timers.current[a.id] = setTimeout(() => setTests((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== a.id))), SHOW_MS);
   };
 
-  const rows = m.accounts ?? undefined;
-  const lonely = Boolean(rows && rows.every((a) => a.id === 'hoody-ai'));
+  const all = useMemo(() => withPlans(m.accounts, m.claude, m.antigravity), [m.accounts, m.claude, m.antigravity]);
+  const rows = all ?? undefined;
+  const lonely = onlyHoody(all, m.claude, m.antigravity);
+  const used = useCallback((a: Account) => (m.bots ? t('acc.usedBots', { count: usedBy(a, m.defaults, m.bots) }) : t('acc.usedUnknown')), [t, m.defaults, m.bots]);
   const columns = useMemo(
     () => [
       col.accessor('label', {
         id: 'provider',
         header: t('acc.provider'),
-        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, minWidth: 180 },
+        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, ...PROVIDER },
         cell: (c) => (
-          <MarkCell weight="strong" mark={<ProviderMark id={c.row.original.id} name={c.getValue()} size="md" />}>
+          <MarkCell weight="strong" mark={<ProviderMark id={c.row.original.plan?.member === 'antigravity' ? 'google' : c.row.original.id} name={c.getValue()} size="md" />}>
             {c.getValue()}
           </MarkCell>
         ),
@@ -62,7 +66,7 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
       col.display({
         id: 'how',
         header: t('acc.how'),
-        meta: { minWidth: 172, grow: 0, list: 'meta' },
+        meta: { minWidth: 180, grow: 0, list: 'meta' },
         cell: (c) => tk(connectsKey(c.row.original)),
       }),
       col.display({
@@ -80,29 +84,33 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
             // A provider's own sentence: plain warn text, never a (capitalised) status pill.
             return test.text ? <span className={s.warnText}>{test.text}</span> : <StatusPill tone="warn" dot>{t('acc.testNone')}</StatusPill>;
           }
+          if (a.plan && a.plan.state !== 'ready')
+            return (
+              <StatusPill tone="warn" dot>
+                {a.plan.state === 'setup' ? t('acc.setup') : a.plan.state === 'unknown' ? t('cc.sign_in_unknown') : a.plan.member === 'claude' ? t('cc.outdated') : t('agy.outdated')}
+              </StatusPill>
+            );
           return a.ready ? <StatusPill tone="ok" dot>{t('acc.ready')}</StatusPill> : <StatusPill tone="warn" dot>{t('acc.noKey')}</StatusPill>;
         },
       }),
       col.display({
         id: 'used',
         header: t('acc.used'),
-        meta: { minWidth: 96, grow: 0, list: 'meta' },
-        cell: (c) => {
-          const n = usedBy(c.row.original, m.defaults, m.bots);
-          return m.bots ? t('acc.usedBots', { count: n }) : t('acc.usedUnknown');
-        },
+        // As wide as its longest count, or "Not known", in every language.
+        meta: { size: 'fit', fitText: used, ...USED, grow: 0, list: 'meta' },
+        cell: (c) => used(c.row.original),
       }),
     ],
-    [t, tests, m.defaults, m.bots],
+    [t, tests, used],
   );
 
   const menu = (a: Account): MenuEntry[] =>
     actionsFor(a).map((x) => ({
       id: x,
       label: t(`acc.act.${x}` as never),
-      icon: x === 'edit' ? 'pen' : x === 'replace' ? 'key' : x === 'test' ? 'check-circle' : 'trash',
+      icon: x === 'open' ? 'arrow-right' : x === 'edit' ? 'pen' : x === 'replace' ? 'key' : x === 'test' ? 'check-circle' : 'trash',
       tone: x === 'disconnect' ? 'danger' : 'default',
-      onAction: () => (x === 'edit' ? onEdit(a) : x === 'replace' ? onReplace(a) : x === 'test' ? void run(a) : onDisconnect(a)),
+      onAction: () => (x === 'open' ? goto(a.plan?.member ?? 'claude') : x === 'edit' ? onEdit(a) : x === 'replace' ? onReplace(a) : x === 'test' ? void run(a) : onDisconnect(a)),
     }));
 
   const load = m.loads.accounts;

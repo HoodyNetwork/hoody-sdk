@@ -6,10 +6,6 @@
    Tell us what you need and we'll answer here.
     + New ticket   How support works
 
- Questions
- ▸ What should I never put in a ticket?
- ▸ Why does my message look plain?
- ▸ Why is there a limit on tickets?
 
 
 
@@ -21,4 +17,8 @@
 
 
 
+
+
+
+ ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

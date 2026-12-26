@@ -2,39 +2,39 @@
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │
- Email               3 │ Computer                                        Name
- Domains               │ ┃ ● SG atlas ▾                                  │ plucky-ruby-cobra     [Suggest another name]
- Board                 │ ┌─ Computer ───────────────────────────────────────────────────────────────────┐
- Demo                  │ │ ┃ /  Find a computer                                                         │
- Vault                 │ │  (•) A atlas                           SG Singapore · Swift Otter  ● Running │──────────────
-                       │ │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │
-On atlas ▾             │ └──────────────────────────────────────────────────────────────────────────────┘
- Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │ Allow everything                                                                      [■ on ]
- Logs                  │ This Bot’s tasks can run commands and change files without asking you. You can turn
- Tunnels               │ this off later in Settings → Behaviour.
- Notes                 │
- AI    Waiting for you │ Public link                                                                           [□ off]
- VMs                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
-                       │ key.
+▌Bots                  │                                                                                              █
+ Email               3 │ Start from a ready-made Bot                                                                  █
+ Domains               │                                                                                              █
+ Board                 │ Computer                                       Name                                          █
+ Demo                  │ ┃ ● SG atlas ▾                                 │ plucky-ruby-cobra     [Suggest another name]█
+ Vault                 │ ┌─ Computer ───────────────────────────────────────────────────────────────────┐             █
+                       │ │ ┃ /  Find a computer                                                         │             █
+On atlas ▾             │ │  (•) A atlas                           SG Singapore · Swift Otter  ● Running │─────────────█
+ Programs              │ │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │             █
+ Schedules             │ └──────────────────────────────────────────────────────────────────────────────┘             █
+ Scripts               │ (•) Hoody Free                                                                               █
+ Logs                  │     Included                                                                                 █
+ Tunnels               │ ( ) Claude                                                                                   █
+ Notes                 │     Your Claude plan                                                                         █
+ AI    Waiting for you │ ( ) Gemini                                                                                   █
+ VMs                   │     Your Google account                                                                      █
+                       │ ( ) ChatGPT                                                                                  █
+                       │     Your ChatGPT account                                                                     █
+                       │ More models                                                                                  █
+                       │                                                                                              █
+                       │ [x] Use Hoody Free for its helpers too                                                       █
+                       │     Helpers do the longer work for this Bot.                                                 █
+Account                │                                                                                              █
+ Plans & Billing       │ Instructions (optional)                                                                      █
+ Referrals             │ │ For example: Keep answers short. Ask me before you spend money.                            █
+ Keys and tokens       │                                                                                              █
+ API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings. ▀
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ Permissions and access
                        │
-                       │
-                       │ Model
-                       │ Hoody Free ▂▄___  ·  Included                                                   [Change model]
-                       │ Or use your own Claude, OpenAI or Google account
-Account                │
- Plans & Billing       │ Instructions (optional)
- Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
- Keys and tokens       │
- API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Guide                 │
- Support             2 │
+ Support             2 │ Allow everything                                                                     [■ on ]
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Typing · page shortcuts paused

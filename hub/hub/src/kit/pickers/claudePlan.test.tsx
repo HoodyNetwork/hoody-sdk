@@ -117,6 +117,18 @@ describe('useClaudePlan', () => {
     expect(h.result.current).toBe(want);
   });
 
+  it.each([
+    ['nobody signed in yet', report([CLAUDE, { ...CLAUDE, name: 'antigravity' }]), { claude: 'signedOut', antigravity: 'setup' }],
+    ['an agent that knows no Google account', report([CLAUDE]), { claude: 'signedOut', antigravity: 'unavailable' }],
+    ['an agent without either', err(404, 'unknown_agent'), { claude: 'unavailable', antigravity: 'unavailable' }],
+    ['a read that failed', err(503, 'unavailable', 'pending'), { claude: 'unknown', antigravity: 'unknown' }],
+  ] as const)('the accounts of a list always have both, first as being read (%s)', async (_n, answer, want) => {
+    const read = vi.fn<PlanRead>(() => Promise.resolve(answer));
+    const h = renderHook(() => useClaudePlan(A, 'global', { read, accounts: true }));
+    expect(h.result.current).toEqual({ claude: 'checking', antigravity: 'checking' });
+    await waitFor(() => expect(h.result.current).toEqual(want));
+  });
+
   it('another realm is another read; the earlier realm\'s late answer changes nothing', async () => {
     const R1 = 'a'.repeat(24);
     let first: (r: Settled) => void = () => undefined;

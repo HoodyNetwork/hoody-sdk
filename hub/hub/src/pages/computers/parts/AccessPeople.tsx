@@ -23,7 +23,8 @@ import { useMounted } from './AccessPeople.pure';
 export { useStepHold, useMounted } from './AccessPeople.pure';
 import { type ReactNode, useEffect, useState } from 'react';
 import { refreshAccess, useAccessSteps } from '../data';
-import { ACCESS_PROGRAMS, type AccessProgram, hasPage, maskUrl, PROGRAMS, type ProgramLink, SLUG } from '../logic';
+import { ACCESS_PROGRAMS, type AccessProgram, hasPage, maskUrl, PROGRAMS, type ProgramLink, SLUG, withoutKit } from '../logic';
+import pageStrings from '../strings.en.json';
 import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import { type AccessMode, type AccessRules, shownRange } from './access.logic';
@@ -62,6 +63,7 @@ interface Made {
  *  tracking), drawn inside that drawer while it is open so it stays in reach with the secret still on screen. */
 export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, heldBand, readOnly }: { c: Computer; rules: AccessRules; mode: AccessMode; held: boolean; read: () => Promise<AccessRules | null>; onBusy: (waiting: boolean, sending: boolean) => void; onSecret?: (open: boolean) => void; heldBand?: ReactNode; readOnly?: string }) {
   const t = useStrings(strings);
+  const tp = useStrings(pageStrings);
   const m = useAccessSteps();
   const entries: Entry[] = mode.kind === 'people' ? mode.entries : [];
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -164,12 +166,15 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
   // key link are its head actions (off while a change is out or held, a secret waits for Done, or the form is open);
   // Remove is in each row's menu, with the same confirm. The run's bands come first in the block.
   const off = readOnly ?? (locked ? t('acc.change.busy') : made ? t('acc.p.addOff.secret') : draft ? t('acc.p.addOff.form') : undefined);
+  // A key link opens a program's address: made without the Hoody Kit, the computer has no program to give one for. A
+  // person can still be added: the rule also holds for its other web addresses.
+  const offOf = (kind: EntryKind): string | undefined => (kind === 'key' && readOnly === undefined && withoutKit(c) ? tp('connect.noKit') : off);
   const addOf = (kind: EntryKind): ActionSpec => ({
     id: kind === 'person' ? 'add-person' : 'add-key',
     label: t(kind === 'person' ? 'acc.p.addPerson' : 'acc.p.addKey'),
     icon: 'plus',
     onPress: () => setDraft({ kind, name: '', picked: [], all: false, logs: false }),
-    ...(off ? { disabledReason: off } : {}),
+    ...(offOf(kind) ? { disabledReason: offOf(kind) } : {}),
   });
   const rowActions = (e: Entry): MenuAction[] => [{
     id: 'remove',
@@ -400,7 +405,8 @@ function DraftForm({ draft, nameError, onChange, t }: { draft: Draft; nameError:
             detail: (
               <CheckboxGroup label={t('acc.p.some')} value={draft.picked} onChange={pickPrograms}>
                 {ACCESS_PROGRAMS.map((p) => (
-                  <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} />
+                  // A rule cannot narrow Scripts to running them: whoever reaches the program may also write them.
+                  <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} {...(p === 'scripts' ? { description: t('acc.p.scriptsHelp') } : {})} />
                 ))}
               </CheckboxGroup>
             ),

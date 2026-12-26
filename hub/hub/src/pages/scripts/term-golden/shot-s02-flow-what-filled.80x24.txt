@@ -5,16 +5,16 @@
  ──────────────────────────────────────────────────────────────────────────────
 
  How to start
- ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐▄
  │                       │ │                       │ │                       │█
  │  (•) Describe it      │ │  ( ) Start from an    │ │  ( ) Write the code   │█
  │  The assistant        │ │      idea             │ │      myself           │█
  │  builds it from your  │ │  Ready-made scripts   │ │  For when you         │█
  │  words.               │ │  you set up in a      │ │  already know the     │█
- │                       │ │  minute.              │ │  code.                │
- └───────────────────────┘ │                       │ │                       │
-                           └───────────────────────┘ └───────────────────────┘
- What it does
+ │                       │ │  minute.              │ │  code.                │█
+ └───────────────────────┘ │                       │ │                       │█
+                           └───────────────────────┘ └───────────────────────┘█
+ What it does                                                                 ▀
  ┃ Count last week's sign-ups and send me the number
 
 

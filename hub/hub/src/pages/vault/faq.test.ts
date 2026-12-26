@@ -7,7 +7,7 @@ import { pageFaq } from './faq';
 import { KEY_MAX } from './logic';
 import strings from './strings.en.json';
 
-const IDS = ['vaultFor', 'scope', 'showValue', 'encrypt', 'valueInput', 'metadata', 'export'] as const;
+const IDS = ['vaultFor', 'showValue', 'valueInput', 'scope', 'encrypt', 'metadata', 'export'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 /** This file runs without a window, where the web env says "no browser page": each suite names its host. */
 const onHost = (browserPage: boolean): void => {
@@ -32,37 +32,54 @@ describe('vault pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
+  it('the questions stand in two groups, each group in one piece', () => {
+    expect(items.map((i) => i.group)).toEqual([...Array(4).fill(strings['faq.group.entries']), ...Array(3).fill(strings['faq.group.protection'])]);
+  });
+
+  it('every question is a question and every answer is short', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
-      expect(i.a.length).toBeGreaterThan(40);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{/);
+      expect(i.a.length, i.id).toBeGreaterThan(40);
+      expect(i.a.length, i.id).toBeLessThanOrEqual(330);
+      expect(i.a.split(/\s+/).length, i.id).toBeLessThanOrEqual(45);
+      expect(i.a).not.toMatch(/<|\{\{/);
     }
   });
 
-  it('the name rule in the answer is the one the field checks (logic.ts KEY_MAX)', () => {
-    expect(byId.valueInput.a).toContain(`up to ${KEY_MAX} characters`);
-    expect(byId.metadata.a).toContain('"encrypted" and "write_id"');
+  it('the name rule under the field is the one the field checks (logic.ts KEY_MAX)', () => {
+    expect(strings['edit.nameDesc']).toContain(`up to ${KEY_MAX}.`);
   });
 
-  it('the export answer says what the export does to existing encrypted values and to entries it cannot read (exportVault.ts)', () => {
-    expect(byId.export.a).toMatch(/already encrypted keeps its own password/);
-    expect(byId.export.a).toMatch(/could not be read or was removed is left out/);
+  it('the export answer says what stays readable in each kind of file', () => {
+    expect(byId.export.a).toContain('a password locks plain values, encrypted ones keep theirs; names and metadata stay readable');
+    expect(byId.export.a).toContain("anyone with the file can read values that aren't encrypted");
   });
 
-  it('the value is read on the eye or Copy in the entry panel, and the list does not show values', () => {
-    expect(byId.vaultFor.a).toContain('The list does not show values.');
-    expect(byId.vaultFor.a).toContain('In an entry, the value is read only when you press the eye or Copy');
-    expect(byId.showValue.a).toContain('The value is read only then. Hiding it or closing the entry removes it from this page');
-    expect(byId.showValue.a).toContain('Copy always copies the exact text, not the formatted view; for an encrypted entry that is the decrypted value.');
-    expect(byId.showValue.a).not.toMatch(/Forget value|press Show value/);
+  it('who can read the vault is said: a key only with its right, never the people a realm is shared with', () => {
+    expect(byId.vaultFor.a).toContain('An access key needs the **Vault** right');
+    expect(byId.vaultFor.a).toContain("people you share a realm with can't read it");
   });
 
-  it('the answers keep what the shortened field lines gave up: line breaks kept, tools need the password, the metadata fields', () => {
-    expect(byId.valueInput.a).toMatch(/Line breaks are kept/);
-    expect(byId.encrypt.a).toMatch(/tools need the password/);
-    expect(byId.metadata.a).toMatch(/Change metadata/);
+  it('a realm and Global are looked up apart: neither answer nor name promises the other', () => {
+    expect(byId.scope.a).toContain("A realm's entries are found only there.");
+    expect(byId.scope.a).not.toMatch(/every realm/);
+  });
+
+  it('the list never shows values, and Copy gives the decrypted value of an encrypted entry', () => {
+    expect(strings.subtitle).toContain('The list shows names only.');
+    expect(byId.showValue.a).toContain(`**${strings['value.copy']}**`);
+    expect(byId.showValue.a).toContain('An encrypted value asks for its password first, then is shown or copied decrypted.');
+  });
+
+  it('what is lost or not protected is said: a replaced value, metadata, a password only the person has', () => {
+    expect(byId.valueInput.a).toContain('Replacing it overwrites the old value **for good**.');
+    expect(byId.encrypt.a).toContain('If you lose the password, **nobody can open the value again**.');
+    expect(byId.encrypt.a).toContain(`Replacing the value keeps encryption on unless you choose ${strings['edit.plain']}.`);
+    // What "Not marked" means stands on the entry itself.
+    expect(strings['detail.plainHint']).toContain('No encryption is recorded for this entry.');
+    expect(byId.export.a).toContain('this realm or Global');
+    expect(byId.metadata.a).toContain('They are **not encrypted**');
+    expect(byId.metadata.a).toContain('a change replaces all of them');
   });
 });
 
@@ -78,8 +95,8 @@ describe('vault pageFaq where there is no browser page (the terminal)', () => {
 
   it('answers Export with where it is, not with what the web export does', () => {
     expect(byId.export.a).toBe(strings['faq.export.a.terminal']);
-    expect(byId.export.a).toMatch(/only in the web Hub/);
-    expect(byId.export.a).not.toMatch(/already encrypted keeps its own password/);
+    expect(byId.export.a).toMatch(/^Only in the \*\*web Hub\*\*/);
+    expect(byId.export.a).not.toMatch(/locks the values/);
     for (const i of items.slice(0, 6)) expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
   });
 });

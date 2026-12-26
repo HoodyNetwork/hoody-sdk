@@ -1,4 +1,4 @@
-// The dotted world of IntroPanel's map: land on an 8-unit grid, one bit per cell, 125 cells a row (1000 units for
+// The dotted world of WorldArt: land on an 8-unit grid, one bit per cell, 125 cells a row (1000 units for
 // 360 degrees of longitude, so the world repeats every 1000 units), rows from the top. Each row is 32 hex digits read
 // from the left; the last three bits are unused. Drawn as 4-unit squares, as the website's dotted map.
 

@@ -1,24 +1,24 @@
  New key                                                              [× Close]
  Made in Personal
  ──────────────────────────────────────────────────────────────────────────────
- Comma separated. Empty works anywhere.
- [Add my IP]
- ─────────────────────────────────────────────────────────────────────────────
-
- This key can make other keys                                         [□ off]
- Its keys never get more than it has.
-
+ Name it after the agent or app that uses it.
                                                                               ▄
                                                                               █
- Access                                                                       █
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ ( ) Full                           │ │ (•) Choose rights                  │█
- │     Everything you can do in the   │ │     Only what you tick.            │█
- │     realms this key works in,      │ │                                    │█
- │     billing and payments included. │ │                                    │
- │     Your saved billing details     │ │                                    │
- │     stay hidden unless you tick    │ │                                    │
- │     See billing details.           │ │                                    │
+ Realms                                                                       █
+ Works in  Only Personal                                                      █
+ It cannot see or change anything in other realms.                            █
+ ▸ Which realms can a key work in?                                            █
+                                                                              █
+                                                                              █
+ Access
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ ( ) Full                           │ │ (•) Choose rights                  │
+ │     Everything you can do in the   │ │     Only what you tick.            │
+ │     realms this key works in. It   │ │                                    │
+ │     can spend from your wallet,    │ │                                    │
+ │     but it can't see the balance,  │ │                                    │
+ │     transactions or invoices, or   │ │                                    │
+ │     add funds.                     │ │                                    │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
  ──────────────────────────────────────────────────────────────────────────────
- [Cancel]   Make key
- Give the key a name.          Only Personal · Tick at least one right. · Never
+ Give the key a name.               Only Personal · Never  [Cancel]   Make key

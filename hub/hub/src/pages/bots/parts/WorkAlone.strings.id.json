@@ -1,0 +1,6 @@
+{
+  "alone.need": "Bot tidak dapat bekerja dengan pengatur waktu: agen di {{computer}} belum masuk ke akun Hoody Anda.",
+  "alone.key": "Dengan masuk, semua yang dijalankannya mendapat kunci untuk seluruh akun Anda. Kunci itu berhenti berfungsi saat Anda keluar dari Hub di browser ini atau menghapusnya di “Kunci dan token”.",
+  "alone.press": "Masuk untuk agen ini",
+  "alone.other": "Hub lalu beralih ke {{computer}}."
+}

@@ -48,8 +48,9 @@ window.HubBootToken = (function () {
   // Strict equality, not >=: a record from a newer revision is not reused either.
   // A record of an older revision is checked first (vouchStale() / validateCached()
   // and NEEDED_LEAVES).
-  // BUMP ON EVERY CHANGE TO bootPermsTree().
-  var BOOT_PERMS_REV = 4;
+  // BUMP ON EVERY CHANGE TO bootPermsTree(), and when the full_access template it clones gains leaves
+  // the agent needs: 5 = mail.* and domains.* (in the template since December 2026).
+  var BOOT_PERMS_REV = 5;
   // The computers.* leaves a stale-rev record's bearer must hold before the Hub reuses
   // it without a re-mint: the CRUD leaves and the lifecycle,
   // exec and logs actions every boot token has carried since the full_access template.
@@ -342,15 +343,20 @@ window.HubBootToken = (function () {
   // template (from the server — a template NAME alone forces create_tokens back to
   // false, so the boot token must carry an explicit `permissions` tree, mirroring
   // the Tokens drawer) with create_tokens + vault forced ON and the FINANCIAL category
-  // reduced to a single READ-ONLY leaf.
+  // reduced to READ-ONLY leaves.
   //
   // LEAST-PRIVILEGE: the boot token is
   // carried in a URL (the iframe src), so it is kept to what the agent's mission needs.
   // full_access carries financial.wallet.withdraw/
   // transfer, billing.manage_payment_methods, server_rental.rent/terminate — so an
   // exposed full_access boot token could DRAIN THE WALLET or TERMINATE SERVERS. The
-  // agent's mission (computers/realms/tokens/vault) needs no account financial
-  // power. All of that stays stripped.
+  // agent's mission (computers/realms/tokens/vault, email, domains) needs none of it.
+  // All of that stays stripped.
+  //
+  // ONE LEAF OUTSIDE financial.* SPENDS WALLET MONEY: domains.purchase (register and renew
+  // domains, change auto-renew). It comes with the full_access template and stays, on purpose:
+  // Hoody Agent may buy domains. A token limited to realms cannot use domains.* at all. The
+  // template never grants mail.send or domains.transfer, and nothing here adds them.
   //
   // READ-ONLY leaves are not money power and stay granted: without
   // financial.server_rental.view_marketplace (READ-ONLY catalogue data) the agent's
@@ -359,8 +365,8 @@ window.HubBootToken = (function () {
   // /api/v1/servers/available), and without the wallet read
   // the Console → Wallet panel fails with "hoody.wallet_balances: This token does
   // not have permission to view wallet balances". The rule, stated once: the boot token
-  // carries EVERY READ-ONLY financial leaf the agent's Console reads, and NO
-  // leaf that moves money or provisions.
+  // carries EVERY READ-ONLY financial leaf the agent's Console reads, and NO other
+  // financial leaf.
   //
   // Scope: financial.billing.read is a SHARED leaf — besides wallet
   // transactions and rental amounts it also covers GET invoices (list + detail,
@@ -369,13 +375,12 @@ window.HubBootToken = (function () {
   // needs this leaf and the invoice reads come with it. Access is
   // read-only and account-scoped; withdraw/transfer/manage_payment_methods/
   // download_invoices all remain denied, so the boot token can READ
-  // financial history but can NEVER move money, add a payment method, rent, or
-  // terminate. (admin.* is already all-false in full_access.)
+  // financial history but can never transfer or withdraw money, add a payment method, rent, or
+  // terminate. Its one way to spend is domains.purchase (above). (admin.* is already all-false
+  // in full_access.)
   //
-  //
-  // Delegated children are clamped ⊆ this tree, so the general bound is: any child
-  // of the boot token gains AT MOST view_marketplace beyond the old behaviour, and
-  // no money leaf is reachable through any path because this tree contains none.
+  // Delegated children are clamped ⊆ this tree: domains.purchase is the only leaf that spends
+  // money which any child of the boot token can hold.
   function bootPermsTree() {
     return loadTemplates().then(function (map) {
       var base = map && map.full_access;
@@ -385,8 +390,7 @@ window.HubBootToken = (function () {
       // leaves the Console's consoleRead verbs need — see the table above.
       // Everything else financial stays OUT: wallet.transfer, wallet.withdraw,
       // billing.manage_payment_methods, billing.download_invoices, rent_servers,
-      // extend_rentals, terminate_rentals — the money power this token must
-      // never carry.
+      // extend_rentals, terminate_rentals — power this token must never carry.
       //
       // Built LITERALLY rather than by deleting known-bad leaves off the
       // template: `base` is fetched at RUNTIME from GET /auth/tokens/templates,
@@ -631,8 +635,9 @@ window.HubBootToken = (function () {
         // still reports 'ok', deliberately. 'degraded' is defined by this module as "a cached token is
         // being used but the server could not confirm it" (see the header) — and here the server just did
         // confirm it. Overloading the state would fire a user-facing notice about a transient,
-        // self-healing, un-actionable condition.
-        return { token: rec.token, state: 'ok', message: '' };
+        // self-healing, un-actionable condition. `older` says the token still has the permissions of an
+        // older revision, for a caller that asks in order to get the current ones (Renew sign-in).
+        return stale ? { token: rec.token, state: 'ok', message: '', older: true } : { token: rec.token, state: 'ok', message: '' };
       }
       clearUserState(userId);
       throw failure(failMessage(mintErr) || 'boot token: cached token mismatch');
@@ -656,14 +661,18 @@ window.HubBootToken = (function () {
 
   // ensure returns a promise for the RESULT OBJECT {token, state, message}:
   //   resolves {token, state:'ok'|'degraded', message} — 'ok' also covers a
-  //     validated cached fallback; 'degraded' = cached token used unverified;
+  //     validated cached fallback ({older: true} on it when that token is of an older BOOT_PERMS_REV);
+  //     'degraded' = cached token used unverified;
   //   rejects  {token:'', state:'failed', message} — no usable token; the caller
   //     mounts bare and shows the notice;
   //   resolves {token:'', state:'skipped', message:''} first for a token session (bare mount).
   // Concurrency-safe per user via inFlight[userId]. ensureOpts.mint (optional): see tokenApi; a call that rides a mint
-  // already in flight does not bring its own.
+  // already in flight does not bring its own. ensureOpts.pressed (optional, true): a person's press asks (a sign-in
+  // or Renew sign-in). It tries the upgrade again although an earlier one failed or was cancelled: the latch holds back
+  // only calls nobody pressed for. Work already in flight is still ridden.
   function ensure(userId, ensureOpts) {
     var mintFn = ensureOpts && typeof ensureOpts.mint === 'function' ? ensureOpts.mint : null;
+    var pressed = !!ensureOpts && ensureOpts.pressed === true;
     if (tokenPage()) return Promise.resolve({ token: '', state: 'skipped', message: '' });
     if (!userId) return Promise.reject(failure('boot token: no user id'));
     var cached = readCache(userId);
@@ -683,7 +692,7 @@ window.HubBootToken = (function () {
     // The latched rec is of an older rev (a current one returned above), so it is NOT served as-is:
     // validateCached reads the bearer's current tree first and reuses the rec only with the needed computers.*
     // leaves, else the Hub signs out. The check rides inFlight like a mint, so a second mount joins it.
-    if (liveEnough(cached) && revLatched(userId)) {
+    if (!pressed && liveEnough(cached) && revLatched(userId)) {
       var v = validateCached(userId, cached, null).then(function (res) {
         delete inFlight[userId];
         return res;

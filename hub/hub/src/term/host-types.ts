@@ -120,7 +120,8 @@ export interface HubTermOptions {
     size(): { cols: number; rows: number };
     onResize?(cb: () => void): () => void;
     colourTier: 'truecolor' | 'ansi256' | 'ansi16' | 'mono';
-    /** Puts text on the clipboard (OSC 52 or the OS's); called only on an explicit user action, text already bounded. */
+    /** Puts text on a clipboard of the host's own (the OS's); called only on an explicit user action, text already
+     *  bounded. Absent = the Hub copies through the terminal it is drawn on (OSC 52), as its copy buttons do. */
     copy?(text: string): void;
     /** Opens a checked http(s) address in the user's browser; absent = the Hub shows the address instead. */
     openExternal?(url: string): void;

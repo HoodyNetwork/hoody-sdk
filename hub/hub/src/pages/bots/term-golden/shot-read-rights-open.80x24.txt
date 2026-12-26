@@ -11,12 +11,12 @@
       daring-jaguar: The Hub isn’t allowed to read                             █
       this. Ask the owner for access.                                          █
       Open computer  Try again  Details                                        █
-      daring-puffin: This sign-in can't use Bot links.                         ▀
-      Ask whoever gave you its access key for “Bot
-      links”. If the key is yours, leave the Hub, run
-      hoody login with your account, then run hoody hub
-      again.
-      Open computer  Try again  Details
+      daring-puffin: This sign-in can't use Bot links.                         █
+      Ask whoever gave you its access key for “Bot                             █
+      links”. If the key is yours, leave the Hub, run                          █
+      hoody login with your account, then run hoody hub                        █
+      again.                                                                   █
+      Open computer  Try again  Details                                        ▀
       sunny-panda: You don’t have access in this realm.
       Ask the owner for access.
       Open computer  Try again  Details

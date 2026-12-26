@@ -10,7 +10,7 @@
  │   request.
  │   [↻ Check again]  [Send the same request again]  [Stop tracking]
  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
-
+                                                                              ▀
  Available in Germany, Finland, Singapore · Choose in checkout
  Plus  ✦ Recommended · 2 on this plan            $10 / month   Choose Plus →
    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps

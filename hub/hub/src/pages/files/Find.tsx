@@ -4,7 +4,7 @@
 // quiet Show in folder action. Reads only. The top folder has no documented search, so there the drawer lists the
 // computer's top folders (the pane's own listing of /, watched in its cache, never read again here) as whole clickable
 // rows inside an ItemList: the pane stays where it is, and Other folders goes back to the list.
-import { Button, Drawer, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, ComputerReads, formatBytes, useStrings, type ItemProps } from '@kit';
+import { artSearch, Button, Drawer, Drawing, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, ComputerReads, formatBytes, useStrings, type ItemProps } from '@kit';
 import { useMemo, useState } from 'react';
 import { useFolder, type FilesComputer } from './data';
 import { blockedPath, displayName, entryOk, joinPath, parentOf, partsOf } from './logic';
@@ -102,10 +102,10 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
     body = st === 403
       ? <EmptyState size="sm" icon="warn" title={t('find.off')} />
       : st === 404
-        ? <EmptyState size="sm" icon="warn" title={t('pr.gone')} />
+        ? <EmptyState size="sm" icon="not-found" title={t('pr.gone')} />
         : <ErrorState size="sm" title={t('find.failed')} body={t('find.failedBody')} error={find.error} onRetry={() => void find.refetch()} retrying={find.isFetching} />;
   } else if (!find.data) body = <Skeleton variant="text" rows={5} />;
-  else if (find.data.items.length === 0) body = <EmptyState size="sm" icon="search" title={t('find.none', { q: asked })} body={t('find.noneBody')} />;
+  else if (find.data.items.length === 0) body = <EmptyState size="sm" icon="search" picture={<Drawing art={artSearch} />} title={t('find.none', { q: asked })} body={t('find.noneBody')} />;
   else {
     const items = find.data.items;
     body = (
@@ -122,9 +122,8 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
   const subtitle = atTop ? (tops && tops.length > 0 ? t('find.topNote') : undefined) : t('find.hint');
 
   return (
-    <Drawer resizeKey="files-find" overlayId="files-find" height="fit" isOpen onOpenChange={(open) => { if (!open) onClose(); }} title={t('find.title', { folder: where })} subtitle={subtitle} size="md">
+    <Drawer resizeKey="files-find" overlayId="files-find" height="fit" isOpen onOpenChange={(open) => { if (!open) onClose(); }} title={t('find.title', { folder: where })} subtitle={subtitle} size="md" {...(fromTop && !atTop ? { onBack: () => pick(null), backLabel: t('find.back') } : {})}>
       <div className={s.preview}>
-        {fromTop && !atTop ? <TextButton icon="arrow-left" onPress={() => pick(null)}>{t('find.back')}</TextButton> : null}
         {atTop ? null : (
           <Row gap={2} align="end">
             <SearchField

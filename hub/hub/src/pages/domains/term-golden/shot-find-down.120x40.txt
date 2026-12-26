@@ -9,7 +9,7 @@
  Demo                  │
  Vault                 │    What would you like to call it?
                        │
-On atlas ▾             │    │ ada-studio.com                                      Check
+On atlas ▾             │    │ ada-studio.com                                                            Check
  Programs              │
  Schedules             │    Endings to check (unavailable)
  Scripts               │    (•) Suggested  ( ) Cheapest first year

@@ -3,13 +3,13 @@
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   Server                                                                         Charged now
- Board                 │   Bright Lynx                                                                    $25.00
- Demo                  │   Pro
- Vault                 │
-                       │
-On atlas ▾             │ Charged now                                                                             $25.00
+ Email               3 │ Server
+ Domains               │ Bright Lynx
+ Board                 │ Pro
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Charged now                                                                             $25.00
+On atlas ▾             │
  Programs              │ Wallet balance                                                                          $42.50
  Schedules             │
  Scripts               │ Your server starts again and is paid until Dec 11, 2026.

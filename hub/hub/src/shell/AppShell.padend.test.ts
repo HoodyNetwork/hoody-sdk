@@ -45,10 +45,28 @@ describe('--shell-main-pad-end', () => {
   });
 
   it('a floating action moves the reserve to the margin and keeps focused controls above detail footers', () => {
-    const fab = rule(phone, '  :root:has([data-hub-fab]) .shell:not(.focus) .main:not(.canvas, .wizard)');
-    expect(fab).toContain('margin-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));');
-    expect(fab).toContain('padding-block-end: 0;');
-    expect(fab).toContain('scroll-padding-block-end: calc(var(--sp-2) + var(--detail-scroll-foot, 0px));');
+    // Drawn or not is a number the root sets (1, else 0): a :root:has(...) in front of .main costs every hover (app/conformance.openhas.test.ts).
+    expect(rule(phone, '  :root:has([data-hub-fab])')).toMatch(/--shell-fab-drawn:\s*1;/);
+    // Shrunk to its glyph it floats: 0, said after the rule above (both weigh the same), and the reserve stays for the last row.
+    const small = rule(phone, "  :root:has([data-hub-fab='small'])");
+    expect(small).toMatch(/--shell-fab-drawn:\s*0;/);
+    expect(small).not.toContain('--shell-fab-reserve');
+    expect(phone.indexOf("  :root:has([data-hub-fab='small'])")).toBeGreaterThan(phone.indexOf('  :root:has([data-hub-fab])'));
+    expect(css.match(/--shell-fab-drawn:/g)?.length).toBe(2);
+    const main = rule(phone, '  .shell:not(.focus) .main:not(.canvas, .wizard)');
+    expect(main).toContain('--shell-main-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));');
+    const said = (drawn: 0 | 1, name: string) => {
+      const value = new RegExp(`(?<![-\\w])${name}: calc\\((.*)\\);`).exec(main)?.[1] ?? '';
+      return value.replaceAll('(1 - var(--shell-fab-drawn, 0))', String(1 - drawn)).replaceAll('var(--shell-fab-drawn, 0)', String(drawn))
+        .split(' + ').filter((part) => !part.startsWith('0 * ')).map((part) => part.replace(/^1 \* /, '')).join(' + ');
+    };
+    expect(said(1, 'margin-block-end')).toBe('var(--shell-main-end)');
+    expect(said(1, 'padding-block-end')).toBe('');
+    expect(said(1, 'scroll-padding-block-end')).toBe('var(--sp-2) + var(--detail-scroll-foot, 0px)');
+    // None drawn, or a shrunk one: as .main's own rule above.
+    expect(said(0, 'margin-block-end')).toBe('');
+    expect(said(0, 'padding-block-end')).toBe('var(--shell-main-end)');
+    expect(said(0, 'scroll-padding-block-end')).toBe('var(--shell-main-end) + var(--detail-scroll-foot, 0px)');
     expect(css.match(/(?<!scroll-)padding-block-end:/g)?.length).toBe(2);
     expect(css.match(/scroll-padding-block-end:/g)?.length).toBe(3);
   });

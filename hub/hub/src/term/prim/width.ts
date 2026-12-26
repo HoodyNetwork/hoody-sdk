@@ -138,13 +138,21 @@ function visible(s: string): string {
   return out;
 }
 
-/** Terminal cells `s` takes, as Bun.stringWidth counts them. */
+/** Terminal cells `s` takes, as Bun.stringWidth counts them. A segmenter whose Unicode is older than the table's splits
+ *  after the ZWJ before (or after) a newer emoji, where Bun counts one: such parts are put together again. */
 export function portableWidth(s: string): number {
   let cells = 0;
+  let held: number[] = []; // the grapheme before, kept while it ends in a ZWJ
   for (const { segment } of segmenter.segment(visible(s))) {
     const cps: number[] = [];
     for (const ch of segment) cps.push(ch.codePointAt(0)!);
-    cells += graphemeCells(cps);
+    const joined = held.length > 0 && inRanges(PICTOGRAPHIC, cps[0]!);
+    if (held.length > 0 && !joined) cells += graphemeCells(held);
+    const all = joined ? [...held, ...cps] : cps;
+    // Only an emoji joins on, whatever VS16 or skin tone stands between it and the ZWJ (never a flag's letter).
+    const base = all[all.length - 1] === ZWJ ? all.findLast((cp) => cp !== ZWJ && cp !== VS16 && !isSkin(cp)) : undefined;
+    held = base !== undefined && inRanges(PICTOGRAPHIC, base) ? all : [];
+    if (held.length === 0) cells += graphemeCells(all);
   }
-  return cells;
+  return held.length > 0 ? cells + graphemeCells(held) : cells;
 }

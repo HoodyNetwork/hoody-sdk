@@ -1,15 +1,13 @@
 // IntroPanel in the terminal: the line with Hide at its end, then the actions, then the callout (its line and its one
-// action). The web draws the callout over the map only while no computer card takes that place; the terminal draws
-// neither the map nor the card, so its callout shows with a computer too (setup, waiting and ready). The eyebrow
-// repeats the header's own entry that opens the panel, and the map with its card is a picture, so neither has a cell
-// form.
+// action). The eyebrow repeats the header's own entry that opens the panel, and the drawing is a picture, so neither has
+// a cell form.
 import type * as Web from './IntroPanel';
 import { forwardRef } from 'react';
 import { Box, Text } from '../../term/prim';
 import { Lead } from '../layouts/Lead';
 import { Widget } from '../layouts/Layouts';
 
-export type { IntroPanelComputer, IntroPanelProps } from './IntroPanel';
+export type { IntroPanelProps } from './IntroPanel';
 
 /** The line's measure (the web panel's text column). */
 const LEAD_COLS = 46;

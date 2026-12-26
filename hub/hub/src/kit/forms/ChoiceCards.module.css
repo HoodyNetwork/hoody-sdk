@@ -11,8 +11,19 @@
 
   min-inline-size: 0;
   border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
   background: var(--hx-table-head-bg);
+}
+
+/* The field family's error line (fields.module.css .error), under the cards. */
+.error {
+  margin: 0;
+  color: var(--hx-danger);
+  font-size: var(--fs-sm);
+}
+
+/* A card of its own is round. A row of a joined list is square in every look (some looks round --r-0). */
+.choices:not([data-joined]) .choice {
+  border-radius: var(--r-2);
 }
 
 .choice:has(> .head:hover):not([data-selected], [data-disabled]) {
@@ -116,6 +127,8 @@
 }
 
 .detail {
+  --part-bleed: var(--sp-2); /* a part's grey band stays inside the card, not as wide as the panel around it */
+
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -123,6 +136,58 @@
   padding: var(--sp-3);
   padding-inline-start: var(--choice-pad-start);
   border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* `joined`: one list. The frame is the list's, the rows have only a hairline between them, and the chosen row keeps its bar. */
+.choices[data-joined] {
+  gap: 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.choices[data-joined] .choice {
+  border-block: 0;
+  border-inline-end: 0;
+  border-inline-start-color: transparent;
+  background: transparent;
+}
+
+.choices[data-joined] .choice + .choice {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.choices[data-joined] .choice[data-selected] {
+  border-inline-start-color: var(--hx-selected-bar);
+  background: var(--hx-raised);
+}
+
+.choices[data-joined] .choice:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.choices[data-joined] .choice:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.choices[data-joined] .head {
+  padding-block: var(--sp-2);
+}
+
+.choices[data-joined] .mark {
+  --choice-mark-size: var(--sp-6);
+
+  align-self: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--hx-ink);
+}
+
+.choices[data-joined] .detail {
+  padding-block: 0 var(--sp-4);
+  border-block-start: 0;
 }
 
 @container choice (width >= 600px) {

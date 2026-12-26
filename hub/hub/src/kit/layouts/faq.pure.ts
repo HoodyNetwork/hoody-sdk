@@ -1,5 +1,5 @@
-// The pure part of the FAQ (Faq.tsx and its terminal sibling share it): which hash names the questions, and the items'
-// rules (non-empty, unique ids).
+// The pure part of the FAQ (Faq.tsx and its terminal sibling share it): which hash names the questions, the items'
+// rules (non-empty, unique ids), their groups, and an answer's blocks and bold words.
 import type { FaqItem, FaqSpec } from './Faq';
 
 /** Use the same ordered subset for rendering, search and anchor resolution. */
@@ -9,6 +9,9 @@ export function selectFaq(faq?: FaqSpec, select?: (ids: readonly string[]) => re
   const items = select([...byId.keys()]).flatMap(id => byId.get(id) ?? []);
   return items.length ? { ...faq, items } : undefined;
 }
+
+/** The questions a spec shows: all of them, or those of the screen it names. */
+export const itemsOf = (faq: FaqSpec): readonly FaqItem[] => (faq.on === undefined ? faq.items : faq.items.filter((i) => i.on === faq.on));
 
 export type Target = { kind: 'item'; id: string } | { kind: 'section' };
 
@@ -28,4 +31,67 @@ export function validate(items: readonly FaqItem[]): void {
     if (seen.has(id)) throw new Error(`Faq: duplicate item id "${id}"; the anchor #faq-${id} must be unique on the page.`);
     seen.add(id);
   }
+}
+
+/** Questions under one small heading; without a title they stand under none. */
+export interface FaqGroup {
+  title?: string;
+  items: FaqItem[];
+}
+
+/** The questions by their heading (FaqItem.group), each heading where its first question stands; those without one first. */
+export function groupsOf(items: readonly FaqItem[]): FaqGroup[] {
+  const bare: FaqGroup = { items: [] };
+  const byTitle = new Map<string, FaqGroup>();
+  for (const item of items) {
+    if (!item.group) {
+      bare.items.push(item);
+      continue;
+    }
+    const group = byTitle.get(item.group);
+    if (group) group.items.push(item);
+    else byTitle.set(item.group, { title: item.group, items: [item] });
+  }
+  return [...(bare.items.length > 0 ? [bare] : []), ...byTitle.values()];
+}
+
+// ── Answer ────────────────────────────────────────────────────────────────────────────
+
+export type AnswerBlock = { kind: 'p'; text: string } | { kind: 'ul' | 'ol'; items: string[] };
+
+const BULLET = /^- +/;
+const STEP = /^[0-9]{1,2}\. +/;
+
+/** The blocks of an answer: split at blank lines; a block is a list or steps only when every line of it is marked, else a
+ *  paragraph (its lines joined by a space). Markers are dropped: the list draws its own. */
+export function answerBlocks(a: string): AnswerBlock[] {
+  const out: AnswerBlock[] = [];
+  for (const raw of a.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)) {
+    const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) continue;
+    const mark = lines.every((l) => BULLET.test(l)) ? BULLET : lines.every((l) => STEP.test(l)) ? STEP : null;
+    if (mark) out.push({ kind: mark === BULLET ? 'ul' : 'ol', items: lines.map((l) => l.replace(mark, '')) });
+    else out.push({ kind: 'p', text: lines.join(' ') });
+  }
+  return out;
+}
+
+export interface AnswerRun {
+  text: string;
+  bold: boolean;
+}
+
+/** `**words**` in a block's text is bold. The stars touch the words on both sides; any other star is text. */
+const BOLD = /\*\*([^\s*]|[^\s*][^*]*[^\s*])\*\*/g;
+
+export function boldRuns(text: string): AnswerRun[] {
+  const out: AnswerRun[] = [];
+  let at = 0;
+  for (const m of text.matchAll(BOLD)) {
+    if (m.index > at) out.push({ text: text.slice(at, m.index), bold: false });
+    out.push({ text: m[1]!, bold: true });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length || out.length === 0) out.push({ text: text.slice(at), bold: false });
+  return out;
 }

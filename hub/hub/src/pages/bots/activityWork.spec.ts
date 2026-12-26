@@ -1,6 +1,6 @@
 // Playwright: the Details panel's Status (a link row and a two-fact Facts list) and the Work tab
-// (a Section head, the task table with Message as the row's inline action) draw whole from 320 to 1350 wide: nothing runs past
-// its box or is cut, no side scroll, Message is on screen and opens the message form.
+// (a Section head, the task rows with Message at their end, in the row's menu on a phone) draw whole from 320 to 1350 wide:
+// nothing runs past its box or is cut, no side scroll, Message is reachable and opens the message form.
 import { expect, type Locator } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -45,22 +45,33 @@ for (const width of [320, 390, 768, 1024, 1350]) {
 
     test('Work: the section head, the table and Message on the task row', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&tab=work`);
-      const region = page.getByRole('region', { name: strings['work.title'] });
-      await expect(region.getByText(strings['work.descOpen'])).toBeVisible();
+      // The head says how many are open, and the tasks start right under it.
+      await expect(page.getByRole('region', { name: new RegExp(`^${strings['work.title']} · \\d+$`) })).toBeVisible();
       const row = page.getByRole('row').filter({ hasText: 'Read deploy log' });
       await expect(row).toBeVisible();
-      // Message is the row's inline action at every width (a probe saw one direct button from 320 to 1350).
+      // Message is the row's inline action; on a phone the row's menu holds it, so no lone button stands under each task.
       const message = row.getByRole('button', { name: new RegExp(`^${strings['task.message']}`) });
-      await expect(message).toHaveCount(1);
-      await expect(message).toBeVisible();
-      await message.click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      // The same row's menu holds the other actions and not a second Message.
-      await row.getByRole('button', { name: /Row actions|More/ }).click();
-      await expect(page.getByRole('menuitem', { name: new RegExp(`^${strings['task.message']}`) })).toHaveCount(0);
-      await page.keyboard.press('Escape');
+      const inMenu = page.getByRole('menuitem', { name: new RegExp(`^${strings['task.message']}`) });
+      if (width < 600) {
+        await expect(message).toHaveCount(0);
+        await row.getByRole('button', { name: /Row actions|More/ }).click();
+        await expect(inMenu).toHaveCount(1);
+        await inMenu.click();
+        await expect(page.getByRole('dialog').getByRole('textbox')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      } else {
+        await expect(message).toHaveCount(1);
+        await expect(message).toBeVisible();
+        await message.click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        // The same row's menu holds the other actions and not a second Message.
+        await row.getByRole('button', { name: /Row actions|More/ }).click();
+        await expect(inMenu).toHaveCount(0);
+        await page.keyboard.press('Escape');
+      }
       expect(await pastEdge(page.locator('main'))).toEqual([]);
       await noSideScroll(page);
     });

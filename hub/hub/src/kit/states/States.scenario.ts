@@ -82,7 +82,7 @@ const outcome = scenarios('OutcomeBanner', loose(OutcomeBanner), {
 });
 
 const empty = scenarios('EmptyState', loose(EmptyState), {
-  ignored: {},
+  ignored: { picture: 'decorative: a drawing in the icon\'s place repeats the words; the terminal draws no picture' },
   unsupported: {},
   cases: [
     {

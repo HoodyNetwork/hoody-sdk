@@ -13,7 +13,7 @@ import { makeT, useStrings } from '@kit/strings';
 import { servedHubUrl } from '@core';
 import { useAskWaiting } from '../../ask/dockState';
 import { countText, useShellData } from '../../shell/context';
-import { navEntries } from '../../shell/nav';
+import { termNavEntries } from '../../shell/nav';
 import { unreadCounted, useNavTotals } from '../../shell/navCount';
 import { usePageLink } from '../../shell/pageLinks';
 import { openComputerSwitcher, useComputerSwitcherReady } from '../../shell/Switchers';
@@ -42,8 +42,11 @@ export function webHubShown(url: string, cols = INNER_COLS): { text: string; hre
   return { text: u.host, href: url };
 }
 
-/** Resolves the display label of a navigation destination. */
-export const navLabel = (p: PageManifest): string => makeT(p.strings)(p.nav?.label ?? p.title);
+/** Resolves the display label of a navigation destination, with the short word that belongs to it ("BETA", nav.tag). */
+export const navLabel = (p: PageManifest): string => {
+  const t = makeT(p.strings);
+  return t(p.nav?.label ?? p.title) + (p.nav?.tag ? ` ${t(p.nav.tag)}` : '');
+};
 
 /** A group's title as the web's sidebar gives it (none for main). */
 export function useGroupLabel(): (g: NavGroup) => string | undefined {
@@ -110,7 +113,7 @@ function Item({ label, name = label, current, badge, urgent = false, onPress }: 
 /** Renders the terminal navigation list and current selection. */
 export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]; current: string | undefined; go: (to: string) => void }) {
   const t = useStrings(shellStrings);
-  const entries = navEntries(pages);
+  const entries = termNavEntries(pages);
   const label = useGroupLabel();
   const { totals, probes } = useTermNavTotals(pages);
   const badge = useBadge(totals);

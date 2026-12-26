@@ -21,7 +21,8 @@ export function ShortcutsCard({ title }: { title: string }) {
         <div className={s.keyGrid}>
           <dl className={s.keyRows}>
             {rows.map((r) => (
-              <Tile key={r.keys.join(' ')}>
+              // The small card has its key and the words on one line, so both of its tiles fit without scrolling.
+              <Tile key={r.keys.join(' ')} layout={compact ? 'center' : 'stack'}>
                 <dt className={s.keyKeys}>
                   {r.keys.flatMap((combo) => combo.split(' ')).map((k, i) => (
                     <Kbd key={`${i}-${k}`}>{k}</Kbd>

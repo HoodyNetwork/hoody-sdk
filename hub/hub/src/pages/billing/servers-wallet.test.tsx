@@ -2,6 +2,8 @@
 // subscription id. A dedicated server opens the rental id for a separate review.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { freeTierRoute, setupFixtures } from '@core';
+import availability from '@kit/states/strings.en.json';
 import type * as BillingData from './data';
 import { extendSent, resetExtendFixture } from './fixtures';
 import { day } from './logic';
@@ -54,15 +56,31 @@ describe('Your servers', { timeout: 45000 }, () => {
     const s = await open('empty');
     expect(await within(s).findByText(strings['noSubs.title'], {}, timeout)).toBeVisible();
     expect(within(s).getByRole('button', { name: strings.seePlans })).toBeVisible();
-    expect(within(s).queryByRole('link', { name: 'View shared plans' })).toBeNull();
+    expect(within(s).queryByRole('link', { name: availability['availability.get'] })).toBeNull();
     expect(await screen.findByText(strings['ai.usage'])).toBeVisible();
   });
 
-  it('an empty account that can not get the Free plan gets the three paid choices', async () => {
+  it('an empty account that can not get the Free plan gets one way to a server, and nothing about funds', async () => {
     const s = await open('buyer');
-    expect(await within(s).findByRole('link', { name: 'View shared plans' }, timeout)).toHaveAttribute('href', '#/billing?view=plans#plans');
-    expect(within(s).getByRole('link', { name: 'Bare metal' })).toHaveAttribute('href', '#/billing?view=servers');
-    expect(within(s).getByRole('link', { name: 'Add funds' })).toHaveAttribute('href', '#/billing?sheet=funds');
+    expect(await within(s).findByRole('link', { name: availability['availability.get'] }, timeout)).toHaveAttribute('href', '#/billing?view=plans#plans');
+    expect(within(s).getAllByText(availability['availability.unavailable'], { exact: false })).toHaveLength(1);
+    expect(s.querySelector('a[href*="sheet=funds"]')).toBeNull();
+  });
+
+  it('an empty list of an account whose free server is there: no link to this same list, and Refresh reads the list again', async () => {
+    const { queryClient } = await renderPage(page, { path: '/billing?view=wallet', state: 'buyer',
+      rules: setupFixtures('owned', { full: true }).filter((r) => r.route === (freeTierRoute as unknown)) });
+    // The sample state answers the list of rentals itself, not a request, so its answers are counted.
+    const reads = () => queryClient.getQueryCache().getAll().filter((q) => q.queryKey.includes('kinds')).reduce((n, q) => n + q.state.dataUpdateCount, 0);
+    const s = await screen.findByRole('region', { name: strings['subs.heading'] }, timeout);
+    const refresh = await within(s).findByRole('button', { name: availability['availability.refresh'] }, timeout);
+    expect(within(s).getByText(strings['noSubs.title'])).toBeVisible();
+    expect(s.querySelector('a[href*="#subscriptions"]')).toBeNull();
+    expect(s).not.toHaveTextContent(availability['availability.owned']);
+    const before = reads();
+    expect(before).toBeGreaterThan(0);
+    await userEvent.click(refresh);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before), timeout);
   });
 
   it('an empty account whose AI usage read is refused still gets the plan invitation, not a Refresh', async () => {
@@ -74,8 +92,9 @@ describe('Your servers', { timeout: 45000 }, () => {
   it('free only has no charge, renewal or payment action', async () => {
     const s = await open('plans-free-only');
     const row = await server(s, 'Vivid Hawk');
-    expect(row).toHaveTextContent(strings['plans.free']);
-    expect(row).toHaveTextContent(strings['servers.free']);
+    // Each fact stands under its own header, and a cell with nothing to say has a dash, never nothing.
+    const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(expect.arrayContaining([strings['servers.freePlan'], strings['plans.free'], strings['servers.free'], '$0', '—']));
     expect(within(row).queryByRole('switch')).toBeNull();
     expect(within(row).queryByRole('button')).toBeNull();
     expect(s).not.toHaveTextContent(strings['noSubs.title']);

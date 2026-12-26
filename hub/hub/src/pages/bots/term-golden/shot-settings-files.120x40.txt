@@ -5,8 +5,8 @@
 ▌Bots                  │                                                                                              █
  Email               3 │ │ The Bot itself            │                                                                █
  Domains               │ │ Model                     │   ── Files ──────────────────────────────────────────────────  █
- Board                 │ │ Behaviour                 │   Choose what you can send this Bot and how long it keeps      █
- Demo                  │ │ Voice                     │   files.                                                       █
+ Board                 │ │ Behaviour                 │   Send your Bot a photo or a document and it can work with     █
+ Demo                  │ │ Voice                     │   it. Choose here what it takes.                               █
  Vault                 │ │▌Files                     │   ───────────────────────────────────────────────────────────  █
                        │ │ The helpers it starts     │                                                                █
 On atlas ▾             │ │ Helpers                   │   Accept files from me                               [■ on ]   █
@@ -27,14 +27,14 @@ On atlas ▾             │ │ Helpers                   │   Accept files fr
 Account                │                             │   CSV                                                [■ on ]   █
  Plans & Billing       │                             │                                                                █
  Referrals             │                             │   JSON                                               [■ on ]   █
- Keys and tokens       │                             │
- API                   │                             │   ── Limits and image handling ──────────────────────────────
- Notifications      26 │                             │
- Account               │                             │   Maximum file size in bytes      │ [−] 10,485,760   [+]
-                       │                             │
- + Rent servers        │                             │   Files per message               │ [−] 4            [+]
- Guide                 │                             │
- Support             2 │                             │   Keep files for this many days   │ [−] 7            [+]
-                       │                             │
-hub.example.test       │                             │   Storage limit in bytes          │ [−] 268,435,456   [+]
+ Keys and tokens       │                             │                                                                █
+ API                   │                             │   ▸ More for experts                                           █
+ Notifications      26 │                             │     How big files may be, how long they stay, and pictures it  █
+ Account               │                             │     can't see.                                                 █
+                       │                             │   ── File usage ─────────────────────────────────────────────  █
+ + Rent servers        │                             │   Day (UTC)               Oct 23, 2026                         ▀
+ Guide                 │                             │   Files today             3
+ Support             2 │                             │   File data today         93 KB
+                       │                             │   Storage used            485 KB of 268 MB
+hub.example.test       │                             │   Turns with pictures     1
  Page shortcuts paused

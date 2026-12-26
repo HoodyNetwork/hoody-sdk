@@ -10,7 +10,7 @@ import { PagesProvider } from '../../shell/pageLinks';
 import { FocusRoot } from '../prim';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { beginTermSession, type TermSession } from '../env/session';
-import { Sidebar } from './Sidebar';
+import { navLabel, Sidebar } from './Sidebar';
 
 let t: TestTerm | null = null;
 let session: TermSession | null = null;
@@ -50,6 +50,12 @@ function Later({ children }: { children: ReactNode }) {
   useEffect(() => { const id = setTimeout(() => setOn(true), 0); return () => clearTimeout(id); }, []);
   return on ? children : null;
 }
+
+test('a page list names a page with the short word that belongs to it', () => {
+  const mail = page('mail', 'Email', 2);
+  expect(navLabel(mail)).toBe('Email');
+  expect(navLabel({ ...mail, nav: { ...mail.nav!, tag: 'nav.tag' }, strings: { ...mail.strings, 'nav.tag': 'BETA' } })).toBe('Email BETA');
+});
 
 const rowOf = (f: string, name: string): string => f.split('\n').find((l) => new RegExp(`^[ ▌]${name}\\b`).test(l)) ?? '';
 

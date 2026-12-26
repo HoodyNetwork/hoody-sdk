@@ -293,6 +293,15 @@ export function maskAddress(url: string, ids: readonly string[]): string {
   return out;
 }
 
+/** A masked address without its scheme, in parts: the shortened ids ("6a1f…b0b1-6a1f…0a71"), their start alone for a
+ *  narrow line ("6a1f…"), then the program and the host. */
+export function addressParts(masked: string): { ids: string; idsShort: string; rest: string } {
+  const shown = masked.replace(/^https:\/\//, '');
+  const last = shown.lastIndexOf('…');
+  const end = last < 0 ? 0 : last + 5;
+  return { ids: shown.slice(0, end), idsShort: shown.slice(0, shown.indexOf('…') + 1), rest: shown.slice(end) };
+}
+
 /** A documentation link: https only, base plus a fixed path; anything else hides the link. */
 export function docsUrl(base: string, path: string): string {
   if (!/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(base) || !/^\/[a-z0-9/_-]*$/i.test(path)) return '';

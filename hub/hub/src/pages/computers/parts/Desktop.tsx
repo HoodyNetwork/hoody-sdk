@@ -18,13 +18,13 @@
 // and refused stop nothing; a lost answer stays unknown, and nothing is sent again until the person presses Stop
 // again, which the banner says is safe (a stopped display answers that it is not running). The environment a desktop
 // runs is never guessed: the picker says "Not reported" until the Hub opened the desktop with a choice.
-import { reachOf, useChangesVersion, type Outcome } from '@core';
-import { ActionMenu, Band, Button, ConfirmDialog, EmptyState, IconButton, LinkButton, OutcomeBanner, Row, Spinner, UnreachableState, useStrings, type Tone } from '@kit';
+import { COMPUTER_LOGIN, reachOf, useChangesVersion, type Outcome } from '@core';
+import { ActionMenu, Band, Button, ConfirmDialog, IconButton, LinkButton, OutcomeBanner, Row, Spinner, StateBody, UnreachableState, useStrings, type Tone } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { BoardAddButton } from '../../board/links';
 import { heldDesktopSend, readDesktopShell, sendingDesktopSend, subjectOf, useDesktopEnd, useDesktopEnvs, useDesktops, useDisplayStop } from '../data';
 import { DESKTOP_ENVS_FALLBACK, desktopDisplay, desktopFrameAllow, stopUndecided, type DesktopEnv } from '../desktop';
-import { bucket } from '../logic';
+import { bucket, withoutKit } from '../logic';
 import { noStartReason } from './menu';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
@@ -80,9 +80,11 @@ const refused = (r: Sent, status: number, code: string): boolean => r.outcome ==
 export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boolean; canStart: boolean; onStart: () => void }) {
   const t = useStrings(strings);
   const running = bucket(c.status) === 'running';
-  const desktopsQ = useDesktops(c, running);
+  // Without the Hoody Kit there is no desktop and no program to ask about one.
+  const noDesktop = withoutKit(c);
+  const desktopsQ = useDesktops(c, running && !noDesktop);
   const listed = desktopsQ.data;
-  const envsQ = useDesktopEnvs(c, running);
+  const envsQ = useDesktopEnvs(c, running && !noDesktop);
   const [asking, setAsking] = useState<Asking>(null);
   useSlotsVersion();
   useChangesVersion();
@@ -155,7 +157,9 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
   // all is the shared not-reachable line (and the environments' band, the same cause, steps aside).
   const desktopsFailed = desktopsQ.isError && !listed;
   const desktopsUnreachable = desktopsFailed && reachOf(desktopsQ.error) === 'unreachable';
-  const listDown = !desktopsUnreachable && envsQ.isError && (envsQ.error as { status?: number } | null)?.status !== 404;
+  // The same for a computer that asks for a login: the first line says it, with Sign in.
+  const asksLogin = [desktopsQ.error, envsQ.error].every((e) => (e as { code?: unknown } | null)?.code === COMPUTER_LOGIN);
+  const listDown = !desktopsUnreachable && !(desktopsFailed && asksLogin) && envsQ.isError && (envsQ.error as { status?: number } | null)?.status !== 404;
   const env = phase.k === 'live' ? phase.env : slot.chosen;
   const url = desktopUrl(c, n, phase.k === 'live' ? phase.env : undefined);
 
@@ -232,30 +236,27 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
     patchSlot<Phase>(ck, n, { chosen: id });
   };
 
+  if (noDesktop) return <StateBody state={{ kind: 'notHere', icon: 'info', title: t('desktop.noKit'), body: t('desktop.noKit.body') }} />;
   if (!running) {
     return (
       <DesktopWindow name={t('desktop.n', { n })} lead={t('desktop.lead.away', { name: c.name })} state={{ word: t('desktop.state.notRunning'), tone: 'neutral' }}>
         <DesktopStage>
-          <EmptyState
-            // noDetails: no request failed; the computer's own state says it is stopped
-            size="sm"
-            icon="display"
-            title={t('desktop.stopped', { name: c.name })}
-            body={canStart ? t('desktop.stopped.body') : noStartReason(c, t)}
-            action={
-              canStart ? (
-                // Secondary: the computer's own Start, in its header, is the decisive one.
-                <Button size="sm" variant="secondary" icon="play" onPress={onStart}>
-                  {t('menu.start')}
-                </Button>
-              ) : undefined
-            }
+          <StateBody
+            state={{
+              kind: 'notHere',
+              icon: 'display',
+              title: t('desktop.stopped', { name: c.name }),
+              body: canStart ? t('desktop.stopped.body') : noStartReason(c, t),
+              // The quieter one: the computer's own Start, in its header, is the decisive one.
+              quiet: true,
+              action: canStart ? { id: 'desktop-computer-start', label: t('menu.start'), icon: 'play', onPress: onStart } : undefined,
+            }}
           />
         </DesktopStage>
       </DesktopWindow>
     );
   }
-  if (!desktopUrl(c, n)) return <EmptyState icon="info" title={t('desktop.noAddress')} body={t('desktop.noAddress.body')} />;
+  if (!desktopUrl(c, n)) return <StateBody state={{ kind: 'notHere', icon: 'info', title: t('desktop.noAddress'), body: t('desktop.noAddress.body') }} />;
 
   const busy = phase.k === 'stopping';
   const envOptions = envs.map((e) => ({
@@ -324,6 +325,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
         ) : undefined
       }
       notes={notes}
+      frameSays={desktopsFailed && asksLogin}
     >
       {phase.k === 'live' ? (
         // Keyed on the address, the reload count and the clipboard grant: another desktop, environment or a reload is a
@@ -339,16 +341,14 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
         </DesktopStage>
       ) : phase.k === 'off' ? (
         <DesktopStage>
-          <EmptyState
-            size="sm"
-            icon="stop"
-            title={t('desktop.off', { n })}
-            body={t('desktop.off.body')}
-            action={
-              <Button size="sm" variant="primary" icon="play" onPress={() => show(n, slot.chosen)}>
-                {t('desktop.start')}
-              </Button>
-            }
+          <StateBody
+            state={{
+              kind: 'notHere',
+              icon: 'stop',
+              title: t('desktop.off', { n }),
+              body: t('desktop.off.body'),
+              action: { id: 'desktop-start', label: t('desktop.start'), icon: 'play', onPress: () => show(n, slot.chosen) },
+            }}
           />
         </DesktopStage>
       ) : phase.k === 'busy' ? (

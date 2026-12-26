@@ -1,5 +1,5 @@
 /* Shared frame for the wallet, receipts, schedules and account tables. */
-.section, .walletBand, .walletMain, .walletBody, .walletBonus, .walletStats, .drawerBody, .breakdown, .outcomeBody, .usageBody {
+.section, .walletBand, .walletMain, .walletBody, .walletStats, .drawerBody, .breakdown, .outcomeBody, .usageBody {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -8,14 +8,14 @@
 }
 
 .sectionHead, .usageName { display: grid; gap: var(--sp-1); }
-.sectionTitleRow, .cardHead, .cardLabel, .renewal, .steps, .footerLock {
+.sectionTitleRow, .cardLabel, .renewal, .steps, .footerLock {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-inline-size: 0;
 }
 
-.sectionTitleRow, .cardHead { justify-content: space-between; flex-wrap: wrap; }
+.sectionTitleRow { justify-content: space-between; flex-wrap: wrap; }
 .sectionTitle { font: var(--t-stat); }
 .sectionTitle:focus { outline: none; }
 .sectionTitle:focus-visible { box-shadow: var(--focus-ring); }
@@ -23,7 +23,7 @@
 .sectionDesc, .cardNote, .muted, .partial, .hint, .legal, .steps { color: var(--hx-muted); }
 .small, .cardNote, .legal { font: var(--t-small); }
 .faint { color: var(--hx-faint); }
-.money, .usagePct, .balance { font-variant-numeric: tabular-nums; }
+.money, .usagePct { font-variant-numeric: tabular-nums; }
 .money { white-space: nowrap; }
 .mono { font: var(--t-mono); }
 .name, .money, .steps [aria-current] { font-weight: var(--fw-semibold); }
@@ -40,7 +40,7 @@
   grid-template-columns: minmax(0, min(100%, 440px));
 }
 
-.walletBand, .walletStats, .walletBonus {
+.walletBand, .walletStats {
   padding: var(--sp-5);
   background: var(--hx-card);
 }
@@ -49,33 +49,57 @@
 .walletBody, .walletLinks { padding-inline: var(--sp-5); }
 .walletBody { gap: var(--sp-2); }
 .cardLabel { font: var(--t-group); }
-.balance { font: var(--t-readout); font-weight: var(--fw-head); }
-.bonusAmount { font: var(--t-body-strong); }
+.balance { font: var(--t-readout); font-weight: var(--fw-head); font-variant-numeric: tabular-nums; }
 .renewal { gap: var(--sp-3); }
+
+/* The amount stands on the card itself, its label on one line with the labels of the cards beside it. */
 .walletFace {
   display: grid;
-  padding-block: var(--sp-4);
+  padding-block-start: var(--sp-5);
   padding-inline: var(--sp-5);
   gap: var(--sp-2);
-  color: var(--hx-feature-ink);
-  background: var(--hx-feature-bg);
-  box-shadow: var(--sh-feature-top);
 }
-.walletFace .balance { color: var(--hx-feature-accent); }
 .receiptList { max-inline-size: 36rem; }
 
 /* AI usage card limit rows: one grid for all five rows (each row's cells join it through display: contents), so the
-   label column is as wide as the longest limit name in this language, never wider than 40% of the card (a longer name
+   label column is as wide as the longest limit name in this language, never wider than half of the card (a longer name
    wraps at a word), the bar takes the rest (at least a fill meter's 60 px of whole blocks) and the percent keeps its
    own column. A usage row with no bar (not on this server, no reading) writes its words across the bar and percent
    cells, from where the bars start. */
 .usageLanes {
   display: grid;
-  grid-template-columns: fit-content(40%) minmax(calc(var(--sp-10) - var(--sp-1)), 1fr) max-content;
+  grid-template-columns: fit-content(50%) minmax(calc(var(--sp-10) - var(--sp-1)), 1fr) max-content;
   gap: var(--sp-2) var(--sp-3);
   align-items: center;
   min-inline-size: 0;
 }
+
+/* The cards stand on the page: the inset their grid keeps inside a frame is taken off, so their edges are the page's.
+   That inset is wider than a middle page's own margin, so the frame around them cuts its empty end off (else the page
+   scrolls sideways); the room it leaves holds a card's focus ring. */
+.usageFrame {
+  position: relative;
+  inset-inline-start: calc(-1 * var(--sp-2));
+  box-sizing: border-box;
+  inline-size: calc(100% + 2 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  overflow-x: clip;
+}
+
+.usageCards {
+  position: relative;
+  inset-inline-start: calc(-1 * var(--pad-card));
+  inline-size: calc(100% + 2 * var(--pad-card));
+}
+
+/* The grid keeps a smaller inset on a phone (the kit's own width for it). */
+@container content (width < 600px) {
+  .usageCards {
+    inset-inline-start: calc(-1 * var(--sp-2));
+    inline-size: calc(100% + 2 * var(--sp-2));
+  }
+}
+
 .usageLane { display: contents; }
 .usageLaneName { overflow-wrap: break-word; hyphens: auto; }
 .usageLaneState { grid-column: 2 / -1; }
@@ -88,13 +112,10 @@
 .factLines { list-style: none; padding: 0; }
 .outcomeText { max-inline-size: 68ch; }
 
+/* What an order is about, on the panel itself: its edges are the edges of the lists and fields under it. */
 .receiptHead {
   display: grid;
   gap: var(--sp-2);
-  padding: var(--sp-4);
-  background-color: var(--hx-feature-bg);
-  color: var(--hx-feature-ink);
-  box-shadow: var(--sh-feature-plate);
   overflow-wrap: anywhere;
 }
 .totals {
@@ -106,7 +127,7 @@
 }
 .headline { font: var(--t-stat); }
 .caption { font: var(--t-small); }
-.figure { display: grid; gap: var(--sp-1); text-align: end; color: var(--hx-feature-accent); }
-.receiptDetail { color: var(--hx-feature-next); font: var(--t-small); }
+.figure { display: grid; gap: var(--sp-1); text-align: end; }
+.receiptDetail { color: var(--hx-muted); font: var(--t-small); }
 .step { display: inline-flex; align-items: center; }
 .step + .step { border-inline-start: var(--sp-px) solid var(--hx-panel-line); padding-inline-start: var(--sp-2); }

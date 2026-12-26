@@ -5,6 +5,8 @@
  ─────────────────────━━━━━━━━━━━━━━───────────────────────────────────────────
  ‹ 1   Where you see them   Browser alerts   On your phone   Questions
  ──────────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────
+ Many are also emailed.
+ Which notices are emailed
  ── Browser alerts ───────────────────────────────────────────────────────────
  Alerts are optional, and they are turned on in the Hub on the web.
  ⇗ Alerts are a browser feature: they show only while the Hub is open in a
@@ -15,10 +17,8 @@
  The Hub works in your phone’s browser. The bell and the Inbox can show new
  notices while the Hub is open and in front.
  Browser alerts depend on your phone’s browser. A test alert, where offered
- above, shows what yours does.
- iPhone and iPad Android                                                      ▄
+ above, shows what yours does.                                                █
+ iPhone and iPad Android                                                      █
                                                                               █
- Questions                                                                    █
- ▸ What am I notified about?                                                  █
- ▸ How do the count and the Inbox work?
+ ▸ Questions  7                                                               █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

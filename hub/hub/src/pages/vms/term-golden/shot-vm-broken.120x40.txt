@@ -8,11 +8,11 @@
  Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
-                       │  Memory                32 GB                     Disk connection       VirtIO
-On atlas ▾             │  CPUs                  8                         Screen                Off ›
- Programs              │  Disk                  20 GB                     Open ports            0 ›
- Schedules             │  Starts with           UEFI                      Starts with computer  No
- Scripts               │  TPM                   No
+                       │  Memory    CPUs    Disk
+On atlas ▾             │  32 GB     8       20 GB
+ Programs              │  Screen                Off ›                     Disk connection       VirtIO
+ Schedules             │  Open ports            0 ›                       Firmware              UEFI
+ Scripts               │  Starts with computer  No                        TPM                   No
  Logs                  │
  Tunnels               │
  Notes                 │

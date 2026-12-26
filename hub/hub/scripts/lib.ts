@@ -117,7 +117,7 @@ export function nodeModulesOutside(root: string = API_ROOT): boolean {
   const r = fs.realpathSync(root);
   return nm !== r && !nm.startsWith(r + path.sep);
 }
-/** Where cache defaults live: <api>/node_modules/<sub>, or hub/.term-cache/<sub> when node_modules is outside the repo. */
+/** Where cache defaults live: <root>/node_modules/<sub>, or hub/.term-cache/<sub> when node_modules is outside the repo. */
 export function cacheBase(sub: string, root: string = API_ROOT): string {
   return nodeModulesOutside(root) ? path.join(root, 'hub', '.term-cache', sub.replace(/^\./, '')) : path.join(root, 'node_modules', sub);
 }

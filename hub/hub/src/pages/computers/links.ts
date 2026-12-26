@@ -43,11 +43,12 @@ export interface KitProgram {
 }
 
 /** Every Hoody Kit program a computer's Connect tab links to, in the order shown. The Guide's Every link reads the same
- *  list. Left out on purpose: the control plane (daemon), plumbing (run, tunnel, logs, egress, cdp, d-tcp), the
- *  desktop alias (the Desktop tab opens desktops) and the agent's own page (a conversation is the Hub's: AI). */
+ *  list. Desktop is the desktop address, as in Overview (urls.ts programUrl): `desktop-1` starts the desktop, while
+ *  `display-1` is the screen of terminal 1. Left out on purpose: the control plane (daemon), plumbing (run, tunnel, logs,
+ *  egress, cdp, d-tcp), the bare display viewer and the agent's own page (a conversation is the Hub's: AI). */
 export const KIT_PROGRAMS = [
   { key: 'terminal', slug: 'terminal', use: 'open' },
-  { key: 'screen', slug: 'display', use: 'open' },
+  { key: 'screen', slug: 'desktop', use: 'open' },
   { key: 'files', slug: 'files', use: 'open' },
   { key: 'browser', slug: 'browser', use: 'open' },
   { key: 'code', slug: 'code', use: 'open' },
@@ -63,6 +64,10 @@ export const KIT_PROGRAMS = [
 ] as const satisfies readonly KitProgram[];
 
 export type KitProgramKey = (typeof KIT_PROGRAMS)[number]['key'];
+
+/** The Board session of a program's tile: desktop 1 is shown by its display, 1601 (desktop.ts desktopDisplay; a number here,
+ *  so that this file stays light for the pages that import it), any other program by its instance 1. */
+export const boardSession = (key: string): number => (key === 'screen' ? 1601 : 1);
 
 /** How a computer's programs use Hoody AI (base URL, the computer- key, an example): the API page shows it in its
  *  "Hoody AI endpoint" way. */

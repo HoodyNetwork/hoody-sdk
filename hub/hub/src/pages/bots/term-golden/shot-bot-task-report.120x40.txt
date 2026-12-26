@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ! 1 task needs approval · 1 working                          [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    │ i Task report ·  Read the last deploy log  · on atlas ·  Done             19 days ago
+ Vault                 │    │ The build step ran out of memory at 09:12, so the deploy stopped before anything was
+                       │    │ copied.
+On atlas ▾             │    │
+ Programs              │    │ 1. npm run build used 2.1 GB, and the limit is 2 GB.
+ Schedules             │    │ 2. The step was tried twice and stopped at the same place.
+ Scripts               │    │ …
+ Logs                  │    │ [Show all o]  [Open task]  [copy]
+ Tunnels               │
+ Notes                 │    Chief 19 days ago [Copy]                                                                  █
+ AI    Waiting for you │    The token works, and the deploy stopped because the build ran out of memory. Shall I      █
+ VMs                   │    raise the limit to 3 GB and try again?                                                    █
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
+                       │    │  Chief asks for your OK                                                              │  █
+                       │    │ For the task: Draft reply to a reader                                                │  █
+                       │    │                                                                                      │  █
+                       │    │ Run a command that changes files in the shop repository                              │  █
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+Account                │    │ ▸ Why am I asked?                                                                    │  █
+ Plans & Billing       │    │ The live conversation is unavailable                                                 │  █
+ Referrals             │    │ [Open task]                                                                          │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    … 1 task needs approval · 1 working                                                       █
+ Notifications      26 │                                                                                              █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                                   █
+                       │                                                                                              █
+hub.example.test       │                                                                                              █
+ Typing · Esc leaves the field · Ctrl+K commands

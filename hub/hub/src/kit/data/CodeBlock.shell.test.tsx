@@ -341,6 +341,19 @@ describe('CodeBlock lang="shell"', () => {
     expect(document.querySelector('code [class*="sh_"]')).toBeNull();
   });
 
+  it('commands, code and output read left to right in every language, as one block and as steps; plain text keeps the page\'s direction', () => {
+    const block = (el: HTMLElement) => el.querySelector('pre')!.getAttribute('dir');
+    const steps = (el: HTMLElement) => [...el.querySelectorAll('li code')].map((c) => c.getAttribute('dir'));
+    const code = 'rclone authorize "box" "id" "<سر العميل>"';
+    for (const lang of ['shell', 'bash', 'sh', 'ansi', 'ts', 'json'] as const) {
+      expect(block(render(<CodeBlock lang={lang} code={code} />).container), `${lang}, one block`).toBe('ltr');
+      expect(steps(render(<CodeBlock lang={lang} lines={[{ caption: 'تسجيل الدخول', code }]} />).container), `${lang}, steps`).toEqual(['ltr']);
+    }
+    expect(block(render(<CodeBlock lang="plain" code="نص" />).container)).toBeNull();
+    // A line's own language decides over the block's.
+    expect(steps(render(<CodeBlock lang="plain" lines={[{ code: 'نص' }, { code: 'hoody login --web', lang: 'shell' }]} />).container)).toEqual([null, 'ltr']);
+  });
+
   it('every colour is a theme-aware token, never a fixed colour', () => {
     for (const k of ['cmd', 'flag', 'var']) expect(css).toMatch(new RegExp(`\\.sh_${k}[^{]*\\{[^}]*`));
     // Strings, comments and operators have no colour at all.

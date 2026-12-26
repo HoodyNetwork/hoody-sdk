@@ -10,7 +10,7 @@ beforeAll(async () => {
 }, 30000);
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const open = (extra = '') => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work${extra}` });
+const open = (extra = '', state?: string) => renderPage(page, { ...(state ? { state } : {}), path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work${extra}` });
 const table = async () => within(await screen.findByRole('table', { name: strings['work.title'] }));
 const tasks = (t: ReturnType<typeof within>): string[] =>
   t
@@ -19,19 +19,32 @@ const tasks = (t: ReturnType<typeof within>): string[] =>
     .filter((x: string) => /Read deploy log|Draft reply to a reader/.test(x));
 
 describe('running tasks', () => {
-  it('list a task that waits on the person first (under its heading), then the newest first, with a count', async () => {
+  it('a few: a task that waits on the person first, then the newest first, the count in the head; no search and no headings', async () => {
     // The activity line's Tasks for "needs approval" opens here: the waiting task is never behind a page of newer ones.
     await open();
     const t = await table();
     await t.findByText('Read deploy log');
     expect(tasks(t).map((x: string) => (/Read deploy log/.test(x) ? 'a1' : 'a2'))).toEqual(['a2', 'a1']);
+    expect(screen.getByRole('heading', { name: `${strings['work.title']} · 2` })).toBeInTheDocument();
+    expect(t.queryByText(strings['work.group.waits'])).toBeNull();
+    expect(screen.queryByPlaceholderText(strings['work.search'])).toBeNull();
+    // What it waits on is a sentence of its own under its state.
+    const waiting = t.getAllByRole('row').find((r) => /Draft reply to a reader/.test(r.textContent ?? ''))!;
+    expect(waiting).toHaveTextContent('Run a command that changes files in the shop repository');
+  });
+
+  it('more than a glance holds: a search, a count and the headings, the tasks that wait first', async () => {
+    await open('', 'manyTasks');
+    const t = await table();
+    await t.findByText('Read deploy log');
     expect(t.getByText(strings['work.group.waits'])).toBeInTheDocument();
     expect(t.getByText(strings['work.group.rest'])).toBeInTheDocument();
-    expect(screen.getByText('2 tasks')).toBeInTheDocument();
+    expect(screen.getByText('14 tasks')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(strings['work.search'])).toBeInTheDocument();
   });
 
   it('search finds a task by what it waits on and never writes it to the address', async () => {
-    const { router } = await open();
+    const { router } = await open('', 'manyTasks');
     const t = await table();
     await t.findByText('Read deploy log');
     // One paste, not a keystroke per letter: each key re-renders the whole Bots page and writes the address (15 s under load).

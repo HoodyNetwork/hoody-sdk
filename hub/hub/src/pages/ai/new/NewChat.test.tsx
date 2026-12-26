@@ -25,9 +25,13 @@ import { defaultModel, parseRemembered } from './logic';
 import paneStrings from '../parts/Pane.strings.en.json';
 import strings from './NewChat.strings.en.json';
 import aiStrings from '../strings.en.json';
+import { answerParts } from '../faq.testing';
 import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
-import chooserStrings from '@kit/pickers/ModelChooser.strings.en.json';
+import kitChat from '@kit/agent/Conversation.strings.en.json';
+import moreStrings from '@kit/agent/ChatModelDrawer.strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import planStrings from '@kit/pickers/PlanSignIn.strings.en.json';
 import { isOff } from '@app/testing';
 import type * as AiData from '../data';
 import type * as CoreModule from '@core';
@@ -73,7 +77,9 @@ const realmsOf = (path: string) => every.filter((r) => r.method === 'GET' && r.p
 
 /** More computers the shell lists (a test that switches computers names its other one here before open). */
 let shellMore: ShellData['computers'] = [];
-const shellOf = (running = true): ShellData => ({ realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running }, ...shellMore] as ShellData['computers'] });
+/** What the shell's list tells of atlas besides its name and state (its server). */
+let shellAtlas: Partial<ShellData['computers'][number]> = {};
+const shellOf = (running = true): ShellData => ({ realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running, ...shellAtlas }, ...shellMore] as ShellData['computers'] });
 
 type OpenOpts = NewChatOpts & { realm?: string; running?: boolean; remount?: boolean; first?: FixtureRule[]; target?: null };
 let shellRunning: (running: boolean) => void = () => {};
@@ -110,9 +116,9 @@ const heading = () => screen.findByRole('heading', { level: 1, name: strings.tit
 const optionsChip = () => screen.getByRole('button', { name: /^Options/ });
 const modelChip = () => screen.getByRole('button', { name: /^Model: / });
 const agentChip = () => screen.getByRole('button', { name: /^Agent: / });
-/** The agent chip names the agent the chat would start on. */
-const agentIs = (name: string) => expect(agentChip()).toHaveAccessibleName(fill(strings['agent.chip'], { name }));
 const WORK = strings['agent.general'];
+/** The agent chip names the agent the chat would start on, with the word it shows ("General" for Work on this computer). */
+const agentIs = (name: string) => expect(agentChip()).toHaveAccessibleName(fill(strings['agent.chip'], { name: name === WORK ? strings['agent.generalShort'] : name }));
 const CHAT = strings['agent.chat'];
 /** Model drawer: the panel the Model chip opens (models and Claude/Google account sign-ins), once enabled. */
 async function openModel() {
@@ -169,6 +175,7 @@ afterEach(() => {
   realmsRead.ids = undefined;
   prefForced.status = undefined;
   shellMore = [];
+  shellAtlas = {};
   provideActiveConversations(null);
   queryClient.clear();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
@@ -201,6 +208,18 @@ describe('New chat: the screen', () => {
       cleanup();
       queryClient.clear();
     }
+  });
+
+  it('names the server beside the realm and the computer, and none while the list of computers tells none', async () => {
+    shellAtlas = { server: { name: 'Bright Lynx', city: 'Denver' }, flag: '🇺🇸' };
+    await open('/ai/new');
+    await heading();
+    expect(screen.getByText('Personal').closest('p')).toHaveTextContent(/Personal.*atlas.*Bright Lynx/);
+    cleanup();
+    shellAtlas = {};
+    await open('/ai/new');
+    await heading();
+    expect(screen.getByText('Personal').closest('p')).not.toHaveTextContent('Bright Lynx');
   });
 
   it('the composer wears the plate and the ways to start come right under it, in one group', async () => {
@@ -252,6 +271,13 @@ describe('New chat: the screen', () => {
     expect(screen.getByText(strings['files.notReady'])).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: /attach/i })).toBeNull();
     expect(writes()).toEqual([]);
+  });
+
+  it('offers no picture of the screen: before the chat exists the add button is one button, not a menu', async () => {
+    await open('/ai/new');
+    await heading();
+    expect(screen.getByRole('button', { name: kitChat['agent.attach'] })).not.toHaveAttribute('aria-haspopup');
+    expect(screen.queryByRole('button', { name: kitChat['agent.add'] })).toBeNull();
   });
 });
 
@@ -501,7 +527,7 @@ describe('Options', () => {
     await userEvent.click(within(panel).getByRole('button', { name: strings['approvals.why.q'] }));
     expect(within(panel).getByText(strings['approvals.why.a'], { exact: false })).toBeVisible();
     await userEvent.click(within(panel).getByRole('link', { name: strings['approvals.why.more'] }));
-    expect(await screen.findByText(aiStrings['faq.strictApprovals.a'])).toBeInTheDocument();
+    await waitFor(() => { for (const part of answerParts(aiStrings['faq.strictApprovals.a'])) expect(part).toBeInTheDocument(); });
     expect(writes()).toEqual([]);
   });
 
@@ -527,33 +553,33 @@ describe('Options', () => {
     expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: 'shop' }));
   });
 
-  it('Claude Code is selectable only when ready; otherwise the model drawer says it is signed out and opens its setup', async () => {
-    const router = await open('/ai/new', { claude: { logged_in: 'logged_out' } });
+  it('Claude signed out is a model like any other: its row is chosen, the sign-in stands under it, and nobody leaves the page', async () => {
+    const router = await open('/ai/new', { claude: { logged_in: 'logged_out' }, first: catalogueRules() });
     await heading();
     const drawer = await openModel();
-    const cc = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
+    const cc = await within(drawer).findByRole('radio', { name: /^Claude\b/ });
     expect(cc).not.toBeChecked();
-    expect(cc).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.account.sign.claude']));
     await userEvent.click(cc);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/ai/models'));
-    expect(router.state.location.search).toMatchObject({ section: 'claude' });
+    expect(cc).toBeChecked();
+    expect(await within(drawer).findByRole('link', { name: planStrings['terms'] })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/ai/new');
+    expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: 'Claude' }));
   });
 
   it('a realm whose default is Claude Code preselects it while nothing is remembered; a remembered pick wins', async () => {
     await open('/ai/new', { claude: {}, acpDefault: 'claude', first: catalogueRules() });
     await heading();
-    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] })));
+    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: 'Claude' })));
     const drawer = await openModel();
-    expect(await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeChecked();
-    await userEvent.click(await within(drawer).findByRole('option', { name: /^Hoody Free\b/ }));
+    expect(await within(drawer).findByRole('radio', { name: /^Claude\b/ })).toBeChecked();
+    await userEvent.click(await within(drawer).findByRole('radio', { name: /^Hoody Free\b/ }));
     await waitFor(() => expect(accountPref(PREF_KEY, parseRemembered).get().runsWith).toBe('hoody'));
     cleanup();
     await open('/ai/new', { claude: {}, acpDefault: 'claude', first: catalogueRules(), remount: true });
     await heading();
     await waitFor(() => expect(reads('/acp/default').length).toBeGreaterThan(0));
-    // The remembered pick wins over the realm default: the chip names the Hoody Free model, not the Claude account.
+    // The remembered pick wins over the realm default: the chip names the Hoody Free model, not Claude.
     await waitFor(() => expect(modelChip()).toHaveAccessibleName(/^Model: Hoody Free\b/));
-    expect(modelChip()).not.toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] }));
     expect(accountPref(PREF_KEY, parseRemembered).get().runsWith).toBe('hoody');
   });
 });
@@ -689,35 +715,25 @@ function catalogueRules(): FixtureRule[] {
 }
 
 describe('reads, drawers and what is remembered', () => {
-  it('the model drawer is read-only: a model that needs setup leaves for Models and nothing is written', async () => {
+  it('More models is the one picker in this drawer, with a way back to the short list; the page, the message and the choice stay', async () => {
     const router = await open('/ai/new', { first: catalogueRules() });
     await heading();
-    await userEvent.click(screen.getByRole('button', { name: /^Model: / }));
-    const drawer = await screen.findByRole('dialog', { name: strings['model.title'] });
-    await userEvent.click(await within(drawer).findByRole('button', { name: 'Anthropic' }));
-    await userEvent.click((await within(drawer).findAllByRole('option', { name: /^Claude Fable 5\b/ }))[0]!);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/ai/models'));
-    expect(router.state.location.search).toMatchObject({ connect: 'anthropic' });
-    // No key field, no sign-in: the step that writes is Models', not this drawer's.
-    expect(document.querySelector('input[type="password"]')).toBeNull();
-    expect(writes()).toEqual([]);
-    expect(every.length).toBeGreaterThan(0);
-  });
-
-  it('Anthropic models say "Claude account or API key" when the computer has Claude Code, and "API key" alone when it does not', async () => {
-    await open('/ai/new', { first: catalogueRules(), claude: {} });
-    await heading();
+    await userEvent.type(screen.getByRole('textbox'), 'keep me');
     const drawer = await openModel();
-    await userEvent.click(await within(drawer).findByRole('button', { name: 'Anthropic' }));
-    expect(await within(drawer).findByText('Needs setup · Claude account or API key')).toBeInTheDocument();
-    cleanup();
-    queryClient.clear();
-    await open('/ai/new', { first: catalogueRules() });
-    await heading();
-    const drawerNoCc = await openModel();
-    await userEvent.click(await within(drawerNoCc).findByRole('button', { name: 'Anthropic' }));
-    expect(await within(drawerNoCc).findByText('Needs setup · API key')).toBeInTheDocument();
-    expect(within(drawerNoCc).queryByText(/Claude account|Claude plan/)).toBeNull();
+    await userEvent.click(await within(drawer).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 5000 }));
+    const all = await screen.findByRole('dialog', { name: moreStrings.all });
+    expect(await within(all).findByRole('searchbox', {}, { timeout: 5000 })).toBeInTheDocument();
+    await userEvent.click(within(all).getByRole('button', { name: moreStrings.back }));
+    const short = await screen.findByRole('dialog', { name: strings['model.title'] });
+    // The last row is one of OpenAI's, which are ready here (Anthropic needs its key first, and stands before them).
+    const other = within(short).getAllByRole('radio').at(-1)!;
+    expect(other).not.toBeChecked();
+    await userEvent.click(other);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['model.title'] })).toBeNull());
+    expect(modelChip()).not.toHaveAccessibleName(/^Model: Hoody Free\b/);
+    expect(router.state.location.pathname).toBe('/ai/new');
+    expect(screen.getByRole('textbox')).toHaveValue('keep me');
+    expect(writes()).toEqual([]);
   });
 
   it('no write is reachable from anything on the screen', async () => {
@@ -792,7 +808,10 @@ describe('reads, drawers and what is remembered', () => {
     await open('/ai/new', { first });
     await heading();
     await userEvent.click(screen.getByRole('button', { name: /^Model: / }));
-    const drawer = await screen.findByRole('group', { name: strings['model.label'] });
+    // The short list still offers what it can; the one picker behind "More models" says that the read failed.
+    const more = () => screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 5000 });
+    await userEvent.click(await more());
+    const drawer = await screen.findByRole('dialog', { name: moreStrings.all });
     const tryAgain = await within(drawer).findByRole('button', { name: /Try again/ });
     expect(tryAgain).not.toHaveAttribute('data-pending');
     held = true;
@@ -800,9 +819,10 @@ describe('reads, drawers and what is remembered', () => {
     await waitFor(() => expect(within(drawer).getByRole('button', { name: /Try again/ })).toHaveAttribute('data-pending'));
     // The drawer's browser goes away on close and the hook stays: reopened, the same read is still pending.
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('group', { name: strings['model.label'] })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: /^Model: / }));
-    const again = await screen.findByRole('group', { name: strings['model.label'] });
+    await userEvent.click(await more());
+    const again = await screen.findByRole('dialog', { name: moreStrings.all });
     expect(await within(again).findByRole('button', { name: /Try again/ })).toHaveAttribute('data-pending');
     held = false;
     await act(async () => { answer(); });
@@ -887,7 +907,7 @@ describe('reads, drawers and what is remembered', () => {
     queryClient.clear();
     await open('/ai/new', { claude: {}, acpDefault: 'claude', first: noneReady() });
     await heading();
-    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] })));
+    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: 'Claude' })));
     await waitFor(() => expect(reads('/models').length + every.filter((r) => r.path.endsWith('/models')).length).toBeGreaterThan(0));
     expect(screen.queryByText(strings['band.noModel'], { exact: false })).toBeNull();
   });
@@ -897,15 +917,13 @@ describe('reads, drawers and what is remembered', () => {
     await heading();
     const drawer = await openModel();
     await waitFor(() => expect(within(drawer).getByText(fill(strings['model.membershipRead'], { computer: 'atlas' }))).toBeInTheDocument());
-    expect(within(drawer).queryByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeNull();
     expect(within(drawer).getByRole('button', { name: strings['runs.claudeRetry'] })).toBeInTheDocument();
   });
 
-  it('while Claude Code is being checked it neither offers it nor claims it failed or is not set up', async () => {
+  it('while Claude is being checked nothing claims that it failed or is not set up', async () => {
     await open('/ai/new', { first: [reply(routes.acp, () => new Promise(() => undefined))] });
     await heading();
     const drawer = await openModel();
-    expect(within(drawer).queryByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeNull();
     expect(within(drawer).queryByText(fill(strings['model.membershipRead'], { computer: 'atlas' }))).toBeNull();
   });
 
@@ -948,7 +966,7 @@ describe('reads, drawers and what is remembered', () => {
 
 const cwdsAsked = () => every.filter((r) => r.path.endsWith('/sessions/cwds')).length;
 const claudeLines = (panel: HTMLElement) => ({
-  card: within(panel).queryByRole('radio', { name: chooserStrings['mc.account.claude'] }),
+  row: within(panel).queryByRole('radio', { name: /^Claude\b/ }),
   unknown: within(panel).queryByText(fill(strings['model.membershipRead'], { computer: 'atlas' })),
   again: within(panel).queryByRole('button', { name: strings['runs.claudeRetry'] }),
 });
@@ -1021,13 +1039,13 @@ describe('every read: unreadable is unknown, an empty answer is empty', () => {
     ['signed out', ok({ ...real, logged_in: 'logged_out' }), 'signedOut'],
     ['a sign-in the agent could not tell', ok({ ...real, logged_in: 'unknown' }), 'unknown'],
   ] as const) {
-    it(`Claude Code, real answer: ${what} reads ${view}`, async () => {
-      await open('/ai/new', { acpBody: body });
+    it(`Claude, real answer: ${what} reads ${view}: one row in the list, and only an unknown one says that it could not be read`, async () => {
+      await open('/ai/new', { acpBody: body, first: catalogueRules() });
       await heading();
       const drawer = await openModel();
-      const card = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
-      const said = { signedIn: 'mc.account.in.claude', signedOut: 'mc.account.sign.claude', setup: 'mc.account.setup', unknown: 'mc.account.unknown' } as const;
-      expect(card).toHaveAccessibleDescription(new RegExp(chooserStrings[said[view]]));
+      expect(await within(drawer).findByRole('radio', { name: /^Claude\b/ }, { timeout: 5000 })).toBeInTheDocument();
+      // Nothing about a sign-in is said before the row is chosen.
+      expect(within(drawer).queryByRole('button', { name: planStrings['sign.claude'] })).toBeNull();
       if (view === 'unknown') {
         expect(claudeLines(drawer).unknown).not.toBeNull();
         expect(claudeLines(drawer).again).not.toBeNull();
@@ -1067,17 +1085,19 @@ describe('every read: unreadable is unknown, an empty answer is empty', () => {
       await heading();
       const drawer = await openModel();
       await waitFor(() => expect(claudeLines(drawer).unknown).not.toBeNull());
-      expect(claudeLines(drawer).card).toBeNull();
+      expect(within(drawer).queryByRole('button', { name: planStrings['sign.claude'] })).toBeNull();
       expect(claudeLines(drawer).again).not.toBeNull();
     });
   }
 
-  it('Claude Code: an agent list without Claude Code hides the Claude account card without showing a read error', async () => {
-    await open('/ai/new', { acpBody: { status: 'ok', report: { agents: [] } } });
+  it('an agent list without Claude offers no Claude model, and shows no read error', async () => {
+    await open('/ai/new', { acpBody: { status: 'ok', report: { agents: [] } }, first: catalogueRules() });
     await heading();
     await waitFor(() => expect(reads('/acp/agents').length).toBeGreaterThan(0));
     const drawer = await openModel();
-    expect(claudeLines(drawer).card).toBeNull();
+    await within(drawer).findByRole('button', { name: pickStrings['row.more'] });
+    // Its row stands there all the same (a key connects it), and is not the chosen one.
+    expect(claudeLines(drawer).row).not.toBeChecked();
     expect(claudeLines(drawer).unknown).toBeNull();
   });
 
@@ -1225,11 +1245,63 @@ describe('approvals, said before Send', () => {
     await open('/ai/new');
     await heading();
     await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: EVERYTHING })));
+    // In sight too, beside its warning sign.
+    expect(optionsChip()).toHaveTextContent(EVERYTHING);
     const row = await approvalsRow();
     expect(row).toHaveTextContent(fill(strings['approvals.defaultOn'], { mode: EVERYTHING }));
     expect(row).not.toHaveTextContent(strings['approvals.defaultLine']);
     expect(row).not.toHaveTextContent(approvalModes['am.state.default']);
     expect(within(row).getByRole('radio', { name: strings['approvals.default'] })).toBeChecked();
+  });
+
+  it('on a phone the chip stays "Options", so the three chips keep their names whole; its spoken name still says Allow everything', async () => {
+    width = 390;
+    // The phone query of the kit's useIsPhone (kit/overlays/shared.ts PHONE_QUERY).
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(width < 600px)', media: q, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      fakeStarter({ ok: true }, { auto: 'on' });
+      await open('/ai/new');
+      await heading();
+      await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: EVERYTHING })));
+      expect(optionsChip().textContent).toBe(strings['options.chip']);
+    } finally {
+      cleanup();
+      window.matchMedia = mm;
+    }
+  });
+
+  // Nothing is laid out here: the chips' row (.chips) gets `room` px, a chip its seen words (not the speed's hidden ones) at
+  // 8 px a letter plus 30, and chips that need more than the row share what is there, as flex does.
+  it.each([
+    { room: 700, says: 'Allow everything' },
+    { room: 330, says: 'only Options, so no chip is cut; its spoken name says the rest' },
+  ])('on a computer with $room px for the chips, the chip says $says', async ({ room }) => {
+    const isRow = (el: Element) => el.tagName === 'SPAN' && el.className.includes('chips');
+    const seen = (el: Element) => [...(el.querySelector('[data-btn-label]') ?? el).childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('');
+    const need = (el: Element) => seen(el).length * 8 + 30;
+    const share = (row: Element) => Math.min(1, room / [...row.children].reduce((n, c) => n + need(c), 0));
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const row = this.parentElement;
+      if (isRow(this)) return new DOMRect(0, 0, room, 30);
+      if (!row || !isRow(row)) return new DOMRect(0, 0, 0, 0);
+      const before = [...row.children].slice(0, [...row.children].indexOf(this)).reduce((n, c) => n + need(c), 0);
+      return new DOMRect(before * share(row), 0, need(this) * share(row), 30);
+    });
+    const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) { return isRow(this) ? room : 0; });
+    try {
+      fakeStarter({ ok: true }, { auto: 'on' });
+      await open('/ai/new');
+      await heading();
+      const whole = fill(strings['options.chipSummary'], { summary: EVERYTHING });
+      await waitFor(() => expect(optionsChip()).toHaveAccessibleName(whole));
+      expect(isRow(optionsChip().parentElement!)).toBe(true);
+      expect(optionsChip().textContent).toBe(room === 700 ? whole : strings['options.chip']);
+    } finally {
+      cleanup();
+      rect.mockRestore();
+      wide.mockRestore();
+    }
   });
 
   it('the row\'s words for that state: it starts on and approves for you, some actions can still ask, how to change it; no promise the agent may not keep', () => {
@@ -1245,6 +1317,7 @@ describe('approvals, said before Send', () => {
     await heading();
     await waitFor(() => agentIs(WORK));
     expect(optionsChip()).toHaveAccessibleName(new RegExp(`^${strings['options.chip']}$`));
+    expect(optionsChip()).not.toHaveTextContent(EVERYTHING);
     const row = await approvalsRow();
     expect(row).toHaveTextContent(strings['approvals.defaultLine']);
     expect(row).not.toHaveTextContent(EVERYTHING);
@@ -1419,16 +1492,15 @@ describe('starting a chat (through the starter)', () => {
   });
 
   it("All realms, a computer in one realm: the model list asks Claude Code in that realm too, never in the top bar's All realms", async () => {
-    await open('/ai/new', { realm: 'all', claude: {} });
+    await open('/ai/new', { realm: 'all', claude: {}, first: catalogueRules() });
     await heading();
     const drawer = await openModel();
-    const cc = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
-    const before = reads('/acp/agents').length;
-    await userEvent.click(cc);
-    await userEvent.click(await within(drawer).findByRole('button', { name: strings['model.accountDone'] }));
-    // Runs with Claude Code: the model list reads its Claude Code part. GET /acp/agents refuses 'all' unsent, so this read
-    // reaches the agent only when it names the chat's realm.
-    await waitFor(() => expect(reads('/acp/agents').length).toBeGreaterThan(before), { timeout: 5000 });
+    // The list's Claude part and the page's own read: GET /acp/agents refuses 'all' unsent, so a read reaches the agent only
+    // when it names the chat's realm.
+    await userEvent.click(await within(drawer).findByRole('radio', { name: /^Claude\b/ }));
+    // The plan alone is no model yet: the list stays for the pick, and the person closes it.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['model.title'] })).toBeNull());
     expect(realmsOf('/acp/agents').length).toBeGreaterThan(0);
     expect(realmsOf('/acp/agents')).toEqual(realmsOf('/acp/agents').map(() => PERSONAL));
     expect(writes()).toEqual([]);
@@ -1600,7 +1672,11 @@ describe('starting a chat (through the starter)', () => {
 
   it('Strict, a folder and Claude Code reach the start as chosen', async () => {
     const f = fakeStarter();
-    await open('/ai/new', { claude: {} });
+    const withModels = {
+      status: 'ok', report: { agents: [{ name: 'claude', installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true }] },
+      claude_code: { models: [{ id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' }], aliases: [], efforts: [] },
+    };
+    await open('/ai/new', { acpBody: withModels, first: catalogueRules() });
     await heading();
     const panel = await openOptions();
     await userEvent.click(within(panel).getByRole('radio', { name: strings['approvals.strict'] }));
@@ -1609,10 +1685,11 @@ describe('starting a chat (through the starter)', () => {
     await userEvent.type(await within(panel).findByRole('combobox', { name: strings['folder.path'] }), '/srv/shop{Escape}');
     await closeOptions();
     const drawer = await openModel();
-    await userEvent.click(await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] }));
-    await userEvent.click(await within(drawer).findByRole('button', { name: strings['model.accountDone'] }));
+    // One press on a model: it is the choice, and the drawer closes.
+    await userEvent.click(await within(drawer).findByRole('radio', { name: /^Claude Sonnet 5\.6/ }, { timeout: 5000 }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['model.title'] })).toBeNull());
     await typeAndSend('ship it');
-    expect(f.log.starts).toEqual([{ text: 'ship it', opts: { agent: 'general', claude: { model: '' }, cwd: '/srv/shop', strict: true } }]);
+    expect(f.log.starts).toEqual([{ text: 'ship it', opts: { agent: 'general', claude: { model: 'claude-code/claude-sonnet-5-6' }, cwd: '/srv/shop', strict: true } }]);
   });
 
   it('a typed folder that is not a folder yet keeps Send off and says to pick one', async () => {

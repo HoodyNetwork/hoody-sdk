@@ -15,7 +15,7 @@ import { installStyleTable } from '../../../scripts/term/style-table';
 import { parseLength } from '../../../scripts/term/css-translate/values';
 import cv from '../../pages/ai/parts/Conversation.module.css';
 
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 type Node = { id?: string; height: number; y: number; getChildren?: () => Node[] };

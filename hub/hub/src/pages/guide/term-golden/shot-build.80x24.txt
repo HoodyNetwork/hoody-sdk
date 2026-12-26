@@ -5,8 +5,8 @@
   Ask your agent  Connect  Skills ▌Build your own  Every link  Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
  ── Build your own ───────────────────────────────────────────────────────────
- The Hub has no private powers. Every page here calls Hoody's public HTTP     ▄
- API. Your own page, script or agent can make the same calls, within what
+ The Hub has no private powers. Every page here calls Hoody's public HTTP
+ API. Your own page, script or agent can make the same calls, within what     █
  its key or sign-in may do, so you can build the interface you want, or
  run your account from your own agents.
 

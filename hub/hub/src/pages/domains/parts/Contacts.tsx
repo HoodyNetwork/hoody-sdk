@@ -1,6 +1,7 @@
 // Contacts: the owner details a domain is registered with. List, add, edit, make one the default, delete. A domain
 // already registered keeps its own copy, so editing or deleting a contact never changes a domain.
 import {
+  Icon,
   AnatomySection, Band, Button, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, Form, FormSection, HeldBand, Monogram, RowNote, Stack, StatusPill, TablePage, TextField,
   createColumnHelper, flagged, hubLocale, useDataView, useDrawerParam, useStrings,
 } from '@kit';
@@ -11,10 +12,12 @@ import { invalidate, useContacts, useLimits, useWrite, type ContactAddVars, type
 import { EMPTY_CONTACT, byHandle, contactChanges, contactHandle, contactProblems, type Contact, type ContactField, type ContactFields } from '../logic';
 import strings from '../strings.en.json';
 import { HeldWrites, RefusalBand, heldEntries, heldFor, useRefusal, useViews } from './common';
-import { Globe, ListSort } from './Collection';
+import { ListSort } from './Collection';
 import { OwnerFields, useOwnerPrefill, usePrefillEmpty, withPrefill } from './ContactForm';
 
 const col = createColumnHelper<Contact>();
+/** This page's address without the contact (the palette's "Domain contacts") counts as leaving its form. */
+const OWN_GUARD = ['contact'] as const;
 const person = (r: Contact) => r.details ? `${r.details.firstName} ${r.details.lastName}` : '';
 const locationName = (r: Contact, locale: string) => r.country ? flagged(r.country, countryName(r.country, locale)) : '';
 
@@ -126,7 +129,7 @@ export function Contacts() {
     <>
       <TablePage
         header={{
-          title: t('contacts.title'), appearance: 'display', leading: <Globe large />,
+          title: t('contacts.title'), appearance: 'display', leading: <Icon name="page-domains" />,
           subtitle: t('contacts.subtitle'),
           primary: none ? undefined : { label: t('contact.add'), icon: 'plus', onPress: () => openEdit('new'), isDisabled: addOff !== undefined, disabledReason: addOff },
         }}
@@ -309,6 +312,8 @@ function ContactDrawer({ onClose, add, set, contact, first, onGone, gone = false
       subtitle={add ? t('contact.drawerSub') : t('contact.editSub')}
       dirty={dirty}
       busy={write.running}
+      // Only while there is something to lose: a save on its way is kept by the page, as before.
+      {...(dirty && !write.running ? { guardParams: OWN_GUARD } : {})}
       reason={off ?? (shown && fix ? t('contact.fixFields') : undefined)}
       topNote={refusal.shown || firstTry !== null || gone ? presses : null}
       primary={

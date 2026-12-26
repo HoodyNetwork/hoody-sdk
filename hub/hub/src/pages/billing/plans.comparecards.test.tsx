@@ -32,7 +32,7 @@ describe('Compare plans as cards, three plans on sale', () => {
     await renderPage(page, { path: '/billing' });
     const region = await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 });
     const tb = await within(region).findByRole('table', {}, { timeout: 15_000 });
-    const cards = [...tb.querySelectorAll('tbody tr')].map((tr) => tr.textContent ?? '');
+    const cards = [...tb.querySelectorAll('tbody tr[data-row-id]')].map((tr) => tr.textContent ?? '');
     const names = ['Alpha', 'Beta', 'Gamma', strings['plans.bareMetal']];
     for (const label of [strings['col.price'], strings['buy.resComputers'], strings['plans.hardware'], strings['plans.cmp.vms']]) {
       const card = cards.find((c) => c.startsWith(label)) ?? '';

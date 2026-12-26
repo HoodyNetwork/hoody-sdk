@@ -1,9 +1,9 @@
 // The scripts table: one row per script across every ready computer. Search, filters, grouping by computer
 // (only when more than one computer shows), a frameless ⋯ menu per row, and each unreadable computer's note
 // folded into its own group header.
-import { Button, ComputerMark, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, InfoTip, InlineActions, RowNote, StatusPill, Tag, createColumnHelper, useDataView, useStrings, type DataView, type ComputerReadFailure, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
+import { Band, Button, ComputerMark, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, InfoTip, InlineActions, RestartLine, RowNote, StatusPill, Tag, createColumnHelper, useDataView, useServerTips, useStrings, type DataView, type ComputerReadFailure, type GroupNote, type RowActionEntry, type TableGroup, type Tone, Drawing, artScript } from '@kit';
 import { useMemo, type ReactNode } from 'react';
-import { TEMPLATES, writable } from '../logic';
+import { deletedUnread, TEMPLATES, writable } from '../logic';
 import { cronOf, schedText } from './schedWords';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem } from '../types';
@@ -49,7 +49,7 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
                 {c.row.original.managed ? <Tag>{t('tag.idea')}</Tag> : null}
                 {c.row.original.group === 'old' ? <Tag>{t('tag.readOnly')}</Tag> : null}
               </span>
-              {c.row.original.description && <RowNote>{c.row.original.description}</RowNote>}
+              {c.row.original.description && <RowNote><bdi>{c.row.original.description}</bdi></RowNote>}
             </span>
           </span>
         ),
@@ -68,7 +68,7 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
         cell: (c) =>
           c.row.original.served ? (
             <InfoTip text={c.row.original.routeTip} subject={c.getValue()}>
-              <span className={s.mono}>{c.getValue()}</span>
+              <span className={s.mono}><bdi dir="ltr">{c.getValue()}</bdi></span>
             </InfoTip>
           ) : (
             <InfoTip text={c.row.original.routeTip} subject={t('route.notServed')}>
@@ -157,6 +157,7 @@ export interface ListProps {
 /** Group scripts by computer and keep inaccessible computers visible. */
 export function ScriptsList(p: ListProps) {
   const t = useStrings(strings);
+  const serverTips = useServerTips();
   // Grouped by computer once the page lists more than one: an unreadable computer's reason sits in its own
   // group header (no band wedged between header and rows). A computer with neither scripts nor a problem is hidden.
   const multi = p.computers.length > 1;
@@ -183,6 +184,9 @@ export function ScriptsList(p: ListProps) {
 
   const anyReady = p.computers.some((c) => c.state === 'on' && !c.err);
   const problemOf = (c: CompScripts): string | null => (c.state !== 'on' ? c.state : c.err ? c.err : !c.caps?.revisions ? 'old' : null);
+  // An older Scripts program comes with an older computer: the restart that brings the new one stands behind the words. `named`:
+  // no group header says which computer it is.
+  const old = (c: CompScripts, named = false) => <RestartLine computer={c} named={named} onReady={p.onRetry}>{t('group.problem.old')}</RestartLine>;
   const failures: ComputerReadFailure[] = p.computers.filter((c) => c.readError).map((c) => ({
     id: c.id, name: c.name, error: c.readError, retry: p.onRetry,
   }));
@@ -192,7 +196,8 @@ export function ScriptsList(p: ListProps) {
         return {
           id: c.handle,
           label: c.name,
-          ...(why ? { text: t(`group.problem.${why}` as never), showEmpty: true } : {}),
+          ...serverTips(c.id),
+          ...(why ? { text: why === 'old' ? old(c) : t(`group.problem.${why}` as never), showEmpty: true } : {}),
         };
       })
     : undefined;
@@ -200,18 +205,20 @@ export function ScriptsList(p: ListProps) {
   // (the kit's GroupNotes). One computer with scripts and a note (e.g. old kit): no group header exists, so the note
   // names the computer in toolbarNote.
   const none = p.items !== undefined && p.items.length === 0;
-  const above: GroupNote[] = none && !p.view.activeId ? p.computers.flatMap((c) => { const why = c.readError ? null : problemOf(c); return why ? [{ id: c.id, of: c.name, text: t(`group.problem.${why}` as never) }] : []; }) : [];
+  const oldAbove = none && !p.view.activeId ? p.computers.filter((c) => !c.readError && problemOf(c) === 'old') : [];
+  const above: GroupNote[] = none && !p.view.activeId ? p.computers.flatMap((c) => { const why = c.readError ? null : problemOf(c); return why && why !== 'old' ? [{ id: c.id, of: c.name, text: t(`group.problem.${why}` as never) }] : []; }) : [];
   const loneComp = !none && !multi && p.computers[0] && p.items && !p.view.activeId ? p.computers[0] : null;
   const loneWhy = loneComp ? problemOf(loneComp) : null;
-  const lone = loneComp && loneWhy ? <GroupNotes name={loneComp.name} named notes={[{ id: loneWhy, text: t(`group.problem.${loneWhy}` as never) }]} /> : null;
+  const lone = loneComp && loneWhy === 'old' ? <Band flush size="table">{old(loneComp, true)}</Band> : loneComp && loneWhy ? <GroupNotes name={loneComp.name} named notes={[{ id: loneWhy, text: t(`group.problem.${loneWhy}` as never) }]} /> : null;
 
   return (
     <div className={s.listWrap}>
       {p.view.activeId ? null : p.building}
-      {above.length > 0 || failures.length > 0 ? (
+      {above.length > 0 || oldAbove.length > 0 || failures.length > 0 ? (
         <div data-group-notes-empty="">
           <ComputerReads failures={failures} />
           <GroupNotes notes={above} />
+          {oldAbove.map((c) => <Band key={c.id} flush size="table">{old(c, true)}</Band>)}
         </div>
       ) : null}
       <DataTable
@@ -228,14 +235,16 @@ export function ScriptsList(p: ListProps) {
         {...(lone ? { toolbarNote: lone } : {})}
         actions={actions}
         countLabel={(n) => t('count', { count: n })}
-        toolbarActions={p.deletedCount > 0 ? [
-          { id: 'deleted', icon: 'clock', iconOnly: true, label: t('action.deleted', { count: p.deletedCount }), onPress: p.onDeleted },
+        // Also there when the deleted scripts could not be read: the drawer says so and reads them again.
+        toolbarActions={p.deletedCount > 0 || p.computers.some(deletedUnread) ? [
+          { id: 'deleted', icon: 'history', iconOnly: true, label: p.deletedCount > 0 ? t('action.deleted', { count: p.deletedCount }) : t('deleted.title'), onPress: p.onDeleted },
         ] : []}
         empty={
           anyReady ? (
             <EmptyState
               size="sm"
               icon="scripts"
+              picture={<Drawing art={artScript} />}
               title={t('empty.title')}
               body={t('empty.body')}
               action={

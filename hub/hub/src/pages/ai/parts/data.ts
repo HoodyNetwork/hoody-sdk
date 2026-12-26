@@ -66,6 +66,9 @@ export interface ChatsRead {
   folders: string[];
   isPending: boolean;
   error: SourceError | null;
+  /** The failure that stands now, also while earlier rows stay on the screen: the first session page's, else the change
+   *  feed's (it is asked more often). One object for each failed read. */
+  refusal?: SourceError | null;
   /** Re-reads every read source and takes the next waiting step (`moreGates`), if any. */
   refetch: () => void;
   /** The first session page read again: true when it answers (the proof an agent sign-in waits for, app/AgentSignIn Reread). */
@@ -345,6 +348,7 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
     folders,
     isPending: first?.isPending ?? true,
     error: (first?.error as SourceError | null) ?? null,
+    refusal: (first?.error as SourceError | null) ?? changes.error ?? null,
     refetch,
     reread,
   };

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, ComputerRows, CutFrame, Disclosure, Icon, Link, Popover, RowNote, Tag, TextButton, Tooltip, useContainerNarrow, useStrings } from '@kit';
+import { ComputerRows, CutFrame, Disclosure, Icon, InlineActions, Link, Popover, Row, RowNote, Tag, TextButton, Tooltip, useContainerNarrow, useStrings } from '@kit';
 import { handleOf } from '../../logic';
 import { links } from '../../links';
 import strings from '../../strings.en.json';
@@ -9,6 +9,7 @@ import { computerRowOf } from '../computerRow';
 import { Line } from '../PartBits';
 import { MachineMark } from '../MachineMark';
 import type { PermsTab } from '../ProjectPerms';
+import { GuideCard } from './GuideCard';
 import s from './projects.module.css';
 
 export function ProjectGuide() {
@@ -20,7 +21,7 @@ export function ProjectGuide() {
     { icon: 'share', title: t('proj.share'), body: t('proj.shareBody') },
   ] as const;
   const steps = (
-    <div className={s.guide} role="group" aria-label={t('proj.guide')}>
+    <div className={narrow ? s.guide : `${s.guide} ${s.guideOpen}`} role="group" aria-label={t('proj.guide')}>
       {points.map(({ icon, title, body }) => (
         <div className={s.point} key={icon}>
           <Icon name={icon} />
@@ -32,7 +33,7 @@ export function ProjectGuide() {
       ))}
     </div>
   );
-  return narrow ? <Disclosure title={t('proj.guide')} description={t('proj.intro')}>{steps}</Disclosure> : steps;
+  return <GuideCard>{narrow ? <Disclosure title={t('proj.guide')} description={t('proj.intro')}>{steps}</Disclosure> : steps}</GuideCard>;
 }
 
 type IdentityProps = {
@@ -46,28 +47,28 @@ export function ProjectIdentity({ project, shared, onOpen, context }: IdentityPr
   const t = useStrings(strings);
   const firstTip = t(shared ? 'proj.sharedFirst' : 'proj.firstTip');
   return (
-    <span className={s.identity}>
+    <div className={s.identity}>
       <MachineMark item={project} large={!!context} />
-      <span className={s.details}>
-        <span className={s.nameLine}>
-          <TextButton literal aria-label={t('proj.open', { name: project.name })} onPress={onOpen} className={s.name}>
+      <div className={s.details}>
+        <Row gap={2} align="center" wrap>
+          <TextButton literal aria-label={t('proj.open', { name: project.name })} onPress={onOpen} look="name" className={s.name}>
             <strong className={s.projectName} dir="auto">{project.name}</strong>
             <Icon name="chevron-right" size="sm" tone="muted" />
           </TextButton>
           {project.is_default && (
             <Tooltip content={firstTip}>
               <Popover label={t('proj.default')} placement="bottom start" width="sm"
-                trigger={<TextButton className={s.first}><Tag>{t('proj.default')}</Tag></TextButton>}>
+                trigger={<TextButton><Tag>{t('proj.default')}</Tag></TextButton>}>
                 <div data-row-actions=""><Line>{firstTip}</Line></div>
               </Popover>
             </Tooltip>
           )}
           {project.outside && <OutsideTag />}
           {shared && <Tag>{t('pp.shared')}</Tag>}
-        </span>
+        </Row>
         {context}
-      </span>
-    </span>
+      </div>
+    </div>
   );
 }
 
@@ -92,11 +93,7 @@ export function ProjectCard({ project, shared, realms, machines, people, rules, 
   onAdd?: () => void;
 }) {
   const t = useStrings(strings);
-  const add = onAdd && (
-    <Button size="sm" variant="secondary" chipIcon="plus" aria-label={t('proj.addTo', { name: project.name })} onPress={onAdd}>
-      {t('proj.add')}
-    </Button>
-  );
+  const add = onAdd && <InlineActions actions={[{ id: 'add', label: t('proj.add'), name: t('proj.addTo', { name: project.name }), chipIcon: 'plus', onPress: onAdd }]} />;
   return (
     <CutFrame as="article" aria-label={project.name} className={s.card} innerClassName={s.face}>
       <div className={s.cardHeadBand}>
@@ -123,14 +120,14 @@ export function ProjectCard({ project, shared, realms, machines, people, rules, 
         </div>
       )}
       <div className={s.access}>
-        <TextButton literal className={s.shortcut} onPress={() => onOpen('people')}>
+        <TextButton literal look="row" className={s.shortcut} onPress={() => onOpen('people')}>
           <span className={s.fact}>
             <RowNote>{t('pp.tab.people')}</RowNote>
             {people}
           </span>
           <Icon name="chevron-right" size="sm" tone="muted" />
         </TextButton>
-        <TextButton literal className={s.shortcut} onPress={() => onOpen('rules')}>
+        <TextButton literal look="row" className={s.shortcut} onPress={() => onOpen('rules')}>
           <span className={s.fact}>
             <RowNote>{t('proj.programs')}</RowNote>
             {rules}

@@ -1,0 +1,6 @@
+{
+  "alone.need": "The Bot can't work on a timer: the agent on {{computer}} isn't signed in to your Hoody account.",
+  "alone.key": "Signing in gives everything it runs a key to your whole account. The key ends when you sign out of the Hub in this browser or delete it under Keys and tokens.",
+  "alone.press": "Sign the agent in",
+  "alone.other": "The Hub then switches to {{computer}}."
+}

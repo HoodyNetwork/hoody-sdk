@@ -12,12 +12,12 @@
 On atlas ▾             │                                                                                              █
  Programs              │                                                                                              █
  Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
- Scripts               │ Technical name                                                                   fra-7 [copy]█
- Logs                  │ Server ID           5e00…0007 [copy]                                                         █
- Tunnels               │ Plan                Paid                                                                     █
- Notes                 │ Place               DE Frankfurt                                                             █
- AI    Waiting for you │ Kind                Shared hardware                                                          █
- VMs                   │ Allowed to run VMs  No                                                                       █
+ Scripts               │ Plan                Paid                                                                     █
+ Logs                  │ Place               DE Frankfurt                                                             █
+ Tunnels               │ Kind                Shared hardware                                                          █
+ Notes                 │ Allowed to run VMs  No                                                                       █
+ AI    Waiting for you │ Technical name                                                                   fra-7 [copy]█
+ VMs                   │ Server ID           5e00…0007 [copy]                                                         █
                        │                                                                                              █
                        │                                                                                              █
                        │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

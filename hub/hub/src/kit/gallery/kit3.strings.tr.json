@@ -80,6 +80,7 @@
   "tile.fill": "Kesik çizgili kenarı ve dolgusu olan kutu. İçerik alt alta sıralanır.",
   "tile.plain": "Sade, ortalanmış ve yalnızca kenarlıklı",
   "problems.title": "Kod kontrolünde bulunan sorunlar",
+  "stateRow.title": "Durumlu satırlar",
   "problems.label": "Sorunlar",
   "problems.labelPlain": "Sorunlar, salt okunur",
   "problems.notDefined": "'fetch' tanımlı değil",

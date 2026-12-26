@@ -4,6 +4,7 @@
 // own scroll: the cursor reaches them.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { BARE_LIMITS } from './plans-compare-logic';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -12,11 +13,17 @@ afterEach(() => { s?.close(); s = null; });
 const TITLE = strings['plans.cmp.title'];
 /** Every row the fixture's table has, top to bottom. */
 const ROWS = [
-  strings['col.price'], strings['buy.resComputers'], strings['plans.includedAi'], strings['plans.email'],
-  strings['buy.resSnapshots'], strings['buy.resBotUrls'], strings['buy.resAliases'], strings['plans.cmp.realms'],
+  strings['col.price'], strings['buy.resComputers'],
   strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'],
-  strings['plans.cmp.vms'], strings['plans.regions'],
+  strings['buy.resSnapshots'], strings['plans.cmp.vms'], strings['plans.regions'],
+  strings['plans.includedAi'], strings['buy.resBotUrls'],
+  strings['plans.email'], strings['buy.resAliases'],
+  strings['plans.cmp.realms'],
 ];
+/** The four headings the rows stand under, as the terminal's table draws any group ("▾ Account · 1"): a line of their own,
+ *  never a row and never part of one. */
+const HEADINGS = [strings['plans.cmp.group.hardware'], strings['plans.cmp.group.ai'], strings['plans.cmp.group.email'], strings['plans.cmp.group.account']];
+const isHeading = (line: string): boolean => HEADINGS.some((h) => new RegExp(`^[▾▸] ${h} · \\d+$`).test(line));
 /** The lower rows after Hardware (reached in the table's scroll on narrow screens). */
 const BOTTOM = ROWS.slice(ROWS.indexOf(strings['plans.hardware']) + 1);
 
@@ -33,7 +40,7 @@ function tableLines(frame: string): string[] {
     if (/^\s*[┌┏]/.test(own)) break;
     out.push(own.replace(/[›▌█░▀▄]/g, ' ').replace(/\s+/g, ' ').trim());
   }
-  return out;
+  return out.filter((l) => !isHeading(l));
 }
 
 /** Each row's words, read over the frames: card/list rows walked by cursor on narrow screens, or table rows on wide screens. */
@@ -86,12 +93,20 @@ const mergeLine = (have: string, line: string): string => (` ${have} `.includes(
  *  plan's own limits; Bare metal 100 and 2,000), each in the row's own plural form. */
 const boxes = (n: string) => strings['plans.emailMailboxes_other'].replace('{{n}}', n);
 const sends = (n: string) => strings['plans.emailSendsShort_other'].replace('{{n}}', n);
+/** Each default limit of Bare metal: its row, the words its number stands in, the number itself. */
+const LIMITS = [
+  [strings['buy.resSnapshots'], strings['plans.cmp.upTo'], BARE_LIMITS.snapshots],
+  [strings['buy.resBotUrls'], strings['plans.cmp.upToServer'], BARE_LIMITS.boturls],
+  [strings['buy.resAliases'], strings['plans.cmp.upToServer'], BARE_LIMITS.aliases],
+] as const;
 
 for (const [cols, rows] of [[120, 300], [80, 160]] as const) {
   test(`${cols} columns: every row names the plans on sale and Bare metal, and reaches every lower row`, async () => {
     const { mode, header, seen } = await walk(cols, rows);
     expect([...seen.keys()]).toEqual(ROWS);
     for (const label of BOTTOM) expect(seen.has(label), label).toBe(true);
+    // Bare metal's default limits: the web's one table of them (BARE_LIMITS), never a number of the terminal's own.
+    for (const [label, words, max] of LIMITS) expect(seen.get(label), label).toContain(words.replace('{{n}}', max.toLocaleString('en-US')));
     const names = ['Plus', 'Pro', strings['plans.bareMetal']];
     if (mode === 'table') {
       let from = 0;

@@ -5,7 +5,7 @@
 import { coreSource, portAddress, type HeldChange, type SourceTable } from '@core';
 import { useStrings } from '@kit';
 import { egressRoutes, subjectOf, targetOf, useComputers, type Subject } from '../data';
-import { bucket } from '../logic';
+import { bucket, withoutKit } from '../logic';
 import type { Computer } from '../types';
 import strings from './ExitIp.strings.en.json';
 
@@ -159,16 +159,18 @@ export const useUpstream = (x: Subject, enabled: boolean) => source.useQuery<Exi
 
 /** Where this computer's traffic leaves from, for the Network tab's glance. The same read as
  *  the section below (one query key, so no second fetch); another computer as the exit by its listed name, never its
- *  address. `stopped` and `noAddress` are read nowhere: the section says why. */
+ *  address. `stopped` and `noAddress` are read nowhere: the section says why. Null, and nothing asked, for a computer
+ *  made without the Hoody Kit: the exit is one of its programs. */
 export type ExitGlance =
   | { kind: 'reading' | 'stopped' | 'noAddress' | 'unknown' | 'direct' }
   | { kind: 'via'; label: string; down: boolean; unsure: boolean };
-export function useExitGlance(c: Computer): ExitGlance {
+export function useExitGlance(c: Computer): ExitGlance | null {
   const t = useStrings(strings);
   const subject = subjectOf(c);
   const running = bucket(c.status) === 'running';
-  const up = useUpstream(subject, running);
+  const up = useUpstream(subject, running && !withoutKit(c));
   const list = useComputers().data;
+  if (withoutKit(c)) return null;
   if (!running) return { kind: 'stopped' };
   if (!placed(subject)) return { kind: 'noAddress' };
   if (up.isPending) return { kind: 'reading' };

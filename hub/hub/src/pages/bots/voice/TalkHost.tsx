@@ -4,8 +4,8 @@
 import { CaptionStrip, MicButton, TalkBar, useStrings, useTalkShortcuts, type ComposerNote, type TalkActivity } from '@kit';
 import { isFramed } from '@core';
 import { useEffect, useRef, type ReactElement } from 'react';
-import { useVoiceCaps, type BotView, type LogRow } from '../data';
-import { micReason } from '../logic';
+import { restartTarget, useVoiceCaps, type BotView, type LogRow } from '../data';
+import { micReason, parseBotKey } from '../logic';
 import strings from './talk.strings.en.json';
 import { useBotVoice } from './useBotVoice';
 import { voiceWords } from './voiceWords';
@@ -56,9 +56,11 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
   });
 
   const reason = micReason({ framed: isFramed(), caps, check: bot.speech?.ready === false ? { ready: false, ...NO_CHECK } : undefined });
+  // The computer this Bot is on is what has to restart, whichever the top bar shows.
+  const old = reason === 'agentOld' ? restartTarget(parseBotKey(botKey)?.computerId ?? '') : null;
   const mic = (
     <span ref={micBox}>
-      <MicButton reason={reason === 'unknownYet' || reason === null ? undefined : reason} busy={v.phase === 'starting' || stale} onPress={starts(() => session.press())} />
+      <MicButton reason={reason === 'unknownYet' || reason === null ? undefined : reason} {...(old ? { restart: { target: old } } : {})} busy={v.phase === 'starting' || stale} onPress={starts(() => session.press())} />
     </span>
   );
 

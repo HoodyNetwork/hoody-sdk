@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Virtual machines › web-1
- Computers             │  web-1  ● Running                                                              Shut down   [⋯]
+ Computers             │  web-1  ● Running                                                             [Shut down]  [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs

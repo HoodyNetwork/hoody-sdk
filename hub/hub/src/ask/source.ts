@@ -56,13 +56,15 @@ function userBlock(key: string, m: C.UserMsg, id?: { req?: PendingRef; actions: 
   // A refused message says why when the engine knows (a strings key), as the dock does.
   // A queued row says what taking it back came to (queuedWords); a message taken back says so, never "Not sent" as a failure.
   // A sent row with no text waits for it ("Reached the agent"), unless the agent's record shows it was pictures only.
-  const n = (m.state === 'refused' || (m.state === 'notSent' && (m.reason === 'ask.questionChanged' || m.reason === 'ask.attImgLater'))) && m.reason ? { key: m.reason as Key, bad: true as const }
+  const n = (m.state === 'refused' || (m.state === 'notSent' && (m.reason === 'ask.questionChanged' || m.reason === 'ask.attImgLater' || m.reason === 'ask.otherChat'))) && m.reason ? { key: m.reason as Key, bad: true as const }
     : m.state === 'queued' ? { key: queuedWords(m, gate) as Key }
       : m.state === 'notSent' && m.reason === 'ask.withdrawn' ? { key: 'ask.withdrawn' as Key }
         // A message no client tagged, right after a requested review sent its findings: it may be those findings.
         : m.state === 'sent' && m.reason === 'ask.maybeReviewFix' ? { key: 'ask.maybeReviewFix' as Key }
           : NOTE[m.state];
-  const note = n ? { text: t(n.key), ...(n.bad ? { bad: true } : {}) } : m.state === 'sent' && !m.text && !m.pics?.length ? { text: t('ask.reachedAgent') } : undefined;
+  // Any other message that was not sent: "Not sent", and why, as the dock's column says it.
+  const why = n === NOTE.notSent && m.reason && m.reason !== 'ask.failed' && m.reason in strings ? ` · ${t(m.reason as Key)}` : '';
+  const note = n ? { text: t(n.key) + why,...(n.bad ? { bad: true } : {}) } : m.state === 'sent' && !m.text && !m.pics?.length ? { text: t('ask.reachedAgent') } : undefined;
   return {
     k: 'user', key, text: clean(m.text, 8000).text, at: m.at, ...(files.length ? { files } : {}), ...(note ? { note } : {}),
     ...(id?.req ? { req: id.req } : {}), ...(id?.actions.length ? { actions: id.actions } : {}), ...(m.state === 'queued' ? { queued: true as const } : {}),
@@ -86,6 +88,11 @@ function failureLink(code: string): { link?: { label: string; href: string } } {
 
 /** The failure is the model's limit (a used-up plan or a busy minute): the page may offer another model for the conversation. */
 const limitOf = (code: string): { limit?: true } => (failureKey(code) === 'ask.rateLimited' ? { limit: true } : {});
+
+/** The turn failed on the sign-in of the plan it runs on, or the plan is not on or not there (the codes a Bot's chat asks for a
+ *  sign-in on, pages/bots/logic.ts claudeFailOf): a page with a chat on such a plan draws the sign-in under it. */
+const SIGN_IN_CODES: ReadonlySet<string> = new Set(['auth', 'delegated_not_enabled', 'delegated_not_installed', 'delegated_connect_timeout', 'acp_stalled']);
+const signInOf = (code: string): { signIn?: true } => (SIGN_IN_CODES.has(code) ? { signIn: true } : {});
 
 /** The engine's column as kit blocks. */
 export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
@@ -149,11 +156,11 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         if (b.state === 'failed') {
           const credit = failureKey(b.code) === 'ask.creditNeeded';
           const hoody = b.creditProvider === 'hoody';
-          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...limitOf(b.code),
+          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...limitOf(b.code), ...signInOf(b.code),
             ...(credit ? { credit: { switchHref: ctx.switchHref || aiLinks.list,
               ...(hoody ? { upgradeHref: billingLinks.plans } : { modelsHref: aiLinks.list }) } } : failureLink(b.code)) });
         }
-        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : 'ask.o.interrupted'), tone: 'muted', end });
+        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted'), tone: 'muted', end });
         break;
       }
       case 'error': out.push({ k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...limitOf(b.code), ...failureLink(b.code) }); break;
@@ -199,8 +206,11 @@ function helperNameOf(conv: C.Conv | undefined, id: string | undefined): { helpe
 
 /** Each card names the gate it was drawn for (a decision never goes to a gate that replaced it). */
 export function gatesOf(cards: readonly CardView[], conv?: C.Conv): GateEntry[] {
-  return cards.map((c) => ({ key: c.key, ...(c.declineRefused ? { declineRefused: c.declineRefused } : {}), ref: { id: c.gate.id, generation: c.gate.generation }, gate: c.gate, helper: c.helper, ...helperNameOf(conv, c.helperCall), addressing: c.addressing, held: c.held, decision: c.decision }));
+  return cards.map((c) => ({ key: c.key, ...(c.declineRefused ? { declineRefused: c.declineRefused } : {}), ...(c.answerRefused !== undefined ? { answerRefused: c.answerRefused } : {}), ref: { id: c.gate.id, generation: c.gate.generation }, gate: c.gate, helper: c.helper, ...helperNameOf(conv, c.helperCall), addressing: c.addressing, held: c.held, decision: c.decision }));
 }
+
+/** The agent answers, but not for this conversation (Band `chat`): what is said is said of the chat. */
+const chatOnly = (s: Snapshot): boolean => s.band?.k === 'unreachable' && s.band.chat === true;
 
 /** Whether the conversation can be read now. The engine says it can't in two ways: a blocked or ended phase, or a band
  *  over a ready (or still checking) column: stopped, starting, being set up, cannot reach, connection lost. */
@@ -210,6 +220,7 @@ export function reachOf(s: Snapshot): CapFacts['reach'] {
     const k = s.blocked?.key;
     return k === 'ask.accessRefused' || k === 'ask.otherAccount' ? 'forbidden' : k === 'ask.gone' || k === 'ask.goneOrUnreachable' ? 'missing' : 'unreachable';
   }
+  if (chatOnly(s)) return 'missing';
   if (s.band && s.band.k !== 'busy') return 'unreachable';
   // The engine's own connection state (band null): a stream lost mid-turn.
   return s.status === 'lost' ? 'unreachable' : 'ok';
@@ -241,8 +252,9 @@ export function computerOf(s: Snapshot): { computer?: ConvComputer } {
   if (s.phase === 'ended') return {};
   if (s.phase === 'blocked') return s.blocked?.key === 'ask.computerFailed' ? { computer: { k: 'failed' } } : {};
   const k = s.band?.k;
+  if (s.band?.k === 'stopped' && s.band.expired) return { computer: { k: 'stopped', expired: true } };
   if (k === 'stopped') return { computer: { k, ...(s.starting ? { starting: true as const } : s.band?.k === 'stopped' && s.band.refused ? { refused: true as const } : {}) } };
-  return k === 'starting' || k === 'provisioning' || k === 'unreachable' ? { computer: { k } } : {};
+  return k === 'starting' || k === 'provisioning' || k === 'unreachable' ? { computer: { k, ...(chatOnly(s) ? { chat: true as const } : {}) } } : {};
 }
 
 /** Explain why the selected computer cannot answer. */
@@ -258,7 +270,8 @@ export function reachLine(s: Snapshot, computer: string): ConvBlock | null {
     return null;
   }
   const b = BAND[s.band.k];
-  return { k: 'line', key: 'reach', text: t(b.key, { computer }), tone: b.tone };
+  const key = chatOnly(s) ? 'ask.goneOrUnreachable' : s.band.k === 'stopped' && s.band.expired ? 'ask.expired' :s.band.k === 'busy' && s.band.waits ? 'ask.busyWaits' : b.key;
+  return { k: 'line', key: 'reach', text: t(key, { computer }), tone: b.tone };
 }
 
 /** The capability facts of a READ source: nothing was activated, so every write is `read_only`. A conversation that

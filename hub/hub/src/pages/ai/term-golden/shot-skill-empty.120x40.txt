@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
+ Computers             │  ▌Skills   Instructions   Memory
+ Files                 │  Skills
+ Bots                  │  Know-how for a task, such as filling in a PDF. Used by chats and by your
+ Email               3 │  Bots’ helpers here, not by the Bot’s own conversation.
+ Domains               │
+ Board                 │
+ Demo                  │  · No skills here yet
+ Vault                 │    A skill teaches agents one task, such as filling in a PDF.
+                       │
+On atlas ▾             │     Find one in the Skill Hub   [↓ Bring over from Claude or Codex]
+ Programs              │    [Have one written]
+ Schedules             │    Or put a folder with a SKILL.md in it under ~/.hoody/skills on the
+ Scripts               │    computer.
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  1
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

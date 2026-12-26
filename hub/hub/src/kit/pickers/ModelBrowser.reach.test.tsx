@@ -107,12 +107,15 @@ function walkPager(name: string | RegExp, visit: () => void, key: string) {
   throw new Error('pager never ended');
 }
 
-/** The eligible set: every caller-eligible catalogue model that is listed (not gone), and Claude Code rows. */
+/** The eligible set: every caller-eligible catalogue model that is listed (not gone), and Claude Code rows. An alias ("opus") counts
+ *  only where no full id of its family is listed: the list shows that model once, under its full name. */
 function eligible(ev: providers.Evidence, rules: providers.JudgeRules): Set<string> {
   const out = new Set<string>();
   if (ev.catalogue.state === 'ok') for (const m of ev.catalogue.value.cat.models) if (rules.eligible(m.spec, ev) && providers.readinessOf(ev, m.spec) !== 'gone') out.add(m.spec);
   if (ev.claude?.state === 'ok') {
-    for (const spec of [agent.claudeSpec(''), ...ev.claude.value.models.map((m) => agent.claudeSpec(m.id))]) if (rules.eligible(spec, ev) && providers.readinessOf(ev, spec) !== 'gone') out.add(spec);
+    const ids = ev.claude.value.models.map((m) => m.id);
+    const shown = ids.filter((id) => !ids.some((x) => x.startsWith(`claude-${id}-`)));
+    for (const spec of [agent.claudeSpec(''), ...shown.map((id) => agent.claudeSpec(id))]) if (rules.eligible(spec, ev) && providers.readinessOf(ev, spec) !== 'gone') out.add(spec);
   }
   return out;
 }

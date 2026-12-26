@@ -6,6 +6,6 @@
   "sent.agentOn": "{{agent}} · {{computer}}",
   "sent.context": "Gönderilen bağlam: {{what}}",
   "sent.contextPlain": "Bağlam gönderildi",
-  "sent.exact": "Hoody Agent'e gönderilen içerik, gönderildiği hâliyle",
+  "sent.exact": "Ajana gönderilen içerik, gönderildiği hâliyle",
   "sent.contextExact": "Bu mesajla gönderilen bağlam"
 }

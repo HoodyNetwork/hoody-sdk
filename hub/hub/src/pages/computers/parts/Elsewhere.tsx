@@ -1,6 +1,6 @@
 // "On <name>": what the computer holds, as one Overview section. First the tabs of this page that have a count here
-// (programs from the Programs tab's read while it runs, own addresses from the list row; Backups has none, and its tab
-// stands above), then the other pages that show this computer (files, schedules,
+// (programs from the Programs tab's read while it runs, own addresses from the list row beside its free addresses by
+// name; Backups has none, and its tab stands above), then the other pages that show this computer (files, schedules,
 // logs, Bots, Board, SSH keys). Each row uses the row system: an icon first, a sentence-case name, a navigation link at the end.
 // A page this load does not serve is left out; pages that act on the current computer make this one current first.
 import { hubLocale, AnatomySection, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName, type PageLink } from '@kit';
@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { chooseComputer } from '@core';
 import { links as board } from '../../board/links';
 import { links as bots } from '../../bots/links';
+import { NamedAddress, useNamedAddresses } from '../../domains/links';
 import { links as files } from '../../files/links';
 import { links as keys } from '../../keys/links';
 import { links as logs } from '../../logs/links';
@@ -82,8 +83,11 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   };
   const places = placesOf(c).filter((p) => served[p.id] !== null);
   const makers = current ? [] : places.filter((p) => p.current).map((p) => t(`goto.${p.id}`));
-  const addressWords = countWords(c.proxy_domains_count, {
-    none: t('on.addresses.none'),
+  // The computer's free addresses (Domains owns them) are named, to open and to copy; its own names are a count. "None"
+  // is said only when it has neither, and with more free ones than are named the link is to the whole list.
+  const free = useNamedAddresses({ computer: c.id, project: c.project_id });
+  const addressWords = countWords(free.is === 'some' && free.more ? undefined : c.proxy_domains_count, {
+    none: t(free.is === 'none' ? 'on.addresses.none' : free.is === 'reading' ? 'on.reading' : 'on.seeList'),
     some: (count) => t('on.addresses.count', { count }),
     unknown: t('on.seeList'),
   });
@@ -108,7 +112,8 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
           <FactRow lead={<Icon name="programs" />} name={t('tab.programs')}>
             <NavTo href={links.programs(handle)}>{programWords}</NavTo>
           </FactRow>
-          <FactRow lead={<Icon name="globe" />} name={t('on.addresses')}>
+          <FactRow links={free.is === 'some'} lead={<Icon name="link" />} name={t('on.addresses')}>
+            {free.is === 'some' ? free.rows.map((a) => <NamedAddress key={a.id} a={a} />) : null}
             <NavTo href={links.ports(handle)}>{addressWords}</NavTo>
           </FactRow>
           {places.length > 0 ? (

@@ -24,7 +24,7 @@ import strings from './strings.en.json';
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
 const P = 'p'.repeat(24);
 const S1 = 's'.repeat(24);
-const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'node-den-1', subserver_name: 'paid-2e0a34ab83ef451127a91b0c', server_display_name: 'Bright Lynx' } as Computer;
+const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'node-den-1', subserver_name: 'paid-aabbccddeeff001122334455', server_display_name: 'Bright Lynx' } as Computer;
 
 function snapRules(max: number): FixtureRule[] {
   return [

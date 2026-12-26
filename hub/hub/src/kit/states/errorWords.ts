@@ -7,7 +7,8 @@
 // that say it failed. Words come from outcome, code and status only: core keeps no API message (it can echo what
 // was sent), so a realm mismatch, which the API answers with the general 403 code, reads as the general 403 until
 // the API sends a code of its own.
-import { REALM_LIMIT_CODE, can, isStandalone, realmCapMore, realmCapShown, servedHubUrl, type ErrorInfo } from '@core';
+import { REALM_LIMIT_CODE, can, computerSel, edgeSays, errorComputer, isStandalone, realmCapMore, realmCapShown, routeScopeOf, servedHubUrl, type EdgeSays, type ErrorInfo } from '@core';
+import { hubLocale } from '../lang';
 import { makeT, type StringKey, type StringVars } from '../strings';
 import stateStrings from './strings.en.json';
 
@@ -55,11 +56,21 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   // Terminal program refusals: a folder the computer's user cannot enter, a shell that cannot run commands.
   CWD_PERMISSION_DENIED: 'err.folderRefused',
   SHELL_UNSUPPORTED: 'err.shellUnsupported',
+  // A computer whose access settings ask for a user name and password (core/computer-login.ts), never the Hub's own sign-in.
+  COMPUTER_LOGIN: 'err.computerLogin',
   // A computer whose server ended or was reinstalled: nothing can run it again; only Delete is left.
   COMPUTER_EXPIRED: 'err.computerExpired',
   // A write to a computer still being set up (409), or held for review (403): wait, or nothing to do here.
   computer_finalizing: 'err.computerFinalizing',
+  COMPUTER_FINALIZING: 'err.computerFinalizing',
   computer_quarantined: 'err.computerQuarantined',
+  COMPUTER_QUARANTINED: 'err.computerQuarantined',
+  // A change refused because another one is still running on the computer (409: a delete during its restart), a name the
+  // project already uses (409), and a delete of a project that is on its way out already (409): each says what to do,
+  // never "it changed in the meantime".
+  COMPUTER_OPERATION_IN_PROGRESS: 'err.computerBusy',
+  COMPUTER_NAME_IN_USE: 'err.computerNameInUse',
+  PROJECT_DELETION_IN_PROGRESS: 'err.projectDeleting',
   // A restore of a computer that gives a shared folder, or whose share is still being withdrawn (409): nothing was
   // restored, and the two ways on (a new computer from the snapshot, or the shares off first).
   COMPUTER_SHARES_FOLDERS: 'err.computerSharesFolders',
@@ -86,6 +97,8 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   INVOICE_SUPERSEDED: 'err.invoiceReplaced',
   INVOICE_REISSUE_REVIEW_REQUIRED: 'err.invoiceReview',
   DOCUMENT_RENDER_UNAVAILABLE: 'err.documentPdfUnavailable',
+  // Email as a whole does not answer. It has lasted hours, so no "in a moment".
+  MAIL_UNAVAILABLE: 'err.mailUnavailable',
 };
 
 // The Hub's own refusals (core/api.ts), sent nowhere.
@@ -96,6 +109,11 @@ const LOCAL: Readonly<Record<string, ErrorWordKey>> = {
   AGENT_REALM_REQUIRED: 'err.realmRequired',
   // The terminal demo (sample data) refuses every change before it is sent: it is the demo, not a failure.
   DEMO_READ_ONLY: 'err.demoReadOnly',
+  // No record of the change could be kept on this device (core/attempts.ts, live-policy.ts row 6): another try is refused
+  // the same way, so the words name what helps.
+  NOT_DURABLE: 'err.notKept',
+  // A terminal Hub that only reads: another Hub holds this account's store, or it was opened read-only.
+  TERM_READ_ONLY: 'err.readOnlyHub',
 };
 
 // The standalone Hub (one HTML file) sends no payment: shared.js refuses every money route unsent with STANDALONE_HANDOFF.
@@ -124,8 +142,50 @@ function realmLimit(): ErrorWords {
   return href ? { key: 'err.realmLimit', link: { href, label: 'realmLimit.upgrade' } } : { key: 'err.realmLimit' };
 }
 
+// The proxy in front of a computer answered in the computer's place (core edgeCodes.ts): the computer is off, or its access
+// settings keep the Hub out. The person's own sign-in is fine then, so "Sign in again" is never the answer. The way on is
+// the computer, or its permissions, while the call names the computer.
+const EDGE: Readonly<Record<EdgeSays, { readonly key: ErrorWordKey; readonly to?: 'computer' | 'access' }>> = {
+  stopped: { key: 'err.computerStopped', to: 'computer' },
+  paused: { key: 'err.computerPaused', to: 'computer' },
+  starting: { key: 'err.starting' },
+  settingUp: { key: 'err.computerFinalizing' },
+  rulesPending: { key: 'err.computerRulesPending' },
+  noAnswer: { key: 'err.computerNoAnswer', to: 'computer' },
+  slow: { key: 'err.slow' },
+  password: { key: 'err.computerPassword', to: 'access' },
+  locked: { key: 'err.computerLocked', to: 'access' },
+};
+function edge(info: ErrorInfo, says: EdgeSays): ErrorWords {
+  const { key, to } = EDGE[says];
+  const id = to ? errorComputer(info) : null;
+  if (!id) return { key };
+  // The page finds the computer by the end of its id, whatever the name before it (computerSel).
+  const href = `/computers?sel=${computerSel({ id, name: 'computer' })}`;
+  return { key, link: to === 'access' ? { href: `${href}&tab=permissions`, label: 'computer.openAccess' } : { href, label: 'computer.open' } };
+}
+/** A 401 from a program on a computer is that computer's own access settings, never the Hub's sign-in. */
+const programRefusal = (info: ErrorInfo): boolean => {
+  const scope = info.status === 401 ? routeScopeOf(info.route) : null;
+  return scope === 'agent' || scope === 'kit';
+};
+
 const GATEWAY = new Set(['BAD_GATEWAY']);
 const RATE = new Set(['RATE_LIMITED', 'TOO_MANY_REQUESTS']);
+// One kind of change made too often: the API holds that change for a while, not the account's requests. The words say
+// which, when it goes on and what still works. An SSH key waits for its computer or for all keys of the account together,
+// under one code, so its words name no computer.
+const PACED: Readonly<Record<string, ErrorWordKey>> = {
+  COMPUTER_START_COOLDOWN: 'err.startedTooOften',
+  RAMDISK_CHANGE_COOLDOWN: 'err.ramdiskTooOften',
+  SSH_KEY_CHANGE_COOLDOWN: 'err.sshKeyTooOften',
+};
+/** A wait of up to an hour, in the language in use: "47 seconds", from two minutes on whole minutes, rounded up. */
+const waitOf = (ms: number): string => {
+  const seconds = Math.ceil(ms / 1000);
+  const say = (n: number, unit: 'second' | 'minute') => new Intl.NumberFormat(hubLocale(), { style: 'unit', unit, unitDisplay: 'long' }).format(n);
+  return seconds < 120 ? say(seconds, 'second') : say(Math.ceil(seconds / 60), 'minute');
+};
 
 // A leaf's words (perm.<leaf>.do, .right). core's ErrorInfo.perm is a routePerms.ts leaf only; errorWords.test.ts
 // holds a do and a right line for every one of them.
@@ -175,11 +235,19 @@ export function errorWords(info: ErrorInfo, opts: ErrorWordsOptions = {}): Error
   if (info.outcome === 'not_sent') return { key: code && LOCAL[code] ? LOCAL[code] : 'err.notSent' };
   const own = code ? opts.words?.[code] : undefined;
   if (own) return { key: own };
+  const says = edgeSays(code);
+  if (says) return edge(info, says);
+  // The same refusal where the Hub can sign in (core/computer-login.ts): its own sentence, and the same way to the permissions.
+  if (code === 'COMPUTER_LOGIN') return { ...edge(info, 'password'), key: 'err.computerLogin' };
   if (code === REALM_LIMIT_CODE) return realmLimit();
-  if (code && RATE.has(code)) return rate(info);
+  const paced = code && Object.hasOwn(PACED, code) ? PACED[code] : undefined;
+  if (paced && info.retryAfterMs) return { key: paced, vars: { wait: waitOf(info.retryAfterMs) } };
+  if (paced || (code && RATE.has(code))) return rate(info);
   if (code && GATEWAY.has(code)) return { key: opts.program ? 'err.starting' : 'err.server' };
-  if (code && CODES[code]) return { key: CODES[code] };
-  return byStatus(info, !!opts.program);
+  // The agent could not ask Hoody about its sign-in (core/loginCause.ts): its computer has no way to Hoody just now, no fault of a server.
+  if (info.loginCause === 'platform_unavailable') return { key: 'err.hoodyAway' };
+  const words: ErrorWords = code && CODES[code] ? { key: CODES[code] } : byStatus(info, !!opts.program);
+  return words.key === 'err.signedOut' && programRefusal(info) ? edge(info, 'password') : words;
 }
 
 /** Every key the map can answer (errorWords.test.ts: each has a sentence). */
@@ -188,6 +256,8 @@ export const ERROR_WORD_KEYS: readonly ErrorWordKey[] = [
     ...Object.values(CODES),
     ...Object.values(LOCAL),
     ...Object.values(HANDOFFS),
+    ...Object.values(EDGE).map((x) => x.key),
+    ...Object.values(PACED),
     'err.realmLimit',
     'err.pending',
     'err.stale',
@@ -197,6 +267,7 @@ export const ERROR_WORD_KEYS: readonly ErrorWordKey[] = [
     'err.rateLimitedIn',
     'err.starting',
     'err.server',
+    'err.hoodyAway',
     'err.noAnswer',
     'err.generic',
     'err.tokenLacks',

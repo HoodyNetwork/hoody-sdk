@@ -10,6 +10,11 @@
   "conv.send.dismissed": "Falls die Nachricht gesendet wurde, erscheint sie im Chat.",
   "conv.send.held": "Prüfe zuerst den Chat. Deine letzte Nachricht wurde möglicherweise bereits gesendet",
   "conv.send.unresolved": "Bei einer früheren Nachricht an diesen Chat ist der Versandstatus noch unklar. Prüfe sie zuerst.",
-  "conv.stop.unknown": "Der Vorgang wurde möglicherweise gestoppt. Im Chat siehst du, wann dieser Durchlauf endet.",
-  "conv.stop.refused": "Der Durchlauf wurde nicht gestoppt."
+  "conv.clear.title": "Unterhaltung leeren?",
+  "conv.clear.body": "Alle Nachrichten in diesem Chat werden gelöscht, auch für den Agenten. Das lässt sich nicht rückgängig machen.",
+  "conv.clear.confirm": "Leeren",
+  "conv.clear.wait": "/clear wartet, bis der Agent seine Antwort beendet hat. Es wurde nichts gesendet.",
+  "conv.clear.files": "Dieser Chat enthält Anhänge für die nächste Nachricht. Entferne sie zuerst auf der Seite „KI“. Es wurde nichts gesendet.",
+  "conv.stop.unknown": "Der Vorgang wurde möglicherweise gestoppt. Im Chat siehst du, wann diese Runde endet.",
+  "conv.stop.refused": "Die Runde wurde nicht gestoppt."
 }

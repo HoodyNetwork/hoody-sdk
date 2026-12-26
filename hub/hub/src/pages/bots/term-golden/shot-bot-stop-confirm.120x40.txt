@@ -3,34 +3,34 @@
  Computers             │  Chief  ● Working                                                    [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │    │ ┌──────────────────────────────────────────────────────────┐              19 days ago
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
+ Demo                  │    │ ┌──────────────────────────────────────────────────────────┐
  Vault                 │    │ │ Stop what Chief is doing?                          Esc × │
                        │      │ ──────────────────────────────────────────────────────── │
-On atlas ▾             │      │ Stop the reply the Bot was working on at Nov 11, 2026,   │message 19 days ago [Copy]
- Programs              │      │ 9:00 AM if it is still running. Tasks it started keep    │eploy of the shop failed?
- Schedules             │      │ running. You can stop them under Tasks.                  │
- Scripts               │    Ch│                                                          │
- Logs                  │    I │                                     [Cancel]   Stop now  │w.
- Tunnels               │      └──────────────────────────────────────────────────────────┘
- Notes                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
- AI    Waiting for you │    │ Task "Read deploy log" started on atlas.                                                █
- VMs                   │    │ ▸ Advanced details                                                                      █
-                       │                                                                                              █
-                       │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago   █
-                       │    │ The deploy failed because the build step ran out of memory. I suggest raising the       █
-                       │    │ limit to 2 GB.                                                                          █
-                       │                                                                                              █
-                       │                                                           Direct message 19 days ago [Copy]  █
-Account                │                                            Do that, but ask me before restarting anything.   █
- Plans & Billing       │                                                                                              █
- Referrals             │    Chief 19 days ago [Copy]                                                                  █
- Keys and tokens       │    Understood. I will change the limit and ask before any restart.                           █
- API                   │                                                                                              █
- Notifications      26 │    … Working… · 1 queued                                                             [Stop]  █
- Account               │    ! 1 task needs approval · 1 working                                                       █
+On atlas ▾             │    │ │ Stop the reply the Bot was working on at Nov 11, 2026,   │              19 days ago
+ Programs              │    │ │ 9:00 AM if it is still running. Tasks it started keep    │I suggest raising the
+ Schedules             │    │ │ running. You can stop them under Tasks.                  │
+ Scripts               │    │ │                                                          │
+ Logs                  │      │                                     [Cancel]   Stop now  │
+ Tunnels               │      └──────────────────────────────────────────────────────────┘message 19 days ago [Copy]
+ Notes                 │                                            Do that, but ask me before restarting anything.
+ AI    Waiting for you │
+ VMs                   │    Chief 19 days ago [Copy]
+                       │    Understood. I will change the limit and ask before any restart.
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
+                       │    │  Chief asks for your OK                                                              │  █
+                       │    │ For the task: Draft reply to a reader                                                │  █
+                       │    │                                                                                      │  █
+                       │    │ Run a command that changes files in the shop repository                              │  █
+Account                │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+ Plans & Billing       │    │ ▸ Why am I asked?                                                                    │  █
+ Referrals             │    │ The live conversation is unavailable                                                 │  █
+ Keys and tokens       │    │ [Open task]                                                                          │  █
+ API                   │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Notifications      26 │    ▘ Working on: Read deploy log ! 1 task needs approval · 1 queued · 19 d           [Stop]  █
+ Account               │                                                                                              █
                        │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
  + Rent servers        │    │ Message the Bot                                                                      │  █
  Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

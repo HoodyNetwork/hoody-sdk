@@ -9,7 +9,7 @@ import { freeTierRoute } from '@core';
 //                 POST /subserver-subscriptions/{id}/pay   POST /subserver-subscriptions/{id}/upgrade
 //                 PUT /subserver-subscriptions/{id}/auto-renew
 //   base scope:   GET /subserver-plans   GET /wallet/balances   GET /wallet/payment-availability
-//                 GET /wallet/github-bonus   POST /wallet/github-bonus/claim   GET /wallet/payments/{card|crypto}/intents/{id}
+//                 GET /wallet/payments/{card|crypto}/intents/{id}
 //                 POST /wallet/payments/card/checkout   POST /wallet/payments/crypto/invoice
 //                 GET /users/me/free-ai-usage   GET /mail/plans   GET /servers/available   GET /offers
 //                 POST /offers/{id}/reserve   POST /servers/{id}/rent   GET /reservations   GET /rentals
@@ -17,7 +17,7 @@ import { freeTierRoute } from '@core';
 // whose outcome is unknown is never resent under a new key (Check again only reads; a buy, pay, upgrade, reserve or
 // top-up is resent with the same key only after the person confirms "Send the same request again"; a rent, which has
 // none, is only read), and the key store is written and read back before the send.
-import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, queryClient, sourceReads, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
+import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, noteDecisionsUsed, queryClient, sourceReads, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
 import { formatDate, formatDateTime } from '@kit';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -38,7 +38,7 @@ import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.da
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
 import type { PaidRegion } from './plans-regions';
-import type { BonusResult, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
+import type { RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
 import { rentalServers, type RentalServer } from './inventory';
 import { onStorage } from './data.web';
 import { marketBalanceChanged, reservationsChanged, useAccount } from './servers/data';
@@ -60,12 +60,9 @@ export function autoRenewProves(identity: unknown, answers: readonly (readonly u
 export interface SwitchAsk {
   id: string;
   term: number;
-}
-/** The bonus claim: only an offer that reads `claimed === true` proves it. An unclaimed or incomplete offer proves nothing (a late commit). */
-export function claimProves(_identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
-  const reads = answers[0] ?? [];
-  const b = reads[reads.length - 1] as RawBonus | null | undefined;
-  return b && b.claimed === true ? 'applied' : undefined;
+  /** The schedule the price is shown for (plan, dates, renewal as the dialog reads them). It is not sent: it is part of
+   *  the read's key, so a price read for an earlier schedule is never shown for this one. */
+  schedule: string;
 }
 /** A billing-term change: only a row that now shows the term sent proves it (scheduled for the next renewal, or, sent
  *  as the running term, no switch scheduled any more). A row that still shows the old schedule proves nothing: the PUT
@@ -100,7 +97,6 @@ export function withSubTerms(sub: RawSub): RawSub {
 }
 const R = commerce.commerceRoutes;
 const AUTO_RENEW_LOCK = 'billing-auto-renew';
-const CLAIM_LOCK = 'billing-claim';
 const BILLING_TERM_LOCK = 'billing-term';
 const usageRoute = defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' });
 /** The email limits of each plan (no account data): the Plans cards' Email row. */
@@ -161,7 +157,8 @@ const source = coreSource(
           return q;
         },
       },
-      usage: { route: usageRoute, select: (r) => rec(r).data ?? {} },
+      // (noteDecisionsUsed: the live status asks nothing while less than half of the decisions may be left)
+      usage: { route: usageRoute, select: (r) => (noteDecisionsUsed(r), rec(r).data ?? {}) },
       // Each kind of purchase's email limits; an answer of another shape is a failed read (the row shows a dash).
       mailPlans: { route: mailPlansRoute, select: (r): MailPlans => parseMailPlans(rec(r).data) },
       balance: {
@@ -173,13 +170,6 @@ const source = coreSource(
           // Referral credit and what is owed are kept only as the API's dollar amounts ("12.40"); anything else is
           // null, never a guessed amount.
           return { general: g == null ? '' : String(g), referral: amountOrNull(d.referral_credit), owed: amountOrNull(d.referral_credit_owed) };
-        },
-      },
-      bonus: {
-        route: R.bonusRoute,
-        select: (r) => {
-          const d = rec(r).data;
-          return d && typeof d === 'object' ? d : null;
         },
       },
       // Shared by server management, the Free column, AI usage and checkout.
@@ -219,23 +209,6 @@ const source = coreSource(
         lock: BILLING_TERM_LOCK,
         lockKey: (v: { id: string; term_months: number }) => ({ id: v.id, term_months: v.term_months }),
         proves: billingTermProves,
-      },
-      claimBonus: {
-        route: R.claimRoute,
-        input: () => ({ body: {} }),
-        select: (r): BonusResult => {
-          const d = rec(rec(r).data);
-          const wait = d.retry_after_seconds;
-          return {
-            result: String(d.result ?? 'error'),
-            ...(typeof d.amount_usd === 'string' ? { amount_usd: d.amount_usd } : {}),
-            ...(typeof wait === 'number' && Number.isFinite(wait) && wait >= 0 ? { retry_after_seconds: wait } : {}),
-          };
-        },
-        reads: ['bonus', 'balance'],
-        lock: CLAIM_LOCK,
-        // Only an offer that now reads claimed proves the claim; an unclaimed read may precede a late commit.
-        proves: claimProves,
       },
     },
   },
@@ -358,6 +331,9 @@ export function placementChanged(): void {
   // second change that arrives meanwhile shares that one new read.
   const first = queryClient.getQueryCache().findAll({ predicate: (q) => (PLACE_LISTS(q.queryKey) || setup(q)) && q.state.fetchStatus === 'fetching' && q.state.data === undefined });
   void queryClient.invalidateQueries({ predicate: mine }).catch(() => undefined);
+  // A setup state no page shows now is forgotten: the page opened next waits for the new one, and never says "Get a
+  // server" from the answer before the purchase while that read runs.
+  queryClient.removeQueries({ type: 'inactive', predicate: (q) => q.queryKey.at(-1) === 'setup-state' });
   for (const q of first) {
     void Promise.resolve(q.promise)
       .catch(() => undefined)
@@ -378,7 +354,6 @@ export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => un
     void queryClient.invalidateQueries({ predicate: (q) => rentals(q.queryKey) }).catch(() => undefined);
   }
 }
-export const useBonus = () => source.useQuery<RawBonus | null>('bonus');
 /** The account's suspension state: the one read of GET /users/auth/me that Billing and Bare metal share (one request,
  *  one cache entry, one freshness), so both views always judge the same answer. */
 export const useIdentity = (): ReturnType<typeof useAccount> => useAccount();
@@ -454,7 +429,7 @@ function useChange<T>(key: string) {
     for (const h of held) any = (await mref.current.dismiss(h.vars, h.hold)) || any;
     return any;
   }, []);
-  // Core's own lock for this change: it survives remounts. A fresh read frees it only when its proof (autoRenew, claimBonus) shows the change.
+  // Core's own lock for this change: it survives remounts. A fresh read frees it only when its proof (autoRenew, billingTerm) shows the change.
   return { run, running, pending: m.pending, readBack: m.readBack, settle: m.settle, discard: m.discard, dismissHeld };
 }
 
@@ -529,7 +504,7 @@ export function useBillingTerm() {
 
 /** The price of one billing term at a subscription's next renewal (GET …/quote?action=switch); off while `ask` is null. */
 const useSwitchQuoteLive = (ask: SwitchAsk | null) =>
-  source.useQuery<SwitchQuote, SwitchAsk>('switchQuote', ask ?? { id: '', term: 1 }, { enabled: ask !== null });
+  source.useQuery<SwitchQuote, SwitchAsk>('switchQuote', ask ?? { id: '', term: 1, schedule: '' }, { enabled: ask !== null });
 /** Fixtures: a state's `switchQuotes` holds the API's switch quotes by term (months), parsed as the live read does. */
 const useSwitchQuoteFx = (ask: SwitchAsk | null): Async<SwitchQuote> => {
   const q = source.useQuery<Record<string, unknown>>('switchQuotes');
@@ -552,41 +527,6 @@ export function heldRowsOf(list: readonly { identity: unknown; hold?: string | n
     else all = true;
   }
   return { ids, all: all || (pending && ids.size === 0) };
-}
-/** When a rate-limited bonus claim may be tried again (epoch ms), per account: kept outside the card, so leaving the
- *  Wallet and coming back (a remount) still waits out the server's wait. Memory only, for this tab. */
-const bonusCoolUntil = new Map<string, number>();
-const bonusCoolSubs = new Set<() => void>();
-const bonusCoolStore = {
-  subscribe(l: () => void) {
-    bonusCoolSubs.add(l);
-    return () => void bonusCoolSubs.delete(l);
-  },
-  set(account: string, at: number | null) {
-    if (at === null) bonusCoolUntil.delete(account);
-    else bonusCoolUntil.set(account, at);
-    for (const l of bonusCoolSubs) l();
-  },
-};
-/** The account shown's bonus cooling: `until` (epoch ms, 0 when none), `start(ms)` from now, `end()`. */
-export function useBonusCooling(): { account: string; until: number; start: (ms: number) => void; end: () => void } {
-  const account = useCore().account ?? '';
-  const until = useSyncExternalStore(bonusCoolStore.subscribe, () => bonusCoolUntil.get(account) ?? 0);
-  const start = useCallback((ms: number) => bonusCoolStore.set(account, Date.now() + ms), [account]);
-  const end = useCallback(() => bonusCoolStore.set(account, null), [account]);
-  return { account, until, start, end };
-}
-/** Tests: forget every account's cooling. */
-export function resetBonusCooling(): void {
-  bonusCoolUntil.clear();
-}
-export function useClaimBonus() {
-  const c = useChange<BonusResult>('claimBonus');
-  const { run } = c;
-  // The claim has no variables; an empty object keeps its lock addressable by hold.
-  const runClaim = useCallback(() => run({}), [run]);
-  const holds = useCallback(() => heldUnder(CLAIM_LOCK, () => ({})), []);
-  return { ...c, run: runClaim, holds };
 }
 
 // ── Checkout (buy, pay, upgrade, rent, reserve) ─────────────────────────────────────
@@ -1363,14 +1303,25 @@ export function usePaymentReturnLive(): Async<ReturnState | null> {
   }, []);
 }
 
-function useResumeLive(): Async<Resume> {
+// Moves on when a purchase went through and its note was cleared (endResume): a band that read the note before reads
+// again, so it never offers to continue a purchase that is done.
+let resumeEnds = 0;
+const resumeSubs = new Set<() => void>();
+const onResumeEnd = (l: () => void): (() => void) => {
+  resumeSubs.add(l);
+  return () => void resumeSubs.delete(l);
+};
+const resumeEndsNow = (): number => resumeEnds;
+
+export function useResumeLive(): Async<Resume> {
+  const ends = useSyncExternalStore(onResumeEnd, resumeEndsNow, resumeEndsNow);
   return useAsync(async (): Promise<Resume> => {
     const b = commerce.readBuyResume() as { plan?: string; pay?: string; domain?: string; title?: string } | null;
     if (b && typeof b.plan === 'string') return { kind: 'buy', plan: b.plan };
     if (b && typeof b.pay === 'string') return { kind: 'pay', sub: b.pay };
     if (b && typeof b.domain === 'string') return { kind: 'domain', path: b.domain, title: b.title ?? '' };
     return commerce.marketResume() ? { kind: 'market' } : null;
-  }, []);
+  }, [ends]);
 }
 const subHandleOf = subHandle;
 
@@ -1917,6 +1868,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   useEffect(() => {
     if (phaseNow !== 'done' && phaseNow !== 'already') return;
     purchaseChanged(kind, balance, subsRead);
+    endResume(kind, target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseNow]);
 
@@ -2375,6 +2327,14 @@ export function markResume(kind: CheckoutKind, target: CheckoutTarget | null, ti
   else if (kind === 'pay' && target.subId) commerce.writePayResume(own, { id: target.subId }, { title, name: target.server });
   else if (kind === 'rent' || kind === 'reserve')
     commerce.setMarketResume({ kind: kind === 'rent' ? 'stock' : 'offer', id: target.item }, String(target.days ?? ''));
+}
+/** That purchase went through: nothing is left to continue after Add funds. */
+export function endResume(kind: CheckoutKind, target: Pick<CheckoutTarget, 'item' | 'subId' | 'familyId'> | null | undefined): void {
+  const id = kind === 'buy' ? target?.familyId : kind === 'pay' ? target?.subId : target?.item;
+  if (!id || kind === 'upgrade') return;
+  commerce.clearResumeOf(kind, id);
+  resumeEnds += 1;
+  resumeSubs.forEach((l) => l());
 }
 
 /** A purchase of this listing is still unconfirmed in core (a rent marker or a kept reservation). */

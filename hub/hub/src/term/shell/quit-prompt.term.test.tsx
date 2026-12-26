@@ -5,9 +5,11 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { useState } from 'react';
 import type { PageManifest } from '@kit/page';
-import { queryClient, registerSwitchGuard } from '@core';
+import { queryClient, registerSwitchGuard, switchLosses } from '@core';
 import { discoverPages, visiblePages } from '../../app/pages';
+import { useSayDraft } from '../../pages/bots/sayDrafts';
 import { fixtureBoot } from '../app/boot';
 import { beginTermSession, type TermSession } from '../env/session';
 import type { TermBoot } from '../app/lifecycle';
@@ -61,8 +63,9 @@ test('q with unsaved work asks, and the button that leaves says so', async () =>
     const f = await until((x) => x.includes(strings['leave.intro']));
     expect(f).toContain(strings['leave.intro']);
     expect(f).toContain(LOSS);
-    expect(f).toContain(`[ ${web['leave.stay']} (n) ]`);
-    expect(f).toContain('[ Leave anyway (y) ]');
+    // The shared button face; the footer names their keys once.
+    expect(f).toContain(`[${web['leave.stay']}]  [Leave anyway]`);
+    expect(f).toContain(strings['leave.keys']);
     expect(f).not.toContain(web['leave.confirm']!);
     expect(quits).toEqual([]);
     // n stays: the prompt closes and nothing left.
@@ -70,6 +73,35 @@ test('q with unsaved work asks, and the button that leaves says so', async () =>
     expect(after).not.toContain(strings['leave.intro']);
     expect(quits).toEqual([]);
   } finally { off(); }
+});
+
+test('q with words typed to a Bot asks and names them, also after its box closed; n keeps them', async () => {
+  await t?.dispose();
+  const quits: string[] = [];
+  const at: { draft: ReturnType<typeof useSayDraft> | null; close: () => void } = { draft: null, close: () => {} };
+  function Box() { at.draft = useSayDraft('computer~helper', 'uid-1'); return null; }
+  function Page() { const [on, setOn] = useState(true); at.close = () => setOn(false); return on ? <Box /> : null; }
+  const app = createTermApp({ pages, queryClient, path: '/schedules', onQuit: () => quits.push('quit') });
+  t = await drawTest(<>{app.element}<Page /></>, { width: 80, height: 24 });
+  await until((f) => f.includes('HOODY') && !f.includes('Loading…'));
+  try {
+    at.draft!.setText('A long first message');
+    at.close();
+    await t.settle();
+    // A realm switch keeps the words, so it is not asked about them.
+    expect(switchLosses()).toEqual([]);
+    await key('q');
+    const f = await until((x) => x.includes(strings['leave.botDraft']));
+    expect(f).toContain(strings['leave.botDraft']);
+    expect(quits).toEqual([]);
+    expect(await key('n')).not.toContain(strings['leave.intro']);
+    expect(at.draft!.now()).toBe('A long first message');
+    at.draft!.setText('');
+    await key('q');
+    // A moment later: `q` waits for a letter after it (keymap.ts LEAVE_SETTLE_MS).
+    for (let i = 0; i < 60 && quits.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(quits).toEqual(['quit']);
+  } finally { at.draft?.setText(''); }
 });
 
 test('the prompt\'s own words: the button and the running-work line say leave; the web\'s say go on', () => {

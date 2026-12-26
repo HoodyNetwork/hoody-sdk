@@ -2,12 +2,13 @@
   "title.add": "Add a hook",
   "title.edit": "Edit this hook",
   "title.done": "Hook saved",
-  "field.event": "Runs",
+  "danger": "It runs on {{computer}}, as you, every time, and can change or delete files.",
+  "field.event": "When it runs",
   "field.matcher": "Only for the tool",
   "field.matcher.hint": "Empty: any tool.",
   "field.command": "Command",
   "field.timeout": "Time limit (seconds)",
-  "field.timeout.hint": "Empty: the agent's default.",
+  "field.timeout.hint": "Empty: the usual limit.",
   "field.name": "Name",
   "field.description": "What it does",
   "field.savedIn": "Saved in",
@@ -93,6 +94,6 @@
   "remove.unread": "Not sent: the list could not be read again for this press, so nothing was removed. Try again.",
   "remove.unsafe": "The old hook cannot be removed from here now. Nothing was removed: look at the list.",
   "refuse.when": "This hook has a condition this page cannot show, so a replacement could not carry it. Nothing is sent.",
-  "refuse.when_event": "This hook runs only when a condition holds, and only \"When the agent finishes a turn\" and \"When a helper finishes\" take one: keep one of those. Nothing is sent.",
+  "refuse.when_event": "This hook runs only when a condition holds, and only \"When an agent finishes an answer\" and \"When a helper finishes\" take one: keep one of those. Nothing is sent.",
   "notsent.CAPABILITY_MISSING": "This hook has a condition, and the agent on this computer does not support conditions, so the new hook would lose it. Update the agent. Nothing was changed."
 }

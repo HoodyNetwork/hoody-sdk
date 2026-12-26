@@ -6,7 +6,7 @@
   "ap.strict": "Her seferinde sor",
   "ap.strictShort": "Komutlardan, dosya değişikliklerinden, değişiklik yapan web isteklerinden, bilgisayar işlemlerinden, görüntülerden ve bildirimlerden önce sorar. Yardımcılar, hook'larınız ve MCP sunucuları kapalı kalır.",
   "ap.why.q": "“Her seferinde sor” açıkken bile hangi işlemler onay istemez?",
-  "ap.why.a": "Okuma, arama ve görevler hiçbir zaman onay istemez. Hafızayı kaydetme ve TODO düzenlemeleri de onay istemez.",
+  "ap.why.a": "Okuma, arama ve görevler hiçbir zaman onay istemez. Hafızayı kaydetme ve görev listesi düzenlemeleri de onay istemez.",
   "ap.why.more": "“Her seferinde sor” seçeneğinin değiştirdiği tüm ayarlar",
   "ap.locked": "Bu bilgisayarın politikası belirler.",
   "ap.busy": "Ajan şu anda çalışıyor veya sizi bekliyor. Bu yanıt tamamlanınca onay ayarlarını değiştirin.",

@@ -10,7 +10,7 @@
 // nothing to press (it moves on to Get a computer by itself), and never names a free server.
 // When the state moves on by itself (a read again after the browser check, the free server added), the computer list is
 // read again too, so a computer that came is shown.
-import { Band, Button, ConfirmDialog, EmptyState, ErrorState, FreePlanAvailability, NotifyHint, useGo, useStrings } from '@kit';
+import { Band, Button, ConfirmDialog, Drawing, EmptyState, ErrorState, FreePlanAvailability, NotifyHint, artComputerNone, artComputerStarting, useGo, useStrings } from '@kit';
 import { reinstalledOffers, useRealms } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { useCreate, useZeroState, type ZeroKind } from '../data';
@@ -38,7 +38,7 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   const out = useOut();
   const go = useGo();
   const kind = zero.kind;
-  const offers = reinstalledOffers(zero.room);
+  const offers = reinstalledOffers(zero.room, zero.reserved, zero.reservedUnread);
   // Check again: the setup and the computer list read again (a computer may have come). Never a claim or a send.
   const again = () => { void zero.refetch(); onDone(); };
   const invite = useInviteCode(again);
@@ -69,6 +69,8 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
             Held band. Never shown as failed. */}
         <EmptyState
           icon="computer"
+          // A held create does not move on by itself: no lights that take turns.
+          picture={zero.held ? undefined : <Drawing art={artComputerStarting} />}
           title={t('zero.provisioning.title')}
           /* A login that may not create cannot open the drawer that checks it: say who can, and where. */
           body={t(!zero.held ? 'zero.provisioning.body' : onCreate ? 'zero.provisioning.heldBody' : 'zero.provisioning.heldNoCreate')}
@@ -131,6 +133,7 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
         <EmptyState
           // A login that may not get computers: its one hint is the login that can.
           icon={onCreate ? 'computer' : 'info'}
+          picture={onCreate ? <Drawing art={artComputerNone} /> : undefined}
           title={t('zero.empty.title')}
           body={elsewhere ? t('zero.empty.bodyElsewhere') : onCreate ? t('zero.empty.body') : t('zero.empty.bodyNoCreate')}
           // Not the first computer when the account has one in another realm.
@@ -144,7 +147,9 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   // Three are left. A plan bought and still being set up: the page reads it again by itself (core useSetupState and the
   // placement read), so nothing is to be pressed. Access ended: Renew. The server its computers ran on was reinstalled:
   // nothing to renew, they are deleted in Projects (each project's Computers tab). Its room could not be read: said, with
-  // a read again; Rent stays (core reinstalledOffers), so the account is never stuck.
+  // a read again; Rent stays (core reinstalledOffers), so the account is never stuck. A new machine that is reserved is
+  // said beside either, with the way to it, and after a reinstall no second one is offered. So are reservations that could
+  // not be read: one may be there.
   const setting = kind === 'paidSetup';
   const ended = kind === 'expired';
   const gone = !setting && !ended;
@@ -152,20 +157,31 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   // Beside it a new computer: Create when there is a server or slice to create on, Rent unless one is known to have room.
   const getOne = gone && offers.create && onCreate ? <Button variant="secondary" icon="plus" onPress={onCreate}>{t('action.get')}</Button> : null;
   const rent = gone && offers.rent && out.has.market ? <Button variant="secondary" onPress={() => out.market()}>{t('zero.capacity.rent')}</Button> : null;
+  const projects = gone ? <Button variant="primary" onPress={() => go(links.projects)}>{t('zero.reinstalled.projects')}</Button> : null;
+  const renew = ended && out.has.buy ? <Button variant="primary" onPress={() => out.billing()}>{t('zero.expired.renew')}</Button> : null;
   return (
     <div className={s.stack}>
-      <EmptyState
+      {!setting && (offers.reserved || offers.unread) ? <FreePlanAvailability
+        mode={offers.reserved ? 'paidReserved' : 'reservedUnread'}
+        icon={ended ? 'error' : 'warn'}
+        title={t(ended ? 'zero.expired.title' : 'zero.reinstalled.title')}
+        body={t(ended ? 'zero.expired.body' : offers.create ? 'zero.reinstalled.body' : 'zero.reinstalled.bodyUnknown')}
+        action={projects || renew ? <>{projects}{getOne}{renew}</> : undefined}
+        destinations={availabilityLinks}
+        // Room unknown: the band under the card has the read again.
+        onRefresh={roomUnknown ? undefined : again}
+      /> : <EmptyState
         icon={setting ? 'computer' : ended ? 'error' : 'warn'}
+        picture={setting ? <Drawing art={artComputerStarting} /> : undefined}
         title={t(setting ? 'zero.paidSetup.title' : ended ? 'zero.expired.title' : 'zero.reinstalled.title')}
         // No server left to make a computer on: the new one comes from a rented server. Room unknown (the server list could
         // not be read): no Create is offered, so the body promises none; the band says why.
         body={t(setting ? 'zero.paidSetup.body' : ended ? 'zero.expired.body'
           : zero.room === 'none' ? 'zero.reinstalled.bodyRent' : roomUnknown ? 'zero.reinstalled.bodyUnknown' : 'zero.reinstalled.body')}
         hint={setting ? t('zero.paidSetup.hint') : undefined}
-        action={gone ? <Button variant="primary" onPress={() => go(links.projects)}>{t('zero.reinstalled.projects')}</Button>
-          : ended && out.has.buy ? <Button variant="primary" onPress={() => out.billing()}>{t('zero.expired.renew')}</Button> : undefined}
+        action={projects ?? renew ?? undefined}
         secondary={getOne || rent ? <>{getOne}{rent}</> : undefined}
-      />
+      />}
       {roomUnknown ? <Band tone="warn" /* noDetails: the setup answers only that the server list could not be read (room unknown); no rejection reaches this page */ actions={<Button variant="secondary" size="sm" icon="reload" busy={zero.isFetching} onPress={again}>{t('zero.retry')}</Button>}>{t('zero.reinstalled.serversDown')}</Band> : null}
       {receipt}
     </div>

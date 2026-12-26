@@ -1,18 +1,23 @@
 // App marks, row menus and the shared browser and terminal launch picker.
 import { hostEnv } from '@core';
-import { ActionMenu, DataTable, Icon, Monogram, useStrings, type DataTableProps, type MenuEntry } from '@kit';
+import { ActionMenu, DataTable, Icon, useStrings, type DataTableProps, type MenuEntry } from '@kit';
 import type { ReactNode } from 'react';
 import strings from '../strings.en.json';
 import { agentById } from '../agents';
+import { appIcon } from '../categories';
+import type { LauncherCards } from './AppLauncher';
 import type { LaunchPick, PickHost } from './pick';
 import l from './launch.module.css';
 
-/** Show an agent’s logo or the app’s initials. */
-export function AppMark({ name, agent }: { name: string; agent?: string | undefined }) {
-  const brand = agentById(agent);
-  return brand
-    ? <Icon name={brand.mark} size="lg" tone="ink" />
-    : <Monogram name={name} size="md" tintKey={name.trim().toLowerCase()} />;
+/** An app's one mark, the same in every list: an agent's logo, the icon that fits the app, or the icon of any program. */
+export function AppMark({ name, id, agent }: { name: string; id?: string | undefined; agent?: string | undefined }) {
+  return <Icon name={agentById(agent)?.mark ?? appIcon(id, name) ?? 'programs'} size="lg" tone="ink" />;
+}
+
+/** The same mark on a host's tile; the host's letter stands for an app no icon fits. */
+export function cardMark(cards: LauncherCards, name: string, id?: string, agent?: string): ReactNode {
+  const icon = agentById(agent)?.mark ?? appIcon(id, name);
+  return icon ? cards.mark(icon) : cards.letter(name);
 }
 
 /** The rail normally reveals its dots on hover. This picker keeps them visible alongside the

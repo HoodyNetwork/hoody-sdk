@@ -39,9 +39,9 @@ async function open(pick: (text: string) => boolean, title: string): Promise<{ r
   const head = (await screen.findByRole('heading', { name: title })).closest('header') as HTMLElement;
   return { router, head };
 }
-const openWeb = () => open((x) => /\b3000\b/.test(x) && x.includes(strings['kind.expose']), `${strings['kind.expose']} :3000`);
-/** The web-address section (its own heading's section). */
-const webSection = () => screen.getByRole('heading', { name: strings['col.address'] }).closest('section') as HTMLElement;
+const openWeb = () => open((x) => /\b3000\b/.test(x) && x.includes(strings['kind.expose']), `:3000 · ${strings['kind.expose']}`);
+/** The "who can open it" section of a web address (its own heading's section, right under the address). */
+const whoSection = () => screen.getByRole('heading', { name: strings['access.who'] }).closest('section') as HTMLElement;
 /** The open menu's rows in order: a menu item's name, or '-' for a rule. */
 async function menuRows(head: HTMLElement): Promise<string[]> {
   await userEvent.click(within(head).getByRole('button', { name: /more/i }));
@@ -65,9 +65,9 @@ describe('tunnels detail: its controls', () => {
     expect(rows[6]).toContain('…');
   });
 
-  it('Access settings and Keys are the web-address section\'s own actions, not loose links elsewhere', async () => {
+  it('Access settings and Keys are the own actions of the section "who can open it", not loose links elsewhere', async () => {
     await openWeb();
-    const web = webSection();
+    const web = whoSection();
     expect(within(web).getByRole('button', { name: strings['access.settings'] })).toBeInTheDocument();
     expect(within(web).getByRole('button', { name: strings['access.keys'] })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: strings['access.settings'] })).toHaveLength(1);
@@ -100,7 +100,7 @@ describe('tunnels detail: its controls', () => {
 
   it('Access settings opens the computer\'s Ports & addresses tab', async () => {
     const { router } = await openWeb();
-    await userEvent.click(within(webSection()).getByRole('button', { name: strings['access.settings'] }));
+    await userEvent.click(within(whoSection()).getByRole('button', { name: strings['access.settings'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     expect(search(router).sel).toBe(SEL);
     expect(search(router).tab).toBe('ports');
@@ -108,14 +108,14 @@ describe('tunnels detail: its controls', () => {
 
   it('Keys opens Keys', async () => {
     const { router } = await openWeb();
-    await userEvent.click(within(webSection()).getByRole('button', { name: strings['access.keys'] }));
+    await userEvent.click(within(whoSection()).getByRole('button', { name: strings['access.keys'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 
   it('at phone width both stay buttons with words on the line "Who can open it", none in a menu', async () => {
     contentWidth(390);
     const first = await openWeb();
-    const web = webSection();
+    const web = whoSection();
     expect(within(web).queryByRole('button', { name: /more/i })).toBeNull();
     expect(within(web).getByRole('button', { name: strings['access.keys'] })).toBeInTheDocument();
     await userEvent.click(within(web).getByRole('button', { name: strings['access.settings'] }));
@@ -127,7 +127,7 @@ describe('tunnels detail: its controls', () => {
   it('at phone width Keys opens Keys with one press', async () => {
     contentWidth(390);
     const { router } = await openWeb();
-    await userEvent.click(within(webSection()).getByRole('button', { name: strings['access.keys'] }));
+    await userEvent.click(within(whoSection()).getByRole('button', { name: strings['access.keys'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 

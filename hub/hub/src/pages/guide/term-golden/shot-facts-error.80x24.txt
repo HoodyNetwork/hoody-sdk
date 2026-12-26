@@ -2,7 +2,7 @@
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
- ▌Ask your agent  Connect  Skills  Build your own  Every link  Bots  Tools    ▀
+ ▌Ask your agent  Connect  Skills  Build your own  Every link  Bots  Tools    █
   Try this  Realms  Topics  Keyboard  Look
  ── Ask your agent ───────────────── [What is Hoody?]  ✦ Open Agent (Alt+J)  ─
  Every computer comes with its own agent. Tell it what to build, watch
@@ -13,12 +13,12 @@
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
  terminals, desktops, browsers and files.
-  AI chats
-  Coding agents   CLI                                  Pick a computer first
- ▌CLI             1. Install
-  SDK              curl -fsSL https://install.hoody.com | sh         [copy]
-  HTTP API        2. Or install with npm
-  SSH              npm install -g hoody-sdk                          [copy]
-  Browser         3. Sign in (the CLI remembers this platform)
-                   hoody login                                       [copy]
+  AI chats       CLI                                     Pick a computer first
+  Coding agents  1. Install
+ ▌CLI             curl -fsSL https://install.hoody.com | sh            [copy]
+  SDK            2. Or install with npm
+  HTTP API        npm install -g hoody-sdk                             [copy]
+  SSH            3. Sign in (the CLI remembers this platform)
+  Browser         hoody login                                          [copy]
+                 4. See your computers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

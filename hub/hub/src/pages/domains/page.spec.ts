@@ -117,7 +117,7 @@ test('find: each name gets its answer, and an available one opens its checkout w
   await expect(results.filter({ hasText: 'ada-labs.shop' })).toContainText(strings['check.status.available']);
   await expect(results.filter({ hasText: 'taken-name.com' })).toContainText(strings['check.status.taken']);
   await expect(results.filter({ hasText: 'ada.unknownending' })).toContainText(strings['check.status.unsupported_tld']);
-  await results.filter({ hasText: 'ada-labs.shop' }).getByRole('button', { name: strings['find.seePrice'] }).click();
+  await results.filter({ hasText: 'ada-labs.shop' }).getByRole('button', { name: strings['buy.ctaNoPrice'], exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Buy ada-labs.shop' });
   await expect(drawer.getByText('$2.99', { exact: true })).toBeVisible();
   // Then each year, and the ending's late renewal price.

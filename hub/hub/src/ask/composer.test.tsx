@@ -17,6 +17,26 @@ function chip(shown: boolean | null, busy: boolean, setAuto: (v: boolean) => voi
   return screen.getByRole('switch') as HTMLInputElement;
 }
 
+it.each([[true, 1], [false, 0]] as const)('the agent has to be signed in first (%s): the box says so before the message goes', (needLogin, n) => {
+  const eng = { autoShown: () => false, send: () => false, setAuto: () => {}, attBlock: () => null } as unknown as AskEngine;
+  const snap = {
+    auto: { cap: true, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null,
+    needLogin, sendable: true, att: { items: [], refused: [], dropped: false },
+  } as unknown as Snapshot;
+  render(<Composer eng={eng} snap={snap} computer="box" draft="" setDraft={() => {}} note={null} onDismissNote={() => {}} flash={false} inputRef={{ current: null }} onTyping={() => {}} />);
+  expect(screen.queryAllByText(strings['ask.signInNote'])).toHaveLength(n);
+});
+
+it('a text file over the limit is told its size as the limit counts: 30 × 1024 bytes is "30 KB" beside "24 KB"', () => {
+  const eng = { autoShown: () => false, send: () => false, setAuto: () => {}, attBlock: () => null } as unknown as AskEngine;
+  const snap = {
+    auto: { cap: true, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null,
+    needLogin: false, sendable: true, att: { items: [], refused: [{ key: 'ask.attTextBig', name: 'huge.log', size: 30 * 1024 }], dropped: false },
+  } as unknown as Snapshot;
+  render(<Composer eng={eng} snap={snap} computer="box" draft="" setDraft={() => {}} note={null} onDismissNote={() => {}} flash={false} inputRef={{ current: null }} onTyping={() => {}} />);
+  expect(screen.getByText(/^huge\.log is 30 KB\. Text files up to 24 KB /)).toBeTruthy();
+});
+
 describe('Approve automatically chip', () => {
   it('an unknown mode while an Off write is out shows "Not known", not a plain Off switch', () => {
     const sw = chip(null, true);

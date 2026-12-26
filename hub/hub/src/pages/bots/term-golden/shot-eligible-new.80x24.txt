@@ -1,24 +1,6 @@
  New Bot                                                              [× Close]
  A Bot is an assistant on one of your computers.
  ──────────────────────────────────────────────────────────────────────────────
- Computer                               Name                                  █
- ┃ Choose a computer ▾                  │ plucky-ruby-… [Suggest another name]█
- With All realms selected, you’ll                                             █
- create a Global Bot. For a Bot in just                                       █
- one realm, select it in the realm menu                                       █
- first.                                                                       █
- ─────────────────────────────────────────────────────────────────────────────█
- Permissions and access                                                       █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Allow everything                                                     [■ on ] █
- This Bot’s tasks can run commands and change files without asking
- you. You can turn this off later in Settings → Behaviour.
-
- Public link                                                          [□ off]
- Gives this Bot its own address ending in .hoody.bot, for people and
- apps you give a key.
- ──────────────────────────────────────────────────────────────────────────────
- Choose a computer to create this Bot.
-                                                          [Cancel]  Create Bot
+ · Get a server for your first Bot
+   Take a shared plan, or rent a whole machine.
+    Get a server   Have an invite code?

@@ -1,24 +1,24 @@
  New agent                                                            [× Close]
+ A role you can start a chat with, or ask a Bot's helper to work as.
  ──────────────────────────────────────────────────────────────────────────────
  Name * (required)                                                            █
  │ team-notes                                                                 █
+ Small letters, numbers, - and _.                                             █
                                                                               █
- Description                                                                  █
- │ ___________________________________________________________________________█
+ What it is good for                                                          █
+ │ Writes the release notes for our app                                       █
                                                                               █
  Instructions                                                                 █
- │                                                                            █
+ │ Read what changed since the last release. Write one short line for each    █
+   change, for people who use the app. Leave out internal work.               █
                                                                               █
-                                                                              █
-                                                                              █
-                                                                              █
- Model                               The chat's model          [Change model] █
-                                                                              █
+                                                                              ▀
 
- Tools                               All tools                 [Choose tools]
- Choose built-in tools, or leave
+ Model                               The chat's model          [Change model]
  ──────────────────────────────────────────────────────────────────────────────
  ✗ Didn't go through                                   [Cancel]  [Create agent]
  This computer’s agent needs an update before you can
- create agents here.
+ create agents here. A restart brings the latest
+ version.
+ Restart atlas
  Details

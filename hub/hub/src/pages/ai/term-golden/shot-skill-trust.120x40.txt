@@ -2,39 +2,39 @@
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │  ▌Skills   Instructions   Memory
  Files                 │  ‹ Skills  Esc
- Bots                  │  deploy-check  ● On
+ Bots                  │  deploy-check  ● On, needs your trust
  Email               3 │  Check a deploy before it goes out.
  Domains               │
- Board                 │  Use
- Demo                  │  [■ on ] Agents can use this skill
- Vault                 │          Turns deploy-check on or off for every agent in this realm. It does not change trust.
-                       │  On, but not trusted: agents see its name only and its commands do not run.
-On atlas ▾             │  What on and trusted mean
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  Agents can use it                                                                    [■ on ]
+                       │  It is on, but agents see only its name until you trust it.
+On atlas ▾             │
  Programs              │
  Schedules             │
- Scripts               │  ── Trust ────────────────────────────────────────────────────────────────────────────────────
- Logs                  │
- Tunnels               │  ● Not trusted                                                            [Review and trust…]
- Notes                 │  Installed and not trusted: its description
-▌AI    Waiting for you │  and instructions are withheld and its
- VMs                   │  commands do not run.
+ Scripts               │
+ Logs                  │  Trust
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │
+▌AI    Waiting for you │  Installed from                               skill hub · hoody/deploy-check
+ VMs                   │
+                       │  ● Not trusted yet                                                        [Review and trust…]
+                       │  Until you trust it, agents can’t read its
+                       │  instructions and its commands do not run.
                        │
                        │
-                       │
-                       │
-                       │  Files in this skill
-                       │  This skill has no other files.
-Account                │
- Plans & Billing       │  SKILL.md                                                                               [Read]
- Referrals             │    Markdown
+                       │  If you trust it, these run on this computer, as you, each time an agent loads it.
+Account                │                                                                                        [copy]
+ Plans & Billing       │   git status --short
+ Referrals             │  ▸ What on and trusted mean
  Keys and tokens       │
- API                   │  Details
- Notifications      26 │  Installed from          skill hub · hoody/deploy-check
- Account               │  Where                   Your skills
-                       │  Tools it asks for (a    None
- + Rent servers        │  hint)
- Guide                 │  Folder                  /home/ada/.hoody/skills/deploy-check  [copy]
- Support             2 │  Runs when it loads      git status --short
-                       │  (once trusted)
+ API                   │
+ Notifications      26 │  Files in this skill
+ Account               │  This skill has no other files.
+                       │
+ + Rent servers        │  SKILL.md                                                                               [Read]
+ Guide                 │    Markdown
+ Support             2 │
+                       │  ▸ Technical details  Its folder, and the model and tools it asks for.
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

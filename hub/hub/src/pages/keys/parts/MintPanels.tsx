@@ -104,12 +104,15 @@ export function ShownPanel({
 
 export function PendingPanel({
   candidates,
+  undated = false,
   named,
   failed,
   checked,
   settled = false,
 }: {
   candidates: readonly Key[];
+  /** The list could not be read before the send: the keys listed may be older ones (never said to have appeared since). */
+  undated?: boolean;
   /** The send named its key; without a name no listed key can be told to be it. */
   named: boolean;
   failed: boolean;
@@ -135,12 +138,12 @@ export function PendingPanel({
       {listed && (
         <>
           <SubSection
-            title={t("pd.found")}
+            title={t(undated ? "pd.foundAny" : "pd.found")}
             state={{ kind: "ready" }}
-            description={t(named ? "pd.appeared" : "pd.appearedUnnamed")}
+            description={t(undated ? "pd.anyTime" : named ? "pd.appeared" : "pd.appearedUnnamed")}
           >
             <ItemList
-              label={t("pd.table")}
+              label={t(undated ? "pd.foundAny" : "pd.table")}
               items={candidates.map((k) => ({
                 id: k.id,
                 title: k.name || t("unnamed"),
@@ -148,20 +151,23 @@ export function PendingPanel({
               }))}
             />
           </SubSection>
-          <SubSection
-            title={t("pd.stepsLabel")}
-            description={t(settled ? "pd.settled" : "pd.next")}
-          >
-            {settled && (
-              <Facts
-                columns={1}
-                items={[
-                  { label: t("pd.ifYours"), value: t("pd.stepYours") },
-                  { label: t("pd.ifNotYours"), value: t("pd.stepNotYours") },
-                ]}
-              />
-            )}
-          </SubSection>
+          {/* Keys of unknown age come with no "delete it": one of them may be an older key that is in use. */}
+          {!undated && (
+            <SubSection
+              title={t("pd.stepsLabel")}
+              description={t(settled ? "pd.settled" : "pd.next")}
+            >
+              {settled && (
+                <Facts
+                  columns={1}
+                  items={[
+                    { label: t("pd.ifYours"), value: t("pd.stepYours") },
+                    { label: t("pd.ifNotYours"), value: t("pd.stepNotYours") },
+                  ]}
+                />
+              )}
+            </SubSection>
+          )}
         </>
       )}
       {checked && (

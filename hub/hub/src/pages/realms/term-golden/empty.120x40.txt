@@ -17,16 +17,16 @@ On this computer       │  │ ________________________________________________
  Tunnels               │  Kept on this device only.
  Notes                 │
  AI                    │
- VMs                   │  Questions
-                       │  ▸ What is a realm?
-                       │  ▸ What is in a new realm?
-                       │  ▸ Does adding a computer here take it out of its other realms?
-                       │  ▸ Can I make a new computer in an empty realm?
-                       │  ▸ How do keys and shares work with a realm?
-                       │  ▸ What else belongs to a realm?
-Account                │  ▸ Does a realm cost anything?
- Plans & Billing       │  ▸ Where are the name and colour kept?
- Referrals             │  ▸ How do I switch realms, or remove one I don't need?
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications         │
@@ -34,7 +34,7 @@ Account                │  ▸ Does a realm cost anything?
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support               │  ▸ Questions  5
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                             [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

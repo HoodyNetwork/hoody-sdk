@@ -185,6 +185,19 @@ test('before the first frame a Ctrl-C leaves at once; from the first frame on ev
   expect(input.listenerCount('data')).toBe(n - 1);
 });
 
+test('an input that a question before the Hub left paused (the local lock\'s password) brings its keys to the Hub again', async () => {
+  const input = new PassThrough();
+  input.pause();
+  let told = 0;
+  const boot = earlyInterrupt(input, () => { told++; });
+  const got: string[] = [];
+  input.on('data', (b: Buffer) => { got.push(b.toString()); });
+  input.write('\x03');
+  await new Promise((r) => setTimeout(r, 20));
+  expect({ told, got }).toEqual({ told: 1, got: ['\x03'] });
+  boot.off();
+});
+
 test('the resume realm is the receipt\'s final realm in one of core\'s shapes, else the start realm', () => {
   expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home', realm: 'b2b2b2b2b2b2b2b2b2b2b2b2' } }, 'all')).toBe('b2b2b2b2b2b2b2b2b2b2b2b2');
   expect(resumeRealm({ exitCode: 0, ok: true, lastView: { page: 'home', realm: 'all' } }, 'b2b2b2b2b2b2b2b2b2b2b2b2')).toBe('all');

@@ -3,7 +3,8 @@
 // project of the realm's own current list: never the source's project when the list lacks it, and never a guess while
 // the list is unread or being read again (a kept answer may be stale). A source project outside the realm waits for a
 // pick. In All realms no realm rule applies: the source's own project stays the destination even when the projects
-// read (one page) does not list it, and stays offered (as its own option) after another project is picked.
+// read does not list it, and stays offered (as its own option) after another project is picked. The account's first page
+// of projects shows at once and the others come behind it (pick.more): a source's project not found yet is waited for.
 export { realmProject, realmRefused } from './ProjectPick.pure';
 export type { ProjectState, RealmProject } from './ProjectPick.pure';
 import type { RealmProject } from './ProjectPick.pure';
@@ -30,7 +31,7 @@ export function ProjectPick({ pick, onChange, onRetry, error, outsideText, noneT
   inRealm?: boolean;
 }) {
   const t = useStrings(strings);
-  const { listed, dest, state, own, outside } = pick;
+  const { listed, dest, state, own, outside, more } = pick;
   const newProject = !onNewProject ? undefined : inRealm ? <TextButton onPress={onNewProject}>{t('create.newProject')}</TextButton> : <TextButton onPress={onNewProject}>{t('proj.new')}</TextButton>;
   // The kit picker shows only the rows given: the source's own project (All realms, unlisted) is one more row.
   const choices: ProjectChoice[] = [...listed.map((p) => ({ id: p.id, name: p.name, color: computerColor(p) ?? undefined })), ...(own ? [{ id: own, name: sameText }] : [])];
@@ -38,7 +39,7 @@ export function ProjectPick({ pick, onChange, onRetry, error, outsideText, noneT
     <>
       {choices.length > 1 || state === 'pick' ? (
         <PickerField label={t('field.project')} errorMessage={state !== 'pick' ? undefined : outside ? outsideText : t('projpick.owed')}>
-          <ProjectPicker label={t('field.project')} projects={choices} value={dest || undefined} onChange={onChange} renderCreate={newProject ? () => newProject : undefined} />
+          <ProjectPicker label={t('field.project')} projects={choices} more={more} value={dest || undefined} onChange={onChange} renderCreate={newProject ? () => newProject : undefined} />
         </PickerField>
       ) : null}
       {state === 'none' ? (

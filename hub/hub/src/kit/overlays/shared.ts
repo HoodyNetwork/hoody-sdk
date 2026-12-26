@@ -192,16 +192,18 @@ export function useCloseOnLeave(isOpen: boolean, close: () => void): void {
 
 // ── Deliberate closes ────────────────────────────────────────────────────────────────
 
-let allowUntil = 0;
+// On performance.now, which never goes back: with the computer's clock set back, a token nobody spent would stay valid and
+// let a later form go without its question. -1 is no token: that clock may stand at 0.
+let allowUntil = -1;
 
 /** The navigation about to happen (useDrawerParam's close stepping back) is a deliberate close. */
 export function allowNextNavigation(): void {
-  allowUntil = Date.now() + 250;
+  allowUntil = performance.now() + 250;
 }
 
 /** Consumes the token: true once when a deliberate close is under way. */
 export function takeAllowedNavigation(): boolean {
-  if (Date.now() > allowUntil) return false;
-  allowUntil = 0;
+  if (performance.now() > allowUntil) return false;
+  allowUntil = -1;
   return true;
 }

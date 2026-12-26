@@ -27,6 +27,6 @@ export function barePillars(t: T, countries: number): BarePillar[] {
     { id: 'privacy', icon: 'eye-off', head: t('bare.privacy'), body: t('bare.privacyBody') },
     { id: 'security', icon: 'lock', head: t('bare.security'), body: t('bare.securityBody') },
     { id: 'own', icon: 'server', head: t('bare.own'), body: t('bare.ownBody') },
-    { id: 'where', icon: 'globe', head: t('bare.where'), body: countries ? t('bare.whereBody', { count: countries }) : t('bare.whereBodyPlain') },
+    { id: 'where', icon: 'place', head: t('bare.where'), body: countries ? t('bare.whereBody', { count: countries }) : t('bare.whereBodyPlain') },
   ];
 }

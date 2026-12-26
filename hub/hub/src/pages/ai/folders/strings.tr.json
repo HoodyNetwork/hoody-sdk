@@ -122,7 +122,7 @@
   "folder.tab.automations": "Otomasyonlar",
   "folder.incomplete.title": "Klasör bağlantısı eksik",
   "folder.incomplete.body": "Klasör bağlantısı klasörü, bilgisayarını ve bir grubu belirtir. Klasörü bir sohbetten veya sohbet listesinden tekrar açın.",
-  "folder.openAi": "Yapay zekayı aç",
+  "folder.openAi": "Yapay zeka sayfasını aç",
   "folder.computers.failed": "Bu klasörün bilgisayarı bulunamadı",
   "folder.missing.title": "Bu bilgisayar hesabınızda yok",
   "folder.missing.body": "{{handle}} adında bir bilgisayarınız yok. Bilgisayar silinmiş veya yeniden adlandırılmış olabilir.",

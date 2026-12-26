@@ -9,7 +9,7 @@
                                                                               █
  Schedule  Every day at 02:00                                                 █
                                                                               █
- Status                              [■ on ]                                  ▀
+ Status                              [■ on ]                                  █
 
 
  Next 5 runs

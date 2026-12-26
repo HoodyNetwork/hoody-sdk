@@ -31,7 +31,8 @@ afterEach(() => vi.restoreAllMocks());
 
 async function download() {
   const d = await screen.findByRole('dialog', undefined, T);
-  await within(d).findByText('INV-20261217-000001', undefined, T);
+  // The document's number is the drawer's title.
+  await within(d).findByRole('heading', { name: 'Invoice INV-20261217-000001' }, T);
   await userEvent.click(await within(d).findByRole('button', { name: s['doc.download'] }, T));
   return d;
 }

@@ -2,10 +2,11 @@
 // away, not registered) only when asked for. A row opens the domain's own page. With none yet, the empty state leads to
 // Find a domain. Every page of the list is read (a cursor walk, bounded).
 import {
-  AnatomySection, Band, Button, CellLines, DataTable, EmptyState, IconMark, Monogram, PageLinkTo, RowNote, StatusPill, TablePage, createColumnHelper, useDataView, useGo,
+  AgentHint, AnatomySection, Band, Button, CellLines, DataTable, EmptyState, Icon, IconMark, Monogram, PageLinkTo, RowNote, StatusPill, TablePage, createColumnHelper, useDataView, useGo,
   useContainerNarrow, useSearchParam, useStrings, type IconName, type ViewFilter,
+  Drawing, artDomain,
 } from '@kit';
-import { useComputersAll } from '@core';
+import { useAgentScopeFacts, useComputersAll } from '@core';
 import { useMemo } from 'react';
 import { links as supportLinks } from '../../support/links';
 import { useAddressesShown } from '../addresses/limits';
@@ -15,7 +16,7 @@ import { useDomains, useLimits } from '../data';
 import { links } from '../links';
 import { CURRENT_STATUSES, DOMAIN_STATUSES, attentionRank, daysUntil, inGrace, pillOf, renewalWindowClosed, type Domain } from '../logic';
 import strings from '../strings.en.json';
-import { Globe, ListSort, renewalLine } from './Collection';
+import { ListSort, renewalLine } from './Collection';
 import { domainPillWords, formatDay, useViews, type T } from './common';
 import { NO_RENEWAL } from './Domain';
 import { pageFaq } from '../faq';
@@ -49,10 +50,10 @@ export function concern(t: T, d: Domain): Concern | undefined {
   const hold = pillOf(d).key;
   if (hold === 'paused') return { label: domainPillWords(t, d), action: t('portfolio.reviewHold'), icon: 'pause', tone: 'danger' };
   if (hold === 'restricted') return { label: t('portfolio.problem'), action: t('portfolio.open'), icon: 'wallet', tone: 'warn' };
-  if (d.status === 'pending') return { label: t('status.pending'), action: t('domain.checkStatus'), icon: 'clock', tone: 'neutral' };
+  if (d.status === 'pending') return { label: t('status.pending'), action: t('domain.checkStatus'), icon: 'hourglass', tone: 'neutral' };
   if (NO_RENEWAL.has(d.status)) return { label: t(`status.${d.status}`), action: t('portfolio.open'), icon: 'warn', tone: 'danger' };
   const r = d.renewal;
-  if (r?.renewing) return { label: t('portfolio.renewing'), action: t('tab.orders'), route: '?tab=orders', icon: 'clock', tone: 'neutral' };
+  if (r?.renewing) return { label: t('portfolio.renewing'), action: t('tab.orders'), route: '?tab=orders', icon: 'hourglass', tone: 'neutral' };
   // Seen moved to another registrar: it renews here no more (never "Expires soon" or a renewal to review).
   if (r?.movedAway) return { label: t('portfolio.movedAway'), action: t('portfolio.open'), icon: 'arrow-right', tone: 'neutral' };
   // On the clock, whatever the status says yet: a closed renewal window renews no more (its details say why); past the
@@ -82,6 +83,8 @@ export function List() {
   const { items } = pageFaq(t);
   const list = useDomains();
   const limits = useLimits();
+  const buying = limits.data?.purchase === true;
+  const agentFacts = useAgentScopeFacts(null);
   // With no domain yet the empty state offers both: a free address for an app now, or a domain.
   const tt = useStrings(addressStrings);
   const { shown: offersAddress, limits: addresses } = useAddressesShown();
@@ -194,7 +197,7 @@ export function List() {
     <TablePage
       header={{
         title: t('title'),
-        subtitle: t('subtitle'), appearance: 'display', leading: <Globe large />,
+        subtitle: t('subtitle'), appearance: 'display', leading: <Icon name="page-domains" />,
         // One accent: the empty state's own primary takes its place while it shows.
         primary: none ? undefined : { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') },
       }}
@@ -202,6 +205,9 @@ export function List() {
       faq={{ items }}
       notice={
         <>
+          {/* Always on the page: agents can do this work too. Its button opens the prompts, the set-up and the limits. It
+              names a purchase only once the limits say that this account can buy. */}
+          <Band tone="neutral" icon="agent" live="off" actions={<AgentHint page="domains" facts={agentFacts} buying={buying} />}>{t(buying ? 'agents.line' : 'agents.line.off')}</Band>
           {list.capped ? <Band tone="neutral" icon="info">{t('list.more', { count: rows?.length ?? 0 })}</Band> : null}
           {held && held.max !== null && held.used !== null && held.used >= held.max ? (
             <Band tone="neutral" icon="info" actions={<PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>}>
@@ -260,6 +266,7 @@ export function List() {
             // Only ended domains: Current is empty and says where they are; the header keeps the one Find a domain.
             <EmptyState
               icon="globe"
+              picture={!onlyEnded ? <Drawing art={artDomain} /> : undefined}
               title={onlyEnded ? t('empty.currentTitle') : t('empty.title')}
               body={onlyEnded ? t('empty.currentBody') : hasAddress ? tt('both.have') : offersNew ? tt('empty.domains') : t('empty.body')}
               secondary={onlyEnded ? undefined : hasAddress ? <PageLinkTo href={links.addresses}>{tt('title')}</PageLinkTo> : offersNew ? <PageLinkTo href={links.find}>{t('find.go')}</PageLinkTo> : undefined}

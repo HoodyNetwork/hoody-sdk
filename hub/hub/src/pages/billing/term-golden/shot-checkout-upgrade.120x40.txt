@@ -3,20 +3,20 @@
  Computers             │ 1 Choose plan │ 2 Review │ 3 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   ↑ New plan                                                                     Charged now
- Board                 │   Upgrade Swift Otter to Pro                                                     $17.10
- Demo                  │   Plan rate · $25.00 / month
- Vault                 │   Swift Otter stops, changes and starts again. That takes a few minutes.
-                       │   Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
-On atlas ▾             │
- Programs              │
- Schedules             │ Charged now                                                                             $17.10
+ Email               3 │ ↑ New plan
+ Domains               │ Upgrade Swift Otter to Pro
+ Board                 │ Plan rate · $25.00 / month
+ Demo                  │ Swift Otter stops, changes and starts again. That takes a few minutes.
+ Vault                 │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
+                       │
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ Charged now                                                                              $5.50
+ Schedules             │
  Scripts               │ Wallet balance                                                                          $42.50
  Logs                  │
  Tunnels               │ ▸ What you get
  Notes                 │
- AI    Waiting for you │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
+ AI    Waiting for you │ This pays the difference until Nov 22, 2026. Then $25.00 a month from your wallet.
  VMs                   │ Swift Otter stays in Singapore. A server's location can't be changed.
                        │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to

@@ -8,8 +8,9 @@
 //   - Focus is DOM focus with a roving tabIndex: the focused option, else the value, else the first option has 0.
 //     ArrowDown/Up move across groups without wrapping, Home/End, PageDown/PageUp by 10, Enter/Space activate, a
 //     printable key goes to `onType` (the search field), Escape asks `onEscape`. Tab leaves (one tab stop).
-//   - When the focused option disappears, focus goes to the nearest survivor. An arrow move re-renders at most the
-//     two options whose tab stop changed (options are memoised on stable props).
+//   - When the focused option disappears, focus goes to the nearest survivor. Not when the rows come from another answer
+//     (`read` changed) or the option stands in the list's other part: then the caller moves the focus. An arrow move
+//     re-renders at most the two options whose tab stop changed (options are memoised on stable props).
 //   - `locked` (the caller is saving): aria-disabled on the listbox, activation does nothing, focus still moves.
 //   - A drill-in page passes `posinset`/`setsize` per option so "101 of 598" is true.
 import { providers } from '@core';
@@ -60,6 +61,9 @@ export interface ModelListboxProps {
   describedBy?: string;
   /** Related entries collected under a common heading. */
   groups: readonly ListGroup[];
+  /** Which answer the rows come from (being read, read, failed). When it changes, no neighbour takes the focus of an
+   *  option that left: Enter would choose a row the person never went to. */
+  read?: string;
   /** Keep the current choice visible while changes are blocked. */
   locked?: boolean;
   /** Activate the selected entry. */
@@ -72,6 +76,9 @@ export interface ModelListboxProps {
   focusSpec?: string | null;
   /** Change this token to repeat a focus request. */
   focusToken?: number;
+  /** The asked focus was served: the caller drops it, so a list drawn afresh (a search without a match, then one with some)
+   *  does not take the focus again. */
+  onFocusServed?: () => void;
   /** Test probe: called each time an option renders. */
   renderProbe?: (spec: string) => void;
 }
@@ -162,7 +169,7 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
 });
 
 /** Navigate grouped model choices with a single active option. */
-export function ModelListbox({ id, optionBase = id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }: ModelListboxProps) {
+export function ModelListbox({ id, optionBase = id, labelledBy, describedBy, groups, read, locked, onActivate, onType, onEscape, focusSpec, focusToken, onFocusServed, renderProbe }: ModelListboxProps) {
   const flat = useMemo(() => groups.flatMap((g) => g.options.map((o) => o.spec)), [groups]);
   const [active, setActive] = useState<string | null>(null);
   const lastIndex = useRef(0);
@@ -179,18 +186,23 @@ export function ModelListbox({ id, optionBase = id, labelledBy, describedBy, gro
     [optionBase],
   );
 
-  // Nearest survivor: the focused option left the list while focus was inside it.
+  // Nearest survivor: the focused option left the list while focus was inside it, and the rows are still those of the
+  // same answer. An option now drawn in the list's other part did not leave.
+  const lastRead = useRef(read);
   useLayoutEffect(() => {
+    const same = lastRead.current === read;
+    lastRead.current = read;
     if (active === null || flat.includes(active)) return;
     const was = hadFocus.current && (document.activeElement === document.body || document.activeElement === null || boxRef.current?.contains(document.activeElement));
     setActive(null);
-    if (was && flat.length) focusAt(flat[Math.min(lastIndex.current, flat.length - 1)]);
-  }, [flat, active, focusAt]);
+    if (was && same && flat.length && !document.getElementById(optionId(optionBase, active))) focusAt(flat[Math.min(lastIndex.current, flat.length - 1)]);
+  }, [flat, active, focusAt, read, optionBase]);
 
   // An asked focus (a page change, Back to this view).
   useLayoutEffect(() => {
     if (focusToken === undefined || !focusSpec) return;
     focusAt(flat.includes(focusSpec) ? focusSpec : flat[0]);
+    onFocusServed?.();
     // Only a new token asks again.
   }, [focusToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -265,7 +277,11 @@ export function ModelListbox({ id, optionBase = id, labelledBy, describedBy, gro
       data-locked={locked || undefined}
       className={s.listbox}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hadFocus.current = e.relatedTarget === null;
+        // The focus left the list: for another control, or for nothing while its row is still here (a press beside the
+        // list). Either way a later change of the rows never pulls it back. It counts as still here when the row was
+        // removed, or when the window lost the focus (the row is then still the active element).
+        const target = e.target as Element;
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hadFocus.current = e.relatedTarget === null && (!target.isConnected || document.activeElement === target);
       }}
     >
       {groups.map((g) => {

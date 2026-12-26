@@ -1,8 +1,16 @@
 // Vitest: the view's URL mapping, the deep link from Computers, and the plain-word helpers.
 import { describe, expect, it } from 'vitest';
 import { SOURCE_IDS } from './rules';
-import { DEFAULT_VIEW, MAIN, findLines, leadOf, filtersOff, hasViewParams, hrefFor, keptSearch, normalizeView, sameView, searchFromView, sourceHasVisitor, botRows, sourceItems, techGroups, techRows, titleOf, viewFromSearch, visitorOf, type DataItem } from './logic';
+import { DEFAULT_VIEW, MAIN, errOf, findLines, leadOf, filtersOff, hasViewParams, hrefFor, keptSearch, normalizeView, sameView, searchFromView, sourceHasVisitor, botRows, sourceItems, techGroups, techRows, titleOf, viewFromSearch, visitorOf, type DataItem } from './logic';
 import { links, logsLinkFor } from './links';
+
+describe('a refused read', () => {
+  it('for a missing login: private, with the address its Sign in signs in to; any other refusal names none', () => {
+    const at = { kind: 'private', code: 'COMPUTER_LOGIN', loginAt: 'c1/logs-1' };
+    for (const status of [401, 403]) expect(errOf({ ...at, status }, true)).toEqual({ code: 'private', loginAt: 'c1/logs-1' });
+    expect(errOf({ kind: 'private', status: 403, code: null }, true)).toEqual({ code: 'private' });
+  });
+});
 
 describe('view and URL', () => {
   it('a bare /logs names no view, so it opens the default view', () => {

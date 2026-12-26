@@ -32,6 +32,8 @@ const say = (key: keyof typeof strings, vars: Record<string, string> = {}): stri
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
 const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
 const says = (text: string): boolean => flat(tree()).some((n) => n.name.includes(text) || (n.description ?? '').includes(text));
+/** The state beside the app's name ("● Ready", "● Stopped"): one mark and the word, whole. The details say it only there. */
+const inState = (word: string): boolean => flat(tree()).some((n) => n.role === 'text' && n.name.replace(/^\S /, '') === word);
 const buttons = (name: string, within: readonly SemNode[] = tree()): SemNode[] => flat(within).filter((n) => n.role === 'button' && n.name === name);
 const focused = (): SemNode | null => focusedNode(tree());
 async function until(ok: () => boolean): Promise<void> { for (let i = 0; i < 8 && !ok(); i++) await s!.settle(); }
@@ -95,15 +97,17 @@ test('Stop asks first: the confirm opens on Cancel, Enter there stops nothing, a
   await s!.keys.press('enter');
   await until(() => dialog(title) === undefined);
   expect(dialog(title)).toBeUndefined();
-  expect(says(say('st.ready', { name: 'htop' }))).toBe(true);
+  expect(inState(strings['short.st.ready'])).toBe(true);
+  expect(inState(strings['short.st.closed'])).toBe(false);
   // The focus is back on the Stop that opened it.
   expect(focused()?.role).toBe('button');
   expect(focused()?.name).toBe(strings['act.stop']);
 
   await askStop('htop');
   await confirmIn(title, strings['stop.confirm']);
-  await until(() => says(say('st.closed', { name: 'htop' })));
-  expect(says(say('st.closed', { name: 'htop' }))).toBe(true);
+  await until(() => inState(strings['short.st.closed']));
+  expect(inState(strings['short.st.closed'])).toBe(true);
+  expect(inState(strings['short.st.ready'])).toBe(false);
   clean();
 }, 240_000);
 
@@ -120,6 +124,7 @@ test('a stop that may have gone through says so with Check again, never "didn\'t
   expect(says(strings['note.stopFailed'])).toBe(false);
   expect(says(kit['outcome.failed.title'])).toBe(false);
   expect(says(say('st.closed', { name: 'Firefox' }))).toBe(false);
+  expect(inState(strings['short.st.closed'])).toBe(false);
   clean();
 }, 240_000);
 
@@ -148,8 +153,8 @@ test('Stop goes ahead of a Check still waiting: its confirm opens and the stop i
   expect(busy()).toBe(true);
   await askStop('sqlite-web');
   await confirmIn(say('stop.title', { name: 'sqlite-web' }), strings['stop.confirm']);
-  await until(() => says(say('st.closed', { name: 'sqlite-web' })));
-  expect(says(say('st.closed', { name: 'sqlite-web' }))).toBe(true);
+  await until(() => inState(strings['short.st.closed']));
+  expect(inState(strings['short.st.closed'])).toBe(true);
   clean();
 }, 240_000);
 
@@ -183,7 +188,7 @@ test('a refused stop says "Didn\'t stop. Try again." and the app is still ready'
   await confirmIn(say('stop.title', { name: 'JupyterLab' }), strings['stop.confirm']);
   await until(() => says(strings['note.stopFailed']));
   expect(says(strings['note.stopFailed'])).toBe(true);
-  expect(says(say('st.ready', { name: 'JupyterLab' }))).toBe(true);
+  expect(inState(strings['short.st.ready'])).toBe(true);
   expect(banner(say('outcome.stop.title', { name: 'JupyterLab' }))).toBeUndefined();
   clean();
 }, 240_000);
@@ -249,5 +254,5 @@ test('a stop note does not outlive its session: the next session starts without 
   // A new session of the same process (a sign-out and back in; the golden runner's next shot): nothing pressed yet.
   await details('stop-failed', 'a1b2c3', 'JupyterLab');
   expect(says(strings['note.stopFailed'])).toBe(false);
-  expect(says(say('st.ready', { name: 'JupyterLab' }))).toBe(true);
+  expect(inState(strings['short.st.ready'])).toBe(true);
 }, 240_000);

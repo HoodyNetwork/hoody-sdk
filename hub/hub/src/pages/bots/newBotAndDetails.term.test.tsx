@@ -1,5 +1,5 @@
 // Bots, driven by presses (fixtures):
-//   - New Bot with "Give it a link now" off: Create Bot ends with the Bot done and shows no key or address
+//   - New Bot with its link off: once the Bot is made, its chat opens by itself, and no key or address is shown
 //     (the fixture's fixed answer once carried a link and a key whatever the switch said; the live
 //     createBotFlow stops after the Bot). FIXTURE_SHAPE in data.ts shapes the fixture answer as the live change answers.
 //     The steps list only the steps the create was sent with (target newbot.track.test.tsx): no Link or Key row.
@@ -27,13 +27,19 @@ async function press(text: string): Promise<void> {
   await s!.settle();
 }
 
-test('New Bot without a link: Create Bot shows the Bot done, no Link or Key step and no key', async () => {
+test("New Bot without a link: Create Bot opens the Bot's chat, with no Link or Key step and no key", async () => {
   s = await renderPage({ page: 'bots', path: '/bots?drawer=new&initial=c-atlas', cols: 120, rows: 40, settleMs: 3000 });
-  // The Public link row, off, says what a link gives: an address ending in the Bot domain, whole on one line.
-  expect(await until((x) => x.includes('.hoody.bot'))).toContain('Gives this Bot its own address ending in .hoody.bot,');
+  // The Public link row, off, says what a link gives: an address ending in the Bot domain, whole on one line. It stands below
+  // the list of models, so the form is scrolled to it.
+  await until((x) => x.includes('Create Bot'));
+  for (let i = 0; i < 6 && !s.frame.includes('.hoody.bot'); i++) { await s.keys.press('pagedown'); await s.settle(); }
+  expect(s.frame).toContain('Gives this Bot its own address ending in .hoody.bot,');
   await press('Create Bot');
-  const f = await until((x) => x.includes('The Bot is ready') || x.includes('Copy the key'));
-  expect(f).toContain('The Bot is ready');
+  // The fixture's answer names an existing Bot (Chief): the drawer is gone and that Bot's messages stand there.
+  const f = await until((x) => x.includes('Message the Bot') || x.includes('Copy the key'));
+  expect(f).toContain('Message the Bot');
+  expect(f).toContain('Chief');
+  expect(f).not.toContain('Create Bot');
   expect(f).not.toContain('(skipped)');
   expect(f).not.toContain('Copy the key');
   expect(f).not.toContain('.hoody.bot');

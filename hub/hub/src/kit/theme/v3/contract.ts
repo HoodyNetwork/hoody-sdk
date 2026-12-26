@@ -1,7 +1,9 @@
-// DOCUMENT_CONTRACT: the one table the v3 reader walks and the designer renders. Ten node kinds
-// (object, enum, colour, range, text, idlist, const, list, choice, map); no optional kind, no null. Every key is
+// DOCUMENT_CONTRACT: the one table the v3 reader walks and the designer renders. Eleven node kinds
+// (object, enum, colour, range, text, idlist, const, list, choice, map, json); no optional kind, no null. Every key is
 // required; the three sentinels ("default", "account", "inherit") replace optional keys. "none" and [] are ordinary
-// values where a node allows them, never sentinels; the sentinel set is closed.
+// values where a node allows them, never sentinels; the sentinel set is closed. The one key a document may leave out is
+// `example` of an own data entry: it is "none" then (example.ts fillExamples).
+// `json`: an object whose keys the document chooses. The walk hands it on as it is; its own reader (example.ts) checks it.
 //
 // Node attributes (exported in the node type):
 //   enum/idlist `id`: the catalogue list the ids come from (an unknown id is refused in proposal mode, skipped in stored
@@ -12,11 +14,15 @@
 import { CORNERS, DEPTHS, FACES, HEADER_GROUNDS, LINE_WEIGHTS, MOTIONS, NAME_MAX, NAV_PICKS, RADIUS, REASON_MAX, ROLES, SCALES } from '../schema';
 import { TEXT_LIMITS } from '../json';
 import {
-  ASK_MODES, CURRENT, DENSITIES, EDGES, LOCALES, NAV_MODES, SHELL_IDS, SIZE_CLASSES, SPACINGS, STATE_IDS, TABBAR_MODES, TEMPLATES, TIER_IDS,
-  TOKENS, ZONE_IDS, type Catalogue, type NestSpec, type TemplateId,
+  allBlocks, ASK_MODES, CURRENT, DENSITIES, EDGES, hubBlocks, LOCALES, NAV_MODES, SHELL_IDS, SIZE_CLASSES, SPACINGS, STATE_IDS, TABBAR_MODES, TEMPLATES, TIER_IDS,
+  TOKENS, ZONE_IDS, type BlocksOf, type Catalogue, type NestSpec, type TemplateId,
 } from './catalogue';
+import {
+  ACTION_IDS, BETTER, CHART_FORMS, COLUMN_FORMATS, COMPUTER_LISTS, COMPUTER_NUMBERS, COMPUTER_READS, COMPUTER_STATES, EXAMPLE_LIMITS, FORMATS, HUB_LISTS, HUB_NUMBERS, HUB_STATES, OWN_EVERY,
+  OWN_IDS, OWN_MAX, OWN_SHAPES, TILE_IDS, TILE_LIMITS, TILE_MAX,
+} from './tiles';
 
-export type IdList = 'destination' | 'labelKey' | 'icon' | 'block';
+export type IdList = 'destination' | 'labelKey' | 'icon' | 'block' | 'source';
 interface Attrs {
   /** The stable name of a shared subtree (CONTRACT_DEF_NAMES). */
   def?: string;
@@ -33,6 +39,7 @@ export type ContractNode = Attrs &
     | { kind: 'list'; items: ContractNode; maxItems: number; unique?: string }
     | { kind: 'choice'; options: readonly ContractNode[] }
     | { kind: 'map'; keys: readonly string[]; value: ContractNode }
+    | { kind: 'json'; maxBytes: number }
   );
 type ObjectNode = Extract<ContractNode, { kind: 'object' }>;
 
@@ -45,7 +52,8 @@ export const THEME_VERSION = 3;
  *  proposal (read.ts canonicalSize), so whatever readProposal accepts, readStored reads back. */
 export const TEXT_LIMITS_V3 = { document: TEXT_LIMITS['v3-document'].bytes, proposal: TEXT_LIMITS['v3-proposal'].bytes, depth: TEXT_LIMITS['v3-document'].depth } as const;
 export const LABEL_TEXT_MAX = 40;
-export const CAPS = { groups: 8, entries: 16, tabs: 5, slot: 24, areas: 5 } as const;
+/** `slot`: every card of today's Home and every tile fit in one slot. */
+export const CAPS = { groups: 8, entries: 16, tabs: 5, slot: 40, areas: 5 } as const;
 
 const obj = (keys: Record<string, ContractNode>): ObjectNode => ({ kind: 'object', keys });
 const en = (values: readonly (string | number)[], id?: IdList): ContractNode => (id ? { kind: 'enum', values, id } : { kind: 'enum', values });
@@ -139,8 +147,8 @@ function shellGridNode(cat: Catalogue): ContractNode {
 /** The page's templates, one node per (template, nested shape), so a template used by two screens is one shared node
  *  (`Template.<page>.<template>[+<nest>…]`). The block enum is every block of the page (unknown -> `id`, attribute
  *  `place` = the page); which block may sit at which address and slot is the reader's `place` check. */
-function templatesOf(page: string, cat: Catalogue) {
-  const ids = (cat.blocksByPage[page] ?? []).map((b) => b.id);
+function templatesOf(page: string, cat: Catalogue, blocksOf: BlocksOf) {
+  const ids = (blocksOf(cat)[page] ?? []).map((b) => b.id);
   const placement = named(`Placement.${page}`, obj({ block: { kind: 'enum', values: ids, id: 'block', place: page }, size: en(['default', ...SIZE_CLASSES]), params: k('default') }));
   const slotList = named(`Slot.${page}`, list(placement, CAPS.slot, 'block'));
   const memo = new Map<string, ContractNode>();
@@ -166,7 +174,7 @@ function templatesOf(page: string, cat: Catalogue) {
   return template;
 }
 
-function pagesNode(cat: Catalogue): ContractNode {
+function pagesNode(cat: Catalogue, blocksOf: BlocksOf): ContractNode {
   const keys: Record<string, ContractNode> = {};
   for (const id of cat.pageIds) {
     const spec = cat.pages[id];
@@ -174,7 +182,7 @@ function pagesNode(cat: Catalogue): ContractNode {
       keys[id] = k('default'); // a page with no PAGE_SPECS entry has no arrangement: only FULL's
       continue;
     }
-    const template = templatesOf(id, cat);
+    const template = templatesOf(id, cat, blocksOf);
     const views: Record<string, ContractNode> = {};
     for (const [v, screens] of Object.entries(spec.views))
       views[v] = or(k('default'), obj(Object.fromEntries(Object.entries(screens).map(([sc, s]) => [sc, s.template === 'hand' ? k('default') : or(k('default'), template(s.template, s.nested))]))));
@@ -183,8 +191,55 @@ function pagesNode(cat: Catalogue): ContractNode {
   return obj(keys);
 }
 
+type Dashboard = { tiles: ContractNode; own: ContractNode };
+/** `tiles` and `own` (tiles.ts says what each part means). A tile is {id, title, <its kind>}: the kind is a key, so one
+ *  tile cannot mix two. The reader adds what compares two places (tilesRead.ts). */
+function dashboardNodes(cat: Catalogue): Dashboard {
+  const text = (max: number, allowEmpty = false): ContractNode => ({ kind: 'text', max, allowEmpty });
+  const L = TILE_LIMITS;
+  const own = en(OWN_IDS);
+  const field = text(L.field);
+  const value = named('OwnField', obj({ from: own, field }));
+  const reads = (def: string, hub: readonly string[], computer: readonly string[]) => named(def, or(obj({ hub: en(hub, 'source') }), obj({ computer: own, reads: en(computer, 'source') }), value));
+  const number = reads('NumberSource', HUB_NUMBERS, COMPUTER_NUMBERS);
+  const valueOrNone = named('OwnFieldOrNone', or(k('none'), value));
+  const fieldOrNone = named('FieldOrNone', or(k('none'), field));
+  const written = { as: en(['default', ...FORMATS]), unit: text(L.unit, true) };
+  const percent = named('PercentOrNone', or(k('none'), { kind: 'range', min: 0, max: 100, step: 1 }));
+  const body: Record<string, ContractNode> = {
+    number: obj({ reads: number, ...written, before: valueOrNone, better: en(BETTER), line: valueOrNone }),
+    meter: obj({ reads: number, ...written, most: or(k('default'), { kind: 'range', min: 1, max: L.most, step: 1 }, value), warn: percent, danger: percent }),
+    chart: obj({ form: en(CHART_FORMS), series: list(obj({ name: text(L.name, true), reads: value }), L.series), labels: valueOrNone, ...written }),
+    table: obj({ rows: value, columns: list(obj({ head: text(L.name), field, as: en(COLUMN_FORMATS), unit: text(L.unit, true) }), L.columns), show: { kind: 'range', min: 1, max: L.rows, step: 1 } }),
+    list: obj({
+      rows: or(
+        obj({ hub: en(HUB_LISTS, 'source') }),
+        obj({ computer: own, reads: en(COMPUTER_LISTS, 'source') }),
+        obj({ from: own, field, name: field, small: fieldOrNone, state: fieldOrNone, link: fieldOrNone }),
+      ),
+      show: { kind: 'range', min: 1, max: L.items, step: 1 },
+    }),
+    computers: obj({ rows: list(obj({ name: text(L.name), computer: own }), L.computers), reads: list(en(COMPUTER_READS, 'source'), L.reads, '=') }),
+    state: obj({ reads: reads('StateSource', HUB_STATES, COMPUTER_STATES), says: valueOrNone }),
+    note: obj({ text: text(L.note) }),
+    links: obj({ links: list(obj({ name: text(L.name), to: or(obj({ open: en(cat.destinationIds, 'destination') }), obj({ web: text(L.web) })) }), L.links) }),
+    frame: obj({ shows: own }),
+    actions: obj({ buttons: list(obj({ do: en(ACTION_IDS, 'source'), on: own }), L.buttons, '=') }),
+  };
+  return {
+    tiles: list(or(...Object.entries(body).map(([kind, node]) => obj({ id: en(TILE_IDS), title: text(L.title), [kind]: node }))), TILE_MAX, 'id'),
+    own: list(obj({ id: own, says: text(L.says), shape: en(OWN_SHAPES), every: en(['default', ...OWN_EVERY]), example: or(k('none'), { kind: 'json', maxBytes: EXAMPLE_LIMITS.bytes }) }), OWN_MAX, 'id'),
+  };
+}
+
 /** The contract of one catalogue version. `ready`: a ready-made document (FULL, SIMPLE), which never says "account". */
-export function documentContract(cat: Catalogue, opts: { ready?: boolean } = {}): ContractNode {
+export const documentContract = (cat: Catalogue, opts: { ready?: boolean } = {}): ContractNode => contractWith(cat, dashboardNodes, allBlocks, opts);
+/** The contract the reader holds a ready-made document to: the same, but it has no tile, no place of one and no own data.
+ *  The shell reads only such documents, so a Hub without the designer does not carry the tiles' part
+ *  (shell/bootCost.test.ts). */
+export const readyMadeContract = (cat: Catalogue): ContractNode => contractWith(cat, () => ({ tiles: list(k('none'), 0), own: list(k('none'), 0) }), hubBlocks);
+
+function contractWith(cat: Catalogue, dashboard: (cat: Catalogue) => Dashboard, blocksOf: BlocksOf, opts: { ready?: boolean } = {}): ContractNode {
   const acc = opts.ready ? [] : [k('account')];
   return obj({
     v: k(THEME_VERSION),
@@ -201,9 +256,10 @@ export function documentContract(cat: Catalogue, opts: { ready?: boolean } = {})
         shell: or(k('default'), en(SHELL_IDS), shellGridNode(cat)),
         tokens: or(k('default'), obj(Object.fromEntries(Object.entries(TOKENS).map(([n, r]) => [n, range(r)])))),
         density: en(['default', ...DENSITIES]),
-        pages: pagesNode(cat),
+        pages: pagesNode(cat, blocksOf),
       }),
     ),
+    ...(cat.tiles ? dashboard(cat) : {}),
   });
 }
 

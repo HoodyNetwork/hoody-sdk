@@ -3,15 +3,21 @@
 // designer/contract.ts's shape, with v3's own named definitions), the reader in proposal mode, the shared text matcher
 // and its vectors, v3's single preview gate (readProposal + resolve with six arguments; the designer never sequences the
 // steps), and v3's conform notes.
+import { lookNotes } from '../look/contrast';
 import { blockIds, CURRENT, LOCALES, NAV_MODES, SHELL_IDS, SIZE_CLASSES, TEMPLATES, type Catalogue } from '../v3/catalogue';
 import { DOCUMENT_CONTRACT, SENTINELS, TEXT_LIMITS_V3, THEME_VERSION, type ContractNode as V3Node, type IdList } from '../v3/contract';
 import { buildFull } from '../v3/documents';
+import type { Place } from '../v3/draft';
+import { dashboardExamples } from '../v3/examples';
 import { conform, normalize, preview as v3preview, readProposal, type Normalized, type Personal, type Served, type Tier } from '../v3/read';
 import { foldForMatch, isCodeLikeText, TEXT_REFUSAL_CASES } from '../v3/text';
 import type { Json, Skipped } from '../v3/walk';
 import { simplify, type BlockSpec, type ContractLists, type ContractNode, type DesignerContract, type IdListName } from './contract';
+import { layoutExamples } from './layoutExamples';
+import { layoutGuide } from './layoutGuide';
 import type { Reading } from './loop';
-import type { ConformNote } from './session';
+import { NO_NEEDS_YOU, type ConformNote } from './session';
+import { tilesGuide } from './tilesGuide';
 
 export { foldForMatch, isCodeLikeText, TEXT_REFUSAL_CASES };
 export type { Json, Normalized, Personal, Served, Tier };
@@ -19,7 +25,7 @@ export type { Json, Normalized, Personal, Served, Tier };
 // ---------------------------------------------------------------- contract
 
 /** v3's id list names, as the designer's catalogue list names. */
-const ID_LISTS: Readonly<Record<IdList, IdListName>> = { destination: 'destinations', labelKey: 'labelKeys', icon: 'icons', block: 'blocks' };
+const ID_LISTS: Readonly<Record<IdList, IdListName>> = { destination: 'destinations', labelKey: 'labelKeys', icon: 'icons', block: 'blocks', source: 'sources' };
 const idListOf = (id: IdList): IdListName => {
   const l = ID_LISTS[id];
   if (!l) throw new Error(`v3adapter: unknown v3 id list ${JSON.stringify(id)}`);
@@ -40,6 +46,7 @@ function translate(n: V3Node, child: (c: V3Node) => ContractNode): ContractNode 
     case 'list': return { kind: 'list', items: child(n.items), maxItems: n.maxItems, ...(n.unique !== undefined ? { unique: n.unique } : {}) };
     case 'choice': return { kind: 'choice', options: n.options.map(child) };
     case 'map': return { kind: 'map', keys: n.keys, value: child(n.value) };
+    case 'json': return { kind: 'json', maxBytes: n.maxBytes };
     default: throw new Error(`v3adapter: unknown v3 node kind ${JSON.stringify((n as { kind?: unknown }).kind)}`);
   }
 }
@@ -84,6 +91,15 @@ export const V3_SENTINELS: Readonly<Record<string, string>> = {
   inherit: "take it from what it follows: tablet and wide follow desktop; desktop, phone and each state follow the Full Hub's; inside a state, a part keeps the tier's own",
 };
 
+/** Signs of the Hub's own buttons, tables and messages. The prompt does not offer them for a place in the menu; the contract
+ *  takes every icon, so a design that has one can still be changed. */
+export const BUTTON_SIGNS: ReadonlySet<string> = new Set([
+  'plus', 'minus', 'maximize', 'minimize', 'check', 'x', 'external', 'chevron-right', 'chevron-left', 'chevron-down', 'chevron-up', 'chevrons-up-down',
+  'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right', 'dots', 'dots-vertical', 'reply', 'reply-all', 'forward', 'reload', 'logout', 'copy', 'filter', 'sliders', 'columns', 'menu', 'warn', 'info', 'error',
+  'check-circle', 'eye-off', 'sidebar-left', 'panel-right', 'pane-single', 'pane-split', 'split-right', 'split-down', 'pause', 'stop', 'grip', 'not-found', 'hourglass',
+  'star',
+]);
+
 function listsOf(cat: Catalogue): ContractLists {
   const slots = [...new Set(Object.values(TEMPLATES).flatMap((t) => t.slots as readonly string[]))];
   return {
@@ -95,7 +111,7 @@ function listsOf(cat: Catalogue): ContractLists {
     navModes: NAV_MODES,
     destinations: cat.destinationIds,
     labelKeys: cat.labelKeys,
-    icons: cat.iconIds,
+    icons: cat.iconIds.filter((id) => !BUTTON_SIGNS.has(id)),
   };
 }
 
@@ -105,6 +121,12 @@ function blocksOf(cat: Catalogue): BlockSpec[] {
     // v3 placements carry params: "default" only (no block takes parameters yet).
     params: null, nameKey: b.nameKey, hint: b.hint, ...(b.required ? { required: true } : {}),
   }));
+}
+
+/** The worked documents the prompt has room for (PROMPT_CAP_BYTES): a dashboard, which arranges Home around its tiles,
+ *  and a layout with a nested screen. */
+export function promptExamples(): { wish: string; doc: Json }[] {
+  return [dashboardExamples()[0]!, layoutExamples()[1]!];
 }
 
 /** The current v3 contract as the designer renders it. */
@@ -127,6 +149,8 @@ export function designerContract(): DesignerContract {
     sentinelWords: SENTINELS,
     blocks: blocksOf(CURRENT),
     lists: listsOf(CURRENT),
+    guide: [...layoutGuide(CURRENT), ...tilesGuide()],
+    examples: promptExamples().map((e) => ({ wish: e.wish, text: JSON.stringify(e.doc) })),
     proposalBytes: TEXT_LIMITS_V3.proposal,
   };
 }
@@ -147,8 +171,9 @@ export function read(text: string): Reading<V3Proposal> {
 type O = Record<string, Json>;
 const isObj = (v: unknown): v is O => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Every supplied text of a read document, with its path: name, reason and each locale of every {text: {...}} label
- *  (the contract's only text nodes). The word rule (words.ts) runs over these. */
+/** The texts of a read document the word rule (words.ts) runs over, with their paths: name, reason and each locale of
+ *  every {text: {...}} label. Not the tiles' and own data's: those are the person's own words about their own things
+ *  ("Claude spend this month" is a fair title), and no part of how the Hub speaks. */
 export function textsOf(doc: Json): { path: string; text: string }[] {
   const out: { path: string; text: string }[] = [];
   const d = isObj(doc) ? doc : {};
@@ -198,7 +223,21 @@ export function preview(p: V3Proposal, ctx: PreviewCtx) {
   return v3preview(p.text, ctx.ready ?? readyFull(), ctx.served, ctx.tier, ctx.personal);
 }
 
-/** v3's conform(doc, served) over the strict document: notes, never refusals (codes CONFORM_CODES). */
-export function conformNotes(p: V3Proposal, ctx: Pick<PreviewCtx, 'served'>): ConformNote[] {
-  return conform(p.doc, ctx.served);
+/** Whether the Home this document draws has the "Needs you" strip. Read from the normalized document, where a Home left at
+ *  "default" is spelled out. The setup screen is not asked: it stands only until there is a computer. */
+function hasNeedsYou(p: V3Proposal): boolean {
+  const among = (v: Json | undefined): boolean =>
+    Array.isArray(v) ? v.some(among) : typeof v === 'object' && v !== null && (v.block === 'home.needs-you' || Object.values(v).some(among));
+  const { layout } = p.normalized as { layout?: { pages?: { home?: { views?: { main?: { dashboard?: Json } } } } } };
+  return among(layout?.pages?.home?.views?.main?.dashboard);
+}
+
+/** What the card says of a strict document, never a refusal: that a design in place of Home (`place`) leaves out "Needs you",
+ *  v3's conform(doc, served) (codes CONFORM_CODES), then what is hard to read in its own colours (look/contrast.ts, codes
+ *  LOOK_NOTE_CODES). */
+export function conformNotes(p: V3Proposal, ctx: Pick<PreviewCtx, 'served'> & { place?: Place }): ConformNote[] {
+  return [
+    ...(ctx.place === 'home' && !hasNeedsYou(p) ? [{ code: NO_NEEDS_YOU, path: '/layout/pages/home' }] : []),
+    ...conform(p.doc, ctx.served), ...lookNotes((p.doc as { look?: Json }).look),
+  ];
 }

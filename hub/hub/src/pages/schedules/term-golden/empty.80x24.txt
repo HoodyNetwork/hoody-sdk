@@ -2,7 +2,7 @@
  Schedules                                           [Use with your agent]  [⋯]
  · No schedules on atlas yet
    Run a command or a web request on a timer, like a nightly backup.
-    New schedule   How schedules work
+    + New schedule   How schedules work
 
 
 

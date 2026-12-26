@@ -12,6 +12,10 @@ const WRAPPERS: Record<string, string> = {
   CodeSheet: 'pages/account/parts/CodeSheet.tsx',
   // The model field's Change drawer: each field's caller names it.
   ModelPickField: 'kit/pickers/ModelPick.tsx',
+  // The model list of a chat not started yet: New chat and the AI panel each name theirs.
+  ChatModelDrawer: 'kit/agent/ChatModelDrawer.tsx',
+  // Support's one-field form: Ask the team and Bare metal's request each name theirs.
+  OneField: 'pages/support/parts/OneField.tsx',
 };
 const FORWARDERS = new Set(Object.values(WRAPPERS));
 /** The kit's own test hosts pass the key through a prop or a shared props object on purpose. */

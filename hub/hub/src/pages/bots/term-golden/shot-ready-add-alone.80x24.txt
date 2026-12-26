@@ -1,0 +1,24 @@
+ Add Backup Keeper                                                    [× Close]
+ After Add it answers in its chat. It may ask one more thing there.
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+ Its questions                                                                █
+                                                                              █
+ It needs a second computer: a copy on the same one is lost together with it. █
+ [Get a computer]                                                             █
+                                                                              █
+ On which computer is the folder?                                             █
+ │ Pick a computer ▾                                                          █
+                                                                              █
+ Which folder should it copy? * (required)                                    █
+ │ ___________________________________________________________________________▀
+ For example: /home/user/my-shop
+
+ The Bot asks in its chat which time zone counts.
+
+ ─────────────────────────────────────────────────────────────────────────────
+ Where it lives
+
+ Computer
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                 [Cancel]  Add

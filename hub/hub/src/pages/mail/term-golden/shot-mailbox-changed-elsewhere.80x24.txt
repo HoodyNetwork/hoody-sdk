@@ -8,17 +8,17 @@
  │ Back in June
 
 
-
-
-
+                                                                              ▄
+                                                                              █
+                                                                              █
  Schedule and frequency                                                       █
- Start                                                                        █
- │ YYYY-MM-DD      │ HH:MM                                                    ▀
+ Start
+ │ YYYY-MM-DD      │ HH:MM
  Empty: starts now.
  End
  │ YYYY-MM-DD      │ HH:MM
  Empty: on until you turn it off.
  Reply to the same sender at most once every (days)
- │ [−] 7                                                                   [+]
+ │ [−] 7                    [+]
  │ ! This was changed somewhere else, so your edits are not saved yet. Fields
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

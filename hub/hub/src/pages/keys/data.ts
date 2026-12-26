@@ -862,13 +862,14 @@ export function useFreshKey(): (id: string) => Promise<{
 }
 
 /** The same for the computer the SSH key sits on. `gone`: the realm host answered 404 for it (deleted, or
- *  never in this realm: the caller reads it only in the realm the change was sent in). */
-export function useFreshComputer(): (id: string) => Promise<{
+ *  never in this realm: the caller reads it only in the realm the change was sent in). `own`: the read is the check
+ *  of a send (Remove): it never joins a read-back that went out before the press. */
+export function useFreshComputer(): (id: string, o?: { own?: boolean }) => Promise<{
   data: TopComputer | null | undefined;
   error: boolean;
   gone?: boolean;
 }> {
-  return async (id) => {
+  return async (id, o) => {
     // Bound to the context it began in: an answer read after a switch (realm, computer, account) is another
     // context's and proves nothing here, so it counts as a failed read.
     const at = capture();
@@ -876,7 +877,7 @@ export function useFreshComputer(): (id: string) => Promise<{
       const now = capture();
       return now.gen === at.gen && now.realm === at.realm;
     };
-    const r = await computerQ.readFresh(id);
+    const r = await computerQ.readFresh(id, o?.own ? { own: true } : undefined);
     if (!same()) return { data: undefined, error: true };
     if (r) return { data: r.data, error: false };
     // A fresh read hides why it failed: one more read tells a missing computer from an outage. Its data is not

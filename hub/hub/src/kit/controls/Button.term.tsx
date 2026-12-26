@@ -105,9 +105,10 @@ function Face({ label, look, focused, hovered, disabled, busy, shortcut, pressed
 }
 
 /** Terminal Button — run a labelled action with shared focus, busy and disabled behaviour. */
-export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 'md', busy, isDisabled, disabledReason, onPress, children, autoFocus, shortcut, fullWidth, icon, iconEnd, shrink, pressed, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, type, form, id, onKeyDown }) => {
+export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 'md', busy, isDisabled, disabledReason, onPress, children, autoFocus, shortcut, fullWidth, icon, iconEnd, shrink, wrap: longWords, pressed, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, type, form, id, onKeyDown }) => {
   const strip = useInButtonStrip();
-  const wrap = useButtonWrap();
+  // Over several lines where the caller says so (the web's `wrap`), and in a row whose labels are data (ButtonWrap).
+  const wrap = useButtonWrap() || longWords === true;
   const submit = useSubmitTarget(type, form, () => isDisabled === true || busy === true);
   const soft = softDisabled(disabledReason, isDisabled, busy);
   // The web Button's onKeyDown, for keys other than Enter and Space: a handler that calls preventDefault took the key
@@ -124,13 +125,14 @@ export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 
 
 /** A button that goes somewhere: a Hub path through the router. An absolute web address cannot be opened from here; the
  *  press does nothing more than the caller's own onPress (ExtLink shows such an address as a terminal link). */
-export const LinkButton: typeof Web.LinkButton = ({ href, secret, leaveDrawer, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
+export const LinkButton: typeof Web.LinkButton = ({ href, secret, leaveDrawer, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, wrap: longWords, 'aria-describedby': describedBy }) => {
   const go = useGoTerm();
   // An absolute http(s) address is the web's new tab: here the one way out of the Hub (openOutside: the host's
   // browser, else the address copied and shown, never nothing). A Hub route navigates; outside a router (a bare
   // component harness) a press reports itself and goes nowhere.
   const routed = Boolean(useRouter({ warn: false }));
-  const wrap = useButtonWrap();
+  // As Button: over several lines where the caller says so, and in a row whose labels are data.
+  const wrap = useButtonWrap() || longWords === true;
   const soft = softDisabled(disabledReason, isDisabled);
   // An outside address that grants nothing is also a terminal hyperlink (OSC 8) to the whole address, so a terminal over
   // SSH (no browser to open here) still opens it in one click. One that could grant access is never linked

@@ -1,7 +1,7 @@
 // Bare metal benefits and the catalogue's machine cards.
 import { type ReactNode } from 'react';
 import { listingRules, PLAN_REALMS, useFreePlanStatus } from '@core';
-import { CutFrame, FeaturePlate, formatNumber, Icon, type IconName, InfoTip, PlateSentence, Row, RowNote, Stack, StatusPill, SR_ONLY, useStrings } from '@kit';
+import { CutFrame, FeaturePlate, formatNumber, Icon, type IconName, InfoTip, PlateSentence, Row, RowNote, Stack, StatusPill, SR_ONLY, useContainerNarrow, useStrings } from '@kit';
 import { links as mailLinks } from '../../../mail/links';
 import { Rack } from '../../concept/Rack';
 import { useMailPlans, usePlans } from '../../data';
@@ -65,28 +65,74 @@ function Benefit({ icon, title, children }: { icon: IconName; title: string; chi
   );
 }
 
+/** The seven by name, each with its line in its own tip: beside an open server and on a phone the servers come first. */
+function BenefitNames() {
+  const { status } = useFreePlanStatus();
+  const t = useStrings(strings);
+  const bt = useStrings(billingStrings);
+  const plans = usePlans();
+  const mail = useMailPlans();
+  const limits = mail.isError ? undefined : mail.data?.server_rental;
+  const ai = t('show.includedAi');
+  const email = bt('plans.email');
+  return (
+    <Row wrap gap={3}>
+      <Row gap={1}><Icon name="lock" size="sm" /><InfoTip text={t('show.privateLine')} subject={t('show.private')}>{t('show.private')}</InfoTip></Row>
+      <Row gap={1}><Icon name="server" size="sm" /><InfoTip text={t('show.powerLine')} subject={t('show.power')}>{t('show.power')}</InfoTip></Row>
+      <Row gap={1}><Icon name="hoody-kit" size="sm" /><InfoTip text={t('show.isolationLine')} subject={t('show.isolation')}>{t('show.isolation')}</InfoTip></Row>
+      <Row gap={1}><Icon name="shield" size="sm" /><InfoTip text={t('show.managedLine')} subject={t('why.managed')}>{t('why.managed')}</InfoTip></Row>
+      <Row gap={1}>
+        <Icon name="sparkle" size="sm" />
+        {plans.isError || !plans.data ? `${ai} ${t('res.dash')}` : (
+          <InfoTip title={t('show.aiShared')} text={bt('plans.aiTip')} subject={ai} faq={{ item: pageFaq(bt, status?.policy === 'legacy').byId.aiAllowance, label: bt('aiu.allowanceMore') }}>{ai}</InfoTip>
+        )}
+      </Row>
+      <Row gap={1}>
+        <Icon name="mail" size="sm" />
+        {!limits ? `${email} ${t('res.dash')}` : (
+          <InfoTip title={emailValue(limits, bt)} text={emailTip(limits, bt)} subject={email} link={{ href: mailLinks.usage, label: bt('plans.emailUsage') }}>{email}</InfoTip>
+        )}
+      </Row>
+      <Row gap={1}><Icon name="realm" size="sm" /><InfoTip text={t('show.realmsLine', { n: formatNumber(PLAN_REALMS.bareMetal) })} subject={t('show.realms')}>{t('show.realms')}</InfoTip></Row>
+    </Row>
+  );
+}
+
 /** The list pane keeps the benefits and delivery condition while the inspector is open. */
 export function CatalogueIntro({ compact, instant, notice }: IntroProps) {
   const t = useStrings(strings);
   const bt = useStrings(billingStrings);
   const deliveryNote = instant && <StatusPill icon="clock" wrap>{t('why.instant')}</StatusPill>;
+  const phone = useContainerNarrow(600);
+  const explained = (
+    <dl className={s.benefits}>
+      <Benefit icon="lock" title={t('show.private')}>{t('show.privateLine')}</Benefit>
+      <Benefit icon="server" title={t('show.power')}>{t('show.powerLine')}</Benefit>
+      <Benefit icon="hoody-kit" title={t('show.isolation')}>{t('show.isolationLine')}</Benefit>
+      <Benefit icon="shield" title={t('why.managed')}>{t('show.managedLine')}</Benefit>
+      <Benefit icon="sparkle" title={t('show.includedAi')}><AiAllowance /></Benefit>
+      <Benefit icon="mail" title={bt('plans.email')}><RentalEmail /></Benefit>
+      <Benefit icon="realm" title={t('show.realms')}>{t('show.realmsLine', { n: formatNumber(PLAN_REALMS.bareMetal) })}</Benefit>
+    </dl>
+  );
+  if (compact) {
+    return (
+      <FeaturePlate label={t('why.label')}>
+        <Stack gap={2}>
+          <BenefitNames />
+          {/* No hero line to sit beside: the delivery condition is a row of its own, not part of a benefit. */}
+          {deliveryNote ? <Row>{deliveryNote}</Row> : null}
+          {notice}
+        </Stack>
+      </FeaturePlate>
+    );
+  }
   const points = (
     <Stack gap={2}>
-      <dl className={s.benefits}>
-        <Benefit icon="lock" title={t('show.private')}>{t('show.privateLine')}</Benefit>
-        <Benefit icon="server" title={t('show.power')}>{t('show.powerLine')}</Benefit>
-        <Benefit icon="hoody-virtual-server" title={t('show.isolation')}>{t('show.isolationLine')}</Benefit>
-        <Benefit icon="hoody-kit" title={t('why.managed')}>{t('show.managedLine')}</Benefit>
-        <Benefit icon="sparkle" title={t('show.includedAi')}><AiAllowance /></Benefit>
-        <Benefit icon="mail" title={bt('plans.email')}><RentalEmail /></Benefit>
-        <Benefit icon="realm" title={t('show.realms')}>{t('show.realmsLine', { n: formatNumber(PLAN_REALMS.bareMetal) })}</Benefit>
-      </dl>
-      {/* Compact (no hero line to sit beside): the delivery condition is a row of its own, not part of a benefit. */}
-      {compact && deliveryNote ? <Row>{deliveryNote}</Row> : null}
+      {phone ? <BenefitNames /> : explained}
       {notice}
     </Stack>
   );
-  if (compact) return <FeaturePlate label={t('why.label')}>{points}</FeaturePlate>;
   return (
     <FeaturePlate
       label={t('why.label')}
@@ -182,7 +228,7 @@ export function MachineCard({ listing: l }: { listing: Listing }) {
       <div className={s.machine} data-featured={featured || undefined} data-unavailable={!first || undefined}>
         <div className={s.identity}>
           {nameCell({ name: l.cpu || missing, tags: [], hero: true, tip: cpuTip(t, facts) })}
-          {featured && <bdi className={s.feature}><Icon name="sparkle" size="sm" />{t('chip.featured')}</bdi>}
+          {featured && <bdi className={s.feature}>{t('chip.featured')}</bdi>}
         </div>
         <div className={s.location}>
           {listingPlace(t, l)}

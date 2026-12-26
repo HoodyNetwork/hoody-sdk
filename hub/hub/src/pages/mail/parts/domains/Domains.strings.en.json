@@ -36,7 +36,6 @@
   "checks.last": "Last check",
   "checks.next": "Next automatic check",
   "checks.never": "Not yet",
-  "purpose.prove": "It proves the domain is yours.",
   "purpose.sign": "They let Hoody sign the email you send, which sending outside Hoody needs.",
   "purpose.receive": "They bring email for {{domain}} to Hoody. Remove any other MX record for this name.",
   "purpose.send": "Hoody asks for these records too.",

@@ -13,12 +13,12 @@
           │                                                          │        █
  ── Sandbo│                                   [Cancel]   Restart it  │────────█
  Limits wh└──────────────────────────────────────────────────────────┘        █
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ RIGHT NOW                                                                 │
- │ System programs keep the sandbox they ship with. You can view it          │
- │ here but not change it.                                                   │
- └───────────────────────────────────────────────────────────────────────────┘
+ System programs keep the sandbox they ship with. You can view it here but not█
+ change it.                                                                   ▀
 
+
+ Saved policy
+ None
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Page shortcuts paused

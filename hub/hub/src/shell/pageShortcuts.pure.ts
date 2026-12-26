@@ -3,6 +3,7 @@
 // DOM focus) and pageShortcuts.term.ts (terminal: the shell keymap) feed it a key and what owns the keyboard; neither
 // has rules of its own. This module touches no DOM and no platform global: the platform (⌘ or Ctrl for `mod`) is
 // installed by the caller (setShortcutPlatform), never read here.
+import { onWaitingCard } from '@kit/agent/waitingCard.pure';
 import { shortcutKeys } from '@kit/controls/Kbd';
 import { makeT } from '@kit/strings';
 import strings from './strings.en.json';
@@ -17,6 +18,9 @@ export interface PageShortcut {
   mods?: readonly PageShortcutMod[];
   /** Ctrl+Alt+B only: it also works while a field has the keyboard. Ignored on any other key. */
   whileTyping?: boolean;
+  /** A key that is held down counts once: what it repeats by itself is claimed and runs nothing (web; the terminal is not
+   *  told whether a key repeats). */
+  once?: boolean;
   /** What it does, already translated ("New Bot"). */
   label: string;
   run: () => void;
@@ -66,7 +70,8 @@ export interface KeyOwners {
   typing: boolean;
   /** A program frame owns the keys (web only; the terminal has none). */
   frame: boolean;
-  /** A focused control has its own meaning for this Enter, Space or arrow. */
+  /** A focused control has its own meaning for this Enter, Space or arrow, or the keyboard is in a card that waits for an
+   *  answer and this is a printed key. */
   controlKeeps: boolean;
 }
 
@@ -197,6 +202,14 @@ export function matchShortcut(s: PageShortcut, k: KeyLike, o: KeyOwners): boolea
   if (!(s.whileTyping === true && leaveChord(s))) return false;
   return !(k.key.length === 1 && k.key.toUpperCase() !== s.key.slice(3));
 }
+
+/** A printed character other than Space: at a card that waits for an answer it is never a page's key (a letter there is the
+ *  card's own, or the start of a text). */
+export const isPrinted = (key: string): boolean => [...key].length === 1 && key !== ' ';
+
+/** Whether a waiting card in the terminal keeps this key from the page. The browser reads the card's own mark instead
+ *  (pageShortcuts.ts). */
+export const cardKeeps = (key: string): boolean => isPrinted(key) && onWaitingCard();
 
 /** The live page key for this key, if one applies (the caller runs it and claims the key). */
 export function findPageShortcut(k: KeyLike, o: KeyOwners): PageShortcut | undefined {

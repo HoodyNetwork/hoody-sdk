@@ -112,7 +112,7 @@ function kvmCell(): HTMLElement {
 const kvmAnswer = () => kvmCell().textContent;
 
 describe('server display name', () => {
-  const technical = 'paid-2e0a34ab83ef451127a91b0c';
+  const technical = 'paid-aabbccddeeff001122334455';
   const version = '102030405060708090a0b0c0';
   const next = '102030405060708090a0b0c1';
   const writes = () => calls.filter((c) => c.method === 'PATCH');
@@ -140,7 +140,7 @@ describe('server display name', () => {
     await mount(<ServerDetailDrawer server={{ ...server, name: technical, displayName: initial }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
     const d = await screen.findByRole('dialog', { name: initial });
     expect(d.textContent).not.toContain(technical);
-    expect(screen.getByText('paid-2e0a…1b0c')).toBeInTheDocument();
+    expect(screen.getByText('paid-aabb…4455')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: detail['sd.copyTechnical'] }));
     expect(await navigator.clipboard.readText()).toBe(technical);
     if (mode === 'readonly') return;
@@ -284,8 +284,15 @@ describe('server detail', () => {
 
   it('a server with no computer of yours says so', async () => {
     serve([row()]);
-    await mount(<ServerDetailBody server={server} computers={[]} subs={[]} />);
+    await mount(<ServerDetailBody server={server} computers={[]} whole everyone={[]} subs={[]} />);
     expect(await screen.findByText(detail['sd.computersNone'])).toBeInTheDocument();
+  });
+
+  it('an empty list that was not read to its end is not "none": there may be more', async () => {
+    serve([row()]);
+    await mount(<ServerDetailBody server={server} computers={[]} subs={[]} />);
+    expect(await screen.findByText(detail['sd.computersPartial'])).toBeInTheDocument();
+    expect(screen.queryByText(detail['sd.computersNone'])).toBeNull();
   });
 
   it('a runtime that cannot be read says live usage is not available, the rest stays', async () => {
@@ -697,6 +704,26 @@ describe('server detail: owed or not, by subscription state', () => {
     await waitFor(() => expect(d).toHaveAccessibleDescription(desc(detail['sd.status.active'])));
     expect(aboutStatus()).toBe(detail['sd.status.active']);
     expect(d.querySelector('footer')).toBeNull();
+  });
+
+  it('a paid hold offers Start it again, which opens Billing\'s step for this subscription and back to this server; none while it is starting', async () => {
+    serve([row()]);
+    const d = await drawer([owedSub({ id: 'sOther', server_id: OTHER, state: 'held', delete_at: null }), owedSub({ id: 'sMine', state: 'held', delete_at: null })]);
+    (await within(d).findByRole('button', { name: detail['sd.startAgain'] })).click();
+    expect(out.pay).toHaveBeenCalledTimes(1);
+    expect(out.pay).toHaveBeenCalledWith('sMine', `/computers/servers?server=${SID}`);
+    expect(within(d).queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
+  });
+
+  it.each([
+    ['being started again', { state: 'held', delete_at: null, active_operation_id: 'op1' }],
+    ['an unpaid hold', { state: 'held', delete_at: '2026-12-20T00:00:00.000Z' }],
+    ['active', { state: 'active', paid_through: '2099-01-01T00:00:00.000Z' }],
+  ] as const)('%s: no Start it again', async (_name, o) => {
+    serve([row()]);
+    const d = await drawer([owedSub(o)]);
+    await within(d).findByRole('button', { name: detail['sd.billingOpen'] });
+    expect(within(d).queryByRole('button', { name: detail['sd.startAgain'] })).toBeNull();
   });
 
   it.each(['active', 'provisioning', 'cancelled', 'closed'])('%s: not overdue, no footer', async (state) => {

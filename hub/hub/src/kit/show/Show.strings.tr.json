@@ -1,0 +1,41 @@
+{
+  "way.picture": "Ekranımı göster",
+  "way.picture.desc": "Bir pencerenin, sekmenin veya ekranınızın tek bir görüntüsü",
+  "way.photo": "Fotoğraf çekin",
+  "way.choose": "Fotoğraf seçin",
+
+  "off.framed": "Ekranınızı göstermek için Hub'ı kendi sekmesinde açın",
+  "off.full": "Bu mesaja daha fazla görüntü eklenemez",
+  "blind": "Bu sohbetin modeli görüntüleri göremez. Önce başka bir model seçin.",
+
+  "asking": "Neyi göstereceğinizi tarayıcınızın penceresinde seçin",
+
+  "picture.body": "Hiçbir şey gönderilmedi. Önce görüntüye bakın.",
+  "picture.use": "Mesaja ekle",
+  "picture.again": "Yeniden al",
+  "picture.undo": "Geri al",
+  "picture.tool": "Çizdiğiniz kutunun işlevi",
+  "picture.black": "Karart",
+  "picture.cut": "Kırp",
+  "picture.black.hint": "Yapay zekanın görmemesi gereken yerin üzerinde sürükleyin.",
+  "picture.cut.hint": "Kalmasını istediğiniz bölümün üzerinde sürükleyin.",
+  "picture.alt": "Ekranınızın görüntüsü",
+  "picture.keys": "Ok tuşları kutuyu yerleştirir, Shift ve ok tuşları boyutunu değiştirir, Enter uygular, Escape kaldırır.",
+  "picture.standing": "Enter kutuyu uygular, Escape kaldırır.",
+  "picture.box":"Kutu: soldan %{{x}}, üstten %{{y}}, genişlik %{{w}}, yükseklik %{{h}}.",
+  "picture.changed": "Görüntü değişti.",
+  "picture.whole": "Bu, ekranınızın tamamı. Daha azını göstermek için “Yeniden al” düğmesine basın ve tek bir pencere seçin.",
+
+  "said.system": "Sisteminiz bu tarayıcının ekranı görmesine izin vermiyor. Gizlilik ayarlarında izin verin ve yeniden deneyin.",
+  "said.system.mac": "Mac'iniz bu tarayıcının ekranı görmesine izin vermiyor. Sistem Ayarları → Gizlilik ve Güvenlik → Ekran ve Sistem Sesi Kaydı bölümünde izin verin, sonra tarayıcıyı yeniden açın.",
+  "said.failed": "Tarayıcıdan görüntü gelmedi. Yeniden deneyin.",
+  "said.large": "Bu görüntü sohbet için çok büyük. Göstermek istediğiniz bölüme kırpın.",
+
+  "paste.body": "Bu tarayıcı görüntüyü sizin yerinize alamıyor. Ekran görüntüsünü kendiniz alın:",
+  "paste.mac": "Control, Shift, Command ve 4 tuşlarına basın, göstereceğiniz bölümün üzerinde sürükleyin.",
+  "paste.windows": "Windows, Shift ve S tuşlarına basın, göstereceğiniz bölümün üzerinde sürükleyin.",
+  "paste.linux": "Print Screen tuşuna basın, göstereceğiniz bölümü seçip kopyalayın.",
+  "paste.other": "Cihazınızda her zamanki gibi ekran görüntüsü alıp kopyalayın.",
+  "paste.then": "Sonra mesaj kutusuna yapıştırın.",
+  "paste.ok": "Anladım"
+}

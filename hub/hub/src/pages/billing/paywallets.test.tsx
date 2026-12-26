@@ -46,7 +46,10 @@ describe('Add funds shows the wallets and when they appear', () => {
     expect(marks).toHaveAccessibleName(names.accepts.replace('{{route}}', names.cards).replace('{{list}}', [names.visa, names.mastercard, names.amex, names.alipay, names.apple, names.google].join(', ')));
     expect(marks).toHaveTextContent(names.apple);
     expect(marks).toHaveTextContent(names.google);
-    expect(screen.getByText(names.cardOptions)).toBeInTheDocument();
+    // Where the card is chosen is the sheet's subtitle: here only the note about the device, and no second list of names.
+    expect(screen.queryByText(names.cardOptions)).toBeNull();
+    expect(screen.queryByText(names.cardHint)).toBeNull();
+    expect(screen.getByText(names.coinHint)).toBeInTheDocument();
     expect(screen.getByText(names.walletNote)).toBeInTheDocument();
   });
 

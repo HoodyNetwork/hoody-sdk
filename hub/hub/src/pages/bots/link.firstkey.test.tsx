@@ -50,7 +50,7 @@ describe('a first link done: the Link and keys tab, the keys part says here, New
     await renderPage(page, { state: 'noKeys', path: at('&drawer=link') });
     await createFromDrawer();
     await waitFor(() => expect(keysBlock()).toHaveAttribute('data-hub-here'));
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.activity'] }));
+    await userEvent.click(screen.getByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) }));
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.link'] }));
     await act(async () => new Promise((res) => setTimeout(res, 50)));
     expect(keysBlock()).not.toHaveAttribute('data-hub-here');

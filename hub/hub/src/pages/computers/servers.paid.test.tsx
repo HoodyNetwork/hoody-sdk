@@ -104,6 +104,14 @@ describe('a paid hold whose start did not complete', { timeout: 90_000 }, () => 
     const row = within(table).getByText(strings['sub.stResumeFailed']).closest('[data-row-id]') as HTMLElement;
     expect(within(row).queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
   });
+
+  it('its own row offers Start it again, in the words of Billing', async () => {
+    await renderPage(page, { state: 'paidHeld', path: '/computers/servers' });
+    const table = await serversTable();
+    const row = (await within(table).findByText(strings['sub.stResumeFailed'], undefined, T)).closest('[data-row-id]') as HTMLElement;
+    expect(within(row).getByRole('button', { name: detail['sd.startAgain'] })).toBeInTheDocument();
+    expect(within(table).getAllByRole('button', { name: detail['sd.startAgain'] })).toHaveLength(1);
+  });
 });
 
 describe('subOf: a subscription is matched by its server id, never by name', () => {
@@ -197,7 +205,7 @@ describe('a closed subscription has no server to open', () => {
     await renderPage(page, { state: 'paidSettingUp', path: '/computers/servers?server=fra-7' });
     const d = await panel();
     expect(await within(d).findByText(detail['sd.kindSlice'], undefined, T)).toBeInTheDocument();
-    expect(within(d).getByText(detail['sd.verdict.paid'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['srv.paid'])).toBeInTheDocument();
     expect(within(d).queryByText(/Room for/)).toBeNull();
   });
 });

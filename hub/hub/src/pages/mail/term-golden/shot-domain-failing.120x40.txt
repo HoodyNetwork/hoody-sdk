@@ -10,31 +10,31 @@
  Vault                 │                         │ │ Next: fix step 3, Receive email.                                │█
                        │   Inboxes               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍ │█
 On atlas ▾             │   A ada@hoody.email  2  │ └─────────────────────────────────────────────────────────────────┘█
- Programs              │   A work@ada.hoody.… 1  │  ✓  Prove it's yours                                          Found█
- Schedules             │   O orders@hoodymail.…  │  ✓  Sign email                                              2 found█
- Scripts               │                         │ ┌─────────────────────────────────────────────────────────────────┐█
- Logs                  │                         │ │ Receive email                                                   │█
- Tunnels               │                         │ │ Point your MX records at Hoody.                                 │█
- Notes                 │                         │ │                                                                 │█
- AI    Waiting for you │                         │ │ They bring email for ada.example.test to Hoody. Remove any      │█
- VMs                   │                         │ │ other MX record for this name.                                  │█
+ Programs              │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
+ Schedules             │   O orders@hoodymail.…  │  ✓  Prove it's yours                                          Found█
+ Scripts               │                         │  ✓  Sign email                                              2 found█
+ Logs                  │                         │ ┌─────────────────────────────────────────────────────────────────┐█
+ Tunnels               │                         │ │ Receive email                                                   │█
+ Notes                 │                         │ │ Point your MX records at Hoody.                                 │█
+ AI    Waiting for you │                         │ │                                                                 │█
+ VMs                   │                         │ │ They bring email for ada.example.test to Hoody. Remove any      │█
+                       │                         │ │ other MX record for this name.                                  │█
                        │                         │ │                                                                 │█
-                       │                         │ │ ● MX found                                                      │█
                        │                         │ │ Type      MX                                                    │█
-                       │                         │ │ Priority  10                                                    │█
-                       │                         │ │ Name                                                            │▀
-                       │                         │ │ ada.example.test                                         [copy] │
-Account                │                         │ │ Value                                                           │
- Plans & Billing       │                         │ │ mx1.hoody.email                                          [copy] │
- Referrals             │                         │ │                                                                 │
- Keys and tokens       │                         │ │ ● MX not found                                                  │
- API                   │                         │ │ Type      MX                                                    │
- Notifications      26 │                         │ │ Priority  20                                                    │
- Account               │                         │ │ Name                                                            │
-                       │                         │ │ ada.example.test                                         [copy] │
- + Rent servers        │                         │ │ Value                                                           │
- Guide                 │                         │ │ mx2.hoody.email                                          [copy] │
- Support             2 │                         │ └─────────────────────────────────────────────────────────────────┘
-                       │                         │ If your DNS provider adds .ada.example.test itself, leave it off
-hub.example.test       │                         │ the name (@ is the domain).
+                       │                         │ │ Priority  10                                                    │
+                       │                         │ │                                                                 │
+                       │                         │ │ ● MX found                                                      │
+Account                │                         │ │ Name                                                            │
+ Plans & Billing       │                         │ │ ada.example.test                                         [copy] │
+ Referrals             │                         │ │ Value                                                           │
+ Keys and tokens       │                         │ │ mx1.hoody.email                                          [copy] │
+ API                   │                         │ │                                                                 │
+ Notifications      26 │                         │ │ Type      MX                                                    │
+ Account               │                         │ │ Priority  20                                                    │
+                       │                         │ │                                                                 │
+ + Rent servers        │                         │ │ ● MX not found                                                  │
+ Guide                 │                         │ │ Name                                                            │
+ Support             2 │                         │ │ ada.example.test                                         [copy] │
+                       │                         │ │ Value                                                           │
+hub.example.test       │                         │ │ mx2.hoody.email                                          [copy] │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

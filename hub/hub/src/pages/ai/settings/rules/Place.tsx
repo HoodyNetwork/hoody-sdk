@@ -1,9 +1,9 @@
 // The one place the rules and the hooks of Settings → Rules & hooks are edited for: the
 // realm's own settings, or one folder (its project and local settings as well). The settings session (Session.ts) serves ONE
 // place at a time, so both sections read this one choice; two pickers would close each other's chat. On the page the bar
-// sits above both sections (Settings.tsx), named "Showing", so a folder chosen there visibly moves both.
+// sits above both sections (Settings.tsx) and says what it moves, so a folder chosen there visibly moves both.
 import type { Target } from '@core';
-import { SegmentedControl, useStrings } from '@kit';
+import { Button, SegmentedControl, SettingGroup, SettingRow, useStrings } from '@kit';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFolders, type FoldersRead } from '../../new/data';
 import { FolderField } from '../../new/Options';
@@ -104,21 +104,23 @@ export function PlaceFolder({ computer, folder, gen, pickAt, folders, noFolders 
 }
 
 /** The picker: This realm | One folder, and the folder to choose. `shared` (the page's one bar, above both sections) shows
- *  its label, "Showing". (No help line under it yet: the folder field's alternative lines are counted together with it, over
- *  the explanation budget.) */
-export function PlaceBar({ computer, shared }: { computer: string; shared?: boolean }) {
+ *  its label and a tip that says what each choice shows; `onJump` puts Go to Pause and Stop at the end of that line (Settings.tsx). */
+export function PlaceBar({ computer, shared, onJump }: { computer: string; shared?: boolean; onJump?: () => void }) {
   const t = useStrings(strings);
   const { place, setPlace, folder, gen, pickAt, folders } = usePlace();
   return (
     <>
       {shared ? (
-        <SegmentedControl
-          label={t('place')}
-          items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
-          value={place}
-          onChange={setPlace}
-          showLabel
-        />
+        <SettingGroup label={t('place')}>
+          <SettingRow label={t('place')} info={t('place.tip')} actions={onJump ? <Button size="sm" variant="secondary" icon="arrow-down" onPress={onJump}>{t('place.jump')}</Button> : undefined}>
+            <SegmentedControl
+              label={t('place')}
+              items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
+              value={place}
+              onChange={setPlace}
+            />
+          </SettingRow>
+        </SettingGroup>
       ) : (
         <SegmentedControl
           label={t('place')}

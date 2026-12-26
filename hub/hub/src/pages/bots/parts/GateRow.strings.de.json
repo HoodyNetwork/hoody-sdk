@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "Hat um dein OK gebeten",
+  "gateRow.question": "Hat dich etwas gefragt",
+  "gateRow.end.open": "Wartet auf dich",
+  "gateRow.end.gone": "Wartet nicht mehr",
+  "gateRow.end.approved": "Einmal erlaubt",
+  "gateRow.end.allowed_session": "Für diese Sitzung erlaubt",
+  "gateRow.end.denied": "Verweigert",
+  "gateRow.end.answered": "Beantwortet",
+  "gateRow.end.auto_approved": "Durch deine Einstellungen erlaubt",
+  "gateRow.end.timed_out": "Keine rechtzeitige Antwort",
+  "gateRow.end.superseded": "Durch eine neuere Nachricht ersetzt"
+}

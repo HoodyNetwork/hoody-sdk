@@ -6,7 +6,9 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { evidence7k, FIXTURE_SCOPE } from './fixtures/evidence7k';
+import speedStrings from '../widgets/SpeedBars.strings.en.json';
 import { ModelBrowser, type ModelBrowserProps } from './ModelBrowser';
+import mcStrings from './ModelChooser.strings.en.json';
 
 const FREE = 'hoody-ai/hoody-free';
 
@@ -231,6 +233,18 @@ describe('views and focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'OpenRouter' }));
   });
 
+  it('Next in a drill-in, then a search without a match and one with some: the focus stays in the search field', async () => {
+    render(<Host />);
+    await userEvent.click(screen.getByRole('button', { name: 'OpenRouter' }));
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'OpenRouter models pages' })).getByRole('button', { name: 'Next' }));
+    const search = screen.getByRole('searchbox', { name: 'Search OpenRouter models' });
+    await userEvent.type(search, 'gptzz');
+    await waitFor(() => expect(screen.queryAllByRole('option')).toEqual([]));
+    await userEvent.type(search, '{Backspace}{Backspace}');
+    await waitFor(() => expect(screen.queryAllByRole('option').length).toBeGreaterThan(0));
+    expect(search).toHaveFocus();
+  });
+
   it('a drill-in from the Directory goes Back to providers, focus on the card control that opened it', async () => {
     render(<Host />);
     await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
@@ -331,6 +345,32 @@ describe('search', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search models and providers' }), 'upstream auto');
     await waitFor(() => expect(screen.queryByText(/Showing|No model/)).toBeInTheDocument());
     expect(screen.queryByRole('option', { name: /Hoody/ })).toBeNull();
+  });
+});
+
+describe('to the account cards', () => {
+  const cardOf = (name: string) => screen.getByRole('radio', { name });
+
+  it('"Use your own account" on the speed card, with a search typed that hides the cards: the search goes, the first card has the focus', async () => {
+    render(<Host evidence={evidence7k('threeReady')} value={FREE} header={{ valueLabel: 'Hoody Free' }} accounts={{ claude: 'signedIn', antigravity: 'signedIn', onChoose: () => undefined }} />);
+    const field = screen.getByRole('searchbox', { name: 'Search models and providers' });
+    await userEvent.type(field, 'deepseek');
+    await waitFor(() => expect(screen.queryByRole('radio', { name: mcStrings['mc.account.claude'] })).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: speedStrings['speed.name'] }));
+    await userEvent.click(screen.getByRole('button', { name: speedStrings['speed.own'] }));
+    await waitFor(() => expect(cardOf(mcStrings['mc.account.claude'])).toHaveFocus());
+    expect(field).toHaveValue('');
+  });
+
+  it('opened at the cards while the first is still checked: the focus goes to the first one that can be chosen', async () => {
+    render(<Host startAt="accounts" accounts={{ claude: 'checking', antigravity: 'signedIn', onChoose: () => undefined }} />);
+    expect(cardOf(mcStrings['mc.account.claude'])).toBeDisabled();
+    await waitFor(() => expect(cardOf(mcStrings['mc.account.antigravity'])).toHaveFocus());
+  });
+
+  it('opened at the cards while every one is still checked: the focus is on the heading, never lost', async () => {
+    render(<Host startAt="accounts" accounts={{ claude: 'checking', antigravity: 'checking', onChoose: () => undefined }} />);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'Ready to use' })).toHaveFocus());
   });
 });
 
@@ -507,20 +547,21 @@ describe('ModelBrowser: setup, focus and paging cases', () => {
     expect(document.activeElement).toBe(option('Claude Fable 5'));
   });
 
-  it('Claude Code that needs setup goes to its own way (the AI page), never a provider step with an empty id', async () => {
+  it('Claude signed in but not ready goes to its own way (the AI page), never a provider step with an empty id', async () => {
     const onSetup = vi.fn();
     const onOtherWay = vi.fn();
     const ev = evidence7k('claudeRows', {
       claude: true,
       edit: (r) => {
-        const b = r.acp.body as { report: { agents: { startable: boolean }[] } };
+        const b = r.acp.body as { report: { agents: { startable: boolean; logged_in?: string }[] } };
         b.report.agents[0]!.startable = false;
+        b.report.agents[0]!.logged_in = 'logged_in';
       },
     });
     render(<Host evidence={ev} purpose="agent" rules={providers.rulesFor('agent')} onSetup={onSetup} onOtherWay={onOtherWay} openProvider={null} />);
-    const all = screen.queryByRole('button', { name: /Claude Code models$/ });
+    const all = screen.queryByRole('button', { name: /All Claude models$/ });
     if (all) await userEvent.click(all);
-    await userEvent.click(option(/^Claude Code default/));
+    await userEvent.click(option(/^Claude, its own choice/));
     expect(onSetup).not.toHaveBeenCalled();
     expect(onOtherWay).toHaveBeenCalledWith('claude');
   });
@@ -697,6 +738,47 @@ describe('a focused directory row that leaves', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3 }));
+  });
+
+  // The models are read again when the person comes back to the tab.
+  // mutants: the listbox's nearest row took the focus; the next option of the group took it. Enter then chose that one.
+  it('a focused model that a new read does not list: the heading takes the focus, never another model, and Enter chooses nothing', async () => {
+    const onChoose = vi.fn();
+    const { rerender } = render(<Host evidence={evidence7k('threeReady')} onChoose={onChoose} />);
+    await userEvent.click(screen.getByRole('button', { name: 'All 88 OpenAI models' }));
+    const rows = () => within(screen.getByRole('listbox')).getAllByRole('option');
+    const spec = rows()[1]!.dataset.spec!;
+    act(() => rows()[1]!.focus());
+    const drop: Edit = (r) => {
+      for (const part of [r.models, r.ready]) {
+        const body = (part as { body: { models: { spec: string }[] } }).body;
+        body.models = body.models.filter((m) => m.spec !== spec);
+      }
+    };
+    rerender(<Host evidence={evidence7k('threeReady', { seq: 2, edit: drop })} onChoose={onChoose} />);
+    expect(rows().some((o) => o.dataset.spec === spec)).toBe(false);
+    expect(rows().length).toBeGreaterThan(1);
+    expect(screen.getByRole('heading', { level: 3, name: 'OpenAI' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  // A Bot's model is changed elsewhere while its chooser is open.
+  // mutant: Agent's default, the row beside the model that was in use, took its focus, so Enter chose it.
+  it.each([
+    ['are being read', '', null],
+    ['are being read', 'openai/o3', null],
+    ['could not be read', '', evidence7k('catalogueFailed')],
+  ] as const)('the models %s and the model in use changes (to "%s"): the heading takes the focus of its row, and Enter chooses nothing', async (_state, next, evidence) => {
+    const onChoose = vi.fn();
+    const more = { evidence, onChoose, rules: providers.rulesFor('bot', { inherit: true, fallback: [FREE, 'openai/gpt-5', 'mistral/not-in-the-list'] }), fallback: [{ spec: FREE, label: 'Hoody Free' }, { spec: 'openai/gpt-5', label: 'GPT-5' }] };
+    const { rerender } = render(<Host {...more} value="mistral/not-in-the-list" />);
+    act(() => screen.getByRole('option', { name: /Current/ }).focus());
+    rerender(<Host {...more} value={next} />);
+    expect(document.querySelector('[data-spec="mistral/not-in-the-list"]')).toBeNull();
+    expect(screen.getByRole('heading', { level: 3, name: evidence ? 'Ready to use' : 'Checking models…' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onChoose).not.toHaveBeenCalled();
   });
 
   it("a setup step that focuses its own control as it opens keeps that focus (the restore never takes it back)", async () => {

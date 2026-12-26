@@ -13,7 +13,7 @@
 //   - useComputerExtras(computer) → {ports, scripts}: each null while reading or when it failed, so the picker shows
 //     nothing rather than a guess; both null for no computer or one that is not running (nothing is read then). Its
 //     `read` says whether both answered in full: a list longer than its MAX is 'partial' (an entry past it is not shown).
-import { computerState, defineQuery, defineRoute, programModel, programRoutes } from '@core';
+import { EXEC_DEFAULT, computerState, defineQuery, programModel, programRoutes, scriptListRoute } from '@core';
 import type { BoardComputer } from './computers';
 import { routeOk } from './links';
 
@@ -84,11 +84,11 @@ interface Subject { project: string; computer: string; server: string }
 const targetOf = (p: Subject) => ({ project: { id: p.project }, container: { id: p.computer, ...(p.server ? { server_name: p.server } : {}) } });
 
 /** The Exec kit's script list (fixtures answer it by this route). */
-export const scriptList = defineRoute({ method: 'GET', path: '/api/v1/exec/scripts/list', scope: 'kit', kit: 'exec', index: 1, query: ['recursive'], maxBytes: 4 * 1024 * 1024 });
+export const scriptList = scriptListRoute;
 // Each read keeps its first MAX entries and whether there were more (`capped`: what is shown is part of the list).
 const capped = <T>(all: T[], max: number) => ({ list: all.slice(0, max), capped: all.length > max });
 const overviewRead = defineQuery(programRoutes.overview, { input: (p: Subject) => ({ target: targetOf(p) }), select: (o: unknown) => capped(allPorts(o), PORTS_MAX), staleTime: 15_000 });
-const scriptsRead = defineQuery(scriptList, { input: (p: Subject) => ({ target: targetOf(p), query: { recursive: true } }), select: (o: unknown) => capped(allScripts(o), SCRIPTS_MAX), staleTime: 15_000 });
+const scriptsRead = defineQuery(scriptList, { input: (p: Subject) => ({ target: targetOf(p), index: EXEC_DEFAULT, query: { recursive: true } }), select: (o: unknown) => capped(allScripts(o), SCRIPTS_MAX), staleTime: 15_000 });
 
 /** `read`: both lists answered in full ('done'), one is still out ('loading'), one could not be read ('failed'), or
  *  both answered and one held more than its MAX, so what is shown is part of it ('partial'); a computer that is not

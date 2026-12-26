@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Tunnels  Esc
- Computers             │  Web address :3000  ● Connected                                                            [⋯]
+ Computers             │  :3000 · Web address  ● Connected                                                          [⋯]
  Files                 │
  Bots                  │
  Email               3 │  Address
  Domains               │  https://••••  [copy]
  Board                 │
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ▸ Not loading?
  Vault                 │
-                       │  Who can open                                                        [Access settings] [Keys]
-On atlas ▾             │  Anyone with the address can open it, unless this computer's access
- Programs              │  settings say otherwise.
+                       │
+On atlas ▾             │  Who can open
+ Programs              │  Anyone with the address can open it, unless this computer's access settings say otherwise.
  Schedules             │
- Scripts               │
+ Scripts               │  [Access settings] [Keys]
  Logs                  │
-▌Tunnels               │  ▸ Not loading?
- Notes                 │
- AI    Waiting for you │
- VMs                   │  Session
-                       │  Streams   3 streams
-                       │  Protocol  v2
+▌Tunnels               │
+ Notes                 │  Session
+ AI    Waiting for you │  Streams   3
+ VMs                   │  Protocol  v2
                        │
                        │  Connection address                           203.0.113.x [copy]                         Show
+                       │
+                       │
                        │
                        │
 Account                │

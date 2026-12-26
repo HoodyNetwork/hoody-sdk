@@ -25,7 +25,7 @@ import fl from '../../pages/files/files.module.css';
 import ce from '../../kit/data/cells.module.css';
 import { ownRules } from './ownRules';
 
-beforeEach(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 60, height = 8): Promise<string[]> {

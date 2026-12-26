@@ -9,12 +9,12 @@
  Demo                  │                                                                                              █
  Vault                 │    What would you like to call it?                                                           █
                        │                                                                                              █
-On atlas ▾             │    │ ada-studio                                         Check                                █
+On atlas ▾             │    │ ada-studio                                                               Check          █
  Programs              │                                                                                              █
  Schedules             │    Endings to check                                                                          █
  Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █
- Logs                  │    Changing this starts a new check. Names you type with an                                  █
- Tunnels               │    ending are checked as typed.                                                              █
+ Logs                  │    Changing this starts a new check. Names you type with an ending are checked as            █
+ Tunnels               │    typed.                                                                                    █
  Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
  VMs                   │  Results                                                                                     █
@@ -23,18 +23,18 @@ On atlas ▾             │    │ ada-studio                                  
                        │                                                                                              █
                        │  Filters ▾                                              10 names  [↻ Refresh]  View options ▾█
                        │                                                                                              █
-                       │    ada-studio.xyz  Lowest first year                              ● Available [See the price]█
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              ▀
- Referrals             │    ada-studio.studio                                              ● Available [See the price]
- Keys and tokens       │
- API                   │
- Notifications      26 │    ada-studio.com                                                 ● Available [See the price]
- Account               │
-                       │
- + Rent servers        │    ada-studio.net                                                 ● Available [See the price]
- Guide                 │
- Support             2 │
-                       │    ada-studio.org                                                 ● Available [See the price]
-hub.example.test       │
+                       │    ada-studio.xyz…                                                         ● Available [Buy]██
+Account                │    First year $1.99                                    · Then yearly ! $14.99               ██
+ Plans & Billing       │               Normally $14.99 · Offer ends Dec 1, 2026                                      █▀
+ Referrals             │                                                                                             █
+ Keys and tokens       │                                                                                             █
+ API                   │    ada-studio.studio                                                       ● Available [Buy]█
+ Notifications      26 │    First year $28.99 · Then yearly $28.99                                                   █
+ Account               │                                                                                             █
+                       │                                                                                             █
+ + Rent servers        │    ada-studio.com                                                          ● Available [Buy]█
+ Guide                 │    First year $18.99 · Then yearly $18.99                                                   █
+ Support             2 │                                                                                             █
+                       │                                                                                             █
+hub.example.test       │    ada-studio.net                                                          ● Available [Buy]█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -2,8 +2,8 @@
  Welcome, Ada                                                [i What is Hoody?]
  ■ All realms
 
- · Your reservation is pending. You can create a computer once the server
-   is ready.
+ · Your reservation is pending
+   You can create a computer once the server is ready.
    [Your reservations]  Refresh
  Read the Guide
 

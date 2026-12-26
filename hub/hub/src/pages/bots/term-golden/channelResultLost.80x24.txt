@@ -1,0 +1,24 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Chat app sections                                                 Setup ▾  █
+                                                                              █
+                                                                              █
+   ┌───────────────────────────────────────────────────────────────────────┐  █
+   │ GET IT WORKING                                            4 OF 5 DONE │  █
+   │ It answers in private chats, but in groups it sees only commands      │  █
+   │ and replies.                                                          │  █
+   │ Next: Let it read groups                                              │  █
+   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ │  █
+   └───────────────────────────────────────────────────────────────────────┘
+
+    ✓  Connect the app                                               Running
+    ✓  Become its owner                                                  Ana
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │  Optional   Privacy on                                                │
+   │ Let it read groups                                                    │
+   │ In groups it sees only commands and replies.                          │
+   │                                                                       │
+   │ IN THE CHAT APP ─────────────────────────────────── Open @BotFather ⇗ │
+   │ 01  Send /setprivacy [copy] to @BotFather and choose Disable          │

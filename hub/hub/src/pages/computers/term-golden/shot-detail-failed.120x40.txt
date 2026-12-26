@@ -21,7 +21,7 @@ On atlas ▾             │  │   [Hide this note]
                        │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
                        │    CPU          2 dedicated cores                                                            █
                        │    Memory       4 GB                                                                         █
-                       │    Disk         200 GB                                                                       ▀
+                       │    Disk         200 GB                                                                       █
                        │    SSH command  ssh cedar.ssh.cloud.example [copy]
                        │    SSH key      Set [Manage key]
 Account                │
@@ -35,6 +35,6 @@ Account                │
  + Rent servers        │   Programs                                      Shared by link
  Guide                 │   Start the computer to see them run ›          Permissions
  Support             2 │   Addresses                                      SSH key
-                       │   None of your own yet ›                         SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
+                       │   See the list ›                                 SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
 hub.example.test       │  cedar in the Hub                               Replace on Connect
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

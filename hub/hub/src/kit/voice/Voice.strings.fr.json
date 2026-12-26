@@ -1,7 +1,7 @@
 {
   "mic.label": "Parler",
   "mic.why.notSetUp": "Le mode vocal n’est pas configuré pour ce Bot",
-  "mic.why.agentOld": "L’agent de cet ordinateur ne prend pas encore en charge le mode vocal. Mettez-le à jour dans Ordinateurs",
+  "mic.why.agentOld": "L’agent de cet ordinateur ne prend pas encore en charge le mode vocal.",
   "mic.why.ownTab": "Ouvrez le Hub dans son propre onglet pour parler",
   "bar.label": "Parler",
   "hold.idle": "Maintenir pour parler",

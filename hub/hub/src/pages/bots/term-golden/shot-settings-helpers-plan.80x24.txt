@@ -1,0 +1,23 @@
+ Settings for Chief                                                   [× Close]
+ Choose how the Bot answers, runs tasks and asks for permission.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Settings sections                                               Helpers ▾  █
+                                                                              █
+                                                                              █
+   ── Helpers ──────────────────────────────────────────────────────────────  █
+   When a job is big, your Bot calls in helpers. Each does one part, at the   █
+   same time, and your Bot turns it all into one answer for you.              █
+                                                                              █
+   Which model do they use?                                                   █
+   [ ] Use Hoody Free for its helpers too                                     █
+       Nothing else to set up. They use your Bot's sign-in or AI credit.      █
+                                                                              █
+   ( ) Hoody Free  Included                                                   █
+   ( ) Claude  Your Claude plan                                               █
+   ( ) Gemini  Your Google account                                            █
+   ( ) ChatGPT  Your ChatGPT account                                          █
+   (•) Claude Sonnet 5.5  Your Claude plan                                    ▀
+   More models
+
+   Only the helpers use this model. A small, fast one often costs less.

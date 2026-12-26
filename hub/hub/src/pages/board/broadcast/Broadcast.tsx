@@ -110,6 +110,14 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
   const [awayBar, setAwayBar] = useState<HTMLDivElement | null>(null);
   const phone = useIsPhone();
   const awayStart = useAwayAtBottom(overlay, awayBar, phone);
+  // The overlay's root says where the bar in it sits, for the room its dialog or header keeps (broadcast.module.css).
+  const barIn = running && !shown && b ? overlay : null;
+  const barAt = phone ? 'phone' : awayStart !== null ? 'bottom' : null;
+  useLayoutEffect(() => {
+    if (!barIn || !barAt) return;
+    barIn.setAttribute('data-away-bar', barAt);
+    return () => barIn.removeAttribute('data-away-bar');
+  }, [barIn, barAt]);
   // A hidden strip closes the panel in the same render (its popover is portaled to the body and would stay over the
   // Board, holding focus and the Board's keys); hidden, the trigger is not on screen, so it cannot open again.
   if (!shown && open) setOpen(false);

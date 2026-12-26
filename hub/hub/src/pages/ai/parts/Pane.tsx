@@ -3,7 +3,7 @@
 // - The page measures its own width (#hub-main, not the window): at 890 px and wider the rail (kit RailPane, 340 px by default, resizable)
 //   sits beside the main region; narrower, one screen at a time: the chat list on /ai, the main region elsewhere.
 // - The pane: New chat, the switcher (Chats · Agents · Automations · Knowledge · Settings, the only sub-navigation at
-//   m+), the chat list on the chat routes, a group's index on its routes (Knowledge: Skills · Instructions · Memory;
+//   m+), the chat list on the chat routes and on Agents (which has no index of its own), a group's index on its routes (Knowledge: Skills · Instructions · Memory;
 //   Automations: Workflows · Loops · TODOs; Settings: Models & keys · Connections & MCP · Rules & hooks, so hooks and MCP
 //   are named where a person looks), and the foot: computer · realm, agent state, Pause and the gear menu
 //   (the same three settings pages, then "Stop everything in realm X…").
@@ -34,6 +34,7 @@ import { ChatList } from './ChatList';
 import { forgetOpenChat, OpenComputerContext, useChatComputer } from './chatComputer';
 import { ForkList } from './ForkList';
 import { useChats, useChatsAt, type ChatsAt } from './data';
+import { useBarCatchesUp } from './stoppedHere';
 import { liveTarget } from '../liveTarget';
 import strings from './Pane.strings.en.json';
 import s from './Pane.module.css';
@@ -48,7 +49,7 @@ function GroupIndex({ group, strip }: { group: Group; strip?: boolean }) {
     <RailSubnav
       label={t(`${group}.label`)}
       strip={strip === true}
-      items={list.map((k) => ({ id: k.id, href: k.href, label: t(`${group}.${k.id}` as 'knowledge.skills'), current: k.id === current }))}
+      items={list.map((k) => ({ id: k.id, href: k.href, icon: k.icon, label: t(`${group}.${k.id}` as 'knowledge.skills'), summary: t(`${group}.${k.id}.sum` as 'knowledge.skills.sum'), current: k.id === current }))}
     />
   );
 }
@@ -70,6 +71,9 @@ function SwitchStrip({ dest }: { dest: AiDest }) {
     />
   );
 }
+
+/** The destinations whose pane shows the chat list. */
+const listsChats = (dest: AiDest): boolean => dest === 'chats' || dest === 'agents';
 
 /** The page region's height, so the sticky pane is exactly as tall as what shows. */
 function useRegionHeight(): number | null {
@@ -99,12 +103,14 @@ export interface AiLayoutProps {
   openTail?: string;
   /** Below PANE_MIN_PAGE: true shows the pane (the chat list) as the screen; false shows the main region. */
   paneScreen?: boolean;
+  /** The main region offers a signed-out agent's sign-in itself: the chat list beside it does not offer it again. */
+  signsIn?: boolean;
   /** The main region; or a function that takes the pane and places it itself (a conversation's frame, where Details takes
    *  the pane's place at m and l): then the layout draws no pane of its own. */
   children: ReactNode | ((pane: ReactNode) => ReactNode);
 }
 
-export function AiLayout({ dest, openKey, openComputer, openTail = '', paneScreen = false, children }: AiLayoutProps) {
+export function AiLayout({ dest, openKey, openComputer, openTail = '', paneScreen = false, signsIn = false, children }: AiLayoutProps) {
   const t = useStrings(strings);
   const placed = typeof children === 'function';
   // A conversation's frame keeps its rail beside the chat down to SplitLayout's own break, so its rail stays a rail that far.
@@ -148,10 +154,10 @@ export function AiLayout({ dest, openKey, openComputer, openTail = '', paneScree
   }
   const handle = narrow ? undefined : <PaneSeparator value={railShown} range={railRange} onChange={setRailW} dir={1} label={t('pane.resize')} />;
   const open = { ...(openKey !== undefined ? { openKey } : {}), ...(openComputer !== undefined ? { openComputer } : {}) };
-  const pane = on ? <Pane dest={dest} strip={narrow} handle={handle} {...open} pause={on.pause} /> : null;
+  const pane = on ? <Pane dest={dest} strip={narrow} signInBeside={signsIn && showMain} handle={handle} {...open} pause={on.pause} /> : null;
   return (
     <PauseContext.Provider value={pause}>
-      <Chats at={at} computerName={computerName} openTail={openTail} {...open}>
+      <Chats at={at} listed={listsChats(dest) && (placed || showPane)} computerName={computerName} openTail={openTail} {...open}>
         <RailFrame ref={layoutRef} width={railShown} regionHeight={height} single={narrow || placed}>
           {/* Below PANE_MIN_PAGE the chat list is the whole screen: it names it, as every page has an h1 (the shell's
               route focus lands on it). Beside the page, the main region's own screen carries the heading. */}
@@ -176,9 +182,11 @@ export function AiLayout({ dest, openKey, openComputer, openTail = '', paneScree
 const NOWHERE: ChatsAt = { target: { project: { id: '' }, container: { id: '' } }, realm: 'all' };
 
 /** The top bar's computer's chats (none without one) and the open chat's own computer, each read once for the pane and the
- *  main region. */
-function Chats({ at, computerName, openKey, openComputer, openTail, children }: { at: ChatsAt | null; computerName: string; openKey?: string; openComputer?: string; openTail: string; children: ReactNode }) {
+ *  main region. `listed`: the pane is mounted with the chat list (a conversation's frame always keeps it mounted). */
+function Chats({ at, listed, computerName, openKey, openComputer, openTail, children }: { at: ChatsAt | null; listed: boolean; computerName: string; openKey?: string; openComputer?: string; openTail: string; children: ReactNode }) {
   const chats = useChats(at ?? NOWHERE, { off: !at });
+  const refusal = chats.refusal ?? null;
+  useBarCatchesUp(at?.target.container.id ?? '', { refusal, answered: chats.rows !== undefined && !refusal, listSays: listed && !chats.rows?.length });
   // No name yet (the shell's computer list is still loading): no handle, so no row links a wrong computer.
   const handle = at && computerName ? computerHandle({ id: at.target.container.id, name: computerName }) : '';
   const here = at ? { at, chats, computerName, handle } : null;
@@ -190,7 +198,7 @@ function Chats({ at, computerName, openKey, openComputer, openTail, children }: 
   );
 }
 
-function Pane({ dest, openKey, openComputer, pause, strip, handle }: { dest: AiDest; openKey?: string; openComputer?: string; pause: PauseStore; strip: boolean; handle: ReactNode }) {
+function Pane({ dest, openKey, openComputer, pause, strip, signInBeside, handle }: { dest: AiDest; openKey?: string; openComputer?: string; pause: PauseStore; strip: boolean; signInBeside: boolean; handle: ReactNode }) {
   const t = useStrings(strings);
   const realmName = useRealmName();
   const { at, chats, computerName, handle: computer } = useContext(ChatsContext)!;
@@ -222,8 +230,12 @@ function Pane({ dest, openKey, openComputer, pause, strip, handle }: { dest: AiD
       handle={handle}
     >
       {strip ? indexOf(dest, true) : dest !== 'chats' && indexOf(dest)}
-      {dest === 'chats' && (
+      {listsChats(dest) && (
         <ChatList
+          // The chat routes own the plain keys in the address; beside another screen's list this one's are its own.
+          key={dest === 'chats' ? 'chats' : 'beside'}
+          param={dest === 'chats' ? '' : 'chat'}
+          signInBeside={signInBeside}
           at={at}
           chats={chats}
           handle={computer}

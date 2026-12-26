@@ -9,6 +9,7 @@ const popover = scenarios('Popover', Popover, {
     className: 'no CSS classes in a terminal',
     anchor: 'a DOM element ref; the terminal places the popover against its trigger',
     phone: 'the phone sheet: a narrow terminal keeps the anchored popover, clamped',
+    underDialog: 'web stacking only: the terminal draws the layer opened last on top',
   },
   unsupported: {},
   cases: [
@@ -57,7 +58,7 @@ const sheet = scenarios('Sheet', Sheet, {
 });
 
 const tooltip = scenarios('Tooltip', Tooltip, {
-  ignored: {},
+  ignored: { isolate: 'look only: each line is a row of its own, and the terminal orders right-to-left text itself' },
   unsupported: {},
   cases: [
     {

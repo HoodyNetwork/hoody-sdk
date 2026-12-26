@@ -1,19 +1,19 @@
  ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
-  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys  █
- ━━━━━━━━━━───────────────────────────────────────────────────────────────────█
+ Archive
+
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
+ │  Chief asks for your OK                                                   │
+ │ For the task: Draft reply to a reader                                     │▄
+ │                                                                           │█
+ │ Run a command that changes files in the shop repository                   │█
+ │ [Deny n]  [Allow once y]  Add a reason                                    │█
+ │ ▸ Why am I asked?                                                         │█
+ │ The live conversation is unavailable                                      │█
+ │ [Open task]                                                               │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ … 1 task needs approval · 1 working                                          █
                                                                               █
- Archive                                                                      █
-                                                                              █
-                                                                              █
-               · What should the Bot do?                                      █
-                 Write it below, in your own words. For example:              █
-                 make a simple web page about my garden.                      █
-                                                                              █
-                                                                              █
-                                                                              █
- ! 1 task needs approval · 1 working                                          █
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ Message the Bot                                                           │█
  └───────────────────────────────────────────────────────────────────────────┘█

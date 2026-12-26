@@ -16,9 +16,10 @@ export function withoutKeyRights(): () => void {
     if (typeof v !== 'object' || v === null || seen.has(v)) return;
     seen.add(v);
     const o = v as Record<string, unknown>;
-    if ('keysKnown' in o && 'keyAccess' in o) drop(o, 'keyAccess', false);
+    // Such an API is older than the switch for files too.
+    if ('keysKnown' in o) for (const name of ['keyAccess', 'keyFiles']) if (name in o) drop(o, name, false);
     if ('botKey' in o && 'secret' in o && 'keyAccess' in o) drop(o, 'keyAccess');
-    if ('prefix' in o && 'allowlist' in o) for (const name of ['access', 'accessChosen']) if (name in o) drop(o, name);
+    if ('prefix' in o && 'allowlist' in o) for (const name of ['access', 'accessChosen', 'files']) if (name in o) drop(o, name);
     for (const x of Object.values(o)) walk(x);
   };
   walk(fixtures);

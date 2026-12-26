@@ -15,8 +15,8 @@ On atlas ▾             │  Available in Germany, Finland, Singapore · Choose
  Scripts               │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
  Logs                  │    Host a site or keep a bot running.                                                        █
  Tunnels               │    The lowest monthly rate among these plans.                                                █
- Notes                 │    ▸ Everything in Plus                                                                      ▀
- AI    Waiting for you │
+ Notes                 │    ▸ Everything in Plus                                                                      █
+ AI    Waiting for you │                                                                                              ▀
  VMs                   │  ───────────────────────────────────────────────────────────────────────────────────────────
                        │  Pro  Shared server · 2 on this plan                             $25 / month  [Choose Pro →]
                        │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps

@@ -7,16 +7,16 @@
  │     It runs each time someone or a │ │     times you set, and still       │
  │     program calls its address.     │ │     answers its address.           │
  └────────────────────────────────────┘ └────────────────────────────────────┘
- [□ off] Also make a public link                                              ▄
-         Once the script is live, make a link anyone can open. Off by default.█
+ [□ off] Also make a public link
+         Once the script is live, make a link anyone can open. Off by default.
  The assistant works through the agent on atlas, and that agent isn't signed  █
  in yet.                                                                      █
                                                                               █
                                                                               █
- Agent on atlas                      [ ] Sign the agent in to my Hoody account
- ● Not signed in                         The assistant can't write while the
-                                         agent is signed out. Tick the box to
-                                         sign it in, or use Write the code
+ Agent on atlas                      [ ] Sign the agent in to my Hoody account█
+ ● Not signed in                         The assistant can't write while the  █
+                                         agent is signed out. Tick the box to █
+                                         sign it in, or use Write the code    █
                                          myself.
  ──────────────────────────────────────────────────────────────────────────────
  The assistant writes the code next. You check it before it goes live.

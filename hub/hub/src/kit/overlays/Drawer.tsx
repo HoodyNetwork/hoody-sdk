@@ -326,6 +326,21 @@ function DrawerView({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [isOpen, busy, inline]);
+  // How many clicks in a row the press being judged is (the browser's own count, so the person's double-click speed holds).
+  // A drawer opened by the first click of a double click gets the second one beside it: that one never closes it.
+  const clicksInRow = useRef(0);
+  useEffect(() => {
+    if (!isOpen || inline) return;
+    const onDown = () => { clicksInRow.current = 0; };
+    const onClick = (e: MouseEvent) => { clicksInRow.current = e.detail; };
+    // On the window, capturing: before React Aria's own listener on the document asks shouldCloseOnInteractOutside.
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, [isOpen, inline]);
   // A change that starts while a leave-ask is open withdraws it: Discard must not unmount a running change.
   useEffect(() => {
     if (busy && ask?.kind === 'nav') {
@@ -487,7 +502,7 @@ function DrawerView({
         {children}
       </div>
       {(busyRefused || escRefused) && (
-        <p className={s.askText} role="status">
+        <p className={s.waits} role="status">
           {busyRefused ? t('busyLeave') : t('busyHint')}
         </p>
       )}
@@ -571,6 +586,7 @@ function DrawerView({
       isOpen={isOpen}
       onOpenChange={(open) => (open ? onOpenChange(true) : requestClose())}
       isDismissable={!busy}
+      shouldCloseOnInteractOutside={() => clicksInRow.current < 2}
       isKeyboardDismissDisabled={busy}
       className={s.scrim}
     >

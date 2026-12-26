@@ -7,7 +7,7 @@ export default [
   scenarios('BrandMark', BrandMark, {
     ignored: {
       className: 'no CSS classes in a terminal',
-      size: 'pixel sizes (a 20 or 32 px mark, two type sizes); a terminal draws the words at one size and no mark',
+      size: 'pixel sizes (a 20 or 32 px mark, two type sizes); a terminal draws the small mark and the words at one size',
     },
     unsupported: {},
     cases: [

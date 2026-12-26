@@ -2,8 +2,7 @@
 // translated label or a long price widens them, nothing is cut). Amounts and UTC dates are isolated (LRI…PDI) in a
 // right-to-left language, so "$290.00" never reorders inside Arabic text, and the whole-dollar short price still drops
 // its ".00". The Arabic mono stack falls back to a proportional face before any monospace one (Arabic joins). The
-// GitHub bonus row goes inline with room, stacked when narrow. The banners' dates share one style. The rows' Upgrade
-// button chevron mirrors right to left.
+// banners' dates share one style. The rows' Upgrade button chevron mirrors right to left.
 import { render, screen } from '@testing-library/react';
 import { Button } from '@kit';
 import { readFileSync } from 'node:fs';

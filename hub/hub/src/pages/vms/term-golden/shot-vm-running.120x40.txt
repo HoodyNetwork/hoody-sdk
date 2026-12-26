@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Virtual machines › web-1
- Computers             │  web-1  ● Running                                                              Shut down   [⋯]
+ Computers             │  web-1  ● Running                                                             [Shut down]  [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Memory                2 GB                      Disk connection       VirtIO
- Vault                 │  CPUs                  2                         Screen                On ›
-                       │  Disk                  20 GB                     Open ports            2 ›
-On atlas ▾             │  Starts with           UEFI                      Starts with computer  Yes
- Programs              │  TPM                   No
+ Demo                  │  Memory    CPUs    Disk
+ Vault                 │  2 GB      2       20 GB
+                       │  Screen                On ›                      Disk connection       VirtIO
+On atlas ▾             │  Open ports            2 ›                       Firmware              UEFI
+ Programs              │  Starts with computer  Yes                       TPM                   No
  Schedules             │
  Scripts               │
  Logs                  │

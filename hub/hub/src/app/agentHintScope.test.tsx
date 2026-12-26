@@ -32,8 +32,8 @@ async function promptOf(page: Page, opts: Parameters<typeof renderPage>[1] = {})
   const sheet = await screen.findByRole('dialog', { name: 'Use with your agent' });
   await user.click(within(sheet).getByRole('radio', { name: 'Your own agent' }));
   const main = within(within(sheet).getByRole('list', { name: 'Choose a task' })).getAllByRole('listitem')[0]!;
-  await user.click(within(main).getByRole('button', { name: 'Show prompt' }));
-  const preview = () => main.querySelector('pre')?.textContent ?? '';
+  await user.click(within(main).getByRole('button', { name: 'Show the whole prompt' }));
+  const preview = () => document.getElementById(within(main).getByRole('button', { name: 'Show less' }).getAttribute('aria-controls')!)?.textContent ?? '';
   let copied = '';
   const has = async (want: string) => {
     await waitFor(() => expect(preview()).toContain(maskAddress(want)), { timeout: 15_000 });

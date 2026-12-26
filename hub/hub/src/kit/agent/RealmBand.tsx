@@ -1,5 +1,5 @@
 // The realm band of every Memory screen: which realm the memory is, where it is kept, and
-// whether memory is on, in one sentence ("Realm Work · stored on atlas (this realm's memory host) · memory on"), with
+// whether memory is on, in one sentence ("Realm Work · memory kept on atlas · memory on"), with
 // Details. Words for each data-host state, plus the two failures of the read itself: a 503 (the realm's memory is not
 // connected on the agent right now) and any other failure. Props only: the page reads the agent and says what to draw.
 // An unknown on/off is left out, never guessed.
@@ -29,7 +29,8 @@ export interface RealmBandProps {
   host: RealmBandHost;
   /** Memory capture on or off; null when not known (left out). */
   memory: boolean | null;
-  /** Reads again: offered on unavailable, cold and unreachable. */
+  /** Reads again: offered on unavailable, stuck, cold and unreachable. `stuck` may come without an `action` (this computer can't
+   *  keep the memory either), and then this is the only thing to press. */
   onRetry?: () => void;
   /** The recovery action, when the page offers one: drawn only while no host serves the realm's memory
    *  (electing, unavailable, stuck), the states the agent offers "Use this computer" in. */
@@ -39,7 +40,7 @@ export interface RealmBandProps {
 }
 
 const SERVING: readonly RealmBandState[] = ['leader', 'follower', 'electing'];
-const RETRY: readonly string[] = ['unavailable', 'cold', 'unreachable'];
+const RETRY: readonly string[] = ['unavailable', 'stuck', 'cold', 'unreachable'];
 // No host serves the realm's memory: an election still running, an elected host not reachable, or a stuck election.
 const RECOVERY: readonly RealmBandState[] = ['electing', 'unavailable', 'stuck'];
 

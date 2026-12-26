@@ -142,11 +142,30 @@ export function skillsOf(raw: unknown, at: { computer: string; realm: string }):
 /** Only the copy in use, parsed, has a switch: a shadowed copy follows its name, a broken one has no known state. */
 export const canSwitch = (r: SkillRow): boolean => r.state === 'on' || r.state === 'off';
 
-/** For the list's default order: the ones that need a look first (broken, then not trusted), then by name. */
-export function attentionRank(r: SkillRow): number {
-  if (r.state === 'broken') return 0;
-  if (r.trust === 'changed' || r.trust === 'untrusted') return 1;
-  return 2;
+/** What the list and a skill's head say about it: one answer from the two facts, which stay apart in the row. On is never
+ *  trust: an untrusted skill that is on is `onUntrusted`, one whose files changed says so whether it is on or off. A copy that
+ *  is not used, or one that cannot be read, says only that. */
+export type SkillStatus = 'on' | 'off' | 'onUntrusted' | 'onChanged' | 'offChanged' | 'shadowed' | 'broken';
+export function statusOf(r: Pick<SkillRow, 'state' | 'trust'>): SkillStatus {
+  if (r.state === 'broken' || r.state === 'shadowed') return r.state;
+  if (r.trust === 'changed') return r.state === 'on' ? 'onChanged' : 'offChanged';
+  return r.state === 'on' && r.trust === 'untrusted' ? 'onUntrusted' : r.state;
+}
+
+/** The skills the person has to look at, first in the list: unreadable, on without trust, or with files that changed. */
+export const needsYou = (r: Pick<SkillRow, 'state' | 'trust'>): boolean =>
+  ['broken', 'onUntrusted', 'onChanged', 'offChanged'].includes(statusOf(r));
+
+/** Where a skill came from, only as far as its row says it: Hoody's own root, the tool it was imported from, the address an
+ *  install recorded (`hub`; '' when it recorded none), else the root it lies in (`here`: your own skills, no install record). */
+export type SkillSource = 'bundled' | 'claude' | 'codex' | 'hub' | 'project' | 'here' | 'config' | 'other';
+export function sourceOf(r: Pick<SkillRow, 'root' | 'origin'>): { kind: SkillSource; address: string } {
+  if (r.root === 'bundled') return { kind: 'bundled', address: '' };
+  if (r.origin) {
+    const { provider, refSource } = r.origin;
+    return provider === 'claude' || provider === 'codex' ? { kind: provider, address: '' } : { kind: 'hub', address: refSource || provider };
+  }
+  return { kind: r.root === 'user' ? 'here' : r.root, address: '' };
 }
 
 /** An on/off change: the name, the value sent, and the computer and realm it went to. */

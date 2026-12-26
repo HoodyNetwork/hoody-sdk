@@ -116,7 +116,7 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
       const runs = range ? l.part?.state === 'running' : row.state === 'running';
       if (runs) out.push({ id: 'open', label: t('address.open', { port: v.port }), icon: 'external', onAction: () => openOutside(url, { shownAs: t('address.open', { port: v.port }) }) });
       out.push({ id: 'copy', label: t('pa.ports.copyName', { port: v.port }), icon: 'copy', copy: url, onAction: () => undefined });
-      out.push({ id: 'address', label: t('address.details'), icon: 'globe', opens: true, onAction: () => setAddressPort(l.port) });
+      out.push({ id: 'address', label: t('address.details'), icon: 'qr', opens: true, onAction: () => setAddressPort(l.port) });
     }
     if (alias) out.push({ id: 'alias', label: t('address.aliasFor', { port: v.port }), icon: 'link', opens: true, onAction: () => alias(l.port) });
     if (range && onLogs) out.push({ id: 'logs', label: t('action.logsPort', v), icon: 'logs', onAction: () => onLogs(l.port) });

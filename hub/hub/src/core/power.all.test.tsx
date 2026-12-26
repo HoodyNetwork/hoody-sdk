@@ -7,7 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bump, resetCore, setRealm, snapshot } from './ctx';
-import { ALL_PAGES_MAX, computersList, computersPage, lifecycleProves, useComputersAll } from './power';
+import { ALL_PAGES_MAX, computersList, computersMore, computersPage, lifecycleProves, useComputersAll } from './power';
 import { queryClient, type CoreReadFresh } from './query';
 import { containersRoute } from './computer';
 import { reply, startFixtureMode, type FixtureAnswer, type FixtureRequest, type FixtureRule } from './transport';
@@ -62,8 +62,19 @@ describe('useComputersAll: every page; complete only for one page', () => {
     const q = all();
     await waitFor(() => expect(q.result.current.rows?.length).toBe(100));
     expect(q.result.current).toMatchObject({ more: true, complete: false, unproven: false });
+    expect(computersMore(q.result.current)).toEqual({ state: 'loading' });
     await waitFor(() => expect(q.result.current.unproven).toBe(true));
     expect(q.result.current).toMatchObject({ more: false, complete: false });
+    expect(computersMore(q.result.current)).toBeUndefined();
+  });
+
+  it('what a picker is told is missing: nothing before page 1, the error of a page with a way to read it again, the cap', () => {
+    const retry = () => undefined;
+    const base = { rows: [], more: false, capped: false, failed: false, error: null, retry };
+    expect(computersMore(base)).toBeUndefined();
+    expect(computersMore({ ...base, rows: null, more: true })).toBeUndefined();
+    expect(computersMore({ ...base, more: true, failed: true, error: 'down' })).toEqual({ state: 'missing', error: 'down', onRetry: retry });
+    expect(computersMore({ ...base, capped: true })).toEqual({ state: 'missing' });
   });
 
   it('listed holds the computers of the answers that stand: not while a page is read again, nor after that failed', async () => {

@@ -12,6 +12,7 @@
 // holds the send in memory, no notice yet): the dialog's own release then answers true but wrote nothing of its own.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { act } from '@testing-library/react';
 import { CHANGE_STORE_KEY, nextVersion, readChanges, writeChanges } from '@core/change-store';
 import { complete, holdOfLock, lockBase, pendingOf, release } from '@core/changes';
@@ -24,7 +25,7 @@ const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 const paneA = () => screen.getByRole('region', { name: strings['pane.a'] });
 const table = async () => within(await screen.findByRole('region', { name: strings['pane.a'] })).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
-const dialog = () => screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+const dialog = () => findDialog();
 const SLOW = { timeout: 20_000 };
 // How many listings of /home/ada on atlas were asked so far (a read-back's re-read is one).
 const adaAsked = () => asks.filter((x) => x === 'atlas:/home/ada').length;

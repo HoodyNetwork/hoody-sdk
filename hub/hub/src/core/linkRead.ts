@@ -31,7 +31,7 @@ export const ACTING_NAMES: readonly string[] = [
 /** Acting on a program's own host only. Ordinary words elsewhere: `?user=` or `?reset=1` on someone's own site on a port is theirs.
  *  An alias stays a plain link with these until its target is resolved. */
 export const PROGRAM_ACTING_NAMES: readonly string[] = [
-  'action', 'agent', 'app', 'debug', 'desktop', 'env', 'ephemeral', 'pid', 'redirect', 'reset', 'restart', 'sharing', 'sql', 'steal',
+  'action', 'agent', 'allowedorigins', 'app', 'debug', 'desktop', 'env', 'ephemeral', 'pid', 'redirect', 'reset', 'restart', 'sharing', 'sql', 'steal',
   'user', 'welcome',
 ];
 /** Kit hosts read like a program for the acting names and the API path. */

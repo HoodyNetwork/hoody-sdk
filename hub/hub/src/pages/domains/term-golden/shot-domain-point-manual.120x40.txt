@@ -28,7 +28,7 @@ Account                │  │ Choose a computer ▾
  Plans & Billing       │  In another realm. Switch to All realms.
  Referrals             │
  Keys and tokens       │  Port
- API                   │  │ [−] 8080                                                                                [+]
+ API                   │  │ [−] 8080                 [+]
  Notifications      26 │  Usually 80 or 3000.
  Account               │
                        │  Choose a computer from the list.                                                        Save

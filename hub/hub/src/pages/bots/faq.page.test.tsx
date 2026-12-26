@@ -1,4 +1,4 @@
-// Vitest: where the Bots questions show up. The list pane lists all ten under "Questions", on the empty list and beside a Bot; the
+// Vitest: where the Bots questions show up. The empty list holds all ten in one closed row, "Questions", under three headings; the
 // empty list opens its question in the list; the link drawers (an address's How to use it among them), the chat-app setup and
 // Settings open single answers over the drawer (an overlay, so they peek).
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -11,7 +11,7 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 
-const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'models', 'saveHtml'] as const;
+const IDS = ['whatIsBot', 'runsOn', 'models', 'autoApprove', 'linkKeys', 'corsLimits', 'saveHtml', 'chatOwner', 'groupChats', 'telegramPrivacy'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
 const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -20,8 +20,18 @@ const peekOf = async () => {
   const dlgs = await screen.findAllByRole('dialog');
   return dlgs[dlgs.length - 1]!;
 };
+/** The peek holds the whole answer: every paragraph and list line, without the marks of the list and of the bold words. */
+const peeksAnswer = async (id: (typeof IDS)[number]) => {
+  const peek = await peekOf();
+  for (const line of a(id).split('\n').filter(Boolean)) expect(peek).toHaveTextContent(line.replace(/^(- |\d\. )/, '').replace(/\*\*/g, ''));
+};
 const listed = async () => {
   await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+  // One closed row; opened, the questions stand closed under their headings.
+  const row = screen.getByRole('button', { name: kitStrings['faq.title'] });
+  expect(row).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(row);
+  for (const g of ['faq.group.bot', 'faq.group.link', 'faq.group.apps'] as const) expect(await screen.findByRole('heading', { name: strings[g] })).toBeVisible();
   for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
 };
 
@@ -44,7 +54,7 @@ describe('bots questions in the list pane', () => {
     const d = await screen.findByRole('dialog', { name: `${strings['addr.kind.mcp']} address` });
     await userEvent.click(within(d).getByRole('button', { name: strings['door.why'] })); // the drawer's one closed Why
     await userEvent.click(within(d).getByRole('link', { name: strings['link.any.more'] }));
-    expect(within(await peekOf()).getByText(a('linkKeys'))).toBeInTheDocument();
+    await peeksAnswer('linkKeys');
   });
 });
 
@@ -54,7 +64,7 @@ describe('bots questions over a drawer (a peek)', () => {
     const dlg = await screen.findByRole('dialog', { name: strings['giveLink.title'] });
     await userEvent.click(within(dlg).getByRole('button', { name: strings['giveLink.corsWhy'] })); // the drawer's one closed Why
     await userEvent.click(within(dlg).getByRole('link', { name: strings['limits.more'] }));
-    expect(within(await peekOf()).getByText(a('corsLimits'))).toBeInTheDocument();
+    await peeksAnswer('corsLimits');
   });
 
   it('Limits and websites: the CORS line peeks the CORS and limits answer', async () => {
@@ -62,7 +72,7 @@ describe('bots questions over a drawer (a peek)', () => {
     const dlg = await screen.findByRole('dialog', { name: strings['linkSet.title'] });
     await userEvent.click(within(dlg).getByRole('button', { name: strings['linkSet.why'] })); // the drawer's one closed Why
     await userEvent.click(within(dlg).getByRole('link', { name: strings['limits.more'] }));
-    expect(within(await peekOf()).getByText(a('corsLimits'))).toBeInTheDocument();
+    await peeksAnswer('corsLimits');
   });
 
   it("chat-app setup: the owner step's why peeks who becomes the owner", async () => {
@@ -70,7 +80,7 @@ describe('bots questions over a drawer (a peek)', () => {
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(strings['setup.owner.why']) }));
     await userEvent.click(within(dlg).getByRole('link', { name: strings['flow.owner.more'] }));
-    expect(within(await peekOf()).getByText(a('chatOwner'))).toBeInTheDocument();
+    await peeksAnswer('chatOwner');
   });
 
   it("chat-app setup with Telegram privacy on: the privacy step's why peeks why groups need privacy off", async () => {
@@ -78,7 +88,7 @@ describe('bots questions over a drawer (a peek)', () => {
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(strings['setup.privacy.why']) }));
     await userEvent.click(within(dlg).getByRole('link', { name: strings['flow.privacy.more'] }));
-    expect(within(await peekOf()).getByText(a('telegramPrivacy'))).toBeInTheDocument();
+    await peeksAnswer('telegramPrivacy');
   });
 
   it('Settings > Model: the line peeks which model does what', async () => {
@@ -86,6 +96,6 @@ describe('bots questions over a drawer (a peek)', () => {
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(await within(dlg).findByRole('button', { name: strings['model.whyQ'] }));
     await userEvent.click(within(dlg).getByRole('link', { name: strings['model.more'] }));
-    expect(within(await peekOf()).getByText(a('models'))).toBeInTheDocument();
+    await peeksAnswer('models');
   });
 });

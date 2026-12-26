@@ -58,7 +58,7 @@
   "mcp.title": "MCP üzerinden bir Bot'a bağlanın",
   "mcp.desc": "Her Bot'un kendi adresi ve anahtarları vardır.",
   "mcp.bot": "Bot'unuzun “Bağlantı ve anahtarlar” sekmesini açın",
-  "mcp.open": "Botlar sayfasını aç",
+  "mcp.open": "Bot'lar sayfasını aç",
   "mcp.key": "Bu istemci için bir bağlantı anahtarı oluşturun",
   "mcp.access": "Burada bir Bot anahtarı kullanın. Hesap anahtarlarınızı gizli tutun.",
   "mcp.address": "Bot'un MCP adresini istemcinize ekleyin",

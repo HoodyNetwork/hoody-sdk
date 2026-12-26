@@ -14,11 +14,11 @@ On atlas ▾             │    2 computers ›                                 
  Schedules             │    ● Payment overdue                                                                        ░█
  Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ░█
  Logs                  │    AI USE                                                                                   ░█
- Tunnels               │    Chat            ██████████ ✗ 100%                                                        ░█
- Notes                 │    Quick decisions ████████░░ ! 80%                                                         ░█
- AI    Waiting for you │    Web search      ██░░░░░░░░ 20%                                                           ░█
- VMs                   │    Speech          ░░░░░░░░░░ 0%                                                            ░█
-                       │    Transcription   Not on this server                                                       ░█
+ Tunnels               │    Chat                    ██████████ ✗ 100%                                                ░█
+ Notes                 │    Titles and quick checks ████████░░ ! 80%                                                 ░█
+ AI    Waiting for you │    Web search              ██░░░░░░░░ 20%                                                   ░█
+ VMs                   │    Speech                  ░░░░░░░░░░ 0%                                                    ░█
+                       │    Transcription           Not on this server                                               ░█
                        │    [ Full: Get more AI]                                                                     ░█
                        │                                                                                             ░█
                        │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › · Bare metal              ░█
@@ -26,15 +26,15 @@ On atlas ▾             │    2 computers ›                                 
                        │    0 computers ›                                                                            ░█
 Account                │    ● Active 6 days left                                                                     ░█
  Plans & Billing       │    AI USE                                                                                   ░█
- Referrals             │    Chat            ████░░░░░░ 40%                                                           ░█
- Keys and tokens       │    Quick decisions ░░░░░░░░░░ 0%                                                            ░
- API                   │    Web search      █████████░ ! 90%                                                         ░
- Notifications      26 │    Speech          Not on this server                                                       ░
- Account               │    Transcription   No reading                                                               ░
-                       │    [ Running low: Get more AI]                                                              ░
- + Rent servers        │                                                                                             ░
- Guide                 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › · Bare metal              ░
- Support             2 │    1 TB disk                                                                                ░
+ Referrals             │    Chat                    ████░░░░░░ 40%                                                   ░█
+ Keys and tokens       │    Titles and quick checks ░░░░░░░░░░ 0%                                                    ░█
+ API                   │    Web search              █████████░ ! 90%                                                 ░█
+ Notifications      26 │    Speech                  Not on this server                                               ░█
+ Account               │    Transcription           No reading                                                       ░█
+                       │    [ Running low: Get more AI]                                                              ░█
+ + Rent servers        │                                                                                             ░█
+ Guide                 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › · Bare metal              ░█
+ Support             2 │    1 TB disk                                                                                ░█
                        │    0 computers ›                                                                            ░
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

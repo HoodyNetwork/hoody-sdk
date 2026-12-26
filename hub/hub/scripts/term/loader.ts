@@ -426,6 +426,11 @@ let installed: TransformContext | null = null;
 /** The context the runtime loader runs with (null before installTermLoader). */
 export const installedContext = (): TransformContext | null => installed;
 
+let around: ((file: string, code: string) => string) | null = null;
+/** Test processes (test-preload.ts): what is put around a hub/src module's code as it is served. Never part of the transform or
+ *  its cache, so a build, the goldens and hub:dev serve the module as it is. */
+export function serveAround(f: ((file: string, code: string) => string) | null): void { around = f; }
+
 export function installTermLoader(o: TermLoaderOptions): void {
   const ctx = transformContext(o);
   if (installed) {
@@ -441,7 +446,7 @@ export function installTermLoader(o: TermLoaderOptions): void {
     const source = fs.readFileSync(file, 'utf8');
     const { code, record } = cache ? cachedTransform(ctx, cache, file, source) : ctx.transform(file, source);
     records.push(record);
-    return { contents: code, loader: 'js' };
+    return { contents: around ? around(file, code) : code, loader: 'js' };
   };
   plugin({
     name: 'hub-term',

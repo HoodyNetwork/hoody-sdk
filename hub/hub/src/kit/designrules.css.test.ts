@@ -77,8 +77,9 @@ describe('kit look rules', () => {
   it('the tab strip\'s attention mark is a dot clear of the faded tab\'s frame', () => {
     const tabs = rule(css('controls/Tabs.module.css'), '.more[data-attention]::after');
     expect(tabs).toMatch(/border-radius:\s*var\(--r-round\)/);
-    expect(tabs).toMatch(/inset-block-start:\s*calc\(var\(--tabs-lift\) \+ var\(--sp-1\)\)/);
-    expect(tabs).toMatch(/inset-inline-end:\s*var\(--sp-1\)/);
+    // On the chevron's own corner, measured from the slot's middle.
+    expect(tabs).toMatch(/inset-block-start:\s*calc\(50% - var\(--icon-sm\) \/ 2 - var\(--sp-half\)\)/);
+    expect(tabs).toMatch(/inset-inline-start:\s*calc\(50% \+ var\(--sp-half\)\)/);
   });
 
   it('an open row of an ItemList shows its chevron at rest', () => {

@@ -1,0 +1,16 @@
+{
+  "waits_one": "Im Feed {{feed}}: {{count}} Frage wartet",
+  "waits_other": "Im Feed {{feed}}: {{count}} Fragen warten",
+  "in": "Im Feed {{feed}}",
+  "open": "Öffnen",
+  "openOne": "Den Feed {{feed}} öffnen",
+  "row": "Feed",
+  "put": "In einen Feed aufnehmen",
+  "begin": "Einen Feed starten",
+  "visitors": "Nicht, solange er Besucher hat",
+  "beside": "Den Feed neben dem Gespräch zeigen",
+  "besideWaits_one": "Den Feed neben dem Gespräch zeigen: {{count}} Frage wartet",
+  "besideWaits_other": "Den Feed neben dem Gespräch zeigen: {{count}} Fragen warten",
+  "close": "Den Feed schließen",
+  "page": "Die Seite des Feeds öffnen"
+}

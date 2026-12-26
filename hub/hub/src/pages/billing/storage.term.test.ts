@@ -17,15 +17,14 @@ test('nothing stored: payments settled, no markers, and no global read', () => {
   expect(marketResume()).toBeNull();
 });
 
-test('a Market resume marker is written to and read from the session store, and holds payments', () => {
+test('a Market resume marker is written to and read from the session store, and is no payment', () => {
   s = beginTermSession({});
   setMarketResume({ kind: 'stock', id: 'st1' }, '30');
   expect(marketResume()).toMatchObject({ kind: 'stock', id: 'st1', days: '30' });
   expect(s.stores().session.getItem('hub_market_resume')).not.toBeNull();
-  expect(paymentsSettled()).toBe('held');
+  expect(paymentsSettled()).toBe('settled');
   clearMarketResume();
   expect(s.stores().session.getItem('hub_market_resume')).toBeNull();
-  expect(paymentsSettled()).toBe('settled');
 });
 
 test('a top-up return marker in the session store is read, and a bad one dropped', () => {

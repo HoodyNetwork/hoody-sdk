@@ -1,0 +1,941 @@
+{
+ "schema": 1,
+ "permissions": {
+  "reads_public_pages": "reads public web pages",
+  "reads_your_calendar_link": "reads the calendar whose private link you give it",
+  "reads_this_computer": "reads disk, memory and services of its computer",
+  "reads_a_folder_on_another_computer": "reads one folder on another computer of yours",
+  "reads_papers_you_give_it": "reads the papers you send it or put into its folder",
+  "reads_your_database": "reads one database of yours, only with a login that cannot change it",
+  "installs_reading_programs": "installs free programs on its computer that read text off photos and PDFs",
+  "own_folder": "keeps files in its own folder",
+  "runs_on_a_timer": "runs on a timer, also while you are away",
+  "reads_results_of_your_bots": "reads the results that your other ready-made Bots leave on this computer",
+  "asks_programs_for_their_version": "asks the programs on its computer for their version",
+  "runs_your_project": "runs your project's own programs on its computer",
+  "tries_your_website": "clicks through your website in a browser and fills in its forms with made-up data",
+  "puts_a_page_online": "puts a page online that others can open, only after your yes",
+  "keeps_what_visitors_enter": "keeps what visitors enter on its page"
+ },
+ "no_lock": "These limits stand in its instructions; they are not locks. A second check of them runs only if you set up a limits checker for this computer. Without one, its work goes ahead unchecked.",
+ "templates": [
+  {
+   "id": "hoody/backup-keeper",
+   "slug": "backup-keeper",
+   "version": "1.0.2",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Backup Keeper",
+   "line": "Copies a folder every night and proves that the copy opens again.",
+   "kind": "keeping_watch",
+   "tags": [
+    "backup",
+    "restore",
+    "database",
+    "safety"
+   ],
+   "also_asked_as": [
+    "save my files",
+    "nightly backup",
+    "restore"
+   ],
+   "ask": [
+    {
+     "id": "source",
+     "text": "Which folder, on which computer?",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 2,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "unzip"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_a_folder_on_another_computer",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    },
+    {
+     "name": "job",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 2
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "keeping the copy on the same computer as the folder"
+   ],
+   "told_not_to": [
+    "write on the other computer",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.2"
+   },
+   "example": "The copy of the shop's folder failed tonight: the other computer did not answer. The last good copy: 1,204 files, yesterday 03:17, opened again. I try again every hour, three times a day.",
+   "role": "Keeps daily copies of one folder on a second computer and speaks up when a copy fails.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/daily-desk",
+   "slug": "daily-desk",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Daily Desk",
+   "line": "One short message a day about what your other ready-made Bots on this computer found out.",
+   "kind": "everyday_life",
+   "tags": [
+    "overview",
+    "summary",
+    "daily",
+    "bots",
+    "status"
+   ],
+   "also_asked_as": [
+    "all my bots in one message",
+    "daily overview",
+    "what did my bots do",
+    "morning report"
+   ],
+   "ask": [
+    {
+     "id": "time",
+     "text": "When, and on which days?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "pace",
+     "text": "Every time, or only when something changed?",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_results_of_your_bots",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 15
+    }
+   ],
+   "limits": {
+    "messages_per_day": 1
+   },
+   "ai_when_quiet": "once a day",
+   "asks_before": [],
+   "told_not_to": [
+    "change or start your other Bots",
+    "look at anything but their last results",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "Needs you: Shop is down since 07:40 (4 minutes ago). Not heard from: Backup, last 3 days ago. New: Red kettle costs 74.00 EUR (12 minutes ago). Quiet: Papers (6 minutes ago).",
+   "role": "Puts the last results of the person's other ready-made Bots on this computer into one short daily message.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/invoice-desk",
+   "slug": "invoice-desk",
+   "version": "1.0.2",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Invoice Desk",
+   "line": "Writes your invoices as PDF, keeps their list and tells you when one is late.",
+   "kind": "office_and_papers",
+   "tags": [
+    "invoice",
+    "freelance",
+    "billing",
+    "pdf",
+    "reminder"
+   ],
+   "also_asked_as": [
+    "write an invoice",
+    "bill my customer",
+    "who has not paid yet",
+    "invoice template for freelancers",
+    "payment reminder"
+   ],
+   "ask": [
+    {
+     "id": "country",
+     "text": "In which country do you work?",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 2
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "send an invoice or a mail",
+    "guess a tax rate",
+    "change an invoice that is out",
+    "pay anything"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.2"
+   },
+   "example": "Preview for Ana Example, 15 December 2026, to be paid by 29 December: design, 3 hours at 60.00 EUR = 180.00 EUR. Without tax 180.00, VAT 19 % as you said 34.20, total 214.20 EUR. Is that right? Then I give it the next number and make the file.",
+   "role": "Writes invoices for somebody who works alone, keeps the list of them and says when one is late.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/meeting-notes",
+   "slug": "meeting-notes",
+   "version": "1.0.2",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Meeting Notes",
+   "line": "Turns notes or a transcript into minutes and keeps the list of who does what by when.",
+   "kind": "office_and_papers",
+   "tags": [
+    "meeting",
+    "minutes",
+    "tasks",
+    "transcript",
+    "club"
+   ],
+   "also_asked_as": [
+    "write the minutes",
+    "summarize a meeting",
+    "action items",
+    "who has to do what",
+    "transcript to notes"
+   ],
+   "ask": [
+    {
+     "id": "meeting",
+     "text": "Which meetings are these? (board of the club, team on Mondays)",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "weekly",
+     "text": "One line a week with the tasks that are due? Which day and hour?",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_papers_you_give_it",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 10
+    }
+   ],
+   "limits": {
+    "messages_per_day": 3
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "delete a meeting"
+   ],
+   "told_not_to": [
+    "send anything to the others or remind them",
+    "listen to a recording",
+    "guess who is meant or what was decided"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.2"
+   },
+   "example": "Minutes of Board meeting, Thursday, 4 March 2027. Decided: We accept the roofer's offer of 2,400 EUR. To do: the new colleague: Call the roofer, by Friday, 5 March. Ben: Send Ana the keys list, by Wednesday, 31 March. 1 open question stands in the file.",
+   "role": "Writes the minutes of a meeting from notes or a transcript and keeps one list of tasks over all meetings.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/morning-brief",
+   "slug": "morning-brief",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Morning Brief",
+   "line": "Your dates, the weather and at most five new things from your own sources.",
+   "kind": "everyday_life",
+   "tags": [
+    "calendar",
+    "news",
+    "weather",
+    "daily",
+    "feeds"
+   ],
+   "also_asked_as": [
+    "daily summary",
+    "morning news",
+    "my day"
+   ],
+   "ask": [
+    {
+     "id": "sources",
+     "text": "Which sites or feeds do you read?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "time",
+     "text": "When, and on which days?",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "place",
+     "text": "Your town, for the weather and the time",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "reads_your_calendar_link",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 5
+    }
+   ],
+   "limits": {
+    "messages_per_day": 2
+   },
+   "ai_when_quiet": "once a day",
+   "asks_before": [],
+   "told_not_to": [
+    "open anything other than your sources, your calendar and the weather service",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "Monday, 28 December. 10:00 Dentist. Berlin 2 to 6 °C, rain likely. New: Tram 4 stops at the station again (City news, link). Not read today: School blog, error 500.",
+   "role": "Sends one short brief at a fixed time, only from the person's own sources.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/page-watch",
+   "slug": "page-watch",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Page Watch",
+   "line": "Tells you when a price, a date or \"sold out\" changes on a page.",
+   "kind": "keeping_watch",
+   "tags": [
+    "price",
+    "stock",
+    "appointment",
+    "notice",
+    "change"
+   ],
+   "also_asked_as": [
+    "price alert",
+    "back in stock",
+    "tell me when this page changes"
+   ],
+   "ask": [
+    {
+     "id": "address",
+     "text": "Which page?",
+     "type": "url",
+     "required": true
+    },
+    {
+     "id": "value",
+     "text": "What on it matters to you, as it stands there now?",
+     "type": "text",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 60
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "buy or book anything",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "Red kettle: was 89.00 EUR, now 74.00 EUR. https://shop.example/kettle",
+   "role": "Watches one place on one public page and tells what stood there before and what stands there now.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/school-digest",
+   "slug": "school-digest",
+   "version": "1.0.2",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "School and Club Digest",
+   "line": "Finds in letters from school and club what you have to do, and reminds you in time.",
+   "kind": "everyday_life",
+   "tags": [
+    "school",
+    "club",
+    "parents",
+    "letters",
+    "dates"
+   ],
+   "also_asked_as": [
+    "school letters",
+    "what do we have to do this week",
+    "parents evening reminder",
+    "club dates",
+    "permission slip"
+   ],
+   "ask": [
+    {
+     "id": "who",
+     "text": "Who is it for? Each child or group, with the class or team (Mia 3b, Tom U10)",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "page",
+     "text": "The news page of the school or club, if there is one",
+     "type": "text",
+     "required": false
+    },
+    {
+     "id": "time",
+     "text": "At what time should I write?",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "pdftotext",
+     "pdftoppm",
+     "magick"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_papers_you_give_it",
+    "installs_reading_programs",
+    "reads_public_pages",
+    "reads_your_calendar_link",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 10
+    }
+   ],
+   "limits": {
+    "messages_per_day": 3
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "answer a letter or sign or pay anything",
+    "name another child or repeat what is private",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.2"
+   },
+   "example": "Mia: SIGN: consent form for the farm trip, by Friday, 5 March, no time given (trip.pdf). Mia: trip to the farm, Thursday, 18 March, 08:15. So says the newer letter; the older one says Thursday, 11 March. 2 things for other classes.",
+   "role": "Takes the tasks and dates out of letters from school or club and reminds the person in time.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/second-brain",
+   "slug": "second-brain",
+   "version": "1.0.3",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Second Brain",
+   "line": "Keeps your notes, links and files, and finds them again when you ask in your own words.",
+   "kind": "everyday_life",
+   "tags": [
+    "notes",
+    "links",
+    "bookmarks",
+    "files",
+    "search"
+   ],
+   "also_asked_as": [
+    "save this for me",
+    "read later",
+    "where did I put that",
+    "remember this link",
+    "find my notes"
+   ],
+   "ask": [
+    {
+     "id": "subjects",
+     "text": "What will you mostly keep? (recipes, garden, things to read)",
+     "type": "text",
+     "required": false
+    },
+    {
+     "id": "weekly",
+     "text": "One line a week about something you kept earlier? Which day and hour?",
+     "type": "text",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "pdftotext"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_papers_you_give_it",
+    "reads_public_pages",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 10
+    }
+   ],
+   "limits": {
+    "messages_per_day": 3
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "delete something you kept"
+   ],
+   "told_not_to": [
+    "answer from anything but what you kept",
+    "keep a password or a code",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.3"
+   },
+   "example": "Kept: no. 17, link, kept Friday, 5 March, under garden: Building a raised bed | https://pages.example/raised-beds. Later, \"what was that about the wood?\": \"A raised bed of larch lasts about ten years without any paint.\" From the page Building a raised bed, kept on 5 March: https://pages.example/raised-beds",
+   "role": "Keeps notes, links and files for the person and finds them again, always with the day and the source.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/server-caretaker",
+   "slug": "server-caretaker",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Server Caretaker",
+   "line": "Warns you before the disk is full and names what failed.",
+   "kind": "keeping_watch",
+   "tags": [
+    "server",
+    "disk",
+    "memory",
+    "services"
+   ],
+   "also_asked_as": [
+    "disk full",
+    "server monitoring",
+    "service crashed"
+   ],
+   "ask": [],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "systemctl"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_this_computer",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 30
+    }
+   ],
+   "limits": {
+    "messages_per_day": 3
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "every repair"
+   ],
+   "told_not_to": [
+    "change anything before your yes",
+    "send anything to anyone but you"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "Your disk is 86 % full and will be full in about 6 days. /var/log/shop grows by 2 GB a day. I would delete its logs older than 14 days (31 GB). Shall I?",
+   "role": "Looks after disk, memory and services of its computer, and proposes one repair at a time.",
+   "auto_approve": false
+  },
+  {
+   "id": "hoody/site-guard",
+   "slug": "site-guard",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Site Guard",
+   "line": "Tells you when your website is down, and when it is back.",
+   "kind": "keeping_watch",
+   "tags": [
+    "uptime",
+    "certificate",
+    "domain",
+    "broken links",
+    "shop"
+   ],
+   "also_asked_as": [
+    "is my site up",
+    "website down",
+    "monitoring",
+    "ssl"
+   ],
+   "ask": [
+    {
+     "id": "address",
+     "text": "Which website should I watch?",
+     "type": "url",
+     "required": true
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 15
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [],
+   "told_not_to": [
+    "send anything to anyone but you",
+    "sign in or fill in a form on the website"
+   ],
+   "any_file_type": false,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "shop.example is down since 03:10: the server does not answer. I look again every 15 minutes and tell you when it is back.",
+   "role": "Watches one website and speaks up only when something is wrong or right again.",
+   "auto_approve": true
+  },
+  {
+   "id": "hoody/website-builder",
+   "slug": "website-builder",
+   "version": "1.0.1",
+   "author": {
+    "name": "Hoody",
+    "kind": "hoody"
+   },
+   "title": "Website Builder",
+   "line": "Makes your website from a few sentences, a photo of the menu or your old site.",
+   "kind": "websites_and_projects",
+   "tags": [
+    "website",
+    "homepage",
+    "menu",
+    "opening hours",
+    "club"
+   ],
+   "also_asked_as": [
+    "make me a website",
+    "renew my website",
+    "homepage for my shop",
+    "menu online"
+   ],
+   "ask": [
+    {
+     "id": "about",
+     "text": "Who is it for, and what should people find there? A few sentences are enough.",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "old",
+     "text": "Your old website, if there is one",
+     "type": "url",
+     "required": false
+    }
+   ],
+   "needs": {
+    "computers": 1,
+    "programs": [
+     "bun",
+     "curl",
+     "jq",
+     "flock",
+     "pdftotext",
+     "pdftoppm",
+     "magick"
+    ],
+    "sign_ins": []
+   },
+   "permissions": [
+    "reads_public_pages",
+    "reads_papers_you_give_it",
+    "installs_reading_programs",
+    "puts_a_page_online",
+    "own_folder",
+    "runs_on_a_timer"
+   ],
+   "timers": [
+    {
+     "name": "watch",
+     "every_minutes": 10
+    }
+   ],
+   "limits": {
+    "messages_per_day": 4
+   },
+   "ai_when_quiet": "none",
+   "asks_before": [
+    "publish your website or a change of it"
+   ],
+   "told_not_to": [
+    "invent prices or hours or reviews",
+    "publish anything you have not said yes to",
+    "copy a website that is not yours"
+   ],
+   "any_file_type": true,
+   "model": {
+    "proposed": "claude-haiku-5-5"
+   },
+   "measured": {
+    "date": "2026-12-25",
+    "cost_class": null,
+    "passed": true,
+    "version": "1.0.1"
+   },
+   "example": "Your draft: https://quittenhof-draft.hoody.link/ (everybody who has the address can open it). On it: rye bread 5.20 EUR, Tuesday to Friday 6:30 to 13:00, phone 030 23125 042. Not on it, because you did not say it: a mail address. Shall I publish exactly this?",
+   "role": "Makes one website from what the person says and sends, shows a draft, and publishes it after their yes.",
+   "auto_approve": false
+  }
+ ]
+}

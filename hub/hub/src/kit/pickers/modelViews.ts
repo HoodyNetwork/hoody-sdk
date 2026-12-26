@@ -1,10 +1,11 @@
 // The model chooser's views as data: what the Ready view, a drill-in and the In use card
 // hold for one evidence and one caller. Pure: readiness comes from the evidence (readinessOf), paging from
 // modelPaging.ts, the directory from core/providers/directory.ts; ModelBrowser draws it.
-import { agent, providers } from '@core';
+import { agent, plan, providers } from '@core';
 import { compareNatural } from '../lang';
 import { PAGE, pageOf, pager, type Pager } from './modelPaging';
 import type { PickBase } from './modelPickLogic';
+import { planConnected, planName, planRead, planSignedOut } from './planName';
 
 type Evidence = providers.Evidence;
 type Catalogue = providers.Catalogue;
@@ -56,6 +57,8 @@ export interface InUse {
   provider: string;
   providerLabel: string;
   why: 'needs_key' | 'unknown' | 'unlisted' | 'gone';
+  /** A plan's model, and the person is signed out of that plan: only its sign-in is missing. */
+  signIn?: plan.PlanMember;
 }
 
 export interface ViewOptions {
@@ -84,8 +87,9 @@ export const midSentence = (t: (k: SentenceWord) => string, label: string): stri
 /** The same, opening a sentence. */
 export const startSentence = (t: (k: SentenceWord) => string, label: string): string => (label === t('mc.anyModel') ? t('mc.thisModel') : label);
 
+/** A model's name for a person. A plan's model has one also where nobody is signed in and the agent names none of them. */
 export function modelLabel(cat: Catalogue | null, spec: string, word: string): string {
-  return providers.modelNameOf(spec, cat, word);
+  return plan.planModelName(spec) || providers.modelNameOf(spec, cat, word);
 }
 
 /** A provider's public label, or the caller's generic word. */
@@ -125,12 +129,17 @@ function eligibleRows(ev: Evidence, o: ViewOptions): ModelRow[] {
   return out;
 }
 
-/** Claude Code rows from an ok Claude read, when the caller's rules take them (absent: none). */
+/** Claude's models from an ok read, when the caller's rules take them. None until the person is signed in: Claude is then one entry
+ *  under "Use your own account" (planEntry), never a list of models that each say they need something. */
 function claudeRows(ev: Evidence, o: ViewOptions): ModelRow[] {
-  if (!ev.claude || ev.claude.state !== 'ok') return [];
+  if (!ev.claude || ev.claude.state !== 'ok' || !planConnected(planRead(ev, 'claude'))) return [];
   const set = ev.claude.value;
-  const specs = [agent.claudeSpec(''), ...set.models.map((m) => agent.claudeSpec(m.id))];
-  const labels = new Map(set.models.map((m) => [agent.claudeSpec(m.id), m.label]));
+  // Named by the one rule for a plan's models (core/plan/models.ts): no alias beside its full name, unless it is in use.
+  const named = set.models.length > 0 ? plan.planRows('claude', set.models, '').all : [];
+  const held = set.models.find((m) => agent.claudeSpec(m.id) === o.value);
+  const labels = new Map(named.map((r) => [r.spec, r.label]));
+  if (held && !labels.has(o.value)) labels.set(o.value, plan.claudeName(held.id, held.label));
+  const specs = [agent.claudeSpec(''), ...labels.keys()];
   const out: ModelRow[] = [];
   for (const spec of specs) {
     if (!o.rules.eligible(spec, ev)) continue;
@@ -141,26 +150,39 @@ function claudeRows(ev: Evidence, o: ViewOptions): ModelRow[] {
   return out;
 }
 
+/** A plan's entry under "Use your own account", for a list that takes its models: what the computer says of the sign-in.
+ *  'unavailable': this computer's agent has no such plan (its card leads to the API key). 'setup': it has, and the plan's program is not
+ *  there yet (the sign-in says what to do). null: the list does not take it. */
+export function planEntry(ev: Evidence, member: plan.PlanMember, rules: JudgeRules): 'signedIn' | 'signedOut' | 'setup' | 'unknown' | 'checking' | 'unavailable' | null {
+  if (!ev.claude || !rules.eligible(plan.planSpec(member, ''), ev)) return null;
+  if (ev.claude.state === 'loading') return 'checking';
+  const read = planRead(ev, member);
+  if (read?.state === 'absent') return read.missing ? 'setup' : 'unavailable';
+  if (planConnected(read)) return 'signedIn';
+  return planSignedOut(read) ? 'signedOut' : 'unknown';
+}
+
 /** The current value's problem, or null (healthy, inherited, unread, or one the caller cannot take). */
 export function inUseOf(ev: Evidence | null, o: ViewOptions): InUse | null {
   const spec = o.value;
   if (!ev || !spec) return null;
-  const part = isClaude(spec) ? ev.claude : ev.catalogue;
+  const claude = isClaude(spec);
+  const member = claude ? 'claude' : (plan.planModelOf(spec)?.member ?? null);
+  // Google's plan stands in the same answer as Claude's, where the caller reads it.
+  const part = claude || (member !== null && ev.claude) ? ev.claude : ev.catalogue;
   if (!part || part.state !== 'ok' || !o.rules.eligible(spec, ev)) return null;
   const r = providers.readinessOf(ev, spec);
   if (r === 'ready') return null;
   const cat = ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
   const fusion = isFusion(spec);
-  const claude = isClaude(spec);
   const pid = fusion ? 'fusion' : claude ? agent.CLAUDE : (cat?.byPrefix[providers.prefixOf(spec)]?.id ?? providers.prefixOf(spec));
   const listed = claude || !!(cat && providers.own(cat.bySpec, spec));
   const why: InUse['why'] = r === 'needs_key' ? 'needs_key' : r === 'gone' ? 'gone' : listed ? 'unknown' : 'unlisted';
-  const label = claude
-    ? ev.claude?.state === 'ok'
-      ? (ev.claude.value.models.find((m) => agent.claudeSpec(m.id) === spec)?.label ?? spec)
-      : spec
+  const label = member !== null
+    ? planName(ev, spec) || spec
     : modelLabel(cat, spec, o.modelWord);
-  return { spec, label, provider: pid, providerLabel: cat && !fusion && !claude ? providerLabel(cat, pid, o.providerWord) : '', why };
+  const signIn = member !== null && why === 'needs_key' && !planConnected(planRead(ev, member)) ? member : null;
+  return { spec, label, provider: pid, providerLabel: cat && !fusion && !claude ? providerLabel(cat, pid, o.providerWord) : '', why, ...(signIn ? { signIn } : {}) };
 }
 
 export interface ReadyView {
@@ -232,7 +254,8 @@ export function readyView(ev: Evidence, o: ViewOptions, groupPage = 0): ReadyVie
     return { id, kind, label: '', pay: null, readyCount: list.filter((r) => r.ready === 'ready').length, total: list.length, options: [...shown].sort(drillOrder).slice(0, size) };
   };
   const ensembles = mk('fusion', 'fusion', fusion, PAGE.ensembles);
-  const claude = mk(agent.CLAUDE, 'claude', claudeRows(ev, o), PAGE.claude);
+  const claudeGroup = mk(agent.CLAUDE, 'claude', claudeRows(ev, o), PAGE.claude);
+  const claude: ModelGroup | null = claudeGroup && { ...claudeGroup, pay: 'plan' };
   const readyTotal = ready.reduce((n, g) => n + g.readyCount, 0) + (ensembles?.readyCount ?? 0) + (claude?.readyCount ?? 0);
   return {
     inherit: o.rules.inherit,
@@ -357,9 +380,12 @@ export function howOf(cat: Catalogue, id: string, claudePlan = false): 'key' | '
 /** A spec Claude Code runs ('claude-code' or 'claude-code/<model>'). */
 export const isClaudeSpec = (spec: string): boolean => spec === 'claude-code' || spec.startsWith('claude-code/');
 
+/** A model of the person's own plan, Claude's or Google's. */
+export const isPlanSpec = (spec: string): boolean => plan.planModelOf(spec) !== null;
+
 /** The part of the evidence that holds a spec: ok, loading, failed, or absent (Claude Code not offered). */
 export function agentPart(ev: Evidence, spec: string): 'ok' | 'loading' | 'failed' | 'absent' {
-  const part = isClaudeSpec(spec) ? ev.claude : ev.catalogue;
+  const part = isPlanSpec(spec) ? ev.claude : ev.catalogue;
   return part ? part.state : 'absent';
 }
 
@@ -368,6 +394,7 @@ export interface PickWords {
   ensembles: string;
   claude: string;
   claudeDefault: string;
+  google: string;
 }
 
 /**
@@ -383,6 +410,13 @@ export function pickBaseOf(ev: Evidence, o: ViewOptions, words: PickWords): Pick
     out.push({ spec: r.spec, label: r.label, providerId: r.provider, providerLabel: fusion ? words.ensembles : cat ? providerLabel(cat, r.provider, o.providerWord) : o.providerWord, ready: r.ready, source: fusion ? 'fusion' : 'provider', recommended: r.recommended });
   }
   for (const r of claudeRows(ev, o)) out.push({ spec: r.spec, label: r.label || words.claudeDefault, providerId: agent.CLAUDE, providerLabel: words.claude, ready: r.ready, source: 'claude_code', recommended: false });
+  // Every model of Google's plan once it is connected (a form's short list has only its first few). Not for an agent's own model:
+  // those rules know no Google plan. While the agent names none, the one row is the plan itself, as in the short list.
+  const google = o.purpose === 'agent' ? null : planRead(ev, agent.AGY);
+  if (planConnected(google)) for (const r of plan.planRows(agent.AGY, google?.models, 'Gemini').all) {
+    const ready = rowReady(ev, r.spec);
+    if (ready !== 'gone' && o.rules.eligible(r.spec, ev)) out.push({ spec: r.spec, label: r.label, providerId: agent.AGY, providerLabel: words.google, ready, source: 'google_plan', recommended: false });
+  }
   return out;
 }
 
@@ -408,7 +442,7 @@ export function activationOf(ev: Evidence | null, spec: string, rules: JudgeRule
   if (r === 'unknown') return { do: 'consent' };
   // needs setup: never chosen by the press (the attempt decides).
   if (isFusion(spec)) return { do: 'ensemble', members: ensembleSetup(ev, spec) };
-  if (isClaudeSpec(spec)) return { do: 'claude' };
+  if (isPlanSpec(spec)) return { do: 'claude' };
   const cat = ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
   return { do: 'setup', provider: cat?.byPrefix[providers.prefixOf(spec)]?.id ?? providers.prefixOf(spec) };
 }

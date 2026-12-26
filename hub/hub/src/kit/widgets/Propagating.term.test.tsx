@@ -9,7 +9,7 @@ import { setStyleTable } from '../../term/jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
 import { PropagatingNote } from './Propagating';
 
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 async function rows(node: ReactNode, width: number) {

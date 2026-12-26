@@ -14,6 +14,8 @@ export interface PanelSummaryProps {
   beside?: ReactNode;
   /** Kit icon to show with the label. */
   icon?: IconName;
+  /** A mark in the icon's place: whose the choice is (a provider's own mark). */
+  mark?: ReactNode;
   /** A quoted amount, or a short description of the current choice. */
   meta?: { value: string; label?: string; inLedger?: boolean };
   /** Semantic treatment of the content. */
@@ -23,13 +25,13 @@ export interface PanelSummaryProps {
 }
 
 /** The subject of a decision. No status inference, calculations or live announcements. */
-export function PanelSummary({ label, value, beside, icon, meta, tone = 'result', children }: PanelSummaryProps) {
+export function PanelSummary({ label, value, beside, icon, mark, meta, tone = 'result', children }: PanelSummaryProps) {
   return (
     <div className={cx(s.summary, tone === 'selection' && s.selection)} data-tone={tone} data-purchase={tone === 'purchase' || undefined}>
       <div role="group" aria-label={label}>
         <CutFrame className={s.frame} innerClassName={s.face}>
           <div className={s.line}>
-            {icon && <span className={s.mark}><Icon name={icon} /></span>}
+            {(mark ?? icon) && <span className={s.mark}>{mark ?? (icon && <Icon name={icon} />)}</span>}
             <div className={s.subject}>
               <span className={s.label}>{label}</span>
               {beside ? <span className={s.valueLine}><bdi className={s.value}>{value}</bdi>{beside}</span> : <bdi className={s.value}>{value}</bdi>}

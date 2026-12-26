@@ -100,9 +100,10 @@ describe('the key form', () => {
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect(mint.mock.calls[0]![0]).toMatchObject({ access: 'full' });
   });
-  it('an API that knows no rights: no choice is shown and none is sent', async () => {
+  it('an API that knows no rights: no choice is shown and none is sent, and the form says what the key opens', async () => {
     const { mint } = form(null, { rights: false });
     expect(screen.queryByRole('radio', { name: words.chat })).toBeNull();
+    expect(screen.getAllByText(words.opens)).toHaveLength(1);
     await press(strings['keyForm.create']);
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect('access' in (mint.mock.calls[0]![0] as object)).toBe(false);
@@ -110,6 +111,7 @@ describe('the key form', () => {
   it('limiting a full key says what stops, and sends only the right', async () => {
     const { edit } = form(key());
     expect(card(words.full).checked).toBe(true);
+    expect(screen.queryByText(words.opens), 'the two cards say what each right opens').toBeNull();
     await userEvent.click(card(words.chat));
     expect(screen.getByText(words['chat.stops'])).toBeTruthy();
     await press(strings['ui.save']);
@@ -259,13 +261,16 @@ describe('the key form', () => {
 });
 
 describe('beside a key just made', () => {
-  it('says that it can only chat; nothing for any other key', () => {
-    const { rerender } = render(<MadeAccess access="chat" cap={null} />);
+  it('says that it can only chat, or what it opens where there was no choice; nothing for a full access that was picked', () => {
+    const { container, rerender } = render(<MadeAccess access="chat" cap={null} />);
     expect(screen.getByText(words['chat.made'])).toBeTruthy();
     expect(screen.queryByText(words['chat.agentOld'])).toBeNull();
+    expect(screen.queryByText(words.opens)).toBeNull();
     rerender(<MadeAccess access="full" cap />);
-    expect(screen.queryByText(words['chat.made'])).toBeNull();
+    expect(container).toBeEmptyDOMElement();
     rerender(<MadeAccess access={undefined} cap={false} />);
+    expect(screen.getByText(words.opens)).toBeTruthy();
+    expect(screen.queryByText(words['chat.made'])).toBeNull();
     expect(screen.queryByText(words['chat.agentOld'])).toBeNull();
   });
 });

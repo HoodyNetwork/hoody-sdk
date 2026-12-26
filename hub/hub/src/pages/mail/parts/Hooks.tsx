@@ -2,7 +2,7 @@
 // shown once), and one hook's detail: settings (pause/resume, edit, rotate the secret, delete), Send test (then the
 // delivery is read back until it has an outcome) and the delivery log (server-paged, no bodies).
 import {
-  AnatomySection, Band, Button, Checkbox, CheckboxGroup, ComputerPicker, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, PickerField, RadioGroup, Row, SecretField, listedChoice,
+  AnatomySection, artHook, Band, Button, Checkbox, CheckboxGroup, ComputerPicker, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, PickerField, RadioGroup, Row, SecretField, listedChoice,
   Stack, StatusPill, TablePage, TextButton, TextField, createColumnHelper, formatDateTime, formatNumber, useDataView, useDrawerParam, useGo, statusPillMetrics, useSearchParam, useShellData, useStrings, useWipeOn,
 } from '@kit';
 import { maskAddress } from '@core';
@@ -12,7 +12,7 @@ import { HOOK_KINDS, HOOK_OUTCOMES, maskUrlQuery, hookDecides, hookPatch, hookPa
 import strings from '../strings.en.json';
 import { Breakable } from './Breakable';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, hookResultWords, LimitBand, ShowAllRealms, StoppedBand, limitReason, receiveOnlyText, tell, useFreeServerWay, useMailCtx, type MailCtx } from './common';
+import { HeldWrites, hookResultWords, LimitBand, NEW_PARAM, STATE_ROOM, ShowAllRealms, StoppedBand, limitReason, receiveOnlyText, tell, useFreeServerWay, useMailCtx, type MailCtx } from './common';
 
 const col = createColumnHelper<Hook>();
 const dcol = createColumnHelper<HookDelivery>();
@@ -38,6 +38,9 @@ function useCarried(key: string): HookFields {
   }, [key]);
   return fields;
 }
+
+/** The search value that keeps Edit open (`?edit=1`), as NEW_PARAM is for New webhook. */
+const EDIT_PARAM = ['edit'] as const;
 
 // A skipped call is the node's own choice (stale, busy, quota, out of time, paused), not the program's failure; an
 // outcome this page does not know yet reads as a neutral "other" row.
@@ -97,7 +100,7 @@ export function Hooks() {
     () => [
       col.accessor((r) => r.url ?? r.path ?? '', { id: 'target', header: t('col.target'), meta: { pinned: true }, cell: (c) => <Link href={`/mail/hooks/${encodeURIComponent(c.row.original.id)}`} variant="nav">{targetText(t, c.row.original, computers)}</Link> }),
       col.accessor('kind', { header: t('col.kind'), meta: { size: 'fit', minWidth: 120, priority: 1, list: 'meta', fitText: (r) => t(`hook.kind.${r.kind}`) }, cell: (c) => t(`hook.kind.${c.getValue()}`) }),
-      col.accessor('state', { header: t('col.state'), meta: { size: 'fit', priority: 2, list: 'status', fitMetrics: statusPillMetrics(true), fitText: (r) => t(`hook.state.${r.state}`) }, cell: (c) => <StatusPill tone={stateTone(c.getValue())} dot>{t(`hook.state.${c.getValue()}`)}</StatusPill> }),
+      col.accessor('state', { header: t('col.state'), meta: { size: 'fit', priority: 2, list: 'status', fitMetrics: statusPillMetrics(true), fitPad: STATE_ROOM, fitText: (r) => t(`hook.state.${r.state}`) }, cell: (c) => <StatusPill tone={stateTone(c.getValue())} dot>{t(`hook.state.${c.getValue()}`)}</StatusPill> }),
       col.accessor((r) => r.mailboxIds.length, { id: 'scope', header: t('col.scope'), meta: { size: 'fit', minWidth: 120, priority: 3, list: 'meta', fitText: (r) => (r.mailboxIds.length === 0 ? t('hook.allMailboxes') : t('hook.someMailboxes', { count: r.mailboxIds.length })) }, cell: (c) => (c.getValue() === 0 ? t('hook.allMailboxes') : t('hook.someMailboxes', { count: c.getValue() })) }),
     ],
     [t, computers],
@@ -132,7 +135,7 @@ export function Hooks() {
           // The row's open is an action of its own, so a touch row shows that it opens (the kit's open cue).
           actions={(r) => [{ id: 'open', label: t('row.open', { name: targetText(t, r, computers) }), rowOpen: true, onAction: () => go(`/mail/hooks/${encodeURIComponent(r.id)}`) }]}
           storageKey="mail-hooks"
-          empty={<EmptyState icon="link" title={t('empty.hooks.title')} body={t('empty.hooks.body')} action={<Button variant="primary" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={() => openAdd('1')}>{t('hook.add')}</Button>} />}
+          empty={<EmptyState icon="link" picture={<Drawing art={artHook} />} title={t('empty.hooks.title')} body={t('empty.hooks.body')} action={<Button variant="primary" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={() => openAdd('1')}>{t('hook.add')}</Button>} />}
         />
         </AnatomySection>
       </TablePage>
@@ -142,10 +145,12 @@ export function Hooks() {
 }
 
 /** Where a hook sends: an outside address or a program on a computer, and the mailboxes and timeout it covers. */
-function TargetFields({ kind, target, setTarget, url, setUrl, computer, setComputer, port, setPort, path, setPath, mbs, setMbs, everyRealm, setEveryRealm, timeout, setTimeoutMs, onTimeout, setOnTimeout, computerTargets, hideQuery, onShowQuery, inDrawer, keep }: {
+function TargetFields({ kind, target, setTarget, url, setUrl, computer, setComputer, port, setPort, path, setPath, mbs, setMbs, everyRealm, setEveryRealm, timeout, setTimeoutMs, onTimeout, setOnTimeout, computerTargets, hideQuery, onShowQuery, inDrawer, keep, savedMbs = [] }: {
   kind: HookKind | 'other'; target: HookVars['target']; setTarget: (v: HookVars['target']) => void; url: string; setUrl: (v: string) => void;
   computer: string | undefined; setComputer: (v: string) => void; port: number; setPort: (v: number) => void; path: string; setPath: (v: string) => void;
   mbs: string[]; setMbs: (v: string[]) => void;
+  /** An existing webhook's own mailboxes, as saved. */
+  savedMbs?: readonly string[];
   /** The explicit choice of every mailbox in the account, in all realms (an empty pick), offered in one realm's view. */
   everyRealm: boolean; setEveryRealm: (v: boolean) => void;
   timeout: number; setTimeoutMs: (v: number) => void; onTimeout: HookOnTimeout; setOnTimeout: (v: HookOnTimeout) => void; computerTargets: boolean;
@@ -164,9 +169,13 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
   const urlProblem = target === 'external' && url !== '' ? hookUrlProblem(url) : null;
   const oneRealm = !ctx.realmLimited && shell.realmId !== 'all';
   const [askEvery, setAskEvery] = useState(false);
+  // The mailboxes this webhook is saved with, and every one ticked here: their boxes stay, also unticked, and also when
+  // the mailbox starts being deleted meanwhile (what is sent always has its box).
+  const [named, setNamed] = useState<readonly string[]>([...savedMbs, ...mbs]);
   // A ticked box narrows the webhook to the picked mailboxes, so the every-realm choice goes off.
   const pick = (v: string[]) => {
     setMbs(v);
+    setNamed((was) => [...new Set([...was, ...v])]);
     if (v.length > 0) setEveryRealm(false);
   };
   return (
@@ -211,7 +220,9 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
         <Band tone="neutral" icon="info" /* noDetails: a fact of the realm shown, not a failed request */ actions={oneRealm ? <ShowAllRealms {...(inDrawer ? { drawer: keep ? { keep } : {} } : {})} /> : undefined}
           attach={(
             <CheckboxGroup aria-label={t('hook.mailboxes')} description={t('hook.mailboxesHelp')} value={mbs} onChange={pick}>
-              {(ctx.mailboxes ?? []).filter((m) => m.role === 'owner').map((m) => <Checkbox key={m.id} value={m.id} label={m.address ?? ''} />)}
+              {/* A mailbox being deleted gets no new webhook; one this webhook already names can be unticked, and ticked again: no
+                  box goes while the person is at them. */}
+              {(ctx.mailboxes ?? []).filter((m) => m.role === 'owner' && (m.state === 'active' || named.includes(m.id))).map((m) => <Checkbox key={m.id} value={m.id} label={m.address ?? ''} />)}
             </CheckboxGroup>
           )}>
           {oneRealm ? t('hook.realmOnly') : null}
@@ -315,6 +326,8 @@ function AddHook({ onClose }: { onClose: () => void }) {
   const wiped = created !== null && secret === null && !noSecret;
   return (
     <Drawer resizeKey="mail-hook-new" overlayId="mail-hook-new" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('hook.add')} busy={add.running}
+      // While the create is out too: its answer carries the secret shown once, so the form stays to show it.
+      guardParams={NEW_PARAM}
       // Typed settings, or the signing secret shown once: a close other than Done asks first, so neither goes by accident.
       dirty={secret !== null || (!finished && (url !== '' || Boolean(picked) || kind !== 'incoming' || target !== 'external' || port !== 8080 || path !== '/' || mbs.length > 0 || everyRealm || timeout !== 5000 || onTimeout !== 'tempfail'))}
       reasonIcon="info" reason={finished || add.held.length > 0 ? undefined : why}
@@ -397,6 +410,7 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
   };
   return (
     <Drawer resizeKey="mail-hook-edit" overlayId="mail-hook-edit" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('hook.edit')} dirty={!unchanged} busy={setW.running || resumeW.running}
+      {...(setW.running || resumeW.running ? {} : { guardParams: EDIT_PARAM })}
       // The footer's words and the button's reason are one, in one order.
       reasonIcon="info" reason={held ? undefined : (why ?? need ?? (unchanged ? t('box.unchanged') : undefined))}
       primary={<Button variant="primary" busy={setW.running || resumeW.running} isDisabled={!ready || scope !== undefined || unchanged || why !== undefined} disabledReason={why ?? need ?? (unchanged ? t('box.unchanged') : undefined)} onPress={() => void save()}>{t(revive ? 'hook.saveResume' : 'hook.save')}</Button>}
@@ -404,7 +418,7 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
       <HeldWrites write={setW} text={t('held.setting')} overlay="mail-hookedit-held" />
       <HeldWrites write={resumeW} text={t('held.setting')} overlay="mail-hookeditresume-held" />
         <TargetFields kind={h.kind} target={target} setTarget={setTarget} url={url} setUrl={setUrl} computer={computer} setComputer={setComputer} port={port} setPort={setPort} path={path} setPath={setPath}
-          mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={ctx.usage?.computerHooks === true || h.targetKind === 'computer'} hideQuery={!shown && url === (h.url ?? '') && path === (h.path ?? '/')} onShowQuery={() => setShown(true)} inDrawer keep={keep} />
+          mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={ctx.usage?.computerHooks === true || h.targetKind === 'computer'} hideQuery={!shown && url === (h.url ?? '') && path === (h.path ?? '/')} onShowQuery={() => setShown(true)} inDrawer keep={keep} savedMbs={h.mailboxIds} />
     </Drawer>
   );
 }
@@ -620,11 +634,12 @@ export function HookDetail({ id }: { id: string }) {
               <Stack gap={4}>
                 {/* The new secret is shown once: first on the tab, so it is never below the fold. */}
                 {secret && <SecretField label={t('hook.secret')} value={secret} once description={t('hook.secretOnce')} onWipe={() => setSecret(null)} />}
-                {/* Rows in reading order, the address first and whole (a grid would move a wide fact after the short ones),
-                    one fact per row so a long address or value keeps the full width. */}
+                {/* Rows in reading order, the address first and whole: a long one wraps beside its name. The tab names the card. */}
+                <AnatomySection id="mail-hook-facts" title={t('hook.one')} headless state={{ kind: 'ready' }}>
                 <Facts
-                  layout="spec"
+                  layout="plain"
                   columns={1}
+                  label={t('hook.one')}
                   items={[
                     // The whole address, where it wraps: the page title is one line and cuts a long one. Plain text, never a
                     // link (a fragment, so the kit does not link it): opening it in a browser would call the program.
@@ -645,6 +660,7 @@ export function HookDetail({ id }: { id: string }) {
                     { label: t('hook.calls'), value: calls?.used === undefined ? t('usage.unknown') : t('usage.of', { used: formatNumber(calls.used), max: formatNumber(calls.max ?? 0) }) },
                   ]}
                 />
+                </AnatomySection>
                 {/* Mailboxes in other realms read as "A mailbox you can't see here": said, with the way to them. */}
                 {hiddenBoxes ? <Stack gap={1}><Notice level="calm">{t('hook.otherRealms')}</Notice><Row><ShowAllRealms /></Row></Stack> : null}
               </Stack>

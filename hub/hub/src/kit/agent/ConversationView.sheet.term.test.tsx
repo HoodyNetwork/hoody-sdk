@@ -4,7 +4,7 @@
 //   - at m, Details is a column beside the chat: an arriving gate leaves it open
 //   - a gate already waiting when the view opens is no arrival: the sheet stays
 //   - Activity's Show for a waiting gate, on the small sheet: closes the sheet and draws that gate's card
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
@@ -14,6 +14,8 @@ import { ConversationView } from './ConversationView';
 import type { GateView } from './GateCard';
 import { withGateArm } from './gateArm';
 import { scriptedSource, type ScriptedSource, type ScriptStep } from './scriptedSource.fixture';
+
+setDefaultTimeout(60_000); // every step waits for the drawn screen: about 4 s alone, over 5 s on a busy machine
 
 const GATE: GateView = { kind: 'confirm', risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: false };
 const ASK = 'Restart the web service';

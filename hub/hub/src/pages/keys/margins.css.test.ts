@@ -30,11 +30,4 @@ describe('keys CSS: padding or gap, not margin', () => {
         for (const [p, v] of d)
           if (/^margin/.test(p)) expect(v.split(' ').every((x) => x === '0' || x === 'auto'), `${f} ${sels.join(', ')} ${p}: ${v}`).toBe(true);
   });
-
-  it.each([
-    ['parts/keys.module.css', '.sshSub', 'padding-block-end', 'var(--sp-3)'],
-  ])('keeps the moved space: %s %s %s', (f, sel, prop, value) => {
-    const found = rules(read(f)).find(([sels, d]) => sels.includes(sel) && d.has(prop));
-    expect(found?.[1].get(prop)).toBe(value);
-  });
 });

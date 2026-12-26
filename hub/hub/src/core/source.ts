@@ -39,6 +39,7 @@ import { newKey } from './kit';
 import { answersFor, changeRealm, changeScope, dropUnheld, explicitRealmRefusal, explicitRealmRoute, flight, freeByVerdict, invalidateAfterChange, keyReadsRealm, proveByVerdict, LOCKKEY_THREW, readBackHold, lockRealm, needsLockKey, prefix, queryClient, readBackStates, readsRealm, refreshFresh, subscribeScope, useCore, pressBytes, varsDigest, type FreshRead, type ReadVerdict } from './query';
 import { isChangeRoute, routeOf, type CallInput, type Route } from './routes';
 import { traceIdOf } from './trace-id';
+import { loginCauseOf, type LoginCause } from './loginCause';
 import { fixtureModeActive } from './transport';
 
 type Input = Omit<CallInput, 'ctx' | 'signal' | 'scrub' | 'recovers'>;
@@ -129,14 +130,23 @@ export class SourceError extends Error {
   /** The missing permission for a token refusal, local or answered. errorInfo checks it against routePerms.ts. */
   readonly perm: string | null;
   readonly retryAfterMs: number | null;
-  constructor(readonly kind: SourceErrorKind, readonly code: string | null = null, readonly status: number | null = null, facts: { traceId?: string | null; route?: string | null; perm?: unknown; retryAfterMs?: number | null } = {}) {
+  /** The address that asks for a login (code COMPUTER_LOGIN only). */
+  declare readonly loginAt?: string;
+  /** Why the agent cannot tell which realms its login may use (code restriction_unknown only, loginCause.ts). */
+  declare readonly loginCause?: LoginCause;
+  /** The computer the call went to, when it named one: errorInfo keeps it beside the facts (errors.ts errorComputer). */
+  readonly computer: string | null;
+  constructor(readonly kind: SourceErrorKind, readonly code: string | null = null, readonly status: number | null = null, facts: { traceId?: string | null; route?: string | null; perm?: unknown; retryAfterMs?: number | null; loginAt?: string | undefined; loginCause?: LoginCause | null; computer?: string | null } = {}) {
     super(`source ${kind}`);
+    if (facts.loginAt !== undefined) this.loginAt = facts.loginAt;
+    if (facts.loginCause) this.loginCause = facts.loginCause;
     this.traceId = traceIdOf(facts.traceId);
     this.route = routeOf(facts.route);
     this.change = isChangeRoute(facts.route);
     this.perm = typeof facts.perm === 'string' ? facts.perm : null;
     const ms = facts.retryAfterMs;
     this.retryAfterMs = typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? ms : null;
+    this.computer = typeof facts.computer === 'string' ? facts.computer : null;
   }
 }
 export interface SourceResult<T> {
@@ -335,7 +345,7 @@ function errorOf(e: unknown): SourceError {
   // The kit records milliseconds, the platform seconds. Preserve the delay and the right named
   // by the token check on an answered 403 too. No response body travels into the query cache.
   const retryAfterMs = x.retryAfterMs ?? (typeof x.retryAfter === 'number' ? x.retryAfter * 1000 : null);
-  const f = { traceId: x.traceId, route: x.route, retryAfterMs, perm: x.perm };
+  const f = { traceId: x.traceId, route: x.route, retryAfterMs, perm: x.perm, loginAt: x.loginAt, loginCause: loginCauseOf(x), computer: x.computer };
   // A dead context (api gone(): not_sent with stale, or superseded when the session ended), a caller's abort before
   // sending, a cancel or a late answer is stale; any other refusal before sending is not_sent with its own code, so it
   // never reads as "the answer came after you moved on".

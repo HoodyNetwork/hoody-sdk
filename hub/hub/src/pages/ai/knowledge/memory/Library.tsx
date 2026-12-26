@@ -1,4 +1,4 @@
-// One project's memory: the project's counts, the four stores (Memories, Lessons, Slots, Observations) as one
+// One project's memory: the four stores (Memories, Lessons, Slots, Observations), each with how many it holds, as one
 // server-paged table (the agent pages at most 200), and the open record's detail beside it. Search is the agent's ranked
 // search (searchMemory) of the store shown, in the two stores it indexes (memories, observations): its best matches in
 // rank order, one page. It does not find every substring match: the agent matches whole words
@@ -6,12 +6,12 @@
 // nothing. Rendered only under a status read that says a store resolved (Memory.tsx). The
 // realm-wide scope (project '') holds only lessons and slots (the agent keeps memories and observations per project).
 import {
-  Band, Button, DataTable, EmptyState, ListDetailPage, Meter, StatStrip, Tag, When, createColumnHelper, formatNumber, formatPercent,
-  formatRelative, useDataView, useLocationEntry, useSearch, useStrings, type RowActionEntry,
+  Band, Button, CellLines, DataTable, EmptyState, ListDetailPage, Meter, RowNote, Stack, Tag, When, createColumnHelper, formatNumber,
+  useDataView, useIsPhone, useLocationEntry, useSearch, useStrings,
 } from '@kit';
 import { useHeldChangeOf, type SourceError } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNewMemory } from './Create';
+import { NewMemoryButton, useNewMemory } from './Create';
 import { useDeleteSelected } from './DeleteMany';
 import { MEMORY_DELETE_LOCK, MEMORY_EDIT_LOCK, PAGE_SIZE, SEARCH_PAUSE_MS, type ItemsQuery, type MemoryAt, useItems, useRankedSearch, writable } from './data';
 import { Detail } from './Detail';
@@ -27,8 +27,10 @@ export interface LibraryProps {
   project: string;
   row: ProjectRow | null;
   status: MemoryStatus;
-  header: { title: string; subtitle: string; actions?: ReactNode };
+  header: { title: string; subtitle: string; context?: ReactNode; breadcrumbs?: ReadonlyArray<{ label: string; href?: string }>; actions?: ReactNode };
   band: ReactNode;
+  /** The page's Details, folded under the list. */
+  fold: ReactNode;
   realm: string;
   projectsError: SourceError | null;
   onRetryProjects: () => void;
@@ -47,21 +49,36 @@ export function StrengthBar({ n, label, unknown }: { n: number | null; label: st
 
 const when = (v: string, unknown: string) => (v ? <When at={v} /> : unknown);
 
-/** The store choice's options: the record stores of the scope, and a project's relation graph (not the realm-wide scope:
- *  the agent keeps a graph per project). One URL key (`kind`) for both tables. */
-function useStoreChoice(wide: boolean) {
+/** How many of each kind the project holds, as the project list and the status read say; a kind neither tells has no
+ *  number (never 0 for "not known"). */
+function countsOf(row: ProjectRow | null, links: number | undefined): Partial<Record<Kind | 'relation', number>> {
+  return {
+    ...(row ? { memory: row.memories, lesson: row.lessons, slot: row.slots, observation: row.observations } : {}),
+    ...(links !== undefined ? { relation: links } : {}),
+  };
+}
+
+/** The store choice's options: the record stores of the scope, each with how many it holds, and a project's relation
+ *  graph (not the realm-wide scope: the agent keeps a graph per project). One URL key (`kind`) for both tables. */
+function useStoreChoice(wide: boolean, row: ProjectRow | null, links: number | undefined) {
   const t = useStrings(strings);
   const kinds = wide ? WIDE_KINDS : KINDS;
-  return useMemo(() => ({
-    label: t('kind'),
-    defaultValue: kinds[0]!,
-    options: [...kinds, ...(wide ? [] : ['relation' as const])].map((k) => ({ value: k, label: t(`kind.${k}`) })),
-  }), [t, kinds, wide]);
+  return useMemo(() => {
+    const counts = countsOf(row, links);
+    return {
+      label: t('kind'),
+      defaultValue: kinds[0]!,
+      options: [...kinds, ...(wide ? [] : ['relation' as const])].map((k) => {
+        const count = counts[k];
+        return { value: k, label: t(`kind.${k}`), ...(count !== undefined ? { count } : {}) };
+      }),
+    };
+  }, [t, kinds, wide, row, links]);
 }
 
 /** A project's library: the record stores, or its relation graph when that is the store chosen (Relations.tsx). */
 export function Library(props: LibraryProps) {
-  const choice = useStoreChoice(props.wide ?? false);
+  const choice = useStoreChoice(props.wide ?? false, props.row, props.status.counts?.graph_edges);
   const kind = useSearch().kind;
   const relations = !props.wide && kind === 'relation';
   // The records' applied search, kept across a visit to Relations: Records unmounts there, and the kit keeps a search
@@ -78,7 +95,7 @@ export function Library(props: LibraryProps) {
   }, [entry]);
   const fresh = entry !== '' && !seen.has(entry);
   return relations
-    ? <Relations at={props.at} project={props.project} header={props.header} band={props.band} kindFilter={choice} />
+    ? <Relations at={props.at} project={props.project} header={props.header} band={props.band} fold={props.fold} kindFilter={choice} />
     : <Records {...props} choice={choice} searchSeed={fresh ? recordQ : ''} onSearch={setRecordQ} />;
 }
 
@@ -90,7 +107,7 @@ interface RecordsProps extends LibraryProps {
   onSearch: (q: string) => void;
 }
 
-function Records({ at, project, row, status, header, band, realm, projectsError, onRetryProjects, wide = false, choice, searchSeed, onSearch }: RecordsProps) {
+function Records({ at, project, row, status, header, band, fold, realm, projectsError, onRetryProjects, wide = false, choice, searchSeed, onSearch }: RecordsProps) {
   const t = useStrings(strings);
   const kinds = wide ? WIDE_KINDS : KINDS;
   const first = kinds[0]!;
@@ -114,46 +131,39 @@ function Records({ at, project, row, status, header, band, realm, projectsError,
   const kindOf = (v: string | undefined): Kind => ((kinds as readonly string[]).includes(v ?? '') ? (v as Kind) : first);
   // No column sorts: the agent's list takes no sort order (memories come newest first), so a sorted header would
   // change nothing it reads.
+  // The words come first, then at most two short facts. What only an expert weighs (strength, confidence, version) is in
+  // the record; what the kind is, in the tip of its column.
   const columnsFor = useCallback(
     (kind: Kind, byRank: boolean) => {
-      // A search's rows come best first: their place is their rank (one page, so the row's index).
-      const rank = col.display({ id: 'rank', header: t('col.rank'), meta: { width: '64px', align: 'end', priority: 1, listLabel: true }, cell: (c) => formatNumber(c.row.index + 1) });
-      const updated = col.accessor('when', { enableSorting: false, header: t(kind === 'observation' ? 'col.when' : 'col.updated'), meta: { width: '130px', priority: 3 }, cell: (c) => when(c.getValue(), t('unknown')) });
+      // A search's rows come best first: their place is their rank (one page, so the row's index), said last and quietly.
+      const rank = col.display({ id: 'rank', header: t('col.rank'), meta: { width: '80px', align: 'end', priority: 4, listLabel: true }, cell: (c) => formatNumber(c.row.index + 1) });
+      const updated = col.accessor('when', { enableSorting: false, header: t(kind === 'observation' ? 'col.when' : 'col.updated'), meta: { width: '150px', priority: 3 }, cell: (c) => when(c.getValue(), t('unknown')) });
+      const text = col.accessor('text', { enableSorting: false, id: 'text', header: t(`col.${kind}`), meta: { pinned: true, tip: t(`kind.tip.${kind}`) } });
       if (kind === 'memory') {
         return [
+          text,
+          col.accessor('type', { enableSorting: false, header: t('col.type'), meta: { width: '160px', priority: 2 }, cell: (c) => (c.getValue() ? <Tag>{c.getValue()}</Tag> : t('unknown')) }),
+          updated,
           ...(byRank ? [rank] : []),
-          col.accessor('type', { enableSorting: false, header: t('col.type'), meta: { width: '140px', priority: 2 }, cell: (c) => (c.getValue() ? <Tag>{c.getValue()}</Tag> : t('unknown')) }),
-          col.accessor('text', { enableSorting: false, id: 'text', header: t('col.memory'), meta: { pinned: true } }),
-          col.accessor('strength', {
+        ];
+      }
+      if (kind === 'lesson') return [text, updated];
+      if (kind === 'slot') {
+        return [
+          col.accessor('name', {
             enableSorting: false,
-            header: t('col.strength'),
-            meta: { width: '120px', priority: 2 },
-            cell: (c) => <StrengthBar n={c.getValue()} label={t('strength', { n: c.getValue() ?? 0 })} unknown={t('unknown')} />,
+            id: 'text',
+            header: t('col.slot'),
+            meta: { pinned: true, tip: t('kind.tip.slot') },
+            cell: (c) => <CellLines>{c.getValue()}{c.row.original.text && <RowNote cut>{c.row.original.text}</RowNote>}</CellLines>,
           }),
           updated,
         ];
       }
-      if (kind === 'lesson') {
-        return [
-          col.accessor('text', { enableSorting: false, id: 'text', header: t('col.lesson'), meta: { pinned: true } }),
-          col.accessor('confidence', { enableSorting: false, header: t('col.confidence'), meta: { width: '120px', align: 'end', priority: 2 }, cell: (c) => (c.getValue() === null ? t('unknown') : t('confidence.pct', { n: formatPercent((c.getValue() as number) * 100) })) }),
-          updated,
-        ];
-      }
-      if (kind === 'slot') {
-        return [
-          col.accessor('name', { enableSorting: false, header: t('col.slot'), meta: { width: '200px', mono: true, priority: 1 } }),
-          col.accessor('text', { enableSorting: false, id: 'text', header: t('col.content'), meta: { pinned: true } }),
-          updated,
-        ];
-      }
       // A search hit names no tool (the agent's hit carries the observation's own type, not the tool that made it).
-      if (byRank) return [rank, col.accessor('text', { enableSorting: false, id: 'text', header: t('col.observation'), meta: { pinned: true } }), updated];
-      return [
-        col.accessor('text', { enableSorting: false, id: 'text', header: t('col.observation'), meta: { pinned: true } }),
-        col.accessor('type', { enableSorting: false, header: t('col.tool'), meta: { width: '160px', mono: true, priority: 2 } }),
-        updated,
-      ];
+      return byRank
+        ? [text, updated, rank]
+        : [text, col.accessor('type', { enableSorting: false, header: t('col.tool'), meta: { width: '160px', mono: true, priority: 2 } }), updated];
     },
     [t],
   );
@@ -222,28 +232,6 @@ function Records({ at, project, row, status, header, band, realm, projectsError,
     }
   }, [toOpen, kindShown, view]);
 
-  const counts = wide
-    ? [
-      { label: t('tile.lessons'), value: row ? formatNumber(row.lessons) : t('unknown') },
-      { label: t('tile.slots'), value: row ? formatNumber(row.slots) : t('unknown') },
-    ]
-    : [
-      { label: t('tile.memories'), value: row ? formatNumber(row.memories) : t('unknown') },
-      { label: t('tile.lessons'), value: row ? formatNumber(row.lessons) : t('unknown') },
-      { label: t('tile.observations'), value: row ? formatNumber(row.observations) : t('unknown') },
-    ];
-  const tiles = [
-    ...counts,
-    {
-      label: t('tile.tidy'),
-      value:
-        status.consolidated?.kind === 'recorded' ? formatRelative(status.consolidated.at)
-          : status.consolidated?.kind === 'never' ? t('tile.tidy.never')
-            : status.consolidated?.kind === 'unreadable' ? t('tile.tidy.unreadable')
-              : t('unknown'),
-      detail: status.consolidated?.kind === 'recorded' ? t('tile.tidy.consolidated') : undefined,
-    },
-  ];
   // New memory: a project's own store (the realm-wide scope keeps no memories), in a store the page writes to. A saved
   // or found memory opens in the Memories list.
   const canCreate = !wide && project !== '' && writable(at);
@@ -254,20 +242,25 @@ function Records({ at, project, row, status, header, band, realm, projectsError,
   // Delete selected: the rows picked on the shown page of a store that deletes by id, in a store the page writes to.
   const canDeleteMany = writable(at) && deletesMany(kind) && current !== null;
   const deleteMany = useDeleteSelected(at, project, kind, canDeleteMany, () => view.setSelected(new Set()));
-  const actions = (r: ItemRow): readonly RowActionEntry[] => [{ id: 'open', label: t('action.open'), icon: 'arrow-right', onAction: () => view.open(r.id) }];
   const open = view.activeId;
+  // On a phone the rows have no column headers, so what the shown kind is stands under the search instead of in a tip.
+  const phone = useIsPhone();
+  // How something gets there, and the step where the page allows one; with memory off, that nothing will.
+  const nothing = wide ? t(kind === 'slot' ? 'emptyWide.slot' : 'emptyWide.lesson') : t(`empty.${kind}`);
+  const how = !status.enabled ? t('empty.off') : kind === 'memory' ? t('empty.how') : t(`kind.tip.${kind}`);
+  // The project has no memory at all: New memory stands in the empty list instead of the header, never in both.
+  const offersNew = canCreate && kind === 'memory' && current !== null && !ranked && !shown.error && shown.data?.total === 0;
   return (
     <ListDetailPage
       mode="side"
       storageKey="ai-memory"
-      header={canCreate ? { ...header, actions: <>{header.actions}{create.action}</> } : header}
+      header={canCreate ? { ...header, actions: <>{header.actions}{!offersNew && <NewMemoryButton onPress={create.start} />}{create.form}</> } : header}
       toolbar={
         <div className={s.toolbar}>
           {band}
           {projectsError && !row ? (
             <Band tone="warn" size="table" error={projectsError} actions={<Button size="sm" onPress={onRetryProjects}>{t('retry')}</Button>}>{t('p.error')}</Band>
           ) : null}
-          <StatStrip items={tiles} label={header.title} />
           {canCreate && create.notice}
           {deleteMany.notice}
           <HeldNotice
@@ -280,26 +273,41 @@ function Records({ at, project, row, status, header, band, realm, projectsError,
         </div>
       }
       list={
-        <DataTable
-          label={t(`kind.${kind}`)}
-          view={view}
-          columns={columns}
-          search={searchable(kind) ? t(kind === 'observation' ? 'search.observation' : 'search') : false}
-          onRetry={() => void shown.refetch()}
-          onRefresh={() => void shown.refetch()}
-          onRowAction={(r) => view.open(r.id)}
-          actions={actions}
-          selectable={deleteMany.bulkActions !== undefined}
-          bulkActions={deleteMany.bulkActions}
-          noViewMenu
-          countLabel={(n) => t(ranked ? 'count.ranked' : 'count', { count: n })}
-          noMatch={t('noMatch')}
-          empty={<EmptyState icon="database" size="sm" title={wide ? t(kind === 'slot' ? 'emptyWide.slot' : 'emptyWide.lesson') : t(`empty.${kind}`)} />}
-        />
+        <Stack gap={4}>
+          <DataTable
+            label={t(`kind.${kind}`)}
+            view={view}
+            columns={columns}
+            search={searchable(kind) ? t(kind === 'observation' ? 'search.observation' : 'search') : false}
+            toolbarNote={phone ? <KindNote kind={kind} /> : undefined}
+            onRetry={() => void shown.refetch()}
+            onRefresh={() => void shown.refetch()}
+            onRowAction={(r) => view.open(r.id)}
+            selectable={deleteMany.bulkActions !== undefined}
+            bulkActions={deleteMany.bulkActions}
+            noViewMenu
+            countLabel={(n) => t(ranked ? 'count.ranked' : 'count', { count: n })}
+            noMatch={t('noMatch')}
+            empty={<NothingHere title={nothing} body={how} onNew={offersNew ? create.start : undefined} />}
+          />
+          {fold}
+        </Stack>
       }
-      detail={open === undefined ? null : <Detail key={`${kind}\u0000${open}`} at={at} project={project} kind={kind} id={open} realm={realm} onGone={() => view.open(undefined)} onMoved={(to) => view.open(to)} />}
+      detail={open === undefined ? null : <Detail key={`${kind}\u0000${open}`} at={at} project={project} kind={kind} id={open} realm={realm} place={wide ? t('p.wide') : (row?.name ?? project)} onGone={() => view.open(undefined)} onMoved={(to) => view.open(to)} />}
     />
   );
+}
+
+/** An empty list of one kind: what is not there yet, how something gets there, and New memory where the page allows it. */
+export function NothingHere({ title, body, onNew }: { title: string; body: string; onNew?: () => void }) {
+  return <EmptyState icon="database" size="sm" title={title} body={body} action={onNew ? <NewMemoryButton onPress={onNew} /> : undefined} />;
+}
+
+/** A phone's line under the search: the kind on screen (its choice is folded behind the filter button there) and what it
+ *  is. Wider screens show the choice itself, and say what the kind is in the column's tip. */
+export function KindNote({ kind }: { kind: Kind | 'relation' }) {
+  const t = useStrings(strings);
+  return <RowNote><Tag>{t(`kind.${kind}`)}</Tag> {t(`kind.tip.${kind}`)}</RowNote>;
 }
 
 /** A held edit or delete of a record in this project (its answer was lost), wherever the person is in the list: it

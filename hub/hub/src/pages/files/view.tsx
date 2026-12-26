@@ -9,11 +9,11 @@
 // access rules, a refused or missing folder, no answer, an empty folder, a listing too big, a folder too deep or a
 // name core cannot send yet.
 import {
-  ActionMenu, AgentHint, Band, Button, ComputerPicker, ComputerRequired, DataTable, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, RowNote, SegmentedControl, Skeleton, Stack, StatusPill, TablePage, TextButton, ToolbarScope, UnreachableState,
-  Tabs, Breadcrumbs, compareNatural, copyKeyName, createColumnHelper, followPageLink, formatBytes, formatDateTime, formatNumber, useComputerChoice, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useShellData, useStrings,
+  ActionMenu, AgentHint, Band, Button, ComputerPicker, ComputerRequired, DataTable, Drawing, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, RowNote, SegmentedControl, Skeleton, Stack, StatusPill, TablePage, TextButton, ToolbarScope, UnreachableState,
+  Tabs, Breadcrumbs, artComputerOff, artComputerStarting, artFolder, compareNatural, copyKeyName, createColumnHelper, followPageLink, formatBytes, formatDateTime, formatNumber, useComputerChoice, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useShellData, useSignInAction, useStrings,
   type ComputerChoice, type DataViewOptions, type DropTarget, type IconName, type Presentation, type RowActionEntry, type RowDrag, type ShellRealm,
 } from '@kit';
-import { ALL_PAGES_MAX, computerHandle, computerSel, errorInfo, hostEnv, namesOneComputer, useAgentScopeFacts, useCurrentComputer } from '@core';
+import { ALL_PAGES_MAX, computerHandle, computerSel, computersMore, errorInfo, hostEnv, namesOneComputer, useAgentScopeFacts, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFolderKeys } from './folderKeys';
 import { useBoardAddEntry } from '../board/links';
@@ -25,7 +25,7 @@ import { DeletePlanner } from './DeletePlanner';
 import { BAR_WIDTHS } from './bar';
 import { pageFaq } from './faq';
 import { displayKind, kindTone, KIND_ICON, middleName } from './kind';
-import { panesHref, panesMode, usePanesChoice, type PanesMode } from './viewmode';
+import { firstPaneOf, panesHref, panesMode, usePanesChoice, type PanesMode } from './viewmode';
 import { sideBlock, transferBlock, type DeleteItem } from './plan';
 import { TransferDialog, type TransferKind } from './Transfer';
 import { RestDialog } from './Rest';
@@ -73,6 +73,9 @@ const TableWait = () => <Skeleton variant="table" rows={8} columns={4} />;
 /** The page region two panes need: both minima, the splitter, and the page's side insets. */
 const TWO_PANES_MIN = 2 * PANE_MIN + 80;
 
+/** Storage's subtitle: the computer it shows and, with two panes, which one Browse shows it in. */
+const STORAGE_FOR = { only: 'storage.for', left: 'storage.forLeft', from: 'storage.forFrom' } as const;
+
 export default function FilesPage() {
   const t = useStrings(strings);
   const ts = useStrings(transfersStrings);
@@ -111,7 +114,8 @@ export default function FilesPage() {
   // throughout a change so its open dialog retains focus and pending state.
   const reserveEnd = hostEnv().browserPage === true && !isPhone && (firstHeld.length > 0 || secondHeld.length > 0);
   const hint = <AgentHint page="files" facts={agentFacts} />;
-  const header = { title: t('title'), subtitle: storageOf ? ts('storage.for', { name: storageOf.name }) : t('subtitle') };
+  const first = firstPaneOf(mode, phone);
+  const header = { title: t('title'), subtitle: storageOf ? ts(STORAGE_FOR[first], { name: storageOf.name }) : t('subtitle') };
   // The page's questions (faq.ts) show under every tab of the loaded page.
   const { items: faqItems } = pageFaq(t, hostEnv().browserPage !== true);
   const panesItems = useMemo(() => [
@@ -197,11 +201,11 @@ export default function FilesPage() {
         ) : /* The anatomy detector counts layout.explain for only the branch of this ternary with the most hits (Storage): a tab that grows past it shows up as new debt rows for its whole panel. */ needsComputer ? (
           <ComputerRequired inline state="none" title={t('none.storage')} body={t('none.body')} action={computersPage ? <Button onPress={() => (computersPage.kind === 'hub' ? go(computersLinks.list) : followPageLink(computersPage, go))}>{t('none.action')}</Button> : null} />
         ) : search.tab === 'storage' ? (
-          <StoragePanel computers={computers} />
+          <StoragePanel computers={computers} first={first} />
         ) : search.tab === 'transfers' ? (
           <Transfers computers={computers} single={mode === 'one'} />
         ) : search.tab === 'pc' ? (
-          <PcPanel computers={computers} />
+          <PcPanel computers={computers} first={first} />
         ) : mode === 'one' ? (
           <div className={s.onePane}>{panes[0]}</div>
         ) : phone ? (
@@ -261,6 +265,7 @@ function PanePicker({ pane, computers, value, sided = false }: { pane: PaneKey; 
       size="toolbar"
       placeholder={t('pick.placeholder')}
       computers={choices}
+      more={computersMore(computers)}
       value={value}
       onChange={onPick}
       status={pickerStatus}
@@ -362,10 +367,10 @@ function Pane({ pane, computers, single = false, otherDrawn = false, picks }: { 
     body = !twins && url.handle && !computers.complete && !reading
       ? computers.failed
         ? <ErrorState size="sm" title={t('pick.notFound')} body={t('pick.unknownFailed')} error={computers.error} onRetry={computers.retry} />
-        : <EmptyState size="sm" place="frame" icon={computers.more ? 'clock' : 'warn'} title={t(computers.more ? 'pick.looking' : computers.capped ? 'pick.notFound' : 'pick.unknown')}
+        : <EmptyState size="sm" place="frame" icon={computers.more ? 'hourglass' : 'not-found'} title={t(computers.more ? 'pick.looking' : computers.capped ? 'pick.notFound' : 'pick.unknown')}
             body={computers.more ? t('pick.unknownMore') : computers.capped ? t('pick.unknownCapped', { max }) : t('pick.unknownUnproven')}
             action={computers.more ? undefined : computers.capped ? <ComputersListLink /> : <TextButton onPress={computers.retry}>{t('action.checkAgain')}</TextButton>} />
-      : <EmptyState size="sm" place="frame" icon={reading ? 'clock' : 'computer'}
+      : <EmptyState size="sm" place="frame" icon={reading ? 'hourglass' : 'computer'}
           title={twins ? t('pick.twins', { name: twinName }) : t(reading ? 'pick.readingId' : url.handle ? 'pick.gone' : 'pick.title')}
           // The pick prompt says when the picker does not hold every computer yet, or never will.
           body={twins ? t('pick.twinsBody') : reading ? undefined : !url.handle && computers.more ? t('pick.unknownMore') : !url.handle && computers.capped ? t('pick.cappedBody', { max }) : t('pick.body')} />;
@@ -440,6 +445,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
   const blocked = blockedPath(path);
   const running = state === 'running';
   const folder = useFolder(computer, path, running && address && !blocked);
+  const signIn = useSignInAction(folder.isError && problemOf(folder.error, computer.rules) === 'access' ? `${computer.id}/files-1` : undefined, () => folder.refetch());
   const atTop = path === '/';
   // Known only when a pane of this computer opened in its home folder: nothing is read for it here.
   const atHome = useKnownHome(computer) === path && !atTop;
@@ -450,7 +456,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
   // folder it was opened on (`at`): it sends there only, and closes when the pane shows another folder of the same
   // computer (Back, Forward, a crumb), so it never acts on a folder or an entry it was not opened on (AGENTS.md
   // "Attempts bind to their target"). Delete, several, Upload and Held carry whole paths or ids of their own.
-  const [opened, setDialog] = useState<{ kind: 'mkdir'; at: string } | { kind: 'rename'; entry: Entry; at: string } | { kind: 'delete'; items: readonly DeleteItem[] } | { kind: 'transfer'; how: TransferKind; entry: Entry; dest: string; from?: string; at: string } | { kind: 'several'; how: TransferKind; items: readonly DeleteItem[]; dest: string; blocked: string | null } | { kind: 'upload'; files: readonly File[]; folder: string } | { kind: 'rest'; id: ChangeIdentity } | { kind: 'link'; at: string } | null>(null);
+  const [opened, setDialog] = useState<{ kind: 'mkdir'; at: string } | { kind: 'rename'; entry: Entry; at: string } | { kind: 'delete'; items: readonly DeleteItem[] } | { kind: 'transfer'; how: TransferKind; entry: Entry; dest: string; from?: string; at: string } | { kind: 'several'; how: TransferKind; items: readonly DeleteItem[]; dest: string; blocked: string | null } | { kind: 'upload'; files: readonly File[]; folders: number; folder: string } | { kind: 'rest'; id: ChangeIdentity } | { kind: 'link'; at: string } | null>(null);
   const moved = !!opened && 'at' in opened && opened.at !== path;
   const dialog = moved ? null : opened;
   useEffect(() => { if (moved) setDialog(null); }, [moved]);
@@ -558,7 +564,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
   const crumbs = <Breadcrumbs items={folded.map((x, i, all) => ({ label: 'more' in x ? t('crumbs.more') : x.name === '/' ? '/' : displayName(x.name), literal: !('more' in x), ...('more' in x ? { name: t('crumbs.moreName', { path: displayName(x.path) }) } : x.name === '/' ? { name: t('crumbs.top', { name: computer.name }) } : {}), ...(i < all.length - 1 ? { href: hrefOf(x.path) } : {}) }))} />;
   const newFolder = () => setDialog({ kind: 'mkdir', at: path });
   // Upload: picked with the button, or files dropped on the folder; the dialog plans them first.
-  const upload = (files: readonly File[], into: string | null = null) => setDialog({ kind: 'upload', files, folder: into ?? path });
+  const upload = (files: readonly File[], into: string | null = null, folders = 0) => setDialog({ kind: 'upload', files, folders, folder: into ?? path });
   // A drop on a folder's row goes into that folder; on a file's row, or a folder core can't open, into this one.
   // A folder row takes the drop into itself; a folder that can't take files refuses it (false); a file row is the
   // folder shown (null).
@@ -692,7 +698,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
     onDrop: (over, data, drag) => {
       const dest = destOf(over);
       if (data.type === 'Files') {
-        if (data.files?.length) upload(data.files, over ? dest : null);
+        if (data.files?.length || data.folders) upload(data.files ?? [], over ? dest : null, data.folders);
         return;
       }
       // The dropped rows must be the drag this tab started, checked again whole (the payload came through the browser).
@@ -742,14 +748,20 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
 
   const unavailable: { icon: IconName; title: string; action?: ReactNode } | null =
     state === 'stopped' ? { icon: 'computer', title: t(isPaused(computer) ? 'st.paused' : 'st.stopped', { name: computer.name }), action: <ComputersLink computer={computer} /> }
-    : state === 'starting' ? { icon: 'clock', title: t('st.starting', { name: computer.name }) }
+    : state === 'starting' ? { icon: 'hourglass', title: t('st.starting', { name: computer.name }) }
     : state === 'attention' ? { icon: 'warn', title: t('st.attention', { name: computer.name }), action: <ComputersLink computer={computer} /> }
     : !address ? { icon: 'warn', title: t('st.noAddress'), action: <ComputersLink computer={computer} /> }
     : blocked ? { icon: 'warn', title: t(`blocked.${blocked}`), action: up }
     : null;
 
   let content;
-  if (unavailable) content = <EmptyState size="sm" place="frame" icon={unavailable.icon} waiting={state === 'starting'} title={unavailable.title} action={unavailable.action} />;
+  if (unavailable) content = (
+    <EmptyState
+      size="sm" place="frame" icon={unavailable.icon} waiting={state === 'starting'} title={unavailable.title} action={unavailable.action}
+      // Paused is not off, so it keeps its icon.
+      picture={state === 'starting' ? <Drawing art={artComputerStarting} /> : state === 'stopped' && !isPaused(computer) ? <Drawing art={artComputerOff} /> : undefined}
+    />
+  );
   else if (folder.isError) {
     const p = problemOf(folder.error, computer.rules);
     content = p === 'unreachable'
@@ -757,7 +769,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
       : p === 'failed' || p === 'unreadable'
       ? <ErrorState size="sm" title={t(`pr.${p}`)} body={t(`pr.${p}Body`)} error={folder.error} onRetry={() => void folder.refetch()} retrying={folder.isFetching} />
       // Too many items: the words point to Use from your PC, so the state opens that tab for this folder itself.
-      : <EmptyState size="sm" place="frame" icon="warn" title={t(`pr.${p}`)} {...(p === 'access' || p === 'denied' ? { body: t(`pr.${p}Body`) } : {})} action={p === 'gone' || p === 'refused' ? up : p === 'access' || p === 'denied' ? <ComputersLink computer={computer} /> : p === 'tooBig' ? <PcTabLink href={pcHrefOf(path)} /> : undefined} />;
+      : <EmptyState size="sm" place="frame" icon={signIn ? 'lock' : p === 'gone' ? 'not-found' : p === 'tooBig' ? 'files' : 'warn'} title={signIn ? signIn.title : t(`pr.${p}`)} {...(!signIn && (p === 'access' || p === 'denied') ? { body: t(`pr.${p}Body`) } : {})} action={signIn ? <Button variant="primary" icon="key" onPress={signIn.press}>{signIn.label}</Button> : p === 'gone' || p === 'refused' ? up : p === 'access' || p === 'denied' ? <ComputersLink computer={computer} /> : p === 'tooBig' ? <PcTabLink href={pcHrefOf(path)} /> : undefined} />;
   } else {
     const actions = (e: Entry): readonly RowActionEntry[] => {
       const child = joinPath(path, e.name);
@@ -819,7 +831,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
         toolbarSize="32"
         presentation={icons ? 'icons' : 'auto'}
         presentChoice={{ value: show, onChange: setShow, items: showItems }}
-        empty={<EmptyState size="sm" icon="files" title={t(newHome ? 'empty.home' : hidden > 0 ? 'empty.hidden' : 'empty.title')} body={newHome ? t(canChange ? 'empty.homeStart' : 'empty.homeRead') : hidden > 0 ? t('hidden', { count: hidden }) : dropHint} action={newHome ? toTop : up} />}
+        empty={<EmptyState size="sm" icon="files" picture={hidden === 0 ? <Drawing art={artFolder} /> : undefined} title={t(newHome ? 'empty.home' : hidden > 0 ? 'empty.hidden' : 'empty.title')} body={newHome ? t(canChange ? 'empty.homeStart' : 'empty.homeRead') : hidden > 0 ? t('hidden', { count: hidden }) : dropHint} action={newHome ? toTop : up} />}
         rowDrag={rowDrag}
         drop={drop}
       />
@@ -846,7 +858,7 @@ function Folder({ pane, proof, computer, computers, path, other, onMove, hrefOf,
       {dialog?.kind === 'several' && <SeveralDialog kind={dialog.how} c={computer} items={dialog.items} destFolder={dialog.dest} blocked={dialog.blocked} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'rest' && <RestDialog c={computer} id={dialog.id} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'link' && <LinkDialog c={computer} folder={dialog.at} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'upload' && <UploadDialog c={computer} folder={dialog.folder} files={dialog.files} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'upload' && <UploadDialog c={computer} folder={dialog.folder} files={dialog.files} folders={dialog.folders} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'transfer' && <TransferDialog kind={dialog.how} c={computer} folder={dialog.from ?? dialog.at} entry={dialog.entry} destFolder={dialog.dest} onClose={() => setDialog(null)} />}
       {read.overlay}
       </DropArea>

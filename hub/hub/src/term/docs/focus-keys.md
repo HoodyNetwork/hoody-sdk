@@ -38,12 +38,25 @@ In this order. The first to take the key ends it.
    Combobox list and the "/" and "@" lists of a message box page their rows.
 5. The page scope's typing guard (below): while it is up, a printable key stops here.
 6. Shortcut handlers registered with `useKeys`, newest first.
-7. The shell keymap, bubble phase: the `g` jumps, `/`, `?`, `[`, `q`, then the page's single keys.
+7. The shell keymap, bubble phase: the `g` jumps, `/`, `?`, `[`, `q`, then the page's single keys. While the keyboard is in
+   a card that waits for an answer, no page key of one printed character runs (`addWaitingCard`).
 
 A handler takes a key by returning `true`. Returning `false` or nothing passes it on.
 
+A focused thing with a letter key of its own that is also a jump's (`src/shell/keys.pure.ts`) hears the letter after
+`g` first (step 4). It asks `jumpTakes` (`src/kit/jumpWait.ts`, the web Hub's too) and passes the key on while a jump
+waits. The answer is also yes while a finished jump or `q` settles, and for the rest of a word that began with one (see
+"The typing guard"): `glass` typed on a secret shows nothing. The table and the approval card ask, and so do the secret
+field, the id chip, the error details, the hand-off, the tab strip, the scroll region, the closed select and the card
+grid. The last two also take a `g` typed on them, as the first letter of a name. Enter and Space still press. The case
+of a new one goes in `src/term/shell/jump-owns-control.term.test.tsx`. An arrow the control takes in between does not end
+the jump, as on the web: the letter after it is still the jump's.
+
 Because a focused text field takes printable keys at step 4, single-key shortcuts do not fire while typing. `q` in
 a search field types a q.
+
+A paste goes to the field that has the focus when it arrives, also when a Tab came with it in one read. With no field
+focused it goes nowhere.
 
 ## The focus is kept and shown
 
@@ -74,8 +87,9 @@ writes no code for them.
 - **A guarded action never takes the keyboard by itself.** A `Pressable` marked `guarded` (the Deny and Allow of a
   card that waits for the person's answer) is never the successor of a removed control, and while one is on screen
   in the region no focus is handed on there at all: the focus goes to nothing and the person moves to what they
-  want. Tab and a click reach it as usual. Tests: `src/term/test/focus-successor.term.test.tsx` case 10 and the
-  Bots page's `botPage.t6.term.test.tsx`.
+  want. Tab and a click reach it as usual. The focus also leaves it when a layer opens over its scope; once the layer
+  closes, the next Tab goes back to it. Tests: `src/term/test/focus-successor.term.test.tsx` case 10, the Bots page's
+  `botPage.notices.term.test.tsx` and `src/term/app/ask-arrival.term.test.tsx`.
 - **A hand-off scrolls and opens nothing nobody asked for.** A successor already on screen scrolls nothing. The
   control handed the focus reports it (`FocusControl.handed()`) until the person does anything: a control that shows
   a note when focused (a held button's reason) keeps it closed for that arrival.
@@ -121,12 +135,23 @@ session of `scripts/term/render.ts`, every `*.term.test.*` through the test prel
 Keys typed while no field has the focus never quit and never move to another page.
 
 - **Leaving keys settle.** `q` and a completed `g` jump wait 300 ms (`LEAVE_SETTLE_MS`). A printable key that
-  reaches nothing in that time cancels the leave: it was a word.
-- **Stray keys raise the guard.** A printable key that reaches nothing, a cancelled leave, or a `/` that found no
-  field raises the guard for 1 second (`STRAY_MS`). While it is up, every printable key is held back from every
-  shortcut, and the status line says "Nothing here takes typing. Tab moves to a field." Tab, F6, Esc, any other
-  key that is not printable, or a field taking a key lowers it.
+  no control takes in that time cancels the leave: it was a word. A control that asks `jumpTakes` does
+  not act on that letter, nor on the letters after it until `STRAY_MS` pass without one. Space cancels the leave too, and
+  still presses the focused button. Any other key cancels it and does its own work.
+- **Stray keys raise the guard.** A printable key that reaches nothing, a cancelled leave, a letter after `g` that
+  names no page, or a `/` that found no field raises the guard for 1 second (`STRAY_MS`). While it is up, every
+  printable key is held back from every shortcut, and the status line says "Nothing here takes typing. Tab moves to a
+  field." Tab, F6, Esc, any other key that is not printable, or a field taking a key lowers it.
 - Space never raises the guard: it is a press key. Ctrl and Alt chords are never held.
+- **An approval card reads its letters itself** (`src/kit/agent/GateCard.term.tsx`, `useAnswerKeys`). `y` and `n` on its
+  buttons answer when they stand alone, `GATE_ARM.ms` after the key; the button shows `…` meanwhile, and any other key
+  calls the answer off, also one the shell or the focus takes (`useKeySeen`). Enter right after the letter does too, and
+  the card then says that the letter answers alone. Text typed or pasted at the card answers nothing, and the card takes
+  no answer until `GATE_ARM.textMs` after it. An Enter or Space it refused starts that time again, so a key held down
+  answers nothing until it is let go. Tests: `src/term/shell/gate-card-stray.term.test.tsx`.
+- **A question card's buttons take Enter and Space the same way** (Send answer, Decline to answer, Cancel): one that ends
+  text typed at the card outside its fields, or that came in one read with the Tab, presses nothing. Text in the answer's
+  field holds back nothing: Tab and Enter after it send the answer. Tests: `src/kit/agent/GateCard.sendAnswer.term.test.tsx`.
 
 The guard is `keymap.guard` (`src/term/shell/keymap.ts`), given to the page's `FocusRoot`. Test:
 `src/term/shell/typed-into-nothing.term.test.tsx`.
@@ -167,16 +192,22 @@ it.
 ### One press per read
 
 The engine hands every key of one terminal read to its listeners in one loop, before React draws anything. Two Enters
-in one read (a key held a moment too long, a terminal that sends fast) would press the same button twice, the second
-time with what the first press did not yet show.
+in one read (a key held a moment too long, a slow connection) would press the same thing twice, the second time with
+what the first press did not yet show. One rule for every control, menu, dialog and form, where each key arrives first
+(`togetherWith` in `src/term/prim/Overlay.ts`), so a page does nothing for it:
 
-- A kit dialog's primary action and each kit button of a drawer's primary slot take one press per read
-  (`src/term/prim/paint.ts` `useOncePerRead`; the drawer marks its slot with `PressOnce` in `termPress.tsx`). A second
-  press of the same control in the same read does nothing. The latch ends with the read: any later read presses it.
-- Each control has its own latch: another button, a replaced primary, a form's submit and a control drawn in another
-  layer (a dialog or menu opened from inside the slot) are never refused by it.
-- A form's Enter and a drawer's own `footer` are the page's: they get no latch.
-- Tests: `src/kit/overlays/pressOnce.term.test.tsx`.
+- A press is Enter, or Space outside a text field. In a field of several rows Enter is text, never a press, except in a
+  chat's box (`Compose`), where plain Enter sends and is a press.
+- Letters and Enter in one read of a chat's box: it draws the letters before anyone gets the Enter, so the message is
+  whole, and a list the letters opened ("/", "@") is the one that takes the Enter.
+- A second press right behind the first in the same read does nothing. A press of a later read is a new press.
+- Any other key after a press waits until what the press did is drawn: Down after the Enter that opened a menu moves
+  in the menu, and Tab then Enter presses the next control.
+- A kit dialog's primary action and each kit button of a drawer's primary slot also have a latch of their own for the
+  whole read (`useOncePerRead` in `src/term/prim/paint.ts`): Enter, another key and Enter still press them once.
+- Two clicks in one read are not covered.
+- Tests: `src/term/test/keys-together.term.test.tsx`, `src/term/test/keys-together.compose.term.test.tsx`,
+  `src/kit/overlays/pressOnce.term.test.tsx`.
 
 ## The mouse press rule
 

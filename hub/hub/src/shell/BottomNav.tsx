@@ -24,7 +24,7 @@ import s from './BottomNav.module.css';
 
 /** FULL's tabs (navDoc.ts TODAY_TABS, pinned equal); the page manifest supplies each visible tab's translated label and path. */
 export const BOTTOM_TABS: readonly { id: string; icon: IconName }[] = [
-  { id: 'home', icon: 'hoody-overview' },
+  { id: 'home', icon: 'page-home' },
   { id: 'ai', icon: 'hoody-ai' },
   { id: 'computers', icon: 'hoody-virtual-server' },
   { id: 'bots', icon: 'hoody-bots' },

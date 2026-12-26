@@ -14,9 +14,11 @@ import {
   RowNote,
   Stack,
   When,
+  artPeople,
   createColumnHelper,
   DataTable,
   DetailPage,
+  Drawing,
   EmptyState,
   ErrorState,
   Faq,
@@ -1041,8 +1043,10 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
               icon="share"
               size="md"
               place="frame"
-              title={bound ? t("share.empty.title") : t("share.allEmpty.title")}
-              body={bound ? t("share.empty.body") : t("share.allEmpty.body")}
+              picture={<Drawing art={artPeople} />}
+              // A list cut short that shows no share does not say there is none: an older one may still be active.
+              title={list.data?.truncated ? t("share.cutEmpty.title") : bound ? t("share.empty.title") : t("share.allEmpty.title")}
+              body={list.data?.truncated ? t("share.truncated") : bound ? t("share.empty.body") : t("share.allEmpty.body")}
               action={
                 bound || (realms ?? []).length > 0 ? (
                   <Button variant="primary" icon="share" onPress={() => setDrawer(true)}>

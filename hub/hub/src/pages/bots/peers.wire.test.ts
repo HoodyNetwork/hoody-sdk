@@ -48,6 +48,8 @@ class Net {
   linkOff = false;
   /** The link switch as read after pairing has finished. */
   ownerEnabled = true;
+  /** Whether the link's address answers yet, as a read of the link reports it. */
+  address: 'pending' | 'ready' = 'ready';
   linkRemoved = false;
   /** The conversation on this computer still needs to restart to use messaging. */
   messagingInactiveOn: string | undefined;
@@ -77,7 +79,7 @@ class Net {
       return { status: 200, body: { data: { bot_urls: this.linkRemoved ? [] : [link], next_cursor: null } } };
     }
     if (p === `/api/v1/bot-urls/${LINK}`) {
-      if (c.method === 'GET') return { status: 200, body: { success: true, data: link } };
+      if (c.method === 'GET') return { status: 200, body: { success: true, data: link, propagation: { ...prop('applied'), address: { state: this.address, ready_at: this.address === 'ready' ? '2026-12-09T12:01:20.000Z' : null } } } };
       if (c.method === 'DELETE') {
         this.linkRemoved = true;
         return { status: 200, body: { data: { id: LINK, state: 'removed' } } };
@@ -606,6 +608,32 @@ it('an unsent renewal refusal on the messaging read keeps the section polling', 
     expect(calls.some((c) => c.url.includes('/messaging'))).toBe(true);
   } finally {
     setLiveGate(null);
+    vi.useRealTimers();
+  }
+});
+
+it('Allow is done only once the link itself answers that its address works, and waiting for it sends nothing but that read', async () => {
+  vi.useFakeTimers();
+  try {
+    net.address = 'pending';
+    const side = (computerId: string) => {
+      const b = net.bots[computerId]!;
+      return { key: keyOfRef({ computerId, botId: b.id }), computerId, realm: 'global', botId: b.id, uid: b.uid, fingerprint: b.fp };
+    };
+    const started = startPeerAttempt({ kind: 'allow', origin: askerOrigin, asker: side(CA), answerer: side(CB), askerName: 'Sales Bot', answererName: 'Support Bot' })!;
+    await vi.advanceTimersByTimeAsync(120_000);
+    const now = () => attemptsOf(askerOrigin).find((a) => a.id === started.id);
+    // Both contacts are on and the hosts serve the key: only the address is missing.
+    expect(activations()).toHaveLength(2);
+    expect(now()).toMatchObject({ running: false, end: 'linking', linkWait: 'pending', pairId: PAIR, linkId: LINK });
+
+    net.address = 'ready';
+    calls.length = 0;
+    await checkPeerAttempt(started.id);
+    expect(now()).toMatchObject({ end: 'done', linkWait: null });
+    expect(calls.filter((c) => c.url === `/api/v1/bot-urls/${LINK}`)).toHaveLength(1);
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  } finally {
     vi.useRealTimers();
   }
 });

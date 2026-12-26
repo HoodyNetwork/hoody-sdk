@@ -10,12 +10,12 @@
           │                                                        █ │        █
  ── About │ ✗ This didn't go through                               █ │────────█
  [Rename] │ You already use that name for another server. Choose a █ │        █
- Technical│ different name.                                        █ │c [copy]█
- Server ID│                                                        █ │        ▀
- Plan     │ Details                                                █ │
- Place    │                                                        █ │
- Kind     │ Current name  Bright Lynx                              █ │
+ Plan     │ different name.                                        █ │        █
+ Place    │                                                        █ │        ▀
+ Kind     │ Details                                                █ │
  Allowed t│                                                        █ │
+ Technical│ Current name  Bright Lynx                              █ │5 [copy]
+ Server ID│                                                        █ │
           │ Display name                                             │
  ── Plan l│ │ Denver Lab                                             │────────
  What the │ ↓ PgDn                                                   │

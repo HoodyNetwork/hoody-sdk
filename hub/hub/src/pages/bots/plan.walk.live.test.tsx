@@ -1,0 +1,1231 @@
+// The whole way in one go, as a person walks it, with only the network made up: an empty computer (no Claude there), "Claude"
+// pressed in New Bot, signed in, its best model chosen, the Bot created, "hello" written, and an answer. Then three more
+// cases: signed in but never switched on; All realms chosen while the computer is in one realm; a Bot that was made before and
+// could not answer. And the two beside Claude: Gemini and ChatGPT, one row each, by account or by key.
+// eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@app/testing';
+import { CoreQueryProvider, plan, queryClient } from '@core';
+import { boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
+import kitStrings from '@kit/strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import signStrings from '@kit/pickers/PlanSignIn.strings.en.json';
+import setupStrings from '@kit/pickers/ProviderSetup.strings.en.json';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { registerTargets, rowOf, useSaveSettings, type Computer } from './data';
+import { BotPane } from './parts/BotPane';
+import { NewBotDrawer } from './parts/NewBotDrawer';
+import strings from './strings.en.json';
+
+const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
+const SLOW = { timeout: 15_000 };
+// Put together here, so no line of this file looks like a real address or code.
+const LINK = `https://claude.com/cai/oauth/authorize?${new URLSearchParams({ client_id: 'made-up', response_type: 'code', redirect_uri: plan.CODE_PAGES[0]!, state: 'made-up-too' }).toString()}`;
+const CODE = ['made-up-'.repeat(4), 'code-'.repeat(4)].join('#');
+const OPUS = 'Claude Opus 5.6';
+const PICK_ONE = pickStrings['row.pick'].replace('{{name}}', 'Claude');
+const PICK_BUTTON = strings['newbot.pickModel'].replace('{{name}}', 'Claude');
+
+/** A computer with a Hoody agent of its own: what it has, what was asked of it, in order. */
+function world(o: {
+  installed?: boolean; login?: 'in' | 'out'; on?: Record<string, boolean>; google?: boolean; gpt?: 'account' | 'key'; backend?: boolean;
+  /** What the computer says about Hoody Free (the model for titles beside a plan's model); absent: ready. */
+  free?: 'no provider' | 'needs a key' | 'not listed' | 'refused at create' | 'list not read' | 'list loading';
+  /** What becomes of a press on Claude's switch; absent: it holds. `lost`: the first one's answer never comes. */
+  put?: 'lost' | 'refused';
+  /** The plan is at its limit: what the turn's words say about its end ('' names no time). */
+  limit?: string;
+} = {}) {
+  const w = {
+    /** Providers connected here: by key or by a sign-in. */
+    connected: new Set<string>(),
+    /** What the account of a connected provider cannot use. */
+    unusable: new Set<string>(),
+    /** Set: the models are read only once this is over. */
+    modelsWait: null as Promise<void> | null,
+    /** What the ChatGPT sign-in's job says now. */
+    job: 'pending',
+    installed: o.installed ?? true,
+    login: o.login ?? 'out',
+    /** The switch, per realm: Global is one of its own. */
+    on: { ...(o.on ?? {}) } as Record<string, boolean>,
+    out: '',
+    terminals: 0,
+    open: null as string | null,
+    bot: null as null | { realm: string; body: Record<string, unknown> },
+    /** What the view says of the conversation it runs now. */
+    session: {} as Record<string, unknown>,
+    log: [] as Array<Record<string, unknown>>,
+    /** What changed the computer, in order. */
+    did: [] as string[],
+    /** An agent that lets the helpers follow the Bot says so in the Bot's view; an older one says nothing. */
+    follows: { workers_follow_bot: true } as Record<string, unknown>,
+    /** The session cannot start: what a turn ends with. */
+    code: true,
+    /** The sign-in ended at Claude, and the computer still reads signed in. */
+    ended: false,
+    /** What Claude's sign-in says once it has the code. */
+    says: 'Login successful.',
+    /** What becomes of a save of the Bot: its answer (and every read after it) is lost, or it comes later; null: it is answered. */
+    patch: null as null | 'lost' | Promise<void>,
+    /** What every read of the Bot answers meanwhile: it still reads as it was before a save; null: as it is. */
+    still: null as null | Record<string, unknown>,
+    /** The Bot refuses every message; a promise: only once it is kept. */
+    refuses: false as boolean | Promise<void>,
+    /** Every message that reached the Bot's computer. */
+    sent: [] as string[],
+  };
+  /** Another Bot on the same computer, on Hoody Free. */
+  const shop = { id: 'shop', uid: 'u-2', name: 'shop', realm: R1, model: 'hoody-ai/hoody-free', backend: 'llm', revision: 1, turn_running: false, queued: 0, channels: [], yolo: true };
+  const ready = (realm: string) => w.installed && w.login === 'in' && w.on[realm] === true;
+  const row = (realm: string) => ({
+    name: 'claude', installed: w.installed, install_state: w.installed ? 'ok' : 'missing_binary', logged_in: !w.installed ? 'unknown' : w.login === 'in' ? 'logged_in' : 'logged_out',
+    enabled: w.on[realm] === true, startable: w.installed, setup_user: 'ada', install_hint: plan.COMMANDS.install, login_hint: plan.COMMANDS.login,
+  });
+  // Google's program, where it is on the computer: signed out.
+  const google = { name: 'antigravity', installed: true, install_state: 'ok', logged_in: 'logged_out', enabled: false, startable: true, setup_user: 'ada', install_hint: '', login_hint: '' };
+  const provider = (id: string, display_name: string, methods: string[]) => ({
+    id, prefix: `${id}/`, display_name, status: { state: w.connected.has(id) ? 'ready' : 'needs_key', ...(w.connected.has(id) ? { via: methods.includes('signin') ? 'signin' : 'stored_key' } : {}), methods, alternatives: {}, output_cap: true, shares_with: [] },
+  });
+  const listed = () => [
+    ...(o.free === 'no provider' || o.free === 'not listed' ? [{ spec: 'hoody-ai/hoody-fast', display_name: 'Hoody Fast' }] : [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }]),
+    { spec: 'anthropic/claude-made-up', display_name: 'Claude by key' },
+    { spec: 'google/gemini-made-up', display_name: 'Gemini Made Up' },
+    { spec: 'google/gemini-made-up-lite', display_name: 'Gemini Made Up lite' },
+    { spec: 'openai/gpt-made-up', display_name: 'GPT Made Up' },
+    { spec: 'openai/gpt-made-up-mini', display_name: 'GPT Made Up mini' },
+  ];
+  const view = () => ({
+    id: String(w.bot?.body.id ?? 'ops'), uid: 'u-1', name: String(w.bot?.body.name ?? 'ops'), realm: w.bot?.realm, model: w.bot?.body.model, backend: w.bot?.body.backend, delegated_model: w.bot?.body.delegated_model,
+    revision: w.did.some((d) => d.startsWith('save:')) ? 2 : 1, turn_running: false, queued: 0, channels: [], yolo: true,
+    // The whole view, as a computer answers it: a read back proves a save only from a whole one.
+    role: '', instructions: '', guardrail_check: 'strict', guardrails: '', allowed_computers: [], allowed_agents: [], pending_gate: null, ...w.follows, ...w.session,
+  });
+  const say = (text: string) => {
+    const at = o.limit === undefined ? '2026-12-20T10:00:00Z' : new Date().toISOString();
+    const seq = w.log.length + 1;
+    w.log.push({ seq, role: 'user', text, at });
+    if (o.limit !== undefined && w.bot?.body.backend === 'acp') w.log.push({ seq: seq + 1, role: 'system', kind: 'error', at, error_code: 'rate_limit', text: `[error] The Bot's turn stopped on an error (Claude AI usage limit reached${o.limit}), so what you asked was not carried out.` });
+    else if (w.bot?.body.backend === 'llm') w.log.push({ seq: seq + 1, role: 'bot', text: `Hoody Free heard ${text}`, at });
+    else if (w.ended) w.log.push({ seq: seq + 1, role: 'system', kind: 'error', at: new Date().toISOString(), error_code: 'auth', text: '[error] The Bot\'s turn stopped on an error (Claude Code is not signed in), so what you asked was not carried out.' });
+    else if (ready(w.bot!.realm)) w.log.push({ seq: seq + 1, role: 'bot', text: `You said ${text}`, at });
+    else w.log.push({ seq: seq + 1, role: 'system', kind: 'error', at, ...(w.code ? { error_code: 'delegated_not_enabled' } : {}), text: `[error] The Bot's turn stopped on an error (Claude Code is not turned on for the Hoody agent that runs the session yet), so what you asked was not carried out; anything it did earlier in this turn may have gone through: check before repeating it. Turn Claude Code on with PUT /api/v1/agent/acp/agents/claude/enabled, then send it again.` });
+  };
+  const realmOf = (c: Call): string => new URL(c.url, 'https://base.test').searchParams.get('realm') ?? c.headers['x-hoody-realm'] ?? c.headers['x-realm'] ?? '';
+  onFetch((c): Reply | Promise<Reply> => {
+    const u = new URL(c.url, 'https://base.test');
+    const p = u.pathname;
+    const ok = (body: unknown): Reply => ({ status: 200, body });
+    if (p.includes('/api/v1/terminal/')) {
+      if (p.endsWith('/capabilities')) return ok({ ok: true });
+      if (p.endsWith('/sessions')) return ok(w.open === null ? [] : [{ terminal_id: w.open, client_count: 1, cols: 90, rows: 20 }]);
+      if (p.endsWith('/create')) {
+        w.terminals += 1;
+        w.out = 'ada@atlas:~$ ';
+        w.open = String(c.body.terminal_id);
+        return ok({ status: 'ok', terminal_id: String(c.body.terminal_id), incarnation: `inc-${w.terminals}` });
+      }
+      if (p.endsWith('/write')) {
+        const input = String(c.body.input);
+        if (input === plan.COMMANDS.install) {
+          w.did.push('install');
+          w.out += `${input}\r\nadded 3 packages\r\nada@atlas:~$ `;
+          w.installed = true;
+        } else if (input === plan.COMMANDS.login) {
+          w.did.push('sign in');
+          w.out += `${input}\r\nIf the browser didn't open, visit: ${LINK}\r\nPaste code here if prompted > `;
+        } else if (input === '\r') {
+          w.did.push('code');
+          w.login = 'in';
+          w.out += `\r\n${w.says}\r\nada@atlas:~$ `;
+        }
+        return ok({ status: 'ok' });
+      }
+      if (p.endsWith('/raw')) return { status: 200, text: w.out, headers: { 'content-type': 'text/plain' } };
+      return ok({ status: 'ok' });
+    }
+    const a = p.includes('/api/v1/agent/') ? p.slice(p.indexOf('/api/v1/agent/') + '/api/v1/agent'.length) : null;
+    if (a === null) return ok({ data: {} });
+    if (a === '/version') return ok({ version: '9.9.9', session_protocol_version: 3, capabilities: ['bot_backend', 'provider_oauth_device', 'bot_expect', 'bot_row_error_code'].map((name) => ({ name, supported: name !== 'bot_backend' || o.backend !== false, available: true })) });
+    // A computer without Claude names no model of it yet.
+    if (a === '/acp/agents') return ok({
+      status: 'ok', report: { agents: [row(realmOf(c)), ...(o.google ? [google] : [])] },
+      claude_code: { models: w.installed ? [{ id: 'claude-opus-5-6', label: OPUS }, { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' }] : [], aliases: ['opus'], efforts: ['low'] },
+      ...(o.google ? { antigravity: { models: null, efforts: [], tier: null, quota: null, importable: false } } : {}),
+    });
+    if (a === '/acp/agents/claude/enabled') {
+      w.did.push(`on:${realmOf(c)}`);
+      if (o.put === 'refused') return { status: 409, body: { code: 'conflict', message: 'x' } };
+      if (o.put === 'lost' && w.did.filter((d) => d.startsWith('on:')).length === 1) return { status: 502, body: {} };
+      w.on[realmOf(c)] = c.body.enabled === true;
+      return ok({ status: 'ok' });
+    }
+    if (o.free === 'list not read' && (a === '/providers' || a === '/models')) return { status: 500, body: { code: 'internal', message: 'x' } };
+    if (o.free === 'list loading' && (a === '/providers' || a === '/models')) return new Promise<Reply>(() => undefined);
+    if (a === '/providers') return ok({ providers: [...(o.free === 'no provider' ? [] : [{ id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: { state: o.free === 'needs a key' ? 'needs_key' : 'ready', ...(o.free === 'needs a key' ? {} : { via: 'included' }), methods: o.free === 'needs a key' ? ['api_key'] : [], alternatives: {}, output_cap: true, shares_with: [] } }]), provider('anthropic', 'Anthropic', ['api_key']), provider('google', 'Google Gemini', ['api_key']), provider('openai', 'OpenAI', o.gpt === 'key' ? ['api_key'] : ['api_key', 'signin'])] });
+    if (a === '/models') {
+      const read = () => ok({ models: u.searchParams.get('ready') === 'true' ? listed().filter((m) => m.spec.startsWith('hoody-ai/') || (w.connected.has(m.spec.slice(0, m.spec.indexOf('/'))) && !w.unusable.has(m.spec))) : listed() });
+      return w.modelsWait ? w.modelsWait.then(read) : read();
+    }
+    const key = /^\/providers\/([a-z]+)\/auth\/api-key$/.exec(a);
+    if (key && c.method === 'PUT') {
+      w.did.push(`key:${key[1]}`);
+      w.connected.add(key[1]!);
+      return ok({ check: 'valid' });
+    }
+    if (/^\/providers\/[a-z]+\/auth$/.test(a)) return ok({ auth: { ready: false, oauth_stored: w.connected.has('openai'), api_key_stored: false } });
+    if (a === '/providers/openai/auth/oauth' && c.method === 'POST') {
+      w.did.push('chatgpt');
+      return ok({ job_id: 'job-1', user_code: ['ABCD', '1234'].join('-'), verification_uri: 'https://auth.openai.com/codex/device', state: 'pending' });
+    }
+    if (a === '/providers/openai/auth/oauth/job-1') {
+      if (w.job === 'complete') w.connected.add('openai');
+      return ok({ state: w.job, status: w.job });
+    }
+    if (a === '/agents') return ok({ items: [] });
+    if (a === '/bots' && c.method === 'POST') {
+      w.did.push(`create:${realmOf(c)}`);
+      if (o.free === 'refused at create' && c.body.model !== '') return { status: 422, body: { code: 'model_unavailable', message: 'x', details: { field: 'model' } } };
+      w.bot = { realm: realmOf(c) || 'global', body: c.body };
+      return ok({ ...view(), ...(ready(w.bot.realm) ? {} : { advisory: 'The Bot is saved, but its session cannot start yet.' }) });
+    }
+    if (/\/messages$/.test(a) && c.method === 'POST') {
+      w.sent.push(String(c.body.text));
+      const refused = { status: 429, body: { code: 'rate_limited', message: 'x' } };
+      if (typeof w.refuses === 'object') return w.refuses.then(() => refused);
+      if (w.refuses) return refused;
+      say(String(c.body.text));
+      return ok({ message_id: `m-${w.log.length}`, state: 'posted', turn_id: `t-${w.log.length}` });
+    }
+    if (a.startsWith('/bots/shop')) return ok(a === '/bots/shop' ? shop : { items: [], has_more: false });
+    if (/\/log$/.test(a)) return ok({ items: w.log, has_more: false });
+    if (/^\/bots\/[^/]+$/.test(a) && c.method === 'PATCH') {
+      w.did.push(`save:${JSON.stringify(c.body)}`);
+      Object.assign(w.bot!.body, c.body);
+      if (w.patch === 'lost') return { status: 502, body: {} };
+      if (w.patch) return w.patch.then(() => ok({ ...view(), revision: 2 }));
+      return ok({ ...view(), revision: 2 });
+    }
+    if (/^\/bots\/[^/]+\/reset$/.test(a)) {
+      w.did.push('restart');
+      w.log = [];
+      return ok({ status: 'ok', session_id: 'sess-new' });
+    }
+    if (/^\/bots\/[^/]+$/.test(a)) return w.patch === 'lost' && w.did.some((d) => d.startsWith('save:')) ? { status: 502, body: {} } : ok(w.still ?? view());
+    if (/\/(delegates|channels|archive)$/.test(a)) return ok({ items: [], meta: { total: 0 } });
+    return { status: 404, body: { code: 'not_found', message: 'x' } };
+  });
+  return Object.assign(w, { view, shop });
+}
+
+/** Opens another Bot in the same page. */
+let goTo: (key: string) => void = () => undefined;
+
+const atlas = { id: 'c1', name: 'atlas', server: 'sv1', flag: '', state: 'running', listState: 'ok', suspended: 0, hasMore: false, realmIds: [R1] } as unknown as Computer;
+const borealis = { ...atlas, id: 'c2', name: 'borealis' } as Computer;
+
+async function open(w: ReturnType<typeof world>, key: string | null = null, computers = [atlas]) {
+  function Host() {
+    const [at, setAt] = useState<string | null>(key);
+    const [cardDrafts] = useState(() => new Map());
+    const [unusedAnswers] = useState(() => new Map());
+    goTo = setAt;
+    return at === null
+      ? <NewBotDrawer open onClose={() => undefined} computers={computers} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(k) => setAt(k)} />
+      : <BotPane row={rowOf(at.endsWith('~shop') ? w.shop : w.view(), 'c1')} botKey={at} computers={[atlas]} realms={[]} models={[]} listLoaded cardDrafts={cardDrafts} unusedAnswers={unusedAnswers} />;
+  }
+  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
+  await act(async () => {
+    render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
+    await router.load();
+  });
+}
+const pick = async (name = OPUS) => userEvent.click(await screen.findByRole('radio', { name }, SLOW));
+const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }, SLOW));
+const write = async (text: string) => {
+  const box = await screen.findByRole('textbox', { name: strings['say.label'] }, SLOW);
+  await userEvent.type(box, `${text}{Enter}`);
+};
+const paste = async () => {
+  await userEvent.click(await screen.findByLabelText(signStrings['code.claude'], undefined, SLOW));
+  await userEvent.paste(CODE);
+};
+
+beforeEach(() => {
+  plan.endPlanJobs();
+  queryClient.clear();
+  registerTargets(['c1', 'c2'].map((id) => ({ id, project_id: 'p1', server_name: 'sv1' })));
+});
+
+/** The yellow buttons on the page: a step has exactly one. */
+const mains = () => within(screen.getByRole('dialog', { name: strings['newBot.title'] })).queryAllByRole('button').concat(screen.queryAllByRole('link')).filter((b) => b.getAttribute('data-variant') === 'primary').map((b) => b.textContent);
+const names = async () => {
+  await screen.findByRole('button', { name: pickStrings['row.more'] }, SLOW);
+  return screen.getAllByRole('radio').map((r) => [r.getAttribute('aria-label'), document.getElementById(r.getAttribute('aria-describedby') ?? '')?.textContent]);
+};
+
+/** Another computer in New Bot. */
+const to = async (name: string) => {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['picker.computer.label']) }));
+  await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] }, SLOW)).getByText(name));
+};
+/** The field that connects Google by a key. */
+const googleKey = () => screen.findByLabelText(setupStrings['key.label'].replace('{{provider}}', 'Google Gemini'), { exact: false }, SLOW);
+
+describe('from "I want Claude" to an answer', () => {
+  it('an empty computer: pick Claude, sign in, create, write, and the Bot answers on its best model', async () => {
+    boot({ realm: R1 });
+    const w = world({ installed: false });
+    await open(w);
+    await pick('Claude');
+    // The link stands right under the row, in the form; the code goes by itself once it is pasted.
+    const link = await screen.findByRole('link', { name: new RegExp(signStrings['open.claude']) }, SLOW);
+    expect(link).toHaveAttribute('href', LINK);
+    expect(screen.getByRole('dialog', { name: strings['newBot.title'] })).toContainElement(link);
+    await paste();
+    // Its models stand there by name and none is chosen: the person picks one.
+    await screen.findByText(PICK_ONE, undefined, SLOW);
+    expect(await screen.findByRole('radio', { name: OPUS }, SLOW)).not.toBeChecked();
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`on:${R1}`, 'install', 'sign in', 'code', `create:${R1}`]);
+    expect(w.bot?.body).toMatchObject({ backend: 'acp', delegated_model: 'claude-opus-5-6', model: 'hoody-ai/hoody-free' });
+    // The code went to the terminal, and nowhere else.
+    expect(calls.filter((c) => JSON.stringify([c.url, c.body]).includes(CODE.slice(0, 12))).map((c) => new URL(c.url).pathname)).toEqual(['/api/v1/terminal/write']);
+  }, 60_000);
+
+  it('signed in, never switched on (the owner\'s case): one press on the model, Create, and it answers; nobody reads a word of it', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in' });
+    await open(w);
+    await pick();
+    await waitFor(() => expect(w.did).toEqual([`on:${R1}`]), SLOW);
+    expect(w.terminals).toBe(0);
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+
+  it('All realms chosen, the computer in one realm where Claude is on: the Bot goes to Global, so it is switched on for Global, once, and then created', async () => {
+    boot({ realm: 'all' });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    await open(w);
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual(['on:global', 'create:global']);
+  }, 60_000);
+
+  it('Create pressed before signing in: nothing is made then nor once signed in; the person comes to the models, and the pick and a press create it', async () => {
+    boot({ realm: R1 });
+    const w = world({ on: { [R1]: true } });
+    await open(w);
+    await pick('Claude');
+    await screen.findByRole('link', { name: new RegExp(signStrings['open.claude']) }, SLOW);
+    await press(strings['newbot.signFirst']);
+    expect(w.bot).toBeNull();
+    await paste();
+    await screen.findByText(PICK_ONE, undefined, SLOW);
+    expect(w.bot, 'nothing is made of a model nobody picked').toBeNull();
+    await press(PICK_BUTTON);
+    expect(w.bot).toBeNull();
+    await waitFor(() => expect(document.activeElement?.querySelector('[role="radiogroup"]') ?? document.activeElement?.closest('[role="radiogroup"]'), 'the press leads to the list').not.toBeNull());
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual(['sign in', 'code', `create:${R1}`]);
+    expect(w.bot).toMatchObject({ body: { delegated_model: 'claude-opus-5-6' } });
+  }, 60_000);
+
+  it('one step, one main button: the link while signing in, then Create Bot; and no way to make a Bot that cannot answer', async () => {
+    boot({ realm: R1 });
+    const w = world({ on: { [R1]: true } });
+    await open(w);
+    await pick('Claude');
+    const link = await screen.findByRole('link', { name: new RegExp(signStrings['open.claude']) }, SLOW);
+    expect(mains()).toEqual([link.textContent]);
+    expect(screen.getByRole('button', { name: strings['newbot.signFirst'] })).toHaveAttribute('data-variant', 'secondary');
+    expect(screen.queryByRole('button', { name: /without/i })).toBeNull();
+    await paste();
+    await screen.findByText(PICK_ONE, undefined, SLOW);
+    // Signed in, the one row is its models by name, none of them chosen; with one picked Create is the main button.
+    expect(await screen.findByRole('radio', { name: OPUS }, SLOW)).not.toBeChecked();
+    expect(screen.getByRole('button', { name: PICK_BUTTON })).toHaveAttribute('data-variant', 'secondary');
+    await pick();
+    expect(screen.getByRole('radio', { name: OPUS })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Claude Sonnet 5.6' })).not.toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Claude' })).toBeNull();
+    expect(mains()).toEqual([strings['newBot.create']]);
+    expect(w.bot).toBeNull();
+  }, 60_000);
+
+  it('back from Claude\'s page the code field has the keyboard; the clipboard is never read', async () => {
+    boot({ realm: R1 });
+    await open(world({ on: { [R1]: true } }));
+    await pick('Claude');
+    const field = await screen.findByLabelText(signStrings['code.claude'], undefined, SLOW);
+    expect(field).not.toHaveFocus();
+    const readText = vi.fn(async () => CODE);
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { readText, writeText: async () => undefined } } }));
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    seen.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(field).toHaveFocus();
+    expect(readText).not.toHaveBeenCalled();
+    // Somebody writing in another field keeps it.
+    const words = screen.getByRole('textbox', { name: strings['newbot.instructions'] });
+    act(() => words.focus());
+    seen.mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    seen.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(words).toHaveFocus();
+    seen.mockRestore();
+    vi.unstubAllGlobals();
+  }, 60_000);
+});
+
+describe('nothing beside Claude\'s model stops the Bot', () => {
+  it.each(['no provider', 'needs a key', 'not listed', 'list not read', 'list loading'] as const)('Hoody Free, which writes the titles: %s. Create works, sends it all the same, and Claude answers', async (free) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, free });
+    await open(w);
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`create:${R1}`]);
+    expect(w.bot?.body).toMatchObject({ backend: 'acp', delegated_model: 'claude-opus-5-6', model: 'hoody-ai/hoody-free' });
+  }, 60_000);
+
+  it('Hoody Free refused by the computer at the create itself: made without it, by the same press', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, free: 'refused at create' });
+    await open(w);
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`create:${R1}`, `create:${R1}`]);
+    // '' is the agent's own choice.
+    expect(w.bot?.body).toMatchObject({ backend: 'acp', delegated_model: 'claude-opus-5-6', model: '' });
+  }, 60_000);
+});
+
+describe('Claude\'s switch, pressed for the person', () => {
+  it('the first press gets no answer: one more, then the Bot is made', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', put: 'lost' });
+    await open(w);
+    await pick();
+    await press(strings['newBot.create']);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`on:${R1}`, `on:${R1}`, `create:${R1}`]);
+  }, 60_000);
+
+  it('refused twice: one plain sentence, no Bot, and the form stays as it was typed', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', put: 'refused' });
+    await open(w);
+    const about = screen.getByRole('textbox', { name: strings['newbot.instructions'] });
+    await userEvent.type(about, 'Answer the shop\'s questions.');
+    await pick();
+    const said = signStrings['why.switch'].replace('{{name}}', 'Claude');
+    expect(await screen.findByText(said, undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`on:${R1}`, `on:${R1}`]);
+    // Create is a new press, so it tries once more, says the same, and makes nothing.
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toHaveLength(4), SLOW);
+    expect(await screen.findAllByText(said, undefined, SLOW)).toHaveLength(1);
+    expect(w.bot).toBeNull();
+    expect(about).toHaveValue('Answer the shop\'s questions.');
+    expect(screen.getByRole('radio', { name: OPUS })).toBeChecked();
+    // Nothing of its switch or its interface is said.
+    expect(screen.getByRole('dialog', { name: strings['newBot.title'] }).textContent).not.toMatch(/enable|turn(ed)? .{0,30}on\b|\/api\//i);
+  }, 60_000);
+});
+
+describe('Gemini and ChatGPT beside Claude', () => {
+  it('nothing connected: one row each, with what it needs in two or three words, by what the computer\'s agent can do', async () => {
+    boot({ realm: R1 });
+    await open(world({ google: true }));
+    expect(await names()).toEqual([['Hoody Free', pickStrings['row.free']], ['Claude', pickStrings['row.signClaude']], ['Gemini', pickStrings['row.antigravity']], ['ChatGPT', pickStrings['row.chatgpt']]]);
+  }, 60_000);
+
+  it('an agent that can only take keys: the same three, by key', async () => {
+    boot({ realm: R1 });
+    await open(world({ backend: false, gpt: 'key' }));
+    await waitFor(async () => expect(await names()).toEqual([['Hoody Free', pickStrings['row.free']], ['Claude', pickStrings['row.key']], ['Gemini', pickStrings['row.key']], ['OpenAI', pickStrings['row.key']]]), SLOW);
+  }, 60_000);
+
+  it('by key: the field opens in the row; connected, its models stand there and nothing is made before one is picked', async () => {
+    boot({ realm: R1 });
+    const w = world({});
+    await open(w);
+    await pick('Gemini');
+    const field = await screen.findByLabelText(setupStrings['key.label'].replace('{{provider}}', 'Google Gemini'), { exact: false }, SLOW);
+    expect(screen.getByRole('radio', { name: 'Gemini' }).closest('[data-choice]')).toContainElement(field);
+    expect(mains()).toEqual([setupStrings['key.save']]);
+    await press(strings['newbot.connectFirst']);
+    expect(w.did).toEqual([]);
+    await userEvent.type(field, ['made', 'up', 'key'].join('-'));
+    await press(setupStrings['key.save']);
+    expect(await screen.findByText(pickStrings['row.pickKey'].replace('{{name}}', 'Gemini'), undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Gemini Made Up' })).not.toBeChecked();
+    await waitFor(() => expect(document.activeElement?.querySelector('[role="radiogroup"]'), 'the keyboard is at the models').toBeTruthy());
+    await press(strings['newbot.pickModel'].replace('{{name}}', 'Gemini'));
+    expect(w.did).toEqual(['key:google']);
+    await pick('Gemini Made Up');
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toEqual(['key:google', `create:${R1}`]), SLOW);
+    expect(w.bot?.body).toMatchObject({ model: 'google/gemini-made-up' });
+    expect(w.bot?.body).not.toHaveProperty('backend');
+  }, 60_000);
+
+  it.each(['Gemini Made Up', 'Gemini Made Up lite'])('"%s" picked by its name, a look at a computer without Google, and back: it is still the picked one', async (name) => {
+    boot({ realm: R1 });
+    const w = world({});
+    w.connected.add('google');
+    await open(w, null, [atlas, borealis]);
+    await pick(name);
+    w.connected.delete('google');
+    await to('borealis');
+    await googleKey();
+    expect(screen.getByRole('radio', { name })).toBeChecked();
+    w.connected.add('google');
+    await to('atlas');
+    await waitFor(() => expect(screen.getAllByRole('radio', { name: /^Gemini Made Up/ })).toHaveLength(2), SLOW);
+    expect(screen.getByRole('radio', { name })).toBeChecked();
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toEqual([`create:${R1}`]), SLOW);
+    expect(w.bot?.body).toMatchObject({ model: name === 'Gemini Made Up' ? 'google/gemini-made-up' : 'google/gemini-made-up-lite' });
+  }, 60_000);
+
+  it('a model picked by its name, then a computer without its provider: connected there by the key, the Create that waited makes the Bot on it', async () => {
+    boot({ realm: R1 });
+    const w = world({});
+    w.connected.add('google');
+    await open(w, null, [atlas, borealis]);
+    await pick('Gemini Made Up');
+    w.connected.delete('google');
+    await to('borealis');
+    const field = await googleKey();
+    await press(strings['newbot.whenConnected']);
+    expect(w.did).toEqual([]);
+    await userEvent.type(field, ['made', 'up', 'key'].join('-'));
+    await press(setupStrings['key.save']);
+    await waitFor(() => expect(w.did).toEqual(['key:google', `create:${R1}`]), SLOW);
+    expect(w.bot?.body).toMatchObject({ model: 'google/gemini-made-up' });
+  }, 60_000);
+
+  it('a model picked by its name that the key saved here cannot use: none takes its place, and the Create that waited makes nothing and ends', async () => {
+    boot({ realm: R1 });
+    const w = world({});
+    w.connected.add('google');
+    await open(w, null, [atlas, borealis]);
+    await pick('Gemini Made Up');
+    // The other computer has no key of Google yet, and the one saved there cannot use this model.
+    w.connected.delete('google');
+    w.unusable.add('google/gemini-made-up');
+    await to('borealis');
+    const field = await googleKey();
+    await press(strings['newbot.whenConnected']);
+    await userEvent.type(field, ['made', 'up', 'key'].join('-'));
+    await press(setupStrings['key.save']);
+    await screen.findByRole('radio', { name: 'Gemini Made Up lite' }, SLOW);
+    expect(screen.getByRole('radio', { name: 'Gemini Made Up lite' })).not.toBeChecked();
+    expect(w.did).toEqual(['key:google']);
+    // Nothing waits any more: usable again a moment later, the Bot is still made only by a press.
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    expect(w.did).toEqual(['key:google']);
+    await pick('Gemini Made Up lite');
+    expect(w.did, 'the pick alone makes nothing').toEqual(['key:google']);
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toEqual(['key:google', `create:${R1}`]), SLOW);
+    expect(w.bot?.body).toMatchObject({ model: 'google/gemini-made-up-lite' });
+  }, 60_000);
+
+  it.each([['nothing pressed since: the keyboard goes to the models', false], ['the name typed meanwhile: the keyboard stays there', true]])('a key saved, its models still being read; %s', async (_n, away) => {
+    boot({ realm: R1 });
+    const w = world({});
+    await open(w);
+    await pick('Gemini');
+    await userEvent.type(await googleKey(), ['made', 'up', 'key'].join('-'));
+    let read: () => void = () => undefined;
+    w.modelsWait = new Promise<void>((r) => { read = r; });
+    await press(setupStrings['key.save']);
+    await screen.findByText(pickStrings['row.reading'], undefined, SLOW);
+    const other = screen.getByRole('textbox', { name: new RegExp(`^${strings['newBot.name']}`) });
+    if (away) await userEvent.type(other, 'ab');
+    w.modelsWait = null;
+    read();
+    await screen.findByText(pickStrings['row.pickKey'].replace('{{name}}', 'Gemini'), undefined, SLOW);
+    if (away) {
+      await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+      expect(other).toHaveFocus();
+    } else await waitFor(() => expect(document.activeElement?.querySelector('[role="radiogroup"]')).toBeTruthy());
+  }, 60_000);
+
+  it.each([['the keyboard was last in the sign-in: it goes to the models', false], ['the person went on to another field: the keyboard stays there', true]])('ChatGPT signed in; %s', async (_n, away) => {
+    boot({ realm: R1 });
+    const w = world({});
+    await open(w);
+    await pick('ChatGPT');
+    await screen.findByText(setupStrings['gpt.steps'], undefined, SLOW);
+    const other = screen.getByRole('textbox', { name: new RegExp(`^${strings['newBot.name']}`) });
+    if (away) await userEvent.click(other);
+    w.job = 'complete';
+    await screen.findByRole('radio', { name: 'GPT Made Up' }, SLOW);
+    if (away) {
+      await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+      expect(other).toHaveFocus();
+    } else await waitFor(() => expect(document.activeElement?.querySelector('[role="radiogroup"]')).toBeTruthy());
+  }, 60_000);
+
+  it('ChatGPT: its code and its page stand in the row; signed in, its models stand there by name', async () => {
+    boot({ realm: R1 });
+    const w = world({});
+    await open(w);
+    await pick('ChatGPT');
+    expect(await screen.findByText(setupStrings['gpt.steps'], undefined, SLOW)).toBeInTheDocument();
+    expect(mains()).toEqual([setupStrings['gpt.open']]);
+    w.job = 'complete';
+    expect(await screen.findByRole('radio', { name: 'GPT Made Up' }, SLOW)).not.toBeChecked();
+    expect(screen.getByText(pickStrings['row.pick'].replace('{{name}}', 'ChatGPT'))).toBeInTheDocument();
+    expect(mains()).toEqual([]);
+    await press(strings['newbot.pickModel'].replace('{{name}}', 'ChatGPT'));
+    expect(w.did).toEqual(['chatgpt']);
+    await pick('GPT Made Up mini');
+    expect(mains()).toEqual([strings['newBot.create']]);
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toEqual(['chatgpt', `create:${R1}`]), SLOW);
+    expect(w.bot?.body).toMatchObject({ model: 'openai/gpt-made-up-mini' });
+  }, 60_000);
+});
+
+describe('what its helpers run on: one checkbox under the model, on by default', () => {
+  it.each([['today\'s agent: nothing is sent for them', { workers_follow_bot: true }], ['an older agent, which would run them on a model of its own: they get the Bot\'s', {}]])('%s', async (_n, follows) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    w.follows = follows;
+    await open(w);
+    await pick(OPUS);
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did.some((d) => d.startsWith('create:'))).toBe(true), SLOW);
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect(w.did.filter((d) => d.startsWith('save:'))).toEqual('workers_follow_bot' in follows ? [] : [`save:${JSON.stringify({ worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: 'claude', worker_delegated_model: 'claude-opus-5-6' })}`]);
+  }, 60_000);
+
+  const HELPERS = /^(worker_|allowed_worker_|routing)/;
+  const helperFields = (w: ReturnType<typeof world>) => Object.fromEntries(Object.entries(w.bot?.body ?? {}).filter(([k]) => HELPERS.test(k)));
+  const follow = (model: string) => screen.findByRole('checkbox', { name: new RegExp(`^${strings['helpers.follow'].replace('{{model}}', model)}`) }, SLOW);
+  const helperRow = async (name: string) => within(await screen.findByRole('radiogroup', { name: strings['helpers.which'] }, SLOW)).findByRole('radio', { name }, SLOW);
+
+  it.each([
+    ['Hoody Free', null, 'hoody-ai/hoody-free'],
+    [OPUS, OPUS, 'hoody-ai/hoody-free'],
+    ['Gemini Made Up', 'Gemini Made Up', 'google/gemini-made-up'],
+  ])('%s: named after the model just chosen, checked, and nothing about helpers is sent', async (name, row, model) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    w.connected.add('google');
+    await open(w);
+    if (row !== null) await pick(row);
+    expect(await follow(name)).toBeChecked();
+    expect(screen.getByText(strings['helpers.followHelp'])).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: strings['helpers.which'] })).toBeNull();
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.bot).not.toBeNull(), SLOW);
+    expect(w.bot?.body).toMatchObject({ model });
+    expect(helperFields(w)).toEqual({});
+  }, 60_000);
+
+  it('Claude with other helpers: the same list once more, on Hoody Free, and what is sent is that model alone', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    await open(w);
+    await pick();
+    await userEvent.click(await follow(OPUS));
+    expect(await helperRow('Hoody Free')).toBeChecked();
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.bot).not.toBeNull(), SLOW);
+    expect(w.bot?.body).toMatchObject({ backend: 'acp', delegated_model: 'claude-opus-5-6' });
+    expect(helperFields(w)).toEqual({ worker_backend: 'llm', allowed_worker_backends: ['llm'], worker_model: 'hoody-ai/hoody-free' });
+  }, 60_000);
+
+  it('Hoody Free with helpers on Claude, not signed in: the sign-in stands in their list; then a model is picked for them, and Create makes nothing before that', async () => {
+    boot({ realm: R1 });
+    const w = world({ on: { [R1]: true } });
+    await open(w);
+    await userEvent.click(await follow('Hoody Free'));
+    await userEvent.click(await helperRow('Claude'));
+    await screen.findByRole('link', { name: new RegExp(signStrings['open.claude']) }, SLOW);
+    await press(strings['newbot.signFirst']);
+    expect(w.bot).toBeNull();
+    await paste();
+    await screen.findByText(PICK_ONE, undefined, SLOW);
+    await press(PICK_BUTTON);
+    expect(w.bot).toBeNull();
+    await userEvent.click(await helperRow(OPUS));
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.bot).not.toBeNull(), SLOW);
+    expect(w.did).toEqual(['sign in', 'code', `create:${R1}`]);
+    expect(w.bot?.body).toMatchObject({ model: 'hoody-ai/hoody-free' });
+    expect(w.bot?.body).not.toHaveProperty('backend');
+    expect(helperFields(w)).toEqual({ worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: 'claude', worker_delegated_model: 'claude-opus-5-6' });
+  }, 60_000);
+
+  it('helpers: Gemini connected in their list, then Hoody Free kept: none stood there as chosen, one press takes it, and Create makes the Bot', async () => {
+    boot({ realm: R1 });
+    const w = world({});
+    await open(w);
+    await userEvent.click(await follow('Hoody Free'));
+    await userEvent.click(await helperRow('Gemini'));
+    await userEvent.type(await googleKey(), ['made', 'up', 'key'].join('-'));
+    await press(setupStrings['key.save']);
+    await screen.findByText(pickStrings['row.pickKey'].replace('{{name}}', 'Gemini'), undefined, SLOW);
+    expect(await helperRow('Hoody Free')).not.toBeChecked();
+    await userEvent.click(await helperRow('Hoody Free'));
+    expect(await helperRow('Hoody Free')).toBeChecked();
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.did).toEqual(['key:google', `create:${R1}`]), SLOW);
+    expect(helperFields(w)).toEqual({ worker_backend: 'llm', allowed_worker_backends: ['llm'], worker_model: 'hoody-ai/hoody-free' });
+  }, 60_000);
+
+  it('unchecked and checked again: nothing about helpers is sent', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    await open(w);
+    await userEvent.click(await follow('Hoody Free'));
+    await userEvent.click(await helperRow('Claude Sonnet 5.6'));
+    await userEvent.click(await follow('Hoody Free'));
+    await press(strings['newBot.create']);
+    await waitFor(() => expect(w.bot).not.toBeNull(), SLOW);
+    expect(helperFields(w)).toEqual({});
+  }, 60_000);
+});
+
+describe('a Bot that was made before and cannot answer', () => {
+  it.each([['with the agent\'s code', true], ['with its text alone', false]])('the owner\'s "hELLO" (%s): no red box, one press, and the message goes again', async (_n, code) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in' });
+    w.code = code;
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    w.log = [];
+    await open(w, `c1~${R1}~ops`);
+    await write('hELLO');
+    await press(signStrings['ready.claude']);
+    await press(strings['plan.again']);
+    expect(await screen.findByText('You said hELLO', undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([`on:${R1}`]);
+    // Neither the agent's sentence nor an address of its interface is on the page outside the folded details.
+    const shown = document.body.cloneNode(true) as HTMLElement;
+    shown.querySelectorAll('[hidden]').forEach((el) => el.remove());
+    expect(shown.textContent).toContain('hELLO');
+    expect(shown.textContent).not.toContain('/api/v1/agent');
+    expect(shown.textContent).not.toContain('not turned on');
+  }, 60_000);
+
+  it('the plan at its limit: until when, and a switch to Hoody Free that says it stays; one press, one question, and the message waits in the box', async () => {
+    boot({ realm: R1 });
+    const end = Math.floor(Date.now() / 1000) + 3600;
+    const w = world({ login: 'in', on: { [R1]: true }, limit: `|${end}` });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    const [before, after] = strings['plan.limit.until'].replace('{{name}}', 'Claude').split('{{time}}') as [string, string];
+    const said = await screen.findByText((text) => text.startsWith(before) && text.endsWith(after), undefined, SLOW);
+    expect(said.textContent).toMatch(/\d{1,2}:\d{2}/);
+    expect(document.body.textContent).not.toContain('usage limit reached|');
+    // Nothing switches back when the limit ends, so the button names no end and the line under it says how to go back.
+    expect(screen.getByText(strings['plan.limit.stays'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /until|for now/ })).toBeNull();
+    await press(strings['plan.limit.free']);
+    const ask = await screen.findByRole('alertdialog', { name: strings['conv.reset.title'].replace('{{name}}', 'ops') }, SLOW);
+    expect(w.did).toEqual([`save:${JSON.stringify({ model: 'hoody-ai/hoody-free', backend: 'llm' })}`]);
+    await userEvent.click(within(ask).getByRole('button', { name: strings['conv.reset'] }));
+    await waitFor(() => expect(w.did).toHaveLength(2), SLOW);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    const box = await screen.findByRole('textbox', { name: strings['say.label'] }, SLOW);
+    expect(box).toHaveValue('hello');
+    await userEvent.type(box, '{Enter}');
+    expect(await screen.findByText('Hoody Free heard hello', undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+
+  it('at its limit, with no time said: no time is made up, and the message can go again', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    expect(await screen.findByText(strings['plan.limit.now'].replace('{{name}}', 'Claude'), undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['plan.limit.free'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['plan.again'] })).toBeInTheDocument();
+    // The turn may have done something before it met the limit: said beside the button that sends it again.
+    const done = screen.getByText(strings['log.claude.done']);
+    expect(done).toBeInTheDocument();
+    // Nothing but the lines themselves: a stray run of spaces between two of them is a blank line in a terminal.
+    expect([...done.closest('div')!.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)).toEqual([]);
+    expect(w.did).toEqual([]);
+  }, 60_000);
+
+  it('at its limit, and the details of the message\'s files cannot be read: that is said, nothing sends the words without them, and they go back into the box', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    const at = new Date().toISOString();
+    w.log.push({ seq: 1, role: 'user', text: 'Process the attached invoice', at, files: [{ made: 'up' }] });
+    w.log.push({ seq: 2, role: 'system', kind: 'error', at, error_code: 'rate_limit', text: '[error] The Bot\'s turn stopped on an error (Claude AI usage limit reached, resets 3pm)' });
+    await open(w, `c1~${R1}~ops`);
+    const fill = await screen.findByRole('button', { name: strings['plan.fill'] }, SLOW);
+    expect(screen.getByText(strings['files.unreadable'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['plan.again'] })).toBeNull();
+    await userEvent.click(fill);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: strings['say.label'] })).toHaveValue('Process the attached invoice'), SLOW);
+    expect(w.sent).toEqual([]);
+  }, 60_000);
+
+  it.each([
+    ['somebody in Telegram', { via: 'telegram', who: 'Ana' }, false],
+    ['a key', { via: 'openai', who: 'key:shop' }, false],
+    ['somebody in Telegram, after the owner', { via: 'telegram', who: 'Ana' }, true],
+  ])('at its limit, and the last message came from %s: nothing sends it in the owner\'s name, and the switch puts only the owner\'s own words in the box', async (_n, sender, after) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    const at = new Date().toISOString();
+    if (after) w.log.push({ seq: 1, role: 'user', text: 'written by the owner', at });
+    w.log.push({ seq: 2, role: 'user', text: 'written elsewhere', at, sender });
+    w.log.push({ seq: 3, role: 'system', kind: 'error', at, error_code: 'rate_limit', text: '[error] The Bot\'s turn stopped on an error (Claude AI usage limit reached, resets 3pm)' });
+    await open(w, `c1~${R1}~ops`);
+    expect(await screen.findByText(strings['plan.foreign'], undefined, SLOW)).toBeInTheDocument();
+    for (const name of [strings['plan.again'], strings['plan.fill']]) expect(screen.queryByRole('button', { name })).toBeNull();
+    // Its sender sends it again, so the warning stands here too.
+    expect(screen.getByText(strings['log.claude.done'])).toBeInTheDocument();
+    await press(strings['plan.limit.free']);
+    const ask = await screen.findByRole('alertdialog', { name: strings['conv.reset.title'].replace('{{name}}', 'ops') }, SLOW);
+    await userEvent.click(within(ask).getByRole('button', { name: strings['conv.reset'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    expect(await screen.findByRole('textbox', { name: strings['say.label'] }, SLOW)).toHaveValue(after ? 'written by the owner' : '');
+    expect(w.sent).toEqual([]);
+  }, 60_000);
+
+  it('the sign-in done, and the last message came from Telegram: the model is ready, and its sender has to send it again', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    const at = new Date().toISOString();
+    w.log.push({ seq: 1, role: 'user', text: 'written elsewhere', at, sender: { via: 'telegram', who: 'Ana' } });
+    w.log.push({ seq: 2, role: 'system', kind: 'error', at, error_code: 'delegated_not_enabled', text: '[error] The Bot\'s turn stopped on an error (Claude Code is not turned on)' });
+    await open(w, `c1~${R1}~ops`);
+    await press(signStrings['ready.claude']);
+    expect(await screen.findByText(strings['plan.foreign'], undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByText(strings['plan.ready'].replace('{{model}}', OPUS))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['plan.again'] })).toBeNull();
+    expect(w.sent).toEqual([]);
+  }, 60_000);
+
+  it('at its limit, with a new message begun in the box: the unanswered one joins it below, and nothing written is replaced', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    await screen.findByRole('button', { name: strings['plan.limit.free'] }, SLOW);
+    const box = () => screen.getByRole('textbox', { name: strings['say.label'] });
+    fireEvent.change(box(), { target: { value: 'And one more thing' } });
+    await press(strings['plan.limit.free']);
+    await waitFor(() => expect(box()).toHaveValue('And one more thing\n\nhello'), SLOW);
+  }, 60_000);
+
+  it('at its limit, while the switch to Hoody Free is on its way: the message cannot be sent again beside it, or it would go twice', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    const again = await screen.findByRole('button', { name: strings['plan.again'] }, SLOW);
+    expect(again).toBeEnabled();
+    // In one breath: the switch has not answered yet.
+    fireEvent.click(screen.getByRole('button', { name: strings['plan.limit.free'] }));
+    expect(again).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('textbox', { name: strings['say.label'] })).toHaveValue('hello'), SLOW);
+    expect(w.log.filter((r) => r.role === 'user')).toHaveLength(1);
+  }, 60_000);
+
+  it('at its limit, sent again while the browser is offline: it did not go, so the card and its button stay', async () => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: ', resets 3pm' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    await screen.findByRole('button', { name: strings['plan.again'] }, SLOW);
+    const box = screen.getByRole('textbox', { name: strings['say.label'] });
+    fireEvent.change(box, { target: { value: 'And one more thing' } });
+    const online = (on: boolean) => act(async () => {
+      Object.defineProperty(navigator, 'onLine', { value: on, configurable: true });
+      window.dispatchEvent(new Event(on ? 'online' : 'offline'));
+    });
+    const said = () => w.log.filter((r) => r.role === 'user').length;
+    try {
+      await online(false);
+      await press(strings['plan.again']);
+      expect(said()).toBe(1);
+      expect(screen.getByRole('button', { name: strings['plan.again'] })).toBeInTheDocument();
+      expect(box).toHaveValue('And one more thing');
+    } finally {
+      await online(true);
+    }
+    // Back online the same press sends it, and what is written stays.
+    await press(strings['plan.again']);
+    await waitFor(() => expect(said()).toBe(2), SLOW);
+    expect(box).toHaveValue('And one more thing');
+  }, 60_000);
+
+  it.each([['its limit', 'rate_limit'], ['its sign-in', 'auth']])('an ordinary model failed on %s, and Claude was chosen since: Claude is not blamed, the row keeps its own cause', async (_n, code) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    // The conversation still runs the ordinary model: the saved choice counts from the next one.
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'openai/gpt-made-up', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    w.session = { session_id: 'sess-1', session_model: 'openai/gpt-made-up' };
+    const at = '2026-12-20T10:00:00Z';
+    w.log = [
+      { seq: 1, role: 'user', text: 'hello', at, session_id: 'sess-1' },
+      { seq: 2, role: 'system', kind: 'error', at, error_code: code, text: "[error] The Bot's turn stopped on an error (made up).", session_id: 'sess-1' },
+    ];
+    await open(w, `c1~${R1}~ops`);
+    expect(await screen.findByText(strings[code === 'auth' ? 'log.cause.auth' : 'log.cause.rate_limit'], undefined, SLOW)).toBeInTheDocument();
+    // The computer has answered about Claude by then.
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/acp/agents'))).toBe(true), SLOW);
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect(screen.getByText(strings[code === 'auth' ? 'log.cause.auth' : 'log.cause.rate_limit'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['plan.limit.now'].replace('{{name}}', 'Claude'))).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['plan.limit.free'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: signStrings['sign.claude'] })).toBeNull();
+  }, 60_000);
+
+  it('signed out: known before anything is written, the sign-in stands in the chat; opening it changed nothing', async () => {
+    boot({ realm: R1 });
+    const w = world({ on: { [R1]: true } });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    expect(await screen.findByText(signStrings['needs.claude'], undefined, SLOW)).toBeInTheDocument();
+    expect(w.did).toEqual([]);
+    await press(signStrings['sign.claude']);
+    await paste();
+    await waitFor(() => expect(screen.queryByText(signStrings['needs.claude'])).toBeNull(), SLOW);
+    await write('hello');
+    expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+    // Its header names the model that answers, never the one that writes titles.
+    expect(document.body.textContent).not.toContain('Hoody Free');
+    expect(document.body.textContent).toContain(OPUS);
+  }, 60_000);
+
+  it.each([['the computer says signed out', false], ['the computer still reads signed in', true]])('signed in once on this page, and the sign-in ends later (%s): the next failed message offers a sign-in, never "is ready"', async (_n, ended) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in' });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    await press(signStrings['ready.claude']);
+    await press(strings['plan.again']);
+    await screen.findByText('You said hello', undefined, SLOW);
+    if (ended) w.ended = true;
+    else w.login = 'out';
+    await write('more');
+    expect(await screen.findByRole('button', { name: signStrings['sign.claude'] }, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(strings['plan.ready'].replace('{{model}}', OPUS))).toBeNull();
+    expect(screen.queryByText(signStrings.done)).toBeNull();
+  }, 60_000);
+
+  it.each([['it did', true], ['it did not', false]])('signed in anew, and Claude\'s program says it in words nobody here knows (%s): never "Signed in"; the message sent again finds out', async (_n, worked) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'hoody-ai/hoody-free', backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    w.ended = true;
+    w.says = 'All set, you may close this window.';
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    await press(signStrings['sign.claude']);
+    await paste();
+    const unsure = signStrings['why.unsure'].replace('{{name}}', 'Claude');
+    expect(await screen.findByText(unsure, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(signStrings.done)).toBeNull();
+    expect(screen.queryByText(signStrings['needs.claude'])).toBeNull();
+    expect(screen.getByRole('button', { name: signStrings.newLink })).toBeInTheDocument();
+    if (worked) w.ended = false;
+    await press(strings['plan.again']);
+    if (worked) {
+      expect(await screen.findByText('You said hello', undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: signStrings.newLink })).toBeNull();
+    } else {
+      // It failed on the sign-in once more: now it is known, and the sign-in is offered as at first.
+      expect(await screen.findByRole('button', { name: signStrings['sign.claude'] }, SLOW)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(unsure)).toBeNull();
+  }, 60_000);
+});
+
+describe('the plan at its limit: what goes wrong on the way', () => {
+  const limited = async (model = 'hoody-ai/hoody-free') => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true }, limit: `|${Math.floor(Date.now() / 1000) + 3600}` });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model, backend: 'acp', delegated_model: 'claude-opus-5-6' } };
+    await open(w, `c1~${R1}~ops`);
+    await write('hello');
+    await screen.findByRole('button', { name: strings['plan.limit.free'] }, SLOW);
+    return w;
+  };
+  const box = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: strings['say.label'] });
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 800)); });
+  const restart = (name: string) => ({ name: strings['conv.reset.title'].replace('{{name}}', name) });
+
+  it('Hoody Free pressed, and another Bot opened before the answer: that Bot is not asked to restart', async () => {
+    const w = await limited();
+    let answer = () => undefined as void;
+    w.patch = new Promise<void>((r) => { answer = () => r(); });
+    await press(strings['plan.limit.free']);
+    await waitFor(() => expect(w.did).toHaveLength(1), SLOW);
+    act(() => goTo(`c1~${R1}~shop`));
+    await screen.findByRole('heading', { name: 'shop' }, SLOW);
+    answer();
+    await settle();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  }, 60_000);
+
+  it('Hoody Free pressed, another tab of the Bot opened and Messages again before the answer: the message cannot go beside the switch, and the switch is not pressed twice', async () => {
+    const w = await limited();
+    let answer = () => undefined as void;
+    w.patch = new Promise<void>((r) => { answer = () => r(); });
+    await press(strings['plan.limit.free']);
+    await waitFor(() => expect(w.did).toHaveLength(1), SLOW);
+    await userEvent.click(screen.getByRole('tab', { name: strings['tab.link'] }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['plan.again'] })).toBeNull(), SLOW);
+    await userEvent.click(screen.getByRole('tab', { name: strings['tab.activity'] }));
+    const again = await screen.findByRole('button', { name: strings['plan.again'] }, SLOW);
+    expect(again).toBeDisabled();
+    expect(screen.getByRole('button', { name: strings['plan.limit.free'] })).toBeDisabled();
+    answer();
+    await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    expect(box()).toHaveValue('hello');
+    expect(w.did).toHaveLength(1);
+    expect(w.log.filter((r) => r.role === 'user')).toHaveLength(1);
+  }, 60_000);
+
+  it('Hoody Free pressed, and the answer is lost: it may have been saved, never "not changed"; Check again only reads, and then the restart is asked for', async () => {
+    const w = await limited();
+    w.patch = 'lost';
+    await press(strings['plan.limit.free']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(strings['plan.limit.notSaved'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['plan.limit.free'] })).toBeNull();
+    w.patch = null;
+    await press(kitStrings['outcome.pending.check']);
+    await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    expect(box()).toHaveValue('hello');
+    expect(w.did).toHaveLength(1);
+  }, 60_000);
+
+  it('Hoody Free pressed on a Bot with another model for its titles, and the answer is lost: Check again finds the save that arrived', async () => {
+    const w = await limited('openai/gpt-made-up');
+    w.patch = 'lost';
+    await press(strings['plan.limit.free']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+    w.patch = null;
+    await press(kitStrings['outcome.pending.check']);
+    await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    expect(w.did).toHaveLength(1);
+  }, 60_000);
+
+  it('Hoody Free pressed, the answer is lost, and another save chose a paid model since: Check again never takes that for Hoody Free, and no restart is asked for', async () => {
+    const w = await limited();
+    w.patch = 'lost';
+    await press(strings['plan.limit.free']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+    w.bot!.body.model = 'openai/gpt-made-up';
+    w.patch = null;
+    await press(kitStrings['outcome.pending.check']);
+    await settle();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(w.did).toHaveLength(1);
+  }, 60_000);
+
+  it('Hoody Free pressed, and the save never arrived: Check again cannot tell, so it can be let go of and pressed again', async () => {
+    const w = await limited();
+    w.still = w.view();
+    w.patch = 'lost';
+    await press(strings['plan.limit.free']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+    w.patch = null;
+    await press(kitStrings['outcome.pending.check']);
+    await settle();
+    expect(screen.getByText(strings['settings.maybe'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['plan.limit.free'] })).toBeNull();
+    await press(kitStrings['held.dismiss']);
+    await press(kitStrings['held.dismissGo']);
+    await waitFor(() => expect(screen.queryByText(strings['settings.maybe'])).toBeNull(), SLOW);
+    await press(strings['plan.limit.free']);
+    await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    expect(w.did).toHaveLength(2);
+  }, 60_000);
+
+  /** Saves the Bot's instructions as Settings does, and the answer is lost; no read can tell what became of it. */
+  const settingsSaveLost = async (w: ReturnType<typeof world>) => {
+    const other = renderHook(() => useSaveSettings({ botKey: `c1~${R1}~ops`, uid: 'u-1', revision: 1 }), { wrapper: CoreQueryProvider });
+    w.patch = 'lost';
+    await act(async () => { await other.result.current.run({ patch: { instructions: 'Be kind.' }, uid: 'u-1', revision: 1 }); });
+    await settle();
+    w.patch = null;
+    expect(other.result.current.held()).toHaveLength(1);
+    return other;
+  };
+  const freeButton = () => screen.getByRole('button', { name: strings['plan.limit.free'] });
+
+  it('another save of Settings without an answer: a press sends nothing and claims nothing, that save stays, and once it is let go of in Settings the switch goes', async () => {
+    const w = await limited();
+    const other = await settingsSaveLost(w);
+    await userEvent.click(freeButton());
+    await settle();
+    expect(w.did).toHaveLength(1);
+    expect(screen.queryByText(strings['settings.maybe'])).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByText(strings['conv.checkFirst'])).toBeInTheDocument();
+    expect(other.result.current.held()).toHaveLength(1);
+    await act(async () => { other.result.current.dismiss(); });
+    await waitFor(() => expect(screen.queryByText(strings['conv.checkFirst'])).toBeNull(), SLOW);
+    await press(strings['plan.limit.free']);
+    await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    expect(w.did).toHaveLength(2);
+    expect(box()).toHaveValue('hello');
+  }, 60_000);
+
+  it('another save of Settings without an answer: the card opens Settings, where that save has its Check again', async () => {
+    await import('./parts/SettingsDrawer');
+    const w = await limited();
+    await settingsSaveLost(w);
+    await press(strings['bot.settings']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+
+  it('the switch and another save of Settings both without an answer: Stop tracking on the card lets go of the switch alone', async () => {
+    const w = await limited();
+    w.still = w.view();
+    w.patch = 'lost';
+    await press(strings['plan.limit.free']);
+    expect(await screen.findByText(strings['settings.maybe'], undefined, SLOW)).toBeInTheDocument();
+    const other = renderHook(() => useSaveSettings({ botKey: `c1~${R1}~ops`, uid: 'u-1', revision: 1 }), { wrapper: CoreQueryProvider });
+    await act(async () => { await other.result.current.run({ patch: { instructions: 'Be kind.' }, uid: 'u-1', revision: 1 }); });
+    await settle();
+    w.patch = null;
+    expect(other.result.current.held()).toHaveLength(2);
+    await press(kitStrings['held.dismiss']);
+    await press(kitStrings['held.dismissGo']);
+    await waitFor(() => expect(screen.queryByText(strings['settings.maybe'])).toBeNull(), SLOW);
+    expect(other.result.current.held()).toHaveLength(1);
+    expect(JSON.stringify(other.result.current.held())).toContain('"fields":"instructions"');
+    expect(await screen.findByText(strings['conv.checkFirst'], undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+
+  it('Hoody Free pressed, and another tab of the Bot open as the answer comes: the unanswered message waits in the box after the restart', async () => {
+    const w = await limited();
+    let answer = () => undefined as void;
+    w.patch = new Promise<void>((r) => { answer = () => r(); });
+    await press(strings['plan.limit.free']);
+    await waitFor(() => expect(w.did).toHaveLength(1), SLOW);
+    const tab = async (id: 'tab.work' | 'tab.activity') => userEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${strings[id]}`) }, SLOW));
+    await tab('tab.work');
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['say.label'] })).toBeNull(), SLOW);
+    answer();
+    const ask = await screen.findByRole('alertdialog', restart('ops'), SLOW);
+    await userEvent.click(within(ask).getByRole('button', { name: strings['conv.reset'] }));
+    await waitFor(() => expect(w.did).toHaveLength(2), SLOW);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    await tab('tab.activity');
+    await waitFor(() => expect(box()).toHaveValue('hello'), SLOW);
+    expect(w.sent).toEqual(['hello']);
+  }, 60_000);
+
+  it('Hoody Free pressed, another Bot opened before the answer, and back: the unanswered message waits in this Bot\'s box, never in the other\'s', async () => {
+    const w = await limited();
+    let answer = () => undefined as void;
+    w.patch = new Promise<void>((r) => { answer = () => r(); });
+    await press(strings['plan.limit.free']);
+    await waitFor(() => expect(w.did).toHaveLength(1), SLOW);
+    act(() => goTo(`c1~${R1}~shop`));
+    await screen.findByRole('heading', { name: 'shop' }, SLOW);
+    answer();
+    await settle();
+    expect(box()).toHaveValue('');
+    act(() => goTo(`c1~${R1}~ops`));
+    await screen.findByRole('heading', { name: 'ops' }, SLOW);
+    await waitFor(() => expect(box()).toHaveValue('hello'), SLOW);
+    expect(w.sent).toEqual(['hello']);
+  }, 60_000);
+
+  it('Hoody Free pressed, and pressed again after the restart was cancelled: the unanswered message stands in the box once, and nothing else can send it too', async () => {
+    const w = await limited();
+    w.still = w.view();
+    await userEvent.type(box(), 'half a new thought');
+    const cancel = async () => {
+      await screen.findByRole('alertdialog', restart('ops'), SLOW);
+      await waitFor(() => expect(box()).toHaveValue('half a new thought\n\nhello'), SLOW);
+      await press(kitStrings['action.cancel']);
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    };
+    await press(strings['plan.limit.free']);
+    await cancel();
+    expect(screen.queryByRole('button', { name: strings['plan.again'] })).toBeNull();
+    // Another Bot and back: the card stands there anew, and the box keeps its words.
+    act(() => goTo(`c1~${R1}~shop`));
+    await screen.findByRole('heading', { name: 'shop' }, SLOW);
+    act(() => goTo(`c1~${R1}~ops`));
+    await press(strings['plan.limit.free']);
+    await cancel();
+    expect(w.sent).toEqual(['hello']);
+  }, 60_000);
+
+  it('Send again, refused: the message stands in the empty box, and Try again sends it', async () => {
+    const w = await limited();
+    w.refuses = true;
+    await press(strings['plan.again']);
+    await screen.findByText(strings['say.failed'], undefined, SLOW);
+    expect(box()).toHaveValue('hello');
+    await press(strings['action.tryAgain']);
+    await waitFor(() => expect(w.sent).toEqual(['hello', 'hello', 'hello']), SLOW);
+  }, 60_000);
+
+  it('Send again, refused only after another Bot was looked at and something new was written: the new words stay', async () => {
+    const w = await limited();
+    let refuse = () => undefined as void;
+    w.refuses = new Promise<void>((r) => { refuse = () => r(); });
+    await press(strings['plan.again']);
+    await waitFor(() => expect(w.sent).toEqual(['hello', 'hello']), SLOW);
+    act(() => goTo(`c1~${R1}~shop`));
+    await screen.findByRole('heading', { name: 'shop' }, SLOW);
+    act(() => goTo(`c1~${R1}~ops`));
+    await screen.findByRole('heading', { name: 'ops' }, SLOW);
+    fireEvent.change(box(), { target: { value: 'something new' } });
+    refuse();
+    await settle();
+    expect(box()).toHaveValue('something new');
+  }, 60_000);
+
+  it('Send again, refused, with other words in the box: they stay, nothing offers to send them in its place, and the card is back', async () => {
+    const w = await limited();
+    await userEvent.type(box(), 'something else');
+    w.refuses = true;
+    await press(strings['plan.again']);
+    await screen.findByText(strings['say.failed'], undefined, SLOW);
+    expect(box()).toHaveValue('something else');
+    expect(screen.queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
+    await press(strings['plan.again']);
+    await waitFor(() => expect(w.sent).toEqual(['hello', 'hello', 'hello']), SLOW);
+  }, 60_000);
+});

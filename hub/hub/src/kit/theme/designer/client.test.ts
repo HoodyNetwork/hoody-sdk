@@ -354,6 +354,26 @@ describe('the attempt check: abort, no card, no further request', () => {
     expect((await settledWith(w, p2, 2)).k).toBe('card');
   });
 
+  it('startOver: the message in flight is dropped, and the next one carries no earlier wish and no earlier draft', async () => {
+    const { w, s } = world();
+    const p1 = s.send('a', SPEC);
+    (await nextCall(w, 1)).resolve(ok(GOOD));
+    expect((await p1).k).toBe('card');
+    const p2 = s.send('b', SPEC);
+    const c2 = await nextCall(w, 2);
+    // Without it the conversation goes on: the second message carries more than its own wish.
+    expect(c2.body.messages).not.toEqual([{ role: 'user', content: 'b' }]);
+    s.startOver();
+    expect(c2.signal.aborted).toBe(true);
+    c2.resolve(ok(GOOD));
+    expect(await p2).toEqual({ k: 'stale' });
+    const p3 = s.send('c', SPEC);
+    const c3 = await nextCall(w, 3);
+    expect(c3.body.messages).toEqual([{ role: 'user', content: 'c' }]);
+    c3.resolve(ok(GOOD));
+    expect((await settledWith(w, p3, 3)).k).toBe('card');
+  });
+
   it('a new message supersedes the one in flight', async () => {
     const { w, s } = world();
     const p1 = s.send('a', SPEC);
@@ -407,6 +427,41 @@ describe('the scope (target, realm, account) and what the session keeps', () => 
     const p2 = s.send('darker', SPEC);
     const c2 = await nextCall(w, 2);
     expect(systemOf(c2)).toContain('The current theme document:\n{"doc":"DOC"}');
+    c2.resolve(ok(GOOD));
+    await settledWith(w, p2, 2);
+  });
+
+  it('the card summary compares with the last accepted document of the scope, and none after a scope change', async () => {
+    const { w, deps } = world();
+    const bases: (string | null)[] = [];
+    let n = 0;
+    const s = createDesignerSession({
+      ...deps,
+      read: (t) => (t === GOOD ? { ok: true, doc: `DOC${++n}` } : { ok: false, code: 'shape', path: '/nav' }),
+      summarize: (_d, base) => { bases.push(base); return { name: 'Dark', reason: 'asked', summary: [] }; },
+    });
+    for (const i of [1, 2]) {
+      const p = s.send('wish', SPEC);
+      (await nextCall(w, i)).resolve(ok(GOOD));
+      expect(await p).toMatchObject({ k: 'card' });
+    }
+    for (const f of [...w.watchers]) f();
+    const p3 = s.send('again', SPEC);
+    (await nextCall(w, 3)).resolve(ok(GOOD));
+    expect(await p3).toMatchObject({ k: 'card' });
+    expect(bases).toEqual([null, 'DOC1', null]);
+  });
+
+  it('startOver drops the accepted document too: the next message starts from none', async () => {
+    const { w, s } = withDocText();
+    const p1 = s.send('dark', SPEC);
+    (await nextCall(w, 1)).resolve(ok(GOOD));
+    expect(await p1).toMatchObject({ k: 'card' });
+    s.startOver();
+    const p2 = s.send('bright', SPEC);
+    const c2 = await nextCall(w, 2);
+    expect(systemOf(c2)).not.toContain('The current theme document:');
+    expect(c2.body.messages).toEqual([{ role: 'user', content: 'bright' }]);
     c2.resolve(ok(GOOD));
     await settledWith(w, p2, 2);
   });

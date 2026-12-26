@@ -14,7 +14,7 @@ import { useComputerStateWord } from '@kit/data/ComputerRow.pure';
 import { shownStateOf, useShellData } from '../../shell/context';
 import { useRenameRealms } from '@kit/realmRename';
 import { realmHex } from './realmColour';
-import { navEntries } from '../../shell/nav';
+import { termNavEntries } from '../../shell/nav';
 import { OPEN_REALM } from '../../shell/realmParam';
 import { usePageLink, useServedPage, useServedPageLink } from '../../shell/pageLinks';
 import shellStrings from '../../shell/strings.en.json';
@@ -188,7 +188,7 @@ function NavMenu({ pages, current, go }: { pages: readonly PageManifest[]; curre
   let group = '';
   // The sidebar's order: by group (main, build, account, help), then the group's own order.
   const rank = { main: 0, build: 1, account: 2, help: 3 } as const;
-  const entries = navEntries(pages).map((e, i) => ({ e, i })).sort((a, b) => rank[a.e.group] - rank[b.e.group] || a.i - b.i).map((x) => x.e);
+  const entries = termNavEntries(pages).map((e, i) => ({ e, i })).sort((a, b) => rank[a.e.group] - rank[b.e.group] || a.i - b.i).map((x) => x.e);
   const rows: Row[] = entries.map((e) => {
     // A new group starts a section: its sidebar title, or a plain rule where the sidebar has none.
     const section = e.group !== group && group !== '' ? (groupLabel(e.group) ?? '—') : undefined;

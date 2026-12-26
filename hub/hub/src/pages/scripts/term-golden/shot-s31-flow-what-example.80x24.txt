@@ -5,17 +5,17 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
- │  (•) Describe it      │ │  ( ) Start from an    │ │  ( ) Write the code   │▄
- │  The assistant        │ │      idea             │ │      myself           │█
+ │  (•) Describe it      │ │  ( ) Start from an    │ │  ( ) Write the code   │
+ │  The assistant        │ │      idea             │ │      myself           │▄
  │  builds it from your  │ │  Ready-made scripts   │ │  For when you         │█
  │  words.               │ │  you set up in a      │ │  already know the     │█
  │                       │ │  minute.              │ │  code.                │█
  └───────────────────────┘ │                       │ │                       │█
-                           └───────────────────────┘ └───────────────────────┘▀
- What it does
- ┃ Take a web address I send, open the page in this computer's browser, and
-   answer with the page title and a five-line summary written by AI.
-
+                           └───────────────────────┘ └───────────────────────┘█
+ What it does                                                                 █
+ ┃ Take a web address I send, open the page in this computer's browser, and   █
+   answer with the page title and a five-line summary written by AI.          █
+                                                                              ▀
  Examples to start from
  [Summarise a web page with AI] [Check my website every hour]
  ──────────────────────────────────────────────────────────────────────────────

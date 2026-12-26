@@ -154,6 +154,14 @@ describe('a step row', () => {
     expect(stepText('[bg] $ npm run dev')).toEqual({ text: 'npm run dev', command: true, background: true });
     expect(stepText('/a/b.ts')).toEqual({ text: '/a/b.ts', command: false, background: false });
   });
+  // In a right-to-left Hub a command that starts with a sign ("~/x", "./run") would else be drawn from its end.
+  it('a command reads left to right, any other text in its own direction, in the row and in the preview', () => {
+    view({ k: 'steps', key: 't1', label: '2 steps', state: 'running', rows: [rows[0]!, { id: 'z', state: 'running', verb: 'Run', summary: '$ ./run --all' }] });
+    expect(document.querySelector('[data-trail-peek] [dir]')?.getAttribute('dir')).toBe('ltr');
+    fireEvent.click(screen.getByRole('button', { name: /^2 steps/ }));
+    expect(within(itemOf(/run --all/)).getByText('$ ./run --all').closest('[dir]')?.getAttribute('dir')).toBe('ltr');
+    expect(within(itemOf(/one\.ts/)).getByText('/a/one.ts').closest('[dir]')?.getAttribute('dir')).toBe('auto');
+  });
   it('a step with no text is a plain row', () => {
     view({ k: 'steps', key: 't1', label: '1 step', state: 'ok', rows: [{ id: 'a', state: 'ok', verb: 'Think' }] });
     fireEvent.click(screen.getByRole('button', { name: /^1 step/ }));

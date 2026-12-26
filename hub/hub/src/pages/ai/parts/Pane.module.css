@@ -83,6 +83,14 @@
   overflow-wrap: anywhere;
 }
 
+/* The notice of a computer that does not run, or whose agent isn't signed in, in the empty list's place: from its top, on New
+   chat's edges. */
+.stopped {
+  align-self: flex-start;
+  inline-size: 100%;
+  padding: var(--sp-3);
+}
+
 /* The chat list screen's h1 (narrow): named for screen readers and the shell's route focus, not drawn. */
 .srOnly {
   position: absolute;

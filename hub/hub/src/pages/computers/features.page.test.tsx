@@ -30,10 +30,18 @@ describe('computers: a Features switch on the page follows its change', () => {
   }
 
   it('RAM disk: confirmed off shows Off', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
+    await renderPage(page, { path: '/computers?sel=borealis.00b2' });
     expect(await theSwitch('ramdisk')).toBeChecked();
     await userEvent.click(await theSwitch('ramdisk'));
     await userEvent.click(await screen.findByRole('button', { name: strings['feat.ask.ramdiskOff.go'] }, { timeout: 8000 }));
     await waitFor(async () => expect(await theSwitch('ramdisk')).not.toBeChecked(), { timeout: 8000 });
+  }, 40000);
+
+  it('RAM disk on a rented server: off and greyed out with the reason, though the row says on', async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
+    await waitFor(async () => expect(await theSwitch('ramdisk')).toBeDisabled(), { timeout: 8000 });
+    expect(await theSwitch('ramdisk')).not.toBeChecked();
+    expect(await theSwitch('ramdisk')).toHaveAccessibleDescription(strings['ramdisk.rented']);
+    expect(await theSwitch('autostart')).not.toBeDisabled();
   }, 40000);
 });

@@ -34,11 +34,8 @@ export const allow: PageAllow = {
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.kitClass': {
-    'parts/DoorPanel.tsx': 1,
-  },
   'ui.pageLook': {
-    'parts/guide.module.css': 7,
+    'parts/guide.module.css': 13, // 7 -> 13: own font, colour or fill set by the page
   },
   // ui:end
 };

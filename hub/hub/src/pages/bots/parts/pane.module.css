@@ -11,6 +11,7 @@
 .lockedRow,
 .nameMark,
 .log[data-reading] > .runtime:not([data-tone]) .runtimeText,
+.log[data-reading] .runtimeReport [data-report-words],
 .log[data-reading] .runtimePlace {
   color: var(--hx-muted);
 }
@@ -30,6 +31,7 @@
 .author,
 .sender,
 .runtimeHead,
+.runtimeReport :is(strong, th, [role='heading']),
 .appFieldLabel {
   color: var(--hx-ink);
 }
@@ -163,6 +165,39 @@
   padding: var(--sp-5);
 }
 
+/* "Back to the Feed" over a Bot the Feed opened: a line of its own above the Bot's header, its words where the title starts. */
+.fromFeed {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: var(--sp-2) var(--pane-inset, var(--sp-5)) 0;
+}
+
+.fromFeed > a {
+  --words-start: 1;
+}
+
+/* On a phone the page scrolls as one and the Bot's header leaves with it: the line stays at the top, with the tab strip right
+   under it, so the way back is on screen beside the approval and after it. */
+@container content (width < 600px) {
+  .fromFeed {
+    position: sticky;
+    inset-block-start: 0;
+
+    /* Above the Bot's header too (kit ListDetailPage, --z-sticky + 1), which scrolls away under this line. */
+    z-index: calc(var(--z-sticky) + 2);
+    box-sizing: border-box;
+    block-size: var(--hit-narrow);
+    padding-block: 0;
+    background: var(--hx-bg);
+  }
+
+  /* The strip sticks under the header's own height (kit Tabs, --detail-head-live), which is 0 here. */
+  .fromFeed + .pane > .tabsInset {
+    --detail-head-live: var(--hit-narrow);
+  }
+}
+
 /* ── the Bot pane ─────────────────────────────────────────────────────────────────── */
 
 .pane {
@@ -181,6 +216,32 @@
   gap: var(--sp-half);
 }
 
+/* The header's facts in one run. On a touch screen each keeps its --touch-min press and gives the line only a text line's
+   room, so they stand on one or two quiet lines, not one tall line each. */
+.headFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-2);
+  min-inline-size: 0;
+}
+
+@media (pointer: coarse) {
+  .headFacts > * {
+    margin-block: calc((var(--sp-5) - var(--touch-min)) / 2);
+  }
+
+  /* The info button's glyph stands in a box as wide as a press: half of what is unseen beside it is given back. */
+  .headFacts > .metaGroup {
+    margin-inline-end: calc((var(--icon-md) - var(--touch-min)) / 2);
+    gap: 0;
+  }
+
+  .headFacts > .metaGroup > button {
+    margin-inline-start: calc((var(--icon-md) - var(--touch-min)) / 2 + var(--sp-1));
+  }
+}
+
 .hostingPopover {
   inline-size: 320px;
 }
@@ -190,6 +251,18 @@
   flex-direction: column;
   gap: var(--sp-2);
   padding: 0 var(--sp-5) var(--sp-3);
+}
+
+/* What waits, in one line under the tabs of every tab but Messages: as wide as the tab's own content (NeedsBar's `wide`). */
+.askLine {
+  padding: 0 var(--sp-5);
+}
+
+/* Web only (as .activity below): in the terminal the line stands right under the strip's rule, so a low screen loses one row. */
+@supports (overflow: clip) {
+  .askLine {
+    padding-block-start: var(--sp-3);
+  }
 }
 
 /* The pane's tabs carry no panels (the body is .paneBody, a sibling), so the kit Tabs box is exactly as tall as its
@@ -218,11 +291,17 @@
   --pane-inset: 0px; /* a length, never a bare 0: SettingGroup rows compute with it */
 }
 
+/* The cards of Tasks, Chat apps and Link and keys open with heads of one height, whether a button stands in them or not. */
+.cards section > header {
+  min-block-size: calc(var(--btn-h) + var(--pad-card-y) + var(--bw));
+}
+
 /* A narrow pane stacks the header (name and state, chips, then actions) instead of squeezing the title. On a phone the
    pane has no card and no inset (kit ListDetailPage --pane-inset), so everything starts on the page's own edge. */
 @container bot-pane (max-width: 640px) {
   .head,
   .pinned,
+  .askLine,
   .paneBody,
   .tabsInset > :first-child {
     padding-inline: min(var(--pane-inset, var(--sp-3)), var(--sp-3));
@@ -298,6 +377,11 @@
   grid-column: 1 / -1;
 }
 
+/* The Bot's Feed over the chat box: one row at every width, a long name takes a second line beside the button. */
+.sayDock > .inFeed {
+  flex-wrap: nowrap;
+}
+
 /* The thread's end: a running turn's working row (the kit Spinner, named), then the waiting card, directly above the chat
    box. */
 .working,
@@ -335,10 +419,10 @@
 /* In a browser the Activity tab's thread scrolls in its own box and the chat box is the plain row under it: right below
    a short thread, at the tab's end once the thread is long. No row of the log slides under the chat box or a stuck bar.
    The log finds its box itself (activityScroll.ts scrollerOf). Beside the list the pane is exactly as tall as its scroll
-   box: the header, the pinned notices and the tab strip stay in place as plain rows and the body scrolls under them. On
-   a phone the page still scrolls as one (the header goes, the tab strip sticks) and the tab takes the height left on
-   screen at the page's end (--chat-h, activityScroll.ts fitThread). The terminal keeps the one-scroll layout (its CSS
-   translator reads @supports as false; activityScroll.term.ts keeps its own scroll).
+   box: the header, the pinned notices and the tab strip stay in place as plain rows and the body scrolls under them. A low
+   pane scrolls as one instead (below). On a phone the page still scrolls as one (the header goes, the tab strip sticks) and
+   the tab takes the height left on screen at the page's end (--chat-h, activityScroll.ts fitThread). The terminal keeps the
+   one-scroll layout (its CSS translator reads @supports as false; activityScroll.term.ts keeps its own scroll).
    Each scroll box here is the containing block of what it holds, as the kit's .detailScroll is. .pane is one (its size
    container), so an absolute box in the thread (a visually hidden status line: Copy beside an address, a checkbox's input)
    would be placed against it, at its unscrolled place far down a long thread, outside the thread's scroll: the detail pane
@@ -387,14 +471,20 @@
   }
 
   @container content (width >= 600px) {
+    /* As tall as the detail pane's scroll box and never by its content, so what it holds can ask for its height (below). It
+       overflows, and scrolls, only in a low pane; what takes the keyboard there stops under the stuck strip. */
     .pane {
+      position: relative;
       flex: 1 1 0;
+      container-type: size;
       min-height: 0;
+      overflow-y: auto;
+      scroll-padding-block-start: calc(var(--tabs-h) + var(--sp-2));
     }
 
     .head,
     .tabsInset > :first-child {
-      position: relative;
+      position: var(--strip-place, relative);
     }
 
     .paneBody {
@@ -408,11 +498,73 @@
       align-self: stretch;
       max-inline-size: none;
     }
+
+    /* A low pane (a phone held sideways, a short window): header, tab strip and chat box together leave the messages no
+       height. The pane then scrolls as one, as the page does on a phone: the header goes, the strip sticks, and the tab takes
+       the height left under it. fitThread opens it at its end. A narrow pane stacks its header, so it is low sooner. */
+    @container bot-pane ((height < 440px) or ((width <= 640px) and (height < 520px))) {
+      .tabsInset {
+        --strip-place: sticky;
+      }
+
+      .paneBody {
+        min-height: auto;
+        overflow: visible;
+      }
+
+      /* The room under the strip and the body's own space above. Asked of the pane itself, not of --chat-h: as a phone is
+         turned that is still the last layout's for a moment, and a thread that tall for a moment loses the reader's place. */
+      .paneBody > .activity {
+        flex: none;
+        min-block-size: calc(100cqb - var(--tabs-h) - var(--sp-4));
+      }
+
+      /* About five lines whatever stands under them (the Bot at work, a long message being written): the pane scrolls. */
+      .activity > .thread {
+        min-height: 120px;
+      }
+
+      /* A waiting card gets the whole room, its buttons with it, and the chat box is a scroll below. */
+      .activity:has([data-card-end]) > .thread {
+        min-height: calc(100cqb - var(--tabs-h) - var(--sp-4));
+      }
+
+      /* The chat box brings its own space below (.say). */
+      .paneBody:has(> .activity) {
+        padding-block-end: 0;
+      }
+    }
+
+    /* Lower still, the strip goes with the header. */
+    @container bot-pane (height < 300px) {
+      .tabsInset {
+        --strip-place: relative;
+      }
+
+      .paneBody > .activity {
+        min-block-size: calc(100cqb - var(--sp-4));
+      }
+
+      .activity:has([data-card-end]) > .thread {
+        min-height: calc(100cqb - var(--sp-4));
+      }
+    }
   }
 
   @container content (width < 600px) {
     .activity {
       block-size: var(--chat-h, auto);
+    }
+
+    /* A waiting card taller than what the chat box leaves of the screen (activityScroll.ts fitThread): the whole room is its
+       thread's, as in a low pane, and the chat box is a scroll below. */
+    .activity[data-card-tall] {
+      block-size: auto;
+      min-block-size: var(--chat-h);
+    }
+
+    .activity[data-card-tall] > .thread {
+      min-height: var(--chat-h);
     }
   }
 }
@@ -543,8 +695,16 @@
 }
 
 .runtimeText,
+.runtimeReport,
 .runtimeRaw {
   grid-column: 2 / -1;
+}
+
+/* In the terminal the row is a line of boxes: the report starts from no width and takes what is left, so it never stands past
+   the scroll bar. In the web's grid `flex` says nothing. */
+.runtimeReport {
+  flex: 1 1 0;
+  min-inline-size: 0;
 }
 
 .runtime .time {
@@ -584,9 +744,30 @@
   padding-block-end: var(--sp-4);
 }
 
-.details:focus-visible,
-.inspector:focus-visible {
+.details:focus-visible {
   box-shadow: var(--focus-ring);
+}
+
+/* It stands at the pane's edges: its ring lies inside, over what it holds. */
+.inspector:focus-visible {
+  outline: calc(2 * var(--bw)) solid var(--hx-focus);
+  outline-offset: calc(-2 * var(--bw));
+}
+
+/* Sign, word and number of the header's button. Beside the list, where the pane is narrower, it keeps its sign and the number,
+   if there is one: with the word the facts under the name would break, and the header has two rows. They stand together in the
+   button's own words, so the sign is in its middle where it stands alone. */
+.feedSays {
+  display: flex; /* a box, no line of text: the button trims its lines to their letters, and would cut the number */
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+@container bot-pane (width < 860px) {
+  .feedWord {
+    display: none;
+  }
 }
 
 /* The Details rail: its groups are kit SubSections, which draw one rule and one gap between siblings; the rail adds no
@@ -618,6 +799,24 @@
   grid-column: 1;
 }
 
+/* The Feed in the place of Details: as wide as a phone, which is the arrangement its card has there. */
+.activity[data-feeding] {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+/* Its title stands on the same edge as the card below it. */
+.activity[data-feeding] > .inspector {
+  --pad-drawer: var(--sp-4);
+}
+
+/* It fills its frame and scrolls by itself. */
+.feedBeside {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* Details and the Feed are the right part of the pane, not a box in it: one line at their start, and out to the pane's own edges
+   (.paneBody's padding). */
 .inspector {
   display: flex;
   grid-column: 2;
@@ -625,7 +824,9 @@
   flex-direction: column;
   min-block-size: 0;
   min-inline-size: 0;
-  border: var(--bw) solid var(--hx-panel-line);
+  margin-block: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-3));
+  margin-inline-end: calc(-1 * var(--sp-5));
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
 }
 
 @container bot-pane (width >= 600px) {
@@ -725,12 +926,29 @@
     --log-space: var(--sp-3);
   }
 
+  /* Right under a message there is its Copy. */
+  .logCol[data-reading] > .log:where(:has(> .bubble:last-child)) + * {
+    --log-space: var(--sp-6);
+  }
+
   /* A turn's space: above a message, above whatever follows the person's message, and above the Bot's reply being written
      wherever it follows (saved, it is a message: it never moves when its row replaces it). */
   .logCol[data-reading][data-last='person'] > .log + *,
   .logCol[data-reading] > .log + [data-live-reply],
+  .logCol[data-reading] > [data-waiting-message],
   .log[data-reading] > li[data-space='turn'] {
     --log-space: var(--turn-space);
+  }
+
+  /* The conversation's line, always the column's last row: a turn's space above its picture, which so stands where the next
+     answer's picture will stand (the row is taller than the picture by the same amount above and below it). After the rules
+     above and as strong as they are, so it holds whatever the line follows. */
+  .logCol[data-reading] > .lineSlot[data-line-slot] {
+    --log-space: calc(var(--turn-space) - (max(var(--sp-8), var(--touch-min)) - var(--sp-5)) / 2);
+
+    /* Stop is a bare word whose button reaches past the line's end by its own padding: here it stays inside the thread's scroll
+       box, or the thread could be scrolled sideways (an Arabic one opened that way, its start cut off). */
+    padding-inline-end: var(--sp-2);
   }
 
   .logCol[data-reading] > .older {
@@ -747,7 +965,7 @@
   }
 
   .log[data-reading] > li[data-space='attach'] {
-    --log-space: var(--sp-3);
+    --log-space: var(--sp-6);
   }
 
   .log[data-reading] > li[data-space='seq'] {
@@ -771,56 +989,23 @@
     justify-content: flex-start;
   }
 
-  /* Copy on a message (kit MessageCopy) sits in the turn's space under it, at the start edge for the person and the Bot
-     alike: at the plate's end it would sit right over the next reply's Copy when that one is in its sender line. */
-  [data-reading] > .bubble [data-message-copy] {
-    block-size: var(--turn-space);
-  }
-
-  /* On touch, where the icon always shows, its lines start on the edge of the words above it, not in the middle of the 44 px
-     press, which stays where it is: the icon is only drawn --sp-half further out, by its empty rim (the button's border and its
-     own). At the end of a sender line (below) only by the border: its box past the edge would let the thread scroll sideways. */
-  @media (pointer: coarse) {
-    [data-reading] > .bubble [data-message-copy] button {
-      justify-content: flex-start;
-    }
-
-    [data-reading] > .bubble [data-message-copy] svg {
-      position: relative;
-      inset-inline-start: calc(-1 * var(--sp-half));
-    }
-  }
-
-  /* The files' own buttons lie over the message's Copy, whose press area on touch reaches into them: a tap on a Download is the
-     file's. (The controls in the words: kit Conversation.module.css .proseReading.) */
-  [data-reading] > .bubble > :has(+ [data-message-copy]) button {
+  /* Copy on a message (kit MessageCopy) is in the same place under every one, the person's and the Bot's: on the edge of its words,
+     in the space that is there anyway (--sp-6 or more, also over a task row and over what ends the thread).
+     The files' own buttons lie over the message's Copy, whose press area on touch reaches into them: a tap on a Download is the
+     file's. (The controls in the words: kit Conversation.module.css .proseReading.) The files are what a message with a Copy holds
+     beside its sender line and its words. The message is asked with :has, never the files (`> :has(+ …)`): with no name on that
+     element the browser asks every element around every button, up to the whole document, and then works out the whole page's
+     styles again at each hover, in a menu too (app/conformance.openhas.test.ts). */
+  [data-reading] > .bubble:has(> [data-message-copy]) > :where(:not(.byline, .reading, [data-message-copy])) button {
     position: relative;
     z-index: calc(var(--z-raised) + 1);
   }
 
-  /* The last message has that space too, when nothing follows the log; and so has the reply being written, which would
-     otherwise move up by it as its row replaces it. */
+  /* The last message has that space too, when nothing follows the log (the conversation's line brings its own); and so has the
+     reply being written, which would otherwise move up by it as its row replaces it. */
   .logCol[data-reading] > [data-live-reply]:last-child,
   .logCol[data-reading] > .log:last-child:has(> .bubble:last-child) {
     padding-block-end: var(--turn-space);
-  }
-
-  /* A reply with its task row, or what ends the thread, close under it has no such space: there Copy is at the free end of
-     its sender line, which keeps clear of it. */
-  .log[data-reading] > .bubble:has(+ li[data-space='attach']),
-  .logCol[data-reading][data-last='bot'] > .log:has(+ :not([data-live-reply])) > .bubble:last-child {
-    & > .byline { padding-inline-end: var(--icon-hit); }
-
-    & [data-message-copy] {
-      inset-block-start: 0;
-      inset-inline: auto 0;
-      block-size: 1lh;
-    }
-
-    @media (pointer: coarse) {
-      & [data-message-copy] button { justify-content: flex-end; }
-      & [data-message-copy] svg { inset-inline-start: var(--bw); }
-    }
   }
 
   [data-reading] > .bubble > .reading:not(:last-child) {
@@ -845,6 +1030,7 @@
   }
 
   .log[data-reading] > .runtime > .runtimeText,
+  .log[data-reading] > .runtime > .runtimeReport,
   .log[data-reading] > .runtime > .runtimeRaw {
     grid-column: 1 / -1;
   }
@@ -852,8 +1038,14 @@
   .log[data-reading] > .runtime > .runtimeText {
     max-inline-size: calc(var(--measure) * 0.75);
     padding-block-start: var(--sp-1);
-    font: var(--fw-regular) var(--fs-bubble)/var(--lh-normal) var(--font-text);
     text-wrap-style: pretty;
+  }
+
+  /* A report's words read as a task row's own words; its buttons keep the row's small size. A short report with its Copy beside it
+     has one line height for both. */
+  .log[data-reading] > .runtime > .runtimeText,
+  .log[data-reading] > .runtime > .runtimeReport :is([data-report-words], [data-beside]) {
+    font: var(--fw-regular) var(--fs-bubble)/var(--lh-normal) var(--font-text);
   }
 
   /* A row ending in its folded Advanced details on a touch screen: the fold's 44 px press is the row's end, so the row
@@ -880,10 +1072,6 @@
        of the reply under it. */
     .log[data-reading] > .bubbleUser [data-message-copy] {
       block-size: calc(var(--icon-md) + var(--bw-2));
-    }
-
-    .logCol[data-reading] {
-      --turn-space: var(--sp-6);
     }
 
     /* A task row on a phone: its icon and what it is on the first line, its time under that. */
@@ -1230,6 +1418,7 @@
 
 .number {
   font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
 }
 
 .teamCard {

@@ -7,15 +7,15 @@
  Domains               │
  Board                 │ How do you want to use Claude on atlas?
  Demo                  │ (•) Use your Claude account
- Vault                 │     via Claude Code on atlas
+ Vault                 │     on atlas
                        │     Anthropic's terms for Claude Code
 On atlas ▾             │
- Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Programs              │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │     Signed in to Claude Code and verified
+ Scripts               │     Signed in to Claude and verified
  Logs                  │
- Tunnels               │     Use Claude Code                                                    [Go back to my models]
- Notes                 │     New chats use Claude Code
+ Tunnels               │     Use Claude                                                         [Go back to my models]
+ Notes                 │     New chats use Claude
 ▌AI    Waiting for you │
  VMs                   │
                        │ ( ) Use an API key

@@ -1,8 +1,9 @@
 // The batch run (uploadRun.ts) on its own: core's hold and sendFile played, so each rule is pinned (the
 // file stored in the hold before its send, stop at the first unknown, the gate read before and after the hold and
 // before each file, what the hold keeps when the batch ends, Check again from reads only).
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { holdAttempt, sendFile } from '@core';
+import { runAuthPurge } from '@core/realm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import type * as Data from './data';
@@ -213,6 +214,22 @@ describe('a batch run', () => {
     expect(b.items.find((x) => x.as === 'a')!.state).toBe('unknown');
     expect(b.items.filter((x) => x.state === 'notSent').every((x) => x.code === 'CANCELLED')).toBe(true);
     expect(b.phase).toBe('paused');
+  });
+
+  it('a sign-out stops it as Cancel does, and none of its files are shown to the next account', async () => {
+    const view = renderHook(() => useBatches('c1')).result;
+    await up().start(C, '/tmp', picks('first.txt')); // ended: its line would stay until closed
+    // Every request that leaves waits until it is stopped, so files are still left when the account goes.
+    for (let i = 0; i < 8; i++) answers.push(() => new Promise<Out>((r) => { const s = seen.at(-1)!.signal; s.addEventListener('abort', () => r({ outcome: 'unknown', why: 'aborted' })); }));
+    const sent = seen.length;
+    const p = up().start(C, '/tmp', picks('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
+    await vi.waitFor(() => expect(seen.length).toBeGreaterThan(sent));
+    expect(view.current).toHaveLength(2);
+    act(() => runAuthPurge(undefined, 'signout'));
+    expect(view.current).toEqual([]);
+    const b = await p;
+    expect(b.items.some((x) => x.state === 'notSent')).toBe(true);
+    expect(view.current).toEqual([]);
   });
 });
 

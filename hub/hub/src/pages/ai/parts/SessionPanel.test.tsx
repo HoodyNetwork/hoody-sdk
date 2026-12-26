@@ -99,6 +99,9 @@ describe('SessionPanel: New agent under the agent picker', () => {
     expect(offer('r-own', false)).toBeUndefined();
     expect(seen.props!.onSetup).toBeUndefined();
     expect(seen.props!.onProviders).toBeUndefined();
+    expect(seen.props!.onNewChat).toBeUndefined();
+    // Its rows still connect a provider: they do it on the chat's own computer.
+    expect(seen.props!.modelRows).toBe(true);
     // A model that needs setup says to pick the chat's computer first (the AI page sets up the top bar's).
     expect(seen.props!.setupElsewhere).toBe('atlas');
     // Its own reads and switches stay: the chat's target and realm.
@@ -109,7 +112,8 @@ describe('SessionPanel: New agent under the agent picker', () => {
     expect(typeof seen.props!.onSetup).toBe('function');
     expect('setupElsewhere' in seen.props!).toBe(false);
     (seen.props!.onProviders as () => void)();
-    expect(seen.went).toEqual([links.connect()]);
+    (seen.props!.onNewChat as () => void)();
+    expect(seen.went).toEqual([links.connect(), links.newChat]);
   });
   it('the Agents page reads the chat\'s realm: New agent opens its New agent drawer there, no realm switch', () => {
     offer('r-own')!();

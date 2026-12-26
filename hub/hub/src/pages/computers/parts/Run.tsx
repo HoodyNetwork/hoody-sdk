@@ -1,7 +1,7 @@
 // Run shows the folder, command, result and temporary terminal.
 // An uncertain result stays held. Output is untrusted and renders as text.
 import { ActionMenu, AnatomySection, Button, CodeBlock, ComputerMark, ConfirmDialog, FieldRow, OutcomeBanner, PathField, Row, RowNote, Stack, StatusPill, TextField, Why, useStrings, type OutcomeKind, type SectionState, openOutside } from '@kit';
-import { usePrefUpdate } from '@core';
+import { onAuthPurge, usePrefUpdate } from '@core';
 import { useEffect, useId, useRef, useState } from 'react';
 import { addHistory, historyDoc, check, checkFolder, destructive, isCwdCode, looksSecret, readHistory, type CwdCode } from '../cmd-logic';
 import { subjectOf, useRunCommand } from '../data';
@@ -38,8 +38,11 @@ const parseHistory = (raw: unknown): Doc => ({ v: 1, c: readHistory(raw) });
 type Shown = { kind: 'none' } | { kind: 'running' } | { kind: 'result'; result: CommandResult; sent: string } | { kind: 'outcome'; outcome: OutcomeKind; error?: unknown };
 
 // The Folder per computer for this visit of the app (never stored): switching computers brings back that computer's
-// last folder, else the top folder.
+// last folder, else the top folder. Gone at sign-out: the next account may have the same computer shared with it.
 const folders = new Map<string, string>();
+onAuthPurge(() => folders.clear());
+/** Tests only: the folders kept now. */
+export const runFoldersForTests = folders;
 const FOLDER_REFUSED = { INVALID_CWD: 'run.folder.refused.missing', CWD_PERMISSION_DENIED: 'run.folder.refused.denied', CWD_PREPARE_FAILED: 'run.folder.refused.failed' } as const satisfies Record<CwdCode, string>;
 /** The program's refusal of a folder: kept with the folder and the computer it was about. */
 type Refused = { code: CwdCode; cwd: string; computer: string };
@@ -193,7 +196,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
                     <ActionMenu
                       size="toolbar"
                       label={t('run.history')}
-                      icon="clock"
+                      icon="history"
                       items={
                         history.length
                           ? [

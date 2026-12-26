@@ -7,10 +7,12 @@ export const allow: PageAllow = {
   'layout.explainGap': {
     'count.ts': 1,
     'parts/NewTicket.tsx overlay:support-new': 2,
-    'view.tsx': 1,
+    'view.tsx': 6, // 1 -> 6: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.slot': {
     'view.tsx': 2,
+    'parts/ReplyBox.tsx': 1, // own markup in a kit place
+    'parts/Thread.tsx': 1, // own markup in a kit place
   },
   'layout.state': {
     'parts/Thread.tsx': 5,
@@ -20,6 +22,12 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'parts/parts.module.css': 7,
+  },
+  'layout.explain': {
+    'view.tsx': 1, // more text in one place than the rule allows
+  },
+  'layout.manifest': {
+    'page.ts': 1, // this layout is only the early way out for somebody without access; the page itself shows the loading form that is named
   },
   // layout:end
 };

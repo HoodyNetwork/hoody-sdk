@@ -1,10 +1,10 @@
 // The onboarding tour in a terminal: a page-level hand-off (page.ts `handoff`). The shell draws the page title and the
-// kit Handoff block for /onboarding on the web; the animated web view (LoadScreen, its cards) is never imported.
+// kit Handoff block for /onboarding on the web; the web view is never imported.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
 // | 1 | /onboarding draws the title, the reason and the web address, nothing of the web view | 'WxH: the tour is handed to the web' |
-// | 2 | No strict-global trap, no page failure (LoadScreen reads matchMedia on the web) | same |
+// | 2 | No strict-global trap, no page failure | same |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import strings from './strings.en.json';
@@ -25,7 +25,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     // Nothing of the web view: no setup step, no card.
     expect(frame).not.toContain(strings['steps.label']);
     expect(frame).not.toContain(strings['step.server']);
-    // The web view is never imported (the kit barrel still evaluates LoadScreen's module, as for every web-only part).
+    // The web view is never imported.
     expect(s.loaded.filter((r) => /pages\/onboarding\/view\.tsx$/.test(r.file))).toEqual([]);
     expect(s.traps).toEqual([]);
     expect(s.failures).toEqual([]);

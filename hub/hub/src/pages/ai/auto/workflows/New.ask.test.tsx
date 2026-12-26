@@ -93,13 +93,23 @@ describe('the drawer opens on asking', () => {
     fakeStarter();
     await mount();
     expect(screen.getByText(words('new.ai.body', { computer: 'box' }))).toBeInTheDocument();
-    expect(strings['new.ai.body']).toContain('writes the workflow');
-    expect(strings['new.ai.body']).toContain('decide whether saving asks you first');
-    expect(strings['new.ai.body']).not.toContain('shows you the workflow before saving');
+    // Whether saving asks first stands in the fold under the box.
+    const fold = screen.getByRole('button', { name: words('new.ai.more') });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(fold);
+    expect(screen.getByText(words('new.ai.save'))).toBeVisible();
+    expect(strings['new.ai.save']).toContain('decide whether saving asks you first');
+    for (const k of ['new.ai.body', 'new.ai.save'] as const) expect(strings[k]).not.toContain('shows you the workflow before saving');
+  });
+  it('an example stands in the empty box', async () => {
+    fakeStarter();
+    await mount();
+    expect(askBox()).toHaveAttribute('placeholder', words('new.ai.askEx'));
   });
   it('names its agent, and links to that agent\'s page', async () => {
     fakeStarter();
     await mount();
+    await userEvent.click(screen.getByRole('button', { name: words('new.ai.more') }));
     expect(screen.getByText(words('new.ai.agent', { agent: 'workflow-editor' }))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: words('new.ai.agentEdit') }).getAttribute('href')).toContain('/ai/agents/workflow-editor');
   });

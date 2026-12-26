@@ -116,10 +116,12 @@ describe('a prefill over a reloaded unknown create', () => {
 });
 
 describe('the person\'s own New conversation', () => {
-  it('asks first for a running task and for an unconfirmed first message; goes at once otherwise', () => {
-    expect(newAsk(true, false)).toBe('ask.newConfirm');
-    expect(newAsk(false, true)).toBe('ask.newConfirmUnsure');
-    expect(newAsk(true, true)).toBe('ask.newConfirm');
-    expect(newAsk(false, false)).toBeNull();
+  it('asks first for a running task, for an unconfirmed first message and for one not sent; goes at once otherwise', () => {
+    expect(newAsk(true, false, false)).toBe('ask.newConfirm');
+    expect(newAsk(false, true, false)).toBe('ask.newConfirmUnsure');
+    expect(newAsk(true, true, true)).toBe('ask.newConfirm');
+    expect(newAsk(false, false, true)).toBe('ask.newConfirmUnsent');
+    expect(newAsk(false, true, true)).toBe('ask.newConfirmUnsure');
+    expect(newAsk(false, false, false)).toBeNull();
   });
 });

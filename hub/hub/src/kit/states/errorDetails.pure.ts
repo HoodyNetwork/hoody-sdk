@@ -1,7 +1,7 @@
 // The pure part of Error details (ErrorDetails.tsx and its terminal sibling share it): the lines, the copied text, the
 // mapped sentence, one ErrorInfo per rejection, the outcome reshaping and the pending test.
 import { useMemo } from 'react';
-import { errorInfo, errorPage, isErrorInfo, type ErrorInfo, type ErrorOutcome } from '@core';
+import { errorInfo, errorPage, isErrorInfo, sameComputer, type ErrorInfo, type ErrorOutcome } from '@core';
 import type { OutcomeKind } from '../outcome';
 import { makeT, type Translate } from '../strings';
 import { errorWords, type ErrorWordsOptions } from './errorWords';
@@ -51,6 +51,13 @@ export function errorSentence(info: ErrorInfo, opts?: ErrorWordsOptions, t: T = 
   return t(w.key, w.vars);
 }
 
+/** The way on inside the Hub when the proxy answered in a computer's place (the computer, or its permissions), for a surface
+ *  that shows the sentence as plain text (the terminal); null for every other error, a web hand-off included. */
+export function errorComputerWay(info: ErrorInfo, opts?: ErrorWordsOptions, t: T = makeT(stateStrings)): { href: string; text: string } | null {
+  const link = errorWords(info, opts).link;
+  return link && (link.label === 'computer.open' || link.label === 'computer.openAccess') ? { href: link.href, text: t(link.label) } : null;
+}
+
 // One ErrorInfo per rejection object, kept from the first time any surface showed it: its Time is when the error
 // was first seen, whatever mounts it again later (an inspector reopened, a second surface).
 const seen = new WeakMap<object, ErrorInfo>();
@@ -78,6 +85,7 @@ export function withOutcome(info: ErrorInfo, outcome: ErrorOutcome | undefined):
   if (!outcome || outcome === info.outcome || info.outcome === 'pending') return info;
   const next: ErrorInfo = Object.freeze({ ...info, outcome });
   shaped.add(next);
+  sameComputer(info, next);
   return next;
 }
 

@@ -38,3 +38,9 @@ describe('RadioGroup options on a coarse pointer', () => {
     expect(top).not.toMatch(/min-(?:block-size|height)/);
   });
 });
+
+describe("a RadioGroup option's round mark", () => {
+  it('stands level with the first line of its words, whatever the text size around it', () => {
+    expect(rule(css, '.radioDot')).toMatch(/(?:^|;)\s*margin-block-start:\s*max\(var\(--sp-half\), calc\(\(1lh - var\(--toggle-box\) - var\(--bw\)\) \/ 2\)\)\s*;/);
+  });
+});

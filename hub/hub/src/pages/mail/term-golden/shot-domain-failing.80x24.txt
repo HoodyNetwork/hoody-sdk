@@ -7,7 +7,8 @@
  │ arriving until the records are back.                                      │█
  │ Next: fix step 3, Receive email.                                          │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍ │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ └───────────────────────────────────────────────────────────────────────────┘▀
+ ── Setup steps ──────────────────────────────────────────────────────────────
   ✓  Prove it's yours                                                    Found
   ✓  Sign email                                                        2 found
   !  ┌───────────────────────────────────────────────────────────────────────┐
@@ -17,8 +18,7 @@
      │ They bring email for ada.example.test to Hoody. Remove any other MX   │
      │ record for this name.                                                 │
      │                                                                       │
-     │ ● MX found                                                            │
      │ Type      MX                                                          │
      │ Priority  10                                                          │
-     │ Name                                                                  │
+     │                                                                       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

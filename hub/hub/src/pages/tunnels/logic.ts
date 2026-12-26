@@ -424,13 +424,18 @@ export type DisconnectMark =
 
 export type DisconnectState = 'idle' | 'sending' | 'pending' | 'closing' | 'still' | 'already' | 'failed';
 
-/** A session's disconnect state: a send in flight, then one that may have gone through (core's hold), then the mark. */
-export function disconnectState(o: { sending: boolean; pending: boolean; mark: DisconnectMark | undefined; now: number }): DisconnectState {
+/**
+ * A session's disconnect state: a send in flight, then one that may have gone through (core's hold), then the mark.
+ * `listedAt`: when the read shown now was made, given only while it lists the session. An accepted disconnect turns
+ * "Still listed" by such a read made STILL_MS or more after it, never by the clock alone: with every refresh failing the
+ * page holds a list from before the close, which says nothing about the session now.
+ */
+export function disconnectState(o: { sending: boolean; pending: boolean; mark: DisconnectMark | undefined; listedAt: number | undefined }): DisconnectState {
   if (o.sending) return 'sending';
   if (o.pending) return 'pending';
   const m = o.mark;
   if (!m) return 'idle';
-  if (m.kind === 'closing') return o.now - m.at >= STILL_MS ? 'still' : 'closing';
+  if (m.kind === 'closing') return o.listedAt !== undefined && o.listedAt - m.at >= STILL_MS ? 'still' : 'closing';
   return m.kind;
 }
 

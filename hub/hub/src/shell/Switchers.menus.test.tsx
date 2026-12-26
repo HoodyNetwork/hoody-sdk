@@ -175,18 +175,41 @@ describe('account menu: Ways to connect', () => {
   });
 });
 
+describe('account menu: Skills / SDK on a phone, whose bar has no room for the button', () => {
+  it('one row to the guide\'s Skills section, under Ways to connect', async () => {
+    mount(<AccountMenu skills />, [pg('guide')]);
+    await press(screen.getByRole('button', { name: 'Account menu' }));
+    const names = menuItems().map((i) => i.textContent);
+    expect(names.indexOf('Skills / SDK')).toBe(names.indexOf('Ways to connect') + 1);
+    const item = screen.getByRole('menuitem', { name: 'Skills / SDK' });
+    expect(item).toHaveAttribute('href', '/guide#skills');
+    await press(item);
+    expect(navigate).toHaveBeenCalledWith('/guide#skills', undefined);
+  });
+
+  it('none where the bar has the button, and none without the guide', async () => {
+    mount(<AccountMenu />, [pg('guide')]);
+    await press(screen.getByRole('button', { name: 'Account menu' }));
+    expect(screen.queryByRole('menuitem', { name: 'Skills / SDK' })).toBeNull();
+    cleanup();
+    mount(<AccountMenu skills />, [pg('home')]);
+    await press(screen.getByRole('button', { name: 'Account menu' }));
+    expect(screen.queryByRole('menuitem', { name: 'Skills / SDK' })).toBeNull();
+  });
+});
+
 // Support is reachable from the account menu as well as from the sidebar's Help
 // group: the support page's own nav label, icon and link, and only while this load serves the page.
 // Its manifest's nav entry, on its own strings (the real manifest pulls @core, mocked here; accountmenu.spec.ts opens it).
 const supportPage = { ...pg('support'), strings: supportStrings, nav: { group: 'help', order: 20, icon: 'mail', label: 'nav' } } as unknown as PageManifest;
 describe('account menu: Support', () => {
-  it('a served support page: the item carries its nav label and icon, links /support and opens it inside the Hub', async () => {
+  it('a served support page: the item carries its nav label and an outline icon as the rows around it, links /support and opens it inside the Hub', async () => {
     mount(<AccountMenu />, [supportPage]);
     await press(screen.getByRole('button', { name: 'Account menu' }));
     const item = screen.getByRole('menuitem', { name: 'Support' });
     expect(item).toHaveAttribute('href', '/support');
-    const icon = render(<Icon name="mail" size="sm" />).container.querySelector('svg');
-    expect(item.querySelector('svg')?.innerHTML, 'the nav icon').toBe(icon?.innerHTML);
+    const icon = render(<Icon name="message" size="sm" />).container.querySelector('svg');
+    expect(item.querySelector('svg')?.innerHTML, 'the outline speech sign, not the side bar\'s solid mark').toBe(icon?.innerHTML);
     await press(item);
     expect(navigate).toHaveBeenCalledWith('/support', undefined);
   });

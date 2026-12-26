@@ -56,6 +56,8 @@
 }
 
 .listBody {
+  --faq-row-h: calc(var(--table-row-h) + 2 * var(--bw)); /* the questions, closed (Faq.module.css .title and its frame) */
+
   /* Each pane's scroll box is the containing block of what it holds (see .detailScroll). */
   position: relative;
   display: flex;
@@ -71,11 +73,12 @@
   min-height: 240px;
 }
 
-/* The page's questions follow the rows in the list pane's own scroll. A fill table takes its rows'
-   height up to the whole pane: more rows than fit keep the pane (rows, pager and inner scroll as without questions)
-   and the questions start under its end; a short table, an empty state or a message keeps its own height and the
-   questions sit right under it. While the location names a question (faqAsked) the table flexes as before and the
-   questions keep their place under it: a landing is placed once, and rows arriving after it must not push it away.
+/* The page's questions end the list pane, in its own scroll. A fill table takes its rows' height up to the pane less the
+   questions' closed row and the gap above it: more rows than fit scroll inside the table, and the row shows at the pane's
+   bottom edge. Opened, the questions grow under that place and the pane scrolls to them; the table keeps its height. A
+   short table, an empty state or a message keeps its own height. While the location names a question (faqAsked) the table
+   flexes and the questions keep their place under it: a landing is placed once, and rows arriving after it must not push
+   it away.
    A page that wraps its table (notices above it in a flex column) gets the same cap on the wrapper, whose table then
    shrinks inside it as it does in the pane; a wrapper's own height gives way to its content, so a short wrapped table
    is followed by the questions too. */
@@ -83,14 +86,16 @@
 .listBody:not(.faqAsked):has(> .listFaq) > :has([data-fill]) {
   flex: none;
   block-size: auto;
-  max-block-size: 100%;
+  max-block-size: calc(100% - var(--sp-4) - var(--faq-row-h));
 }
 
-/* Questions follow the list in its scroll pane, even when the rows are short. */
+/* A short list leaves the free height above the questions: they sit at the pane's bottom edge, as on every page
+   (--faq-free: Layouts.module.css .faq). */
 .listFaq {
   flex: none;
   min-width: 0;
-  padding-block-start: var(--sp-6);
+  margin-block-start: var(--faq-free, auto);
+  padding-block-start: var(--sp-4);
 }
 
 /* fill + selection: list 340 (280-560) | separator | detail (min --detail-min). The list gives way first; the page
@@ -140,6 +145,19 @@
   background: var(--hx-card);
   --ring-gap: var(--hx-card);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
+}
+
+/* detailStays: two frames beside each other, not a list and its drawer. The gap between them (SEP_STAYS in
+   ListDetailPage.tsx) still holds the handle, the pane has the corners of the list's frame, and it ends with its content; a
+   longer one keeps the page's height and scrolls. */
+.stays {
+  --ld-sep: var(--sp-4);
+}
+
+.stays .detail {
+  align-self: start;
+  max-height: 100%;
+  border-radius: var(--r-card);
 }
 
 /* The detail's body scrolls; its header sticks inside it and the footer stays below it. It is the containing block of
@@ -201,7 +219,8 @@
   align-items: center;
   gap: var(--sp-4);
   min-height: var(--detail-head-h);
-  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--pane-inset, var(--sp-5));
+  padding-block: var(--sp-2);
+  padding-inline: var(--pane-inset, var(--sp-5)) var(--sp-3); /* the name starts where the body does, in Arabic too */
   background: var(--hx-card);
 }
 
@@ -274,6 +293,11 @@
   font: var(--t-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A Latin name on a right-to-left page (latinDir) is cut at its end; its lines stand at the page's start. */
+.detailTitle[dir='ltr'] {
+  text-align: end;
 }
 
 .detailTitle.detailTitleWraps {
@@ -485,6 +509,21 @@
   flex-basis: 100%;
 }
 
+/* The tools and the ⋯ (DetailHeader `tools`) are one group of icons: each brings its own space around the glyph. */
+.detailHeader[data-tools] > .detailEnd {
+  gap: 0;
+}
+
+/* Under 600 px only the name shares the row of the tools and the ⋯: the state and facts under it take the header's whole
+   width, so a phone's header keeps to few lines. */
+.detailNarrow[data-tools] {
+  flex-wrap: wrap;
+}
+
+.detailNarrow[data-tools] > .detailMeta {
+  flex: 1 1 100%;
+}
+
 /* On their own line the page's buttons end at the pane's inset, where the body's cards end: the header's smaller end
    padding (--sp-3) is for the frameless icons of the end group, whose glyphs then end at that same inset. */
 .detailStacked .detailActions,
@@ -591,6 +630,13 @@
     overflow: visible;
   }
 
+  /* The list stands alone here: its card ends with its last row, as every table's card does. (Beside a detail a rail's
+     card runs to the pane's end.) */
+  .listBody > [data-rail][data-fill],
+  .listBody > * > [data-rail][data-fill] {
+    flex: none;
+  }
+
   /* The header wraps to any height here, so it scrolls away with the content and a tab strip sticks at
      the top instead: a strip stuck under it would cover its wrapped actions. */
   .detail {
@@ -677,18 +723,21 @@
   }
 
   /* The page scrolls as one document here, so the footer (Rent, Save) would sit below the fold:
-     it sticks to the bottom of the visible pane instead, above the bottom bar. */
+     it sticks to the bottom of the visible pane instead, above the bottom bar. Its ground runs to the page's edges, as a
+     part's band does (--part-bleed), so no band shows beside it while the page scrolls under it, and the line on its top
+     runs from edge to edge with the ground; its buttons stay on the edges of the lines above them. */
   .detailFooter {
     /* Thumb-size fields in a narrow pane, whatever the pointer: they read --ctl-h (and its alias, which resolves where
-       it is declared, so it is restated); 12 px block padding, primary last. Buttons keep the kit's own heights, 32 with
-       a mouse and 44 on touch. */
+       it is declared, so it is restated); 12 px block padding, primary last. Buttons keep the look's own height, at
+       least 44 on touch (detailfooter.spec.ts). */
     --ctl-h: var(--hit-narrow);
     --ctl-h-md: var(--ctl-h);
 
     position: sticky;
     inset-block-end: calc(var(--ld-footer-bottom) - var(--shell-main-pad-end, 0px) - var(--shell-fab-room, 0px));
     z-index: var(--z-sticky);
-    padding: var(--sp-3) 0;
+    margin-inline: calc(-1 * var(--pane-page));
+    padding: var(--sp-3) var(--pane-page);
     background: var(--hx-bg);
   }
 }

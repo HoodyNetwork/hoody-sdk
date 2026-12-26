@@ -9,16 +9,16 @@
                                                                               █
                                                                               █
  Realms                                                                       █
-                                                                              █
- Works in                            Only Personal
- It cannot see or change anything
- in other realms.
+ Works in  Only Personal                                                      █
+ It cannot see or change anything in other realms.                            ▀
  ▸ Which realms can a key work in?
 
 
- Limits
- Ends
- (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
- Allowed IPv4 addresses
+ Access
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) Full                           │ │ ( ) Choose rights                  │
+ │     Everything you can do in the   │ │     Only what you tick.            │
+ │     realms this key works in. It   │ │                                    │
+ │     can spend from your wallet,    │ │                                    │
  ──────────────────────────────────────────────────────────────────────────────
                              Only Personal · Full · Never  [Cancel]   Make key

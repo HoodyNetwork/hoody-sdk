@@ -6,6 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import { resetRealmsWorld } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -47,6 +49,11 @@ const pick = async (name: string) => {
   }, { timeout: T });
   await userEvent.click(within(row).getByRole('checkbox'));
 };
+/** Once the page is drawn, opens its one closed row, "Questions". */
+const openPageQuestions = async () => {
+  await screen.findByRole('heading', { name: kitStrings['faq.title'] }, { timeout: T });
+  openQuestions();
+};
 const reviewSection = async () => (await screen.findByRole('heading', { name: strings['review.title'] }, { timeout: T })).closest('section') as HTMLElement;
 const inOrder = (els: HTMLElement[]) => {
   for (let i = 1; i < els.length; i++) expect(els[i - 1]!.compareDocumentPosition(els[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -65,7 +72,8 @@ describe('realms: New realm explains realms', () => {
     expect(await screen.findByText(SAYS.nameHelp, undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.getByText(SAYS.colorHelp)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['intro.title'] })).toBeNull();
-    // "What is a realm?" stays in the Questions block below.
+    // "What is a realm?" stays in the Questions block below, closed to one row at first.
+    await openPageQuestions();
     expect(document.getElementById('faq-whatIs')).not.toBeNull();
   });
 
@@ -75,8 +83,10 @@ describe('realms: New realm explains realms', () => {
     expect(await screen.findByText(SAYS.pick, undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['pick.faqMoves'] })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['pick.faqProjects'] })).toBeNull();
+    await openPageQuestions();
     expect(document.getElementById('faq-pickMoves')).not.toBeNull();
-    expect(document.getElementById('faq-projects')).not.toBeNull();
+    // That a new computer needs a project is said once the realm is made, beside Get a computer.
+    expect(strings['done.newComputersV']).toBe(SAYS.newComputers);
   });
 
   it('step 3 lists what Create does, in order, and what the realm starts with', async () => {

@@ -162,7 +162,8 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
     setCode('');
     if (res.outcome === 'done') {
       onOn();
-      close();
+      // Closed meanwhile (Back, the URL): the page has one `sheet` for them all, so the one open now is not this one's to close.
+      if (aliveRef.current) close();
     } else if (stillOut(res)) setVerifyHeld(true);
     else if (res.outcome === 'failed' || res.outcome === 'not_sent') {
       if (plainBadRequest(res)) {
@@ -205,7 +206,7 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
     setVerifyHeld(false);
     if (readOk(r) && r.data?.enabled) {
       onOn();
-      close();
+      if (aliveRef.current) close();
     }
   };
 
@@ -309,9 +310,21 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
           }}
         >
           <Track label={t('2fa.steps')} flat open={null}>
-            <TrackStep id="scan" state="now" name={t('2fa.step.scan')} why={t('2fa.step.scanWhy')}>
-              <KeyQr src={secrets.qr} alt={t('2fa.qrAlt')} />
-              <ManualKey value={secrets.manualKey} onWipe={wipe} />
+            <TrackStep id="scan" state="now" name={t('2fa.step.scan')}>
+              {/* The code, and beside it (under it on a phone and in the terminal) the key for an app that cannot scan. */}
+              {hostEnv().browserPage === true ? (
+                <div className={r.scan}>
+                  <KeyQr src={secrets.qr} alt={t('2fa.qrAlt')} />
+                  <div className={r.key}>
+                    <ManualKey value={secrets.manualKey} onWipe={wipe} />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <KeyQr src={secrets.qr} alt={t('2fa.qrAlt')} />
+                  <ManualKey value={secrets.manualKey} onWipe={wipe} />
+                </>
+              )}
             </TrackStep>
             <TrackStep id="codes" state={saved ? 'done' : 'now'} name={t('2fa.step.codes')}>
               <BackupCodes codes={secrets.codes} saved={saved} onSaved={setSaved} onWipe={wipe} />

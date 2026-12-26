@@ -20,18 +20,18 @@ const GAP = 8;
  * Whether the bar has room for the pair: never at the cost of the search field, which gives up width before a picker
  * or a button does. `spacer` is the bar's empty middle; what it holds and what the field lacks of its whole width say
  * how much is free, so a long computer name, a longer language, a badge or the open AI panel all count. True where
- * nothing can be measured.
+ * nothing can be measured. `field`: whether the bar draws the search field now (a design may leave it out).
  */
-export function useSocialRoom(search: RefObject<HTMLElement | null>, spacer: RefObject<HTMLElement | null>): boolean {
+export function useSocialRoom(search: RefObject<HTMLElement | null>, spacer: RefObject<HTMLElement | null>, field = true): boolean {
   const [room, setRoom] = useState(true);
   const shown = useRef(room);
   shown.current = room;
   useLayoutEffect(() => {
-    const field = search.current;
+    const drawn = search.current;
     const middle = spacer.current;
-    if (!field || !middle) return;
+    if (!drawn || !middle) return;
     const measure = () => {
-      const box = field.getBoundingClientRect();
+      const box = drawn.getBoundingClientRect();
       if (box.width === 0) return;
       const free = middle.getBoundingClientRect().width + box.width - SEARCH_WIDTH;
       // Two square marks as tall as the bar's controls (the field is one). Shown, they already took their room, so the
@@ -42,11 +42,11 @@ export function useSocialRoom(search: RefObject<HTMLElement | null>, spacer: Ref
     if (typeof ResizeObserver === 'undefined') return;
     // The field and the middle take up every change of the bar and of what stands in it.
     const ro = new ResizeObserver(measure);
-    ro.observe(field);
+    ro.observe(drawn);
     ro.observe(middle);
     return () => ro.disconnect();
-  }, [search, spacer]);
-  return room;
+  }, [search, spacer, field]);
+  return room || !field;
 }
 
 /** The two marks, each named by its tooltip's words. */

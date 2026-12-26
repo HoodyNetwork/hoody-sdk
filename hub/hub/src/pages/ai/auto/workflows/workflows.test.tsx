@@ -52,7 +52,7 @@ vi.mock('./runsData', async (orig) => ({
   useRunLeases: () => io.pins,
 }));
 
-// List answers shaped as the agent's listWorkflows answers them. Fake names.
+// List answers shaped as the agent's workflow list answers them. Fake names.
 const SHIP_FIX = {
   name: 'ship-fix',
   realm: '0123456789abcdef01234567',
@@ -396,11 +396,14 @@ beforeEach(() => {
 });
 
 describe('workflows: list and detail', () => {
-  it('lists every workflow with where it comes from; nothing is open until one is picked', async () => {
+  it('lists every workflow with what it does, its steps and where it comes from when it is not your own; nothing is open until one is picked', async () => {
     await mount();
     for (const n of ['ship-fix', 'review-pr', 'release-notes', 'plan-and-build']) expect(rowOf(n)).toBeTruthy();
-    expect(within(rowOf('release-notes')).getByText('From the project')).toBeTruthy();
-    expect(within(rowOf('plan-and-build')).getByText('Comes with the agent')).toBeTruthy();
+    expect(within(rowOf('ship-fix')).getByText(SHIP_FIX.summary)).toBeTruthy();
+    expect(within(rowOf('release-notes')).getByText('From a project')).toBeTruthy();
+    expect(within(rowOf('plan-and-build')).getByText('Comes with Hoody')).toBeTruthy();
+    // Your own is the ordinary case: the row says nothing about it.
+    expect(within(rowOf('ship-fix')).queryByText('Your own')).toBeNull();
     expect(within(rowOf('ship-fix')).getByText('5 steps')).toBeTruthy();
     expect(within(rowOf('review-pr')).getByText('1 step')).toBeTruthy();
     expect(heading('ship-fix')).toBeNull();
@@ -413,7 +416,7 @@ describe('workflows: list and detail', () => {
     await user.click(within(rowOf('ship-fix')).getByText('ship-fix'));
     expect(router.state.location.search).toMatchObject({ sel: 'ship-fix' });
     const head = header('ship-fix');
-    expect(within(head).getByText('Yours')).toBeTruthy();
+    expect(within(head).getByText('Your own')).toBeTruthy();
     expect(head.textContent).toContain('Inputs: issue (required), branch (default: fix/<issue>)');
     expect(head.textContent).toContain(SHIP_FIX.summary);
     expect(io.keys.at(-1)).toEqual({ name: 'ship-fix', realm: '0123456789abcdef01234567' });
@@ -435,7 +438,7 @@ describe('workflows: list and detail', () => {
   it('the origin says what it means: its tip names this origin', async () => {
     const user = userEvent.setup();
     await mount('?sel=plan-and-build');
-    await user.click(within(header('plan-and-build')).getByRole('button', { name: /Comes with the agent/ }));
+    await user.click(within(header('plan-and-build')).getByRole('button', { name: /Comes with Hoody/ }));
     expect(await screen.findByText(strings['wf.originTip.system'])).toBeTruthy();
     expect(screen.queryByText(strings['wf.originTip.yours'])).toBeNull();
   });
@@ -460,8 +463,9 @@ describe('workflows: list and detail', () => {
     io.list = listOf([{ ...PLAN_AND_BUILD, hidden: true }, SHIP_FIX]);
     const user = userEvent.setup();
     await mount('?sel=plan-and-build');
-    expect(within(rowOf('plan-and-build')).getByText('Hidden')).toBeTruthy();
-    expect(within(rowOf('ship-fix')).queryByText('Hidden')).toBeNull();
+    // On the facts line of a narrow row, in words; a tag beside the name in the table.
+    expect(within(rowOf('plan-and-build')).getByText(/Hidden/)).toBeTruthy();
+    expect(within(rowOf('ship-fix')).queryByText(/Hidden/)).toBeNull();
     const head = header('plan-and-build');
     expect(within(head).getByText('Hidden')).toBeTruthy();
     await user.click(within(head).getByRole('button', { name: 'More actions' }));
@@ -486,7 +490,7 @@ describe('workflows: list and detail', () => {
 
   it('a deep link opens its workflow; a link\'s search applies once and leaves the URL, the open row stays', async () => {
     const { router } = await mount('?sel=plan-and-build&q=plan');
-    expect(within(header('plan-and-build')).getByText('Comes with the agent')).toBeTruthy();
+    expect(within(header('plan-and-build')).getByText('Comes with Hoody')).toBeTruthy();
     expect(within(table()).queryByRole('row', { name: /ship-fix/ })).toBeNull();
     expect(screen.getByRole('searchbox')).toHaveValue('plan');
     await waitFor(() => expect(router.state.location.search).toEqual({ sel: 'plan-and-build' }));
@@ -625,12 +629,42 @@ describe('workflows: list and detail', () => {
     expect(io.refreshed).toBe(1);
   });
 
-  it('no workflows: the list says how they get there and how to make one, under the line that says what one is', async () => {
+  it('no workflows: the page says what one is good for and offers the one New workflow, which opens its form', async () => {
     io.list = listOf([]);
     await mount();
     expect(screen.getByText(strings['wf.empty.title'])).toBeTruthy();
     expect(screen.getByText(strings['wf.empty.body'])).toBeTruthy();
     expect(screen.getByText(strings['wf.desc'])).toBeTruthy();
+    // One New workflow, in the middle of the page: the head's own waits until there is a list.
+    const make = screen.getAllByRole('button', { name: 'New workflow' });
+    expect(make).toHaveLength(1);
+    await userEvent.setup().click(make[0]!);
+    expect(await screen.findByRole('dialog', { name: 'New workflow' })).toBeTruthy();
+  });
+
+  it('Run in a row opens that workflow\'s Run form, and opens no detail; beside an open workflow the rows only choose', async () => {
+    const user = userEvent.setup();
+    const { router } = await mount();
+    await user.click(within(rowOf('ship-fix')).getByRole('button', { name: 'Run ship-fix' }));
+    const form = await screen.findByRole('dialog', { name: 'Run ship-fix' });
+    expect(within(form).getByRole('textbox', { name: /issue/ })).toBeTruthy();
+    expect(router.state.location.search).not.toHaveProperty('sel');
+    cleanup();
+    await mount('?sel=ship-fix');
+    expect(within(rowOf('review-pr')).queryByRole('button', { name: 'Run review-pr' })).toBeNull();
+    expect(within(header('ship-fix')).getByRole('button', { name: 'Run' })).toBeTruthy();
+  });
+
+  it('the fold under the list tells a workflow, a loop and a TODO apart, and leads to Schedules for a set time', async () => {
+    await mount();
+    const fold = screen.getByRole('button', { name: 'Workflow, loop or TODO?' });
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.setup().click(fold);
+    expect(screen.getByRole('link', { name: 'Loop' }).getAttribute('href')).toContain('/ai/auto/loops');
+    expect(screen.getByRole('link', { name: 'TODO' }).getAttribute('href')).toContain('/ai/auto/todos');
+    expect(screen.getByRole('link', { name: 'Schedules' }).getAttribute('href')).toContain('/schedules');
+    // The page it stands on is no link to itself.
+    expect(screen.queryByRole('link', { name: 'Workflow' })).toBeNull();
   });
 
   it('under the title the page says what a workflow is and how one runs', async () => {

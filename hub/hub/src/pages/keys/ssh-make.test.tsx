@@ -1,7 +1,7 @@
 // Keys > SSH key, a key made here ("Make one here" sits right under the key it makes). The flow ends in
-// using it: after the private half is downloaded, "Use this key on this computer" sends the public line through the
-// tab's own save (its change outcome), and once it went through the tab says the computer uses it and keeps the steps to
-// put the private key in place and connect (ssh -i). Nothing is sent before that press.
+// using it: the download of the private half puts the public line in the field, Save sends it (its change outcome), and
+// once it went through the tab says the computer uses it and keeps the steps to put the private key in place and connect
+// (ssh -i). Nothing is sent before that press.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { setTarget } from '@core/shell';
@@ -26,7 +26,9 @@ const openMade = async (state: string) => {
   await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
   await userEvent.click(await screen.findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
 };
-const useButton = () => screen.getByRole('button', { name: kitSsh['sshhelp.saved.useSet'] });
+const saveButton = () => screen.getByRole('button', { name: strings['ssh.save'] });
+const keyField = () => screen.getByLabelText<HTMLTextAreaElement>(strings['ssh.field']);
+const pressSave = interpolate(kitSsh['sshhelp.save.press'], { button: strings['ssh.save'] });
 
 describe('keys: a key made here ends in using it', () => {
   beforeEach(() => {
@@ -35,19 +37,20 @@ describe('keys: a key made here ends in using it', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('before Use, the key is said to be unused and nothing was sent; the button names the computer', async () => {
+  it('the download fills the field and sends nothing; the help says to press Save', async () => {
     const before = sent.setSsh;
     await openMade('sshMakeUse');
-    expect(screen.getByText(interpolate(kitSsh['sshhelp.saved.notYetOn'], { computer: 'atlas' }))).toBeInTheDocument();
-    expect(useButton()).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: kitSsh['sshhelp.saved.use'] })).toBeNull();
+    expect(keyField().value).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-[a-z0-9]{4}$/);
+    expect(screen.getByText(kitSsh['sshhelp.saved.used'])).toBeInTheDocument();
+    expect(screen.getByText(pressSave)).toBeInTheDocument();
+    expect(saveButton()).toBeEnabled();
     expect(sent.setSsh).toBe(before);
   }, 30000);
 
-  it('Use sends the made public line once; the tab then shows it as the current key, with the steps to finish', async () => {
+  it('Save sends the made public line once; the tab then shows it as the current key, with the steps to finish', async () => {
     const before = sent.setSsh;
     await openMade('sshMakeUse');
-    await userEvent.click(useButton());
+    await userEvent.click(saveButton());
     expect(await screen.findByText(interpolate(strings['ssh.made.title'], { name: 'atlas' }))).toBeInTheDocument();
     expect(sent.setSsh).toBe(before + 1);
     const line = sshSetBodies[0];
@@ -69,7 +72,7 @@ describe('keys: a key made here ends in using it', () => {
 
   it('a later save of the computer takes the finished block away', async () => {
     await openMade('sshMakeUse');
-    await userEvent.click(useButton());
+    await userEvent.click(saveButton());
     const title = interpolate(strings['ssh.made.title'], { name: 'atlas' });
     expect(await screen.findByText(title)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.replace'] }));
@@ -81,7 +84,7 @@ describe('keys: a key made here ends in using it', () => {
 
   it('the finished block belongs to its computer: another computer on screen does not show it', async () => {
     await openMade('sshMakeUse');
-    await userEvent.click(useButton());
+    await userEvent.click(saveButton());
     const title = interpolate(strings['ssh.made.title'], { name: 'atlas' });
     expect(await screen.findByText(title)).toBeInTheDocument();
     act(() => setTarget({ project: { id: 'p1' }, container: { id: 'c0a7150000000000000000b2' } }));
@@ -89,31 +92,28 @@ describe('keys: a key made here ends in using it', () => {
     expect(screen.queryByText(title)).toBeNull();
   }, 30000);
 
-  it('a Use whose answer may have gone through shows the pending banner, never the finished block', async () => {
+  it('a save whose answer may have gone through shows the pending banner, never the finished block', async () => {
     await openMade('sshNonePending');
-    await userEvent.click(useButton());
+    await userEvent.click(saveButton());
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
     expect(screen.queryByText(interpolate(strings['ssh.made.title'], { name: 'atlas' }))).toBeNull();
   }, 30000);
 
-  it('the made key saved by hand through Save, its answer unknown: the help no longer says nothing was sent', async () => {
+  it('the made key saved, its answer unknown: the help neither says to press Save again nor that nothing was sent', async () => {
     await openMade('sshNonePending');
-    const line = screen.getByText(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-[a-z0-9]{4}$/).textContent ?? '';
     const notYet = interpolate(kitSsh['sshhelp.saved.notYetOn'], { computer: 'atlas' });
-    expect(screen.getByText(notYet)).toBeInTheDocument();
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), line);
-    await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
+    expect(screen.getByText(pressSave)).toBeInTheDocument();
+    await userEvent.click(saveButton());
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
+    expect(screen.queryByText(pressSave)).toBeNull();
     expect(screen.queryByText(notYet)).toBeNull();
     expect(screen.queryByText(kitSsh['sshhelp.saved.notYet'])).toBeNull();
   }, 30000);
 
   it('once the made key was sent, a later send of another key never brings back "nothing was sent"', async () => {
     await openMade('sshNonePending');
-    const line = screen.getByText(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-[a-z0-9]{4}$/).textContent ?? '';
     const notYet = interpolate(kitSsh['sshhelp.saved.notYetOn'], { computer: 'atlas' });
-    const field = screen.getByLabelText(strings['ssh.field']);
-    await pasteInto(field, line);
+    const field = keyField();
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
     // The person dismisses the unknown outcome (that proves nothing), then saves another key.
@@ -130,10 +130,22 @@ describe('keys: a key made here ends in using it', () => {
   it('another key saved by hand leaves the made key\'s line: that key was not sent', async () => {
     await openMade('sshNonePending');
     const notYet = interpolate(kitSsh['sshhelp.saved.notYetOn'], { computer: 'atlas' });
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000003 a@b');
+    await userEvent.clear(keyField());
+    await pasteInto(keyField(), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000003 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
     expect(screen.getByText(notYet)).toBeInTheDocument();
+  }, 30000);
+
+  it('"Didn\'t get the file?" empties the field: a key whose file never came cannot be saved', async () => {
+    await openMade('sshMakeUse');
+    const line = keyField().value;
+    expect(line).not.toBe('');
+    await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.saved.again'] }));
+    expect(keyField().value).toBe('');
+    await userEvent.click(await screen.findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
+    expect(keyField().value).toMatch(/^ssh-ed25519 /);
+    expect(keyField().value).not.toBe(line);
   }, 30000);
 
   it('a key pasted and saved by hand shows no finished block', async () => {

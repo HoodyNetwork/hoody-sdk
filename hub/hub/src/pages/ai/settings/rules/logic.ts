@@ -42,7 +42,7 @@ const isKind = (x: unknown): x is RuleKind => typeof x === 'string' && (KINDS as
 const isScope = (x: unknown): x is RuleScope => typeof x === 'string' && (SCOPES as readonly string[]).includes(x);
 const strings = (x: unknown): string[] | null => (Array.isArray(x) && x.every((s) => typeof s === 'string') ? (x as string[]) : null);
 
-/** The agent's bounds on a condition (the agent's maxWhenAtoms and maxWhenAtomBytes; an empty atom
+/** The agent's bounds on a condition: how many atoms, and how many bytes each (an empty atom
  *  is refused). The agent checks each atom's syntax; the page only refuses what it could not send back whole. */
 export const WHEN_ATOMS_MAX = 8;
 export const WHEN_ATOM_BYTES_MAX = 1024;
@@ -140,6 +140,11 @@ export function capsOf(list: readonly Rule[]): { checked: number; prompt: number
   let c = 0, p = 0;
   for (const r of list) { if (checked(r.kind)) c++; else p++; }
   return { checked: c, prompt: p };
+}
+/** The place is nearly full (6 or fewer left of either kind): the page then says how many it holds. */
+export function nearCap(list: readonly Rule[]): boolean {
+  const c = capsOf(list);
+  return Math.max(c.checked, c.prompt) >= CAP - 6;
 }
 
 export type RuleProblem = 'id' | 'text_empty' | 'text_long' | 'text_lines' | 'text_control' | 'text_format' | 'kind' | 'tools_prompt' | 'when_prompt' | 'tools_many' | 'tool_name' | 'agents_many' | 'agent_name' | 'duplicate' | 'cap_checked' | 'cap_prompt';

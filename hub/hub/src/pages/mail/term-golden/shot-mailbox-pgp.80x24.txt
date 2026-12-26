@@ -16,8 +16,8 @@
 
  Webhooks
  After delivery ✓ Active
-   https://hooks.example.test/mail · All mailboxes, all realms
-
+   https://hooks.example.test/mail · All mailboxes, all realms                ▄
+                                                                              █
  Forwarding rules                                                             █
  ada@hoody.email ✓ Active                                                     █
    Keep a copy · 1 forwarding address                                         █

@@ -10,13 +10,13 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Box, Text } from '@term/prim';
 import strings from '../strings.en.json';
 
-/** The body read whole, as the web reads it (an id that a line break splits is still one id, and masked whole), then
- *  cut at its line breaks: each line is the strings and links that fall on it. */
+/** The body read whole, as the web reads it (an id is cut short; one that a line break splits is still one id, and
+ *  masks the body whole), then cut at its line breaks: each line is the strings and links that fall on it. */
 /** An empty line keeps its row. */
 const BLANK = ' ';
 
 function linesOf(body: string): ReactNode[][] {
-  const read = autolink(body);
+  const read = autolink(body, { cutIds: true });
   const lines: ReactNode[][] = [[]];
   const words = (w: string) =>
     w.split('\n').forEach((part, i) => {

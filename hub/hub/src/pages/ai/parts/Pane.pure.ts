@@ -30,11 +30,11 @@ export function useAiPause(): PauseStore | null {
 }
 
 export const SWITCH: ReadonlyArray<{ id: AiDest; href: string; icon: IconName }> = [
-  { id: 'chats', href: links.tab, icon: 'sparkle' },
+  { id: 'chats', href: links.tab, icon: 'message' },
   { id: 'agents', href: links.agents, icon: 'hoody-ai-agent' },
   // Automations opens on its first list (there is no /ai/auto screen).
-  { id: 'auto', href: links.workflows, icon: 'hoody-cron' },
-  { id: 'knowledge', href: links.skills, icon: 'database' },
+  { id: 'auto', href: links.workflows, icon: 'workflow' },
+  { id: 'knowledge', href: links.skills, icon: 'book' },
   // Settings opens on Models & keys; its index names the other two pages (the gear keeps the same three links).
   { id: 'settings', href: links.list, icon: 'settings' },
 ];
@@ -42,12 +42,12 @@ export const SWITCH: ReadonlyArray<{ id: AiDest; href: string; icon: IconName }>
 /** The screens of the switcher's groups, in the order their index lists them (the switcher opens the first). */
 export const GROUPS = {
   knowledge: [
-    { id: 'skills', href: links.skills, icon: 'hoody-kit' },
+    { id: 'skills', href: links.skills, icon: 'skill' },
     { id: 'instructions', href: links.instructions, icon: 'hoody-notes' },
     { id: 'memory', href: links.memory, icon: 'database' },
   ],
   auto: [
-    { id: 'workflows', href: links.workflows, icon: 'scripts' },
+    { id: 'workflows', href: links.workflows, icon: 'workflow' },
     { id: 'loops', href: links.loops, icon: 'reload' },
     { id: 'todos', href: links.todos, icon: 'check-circle' },
   ],

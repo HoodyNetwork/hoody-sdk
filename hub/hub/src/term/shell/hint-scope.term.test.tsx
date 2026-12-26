@@ -124,7 +124,7 @@ test('the palette with no rows: no "choose" or "Enter run" on the status line (b
   await s.settle();
   await s.keys.type('zqxjzqxj');
   const f = await s.settle();
-  expect(f).toContain('No matching commands');
+  expect(f).toContain('Nothing found');
   const row = lastRow(f);
   expect(row, f).not.toContain('choose');
   expect(row, f).not.toContain('Enter run');

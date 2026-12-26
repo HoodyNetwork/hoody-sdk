@@ -4,7 +4,7 @@
 .table {
   inline-size: 100%;
   border-collapse: collapse;
-  font: var(--t-small);
+  font: var(--table-letters, var(--t-small));
 }
 
 .table th,
@@ -32,6 +32,11 @@
   font-weight: inherit;
 }
 
+/* Today's row: its cells take the weight, whatever sets their size. */
+.table tbody .now > * {
+  font-weight: var(--fw-semibold);
+}
+
 .mono tbody th,
 .mono tbody td {
   font: var(--t-mono);
@@ -39,4 +44,111 @@
 
 .longRun {
   overflow-wrap: anywhere;
+}
+
+/* A column of numbers: digits of one width, their ends in one line, the header over them. */
+.table .end {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* `wideFirst`: the first column takes the room the others leave, and the rule under a row runs through the gaps. */
+.wideFirst {
+  display: grid;
+  grid-template-columns: var(--parts, minmax(min-content, 1fr) repeat(var(--others), auto));
+  column-gap: var(--sp-5);
+}
+
+.wideFirst thead,
+.wideFirst tbody {
+  display: contents;
+}
+
+.wideFirst tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.wideFirst th,
+.wideFirst td {
+  padding-inline: 0;
+  border: 0;
+}
+
+.wideFirst .rest {
+  grid-column: 2 / -1;
+}
+
+/* In a wide place all columns share the room, so an eye finds the way from a name to its values: by what they hold, where the
+   caller says it (`part`), so a column of clock times leaves its room to the words beside it. */
+.room {
+  container: static-table / inline-size;
+}
+
+@container static-table (inline-size >= 420px) {
+  .wideFirst {
+    grid-template-columns: var(--parts, minmax(min-content, 1.4fr) repeat(var(--others), minmax(min-content, 1fr)));
+  }
+}
+
+/* `stack`: with little room each row is a block, its first cell the heading, the others a line each with the column's
+   name before the value, which a screen reader reads with it. The head row, said there already, is gone. */
+.stack {
+  container: static-table / inline-size;
+}
+
+@container static-table (inline-size < 480px) {
+  .stack .table,
+  .stack .table tbody {
+    display: block;
+  }
+
+  .stack .table thead {
+    display: none;
+  }
+
+  .stack .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
+    gap: var(--sp-1) var(--sp-4);
+    padding-block: var(--sp-2);
+    border-block-end: var(--bw) solid var(--hx-line);
+  }
+
+  .stack .table tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .stack .table tbody th,
+  .stack .table tbody td {
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .stack .table tbody th {
+    grid-column: 1 / -1;
+    font-weight: var(--fw-semibold);
+  }
+
+  .stack .table tbody td {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .stack .table tbody td::before {
+    content: attr(data-label);
+    color: var(--hx-muted);
+  }
+
+  .stack .table tbody td.rest {
+    display: block;
+  }
+
+  .stack .table tbody td.rest::before {
+    content: none;
+  }
 }

@@ -18,7 +18,7 @@
 //     names the sending page (core's HeldChange.from), and the card sends the person there instead of offering
 //     buttons that would do nothing here.
 //   - A definite refusal keeps its outcome (with core's error text) until the next press; a done start shows
-//     "Starting…" until the Board's read shows the computer in another state.
+//     "Starting…" until the Board's read shows the computer in another state, at most START_MS: then the button is back.
 //   - A press that settles while a kept Board is hidden (useKeepPage: its effects stop) lands when the Board shows
 //     again, never dropped: the tile does not stay "Starting…" with nothing in flight.
 import { computerLifecycle as sharedLifecycle, heldChanges, lifecycleLock, LIFECYCLE_OPS, useChangesVersion, useRealms, type HeldFrom, type LifecycleOp } from '@core';
@@ -59,6 +59,9 @@ export const powerOp = (c: BoardComputer): 'start' | 'resume' | null => {
   return s === 'paused' ? 'resume' : s === 'stopped' ? 'start' : null;
 };
 
+/** How long an accepted start may show "Starting…" while every read still says the computer is off. */
+export const START_MS = 120_000;
+
 /** This page's sender of core's shared lifecycle change. */
 const computerLifecycle = sharedLifecycle.forPage('board');
 const PAGE = 'board';
@@ -87,7 +90,8 @@ export function useBoardPower(rows: readonly BoardComputer[] | null, reread: () 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the registry's change signal (heldOps reads it)
   const held = useMemo(() => heldOps(realm), [version, realm]);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
-  const [result, setResult] = useState<Readonly<Record<string, { op: LifecycleOp; outcome: OutcomeLike | 'done' }>>>({});
+  // `was` and `at`, of a done start: what the card offered at the press, and when the start was accepted.
+  const [result, setResult] = useState<Readonly<Record<string, { op: LifecycleOp; outcome: OutcomeLike | 'done'; was?: Power['op']; at?: number }>>>({});
   // Set on every mount: StrictMode mounts, unmounts and mounts again, and a settled press must still land. A press
   // that settles while the effects are stopped (a kept Board hidden) waits in `late` and lands on the next mount; one
   // whose Board unloaded is dropped with it.
@@ -98,17 +102,28 @@ export function useBoardPower(rows: readonly BoardComputer[] | null, reread: () 
     for (const land of late.current.splice(0)) land();
     return () => { live.current = false; };
   }, []);
-  // A done start waits for the Board's read to show the computer in another state; then it is forgotten.
+  // A done start waits for the Board's read to show the computer in another state than at the press; then it is forgotten.
   useEffect(() => {
     setResult((r) => {
       const keep = Object.entries(r).filter(([id, x]) => {
         if (x.outcome !== 'done') return true;
         const row = rows?.find((c) => c.id === id);
-        return !!row && powerOp(row) !== null;
+        return !!row && powerOp(row) !== null && powerOp(row) === x.was;
       });
       return keep.length === Object.keys(r).length ? r : Object.fromEntries(keep);
     });
-  }, [rows]);
+    // `result` too: the read that showed the new state may have come before the answer.
+  }, [rows, result]);
+  // The computer never came up: after START_MS the card offers its button again. Nothing says that the start failed: that is not known.
+  useEffect(() => {
+    const until = Object.values(result).filter((x) => x.outcome === 'done').map((x) => (x.at ?? 0) + START_MS);
+    if (until.length === 0) return;
+    const timer = setTimeout(() => {
+      setResult((r) => Object.fromEntries(Object.entries(r).filter(([, x]) => x.outcome !== 'done' || (x.at ?? 0) + START_MS > Date.now())));
+      reread();
+    }, Math.max(0, Math.min(...until) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [result, reread]);
   // One send per computer from this page at a time (the button is hidden while sending, this is the backstop).
   const inFlight = useRef(new Set<string>());
   const run = useCallback(async (id: string, op: LifecycleOp) => {
@@ -123,7 +138,7 @@ export function useBoardPower(rows: readonly BoardComputer[] | null, reread: () 
       // is not this computer's outcome: the held state, or the next read, shows what is true.
       const code = r.error?.code;
       const notMine = r.outcome === 'stale' || (r.outcome === 'not_sent' && (code === 'BUSY' || code === 'READ_BACK_FIRST' || code === 'HELD_BY_OTHER'));
-      if (r.outcome === 'done') setResult((x) => ({ ...x, [id]: { op, outcome: 'done' } }));
+      if (r.outcome === 'done') setResult((x) => ({ ...x, [id]: { op, outcome: 'done', was: op as Power['op'], at: Date.now() } }));
       else if (r.outcome !== 'pending' && !notMine) setResult((x) => ({ ...x, [id]: { op, outcome: { kind: r.outcome, ...(r.error?.message ? { message: r.error.message } : {}) } as OutcomeLike } }));
       reread();
     };
@@ -155,7 +170,7 @@ export function useBoardPower(rows: readonly BoardComputer[] | null, reread: () 
         if (!which) return false;
         const ok = await computerLifecycle.readBack({ id: c.id, op: which });
         // Proven: hold "Starting…" until the Board's own read shows the new state, so no Start flashes in between.
-        if (ok && (which === 'start' || which === 'resume')) setResult((x) => ({ ...x, [c.id]: { op: which, outcome: 'done' } }));
+        if (ok && (which === 'start' || which === 'resume')) setResult((x) => ({ ...x, [c.id]: { op: which, outcome: 'done', was: op, at: Date.now() } }));
         reread();
         return ok;
       },

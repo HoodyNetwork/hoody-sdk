@@ -2,23 +2,23 @@
  Start a program on atlas.
  ──────────────────────────────────────────────────────────────────────────────
  ▾ On this computer · 1
-   ( )   J jupyter-notebook                                                  ⋯
-           Terminal · Jupyter notebook server, a terminal-based tool
+   ( )    jupyter-notebook                                                   ⋯
+          Terminal · Jupyter notebook server, a terminal-based tool
  ▾ Ready to install · 1                                                       ▄
-   ( )   J JupyterLab                                                        ⋯█
-           Web · Notebooks in the browser                                     █
+   ( )    JupyterLab                                                         ⋯█
+          Web · Notebooks in the browser                                      █
  ▾ Other sources · 6                                                          █
-   ( )   J jupyter                                                           ⋯█
-           Nix · Terminal · Multi-user version of the Jupyter notebook, a com…█
-   ( )   J jupyter                                                           ⋯█
-           pkgx · Terminal · Jupyter notebooks, a command-line tool           █
-   ( )   J jupyterlab                                      · Might be a tool  █
-           Nix · Choose in Options · Jupyter lab environment notebook server… █
-   ( )   J jupyter-core                                     · Not an app      █
-           Nix · Choose in Options · Base package on which Jupyter projects r…█
-   ( )   J jupyter/base-notebook                                             ⋯█
-           Docker · Terminal · Base image for Jupyter notebooks               █
-   ( )   J jupytext-nvim                                    · Not an app      █
-           Nix · Choose in Options · Vim plugin for jupyter notebooks         █
+   ( )    jupyter                                                            ⋯█
+          Nix · Terminal · Multi-user version of the Jupyter notebook, a comm…█
+   ( )    jupyter                                                            ⋯█
+          pkgx · Terminal · Jupyter notebooks, a command-line tool            █
+   ( )    jupyterlab                                       · Might be a tool  █
+          Nix · Choose in Options · Jupyter lab environment notebook server e…█
+   ( )    jupyter-core                                      · Not an app      █
+          Nix · Choose in Options · Base package on which Jupyter projects re…█
+   ( )    jupyter/base-notebook                                              ⋯█
+          Docker · Terminal · Base image for Jupyter notebooks                █
+   ( )    jupytext-nvim                                     · Not an app      █
+          Nix · Choose in Options · Vim plugin for jupyter notebooks          █
                                                                               █
  [Hide libraries and plugins] Install from GitHub                             █

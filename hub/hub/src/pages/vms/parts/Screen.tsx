@@ -8,7 +8,7 @@
 // loaded: with no load event in 20 s it says so and offers a new tab. Inside another page no frame is drawn, only the
 // address with Open (ScreenTab.tsx).
 import { agentComputerOwner, capture, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow, isFramed, type Target } from '@core';
-import { Band, InlineActions, focusSection, useStrings } from '@kit';
+import { Band, InlineActions, ProgramDoor, focusSection, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Host } from '../data';
 import type { VmReady } from '../logic';
@@ -63,20 +63,24 @@ function Frame({ url, own, title }: { url: string; own: boolean; title: string }
   const t = useStrings(strings);
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
+  /** The computer asks for a login the Hub does not have: Sign in stands in the frame's place (kit ProgramDoor). */
+  const [asks, setAsks] = useState(false);
   useEffect(() => {
-    if (loaded) return;
+    if (loaded || asks) return;
     const id = setTimeout(() => setSlow(true), DISPLAY_FRAME_SLOW_MS);
     return () => clearTimeout(id);
-  }, [loaded]);
+  }, [loaded, asks]);
   return (
     <>
-      {slow && !loaded ? (
+      {slow && !loaded && !asks ? (
         <Band tone="neutral" /* noDetails: nothing failed that the Hub can read; a cross-origin frame gives no error, only no load event */>
           {t('screen.slow')}
         </Band>
       ) : null}
-      <div className={s.box} data-screen={loaded ? 'loaded' : 'loading'}>
-        <iframe className={s.frame} src={url} title={title} sandbox={DISPLAY_FRAME_SANDBOX} allow={displayFrameAllow([url], { clipboardRead: own })} referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} />
+      <div className={s.box} data-screen={loaded ? 'loaded' : asks ? 'asks' : 'loading'}>
+        <ProgramDoor href={url} onAsks={setAsks}>
+          <iframe className={s.frame} src={url} title={title} sandbox={DISPLAY_FRAME_SANDBOX} allow={displayFrameAllow([url], { clipboardRead: own })} referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} />
+        </ProgramDoor>
       </div>
       <InlineActions
         label={t('screen.actions')}

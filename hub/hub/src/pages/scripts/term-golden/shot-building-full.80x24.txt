@@ -6,18 +6,18 @@
    This device is holding 32 assistant requests: 3 for new scripts and 29 for █
  ! changes to scripts. Make a script live, or discard a build or a change     █
    request, to start another.                                                 █
- [▾ Show the change requests]                                                 █
- Job 01                                                                    [⋯]
-   jobs/job-01.ts · now
- Job 02                                                                    [⋯]
-   jobs/job-02.ts · 1 minute ago
- Job 03                                                                    [⋯]
-   jobs/job-03.ts · 2 minutes ago
- Job 04                                                                    [⋯]
-   jobs/job-04.ts · 3 minutes ago
- Job 05                                                                    [⋯]
-   jobs/job-05.ts · 4 minutes ago
- Show all 29
+ ▾ Show the change requests                                                   █
+   Job 01                                                                  [⋯]▀
+     jobs/job-01.ts · now
+   Job 02                                                                  [⋯]
+     jobs/job-02.ts · 1 minute ago
+   Job 03                                                                  [⋯]
+     jobs/job-03.ts · 2 minutes ago
+   Job 04                                                                  [⋯]
+     jobs/job-04.ts · 3 minutes ago
+   Job 05                                                                  [⋯]
+     jobs/job-05.ts · 4 minutes ago
+   [Show all 29]
   Turn the store feed into a daily summary
   ● Stopped
   borealis

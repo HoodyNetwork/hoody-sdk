@@ -19,8 +19,8 @@ On atlas ▾            │   Guide                                             
  AI    Waiting for you│   Bots                                                               g b │            40 GB  ⋯█
  VMs                  │   Notes                                                                  │            44 GB  ⋯█
                       │   Scripts                                                            g t │            48 GB  ⋯█
-                      │   Connect agents and tools                                               │            51 GB  ⋯█
-                      │   Email                                                              g m │            55 GB  ⋯█
+                      │   Feed                                                                   │            51 GB  ⋯█
+                      │   Connect agents and tools                                               │            55 GB  ⋯█
                       │   ↓ more                                                                 │            59 GB  ⋯█
                       │ ↑↓ choose · Enter run · Esc close                                        │            62 GB  ⋯█
                       └──────────────────────────────────────────────────────────────────────────┘            66 GB  ⋯█

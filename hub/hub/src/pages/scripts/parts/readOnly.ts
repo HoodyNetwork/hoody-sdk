@@ -57,5 +57,9 @@ export function readOnlyNote(item: Pick<ScriptItem, 'managed'>, comp: Pick<CompS
   return null;
 }
 
+/** Changes stop here because the computer's Scripts program is older. The notice above a script's tabs says so, with the restart
+ *  that brings the newer one: a tab adds only what else is missing there, never that notice or its button again. */
+export const olderSaidAbove = (...of: Parameters<typeof readOnlyNote>): boolean => readOnlyNote(...of)?.title === 'code.oldKit';
+
 // The sentence lives in readOnly.pure.ts (each key written out) so the page's text checks count it where it is shown.
 export { readOnlyText } from './readOnly.pure';

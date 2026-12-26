@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "就绪",
   "mp.state.needs_key": "待设置",
-  "mp.state.unknown": "无法判断",
+  "mp.state.unknown": "未检查，但可以试用",
   "mp.setup": "设置 {{provider}} 后即可使用",
   "mp.setupNone": "在 AI 页面连接 {{provider}} 后即可使用",
   "mp.setupNoneOn": "在顶部栏选择 {{computer}}，并在 AI 页面连接 {{provider}} 后即可使用",

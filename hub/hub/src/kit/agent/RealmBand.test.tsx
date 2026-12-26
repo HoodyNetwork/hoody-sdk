@@ -69,13 +69,17 @@ describe('RealmBand words', () => {
   });
 
   it('Try again only where reading again can help', () => {
-    for (const state of ['leader', 'follower', 'electing', 'stuck', 'not_realm_member', 'fleet_disabled', 'realm_blocked'] as const) {
+    for (const state of ['leader', 'follower', 'electing', 'not_realm_member', 'fleet_disabled', 'realm_blocked'] as const) {
       draw({ kind: 'state', state, host: 'borealis' });
       expect(screen.queryByRole('button', { name: strings.retry })).toBeNull();
       cleanup();
     }
-    draw({ kind: 'state', state: 'unavailable', host: '' });
-    expect(screen.getByRole('button', { name: strings.retry })).toBeInTheDocument();
+    // Stuck without the recovery action (this computer can't keep the memory either): there is still something to press.
+    for (const state of ['unavailable', 'stuck'] as const) {
+      draw({ kind: 'state', state, host: '' });
+      expect(screen.getByRole('button', { name: strings.retry })).toBeInTheDocument();
+      cleanup();
+    }
   });
 
   it.each<RealmBandState>(['electing', 'unavailable', 'stuck'])('the recovery action shows while no host serves: %s', (state) => {

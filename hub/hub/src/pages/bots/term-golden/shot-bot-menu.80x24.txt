@@ -2,11 +2,11 @@
  ‹ Bots  Esc
  Chief  ! 1 task needs approval · 1 working           [Settings] [Details] [⋯]█
  SG atlas [Where this Bot lives┌─────────────────────────────────────────────┐█
-  Messages   Tasks · 2   Chat a│▌    Copy address                            │█
- ━━━━━━━━━━────────────────────│     Copy Bot ID                             │█
+  Messages 1 waiting   Tasks · │▌    Copy address                            │█
+ ━━━━━━━━━━━━━━━━━━━━──────────│     Copy Bot ID                             │█
                                │     Open computer                           │█
- [ ] Hide task updates         │     Logs                                    │█
-                               │─────────────────────────────────────────────│█
+ [ ] Hide task updates         │     Logs                                    │▀
+                               │─────────────────────────────────────────────│
                                │  ↻  Restart the conversation                │
                                │  ×  Clear the conversation                  │
                         Can you│     Delete the archive                      │
@@ -14,8 +14,8 @@
  Chief 19 days ago [Copy]      │     Delete this Bot…                        │
  I opened a task to read the de└─────────────────────────────────────────────┘
 
-
- ! 1 task needs approval · 1 working
+ │ ◆ Chief waits for your OK: Run a command that changes files in the… [Show]
+                     [1 task needs approval · 1 working ↓]
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Message the Bot                                                           │
  └───────────────────────────────────────────────────────────────────────────┘

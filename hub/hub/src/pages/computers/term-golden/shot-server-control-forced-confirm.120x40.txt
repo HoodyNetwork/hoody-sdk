@@ -8,33 +8,33 @@
  Board                 │                                                                                              █
  Demo                  │      ┌──────────────────────────────────────────────────────────┐                            █
  Vault                 │ ── Ab│ ! Force reboot Swift Otter?                        Esc × │────────────────────────────█
-                       │ Techn│ ──────────────────────────────────────────────────────── │                  n12 [copy]█
-On atlas ▾             │ Serve│ Swift Otter restarts immediately. Running computers are  │                            █
- Programs              │ Plan │ not stopped first, so unsaved work in them is lost.      │                            █
- Schedules             │ Place│ Computers set to start automatically (the default) start │                            █
- Scripts               │ Statu│ again after the reboot; computers with automatic start   │                            █
- Logs                  │ Kind │ turned off stay stopped. Nothing is sent until you       │                            █
- Tunnels               │ Hardw│ confirm.                                                 │                            █
- Notes                 │      │                                                          │                            █
- AI    Waiting for you │      │ • 3 of your computers are on this server.                │                            █
- VMs                   │ ── Se│                                                          │────────────────────────────█
-                       │ Uptim│                                 [Cancel]  [Force reboot] │                       [Run]█
-                       │   How└──────────────────────────────────────────────────────────┘                            █
-                       │ Graceful reboot · Asks before running                                               [Reboot…]█
-                       │   Stops your running computers cleanly, then restarts the server. · After this reboot, the   █
-                       │   next reboot of either kind can be sent 25 minutes later.                                   █
-                       │ Forced reboot · Asks before running                                           [Force reboot…]█
-Account                │   Restarts the server immediately; running computers are not stopped first. · After this     █
- Plans & Billing       │   reboot, the next reboot of either kind can be sent 10 minutes later.                       █
- Referrals             │ Computers set to start automatically (the default) start again after the reboot; computers   ▀
- Keys and tokens       │ with automatic start turned off stay stopped.
- API                   │
- Notifications      26 │
- Account               │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
-                       │ This server's CPU, memory and disk space are shared by all the computers
- + Rent servers        │ on it.
- Guide                 │ CPU 37%
- Support             2 │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-                       │
-hub.example.test       │ Memory 61%
+                       │ Plan │ ──────────────────────────────────────────────────────── │                            █
+On atlas ▾             │ Place│ Swift Otter restarts immediately. Running computers are  │                            █
+ Programs              │ Statu│ not stopped first, so unsaved work in them is lost.      │                            █
+ Schedules             │ Kind │                                                          │                            █
+ Scripts               │ Hardw│ • 3 of your computers are on this server.                │                            █
+ Logs                  │ Techn│ • Computers set to start automatically (the default)     │                  n12 [copy]█
+ Tunnels               │ Serve│ start again after the reboot; computers with automatic   │                            █
+ Notes                 │      │ start turned off stay stopped.                           │                            █
+ AI    Waiting for you │      │ • After this reboot, the next reboot of either kind can  │                            █
+ VMs                   │ ── Se│ be sent 10 minutes later.                                │────────────────────────────█
+                       │ ◷ Upt│                                                          │                       [Run]█
+                       │   How│                                 [Cancel]  [Force reboot] │                            █
+                       │ ↻ Gra└──────────────────────────────────────────────────────────┘                   [Reboot…]█
+                       │   Stops your running computers cleanly, then restarts the server.                            █
+                       │ ! Forced reboot · Asks before running                                         [Force reboot…]█
+                       │   Restarts the server immediately; running computers are not stopped first.                  █
+Account                │ Computers set to start automatically (the default) start again after the reboot; computers   █
+ Plans & Billing       │ with automatic start turned off stay stopped.                                                █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              ▀
+ API                   │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │ This server's CPU, memory and disk space are shared by all the computers
+ Account               │ on it.
+                       │ CPU 37%
+ + Rent servers        │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Guide                 │
+ Support             2 │ Memory 61%
+                       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+hub.example.test       │
  Page shortcuts paused

@@ -63,7 +63,7 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
           : <CodeBlock code={state.text} lang={previewLang(file.name, state.text) ?? 'plain'} // reason: a file of no known language (or too long to colour) shows as typed
             label={t('preview.textLabel', { name })} wrap footer={state.more ? t('preview.more', { count: TEXT_LINES }) : undefined} />
       ) : state.kind === 'failed' ? <ComputerReads failures={[{ id: file.path, context: t('preview.failed'), error: state.error, retry }]} words={{ access: t('preview.refused') }} />
-        : <EmptyState size="sm" icon={state.kind === 'gone' ? 'warn' : 'notes'} title={t(`preview.${state.kind}`)} />;
+        : <EmptyState size="sm" icon={state.kind === 'gone' ? 'not-found' : 'notes'} title={t(`preview.${state.kind}`)} />;
 
   return (
     <Drawer resizeKey="files-preview" overlayId="files-preview" height="fit"
@@ -77,8 +77,8 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
       reason={footOff ?? t('preview.note')}
       primary={<Button variant="primary" icon="download" isDisabled={!download} {...(downloadOff ? { disabledReason: downloadOff } : {})} onPress={() => openLink(download)}>{t('action.download')}</Button>}
       secondary={
-        choose ? <Button variant="secondary" icon="terminal" onPress={choose}>{t('ow.openWith')}</Button>
-          : owOff ? <Button variant="secondary" icon="terminal" isDisabled disabledReason={owOff}>{t('ow.openWith')}</Button>
+        choose ? <Button variant="secondary" icon="programs" onPress={choose}>{t('ow.openWith')}</Button>
+          : owOff ? <Button variant="secondary" icon="programs" isDisabled disabledReason={owOff}>{t('ow.openWith')}</Button>
             : undefined
       }
     >

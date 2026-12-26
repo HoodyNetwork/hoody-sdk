@@ -61,6 +61,12 @@
     min-inline-size: var(--touch-min);
   }
 
+  /* `look="sentence"`: it ends a sentence, so the margin takes back what the touch height adds to its line: only words
+     stand above and below it, no other target. */
+  .textButton.sentence {
+    margin-block: calc((1lh - var(--touch-min)) / 2);
+  }
+
   /* A nav link is its own target (a row's "Open", a footer link): a real touch-sized box, its words keeping their place. No
      ::after hit layer, which would overlap the neighbours' targets. plain and inline are untouched: plain wraps tiles
      and tags that are targets themselves, inline is running text. A standalone web address (ExtLink look nav: a fact's
@@ -107,6 +113,33 @@
   text-decoration: underline;
   text-decoration-color: currentcolor;
   text-decoration-thickness: var(--bw);
+}
+
+/* `look="name"`: a name with its chevron is underlined only under the pointer, on focus and while pressed. */
+.textButton.name:not([data-hovered], [data-focus-visible], [data-pressed]) {
+  text-decoration: none;
+}
+
+/* `look="row"`: a whole row to press, in the font and colour around it. It reaches the edges of what holds it, so its focus
+   ring lies inside. */
+.textButton.row {
+  color: inherit;
+  font-weight: inherit;
+  text-align: start;
+  text-decoration: none;
+  transition: background var(--dur-hover);
+}
+
+.textButton.row[data-hovered] {
+  background: var(--hx-hover);
+}
+
+.textButton.row[data-pressed] {
+  background: var(--hx-selected);
+}
+
+.textButton.row[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
 }
 
 .textButton .icon {

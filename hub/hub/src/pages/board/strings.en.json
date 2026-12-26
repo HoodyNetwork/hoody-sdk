@@ -277,6 +277,8 @@
   "tile.unknownBody": "It may still be running. Try again to check it.",
   "tile.tryAgain": "Try again",
   "tile.openAnyway": "Open anyway",
+  "tile.highTitle": "{{name}} can't open any more",
+  "tile.highBody": "Numbers above {{max}} no longer open. Choose another session. Anything still running in this one ends when {{computer}} restarts.",
   "tile.noAddress": "The Hub can't build this program's address here.",
   "tile.refused": "{{name}} can't open with these settings.",
   "tile.botUnavailableTitle": "{{name}}: the Bots page is not available",

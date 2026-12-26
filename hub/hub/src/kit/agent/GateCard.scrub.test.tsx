@@ -3,6 +3,7 @@
 // never part of what it sends, so the call the daemon runs is the one it asked about.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import strings from './Conversation.strings.en.json';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 
 const KEY = 'sk-live0123456789abcdef';
@@ -23,6 +24,11 @@ const gates = (k: string): ReadonlyArray<readonly [string, Omit<GateView, 'kind'
   ] } } }],
 ];
 
+/** A file's lines are closed until a person opens them. */
+const openLines = () => {
+  for (const name of [strings['agent.file.show'], strings['agent.file.showAll']]) for (const b of screen.queryAllByRole('button', { name })) fireEvent.click(b);
+};
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('a gate card holding a key', () => {
@@ -33,6 +39,7 @@ describe('a gate card holding a key', () => {
         const writeText = vi.fn(async () => undefined);
         vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
         const { container, unmount } = render(<GateCard {...props({ kind: 'confirm', risk: '', ...g } as GateView)} />);
+        openLines();
         expect(read(container.textContent ?? '')).not.toContain(KEY);
         expect(container.textContent).toContain('[hidden]');
         const copies = screen.queryAllByRole('button', { name: /copy/i });
@@ -50,6 +57,7 @@ describe('a gate card holding a key', () => {
   });
   it('an edit replacing one key with another draws a removed and an added row, both hidden', () => {
     const { container } = render(<GateCard {...props({ kind: 'confirm', risk: '', tool: 'edit_file', params: { path: '/a.env', old_string: `TOKEN=${KEY}`, new_string: `TOKEN=${KEY.slice(0, -1)}g` } })} />);
+    openLines();
     expect((container.textContent ?? '').split('TOKEN=[hidden]')).toHaveLength(3);
     // The lines as written only decide which rows changed: neither key reaches the text, an attribute (aria label, title) or a copy.
     for (const raw of [KEY.slice(3), `${KEY.slice(3, -1)}g`]) {

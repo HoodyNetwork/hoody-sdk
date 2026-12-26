@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { capture, providers, useCore, type Ctx, type Target } from '@core';
 import { parseAcpAgents } from '../acp';
 import { GONE } from '../api';
+import { planDefaultOf, type PlanDefault } from '../planDefault';
 import { useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
 import {
   accountsOf, agyOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
@@ -69,6 +70,8 @@ export interface AiModel {
   /** Antigravity on the computer, from the same GET /acp/agents read (agyOf); null while it loads or with no realm. */
   antigravity?: Antigravity | null;
   acpDefaultCap: boolean;
+  /** The default agent's own stored model, where the agent says it (planDefault.ts); null or absent: it does not. */
+  planDefault?: PlanDefault | null;
   checker: Checker | null;
   checkerChoices: unknown;
   guarded: Record<string, number>;
@@ -163,6 +166,7 @@ export function useAiModel(): AiModel {
       claude,
       antigravity,
       acpDefaultCap,
+      planDefault: here && acpDefaultCap ? planDefaultOf(settled(r.acpDefault), settled(r.acp, true)) : null,
       checker,
       checkerChoices: r.jevModels.data ?? null,
       guarded: botRowsAll ? guarded(botRowsAll) : {},

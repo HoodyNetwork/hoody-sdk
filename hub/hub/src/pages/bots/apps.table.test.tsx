@@ -1,5 +1,5 @@
-// Vitest (the Backups/Storage pattern): the Chat apps tab is an At a glance block (apps, what
-// waits on the person, people, chats) and an Apps table with one row per app (App, Kind, State, People, Chats, Needs you).
+// Vitest: the Chat apps tab is one card: a line of counts (apps, people, chats) and one row per app (logo, name, state, what it
+// needs), after a row for the groups that ask to join.
 // A row's most urgent fix is its inline action, else Manage; Manage, any further fixes and Remove (last, danger, confirmed)
 // sit in its menu. The head holds Add a chat app, Pause all (Resume all while paused) and, in its menu, Settings for all
 // chat apps. Each change the tab sends is recorded at the fixture source's mutation.
@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import page from './page';
+import rowWords from './parts/TabRow.strings.en.json';
 import strings from './strings.en.json';
 
 const W = vi.hoisted(() => ({ sent: [] as { key: string; vars: Record<string, unknown> }[] }));
@@ -60,17 +61,15 @@ const fill = (s: string, v: Record<string, string | number>) => Object.entries(v
 const sent = (action: string) => W.sent.filter((x) => x.vars.action === action);
 
 describe('At a glance', () => {
-  it('names the apps, what waits on the person, and the people and chats over every app', async () => {
+  it('names the apps, and the people and chats over every app; what waits is said by the rows, not counted here', async () => {
     await apps();
     const sec = await sectionOf(strings['chan.title']);
     // Counts are folded into the section description (no 4-tile box-in-box Connections grid).
     expect(screen.queryByRole('heading', { name: strings['apps.glance.title'] })).toBeNull();
-    // Support chat (Telegram, privacy on: 1 wait), Team workspace (Slack, no owner: 1 wait), Community server (paused: none).
     expect(
       sec.getByText(
         [
           fill(strings['apps.meta.apps_other'], { count: 3 }),
-          fill(strings['apps.meta.waiting_other'], { count: 2 }),
           fill(strings['apps.meta.people_other'], { count: 4 }),
           fill(strings['apps.meta.chats_other'], { count: 3 }),
         ].join(' · '),
@@ -110,26 +109,28 @@ describe('At a glance', () => {
 });
 
 describe('the Apps table', () => {
-  it('has one row per app: its name, its kind with the logo before it, state, people, chats and what it needs', async () => {
+  it('has one row per app: its logo and name, its state once, its people and chats, and what it needs in a sentence; the ones that need the person first', async () => {
     await apps();
     const t = await table();
-    expect(t.getAllByRole('row')).toHaveLength(4); // the header and three apps
     const want = [
-      { label: 'Support chat', kind: 'telegram', state: 'running', people: '3', chats: '2', needs: strings['apps.need.privacy'] },
-      { label: 'Team workspace', kind: 'slack', state: 'needs_owner', people: '0', chats: '0', needs: strings['apps.need.owner'] },
-      { label: 'Community server', kind: 'discord', state: 'paused', people: '1', chats: '1', needs: strings['apps.needsNone'] },
+      // Nobody owning it is its state and what it needs: said once. It cannot work until then, so it leads; nobody uses it yet, so
+      // it has no counts.
+      { label: 'Team workspace', kind: 'slack', state: rowWords.noOwner, counts: '', needs: '' },
+      { label: 'Support chat', kind: 'telegram', state: strings['chan.state.running'], counts: '3 people2 chats', needs: strings['flow.wait.privacy'] },
+      { label: 'Community server', kind: 'discord', state: strings['chan.state.paused'], counts: '1 person1 chat', needs: '' },
     ] as const;
-    for (const w of want) {
-      const cells = t.getByRole('row', { name: new RegExp(w.label) }).querySelectorAll('td');
-      const text = [...cells].map((c) => c.textContent?.trim());
-      expect(text.slice(0, 6)).toEqual([w.label, strings[`chan.kind.${w.kind}`], strings[`chan.state.${w.state}`], w.people, w.chats, w.needs]);
-      // rule 19: the app's own mark at the row's start, once, right before the connection's name
-      expect(cells[0]?.querySelector('svg')?.nextSibling?.textContent?.trim()).toBe(w.label);
-      expect(cells[1]?.querySelector('svg')).toBeNull();
-    }
-    // The rows carry no meta line (the section's counts line above the table is its own).
-    expect(t.queryByText(/people · /)).toBeNull();
-    // the header words are words: the drawer's People and Chats stay the only buttons of those names
+    const rows = want.map((w) => t.getByRole('row', { name: new RegExp(w.label) }));
+    want.forEach((w, i) => {
+      const mark = within(rows[i]!).getByRole('img', { name: strings[`chan.kind.${w.kind}`] });
+      const line = mark.parentElement!;
+      // rule 19: the app's own mark at the row's start, once, right before the connection's name, the first of the row's words (they
+      // are one box beside the mark)
+      expect(mark.nextElementSibling?.firstElementChild?.textContent).toBe(w.label);
+      expect(line.querySelector('[data-row-state]')?.textContent).toBe(w.state);
+      expect(line.textContent).toBe(`${w.label}${w.state}${w.counts}${w.needs}`);
+    });
+    expect(rows[0]!.compareDocumentPosition(rows[1]!) & rows[1]!.compareDocumentPosition(rows[2]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // the drawer's People and Chats stay the only buttons of those names
     expect(t.queryAllByRole('button', { name: /^(People|Chats)$/ })).toEqual([]);
   });
 
@@ -144,9 +145,11 @@ describe('the Apps table', () => {
 
   it('a group asking to join: Review opens the drawer on Chats', async () => {
     await apps('channelGroupAsks');
-    const tg = await rowOf('Support chat');
-    expect(tg.getByText(fill(strings['apps.needsMore'], { first: fill(strings['apps.need.requested_one'], { count: 1 }), count: 1 }))).toBeInTheDocument();
-    await userEvent.click(tg.getByRole('button', { name: strings['flow.wait.go.requested'] }));
+    await rowOf('Support chat');
+    // Its own row over the apps, with its answer.
+    const asks = within(document.querySelector<HTMLElement>('[data-app-asks="ch-tg"]')!);
+    expect(asks.getByText(fill(strings['flow.wait.requested_one'], { count: 1 }))).toBeInTheDocument();
+    await userEvent.click(asks.getByRole('button', { name: strings['flow.wait.go.requested'] }));
     const d = await screen.findByRole('dialog', { name: fill(strings['chan.manageTitle'], { name: 'Support chat' }) });
     expect(await within(d).findByRole('table', { name: /Chats of/ })).toBeInTheDocument();
   });

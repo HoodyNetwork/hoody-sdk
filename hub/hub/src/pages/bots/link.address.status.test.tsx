@@ -23,20 +23,20 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 // The terminal frames' clock: the fixture's just-live address started answering 15 s before it.
 const LIVE_NOW = Date.UTC(2026, 10, 11, 9, 0, 0);
 
-/** The banner caption: the "Bot address" label and its one status pill. */
+/** The address row: the address itself and, under it, its one state. */
 async function caption(state?: string): Promise<HTMLElement> {
   await renderPage(page, { ...(state ? { state } : {}), path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
   await screen.findAllByText(/shop-bot/);
   const head = await screen.findByRole('heading', { name: strings['linkGlance.title'] });
-  const glance = within(head.closest('section') as HTMLElement);
-  return glance.getByText(linkWords.address).parentElement as HTMLElement;
+  const address = head.closest('section')?.querySelector('[data-bot-address]') as HTMLElement;
+  return address.parentElement?.parentElement as HTMLElement;
 }
 const ADDRESS_WORDS = [linkWords.working, linkWords.gettingReady, linkWords.notWorking] as const;
 /** The status the caption says, after waiting for the address read to settle on `want`. */
 async function says(state: string | undefined, want: string): Promise<HTMLElement> {
   const c = await caption(state);
   expect(await within(c).findByText(want, undefined, { timeout: 10000 })).toBeInTheDocument();
-  expect(c.textContent).toBe(`${linkWords.address}${want}`);
+  expect([...c.querySelectorAll('[data-row-state]')].map((x) => x.textContent)).toEqual([want]);
   return c;
 }
 

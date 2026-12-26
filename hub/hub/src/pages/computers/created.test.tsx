@@ -82,8 +82,13 @@ describe('computers: when a computer was created', () => {
     expect(hd.textContent).not.toMatch(/Invalid Date|1970/);
   }, 40000);
 
+  it('a computer made three minutes ago says so in minutes', async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1', rules: [atlasWith({ created_at: new Date(WORLD_NOW - 3 * M).toISOString() })] });
+    const hd = await head();
+    expect(within(hd).getByText(phrase('3 minutes ago'))).toBeInTheDocument();
+  }, 40000);
+
   it.each([
-    ['dune', 'dune.00d4', '3 minutes ago'],
     ['ember', 'ember.00e5', '5 hours ago'],
     ['harbor', 'harbor.0118', '2 days ago'],
     ['cedar', 'cedar.00c3', '3 months ago'],

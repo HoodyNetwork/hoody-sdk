@@ -18,16 +18,17 @@ import { attemptFor, heldAttempts, holdAttempt, useAttemptsVersion, type HeldAtt
 import { useMemo } from 'react';
 import type { Api } from './api';
 import { confirmBackend, confirmEnabled, setBackend, setEnabled, type ToggleResult } from './flows-claude';
+import { confirmPlanDefault, setPlanDefault, type PlanPick, type PlanResult } from './planDefault';
 import { agentSettingLock, type ModelAt } from './modelHold';
 import { onlyOn, shownComputer } from './shownGate';
 
 /** The sender of these holds in core: only it lets them go. */
 export const CLAUDE_HOLD_BY = 'ai.claude';
 
-/** What a change sends: Claude Code (or, with `agent`, Antigravity) turned on, or the agent new chats use ('' is Hoody's
- *  own). Both delegated agents share this hold and its lock: the agent new chats use is one setting of the realm, so while a
- *  change of either may still land, neither card sends another. */
-export type ClaudeChange = { kind: 'enabled'; v: boolean; agent?: 'antigravity' } | { kind: 'backend'; v: '' | 'claude' | 'antigravity' };
+/** What a change sends: Claude Code (or, with `agent`, Antigravity) turned on, the agent new chats use ('' is Hoody's
+ *  own), or Claude as the default with its model (planDefault.ts). Both delegated agents share this hold and its lock: the
+ *  agent new chats use is one setting of the realm, so while a change of either may still land, neither card sends another. */
+export type ClaudeChange = { kind: 'enabled'; v: boolean; agent?: 'antigravity' } | { kind: 'backend'; v: '' | 'claude' | 'antigravity' } | ({ kind: 'model' } & PlanPick);
 
 /** The lock of Claude Code's changes on one computer and realm; null when a part cannot be named (nothing is sent). */
 export const claudeLock = (at: ModelAt): string | null => agentSettingLock(CLAUDE_HOLD_BY, at, 'claude');
@@ -41,6 +42,7 @@ function changeOf(meta: unknown): ClaudeChange | null {
   const agent = (meta as { agent?: unknown } | null)?.agent;
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === undefined) return { kind: 'enabled', v: m.v };
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === 'antigravity') return { kind: 'enabled', v: m.v, agent };
+  if (m.kind === 'model' && typeof m.v === 'string') return { kind: 'model', v: m.v, on: true, effort: '' }; // only ever read back
   if (m.kind === 'backend' && (m.v === '' || m.v === 'claude' || m.v === 'antigravity')) return { kind: 'backend', v: m.v };
   return null;
 }
@@ -68,12 +70,16 @@ export function useHeldClaude(at: ModelAt | null): HeldClaude | null {
   }, [lock, version]);
 }
 
+/** Whether the Default model row shows this held change (with its Check again), so the sections below do not say it twice: a
+ *  model of Claude's chosen there, or the way back to Hoody's own. */
+export const heldOnRow = (h: HeldClaude): boolean => h.change?.kind === 'model' || (h.change?.kind === 'backend' && h.change.v === '');
+
 /** A send's result: the flow's, or `held` (refused: a change here is already held) or `not_held` (refused: core could not
  *  keep the hold). Neither refusal sent anything. */
-export type ClaudeHoldResult = ToggleResult | { state: 'held' } | { state: 'not_held' };
+export type ClaudeHoldResult = PlanResult | { state: 'held' } | { state: 'not_held' };
 
 /** A refusal that proves nothing was applied (shown as a failure, never as pending). */
-const definite = (r: ToggleResult): boolean => r.state === 'failed' && r.err.kind !== 'pending' && r.err.code !== 'READ_BACK_FIRST';
+const definite = (r: PlanResult): boolean => r.state === 'kept' || r.state === 'failed' && r.err.kind !== 'pending' && r.err.code !== 'READ_BACK_FIRST';
 
 /** Holds the change, sends it once (the flow: the write, then the read-back) and lets the hold go only on a proved
  *  outcome. The realm the change is sent for is the hold's. The change is sent only if the computer shown did not change
@@ -99,8 +105,8 @@ export async function sendClaude(api: Api, at: ModelAt, change: ClaudeChange, on
     return { state: 'stale' };
   }
   const via = onlyOn(api, chosenOn);
-  const send = change.kind === 'enabled' ? setEnabled(via, at.realm, change.v, change.agent ?? 'claude') : setBackend(via, at.realm, change.v);
-  const r = await send.catch((): ToggleResult => ({ state: 'not_confirmed' }));
+  const send: Promise<PlanResult> = change.kind === 'enabled' ? setEnabled(via, at.realm, change.v, change.agent ?? 'claude') : change.kind === 'model' ? setPlanDefault(via, at.realm, change) : setBackend(via, at.realm, change.v);
+  const r = await send.catch((): PlanResult => ({ state: 'not_confirmed' }));
   if (r.state === 'saved' || definite(r)) hold.release();
   else hold.sent();
   return r;
@@ -113,7 +119,7 @@ export async function sendClaude(api: Api, at: ModelAt, change: ClaudeChange, on
 export async function checkClaude(api: Api, realm: string, held: HeldClaude, on: string): Promise<ToggleResult> {
   const c = held.change;
   const via = onlyOn(api, on);
-  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v, c.agent ?? 'claude') : await confirmBackend(via, realm, c.v);
+  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v, c.agent ?? 'claude') : c.kind === 'model' ? await confirmPlanDefault(via, realm, c.v) : await confirmBackend(via, realm, c.v);
   if (r.state !== 'saved') return r;
   const h = attemptFor(held.id, CLAUDE_HOLD_BY);
   const freed = h ? await h.free('proved', { metaVersion: held.metaVersion }).catch(() => 'unresolved' as const) : 'freed';

@@ -228,7 +228,7 @@ describe('the rounds', () => {
   });
 });
 
-// Found in review: what the rows say while a save is out, and that its editor cannot change under it.
+// What the rows say while a save is out, and that its editor cannot change under it.
 describe('while a save is out', () => {
   it('turning on a value the agent skipped: while the answer is lost, the help no longer says review stays off', async () => {
     await show('{enabled: yes}');

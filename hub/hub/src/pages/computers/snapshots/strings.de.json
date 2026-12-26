@@ -50,6 +50,7 @@
   "zip.title": "Ordner herunterladen",
   "zip.lede": "Jeder Ordner kommt als einzelne .zip-Datei direkt von {{name}} in deinen Browser. Dort siehst du den Fortschritt.",
   "zip.notRunning": "Starte den Computer, um seine Dateien herunterzuladen.",
+  "zip.noKit": "Dieser Computer wurde ohne das Hoody Kit erstellt. Ihm fehlt das Programm „Dateien“, das der Download braucht.",
   "zip.noAddress": "Das Programm „Dateien“ auf diesem Computer hat noch keine Adresse.",
   "zip.field": "Ordner",
   "zip.fieldHelp": "Ein vollständiger Pfad wie /home/me/project.",

@@ -10,7 +10,7 @@
  Vault                 │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
                        │  │ ✓ Two-step sign-in is on.                                                             │█
 On atlas ▾             │  │ i 11 other browsers or devices are signed in.                                [Review] │█
- Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘▀
+ Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘█
  Schedules             │
  Scripts               │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Logs                  │  ◷ Loading…
@@ -28,8 +28,8 @@ Account                │
  Plans & Billing       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Referrals             │
  Keys and tokens       │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
- API                   │  Signing in asks for a code from your       · Backup codes
- Notifications      26 │  authenticator app, or a backup code.       left: 8
+ API                   │  Signing in also asks for a code.           · Backup codes
+ Notifications      26 │                                             left: 8
 ▌Account               │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
  + Rent servers        │  Ask for a code when API keys change                                              [■ on ]

@@ -383,7 +383,8 @@ describe('the Bot\'s own setting', () => {
 
   it('a Bot whose agent is too old to check identity cannot be changed from here', async () => {
     await show(botWith(own, { caps: { botExpect: false, botGateHttp: false, botTurnCancel: false } }));
-    expect(screen.getByText(strings['voice.needsUpdate'])).toBeInTheDocument();
+    // The words stand in one line with the restart that brings the new agent.
+    expect(screen.getByText(strings['voice.needsUpdate'], { exact: false })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: strings['voice.custom'] })).toBeDisabled();
   });
 });

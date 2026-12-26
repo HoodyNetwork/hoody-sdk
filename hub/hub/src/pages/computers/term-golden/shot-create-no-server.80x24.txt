@@ -3,8 +3,8 @@
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  Name                            ┃ plucky-ruby-cobra   [Suggest another name] █
- Leave this blank to use the                                                  █
- suggested name.                                                              █
+ Keep this name or type your                                                  █
+ own.                                                                         █
                                                                               █
  Colour                          ( ) ██ Coral  ( ) ██ Turquoise               █
                                  ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream   █

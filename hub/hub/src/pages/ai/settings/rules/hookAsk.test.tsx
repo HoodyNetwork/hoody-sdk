@@ -189,8 +189,10 @@ describe('hooks: Add asks how, and says plainly where the Agent cannot save', ()
   it('a folder whose own hooks may change: both ways, and one line saying just-me hooks are written by hand', async () => {
     let agent = 0;
     let self = 0;
-    render(<HookHowDialog agentOff={false} localByHand onAgent={() => { agent++; }} onSelf={() => { self++; }} onClose={() => {}} />);
+    render(<HookHowDialog computer="atlas" agentOff={false} localByHand onAgent={() => { agent++; }} onSelf={() => { self++; }} onClose={() => {}} />);
     const dlg = await screen.findByRole('dialog', { name: strings['how.title'] });
+    // What a hook can do is said before anything is chosen.
+    expect(within(dlg).getByText('A hook is a command. It runs on atlas, as you, every time, and it can change or delete files.')).toBeInTheDocument();
     expect(within(dlg).getByText(strings['ask.localNote'])).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`^${strings['how.agent']}`) }));
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`^${strings['how.self']}`) }));
@@ -200,7 +202,7 @@ describe('hooks: Add asks how, and says plainly where the Agent cannot save', ()
   it('only just-me hooks may change: with the Agent cannot be picked and says why; by hand still opens', async () => {
     let agent = 0;
     let self = 0;
-    render(<HookHowDialog agentOff localByHand onAgent={() => { agent++; }} onSelf={() => { self++; }} onClose={() => {}} />);
+    render(<HookHowDialog computer="atlas" agentOff localByHand onAgent={() => { agent++; }} onSelf={() => { self++; }} onClose={() => {}} />);
     const dlg = await screen.findByRole('dialog', { name: strings['how.title'] });
     const withAgent = within(dlg).getByRole('button', { name: new RegExp(`^${strings['how.agent']}`) });
     expect(withAgent).toHaveAttribute('aria-disabled', 'true');

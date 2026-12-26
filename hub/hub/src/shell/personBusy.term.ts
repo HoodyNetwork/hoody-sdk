@@ -11,3 +11,6 @@ export const usePersonBusy: typeof Web.usePersonBusy = () => {
   now.current = layers;
   return useCallback(() => now.current > 0, []);
 };
+
+/** An open layer is all a terminal can tell, so both are one. */
+export const useLayerOpen: typeof Web.useLayerOpen = usePersonBusy;

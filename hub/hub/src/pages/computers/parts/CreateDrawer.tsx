@@ -3,12 +3,12 @@
 // only when changed from the API's default. Environment values are secrets: they are never logged or stored, a refusal
 // never shows the server's text, and the form is dropped when the drawer closes. One create at a time; a create whose
 // answer was lost is "may have gone through".
-import { computerShownState, isRealmLimit, realmLabel, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms } from '@core';
+import { computerShownState, isRealmLimit, realmLabel, reinstalledOffers, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms, useSetupState } from '@core';
 import { FormStateProvider } from '@kit/forms/lock';
 import { useWipeOn } from '@kit/forms/Secret';
-import { FreePlanAvailability, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type OutcomeLike, Form, PRESET_COLORS } from '@kit';
+import { FreePlanAvailability, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type ListMore, type OutcomeLike, Form, PRESET_COLORS, ownerStep } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_FORM, type CreateForm, changed, check, keyNotInstalled, kvmShared } from '../create-logic';
+import { DEFAULT_FORM, type Created, type CreateForm, changed, check, keyNotInstalled, kvmLeftOff, kvmShared, noRamdisk } from '../create-logic';
 import { SSH_KEY_TEXT_MAX, checkSshKey, isBlankSshKeyText, secretLike } from '../ssh-logic';
 import { pressBefore, pressRealm, useCreate, useHostRealm } from '../data';
 import { afterProof, markPress } from '../firstPick';
@@ -21,11 +21,12 @@ import { RealmDot, StatePill } from './Bits';
 import { HostRealm, ProjectAction } from './create/Project';
 import { createReason } from './create/readiness';
 import { Summary } from './create/Summary';
+import { useServersLate } from './create/useServersLate';
 import { Where } from './create/Where';
 import { useCopyForm } from './Drawers';
 import { EnvEditor } from './EnvEditor';
 import layout from './EnvInputs.module.css';
-import { Held } from './Held';
+import { HeldCreate } from './Held';
 import { CreateAiHelp } from './HoodyAiHelp';
 import { MachineMark } from './MachineMark';
 import { NewProject } from './NewProject';
@@ -63,8 +64,11 @@ export function CreateDrawer({
   serverError,
   onServersRetry,
   computers,
+  counted,
   canCopy,
   startFrom,
+  startProject,
+  projectsMore,
   projectsError,
   projectsBusy,
   onProjectsRetry,
@@ -74,17 +78,25 @@ export function CreateDrawer({
   servers: Server[] | undefined;
   serversError: boolean;
   serverError?: unknown;
-  onServersRetry?: () => void;
+  /** Reads the list of servers again; what it returns settles with that read. */
+  onServersRetry?: () => unknown;
   projects: Project[] | undefined;
   realms: Realm[] | undefined;
   onClose: () => void;
   onDone: () => void;
-  /** The person's computers: room counts on dedicated servers, and the Copy from list. */
+  /** The computers of the realm shown, as far as they are read: the Copy from list. */
   computers?: readonly Computer[];
+  /** Every computer of the account, from a list read to its end: the counts on dedicated servers. Absent: no counts. */
+  counted?: readonly Computer[] | undefined;
   /** This login may copy computers: the form offers "A copy of one of yours". */
   canCopy?: boolean;
   /** Opens already copying this computer (back from New project, which the copy opened). */
   startFrom?: Computer;
+  /** The project the person pressed "Add a computer" at: the form (a copy too) stays on it until they pick another, never
+   *  on the default one, and with it gone from the list nothing is sent. */
+  startProject?: string;
+  /** What `projects` leaves out of the account's list (data.ts useAllProjects): the first page is offered at once. */
+  projectsMore?: ListMore | undefined;
   /** The projects list's read error, when it could not be read (nothing can be sent until it is). */
   projectsError?: unknown;
   /** The projects list is being read again (a copy waits for it before it trusts the project). */
@@ -188,12 +200,12 @@ export function CreateDrawer({
   const inUse = (servers ?? []).filter((x) => x.status === 'active' || !x.status);
   const paused = anyServer && inUse.some((x) => !!x.cap && x.cap.max <= 0) && !inUse.some((x) => !!x.cap && x.cap.max > 0 && x.cap.used >= x.cap.max);
   // Make the existing guard against a press begun on a different default visible in the footer.
-  const [movedAt, setMovedAt] = useState(0);
+  const [moved, setMoved] = useState<{ readonly what: 'server' | 'project' } | null>(null);
   useEffect(() => {
-    if (!movedAt) return;
-    const timer = setTimeout(() => setMovedAt(0), MOVED_HOLD_MS);
+    if (!moved) return;
+    const timer = setTimeout(() => setMoved(null), MOVED_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [movedAt]);
+  }, [moved]);
   const patch = (p: Partial<CreateForm>) => setForm((f) => ({ ...f, ...p }));
   // Counts the private keys (and pieces of one) the SSH key field refused since the form was opened: each refusal
   // gives the field a new editor, and after the first one the field is strict (secretLike), as the SSH key drawer's.
@@ -247,7 +259,7 @@ export function CreateDrawer({
       setSrc(null);
       setKitAsk(false);
       setSshError(undefined);
-      setMovedAt(0);
+      setMoved(null);
       create.reset();
       return;
     }
@@ -265,7 +277,7 @@ export function CreateDrawer({
   // server in Where it runs: a server they pressed is never swapped, even the one already shown (a press on it keeps it).
   useEffect(() => {
     if (isOpen && roomiest && (!form.server || (!picked.server && form.server !== roomiest.id))) {
-      if (form.server) setMovedAt(Date.now());
+      if (form.server) setMoved({ what: 'server' });
       patch({ server: roomiest.id });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -281,13 +293,24 @@ export function CreateDrawer({
   // The list decides, never a remembered pick: a project chosen earlier that the current list lacks (deleted, or
   // moved out of this realm) is never sent, and a failed read blocks even over cached rows (the retry shows).
   const listed = projects ?? [];
-  // An untouched default follows the list (the account's default project when listed, else the first); a project
-  // the person picked that the list lost waits for a new pick ('gone'), never another project in its place.
+  // An untouched default follows the list (the account's default project as soon as it is listed, which may be on a later
+  // page; until then the first one shown); a project the person picked that the list lost waits for a new pick ('gone'),
+  // never another project in its place.
+  const home = listed.find((p) => (startProject ? p.id === startProject : p.is_default))?.id;
   const inList = !!form.project && listed.some((p) => p.id === form.project);
   // A project made here is the selection in the very render the list first holds it (its id, never its name), so no
   // press can send to the project shown before it while the effect below writes it into the form.
   const made = want === null ? undefined : listed.find((p) => p.id === want);
-  const chosen = made ? made.id : inList ? form.project : picked.project ? '' : defaultProjectOf(listed);
+  const chosen = made ? made.id : home && !picked.project ? home : inList ? form.project : picked.project || startProject ? '' : defaultProjectOf(listed);
+  // The default moved to another project while the form was open: the same short hold as for a server, so a press begun on
+  // the first one does not send to the second.
+  const shownProjectId = useRef('');
+  useEffect(() => {
+    const before = shownProjectId.current;
+    shownProjectId.current = isOpen ? chosen : '';
+    if (isOpen && before && chosen && before !== chosen && !picked.project && !made) setMoved({ what: 'project' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, chosen]);
   const projectState = projectsError != null ? 'unread' : projects === undefined ? 'loading' : chosen ? 'ok' : listed.length > 0 ? 'gone' : 'none';
   const project = projectState === 'ok' ? chosen : '';
   // A project made here that the list does not hold yet: Get computer waits for it, so the computer never goes to the
@@ -316,8 +339,10 @@ export function CreateDrawer({
   const stateWords = useComputerStateWords(pickable.map(computerShownState));
   const copy = useCopyForm(source, {
     realmNote,
+    startProject,
     serversError, serverError, onServersRetry,
     projects,
+    projectsMore,
     projectsError,
     projectsBusy,
     onProjectsRetry,
@@ -367,7 +392,10 @@ export function CreateDrawer({
       if (x.outcome === 'done') {
         // Created, but the key that was sent is not on it (already on another computer): say so, for longer than a
         // plain toast (the computer was made: a warning, never an error).
-        if (keyNotInstalled(r.body, x.data)) showToast({ tone: 'warn' /* noDetails: the create answered done; the key not being installed is its own fact, not a rejection */, title: t('create.sshNotInstalled'), body: t('create.sshNotInstalledBody') }, SSH_NOTE_MS);
+        const got = x.data as Created | undefined;
+        if (keyNotInstalled(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; the key not being installed is its own fact, not a rejection */, title: t('create.sshNotInstalled'), body: t('create.sshNotInstalledBody') }, WITHOUT_NOTE_MS);
+        // The same for virtual machines that were asked for and are off: where to turn them on.
+        if (kvmLeftOff(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; what it lacks is its own fact, not a rejection */, title: t('create.kvmLeftOff'), body: t('create.kvmLeftOffBody') }, WITHOUT_NOTE_MS);
         onDone();
         onClose();
         void afterProof(made, t);
@@ -396,14 +424,48 @@ export function CreateDrawer({
   const sending = useMemo(() => ({ locked: create.busy, busy: create.busy, outcome: null }), [create.busy]);
   const noPlace = isOpen && !serversError && !!servers && !room.length && !paidWait && !create.held && !copying && !create.busy;
   const availability = useFreePlanStatus(noPlace);
-  // No server at all and an answer (the last one kept through a failed refresh) that offers no Free plan: the paid
-  // choices stand in for a form that cannot make anything. A full or waiting server keeps the form, its "no room" reason
-  // and Get a new server; the old API (legacy) and a read still running keep today's form.
-  // A first read that failed with no answer at all: the read's failure with Try again and the paid links, but only over
+  // No server at all and an answer (the last one kept through a failed refresh) that says what is next: the way to a
+  // server stands in for a form that cannot make anything. A full or waiting server keeps the form, its "no room" reason
+  // and Get a new server; a read still running keeps today's form.
+  // A first read that failed with no answer at all: the read's failure with Try again and the paid list, but only over
   // an untouched form (an edit stays; a blip never unmounts a form being filled in).
-  const choose = noPlace && availability.active && !anyServer && (availability.status
-    ? availability.status.policy !== 'legacy' && !availability.status.offer
-    : availability.failed && !edited && !newDraft);
+  // That answer is about the free server only. A reserved machine has no row in the list of servers, so the account's
+  // setup state is asked too, and first: somebody who has just paid for one is never told to get a server, nor is somebody
+  // whose reservations could not be read. That last one is a failed read too: over an edited form it is a line under the
+  // server row (`unsure`).
+  const setup = useSetupState({ enabled: noPlace && !anyServer });
+  const kind = setup.data?.kind;
+  const gone = kind === 'expired' || kind === 'reinstalled';
+  const pending = kind === 'paidReserved' || (gone && setup.data?.reserved === true);
+  const theirs = pending ? 'paidReserved' : gone && setup.data?.reservedUnread === true ? 'reservedUnread' : kind === 'paidSetup' || kind === 'owned' ? kind : null;
+  const untouched = !edited && !newDraft;
+  const answered = setup.isFetched && (availability.status || (theirs && (theirs !== 'reservedUnread' || untouched)) || (availability.failed && untouched));
+  const next = noPlace && availability.active && !anyServer && answered ? ownerStep(availability.status) : null;
+  // `empty`, or a reinstalled server beside one that takes a computer: a server is ready although the list does not show
+  // it yet, so the form stays.
+  const ready = kind === 'empty' || (kind === 'reinstalled' && reinstalledOffers(setup.data?.room).create);
+  const step = ready ? null : next && (theirs ?? next);
+  const choose = step !== null;
+  const unsure = noPlace && !anyServer && !step && !ready && theirs === 'reservedUnread';
+  // The list of servers is read when the drawer opens. What is awaited after that (a replacement, a place in line, a plan
+  // being set up, a reserved machine) shows in the setup state first: a return to the window reads that state again and
+  // not the list. So each time its answer changes while the list has no server, the list is read once more, and until it
+  // answers the form says that the servers load, never that there is none. A free server that became ready in a named realm
+  // changes only its room there, so that is a part of the answer.
+  const answer = isOpen && !anyServer && kind ? `${kind} ${pending} ${setup.data?.room ?? ''} ${setup.data?.preparing === true}` : undefined;
+  const [seen, setSeen] = useState({ answer, reading: false });
+  if (seen.answer !== answer) setSeen({ answer, reading: !!answer && !!seen.answer && !seen.answer.startsWith('empty') });
+  const readServers = useRef(onServersRetry);
+  readServers.current = onServersRetry;
+  useEffect(() => {
+    if (!seen.reading) return;
+    // A read settles a moment before the page hands its answer over (the query client tells the page in a timer of its
+    // own), so the end of loading waits for one timer too: the older, empty list never shows in between.
+    const end = () => setTimeout(() => setSeen((now) => (now === seen ? { ...now, reading: false } : now)), 0);
+    void Promise.resolve(readServers.current?.()).then(end, end);
+  }, [seen]);
+  const loading = isOpen && !serversError && (servers === undefined || seen.reading);
+  const { late, retry: retryServers } = useServersLate(loading, onServersRetry);
 
   const err = (k: string): string | undefined => (errors[k] ? t(`create.error.${errors[k]}` as never) : undefined);
 
@@ -411,6 +473,7 @@ export function CreateDrawer({
     <ProjectPicker
       label={t('field.project')}
       projects={listed.map((p) => ({ id: p.id, name: p.name, color: computerColor(p) ?? undefined }))}
+      more={projectsMore}
       value={chosen || undefined}
       onChange={(v) => {
         pickGen.current++;
@@ -423,11 +486,11 @@ export function CreateDrawer({
   );
 
   const server = room.find((x) => x.id === form.server);
-  const serverIssue = serversError ? 'unread' : servers === undefined ? 'loading' : server ? null
+  const serverIssue = serversError || late ? 'unread' : servers === undefined || seen.reading ? 'loading' : server ? null
     : paidWait ?? (!anyServer ? 'empty' : room.length === 0 ? 'full' : form.server ? 'pick' : 'loading');
   const shownProject = listed.find((x) => x.id === project);
   const why = createReason(t, {
-    serverIssue, moved: !!movedAt, projectState, projBusy, newDraft, projHeld, awaiting, errors, expand: () => setMore(true),
+    serverIssue, moved: moved?.what, projectState, projBusy, newDraft, projHeld, awaiting, errors, expand: () => setMore(true),
   });
   const draftDirty = !create.held && (edited || newDraft);
 
@@ -440,10 +503,11 @@ export function CreateDrawer({
       // One column of rows: 640 px (md). The "You get" review is the form's last block, in normal flow (never pinned over the fields).
       size="md"
       // Every edit counts (a typed name, a picked server or project, an open New project form), not only More options.
-      dirty={!create.held && (edited || newDraft || (copying && copy.edited))}
+      // With the way to a server in the form's place there is nothing to discard.
+      dirty={!choose && !create.held && (edited || newDraft || (copying && copy.edited))}
       busy={projBusy}
       footer={
-        choose ? null : create.held ? (
+        choose ? undefined : create.held ? (
           <Button variant="secondary" onPress={onClose}>{t('gdel.close')}</Button>
         ) : copying ? (
           <FormFooter {...copy.footer} error={copy.error} />
@@ -452,10 +516,10 @@ export function CreateDrawer({
         )
       }
     >
-      {choose ? <FreePlanAvailability compact onRefresh={availability.refresh} mode={!availability.status ? 'unknown'
-        : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.holding ? 'owned' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />
+      {/* A server that arrived shows in the list of servers, so Refresh reads it too. The setup read brings the free plan's answer along. */}
+      {step ? <FreePlanAvailability size="sm" onRefresh={() => { onServersRetry?.(); return setup.refetch(); }} mode={step} />
       : create.held ? (
-        <Held layout="state" kind="create" name={String(create.held.name ?? '')} onCheck={recheck} onDismiss={create.dismiss} />
+        <HeldCreate name={String(create.held.name ?? '')} onCheck={recheck} onDismiss={create.dismiss} />
       ) : (
       <FormStateProvider value={sending}>
       <Stack gap={4}>
@@ -557,23 +621,28 @@ export function CreateDrawer({
           </SettingRow>
           {/* Where it runs: every server in view with its size and the room it has left; the full ones say why. */}
           <SettingRow label={t('create.where')} help={anyServer && !serversError ? t(server && serverCpuKind(server) === 'dedicated' ? 'create.dedicatedHelp' : 'create.serverHelp') : undefined} align="start" data-create-row="server">
-            <Where
-              servers={servers}
-              issue={serverIssue}
-              error={serverError}
-              retry={onServersRetry}
-              anyServer={anyServer}
-              paused={paused}
-              value={server?.id ?? ''}
-              onChange={(v) => {
-                setPicked((x) => ({ ...x, server: true }));
-                patch({ server: v });
-              }}
-              computers={computers}
-              inRealm={inRealm}
-              onMarket={out.has.market && (anyServer || !paidWait) ? out.market : undefined}
-              upgrade={roomUp}
-            />
+            <Stack gap={2}>
+              {/* With no server in the list, a new one is offered only once it is known that none is on its way: not while
+                  the servers or the account's setup state are read, nor beside one that is awaited or may be. */}
+              <Where
+                servers={seen.reading ? undefined : servers}
+                issue={serverIssue}
+                error={serverError}
+                retry={retryServers}
+                anyServer={anyServer}
+                paused={paused}
+                value={server?.id ?? ''}
+                onChange={(v) => {
+                  setPicked((x) => ({ ...x, server: true }));
+                  patch({ server: v });
+                }}
+                computers={counted}
+                inRealm={inRealm}
+                onMarket={out.has.market && (anyServer || (!paidWait && !loading && !setup.isLoading && theirs === null)) ? out.market : undefined}
+                upgrade={roomUp}
+              />
+              {unsure ? <FreePlanAvailability compact onRefresh={() => { onServersRetry?.(); return setup.refetch(); }} mode="reservedUnread" /> : null}
+            </Stack>
           </SettingRow>
 
           {/* The project is always shown, also when there is only one. With none nothing can be sent: the row says how
@@ -610,7 +679,8 @@ export function CreateDrawer({
 
             <><SettingGroup variant="field" title={t('create.g.machine')}>
               <SettingSwitch label={t('create.autostart')} help={t('create.autostartHelp')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
-              <SettingSwitch label={t('create.ramdisk')} help={t('create.ramdiskHelp')} isSelected={form.ramdisk} onChange={(v) => patch({ ramdisk: v })} />
+              {/* Off on a rented server, which has none. The choice itself stays, for a server picked after it. */}
+              <SettingSwitch label={t('create.ramdisk')} help={t(noRamdisk(server) ? 'ramdisk.rented' : 'create.ramdiskHelp')} isSelected={form.ramdisk && !noRamdisk(server)} isDisabled={noRamdisk(server)} onChange={(v) => patch({ ramdisk: v })} />
               {/* KVM needs a bare-metal server: on shared hardware (a free slice, a paid plan's server) it cannot be turned on,
                   and says why. Already on (picked before the server), it can still be turned off. */}
               <SettingSwitch data-create-row="kvm" label={t('create.kvm')} help={err('kvm') ?? (kvmShared(servers?.find((x) => x.id === form.server)) ? t('create.error.kvmShared') : t('create.kvmHelp'))} isSelected={form.kvm} isDisabled={!form.kvm && kvmShared(servers?.find((x) => x.id === form.server))} onChange={(v) => patch({ kvm: v })} />
@@ -624,10 +694,10 @@ export function CreateDrawer({
                       with the kit off the line is left out (no help line promises a browser terminal without it). */}
                   <TextField key={sshRefusals} focusOnError={sshRefusals > 0} aria-label={t('create.ssh')} multiline rows={3} mono value={form.ssh} onChange={typeSsh} errorMessage={err('ssh')} spellCheck="false" autoComplete="off" {...(form.hoodyKit ? { description: t('create.sshOptional') } : {})} />
                   {/* No address yet: SshKeyHelp says the Connect tab shows it once the computer exists. A key made in the
-                      browser is named for the computer; "Use this key" puts its public line in the field above and folds
-                      the help. While sending, no "Use this key" (the kit helper has no lock of its own): it would change
-                      a field the body already holds. */}
-                  <SshKeyHelp computer={form.name} {...(create.busy ? {} : { onKey: (k: string) => { typeSsh(k); return true; } })} />
+                      browser is named for the computer; downloading it puts its public line in the field above. The form
+                      closes once the computer is made, so the steps for the file stand in the help. While sending, the
+                      field is locked: it would change a text the body already holds. */}
+                  <SshKeyHelp computer={form.name} isDisabled={create.busy} value={form.ssh} saveLabel={t('create.go')} onKey={typeSsh} />
                 </Stack>
               </SettingRow>
               {/* The host realm is always added and shown above as a fact, so it never enters this list or `realms`. */}
@@ -706,8 +776,8 @@ function labelText(id: string): string {
   return 'text' in n ? n.text : id;
 }
 
-/** How long the "created without its SSH key" toast stays (a plain one closes after 4 s). */
-const SSH_NOTE_MS = 20000;
+/** How long a "created without its SSH key" or "without virtual machines" toast stays (a plain one closes after 4 s). */
+const WITHOUT_NOTE_MS = 20000;
 
 function messageFor(code: string | undefined, t: (k: never, v?: never) => string): string | undefined {
   const known = (CODES as readonly string[]).includes(code ?? '');

@@ -1,6 +1,6 @@
-// Vitest: the Inspector's actions sit in the sticky footer (Explain as the one primary, "Around this moment" and
-// "This computer" beside it) and the header's ⋯ menu (the other places plus "Copy for support"). A whole web address
-// is a link with its ids masked; a path stays text.
+// Vitest: the Inspector's actions sit in the sticky footer (Explain as the one primary, "Around this moment" beside it)
+// and the header's ⋯ menu (the places, "This computer" first, plus "Copy for support"). A whole web address is a link
+// with its ids masked; a path stays text.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@app/testing';
 import { supportLine } from './logic';
@@ -46,36 +46,36 @@ describe('Inspector actions', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows Explain as the one primary, Around and This computer beside it in the footer, and More actions in the header', () => {
+  it('shows Explain as the one primary, Around beside it in the footer, More actions and when it happened in the header', () => {
     const onExplain = vi.fn();
     const onAround = vi.fn();
     const links = [place('computer', 'lk.computer'), place('bots', 'lk.bots'), place('script', 'lk.script')];
     renderPane({ ...base, item: visit('/files/a.txt'), onExplain, onAround, links });
     const footerNames = within(footer()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    expect(footerNames).toEqual([table['act.around'], table['lk.computer'], table['act.explain']]);
+    expect(footerNames).toEqual([table['act.around'], table['act.explain']]);
     expect(within(header()).getByRole('button', { name: 'More actions' })).toBeTruthy();
+    // When, how long and where from: one quiet line under the title, said once.
+    expect(header().textContent).toMatch(/\d\d:\d\d.* · 12 ms · /);
+    expect(document.body.textContent?.match(/ · 12 ms · /g)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: table['act.explain'] }));
     expect(onExplain).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: table['act.around'] }));
     expect(onAround).toHaveBeenCalledWith(1_700_000_000_000);
-    fireEvent.click(screen.getByRole('button', { name: table['lk.computer'] }));
-    expect(links[0]?.onPress).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('keeps the other places and Copy for support in ⋯, the copy last; each place runs its own handler', async () => {
+  it('keeps the places and Copy for support in ⋯, this computer first, the copy last; each place runs its own handler', async () => {
     const links = [place('computer', 'lk.computer'), place('bots', 'lk.bots'), place('programs', 'lk.programs')];
     renderPane({ ...base, item: visit('/files/a.txt'), onExplain: () => {}, onAround: () => {}, links });
     await openMore();
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['lk.bots'], table['lk.programs'], table['act.copy']]);
-    for (const [i, label] of [[1, 'lk.bots'], [2, 'lk.programs']] as const) {
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['lk.computer'], table['lk.bots'], table['lk.programs'], table['act.copy']]);
+    for (const [i, label] of [[0, 'lk.computer'], [1, 'lk.bots'], [2, 'lk.programs']] as const) {
       if (!screen.queryByRole('menuitem', { name: table[label] })) await openMore();
       await act(async () => {
         fireEvent.click(screen.getByRole('menuitem', { name: table[label] }));
       });
-      expect(links[i]?.onPress).toHaveBeenCalledTimes(1);
+      expect(links.map((l) => l.onPress.mock.calls.length)).toEqual(links.map((_, n) => (n <= i ? 1 : 0)));
     }
-    expect(links[0]?.onPress).not.toHaveBeenCalled();
   });
 
   it('Copy for support copies the support line of the shown line, the same text the old control copied', async () => {

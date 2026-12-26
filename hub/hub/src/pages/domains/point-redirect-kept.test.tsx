@@ -2,8 +2,9 @@
 // are loading or failed the form says it can't tell, and a saved port sends the redirect as it is; once new redirects are
 // not offered any more, the box still shows, ticked, and only unticking it removes the redirect.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, isOff, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply, type FixtureAnswer, type FixtureRequest } from '@core';
+import { invalidate } from './data';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -206,6 +207,122 @@ describe('Stop pointing says what becomes of the redirect', () => {
     expect(await screen.findByText(KEPT)).toBeTruthy();
     await user.click(screen.getAllByRole('button', { name: strings['point.stop'] })[0]!);
     expect(await screen.findByText(NOT_BACK)).toBeTruthy();
+  }, 60_000);
+});
+
+describe('a point made here with the redirect unticked, then stopped', () => {
+  it('leaves the form as for a new point: the choice the point was made with is no change of the person\'s', async () => {
+    let point: unknown = ada('redirect').point;
+    const sent: string[] = [];
+    await renderPage(page, {
+      path: '/domains/ada.dev?tab=point',
+      rules: [
+        reply(routes.limits, () => offered(true)),
+        reply(routes.domain, () => ok({ ...ada('redirect'), point })),
+        reply(routes.records, () => ok({ items: [], zone_version: 8, etag: 'zone:v8' })),
+        reply(routes.point, (req: FixtureRequest) => {
+          sent.push(String((req.body as { apex?: string }).apex));
+          point = ada('none').point;
+          return ok({ point, publish_status: 'published', https_only: true });
+        }),
+        reply(routes.unpoint, () => { point = null; return ok({ point: null, publish_status: 'published', was_pointed: true }); }),
+      ],
+    });
+    const user = userEvent.setup();
+    const port = () => screen.getByRole('textbox', { name: strings['point.port'] }) as HTMLInputElement;
+    await screen.findByRole('textbox', { name: strings['point.port'] }, { timeout: 20000 });
+    await waitFor(() => expect(findBox()?.disabled).toBe(false));
+    await user.click(findBox()!);
+    await waitFor(() => expect(isOff(save())).toBe(false), { timeout: 10000 });
+    await user.click(save());
+    await waitFor(() => expect(sent).toEqual(['none']));
+    // Read again: the point is as it was sent, so there is nothing to save.
+    await waitFor(() => expect(isOff(save())).toBe(true), { timeout: 10000 });
+    expect(findBox()?.checked).toBe(false);
+    expect(port().value).toBe('3000');
+    await user.click(screen.getAllByRole('button', { name: strings['point.stop'] })[0]!);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['point.stop'] }));
+    await waitFor(() => expect(port().value).toBe('80'), { timeout: 10000 });
+    expect(findBox()?.checked).toBe(true);
+  }, 60_000);
+});
+
+describe('the redirect changed on another device while this form is open', () => {
+  /** The form with a redirect and port 3000; `elsewhere` changes the point as another device would, and this page has read it. */
+  const openLive = async () => {
+    let point = ada('redirect').point;
+    let reads = 0;
+    const sent: Record<string, unknown>[] = [];
+    await renderPage(page, {
+      path: '/domains/ada.dev?tab=point',
+      rules: [
+        reply(routes.limits, () => offered(true)),
+        reply(routes.domain, () => { reads++; return ok({ ...ada('redirect'), point }); }),
+        reply(routes.records, () => ok({ items: [], zone_version: 8, etag: 'zone:v8' })),
+        reply(routes.point, (req: FixtureRequest) => {
+          const body = req.body as { apex: 'redirect' | 'none'; port: number };
+          sent.push(body);
+          point = { ...point, apex: body.apex, port: body.port };
+          return ok({ point, publish_status: 'published', https_only: true });
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    const port = () => screen.getByRole('textbox', { name: strings['point.port'] }) as HTMLInputElement;
+    await screen.findByRole('textbox', { name: strings['point.port'] }, { timeout: 20000 });
+    await waitFor(() => expect(findBox()?.disabled).toBe(false));
+    const elsewhere = async (apex: 'redirect' | 'none', to = point.port) => {
+      const before = reads;
+      point = { ...point, apex, port: to };
+      await act(async () => { await invalidate(['domain']); });
+      await waitFor(() => expect(reads).toBeGreaterThan(before), { timeout: 10000 });
+      await act(async () => { await new Promise((r) => { setTimeout(r, 100); }); });
+    };
+    return { sent, user, port, elsewhere };
+  };
+
+  it('the box was unticked and saved here: a redirect added on another device shows, with nothing to save', async () => {
+    const { sent, user, elsewhere } = await openLive();
+    await user.click(findBox()!);
+    await waitFor(() => expect(isOff(save())).toBe(false), { timeout: 10000 });
+    await user.click(save());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(isOff(save())).toBe(true), { timeout: 10000 });
+    await elsewhere('redirect');
+    await waitFor(() => expect(findBox()?.checked).toBe(true), { timeout: 10000 });
+    expect(isOff(save())).toBe(true);
+  }, 60_000);
+
+  it.each([
+    ['only the redirect', 3000],
+    ['the redirect and the port', 9191],
+  ] as const)('a digit typed and taken back while another device changes %s: Enter shows it and sends nothing', async (_what, to) => {
+    const { sent, user, port, elsewhere } = await openLive();
+    // Unticked and ticked again: touched, and as the point has it.
+    await user.click(findBox()!);
+    await user.click(findBox()!);
+    expect(findBox()?.checked).toBe(true);
+    await user.click(port());
+    await user.type(port(), '7');
+    await elsewhere('none', to);
+    await user.type(port(), '{Backspace}');
+    expect(port().value).toBe('3000');
+    await user.type(port(), '{Enter}');
+    await waitFor(() => expect(findBox()?.checked).toBe(false), { timeout: 10000 });
+    expect(port().value).toBe(String(to));
+    expect(sent).toEqual([]);
+  }, 60_000);
+
+  it('the box unticked and not saved yet: another device\'s port shows, and the person\'s choice stays to be saved', async () => {
+    const { sent, user, port, elsewhere } = await openLive();
+    await user.click(findBox()!);
+    await elsewhere('redirect', 9191);
+    await waitFor(() => expect(port().value).toBe('9191'), { timeout: 10000 });
+    expect(findBox()?.checked).toBe(false);
+    await waitFor(() => expect(isOff(save())).toBe(false), { timeout: 10000 });
+    await user.click(save());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ apex: 'none', port: 9191 });
   }, 60_000);
 });
 

@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents  ▌Automations   Knowledge   Settings
   Workflows  ▌Loops   TODOs
- Loops                      Loops, TODOs and workflows  [+ New loop in a chat…]
- A loop repeats a prompt in one chat on a timer.
+ Loops                                 Loops, TODOs and workflows   + New loop
+ The same request, repeated in one chat for as long as that chat is open.
  !  Loops could not be read                                  Try again  Details
     The service is unavailable right now.
 

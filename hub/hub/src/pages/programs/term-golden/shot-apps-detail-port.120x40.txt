@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Programs  Esc
- Computers             │  Open WebUI  ✗ Port in use                                                   [+ Launch an app]
- Files                 │
- Bots                  │  │ ! Open WebUI is already open, or something else is using its address.
- Email               3 │
- Domains               │  Opens in  Web
- Board                 │  Started   40 minutes ago
- Demo                  │  Source    Registry
- Vault                 │  Handle    b8c9…b8c9  [copy]
+ Computers             │  Open WebUI  ✗ Port in use                                                                 [⋯]
+ Files                 │  Web ·  40 minutes ago
+ Bots                  │
+ Email               3 │  │ ! Open WebUI is already open, or something else is using its address.
+ Domains               │
+ Board                 │  ▸ Details
+ Demo                  │
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │                                                                                        [copy]
-▌Programs              │   $ open-webui serve --port 18080
+On atlas ▾             │  Remove from this list                                                               [Remove]
+▌Programs              │  Only this row goes. Nothing on the computer changes.
  Schedules             │
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │
  Logs                  │
- Tunnels               │  Remove from this list                                                               [Remove]
- Notes                 │  Only this row goes. Nothing on the computer changes.
+ Tunnels               │
+ Notes                 │
  AI    Waiting for you │
  VMs                   │
                        │

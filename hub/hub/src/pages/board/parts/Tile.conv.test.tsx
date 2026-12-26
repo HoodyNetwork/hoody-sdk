@@ -4,13 +4,13 @@
 // a gate arriving in a tile that is not the entered one never takes focus. Part 2: the tile acts: its gate cards decide (Y/N
 // only inside the card), its dense composer sends and stops through the kit's per-chat record (the AI tab's), and Escape in
 // the composer is the composer's until it is empty.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { resetAttemptsForTests, setAttempts } from '@kit/agent/convComposer';
 import kitConv from '@kit/agent/Conversation.strings.en.json';
-import { attemptTarget, attemptsOf, can, provideActiveConversations, type Action, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvRef, type ConvSnapshot, type GateEntry, type SendOutcome } from '@kit';
+import { attemptTarget, attemptsOf, can, provideActiveConversations, type Action, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvRef, type ConvSnapshot, type DraftFile, type GateEntry, type SendOutcome } from '@kit';
 import type { Catalog } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
 import { computerOf } from '../computers';
@@ -63,6 +63,8 @@ function fakeProvider() {
   const decide = vi.fn((..._a: unknown[]) => Promise.resolve<SendOutcome>({ k: 'done' }));
   const sends: { sid: string; d: unknown; answer: (o: SendOutcome) => void }[] = [];
   const stops: { sid: string; answer: (o: SendOutcome) => void }[] = [];
+  /** The files the host holds for the chat's next message (a taken-back message's); none unless a test adds one. */
+  const draftFiles: DraftFile[] = [];
   const watches: { sid: string; w: unknown; rank: unknown }[] = [];
   const resend = vi.fn((..._a: unknown[]) => Promise.resolve<SendOutcome>({ k: 'done' }));
   const retry = vi.fn((..._a: unknown[]) => Promise.resolve<SendOutcome>({ k: 'done' }));
@@ -76,6 +78,7 @@ function fakeProvider() {
         kind: 'session', ref: r, snapshot: () => box.snap, subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; }, watch: (w: unknown, rank: unknown) => { watches.push({ sid: k, w, rank }); },
         can: (a: Action) => can(a, box.snap.facts),
         decide: (g: unknown, d: unknown) => decide(k, g, d),
+        draftFiles: () => draftFiles,
         send: (d: unknown) => new Promise<SendOutcome>((res) => sends.push({ sid: k, d, answer: res })),
         stop: () => new Promise<SendOutcome>((res) => stops.push({ sid: k, answer: res })),
         resend: (p: unknown) => resend(k, p),
@@ -95,7 +98,7 @@ function fakeProvider() {
     },
   };
   const set = (r: ConvRef, s: ConvSnapshot) => { act(() => { const e = of(r); e.snap = s; e.subs.forEach((f) => f()); }); };
-  return { p, opened, set, decide, sends, stops, resend, retry, watches };
+  return { p, opened, set, decide, sends, stops, resend, retry, watches, draftFiles };
 }
 
 function props(i: TileInfo, over: Partial<TileProps> = {}): TileProps {
@@ -571,7 +574,7 @@ describe('a conversation tile: the composer', () => {
     fireEvent.change(box, { target: { value: 'just text' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(fp.sends).toHaveLength(1);
-    expect(fp.sends[0]!.d).toEqual({ text: 'just text' });
+    expect(fp.sends[0]!.d).toEqual({ text: 'just text', inBox: expect.any(Function) });
   });
 
   it('sends the typed text to its own chat, once; done clears the box', async () => {
@@ -585,6 +588,86 @@ describe('a conversation tile: the composer', () => {
     expect(fp.sends[0]).toMatchObject({ sid: 's1', d: { text: 'ship it' } });
     await act(async () => { fp.sends[0]!.answer({ k: 'done' }); await Promise.resolve(); });
     expect(box).toHaveValue('');
+  });
+
+  describe('a typed /clear (it cannot be undone)', () => {
+    const question = () => screen.queryByRole('alertdialog');
+    const answer = (name: string) => { fireEvent.click(within(question()!).getByRole('button', { name })); };
+    /** The tile of an idle chat, "/clear" typed and sent with Enter. */
+    function cleared(typed = '/clear') {
+      render(<Tile {...props(info(), { inside: true })} />);
+      fp.set(REF, snapOf([], 'running', idle));
+      const box = screen.getByRole('textbox');
+      fireEvent.change(box, { target: { value: typed } });
+      fireEvent.keyDown(box, { key: 'Enter' });
+      return box;
+    }
+
+    it('asks first: Cancel sends nothing and keeps the text; Clear sends "/clear" once', async () => {
+      const box = cleared();
+      expect(fp.sends).toHaveLength(0);
+      expect(question()?.textContent).toContain(text('conv.clear.title'));
+      expect(question()?.textContent).toContain(text('conv.clear.body'));
+      answer('Cancel');
+      await waitFor(() => expect(question()).toBeNull());
+      expect(fp.sends).toHaveLength(0);
+      expect(box).toHaveValue('/clear');
+      fireEvent.keyDown(box, { key: 'Enter' });
+      answer(text('conv.clear.confirm'));
+      await waitFor(() => expect(question()).toBeNull());
+      expect(fp.sends).toHaveLength(1);
+      expect(fp.sends[0]).toMatchObject({ sid: 's1', d: { text: '/clear' } });
+      await act(async () => { fp.sends[0]!.answer({ k: 'done' }); await Promise.resolve(); });
+      expect(box).toHaveValue('');
+    });
+
+    it('spaces after it change nothing: it asks, and goes as "/clear"', () => {
+      cleared('/clear  ');
+      expect(fp.sends).toHaveLength(0);
+      answer(text('conv.clear.confirm'));
+      expect(fp.sends[0]!.d).toMatchObject({ text: '/clear' });
+    });
+
+    it("words or a line break after it are not the agent's /clear: they go as typed, with no question", () => {
+      cleared('/clear the cache folder');
+      expect(question()).toBeNull();
+      expect(fp.sends[0]!.d).toMatchObject({ text: '/clear the cache folder' });
+      cleanup();
+      resetAttemptsForTests();
+      cleared('/clear\n');
+      expect(question()).toBeNull();
+      expect(fp.sends[1]!.d).toMatchObject({ text: '/clear\n' });
+    });
+
+    it('a turn that starts while the question is open: Clear sends nothing and says it waits; typing drops the note', async () => {
+      const box = cleared();
+      fp.set(REF, snapOf([], 'running', facts, 't1'));
+      answer(text('conv.clear.confirm'));
+      await waitFor(() => expect(question()).toBeNull());
+      expect(fp.sends).toHaveLength(0);
+      expect(screen.getByText(text('conv.clear.wait'))).toBeInTheDocument();
+      fireEvent.change(box, { target: { value: 'go on' } });
+      expect(screen.queryByText(text('conv.clear.wait'))).toBeNull();
+    });
+
+    it("the chat's draft holds a taken-back message's file: Clear sends nothing (the file would go with it) and says why", async () => {
+      fp.draftFiles.push({ id: 'f1', kind: 'text', name: 'notes.txt', url: null, bytes: 5, lines: 1 });
+      cleared();
+      answer(text('conv.clear.confirm'));
+      await waitFor(() => expect(question()).toBeNull());
+      expect(fp.sends).toHaveLength(0);
+      expect(screen.getByText(text('conv.clear.files'))).toBeInTheDocument();
+    });
+
+    it('a refused one: Send it now asks again, and sends nothing by itself', async () => {
+      cleared();
+      answer(text('conv.clear.confirm'));
+      await act(async () => { fp.sends[0]!.answer({ k: 'refused', code: 'busy' });await Promise.resolve(); });
+      await waitFor(() => expect(question()).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: text('conv.send.again') }));
+      expect(question()?.textContent).toContain(text('conv.clear.title'));
+      expect(fp.sends).toHaveLength(1);
+    });
   });
 
   it("an unknown send holds Send in the tile and in the AI tab's record alike, until Stop tracking", async () => {

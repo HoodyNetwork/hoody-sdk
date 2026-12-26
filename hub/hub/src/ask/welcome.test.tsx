@@ -18,7 +18,7 @@ const shell: ShellData = { realms: [], realmId: 'r1', computers: [] };
 
 function First() {
   const t = useStrings(strings);
-  return <FirstUse computer="blog-1" path="/home" onPick={() => {}} t={t} />;
+  return <FirstUse computer="blog-1" path="/home" allowsAll={null} onPick={() => {}} t={t} />;
 }
 
 async function mount(pages: PageManifest[] = [pg('home'), pg('guide')]) {

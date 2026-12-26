@@ -1,26 +1,26 @@
  ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Logs  Esc
  Computers             │  Files: opened  ● OK                                                                       [⋯]
- Files                 │
- Bots                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Email               3 │  │                                                                                           │
- Domains               │  │         What happened                                                                     │
- Board                 │  │         Nov 11, 08:46 AM · 68 ms · Visits                                                 │
- Demo                  │  │                                                                                           │
- Vault                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-On atlas ▾             │
- Programs              │  Request
- Schedules             │  Method           GET  [copy]
- Scripts               │  Status           200  [copy]
-▌Logs                  │  Request ID       e3f5…5d29  [copy]
- Tunnels               │  Visitor address  93.184.216.225
- Notes                 │  Program          files  [copy]
- AI    Waiting for you │  Address          /download/backup.tar.gz  [copy]
+ Files                 │  Nov 11, 08:46 AM · 68 ms · Visits
+ Bots                  │
+ Email               3 │
+ Domains               │  Request
+ Board                 │  Method           GET  [copy]
+ Demo                  │  Status           200  [copy]
+ Vault                 │  Request ID       e3f5…5d29  [copy]
+                       │  Visitor address  93.184.216.225
+On atlas ▾             │  Program          files  [copy]
+ Programs              │  Address          /download/backup.tar.gz  [copy]
+ Schedules             │
+ Scripts               │
+▌Logs                  │  Details
+ Tunnels               │  Level  info  [copy]
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
-                       │  Details
-                       │  Level  info  [copy]
+                       │
+                       │
                        │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                             [Around this moment]  [This computer]   ✦ Explain
+hub.example.test       │                                                              [Around this moment]   ✦ Explain
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

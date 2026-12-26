@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Feed  !        ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ Feed  BETA
+
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │ ⇗ Open the web Hub to answer the Feed's questions.                         │
+ │ Open the Feed on the web:                                                  │
+ │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/feed                   │
+ │ [c Copy link] [r QR code]                                                  │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

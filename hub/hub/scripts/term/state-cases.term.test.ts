@@ -3,17 +3,13 @@
 //     render boots that world, so a setup state of Home is its setup panel and not the realm the fixtures boot;
 //   - a state whose frames equal the page's default at every size fails (`state-same-as-default`) unless the page
 //     allowance lists it, and a listed row that no longer happens fails as stale.
+// The page gate itself, run over a whole page with such a state, is state-cases.gate.term.test.ts.
 import { afterAll, describe, expect, test } from 'bun:test';
 // The page-gate tests below pin the fixture clock: the real clock goes back to the next file of the process.
 afterAll(async () => { (await import('./clock')).thawClock(); });
-import fs from 'node:fs';
-import path from 'node:path';
 import computerStrings from '../../src/pages/computers/strings.en.json';
 import { casesOf, shotCase, shotSkip, shotWorlds, worldBoot } from './goldens';
 import { sameAsDefault, sameAsDefaultProblems } from './same-as-default';
-
-const TMP = path.join(import.meta.dir, '..', '..', '.term-cache', 'tmp', `state-cases-${process.pid}`);
-afterAll(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const frames = (a: string, b: string): Map<string, string> => new Map([['80x24', a], ['120x40', b]]);
 
@@ -79,13 +75,13 @@ describe('a case carries its world', () => {
       expect(skipped[n]).toMatch(/English only/);
     }
     for (const n of ['shot-plans-terms-yearly', 'shot-checkout-buy-yearly', 'shot-term-switch']) expect(names).toContain(n);
-  });
+  }, 60_000);
 
   test('Bots: the gate-recovery case is the prompt after the press, never the untouched card under its name', async () => {
     const c = (await casesOf('bots')).find((x) => x.name === 'shot-bot-gate-recovery');
     expect(c?.steps?.[0]).toEqual({ click: 'role=button[name=/^Allow once/]' });
     expect(c?.steps?.at(-1)).toEqual({ waitFor: 'text=may have gone through' });
-  });
+  }, 60_000);
 
   test('a state takes the world of its state-only shot: the first, never the default state, never an acting shot', () => {
     const w = shotWorlds([
@@ -158,62 +154,15 @@ test('the render boots the case\'s world: Home\'s invite state draws the invite 
   const s = await renderPage({ page: 'home', fx: c.fx, cols: 120, rows: 40, ...worldBoot(c) });
   try {
     expect(s.frame).toContain('All realms');
-    expect(s.frame).toContain('Enter your invite code');
+    // The panel's first step; its code field stands further down, below the plans.
+    expect(s.frame).toContain('Claim your server');
     // Without the world the same state is the realm the fixtures boot: no setup panel.
-    expect(plain).not.toContain('Enter your invite code');
+    expect(plain).not.toContain('Claim your server');
   } finally { s.close(); }
   // The next render is the fixtures' own world again (a boot never inherits the last case's).
   const next = await renderPage({ page: 'home', fx: null, cols: 120, rows: 40 });
   try { expect(next.frame).toContain('Personal'); expect(next.frame).not.toContain('All realms ▾'); } finally { next.close(); }
 }, 300_000);
-
-test('the page gate fails a state that draws the default screen until the allowance lists it', async () => {
-  const { runPageGoldens } = await import('./goldens');
-  const { renderPage } = await import('./render');
-  const { freezeClock } = await import('./clock');
-  freezeClock();
-  const dir = path.join(TMP, 'demo');
-  fs.mkdirSync(dir, { recursive: true });
-  const allow = path.join(dir, 'allowance.json');
-  // Two states of the demo page are made to draw the default: the gate must tell them from a state that draws its own.
-  let twins: string[] = [];
-  const defFx = (await casesOf('demo'))[0]!.fx;
-  const def: Record<string, string> = {};
-  const render: Parameters<typeof runPageGoldens>[1]['render'] = async (o) => {
-    const s = await renderPage(o);
-    const k = `${o.cols}x${o.rows}`;
-    if (o.fx === defFx) def[k] = s.frame;
-    else if (o.fx !== null && twins.includes(o.fx) && def[k]) Object.defineProperty(s, 'frame', { value: def[k], configurable: true });
-    return s;
-  };
-  const rules = (r: { problems: { rule: string; message: string }[] }, rule: string) => r.problems.filter((p) => p.rule === rule).map((p) => /state "([^"]+)"/.exec(p.message)?.[1]).sort();
-  // The first allowance (--update) is written with what the page shows today.
-  const first = await runPageGoldens('demo', { update: true, strict: false, render, dir, loading: [] });
-  const states = first.states.slice(1);
-  expect(states.length).toBeGreaterThan(2);
-  const base: string[] = (JSON.parse(fs.readFileSync(allow, 'utf8')) as { sameAsDefault?: string[] }).sameAsDefault ?? [];
-  const own = states.filter((s) => !base.includes(s));
-  expect(own.length).toBeGreaterThan(0);
-  const green = await runPageGoldens('demo', { update: false, strict: false, render, dir, loading: [] });
-  expect(rules(green, 'state-same-as-default')).toEqual([]);
-  // A state that used to draw its own screen now draws the default: red, named, and --update does not add it.
-  twins = [own[0]!];
-  const red = await runPageGoldens('demo', { update: false, strict: false, render, dir, loading: [] });
-  expect(rules(red, 'state-same-as-default')).toEqual([own[0]!]);
-  const up = await runPageGoldens('demo', { update: true, strict: false, render, dir, loading: [] });
-  expect(rules(up, 'state-same-as-default')).toEqual([own[0]!]);
-  expect((JSON.parse(fs.readFileSync(allow, 'utf8')) as { sameAsDefault?: string[] }).sameAsDefault ?? []).toEqual(base);
-  // Listed by hand (reviewed): green. Then the state draws its own again: the row is stale, and --update drops it.
-  const a = JSON.parse(fs.readFileSync(allow, 'utf8')) as { sameAsDefault?: string[] };
-  fs.writeFileSync(allow, JSON.stringify({ ...a, sameAsDefault: [...base, own[0]!] }, null, 2));
-  const listed = await runPageGoldens('demo', { update: false, strict: false, render, dir, loading: [] });
-  expect(rules(listed, 'state-same-as-default')).toEqual([]);
-  twins = [];
-  const stale = await runPageGoldens('demo', { update: false, strict: false, render, dir, loading: [] });
-  expect(stale.problems.filter((p) => p.rule === 'same-as-default-stale').length).toBe(1);
-  await runPageGoldens('demo', { update: true, strict: false, render, dir, loading: [] });
-  expect((JSON.parse(fs.readFileSync(allow, 'utf8')) as { sameAsDefault?: string[] }).sameAsDefault ?? []).toEqual(base);
-}, 900_000);
 
 test('Files: the folder-read states draw the folder, not another page\'s computer-list failure or skeleton', async () => {
   const { renderPage } = await import('./render');

@@ -1,6 +1,7 @@
 // Ports & addresses tab: the summary plate first (who can open the web addresses, said once, with the two figures:
 // ports and aliases), then the open ports, then the aliases, each as a list of rows (a mark, the name, one quiet state,
-// a quiet line with the address, the row's one button and its menu).
+// a quiet line with the address, the row's one button and its menu). Between them, where the API has them, the
+// computer's free addresses: Domains' own section with its own changes, as on Programs' Ports & aliases.
 //
 // Who can open a web address is the computer's own access rule (the proxy decides per computer and project, not per
 // port), so it is said once, in the glance, with View access rules opening the read-only access drawer. The word says
@@ -14,8 +15,9 @@
 // A row: line 1 is the port with its program and, opposite, its kind; line 2 the address with its controls, the port's
 // aliases and Create alias. The same rows at every width (the kit's rail rows), so nothing drops when the pane narrows.
 import { aliasAtPort as toPort, useCan } from '@core';
-import { AddressField, AnatomySection, Band, Button, DataTable, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
-import { useMemo, useState } from 'react';
+import { AddressField, AnatomySection, artPorts, Band, Button, DataTable, Drawing, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { useCallback, useMemo, useState } from 'react';
+import { ComputerAddresses, useComputerAddresses } from '../../domains/links';
 import { useAliases, useRuntime } from '../data';
 import { featureValue } from '../features-logic';
 import { access as accessOf, aliasHost, bucket } from '../logic';
@@ -29,7 +31,7 @@ import { TabColumn } from './TabA';
 export type PortsOverlay = 'realms' | 'ssh' | 'rename' | 'colour' | 'copy' | 'delete' | 'alias' | 'editAlias' | 'removeAlias' | 'domain';
 
 const listenerCol = createColumnHelper<Listener>();
-const KIND_ICON: Record<Listener['kind'], IconName> = { web: 'globe', local: 'lock', other: 'server' };
+const KIND_ICON: Record<Listener['kind'], IconName> = { web: 'globe', local: 'lock', other: 'port' };
 const KIND_TONE: Record<Listener['kind'], Tone> = { web: 'ok', local: 'neutral', other: 'neutral' };
 
 /** In the Aliases notices, while an alias is under a minute old: its name and the shared DNS note. A notice,
@@ -56,6 +58,8 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
   const who = t(`access.word.${accessOf(c).state}`);
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
+  const appOf = useCallback((port: number) => { const l = yours?.find((x) => x.port === port); return l && !l.kit ? l.program ?? null : null; }, [yours]);
+  const addresses = useComputerAddresses({ computer: c.id, project: c.project_id, name: c.name, appOf });
   // The agent comes with the Hoody Kit and is reached on the AI page: named only where both are there.
   const agent = usePageLink('ai') !== null && featureValue(c, 'hoody_kit') === true;
 
@@ -222,13 +226,18 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             railLayout={{ standalone: true }}
             railTextWord
             countLabel={(n) => (system ? t('count.portsSystem', { ports: t('count.ports', { count: n }), system: t('ports.system', { count: system }) }) : t('count.ports', { count: n }))}
-            empty={<EmptyState icon="globe" size="sm" title={t('ports.empty')} body={t(agent ? 'ports.emptyBodyAgent' : 'ports.emptyBody')} />}
+            empty={<EmptyState icon="port" size="sm" picture={<Drawing art={artPorts} />} title={t('ports.empty')} body={t(agent ? 'ports.emptyBodyAgent' : 'ports.emptyBody')} />}
             // A Hoody kit program's port gets no alias (AliasDrawer refuses one too), and a token without the alias
             // right is offered none here, as the section's own button.
-            actions={(l): RowActionEntry[] => (canAccess && l.kind === 'web' && !l.kit ? [{ id: 'alias', label: t('alias.make'), inline: true, opens: true, onAction: () => onOverlay('alias', { port: l.port }) }] : [])}
+            actions={(l): RowActionEntry[] => l.kind !== 'web' || l.kit ? [] : [
+              ...(canAccess ? [{ id: 'alias', label: t('alias.make'), inline: true, opens: true, onAction: () => onOverlay('alias', { port: l.port }) }] : []),
+              ...(addresses ? [addresses.give(l.port)] : []),
+            ]}
           />
         ) : null}
       </AnatomySection>
+
+      {addresses ? <ComputerAddresses {...addresses.shown} headingStyle="group" /> : null}
 
       <AnatomySection
         headingStyle="group"

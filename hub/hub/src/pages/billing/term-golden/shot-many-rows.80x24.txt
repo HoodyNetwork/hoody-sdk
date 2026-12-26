@@ -13,12 +13,12 @@
  │    Available balance               │  │                                   │
  │   $42.50                           │  │ T Tokyo Workshop                  │
  │                                    │  │   Rental ends Nov 14, 2026        │
- │                                    │  │                                   │
- │   Pays for servers and domains.    │  │ S Staging 1                       │
- │   Bonus and Referral credit        │  │   Renews Nov 22, 2026             │
- │   normally pay for servers only.   │  │                                   │
- │   Review AI usage                  │  │ Manage servers and renewals       │
- │                                    │  │                                   │
+ │   Pays for servers and domains.    │  │                                   │
+ │   Bonus and Referral credit        │  │ S Staging 1                       │
+ │   normally pay for servers only.   │  │   Renews Nov 22, 2026             │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │ Manage servers and renewals       │
  │   Your reservations                │  │                                   │
  └────────────────────────────────────┘  └───────────────────────────────────┘
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

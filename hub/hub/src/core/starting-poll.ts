@@ -1,13 +1,15 @@
 // How often a computer that is on its way is asked about: one rule for Home (a first computer that is being prepared) and
 // for the shell (a listed computer that is starting, shell/startingWatch.ts). Often at first, then slowly, then no more.
 
-/** Every `ms` for the first `max` checks (3 minutes), then every `slowMs`, until `untilMs` after the wait was first seen.
- *  Tests shorten it. */
-export const startingPoll = { ms: 5000, max: 36, slowMs: 60_000, untilMs: 3_600_000 };
+/** Every `ms` for the first `max` checks (3 minutes), then three times as slow for `midMax` more (7 minutes: a server that has to
+ *  be set up first takes that long, and its computer should not wait for the slow pace to be noticed), then every `slowMs`,
+ *  until `untilMs` after the wait was first seen. Tests shorten it. */
+export const startingPoll = { ms: 5000, max: 36, midMax: 28, slowMs: 60_000, untilMs: 3_600_000 };
 
 /** The wait before the next check, after `asked` checks. */
 export function startingWaitMs(asked: number): number {
-  return asked < startingPoll.max ? startingPoll.ms : startingPoll.slowMs;
+  const { ms, max, midMax, slowMs } = startingPoll;
+  return asked < max ? ms : asked < max + midMax ? Math.min(3 * ms, slowMs) : slowMs;
 }
 
 /** The wait a refusal asks for (Retry-After) in ms, 0 when it names none: an agent's comes in ms, the platform's in seconds. */

@@ -7,18 +7,18 @@
  ━━━━━━━━━────────────────────────────────────────────────────────────────────█
                                                                               █
  (•) Hoody Agent                                                              █
-     Opens a draft in chat. Press Send when ready.                            █
+     Works in the chat of this Hub.                                           █
  ( ) Your own agent                                                           █
-     Connect once in Set up, then copy and paste.                             █
+     Claude Code, Codex or any other.                                         █
                                                                               █
- Acts on                                                                      ▀
- Computer  None chosen yet               Realm     ■ Personal f1f1…f1f1 [copy]
-
- i No computer is chosen on this page yet, so each prompt asks your agent to
-   ask you which one first. Choose a computer to name it in the prompts.
-   Open Computers
+ It asks you which computer to use.                                           █
+ Open Computers                                                               ▀
 
  Choose a task
 
+ Work on my notes
+ It asks you what you want first.
+  ✦ Ask Hoody Agent   [Copy]
+ ▸ Show prompt
  ──────────────────────────────────────────────────────────────────────────────
  Skills in the Guide                                          Hide on this page

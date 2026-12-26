@@ -1,4 +1,3 @@
-import { ReceiptHead } from '../concept/ReceiptHead';
 // Extend rental (?extend=<the rental's whole id>, over Wallet & usage; `from`: where it closes to): adds days to one of
 // the account's own bare-metal rentals, active or on hold (POST /rentals/{id}/extend). The lengths and prices are the
 // rental's own price list (the list price, never a first-payment discount); the wallet check and Add funds are the
@@ -7,7 +6,7 @@ import { ReceiptHead } from '../concept/ReceiptHead';
 // never extend twice or charge more. A send whose answer is lost "may have gone through": the dialog holds it, with
 // Check again (a read of the rental only) and Stop tracking. The terminal and the standalone Hub send no payment: they
 // show where to finish it.
-import { isFramed, isStandalone, sendProved, servedHubUrl, useCan } from '@core';
+import { hostEnv, isFramed, isStandalone, sendProved, servedHubUrl, useCan } from '@core';
 import {
   Button,
   ChoiceCards,
@@ -20,6 +19,7 @@ import {
   type LedgerRow,
   LinkButton,
   Row,
+  RowNote,
   Skeleton,
   Stack,
   followPageLink,
@@ -281,16 +281,26 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
       () => undefined,
     );
 
+  // The read before a send, while it is out: a read that waits for the connection (paused offline) ends it at once as a
+  // failed read, so nothing is sent or charged when the connection comes back, and the dialog is never left on
+  // "Extending" (as in TermSwitchDialog).
+  const readWaiting = useRef<(() => void) | null>(null);
+  const paused = rentals.fetchStatus === 'paused';
+  useEffect(() => {
+    if (paused) readWaiting.current?.();
+  }, [paused]);
   const send = async () => {
     if (sending.current || settling.current || finished.current || !rental || !picked || banned || held || waiting || block || gone || !mayExtend) return;
     sending.current = true;
     setBusy(true);
     try {
       // Bound to what was shown: a read that fails sends nothing; a rental gone, ended or changed is shown again.
-      const read = await rentals.refetch().then(
-        (r) => r,
-        () => null,
-      );
+      const read = await new Promise<Awaited<ReturnType<typeof rentals.refetch>> | null>((done) => {
+        readWaiting.current = () => done(null);
+        if (paused) return done(null);
+        rentals.refetch().then(done, () => done(null));
+      });
+      readWaiting.current = null;
       if (!read || read.isError) {
         setOutcome({ kind: 'not_sent', message: t('ext.readFailed') });
         return;
@@ -476,27 +486,17 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
     else followPageLink(link, go);
   };
 
-  const serverName = rental?.name || '—';
+  // The title names the server and the ledger the charge: here only when the rental ends now, and what a hold means.
   const hasEnd = !!rental && !rental.free;
-  const facts = rental ? (
-    <ReceiptHead
-      icon="calendar"
-      label={t('ext.server')}
-      value={serverName}
-      tone={picked && (!block || held) ? 'purchase' : 'selection'}
-      meta={picked && (!block || held) ? { label: t('ext.cap'), value: cents(picked.cents), inLedger: true } : undefined}
-    >
-      {(hasEnd || rental.status === 'hold') && (
-        <Stack gap={1}>
-          {hasEnd && (
-            <bdi>
-              {t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn')}: <bdi>{day(rental.endMs)}</bdi>
-            </bdi>
-          )}
-          {rental.status === 'hold' && <bdi>{t('ext.holdNote')}</bdi>}
-        </Stack>
+  const facts = rental && (hasEnd || rental.status === 'hold') ? (
+    <Stack gap={1}>
+      {hasEnd && (
+        <RowNote>
+          {t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn')}: <bdi>{day(rental.endMs)}</bdi>
+        </RowNote>
       )}
-    </ReceiptHead>
+      {rental.status === 'hold' && <RowNote>{t('ext.holdNote')}</RowNote>}
+    </Stack>
   ) : null;
 
   // Locked while a send runs or its outcome is unknown (an outcome of this visit, or a hold core kept).
@@ -510,9 +510,12 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
           id: 'line',
           label: t('ext.chargeNow'),
           amount: (
-            <Row align="center" gap={1}>
-              <Money cents={picked.cents} />
+            // The web's amounts share one end edge. In a terminal the line itself puts the amount at its end, and a row as
+            // wide as the line would cut the label and the amount.
+            <Row align="center" justify={hostEnv().browserPage === true ? 'end' : 'start'} gap={1}>
+              {/* Before the amount, so every amount of the list ends on one edge. */}
               <InfoTip text={t('ext.priceRule')} subject={t('ext.chargeNow')} />
+              <Money cents={picked.cents} />
             </Row>
           ),
         },

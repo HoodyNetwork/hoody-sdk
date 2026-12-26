@@ -3,7 +3,7 @@
 // card stays square, and so does a card that holds a table. Card-table rows get the Home card body padding.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -119,7 +119,7 @@ describe('each card frames itself in --card-edge, its former border colour', () 
     expect(lay).not.toMatch(/(?:^|})\s*\.widget\s*\{/);
   });
   it.each([
-    ['Panel, Widget, settings section, both summaries', lay, FRAME, 'var(--hx-panel-line)'],
+    ['Panel, Widget, settings section, both summaries', lay, FRAME, 'var(--card-frame, var(--hx-panel-line))'],
     ['Panel danger', lay, '.panelDanger', 'var(--hx-danger-fill)'],
     ['settings danger', lay, '.settingsDanger', 'var(--hx-danger-fill)'],
     ['StatTile', disp, '.stat', 'var(--hx-panel-line)'],
@@ -129,6 +129,12 @@ describe('each card frames itself in --card-edge, its former border colour', () 
     const body = rule(css, sel);
     expect(decl(body, '--card-edge')).toBe(colour);
     expect(decl(body, 'border') ?? decl(body, 'border-color')).toMatch(/var\(--card-edge\)$/);
+  });
+  it("no stylesheet of the Hub sets --card-frame, so Hoody's own looks draw the frame in --hx-panel-line", () => {
+    // Only a person's own look may set it (kit/theme/look).
+    const sheets = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
+    expect(sheets.length).toBeGreaterThan(50);
+    expect(sheets.filter((f) => /--card-frame\s*:/.test(read(f)))).toEqual([]);
   });
   it('a headless Widget keeps its natural height with the edge as a child (no :only-child)', () => {
     expect(decl(rule(lay, '.widget:not(:has(> .widgetHead)) > .widgetBody'), 'max-height')).toBe('none');

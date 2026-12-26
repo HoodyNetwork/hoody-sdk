@@ -6,12 +6,13 @@ import {
   useDrawerParam, useGo, usePaneWidth, useSearchParam, useSubPath, useStrings, Button, type PaneRange, type RailNavItem,
 } from '@kit';
 import { use, useEffect, useMemo, useRef, type FulfilledReactPromise, type PendingReactPromise, type RejectedReactPromise } from 'react';
-import { heldEverywhere, sendingMode } from './logic';
+import { hostEnv, useMailSummary } from '@core';
+import { heldEverywhere, parseSummary, sendingMode } from './logic';
 import { ONE_PANE_MAX_PX } from './onePane';
 import { DomainsFailed, NotYetState, composeWait, domainsDown, mailNotYet, receiveOnlyText, sectionStrip, sharedToSendFrom, useFreeServerWay, useMailCtx } from './parts/common';
 import { sendOff } from './parts/access.pure';
 import { ComposeHost, ComposeScope } from './parts/Compose';
-import { MailboxRail } from './parts/MailboxRail';
+import { MailboxRail, type MailboxRailProps } from './parts/MailboxRail';
 import s from './parts/MailList.module.css';
 import { MailList } from './parts/MailList';
 import { useRegionHeight } from './regionHeight';
@@ -68,20 +69,33 @@ function loadSettings(): SettingsLoad {
   return settingsLoad;
 }
 
-// The rail starts at its narrowest (people can widen it; a dragged width is kept per person).
-const RAIL: PaneRange = { min: 200, max: 360, def: 200 };
+// People can drag the rail's width; a dragged one is kept per person. `def: 0` is "nobody set one": the page then takes
+// railStart, which depends on its width.
+const RAIL: PaneRange = { min: 200, max: 360, def: 0 };
 const PAGE_MIN = 560;
+/** The width at which an ordinary address (26 characters) and its unread number stand on one line. */
+const RAIL_ROOMY = 264;
+
+/** The rail's width while nobody has set one: roomy, except where that would take the place of an open email. On a page
+ *  too narrow for the list and the email side by side the rail stays beside the email, at its narrowest; on one where the
+ *  narrowest rail just leaves room for both it takes only what is over. (Between the two the rail gives way to the email
+ *  whatever its width: railGivesWay.) A terminal keeps the narrowest: its columns are scarce. */
+export function railStart(layoutW: number | undefined): number {
+  if (hostEnv().browserPage !== true || layoutW === undefined || layoutW <= ONE_PANE_MAX_PX) return RAIL.min;
+  if (layoutW - RAIL.min <= ONE_PANE_MAX_PX) return RAIL_ROOMY;
+  return Math.max(RAIL.min, Math.min(RAIL_ROOMY, layoutW - ONE_PANE_MAX_PX - 1));
+}
 
 type Section = 'mail' | 'addresses' | 'domains' | 'forwarding' | 'hooks' | 'senders' | 'usage';
 const SECTIONS: readonly { id: Section; href: string; icon: RailNavItem['icon'] }[] = [
   { id: 'mail', href: '/mail', icon: 'inbox' },
-  { id: 'addresses', href: '/mail/addresses', icon: 'mail' },
+  { id: 'addresses', href: '/mail/addresses', icon: 'at' },
   { id: 'domains', href: '/mail/domains', icon: 'globe' },
   { id: 'forwarding', href: '/mail/forwarding', icon: 'forward' },
   { id: 'hooks', href: '/mail/hooks', icon: 'link' },
   // People who write to you (blocked, allowed, unsubscribed); what your plan allows and how much of it is used.
   { id: 'senders', href: '/mail/senders', icon: 'account' },
-  { id: 'usage', href: '/mail/usage', icon: 'wallet' },
+  { id: 'usage', href: '/mail/usage', icon: 'gauge' },
 ];
 const SUB_OBJECT = new Set(['mailbox', 'domain', 'hook']);
 
@@ -162,6 +176,14 @@ function SettingsScreens({ screen, parts }: { screen: ScreenRef; parts: Settings
   }
 }
 
+/** The rail's inboxes, their unread numbers from the summary (read again after every change to an email), as the left
+ *  menu's count is; a mailbox it does not name keeps its own. */
+function RailInboxes({ mailboxes, open }: MailboxRailProps) {
+  const summary = useMailSummary().data;
+  const counts = new Map((summary === null ? null : parseSummary(summary))?.mailboxes.map((m) => [m.id, m.inbox]));
+  return <MailboxRail mailboxes={mailboxes.map((m) => ({ ...m, unread: { ...m.unread, inbox: counts.get(m.id) ?? m.unread.inbox } }))} open={open} />;
+}
+
 export default function MailPage() {
   const t = useStrings(strings);
   const sub = useSubPath('/mail');
@@ -184,11 +206,11 @@ export default function MailPage() {
   const [railW, setRailW] = usePaneWidth('mail', 'rail', RAIL);
   const layoutW = useElementWidth(layoutRef, !narrow);
   const range = useMemo<PaneRange>(() => {
-    if (layoutW === undefined) return RAIL;
+    if (layoutW === undefined) return { ...RAIL, def: railStart(undefined) };
     const room = Math.max(RAIL.min, Math.min(RAIL.max, layoutW - PAGE_MIN));
-    return { min: RAIL.min, max: room, def: Math.min(RAIL.def, room) };
+    return { min: RAIL.min, max: room, def: Math.min(railStart(layoutW), room) };
   }, [layoutW]);
-  const railShown = Math.min(railW, range.max);
+  const railShown = Math.min(railW || range.def, range.max);
 
   const fwdShown = ctx.usage === undefined || ctx.usage.forwarding !== 'off';
   // Email not offered yet: only Mail is offered (every other section would say the same), and no rail or strip draws it.
@@ -206,6 +228,9 @@ export default function MailPage() {
   // The account stopped and the key come before the plan's words (no plan or free server would lift them).
   const composeOff = notReady ?? (noBox ? t('compose.noBoxYet') : sendOff(t, ctx) ?? (mode === 'none' ? receiveOnlyText(t, ctx.usage, freeGo) : mode === 'reply_only' ? t('compose.replyOnly') : heldEverywhere(ctx.usage, sharedToSendFrom(ctx.mailboxes)) ? t('compose.offHeld') : undefined));
   const go = useGo();
+  // The rail's inboxes: a mailbox being deleted is no inbox any more (Addresses lists it, with its way back); the one
+  // whose mail is open stays, so the rail still says where the person is.
+  const inboxes = (ctx.mailboxes ?? []).filter((m) => m.address && (m.state !== 'deleting' || m.id === mailbox));
   const compose = () => (screen.id === 'mail' ? openNew('1') : go('/mail?new=1'));
 
   // Compose heads the rail on every screen, so the sections never move. One accent per view: the accent on the Inbox
@@ -242,9 +267,7 @@ export default function MailPage() {
             nav={<RailNav label={t('rail')} items={items} />}
             handle={handle}
           >
-            {ctx.canRead && ctx.mailboxes?.some((m) => m.address) && (
-              <MailboxRail mailboxes={ctx.mailboxes} open={section === 'mail' && !boxP ? mailbox : undefined} />
-            )}
+            {ctx.canRead && inboxes.length > 0 && <RailInboxes mailboxes={inboxes} open={section === 'mail' && !boxP ? mailbox : undefined} />}
           </RailPane>
         )}
         <ContentRegion>

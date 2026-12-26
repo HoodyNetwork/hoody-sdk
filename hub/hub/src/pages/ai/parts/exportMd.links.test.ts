@@ -8,7 +8,7 @@ const W: ExportWords = {
   untitled: 'Untitled chat', you: 'You', assistant: 'Assistant', earlier: 'Earlier messages are not included.', unfinished: 'Not finished when exported.',
   cut: (n) => `Cut: ${n} characters not included.`, attached: (n) => `Attached: ${n}`,
   step: { ok: 'done', failed: 'failed', running: 'running', unknown: 'may have run' },
-  decided: { once: 'Allowed once', session: 'Allowed for this chat', deny: 'Denied', answered: 'Answered', declined: 'Declined', elsewhere: 'Decided elsewhere', ended: 'Ended before your answer applied' },
+  decided: { once: 'Allowed once', session: 'Allowed for this chat', deny: 'Denied', answered: 'Answered', declined: 'Declined', elsewhere: 'Decided elsewhere', notUsed: 'Your answer was not used', ended: 'Ended before your answer applied' },
 };
 const reply = (text: string): ConvBlock => ({ k: 'reply', key: 'r1', text, streaming: false, final: true, cost: null, at: null });
 const summary = (text: string): ConvBlock => ({ k: 'summary', key: 's1', text });

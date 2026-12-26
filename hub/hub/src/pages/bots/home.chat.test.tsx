@@ -8,7 +8,7 @@ import { act, render, renderPage, screen, userEvent, within } from '@app/testing
 import { CoreQueryProvider, answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { badgeCount, homeCanTake, homeLack, setupSteps, waitingOf } from './chatFlow';
+import { badgeCount, homeCanTake, homeLack, lostSend, setupSteps, waitingOf } from './chatFlow';
 import { homeListFields } from './parts/HomeField.term';
 import { homeListFields as webHomeListFields } from './parts/HomeField';
 import { resetCodesForTests } from './codes';
@@ -355,6 +355,34 @@ describe('Chats: the home chat in force, and the hint while there is none', () =
     expect(calls).toEqual([{ action: 'homeSet', target: 'cht-ana', channelId: 'ch-x' }]);
   }, 60_000);
 
+  it('a result that was not sent (last_error result_not_sent): said with its time and where to read it and why, and no home chat is offered', async () => {
+    const { change } = stub();
+    const at = new Date(Date.now() - 3 * 60_000).toISOString();
+    await mount(<ChatsSection channel={chan({ chatRows: [anaDm], lastError: { code: 'result_not_sent', at } })} change={change} />);
+    const line = screen.getAllByRole('status').filter((x) => x.textContent?.includes(fill(strings['chan.lost.result'], { when: '3 minutes ago' })));
+    expect(line).toHaveLength(1);
+    expect(within(line[0]!).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /home chat/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  }, 60_000);
+
+  it('a last error this page does not know: said plainly with its code and time, and no home chat is offered', async () => {
+    const { change } = stub();
+    const at = new Date(Date.now() - 3 * 60_000).toISOString();
+    await mount(<ChatsSection channel={chan({ chatRows: [anaDm], lastError: { code: 'something_new', at } })} change={change} />);
+    expect(screen.getAllByText(fill(strings['chan.lost.other'], { code: 'something_new', when: '3 minutes ago' }))).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /home chat/ })).toBeNull();
+  }, 60_000);
+
+  it('an error the chats show themselves, or one without a time, adds no line', () => {
+    const at = '2026-12-02T09:00:00Z';
+    for (const code of ['chat_refused', 'chat_migrated', 'origin_missing', 'no_home_chat']) expect(lostSend({ lastError: { code, at } }), code).toBeNull();
+    expect(lostSend({ lastError: { code: 'result_not_sent', at: '' } })).toBeNull();
+    expect(lostSend({})).toBeNull();
+    expect(lostSend({ lastError: { code: 'result_not_sent', at } })).toBe('result');
+    expect(lostSend({ lastError: { code: 'something_new', at } })).toBe('other');
+  });
+
   it('no hint on an agent that says nothing, with a home in force, or before the app has an owner', async () => {
     const { change } = stub();
     const { rerender } = await mount(<ChatsSection channel={chan({})} change={change} />);
@@ -452,7 +480,7 @@ describe('the apps list and Setup', () => {
 
   it('on the page: the list names the wait, Setup says why and names the automatic home', async () => {
     await renderPage(page, { state: 'channelHomeMissing', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
-    expect(await screen.findByRole('row', { name: new RegExp(strings['apps.need.home']) })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: (n) => n.includes(strings['flow.wait.home']) })).toBeInTheDocument();
   }, 60_000);
 
   it('Setup with no home: the verdict says updates are not sent', async () => {

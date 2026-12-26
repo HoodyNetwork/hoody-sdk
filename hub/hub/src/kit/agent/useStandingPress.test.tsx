@@ -1,12 +1,13 @@
 // useStandingPress on the approval card: a pointer press on a choice that allows counts only on a button that has stood where it is
 // for a moment; Deny and the keyboard always count. The test's document has no layout, so the places are given here (without
 // one the guard judges nothing). In a browser: pages/bots/activity.line.spec.ts.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import strings from './Conversation.strings.en.json';
 import modes from './ApprovalMode.strings.en.json';
 import { GateAllowAll, GateCard, type CardProps } from './GateCard';
+import { GATE_ARM } from './gateArm';
 import { STANDING } from './useStandingPress';
 
 let now = 0;
@@ -31,7 +32,7 @@ const allow = () => button(strings['agent.allowOnce']);
 const nextFrame = () => new Promise<void>((done) => { requestAnimationFrame(() => done()); });
 
 describe('useStandingPress', () => {
-  it('a card just drawn: a press on Allow once or Allow for this session does nothing and shows nothing; a moment later it counts', async () => {
+  it('a card just drawn: a press on Allow once or Allow for this session does nothing and does not look pressed; a moment later it counts', async () => {
     const p = props();
     render(<GateCard {...p} />);
     await nextFrame();
@@ -92,6 +93,58 @@ describe('useStandingPress', () => {
     expect(read, 'before the drawing').toBe(0);
     for (const f of [...frames.values()]) f(now);
     expect(read, 'in the drawing').toBe(buttons);
+  });
+
+  it('the moment is no shorter than the one in which the host takes no answer', () => {
+    expect(STANDING.ms).toBeGreaterThanOrEqual(GATE_ARM.ms);
+  });
+
+  it('a choice that becomes ready keeps its waiting look until a press on it counts', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const looks = () => ['agent.allowOnce', 'agent.allowSession'].map((k) => button(strings[k as 'agent.allowOnce']).hasAttribute('data-standing'));
+      const loading = { text: 'Loading the whole command' };
+      const { rerender } = render(<GateCard {...props({ part: loading })} />);
+      await nextFrame();
+      now += 5_000;
+      expect(allow()).toBeDisabled();
+      // The whole call is read: the choices open.
+      rerender(<GateCard {...props()} />);
+      expect(allow()).toBeEnabled();
+      expect(looks()).toEqual([true, true]);
+      expect(button(strings['agent.deny'])).not.toHaveAttribute('data-standing');
+      await nextFrame();
+      now += STANDING.ms - 1;
+      act(() => { vi.advanceTimersByTime(STANDING.ms - 1); });
+      expect(looks()).toEqual([true, true]);
+      now += 1;
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(looks()).toEqual([false, false]);
+      // Not ready again: the button's own look, nothing left of this one.
+      rerender(<GateCard {...props()} />);
+      await nextFrame();
+      expect(looks()).toEqual([false, false]);
+      rerender(<GateCard {...props({ part: loading })} />);
+      expect(looks()).toEqual([false, false]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a press that does not count is said, once it has ended; the press that counts takes the words away', async () => {
+    const p = props();
+    render(<GateCard {...p} />);
+    await nextFrame();
+    const words = () => screen.queryByText(strings['agent.pressEarly']);
+    fireEvent.pointerDown(allow(), { pointerType: 'mouse', button: 0 });
+    expect(words(), 'nothing moves under a finger that is down').toBeNull();
+    fireEvent.click(allow());
+    expect(words()).toHaveAttribute('role', 'status');
+    // Above the buttons: under them it would lift the card of a phone, and the next tap at the same place would hit Deny.
+    expect(words()!.compareDocumentPosition(allow()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(p.onDecide).not.toHaveBeenCalled();
+    now += STANDING.ms;
+    await userEvent.click(allow());
+    expect(p.onDecide).toHaveBeenCalledWith('once');
+    expect(words()).toBeNull();
   });
 
   it('Allow everything waits the same', async () => {

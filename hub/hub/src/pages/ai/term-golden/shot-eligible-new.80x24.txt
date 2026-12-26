@@ -4,10 +4,10 @@
  What should we do?
 
 
- · No computers yet
-   Everything on this page runs on one of your computers, and this account
-   has none yet.
-    Get a computer
+ · AI chats run on a computer.
+   Take a shared plan, or rent a whole machine.
+    Get a server   Have an invite code?
+
 
 
 

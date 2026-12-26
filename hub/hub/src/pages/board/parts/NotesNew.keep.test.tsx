@@ -470,6 +470,28 @@ describe('other answers that settle while the kept Board is hidden', () => {
     expect(loads).toBe(2);
   });
 
+  it('a create whose answer was lost, then the step opened again while Notes cannot be read: Check again checks the page and reads Notes again', async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    send = () => ({ ok: false, err: { kind: 'unreachable', code: 'NETWORK', pending: true } });
+    const first = render(<Shown on>{step({ onPick })}</Shown>);
+    await pressCreate(user);
+    await screen.findByRole('button', { name: F['outcome.check']! });
+    first.unmount();
+    let nodes = 0;
+    const s0 = sent[0]!;
+    (fake.api as { load: unknown }).load = async () => { loads++; throw new Error('unreachable'); };
+    (fake.api as { node: unknown }).node = async () => { nodes++; return { ok: true, body: { id: s0.id, type: 'page', parentId: s0.parentId, name: s0.attributes.name } }; };
+    render(<Shown on>{step({ onPick })}</Shown>);
+    await screen.findByText(S['picker.notesNew.state.cantTell']!);
+    const before = loads;
+    await user.click(screen.getByRole('button', { name: F['outcome.check']! }));
+    await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
+    expect(nodes).toBe(1);
+    expect(loads).toBe(before + 1);
+    expect(sent).toHaveLength(1);
+  });
+
   it('in StrictMode (effects run twice) the step opens, sends once and adds one tile', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();

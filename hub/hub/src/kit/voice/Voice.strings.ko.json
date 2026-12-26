@@ -1,7 +1,7 @@
 {
   "mic.label": "말하기",
   "mic.why.notSetUp": "이 Bot에 음성 기능이 설정되지 않았어요",
-  "mic.why.agentOld": "이 컴퓨터의 에이전트는 아직 말할 수 없어요. 컴퓨터 페이지에서 업데이트하세요",
+  "mic.why.agentOld": "이 컴퓨터의 에이전트는 아직 말할 수 없어요.",
   "mic.why.ownTab": "말하려면 Hub를 별도 탭에서 여세요",
   "bar.label": "말하기",
   "hold.idle": "길게 눌러 말하기",

@@ -54,13 +54,25 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
   const [refusedName, setRefusedName] = useState<string | null>(null);
   // The form starts from the alias as listed: when the drawer opens on an alias, and once its row has been read.
   const known = row !== undefined;
+  const listedName = row?.name ?? '';
+  const listedPort = row && aliasAtPort(row) ? String(row.port) : '';
+  const filled = useRef({ name: '', port: '' });
   useEffect(() => {
-    setName(row?.name ?? '');
-    setTyped(row && aliasAtPort(row) ? String(row.port) : '');
+    setName(listedName);
+    setTyped(listedPort);
+    filled.current = { name: listedName, port: listedPort };
     setRefusedName(null);
     edit.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, alias, known]);
+  // Somebody else changed the alias meanwhile: a field the person has not touched follows the newer list, so Save never
+  // sends an old value back. What was typed stays.
+  useEffect(() => {
+    const was = filled.current;
+    filled.current = { name: listedName, port: listedPort };
+    setName((v) => (v === was.name ? listedName : v));
+    setTyped((v) => (v === was.port ? listedPort : v));
+  }, [listedName, listedPort]);
 
   const atPort = row !== undefined && aliasAtPort(row);
   const port = atPort ? editPort(typed) : null;

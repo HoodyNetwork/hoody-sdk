@@ -6,7 +6,7 @@ import { FreePlanAvailability } from '@kit';
 // server the card offers the two ways to a paid one (Offers.tsx); in line for a free server, Compare paid plans swaps the
 // topics for every plan (planChooser.tsx), and each plan's Choose opens Billing's own checkout.
 import { proxyDomain } from '@core';
-import { Band, Button, CanvasPage, CHAT_SLOTS, ChatNames, CopyButton, CountryFlag, ErrorDetails, Heading, InfoTip, Link, LinkButton, Row, RowNote, Stack, errorSentence, formatDateTime, SegmentedControl, TextButton, useContainerNarrow, useErrorInfo, usePageLink, useStrings, type IconName, type ActionCard, type LoadTourProps, type PageLink } from '@kit';
+import { Band, Button, CanvasPage, CHAT_SLOTS, ChatNames, CopyButton, CountryFlag, ErrorDetails, Heading, InfoTip, Link, LinkButton, Row, RowNote, Stack, errorSentence, formatDateTime, SegmentedControl, TextButton, useContainerNarrow, useErrorInfo, usePageLink, useStrings, type IconName, type ActionCard, type PageLink } from '@kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Arrival, WaitDetails, sceneFor } from './arrival';
 import { BuyServer, Offers, OrInvite, useOfferWays, useOnSale } from './Offers';
@@ -29,7 +29,7 @@ import strings from './strings.en.json';
 const CARD_ICON: Readonly<Record<CardId, IconName>> = {
   computers: 'computer',
   programs: 'hoody-services',
-  files: 'files',
+  files: 'kit-files',
   agent: 'sparkle',
   bots: 'bot',
   scripts: 'scripts',
@@ -283,10 +283,21 @@ export default function OnboardingPage() {
   );
 }
 
+/** What stands in the topics' place once Compare paid plans is pressed. */
+interface PlansPanel {
+  /** The panel's caption; also its accessible name. */
+  label: string;
+  /** The way back to the topics. */
+  back: { label: string; onPress: () => void };
+  /** At the head row's end: Monthly | Yearly. */
+  end?: ReactNode;
+  children: ReactNode;
+}
+
 /** Compare paid plans: the button under the two offers while the person is in line, and once pressed every paid plan in
  *  the topics' place (the way back and the Monthly | Yearly switch in their head row). The plans are read only while the
  *  button shows. */
-function useSkipTour(skip: boolean): Partial<Pick<LoadTourProps, 'panel'>> & { opener?: ReactNode } {
+function useSkipTour(skip: boolean): { opener?: ReactNode; panel?: PlansPanel } {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState<'1' | '12'>('1');

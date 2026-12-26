@@ -212,6 +212,16 @@ describe('parseRunDetail: a run with its steps, or null', () => {
       { id: 'check', ok: false, timedOut: true, ms: null, inTok: null, outTok: null, error: parseRun(row({ error: 'exit\u001b[31m 1\n' }))?.error },
     ]);
   });
+  it('reads the single answer as the agent sends it: no `realm` (only the list has it), its realm is `realm_id`, none is global', () => {
+    const { realm: _stampedOnTheListOnly, ...single } = row({ status: 'completed', finished_at: T1 });
+    expect(parseRunDetail({ run: { ...single, realm_id: 'global', steps: [step()] } })).toMatchObject({ run: { realm: 'global' }, steps: [{ id: 'build' }] });
+    expect(parseRunDetail({ run: { ...single, steps: [step()] } })?.run.realm).toBe('global');
+    expect(parseRunDetail({ run: { ...single, realm_id: R1, steps: [step()] } })?.run.realm).toBe(R1);
+    for (const realm_id of [null, 5, '', 'nowhere']) expect(parseRunDetail({ run: { ...single, realm_id } }), String(realm_id)).toBeNull();
+    // A realm that is there is still held against realm_id, and a list row without one is still refused.
+    expect(parseRunDetail({ run: { ...single, realm: 'global', realm_id: R1 } })).toBeNull();
+    expect(parseRun({ ...single, realm_id: 'global' })).toBeNull();
+  });
   it('a run without steps has none (an empty list, never invented)', () => {
     expect(parseRunDetail({ run: row() })?.steps).toEqual([]);
   });

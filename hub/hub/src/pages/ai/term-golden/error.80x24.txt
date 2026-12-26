@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY  AI  !          ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
   New chat
- ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
+ ▌  Chats ●     Agents     Automations     Knowledge     Settings
  / Search               Filters ▾
  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
  ▾ Needs you · 1
@@ -10,7 +10,7 @@
        Fix the failing checkout tests
        2 minutes ago
       Review the release notes
-      3 hours ago ·  Claude Code
+      3 hours ago ·  Claude
  ▾ Yesterday · 1
       Answer the support ticket
       yesterday ·  Bot support-desk

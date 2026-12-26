@@ -8,11 +8,11 @@
  Board                 │  3 apps  [↻ Refresh]
  Demo                  │
  Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌ B btop                           ✗ Error               Terminal        [Open again]       ⋯
+                       │  ▌   btop                           ✗ Error               Terminal        [Open again]       ⋯
 On atlas ▾             │      Installed
-▌Programs              │    S sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+▌Programs              │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
  Schedules             │      pkgx
- Scripts               │    O Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+ Scripts               │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
  Logs                  │      Registry
  Tunnels               │
  Notes                 │

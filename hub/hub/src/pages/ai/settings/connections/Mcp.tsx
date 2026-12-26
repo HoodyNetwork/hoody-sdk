@@ -9,10 +9,11 @@
 // (McpImport.tsx) is previewed first and sent as previewed, checked like any change.
 import { onBump, useCurrentComputer, type Target } from '@core';
 import {
-  ActionBar, Band, Button, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, LeaveGuard, OutcomeBanner,
-  RadioGroup, Row, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type RowActionEntry,
+  ActionBar, artPlug, Band, Button, CellLines, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, ErrorState, Facts, Icon, LeaveGuard, MarkCell, OutcomeBanner,
+  RadioGroup, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type IconName, type RowActionEntry,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { useSettingsHold } from '../rules/data';
 import { PlaceFolder, usePlaceFolder } from '../rules/Place';
 import { type SettingsAt } from '../rules/Session';
@@ -99,11 +100,12 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
   const head = (
     <ActionBar
       label={t('more')}
-      primary={{ id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', disabledReason: addReason, onPress: () => press.current?.add() }}
+      // No accent here: the page has one at most, and it is GitHub's while no account is there yet (Accounts.tsx).
       secondary={[
         { id: 'import', label: t('import'), icon: 'upload', opens: 'dialog', disabledReason: addReason, onPress: () => press.current?.import() },
-        { id: 'reconnect', label: t('reconnect'), icon: 'reload', disabledReason: offs.reconnect === null ? undefined : t(offs.reconnect), onPress: () => press.current?.reconnect() },
+        { id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', leads: true, disabledReason: addReason, onPress: () => press.current?.add() },
       ]}
+      menu={[{ id: 'reconnect', label: t('reconnect'), icon: 'reload', onAction: () => press.current?.reconnect(), ...(offs.reconnect === null ? {} : { isDisabled: true, disabledReason: t(offs.reconnect) }) }]}
     />
   );
 
@@ -111,13 +113,16 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
     <Widget size="l" tall title={t('title')} description={t('description', { computer })} actions={head}>
       <Stack gap={4}>
         <SettingGroup label={t('place')}>
-          <SettingRow label={t('place')}>
-            <SegmentedControl
-              label={t('place')}
-              items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
-              value={place}
-              onChange={setPlace}
-            />
+          <SettingRow label={t('place')} help={t(place === 'folder' ? 'place.folderHelp' : 'place.realmHelp')}>
+            {({ helpId }) => (
+              <SegmentedControl
+                label={t('place')}
+                aria-describedby={helpId}
+                items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
+                value={place}
+                onChange={setPlace}
+              />
+            )}
           </SettingRow>
           {place === 'folder' && (
             <SettingRow label={t('place.folder')} wide>
@@ -125,16 +130,6 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
             </SettingRow>
           )}
         </SettingGroup>
-        {/* Where the list comes from: facts of the place, never a strip of prose. */}
-        <Facts
-          label={t('facts.label')}
-          layout="spec"
-          columns={1}
-          items={[
-            { label: t('facts.from'), value: place === 'folder' ? t('facts.from.folder', { computer }) : t('facts.from.realm', { computer }) },
-            { label: t('facts.open'), value: t('facts.open.value') },
-          ]}
-        />
         <HeldNotice write={write} t={t} />
         <HeldElsewhere write={write} t={t} go={(cwd) => { if (cwd === '') setPlace('realm'); else { goTo(cwd); setPlace('folder'); } }} />
         {at === null ? (
@@ -160,6 +155,16 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
         ) : (
           <Listing key={placeKey ?? ''} computer={computer} at={at} list={shown} hold={hold} write={write} t={t} reload={() => void list.refetch()} bind={bind} />
         )}
+        {/* How the page reads the list: nothing a person needs for a decision, so it is folded, under the list. */}
+        <Disclosure title={t('facts.label')}>
+          <Facts
+            label={t('facts.label')}
+            items={[
+              { label: t('facts.from'), value: place === 'folder' ? t('facts.from.folder', { computer }) : t('facts.from.realm', { computer }) },
+              { label: t('facts.open'), value: t('facts.open.value') },
+            ]}
+          />
+        </Disclosure>
       </Stack>
     </Widget>
   );
@@ -226,6 +231,8 @@ function scopeText(s: McpScope | null, t: T, realmPlace: boolean): string {
   if (s === null) return t('scope.none');
   return s === 'user' && realmPlace ? t('scope.userRealm') : word(t, `scope.${s}`);
 }
+/** A program on this computer, or an address somewhere else. */
+const markOf = (s: McpServer): IconName => (s.transport === 'stdio' ? 'terminal' : 'globe');
 function stateText(s: McpServer, t: T): string {
   if (s.revoked) return s.revokedReason ? t('state.revoked', { reason: s.revokedReason }) : t('state.revokedNoReason');
   if (!s.enabled) return t('state.off');
@@ -413,10 +420,33 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
 
   const columns = useMemo(
     () => [
-      col.display({ id: 'name', header: t('col.name'), meta: { minWidth: 160, wraps: true, list: 'primary', listWraps: true }, cell: (c) => `${c.row.original.name} · ${word(t, `kind.${c.row.original.transport}`)}` }),
-      col.display({ id: 'effect', header: t('col.effect'), meta: { minWidth: 240, wraps: true, list: 'meta', listWraps: true }, cell: (c) => effectText(effectOf(c.row.original), computer, t) }),
+      // The server's name and, under it, what it runs here or where it sends (whole: that is what a person decides on). Its
+      // kind is the mark, and in words in Details.
       col.display({
-        id: 'state', header: t('col.state'), meta: { list: 'status' },
+        id: 'name', header: t('col.name'), meta: { ...TABLE_NAME, minWidth: 260 },
+        cell: (c) => (
+          <MarkCell weight="strong" mark={<Icon name={markOf(c.row.original)} size="sm" />}>
+            <CellLines>
+              {c.row.original.name}
+              <RowNote>{effectText(effectOf(c.row.original), computer, t)}</RowNote>
+            </CellLines>
+          </MarkCell>
+        ),
+      }),
+      col.display({
+        id: 'nameInList', header: t('col.name'), meta: LIST_NAME,
+        cell: (c) => (
+          <MarkCell weight="strong" gutter={false}>
+            <CellLines>
+              {c.row.original.name}
+              <RowNote>{effectText(effectOf(c.row.original), computer, t)}</RowNote>
+            </CellLines>
+          </MarkCell>
+        ),
+      }),
+      col.display({ id: 'mark', header: t('col.name'), meta: LEAD, cell: (c) => <Icon name={markOf(c.row.original)} tone="muted" /> }),
+      col.display({
+        id: 'state', header: t('col.state'), meta: { minWidth: 200, grow: 0, priority: 1, list: 'meta' },
         cell: (c) => {
           const s = c.row.original;
           return <StatusPill tone={s.revoked ? 'danger' : s.enabled && s.connected ? 'ok' : 'neutral'}>{stateText(s, t)}</StatusPill>;
@@ -517,8 +547,8 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
           noViewMenu
           presentation="auto"
           countLabel={(n) => t('count', { count: n })}
-          // No server yet: the table's own empty state, which points at the header's Add (the one primary).
-          empty={<EmptyState icon="server" title={t('empty.title')} body={t('empty.body')} size="sm" />}
+          // No server yet: the table's own empty state, which points at the header's Add.
+          empty={<EmptyState icon="server" picture={<Drawing art={artPlug} />} title={t('empty.title')} body={t('empty.body')} size="sm" />}
           toolbarNote={waiting ? t('waiting') : undefined}
         />
       )}

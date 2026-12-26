@@ -12,23 +12,14 @@ const fake = vi.hoisted(() => ({
   checkAgain: vi.fn(),
   forget: vi.fn(() => true),
   dismissRenew: vi.fn(async (_held?: unknown) => undefined),
-  dismissClaim: vi.fn(async (_held?: unknown) => undefined),
   renewHolds: [{ vars: { id: 's1', auto_renew: true }, hold: 'h-renew' }] as unknown[],
-  claimHolds: [{ vars: {}, hold: 'h-claim' }] as unknown[],
   renewFreed: true,
-  claimFreed: true,
   renewAsked: [] as unknown[],
   leave: vi.fn(),
   run: vi.fn(),
   refetch: vi.fn(),
   readBack: vi.fn(),
   serverRenew: true,
-  bonusOn: false,
-  bonusData: { enabled: true, github_linked: true, amount_usd: '10.00', claimed: false } as Record<string, unknown>,
-  bonusRefetch: vi.fn(),
-  bonusClaim: vi.fn(),
-  claimReadBack: vi.fn(),
-  claimPending: false,
   renewPending: false,
   loadGate: null as null | Promise<void>,
   dropReturn: vi.fn(),
@@ -69,34 +60,6 @@ vi.mock('./data', async (orig) => {
     },
     dropPaymentReturn: () => fake.dropReturn(),
     leaveTo: (u: string) => fake.leave(u),
-    useBonus: () => (fake.bonusOn ? { data: fake.bonusData, isPending: false, isError: false, refetch: fake.bonusRefetch } : a.useBonus()),
-    useClaimBonus: () => {
-      const [pending, setPending] = useState(fake.claimPending);
-      if (!fake.bonusOn) return a.useClaimBonus();
-      return {
-        running: false,
-        pending,
-        run: async () => {
-          const r = await fake.bonusClaim();
-          if (r.outcome === 'pending') setPending(true);
-          return r;
-        },
-        readBack: async () => {
-          const ok = await fake.claimReadBack();
-          if (ok) setPending(false);
-          return ok;
-        },
-        settle: vi.fn(),
-        discard: vi.fn(),
-        holds: async () => fake.claimHolds,
-        dismissHeld: async (held: unknown) => {
-          await fake.dismissClaim(held);
-          const freed = fake.claimFreed;
-          if (freed) setPending(false);
-          return freed;
-        },
-      };
-    },
     useAutoRenew: () => {
       const [pending, setPending] = useState(fake.renewPending);
       return {
@@ -154,7 +117,6 @@ const unknownTopup: Res = { ok: false, word: { k: 'top.unknown' }, unknown: true
 beforeEach(() => {
   for (const f of [
     fake.dismissRenew,
-    fake.dismissClaim,
     fake.forget,
     fake.submit,
     fake.checkAgain,
@@ -166,19 +128,11 @@ beforeEach(() => {
     f.mockReset();
   fake.serverRenew = true;
   fake.renewHolds = [{ vars: { id: 's1', auto_renew: true }, hold: 'h-renew' }];
-  fake.claimHolds = [{ vars: {}, hold: 'h-claim' }];
   fake.renewFreed = true;
-  fake.claimFreed = true;
   fake.renewAsked = [];
   fake.held = null;
   fake.loadGate = null;
   fake.dropReturn.mockReset();
-  fake.bonusOn = false;
-  fake.bonusRefetch.mockReset();
-  fake.bonusClaim.mockReset();
-  fake.claimReadBack.mockReset();
-  fake.claimReadBack.mockResolvedValue(true);
-  fake.claimPending = false;
   fake.renewPending = false;
   fake.refetch.mockResolvedValue({ isError: false });
   fake.readBack.mockResolvedValue(true);
@@ -454,32 +408,6 @@ describe('auto-renew override', () => {
   });
 });
 
-describe('bonus claim left unknown', () => {
-  it('goes back to a plain claim once a good read shows the offer still open', async () => {
-    fake.bonusOn = true;
-    fake.bonusClaim.mockResolvedValueOnce({ outcome: 'pending' });
-    fake.bonusRefetch.mockResolvedValue({ isError: false, data: fake.bonusData });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['bonus.ghBonusClaim'] }));
-    const check = await screen.findByRole('button', { name: strings['bonus.ghBonusCheck'] });
-    await userEvent.click(check);
-    expect(await screen.findByRole('button', { name: strings['bonus.ghBonusClaim'] })).toBeInTheDocument();
-    expect(fake.bonusClaim).toHaveBeenCalledTimes(1);
-  });
-
-  it('stays on Check again when the read itself failed', async () => {
-    fake.bonusOn = true;
-    fake.bonusClaim.mockResolvedValueOnce({ outcome: 'pending' });
-    fake.claimReadBack.mockResolvedValue(false);
-    fake.bonusRefetch.mockResolvedValue({ isError: true, data: undefined });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['bonus.ghBonusClaim'] }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['bonus.ghBonusCheck'] }));
-    await waitFor(() => expect(fake.bonusRefetch).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: strings['bonus.ghBonusCheck'] })).toBeInTheDocument();
-  });
-});
-
 describe('core locks survive a remount', () => {
   it('renew: a change core still holds locks every row\'s renew menu item and offers Check again, before anything is pressed', async () => {
     fake.renewPending = true;
@@ -519,51 +447,6 @@ describe('core locks survive a remount', () => {
     await screen.findByText(strings.renewUnknown);
     expect(screen.queryByText(strings['subs.toggleErr'])).toBeNull();
     expect(screen.getAllByText(strings.renewUnknown)).toHaveLength(1);
-  });
-
-  it('bonus: a held claim has a warned Dismiss that frees it only after the confirm', async () => {
-    fake.bonusOn = true;
-    fake.claimPending = true;
-    fake.bonusRefetch.mockResolvedValue({ isError: false, data: fake.bonusData });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['hold.dismiss'] }));
-    const ask = await screen.findByRole('alertdialog');
-    expect(fake.dismissClaim).not.toHaveBeenCalled();
-    await userEvent.click(within(ask).getByRole('button', { name: strings['hold.dismissConfirm'] }));
-    await waitFor(() => expect(fake.dismissClaim).toHaveBeenCalledTimes(1));
-    expect(fake.dismissClaim).toHaveBeenCalledWith([{ vars: {}, hold: 'h-claim' }]);
-  });
-
-  it('bonus: a Dismiss whose hold moved on keeps the offer unknown', async () => {
-    fake.bonusOn = true;
-    fake.claimPending = true;
-    fake.claimFreed = false;
-    fake.bonusRefetch.mockResolvedValue({ isError: false, data: fake.bonusData });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['hold.dismiss'] }));
-    const ask = await screen.findByRole('alertdialog');
-    await userEvent.click(within(ask).getByRole('button', { name: strings['hold.dismissConfirm'] }));
-    await waitFor(() => expect(fake.dismissClaim).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole('button', { name: strings['hold.dismiss'] })).toBeInTheDocument();
-  });
-
-  it('bonus: a claim core still holds shows Check again on mount; its read-back settles the lock, then a plain claim', async () => {
-    fake.bonusOn = true;
-    fake.claimPending = true;
-    fake.bonusRefetch.mockResolvedValue({ isError: false, data: fake.bonusData });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['bonus.ghBonusCheck'] }));
-    await waitFor(() => expect(fake.claimReadBack).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole('button', { name: strings['bonus.ghBonusClaim'] })).toBeInTheDocument();
-  });
-
-  it('bonus: a refusal behind an unread claim is that claim still unknown, not the generic error', async () => {
-    fake.bonusOn = true;
-    fake.bonusClaim.mockResolvedValueOnce({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['bonus.ghBonusClaim'] }));
-    await screen.findByRole('button', { name: strings['bonus.ghBonusCheck'] });
-    expect(screen.queryByText(strings['bonus.ghBonusError'])).toBeNull();
   });
 });
 

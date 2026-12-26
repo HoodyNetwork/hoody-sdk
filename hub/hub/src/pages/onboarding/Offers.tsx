@@ -144,7 +144,7 @@ function SharedCard({ t, read, accent, href }: { t: T; read: OfferRead<SharedOff
       tone={accent ? 'accent' : 'default'}
       marks={offer?.plan.title ? <StatusPill tone="neutral">{offer.plan.title}</StatusPill> : undefined}
       price={offer ? sharedPrice(t, offer) : noPrice(t)}
-      action={<LinkButton variant={accent ? 'primary' : 'secondary'} literal iconEnd="arrow-right" href={href}>{t('offer.shared.go')}</LinkButton>}
+      action={<LinkButton variant={accent ? 'primary' : 'secondary'} literal wrap iconEnd="arrow-right" href={href}>{t('offer.shared.go')}</LinkButton>}
       rows={facts ? [
         ...fact('cores', t('plans.cores'), facts.cores === undefined ? undefined : formatNumber(facts.cores)),
         ...fact('ram', t('plans.memory'), facts.ram === undefined ? undefined : formatMemory(facts.ram)),
@@ -169,7 +169,7 @@ function MetalCard({ t, read, accent, ink, href }: { t: T; read: OfferRead<Metal
       inkAction={ink}
       marks={when ? <StatusPill tone="neutral">{when}</StatusPill> : undefined}
       price={offer ? metalPrice(t, offer) : noPrice(t)}
-      action={<LinkButton variant={accent ? 'primary' : 'secondary'} literal iconEnd="arrow-right" href={href}>{t('offer.metal.go')}</LinkButton>}
+      action={<LinkButton variant={accent ? 'primary' : 'secondary'} literal wrap iconEnd="arrow-right" href={href}>{t('offer.metal.go')}</LinkButton>}
       rows={m ? [
         ...fact('cores', t('offer.cores'), m.cores === null ? undefined : formatNumber(m.cores)),
         ...fact('ram', t('plans.memory'), m.ramGb === null ? undefined : formatMemory(m.ramGb)),

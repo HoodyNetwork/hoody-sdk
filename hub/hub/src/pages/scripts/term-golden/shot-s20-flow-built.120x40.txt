@@ -12,17 +12,17 @@
 On atlas ▾             │  [Build again]
  Programs              │
  Schedules             │
-▌Scripts               │  Questions
- Logs                  │  ▸ What is a script?
- Tunnels               │  ▸ Do I need to know how to code?
- Notes                 │  ▸ What can a script do?
- AI    Waiting for you │  ▸ How does the assistant write a script?
- VMs                   │  ▸ How do I make a script run on a schedule?
-                       │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+▌Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -33,7 +33,7 @@ Account                │
  Account               │
                        │
  + Rent servers        │
- Guide                 │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: the computer checks the code.
 hub.example.test       │  [Back]                                                                   [Cancel]   Check it

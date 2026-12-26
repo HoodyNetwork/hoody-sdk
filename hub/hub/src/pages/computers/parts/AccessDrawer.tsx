@@ -515,17 +515,19 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   const choicesOff = anyHeld || set.busy || peopleBusy || frozen || ipsReading;
   // The cards show for rules the Hub's own choices can write, and stay (off) around a people panel that must stay.
   const cardsOn = panel !== null || (!failed && !!rules && !!mode && mode.kind !== 'advanced');
-  const cue = (k: Choice) => <Tag tone={k === 'anyone' ? 'warn' : k === 'private' ? 'ok' : 'neutral'}>{t(`acc.cue.${k}`)}</Tag>;
-  // While another choice is picked, the one the rules still hold says so.
-  const flag = (k: Choice) => (stored === k && choice !== undefined && choice !== k ? <Tag>{t('acc.current')}</Tag> : undefined);
+  // Only the open choice carries a tag, as a warning. On the others a tag said the name again ("Only my IP", "One address").
+  const openCue = <Tag tone="warn">{t('acc.cue.anyone')}</Tag>;
+  // While another choice is picked, the one the rules still hold says so (once it holds at the addresses too).
+  const flag = (k: Choice) => (stored === k && q.onWay === null && choice !== undefined && choice !== k ? <Tag>{t('acc.current')}</Tag> : undefined);
   // What holds now, in one sentence, then where it comes from. While the rules are refused to this session the list
   // row's word stands in, said as the list's.
   const row = accessOf(c);
   const verdict = rules && mode ? (
     // The tab's one feature plate: who can open the programs right now. The groups of rules made elsewhere read in the
-    // section under it (a feature plate holds a sentence, never facts).
-    <Verdict tone="state" label={t('acc.verdict')} next={t(whyKey(mode, ownNow), { name: c.name })}>
-      {nowLine(mode, t)}
+    // section under it (a feature plate holds a sentence, never facts). Saved rules hold at the addresses some seconds
+    // later: until the API says so, "Now" would be false, and somebody who closed the computer would believe it.
+    <Verdict tone="state" label={t('acc.verdict')} next={q.onWay ? t(`acc.way.${q.onWay}Next`) : t(whyKey(mode, ownNow), { name: c.name })}>
+      {q.onWay ? t(`acc.way.${q.onWay}`) : nowLine(mode, t)}
     </Verdict>
   ) : refused ? (
     <Verdict tone="state" label={t('acc.verdict')} next={t('perm.why.listed')}>
@@ -623,27 +625,27 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         ) : null}
         {cardsOn ? (
           <ChoiceCards<Choice>
+            joined
             label={t('acc.choice')}
             value={choice}
             onChange={(v) => { setChoice(v); setSent(null); setIpMoved(false); }}
             isDisabled={choicesOff}
             options={[
-              { value: 'anyone', icon: 'globe', name: t('acc.anyone'), line: t('acc.anyoneHelp'), cue: cue('anyone'), flag: flag('anyone') },
+              { value: 'anyone', icon: 'globe', name: t('acc.anyone'), line: t('acc.anyoneHelp'), cue: openCue, flag: flag('anyone') },
               // The address, and how this choice can lock the person out, sit inside its card while it is picked.
-              { value: 'myIp', icon: 'ip', name: t('acc.myIp'), line: t('acc.myIpHelp'), cue: cue('myIp'), flag: flag('myIp'), detail: <MyIp q={me} /> },
+              { value: 'myIp', icon: 'ip', name: t('acc.myIp'), line: t('acc.myIpHelp'), flag: flag('myIp'), detail: <MyIp q={me} /> },
               // The list sits inside its card while it is picked; nothing is sent until Save and its confirm.
               {
                 value: 'ips',
                 icon: 'filter',
                 name: t('acc.ips'),
                 line: t('acc.ipsHelp'),
-                cue: cue('ips'),
                 flag: flag('ips'),
                 detail: <IpsList value={listText} isDisabled={choicesOff} onChange={(up) => { ipsPress.current++; setIpsReading(false); setTyped((cur) => up(cur ?? ipsText(holdsNow))); setSent(null); }} />,
               },
               // The people and key links sit inside their card: each add or removal there asks and saves by itself.
-              { value: 'people', icon: 'key', name: t('acc.people'), line: t('acc.peopleHelp'), cue: cue('people'), flag: flag('people'), detail: panel, detailWide: true },
-              { value: 'private', icon: 'lock', name: t('acc.private'), line: t('acc.privateHelp'), cue: cue('private'), flag: flag('private') },
+              { value: 'people', icon: 'key', name: t('acc.people'), line: t('acc.peopleHelp'), flag: flag('people'), detail: panel, detailWide: true },
+              { value: 'private', icon: 'lock', name: t('acc.private'), line: t('acc.privateHelp'), flag: flag('private') },
             ]}
           />
         ) : null}

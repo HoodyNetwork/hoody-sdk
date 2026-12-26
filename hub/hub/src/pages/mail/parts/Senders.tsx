@@ -3,7 +3,7 @@
 // written on the base host only, so a realm view or a key limited to one realm shows one mailbox at a time.
 // A manual opt-out can be added and removed; one the recipient made can only be undone by them.
 import {
-  AnatomySection, Button, ConfirmDialog, DataTable, Drawer, EmptyState, FormSection, Band, RadioGroup, StatusPill, TablePage, TextField, createColumnHelper,
+  AnatomySection, artBlocked, Button, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, Band, RadioGroup, StatusPill, TablePage, TextField, createColumnHelper,
   formatDate, isMailAddress, useDataView, useDrawerParam, useGo, useSearchParam, useShellData, useStrings, type RowActionEntry,
 } from '@kit';
 import { useMemo, useState } from 'react';
@@ -11,7 +11,7 @@ import { useAllPages, useWrite } from '../data';
 import { domainNameProblem, type OptOut, type SenderRule } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
-import { HeldWrites, StoppedBand, limitReason, roleAllows, tell, useMailCtx } from './common';
+import { HeldWrites, NEW_PARAM, StoppedBand, limitReason, roleAllows, tell, useMailCtx } from './common';
 
 const rcol = createColumnHelper<SenderRule>();
 const ocol = createColumnHelper<OptOut>();
@@ -31,8 +31,8 @@ export function Senders() {
   // Account-wide rules live on the base host: not offered in a realm view or on a key limited to one realm.
   const accountScope = !ctx.realmLimited && shell.realmId === 'all';
   // Blocking needs delete access on a mailbox (shared ones included); allowing needs the owner; opt-outs are read and
-  // changed with edit access (shared ones included).
-  const pickable = (ctx.mailboxes ?? []).filter((m) => roleAllows(m.role, list === 'block' ? 'delete' : list === 'allow' ? 'owner' : 'edit'));
+  // changed with edit access (shared ones included). A mailbox being deleted takes no rule.
+  const pickable = (ctx.mailboxes ?? []).filter((m) => m.state === 'active' && roleAllows(m.role, list === 'block' ? 'delete' : list === 'allow' ? 'owner' : 'edit'));
   const mbChoice = mbP && mbP !== ALL && pickable.some((m) => m.id === mbP) ? mbP : undefined;
   // undefined = the account-wide rules (only where they can be read).
   const mb = mbChoice ?? (list === 'optout' || !accountScope ? pickable[0]?.id : undefined);
@@ -93,8 +93,9 @@ export function Senders() {
   // Where a new entry goes, said outright: the account (only where account rules are read), one mailbox, or nowhere
   // (no eligible mailbox: adding is off). A missing mailbox never means "the whole account".
   const addScope: AddScope | null = list !== 'optout' && accountRules ? { kind: 'account' } : mb ? { kind: 'mailbox', mb, address: pickable.find((m) => m.id === mb)?.address ?? '' } : null;
-  // No mailbox at all (once the list is known): the first step is to create one, never a role the person does not lack.
-  const noBox = ctx.mailboxes !== undefined && ctx.mailboxes.length === 0;
+  // No mailbox at all, or none but ones being deleted (once the list is known): the first step is to create one, never a
+  // role the person does not lack.
+  const noBox = ctx.mailboxes !== undefined && ctx.mailboxes.every((m) => m.state === 'deleting');
   const allowOff = addScope === null ? (noBox ? t('compose.noBoxYet') : t(list === 'optout' ? 'role.needEdit' : list === 'allow' ? 'role.owner' : 'role.needDelete')) : manageWhy;
   // Nowhere to read or add: the list's empty state says why, and with no mailbox offers to create one.
   const noScope = addScope === null;
@@ -143,7 +144,7 @@ export function Senders() {
         ) : (
           <AnatomySection id="mail-senders" title={t(`senders.${list}Title`)} description={accountRules && !noBox ? t('senders.accountNote') : mb ? t(accountScope ? 'senders.mailboxNoteAll' : ctx.realmLimited || shell.setRealm === undefined ? 'senders.mailboxNoteOnly' : 'senders.mailboxNote', { address: pickable.find((m) => m.id === mb)?.address ?? '' }) : undefined} actions={switchAll} state={{ kind: 'ready' }} flush>
           <DataTable label={t(`senders.lists.${list}`)} countLabel={(n) => t('sender.count', { count: n })} columns={rcols} view={rview} actions={ruleActions} onRetry={() => void shown.refetch()} onRefresh={() => void shown.refetch()} noMatch={t('senders.noMatch')} storageKey="mail-senders"
-            empty={<EmptyState icon="x" title={t(`empty.${list}.title`)} body={noBox ? t('compose.noBoxYet') : noScope ? allowOff : t(`empty.${list}.body`)} action={createBox} size="sm" />} />
+            empty={<EmptyState icon="x" picture={list === 'block' ? <Drawing art={artBlocked} /> : undefined} title={t(`empty.${list}.title`)} body={noBox ? t('compose.noBoxYet') : noScope ? allowOff : t(`empty.${list}.body`)} action={createBox} size="sm" />} />
           </AnatomySection>
         )}
       </TablePage>
@@ -198,6 +199,7 @@ function AddSender({ list, scope, onClose }: { list: List; scope: AddScope; onCl
   };
   return (
     <Drawer resizeKey="mail-sender-new" overlayId="mail-sender-new" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t(list === 'optout' ? 'senders.addOptout' : list === 'allow' ? 'senders.addAllow' : 'senders.addBlock')} dirty={value !== '' || match !== 'address' || note !== ''} busy={running}
+      {...(running ? {} : { guardParams: NEW_PARAM })}
       // Where the new entry goes, said before anything is typed (on a phone the mailbox filter is folded away).
       subtitle={scope.kind === 'account' ? t('senders.applyAll') : t('senders.applyOne', { address: scope.address })}
       reasonIcon="info" reason={held ? undefined : need}

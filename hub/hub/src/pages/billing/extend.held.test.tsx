@@ -139,7 +139,7 @@ describe('Extend rental: a lost answer and a held send', { timeout: 90_000 }, ()
     await within(d).findByText(ext['ext.unknown'], undefined, T);
     await waitFor(() => expect(radio(d, 90)?.checked).toBe(true), T);
     expect(radio(d, 30)?.checked).toBe(false);
-    expect(within(d).getAllByText('$99.00').length).toBeGreaterThanOrEqual(2);
+    expect(within(d).getAllByText('$99.00')).toHaveLength(1);
     expect(within(d).queryByText('$35.00')).toBeNull();
     expect(extendSent).toHaveLength(1);
   });
@@ -194,7 +194,7 @@ describe('Extend rental: the charge', { timeout: 90_000 }, () => {
     await renderPage(page, { state: 'extend-short', path: `${PATH}&days=90` });
     const d = await dlg();
     await waitFor(() => expect(radio(d, 90)?.checked).toBe(true), T);
-    expect(within(d).getAllByText('$99.00').length).toBeGreaterThanOrEqual(2);
+    expect(within(d).getAllByText('$99.00')).toHaveLength(1);
   });
 
   it('while the balance is still loading the confirm waits, and nothing is sent', async () => {

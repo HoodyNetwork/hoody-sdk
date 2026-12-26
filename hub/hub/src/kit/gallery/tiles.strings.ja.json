@@ -1,0 +1,8 @@
+{
+  "title": "ダッシュボードのタイル",
+  "subtitle": "すべての種類のタイル（サンプル値）",
+  "states": "値のないタイル",
+  "statesSubtitle": "読み込み中、空、未接続、あらゆる種類の問題",
+  "boardSubtitle": "専用のダッシュボード上",
+  "homeSubtitle": "ホームの Hub のカードの間"
+}

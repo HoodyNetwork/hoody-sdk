@@ -41,6 +41,12 @@
   text-transform: var(--case-caps);
 }
 
+/* Who waits, in the page's own ink: a sentence that runs on into what it waits for. */
+.lead { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+
+/* The call itself, in the card's own type for it. */
+.call { font-family: var(--font-mono); }
+
 .what {
   flex: 1 1 0%;
   min-width: 0;
@@ -74,6 +80,9 @@
   padding-inline-start: var(--sp-4);
   container: needs-bar / inline-size;
 }
+
+/* Under a page's tabs: the width of its box, no conversation's column. */
+.wide { max-width: none; }
 
 @container needs-bar (width < 600px) {
   .text {

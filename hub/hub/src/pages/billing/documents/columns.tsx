@@ -52,7 +52,7 @@ export function useDocColumns(t: DocT) {
       col.accessor('status', {
         id: 'status',
         header: t('doc.col.status'),
-        meta: { width: '200px', priority: 2 },
+        meta: { width: '220px', priority: 2 },
         cell: (c) => {
           const mark = rowMark(t, c.row.original);
           return <StatusPill tone={statusTone(c.getValue())}>{mark ? t('doc.statusWithMark', { status: statusWord(t, c.getValue()), mark }) : statusWord(t, c.getValue())}</StatusPill>;

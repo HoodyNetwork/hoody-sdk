@@ -7,10 +7,10 @@
 // fallback specs), the price line as facts, no endpoint and no trip to the AI page; setup happens inline. The
 // evidence goes to the flow on every change; Ask carries the snapshot this render shows and is judged on exactly that,
 // so the final action never judges an older snapshot than the one the chooser shows (Use it anyway syncs it first too).
-import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, PanelSummary, PanelNote, Stack, useClaudePlan, useFocusInto, useModelCatalogue, useStrings, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
+import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, RestartLine, SettingGroup, SettingRow, Spinner, TextButton, PanelSummary, PanelNote, Stack, useClaudePlan, useFocusInto, useModelCatalogue, useStrings, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
 import type { ComputerRow, Ctx, Target } from '@core';
 import { modelOptions } from '../pickers';
-import { useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { ExplainFlow, ExplainOut } from '../explain-flow';
 import s from './Logs.module.css';
 import strings from '../strings.en.json';
@@ -194,7 +194,14 @@ function Result({ t, out, model, where, onConsent }: { t: T; out: ExplainOut | n
   if (out.kind === 'answer') return null;
   if (out.kind === 'choose') return <OutcomeBanner kind="failed" body={t('explain.choose')} />;
   const text = t((OUT_KEY[out.kind] || 'explain.out.lost') as never);
-  return <OutcomeBanner kind={out.kind === 'lost' ? 'pending' : out.kind === 'notSent' ? 'not_sent' : 'failed'} title={out.kind === 'lost' ? text : undefined} body={out.kind === 'lost' ? null : text} />;
+  return <OutcomeBanner kind={out.kind === 'lost' ? 'pending' : out.kind === 'notSent' ? 'not_sent' : 'failed'} title={out.kind === 'lost' ? text : undefined} body={out.kind === 'lost' ? null : out.kind === 'old' ? <OldHelper>{text}</OldHelper> : text} />;
+}
+
+/** The AI helper of this computer is too old: its restart stands behind the words. Nothing is asked by itself after it (an answer may
+ *  cost money): Ask again is the person's. */
+function OldHelper({ children }: { children: string }) {
+  const [saidAt] = useState(() => Date.now());
+  return <RestartLine saidAt={saidAt}>{children}</RestartLine>;
 }
 
 /** The answer at the top of the drawer: the verdict plate, then the answer and a cut note. It names no model: the

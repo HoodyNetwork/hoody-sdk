@@ -57,7 +57,7 @@ export const adminRoutes = {
   /** Elects THIS computer as the realm's memory host (the recovery action when no host is reachable). */
   host: defineRoute({
     method: 'PUT', path: '/memory/datahost', scope: 'agent', realm: 'realm',
-    body: ['use_self', 'expect_realm'], refuses: ['refused_realm_changed', 'service_unavailable'],
+    body: ['use_self', 'expect_realm'], refuses: ['refused_realm_changed', 'refused_healthy_host', 'service_unavailable'],
   }),
 } as const;
 
@@ -382,7 +382,14 @@ export function useErase(at: MemoryAt): AdminChange<EraseVars, Erased> {
     'ai-memory.erase', MEMORY_ERASE_LOCK, adminRoutes.erase,
     async (v, ctx) => {
       const nonce = await mintIntent(v, 'wipe_project', ctx);
-      const raw = await api(adminRoutes.erase, { target: v.target, realm: v.realm, params: { project: v.project }, body: { nonce, expect_realm: v.realm }, ctx });
+      let raw: unknown;
+      try {
+        raw = await api(adminRoutes.erase, { target: v.target, realm: v.realm, params: { project: v.project }, body: { nonce, expect_realm: v.realm }, ctx });
+      } catch (e) {
+        // Nothing is stored under this project any more: it was erased elsewhere, and the list still shows it.
+        if ((e as HubError).code === 'not_found' && (e as HubError).kind !== 'pending') refreshVisible(v);
+        throw e;
+      }
       const done = erasedOf(raw, v.project);
       refreshVisible(v);
       return done;
@@ -404,11 +411,12 @@ export function useUseSelf(at: MemoryAt): AdminChange<HostVars, { assigned: true
   const change = useAdminChange<HostVars, { assigned: true }>(
     'ai-memory.host', MEMORY_HOST_LOCK, adminRoutes.host,
     async (v, ctx) => {
-      const raw = await api(adminRoutes.host, { target: v.target, realm: v.realm, body: { use_self: true, expect_realm: v.realm }, ctx });
       // A definite "not this computer" moves what the band shows as a success does: both read the hosts again (an unknown
-      // answer is read back by its hold).
+      // answer is read back by its hold). An agent says it as a 409 refused_healthy_host, an older one in its 200.
       let done: { assigned: true };
-      try { done = assignedOf(raw, computerOf(v)); } catch (e) { if ((e as { kind?: unknown }).kind !== 'pending') refreshVisible(v); throw e; }
+      try {
+        done = assignedOf(await api(adminRoutes.host, { target: v.target, realm: v.realm, body: { use_self: true, expect_realm: v.realm }, ctx }), computerOf(v));
+      } catch (e) { if ((e as { kind?: unknown }).kind !== 'pending') refreshVisible(v); throw e; }
       refreshVisible(v);
       return done;
     },

@@ -9,7 +9,7 @@
 
 
  Session
- Streams   0 streams
+ Streams   0
  Protocol  v2
 
  Connection address                  192.0.2.x [copy]                     Show

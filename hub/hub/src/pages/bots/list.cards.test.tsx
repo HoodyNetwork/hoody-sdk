@@ -46,6 +46,13 @@ describe('the Bots cards', () => {
     expect(screen.queryByRole('columnheader', { name: strings['col.status'] })).toBeNull();
   });
 
+  it('a message that waits behind a Bot\'s approval is said on its card, in place of the plain line', async () => {
+    await renderPage(page, { state: 'waitingApproveMessage' });
+    const chief = await card(/Chief/);
+    expect(chief.textContent).toContain(strings['now.messageWaits']);
+    expect(chief.textContent).not.toContain(strings['now.waiting']);
+  });
+
   it('a Bot waiting for an answer carries Answer, which opens it; a Bot needing nothing has no such button', async () => {
     const { router } = await renderPage(page);
     const chief = await card(/Chief/);
@@ -124,7 +131,24 @@ describe('the Bots cards', () => {
   });
 });
 
+/** A count's button: named by the words it shows (its number and label come first), what a press does is its description. */
+const countButton = (label: string, does: string) => screen.getByRole('button', { name: new RegExp(`^\\d+ ${label}`), description: does });
+
 describe('the summary above the list', () => {
+  it('each count is named exactly by the words it shows, so voice control finds it by them', async () => {
+    await renderPage(page);
+    await list();
+    for (const [label, does] of [
+      [strings['strip.bots'], strings['strip.showAllBots']],
+      [strings['strip.needs'], strings['strip.showNeeds']],
+      [strings['strip.working'], strings['strip.showWorking']],
+      [strings['strip.inChat'], strings['strip.showInChat']],
+    ] as const) {
+      const button = countButton(label, does);
+      expect(button).toHaveAccessibleName((button.textContent ?? '').replace(/\s+/g, ' ').trim());
+    }
+  });
+
   it('counts the Bots, the working ones, the ones that need you and the ones in chat apps', async () => {
     await renderPage(page);
     await list();
@@ -137,17 +161,17 @@ describe('the summary above the list', () => {
   it('Show on a count shows those Bots (in the URL); Show all brings every Bot back', async () => {
     const { router } = await renderPage(page);
     await list();
-    await userEvent.click(screen.getByRole('button', { name: strings['strip.showWorking'] }));
+    await userEvent.click(countButton(strings['strip.working'], strings['strip.showWorking']));
     await waitFor(() => expect(searchOf(router).status).toBe('working'));
     await waitFor(() => expect(within(screen.getByRole('table', { name: strings.title })).queryByRole('row', { name: /Chief/ })).toBeNull());
-    await userEvent.click(screen.getByRole('button', { name: strings['strip.showAllBots'] }));
+    await userEvent.click(countButton(strings['strip.bots'], strings['strip.showAllBots']));
     await waitFor(() => expect(searchOf(router).status).toBeUndefined());
   });
 
   it('Need you shows the Bots waiting on the person', async () => {
     const { router } = await renderPage(page);
     await list();
-    await userEvent.click(screen.getByRole('button', { name: strings['strip.showNeeds'] }));
+    await userEvent.click(countButton(strings['strip.needs'], strings['strip.showNeeds']));
     await waitFor(() => expect(searchOf(router).needs).toBe('yes'));
     await waitFor(() => {
       const ids = within(screen.getByRole('table', { name: strings.title }))

@@ -57,3 +57,5 @@ export { BoardAddButton, useBoardAddEntry } from './BoardAddButton';
 /** The Board's program frame (its sandbox and allow lists), for a page that shows one program session inline: the AI
  *  page's Claude Code setup terminal, a run-band terminal no Board tile can hold. */
 export { Frame } from './parts/Frame';
+/** The terminal of a plan's sign-in as that frame (kit PlanSignIn `screen`), for every page that draws one. */
+export { PlanScreen } from './parts/PlanScreen';

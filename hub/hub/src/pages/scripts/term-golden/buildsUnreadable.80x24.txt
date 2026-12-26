@@ -10,9 +10,9 @@
  ▌   Daily digest  Idea …                                ● Working…          ⋯█
      /daily-digest · 30 calls today · Open                                    █
      Health check…                                       ● Working…          ⋯█
-     /health · 5120 calls today · Open                                        ▀
-     Notify me  Idea …                                   ● Working…          ⋯
-     /notify · 9 calls today · Open
+     /health · 5120 calls today · Open                                        █
+     Notify me  Idea …                                   ● Working…          ⋯█
+     /notify · 9 calls today · Open                                           █
      Old report…                                                ● Turned off ⋯
      /old-report · — · Open
      Order status…                                          ✗ Failing…       ⋯

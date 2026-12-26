@@ -13,6 +13,7 @@ import { beginTermSession, type TermSession } from '../env/session';
 import type { TermBoot } from '../app/lifecycle';
 import { createTermApp } from '../app/App';
 import { Text } from '../prim';
+import { MARK_SM } from '../prim/Mark';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { queryAllByRole, semanticsOf } from '../prim/semantics';
 import { provideAskDock } from './AskDock';
@@ -83,10 +84,13 @@ test('80x24 draws the frame; one column or one row less draws the small screen, 
     expect(f).toContain(`${w}×${h}`);
     expect(f).toContain(`${MIN_COLS}×${MIN_ROWS}`);
     expect(small()).not.toBeNull();
-    // Centred both ways in the rows above the last one (left free for the Ctrl+C note): three lines, none wrapped here.
+    // Centred both ways in the rows above the last one (left free for the Ctrl+C note): the mark, a blank row and three
+    // lines, none wrapped here.
     const lines = f.split('\n');
     const row = lines.findIndex((l) => l.includes(TITLE));
-    expect(Math.abs(row - Math.floor((h - 1 - 3) / 2)), f).toBeLessThanOrEqual(1);
+    expect(lines[row - 2], f).toContain(MARK_SM);
+    expect(Math.abs(row - 2 - Math.floor((h - 1 - 5) / 2)), f).toBeLessThanOrEqual(1);
+    expect(Math.abs(lines[row - 2]!.indexOf(MARK_SM) - Math.floor((w - MARK_SM.length) / 2)), f).toBeLessThanOrEqual(1);
     expect(Math.abs(lines[row]!.indexOf(TITLE) - Math.floor((w - TITLE.length) / 2)), f).toBeLessThanOrEqual(1);
     expect(f).toContain(ACT);
     // Large enough again: the frame is back and the small screen is gone.
@@ -95,7 +99,7 @@ test('80x24 draws the frame; one column or one row less draws the small screen, 
     expect(f).not.toContain(TITLE);
     expect(small()).toBeNull();
   }
-  // Fewer rows than lines: the spacers give way first, so the title is on the first row and the lines after it are
+  // Fewer rows than lines: the mark and the spacers give way first, so the title is on the first row and the lines after it are
   // cut. At 2 rows the column holds 1 of the 3 lines, so a centred column that overflows would start a row above the
   // screen and cut the title instead (at 3 rows its half-row offset could round to 0 and pass either way).
   f = await resize(MIN_COLS, 2, shown);

@@ -80,6 +80,7 @@
   "tile.fill": "Um bloco com borda tracejada, fundo preenchido e conteúdo empilhado",
   "tile.plain": "Simples e centralizado, só com a borda",
   "problems.title": "Problemas encontrados na verificação de código",
+  "stateRow.title": "Linhas com estado",
   "problems.label": "Problemas",
   "problems.labelPlain": "Problemas, somente leitura",
   "problems.notDefined": "“fetch” não está definido",

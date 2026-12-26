@@ -2,23 +2,23 @@
  Pick a provider. Your key stays on this computer.
  ──────────────────────────────────────────────────────────────────────────────
  Use your own account                                                         █
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ ( ) Claude account                 │ │ ( ) OpenAI account                 │█
- │     Not set up yet                 │ │     Sign in with ChatGPT           │█
- │     via Claude Code                │ │     OpenAI models                  │█
- └────────────────────────────────────┘ └────────────────────────────────────┘█
- Answers run on your own plan, not on Hoody AI credit.                        █
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
+ │ ( ) Claude            │ │ ( ) Google            │ │ ( ) OpenAI            │█
+ │     Sign in at Claude │ │     Not set up yet    │ │     Your key          │█
+ │     Claude models     │ │     Gemini models     │ │     OpenAI models     │█
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘█
+ Sign in, or use an API key. Hoody AI credit isn't used.                      █
                                                                               █
  Connected                                                                    █
                                                                               █
   H   Hoody AI                                                         [View] █
-  2 models · Included with Hoody                                              ▀
+  2 models · Included with Hoody                                              █
+                                                                              █
+                                                                              █
+ Suggested                                                                    █
+                                                                              █
+  O   OpenRouter                                                     [Set up] ▀
+  1 model · OpenRouter sign-in or API key
 
 
-  O   OpenAI                                                         [Set up]
-  2 models · ChatGPT sign-in or API key
-
-
- Suggested
-
-  A   Anthropic                                                      [Set up]
+  X   Xiaomi MiMo                                                    [Set up]

@@ -1,19 +1,24 @@
-// The AI tab's Agents destination: the agents table (full width until one is chosen) beside the chosen agent's overview
-// (its model changes there), its tools (AgentTools: ticks and one Save), its file-only settings (AgentFileSettings) and the
-// agent's file below them (AgentSource: edit, Reset to shipped, Delete). The detail's header offers "New chat
-// with this agent" (New chat's `?agent=`) for every agent New chat may start, never a product-owned one. The parent may
-// own the chosen agent (URL state); without it the view keeps its own. `?new=1` (links.newAgent) opens New agent once, where the
-// page offers it.
+// The AI tab's Agents destination. The top says what an agent is, with "How is that different from a Bot?" beside it. The
+// agents table (full width until one is chosen) stands beside the chosen agent: what it is good for and "New chat with this
+// agent" in its header (New chat's `?agent=`; for every agent New chat may start, never a product-owned one), then its Bots,
+// model and thinking (AgentOverview) and its tools (AgentTools: ticks and one Save). Everything rare is in one fold, More
+// settings: the file's facts, its file-only settings (AgentFileSettings) and the agent's file (AgentSource: edit, Reset to
+// shipped, Delete). The fold is open while either of those two holds something, whatever the person pressed.
+// The parent may own the chosen agent (URL state); without it the view keeps its own. `?new=1` (links.newAgent) opens New
+// agent once, where the page offers it; the agent it makes opens beside the list.
 import { useEffect, useRef, useState } from 'react';
-import { Band, Button, DetailPage, LeaveGuard, LinkButton, ListDetailPage, RowNote, Skeleton, Stack, TextButton, useGo, useSearchParam, useShellData, useStrings } from '@kit';
-import { isRealmOrGlobal, registerSwitchGuard, useCurrentComputer } from '@core';
+import { Band, Button, ComputerRequired, DetailPage, Disclosure, InfoTip, LeaveGuard, LinkButton, ListDetailPage, RowNote, Skeleton, Stack, SubSection, Tag, TextButton, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { capture, isRealmOrGlobal, registerSwitchGuard, useCurrentComputer } from '@core';
 import { useAiRealm } from '../aiRealm';
 import { agentsSource, useAgents } from './data';
 import type { AgentRow } from './logic';
+import { pageFaq } from '../faq';
+import aiStrings from '../strings.en.json';
 import { links } from '../links';
+import { links as bots } from '../../bots/links';
 import { AgentList, useAgentListView } from './List';
-import { AgentFileSettings } from './FileSettings';
-import { AgentOverview } from './Overview';
+import { AgentFileSettings, fileSettingHeld } from './FileSettings';
+import { AgentFacts, AgentOverview } from './Overview';
 import { NewAgent } from './NewAgent';
 import { provenanceWord } from './words';
 import { AgentSource } from './Source';
@@ -40,17 +45,20 @@ export function AgentsView(p: AgentsViewProps) {
   // under All realms) the list read would be refused before it is sent (AGENT_REALM_REQUIRED), so the page asks for a realm
   // and reads nothing, as Skills does. While the computer's realms are read, the page is loading (no question yet).
   const { realm, deciding } = useAiRealm();
-  const header = { title: t('title'), subtitle: t('subtitleBare') };
-  if (computer && deciding) return <ListDetailPage header={header} state={{ kind: 'loading' }} list={null} detail={null} />;
-  if (computer && !isRealmOrGlobal(realm)) {
+  const header = { title: t('title'), subtitle: t('subtitle') };
+  // No computer: nothing is read, and the page says how to get or pick one.
+  if (!computer) return <ComputerRequired state="none" header={{ title: t('title') }} />;
+  if (deciding) return <ListDetailPage header={header} state={{ kind: 'loading' }} list={null} detail={null} />;
+  if (!isRealmOrGlobal(realm)) {
     return <ListDetailPage header={header} state={{ kind: 'notHere', icon: 'realm', title: t('allRealms.title'), body: t('allRealms.body') }} list={null} detail={null} />;
   }
-  return <AgentsIn p={p} realm={isRealmOrGlobal(realm) ? realm : undefined} />;
+  return <AgentsIn p={p} realm={realm} />;
 }
 
-/** `realm`: the one realm every read and change here names (undefined only with no computer, when nothing is read). */
-function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined }) {
+/** `realm`: the one realm every read and change here names. */
+function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string }) {
   const t = useStrings(strings);
+  const { items } = pageFaq(useStrings(aiStrings));
   const computer = useCurrentComputer();
   const shell = useShellData();
   const read = useAgents(!!computer, realm);
@@ -58,6 +66,11 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   // the editors, belong to it alone.
   const readKey = agentsSource.useQueryHash('list', realm);
   const [newAt, setNewAt] = useState<string | null>(null);
+  // The agent New agent just made: `open` once its page is asked for, which waits until the drawer is gone (a form still
+  // on screen asks about itself on a way out).
+  const [made, setMade] = useState<{ name: string; open: boolean } | null>(null);
+  // The list read asked for after a create: until it has answered, a made agent that is not listed yet is on its way, not gone.
+  const madeRead = useRef<'asked' | 'reading' | null>(null);
   const [ownSel, setOwnSel] = useState<string | null>(null);
   // The host's choice that was just deleted, while the host has not moved off it (it gave no onDeleted).
   const [deleted, setDeleted] = useState<string | null>(null);
@@ -92,6 +105,8 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
     setSourceHeld(h);
   };
   const lastAgent = useRef<{ key: string; row: AgentRow } | null>(null);
+  /** The agents (each with its list) that a good read did not have. */
+  const saidGone = useRef(new Set<string>());
   // While either editor holds something, a realm switch or sign-out names it (core's leave question): the editors belong to
   // one realm, so the switch closes them and what they hold is lost.
   const heldName = useRef('');
@@ -122,17 +137,29 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
     else afterFile();
     atOnce = false;
   };
-  // The changed-chat note's Reset to shipped: the agent's file, where Reset is.
-  const showFile = () => {
+  // More settings, open for this one agent of this one read (another agent starts folded).
+  const [moreAt, setMoreAt] = useState<string | null>(null);
+  // The changed-chat note's Reset to shipped: the agent's file, where Reset is. Its fold opens first, and the focus moves once
+  // it has (nothing in a closed fold takes it).
+  const [fileAsked, setFileAsked] = useState(0);
+  useEffect(() => {
+    if (fileAsked === 0) return;
     fileRef.current?.scrollIntoView?.({ block: 'start' });
     fileRef.current?.focus();
-  };
+  }, [fileAsked]);
+  // The made agent's page, once its drawer has gone.
+  useEffect(() => {
+    if (!made || made.open || newAt !== null) return;
+    setMade({ ...made, open: true });
+    select(made.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per made agent; `select` is this render's own
+  }, [made, newAt]);
 
   if (read.rows !== undefined) lastRows.current = { key: readKey, rows: read.rows };
   else if (!read.failed || lastRows.current?.key !== readKey) lastRows.current = null;
   const rows = read.rows ?? (read.failed ? lastRows.current?.rows : undefined);
-  // A failed read with no rows, or over an earlier empty answer, is an error: an old empty list never reads as "no agents"
-  //. A failed re-read over rows (an error, or an answer that is not a list) keeps them under a warning that says they
+  // A failed read with no rows, or over an earlier empty answer, is an error: an old empty list never reads as "no agents".
+  // A failed re-read over rows (an error, or an answer that is not a list) keeps them under a warning that says they
   // are the last list read, so the editors beside them stay mounted and unsaved ticks or a file draft are never dropped
   // by a refresh.
   const stale = read.failed && rows !== undefined && rows.length > 0;
@@ -153,10 +180,31 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   // One editor per list read identity (account, realm, generation, computer), agent and delete: ticks, a draft, a held save
   // or an unknown delete never carry to another (an old draft is never offered for saving in another account or realm).
   const editorKey = `${readKey}\u0000${agent?.name ?? ''}\u0000${gen}`;
+  const moreKey = `${readKey}\u0000${agent?.name ?? ''}`;
+  const showFile = () => {
+    setMoreAt(moreKey);
+    setFileAsked((n) => n + 1);
+  };
+  // Something in More settings is not saved, or its save or run is not confirmed: the fold opens for it and stays open until
+  // the person closes it (what a save answered is then still in sight).
+  // A kept save of the file's settings (the person left this agent and came back) is asked of its store: in the terminal the
+  // closed fold builds no rows that could say it.
+  const rareHeld = fileHeld || sourceHeld || (agent !== undefined && fileSettingHeld(capture(computer), realm, agent.name));
+  useEffect(() => {
+    if (rareHeld) setMoreAt(moreKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when something starts to be held, never when another agent is chosen while the last one's editors close
+  }, [rareHeld]);
+  // The read asked for after a create, seen to run and then to end.
+  if (madeRead.current === 'asked' && read.retrying) madeRead.current = 'reading';
+  else if (madeRead.current === 'reading' && !read.retrying) madeRead.current = null;
+  const coming = made !== null && made.name === selected && madeRead.current !== null;
+  // Only a list that was read says that an agent is not in it. Once one said so, a read that fails after it takes nothing back,
+  // nor does another agent opened in between.
+  const goneOf = `${readKey}\u0000${selected ?? ''}`;
+  if (listed || coming) saidGone.current.delete(goneOf);
+  else if (selected && rows !== undefined && !read.failed) saidGone.current.add(goneOf);
+  const gone = rows !== undefined && saidGone.current.has(goneOf);
   const computerName = shell.computers.find((c) => c.id === computer?.container.id)?.name ?? '';
-  // Closing the detail (its ×, Back on a phone, Escape). A host that owns the choice moves its route, and that change
-  // alone is the leave: the route guard above asks once, so asking here as well would ask twice (a confirmed leave does
-  // not clear what the editors hold until they unmount). Without a host the view clears its own choice behind its check.
   const canCreate = computer && realm && !p.paused;
   const openCreate = canCreate ? () => setNewAt(readKey) : undefined;
   // New agent from a link (?new=1: a chat's agent picker, links.newAgent), taken once and cleared. Where the page offers no
@@ -168,13 +216,20 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
     if (canCreate) setNewAt(readKey);
     setNewParam(undefined, { replace: true });
   }, [newParam, canCreate, readKey, setNewParam]);
-  const createAction = openCreate ? <Button variant="primary" icon="plus" onPress={openCreate}>{t('create.open')}</Button> : undefined;
+  // One main button at a time: beside an agent a chat can start with, that chat is the main one.
+  const startable = agent !== undefined && !agent.productOwned;
+  const createAction = openCreate ? <Button variant={startable ? 'secondary' : 'primary'} icon="plus" onPress={openCreate}>{t('create.open')}</Button> : undefined;
+  const botsPage = usePageLink('bots');
+  // Closing the detail (its ×, Back on a phone, Escape). A host that owns the choice moves its route, and that change
+  // alone is the leave: the route guard asks once, so asking here as well would ask twice (a confirmed leave does not
+  // clear what the editors hold until they unmount). Without a host the view clears its own choice behind its check.
   const close = () => (p.onSelect ? go(links.agents) : askLeave(() => setOwnSel(null)));
   return (
     <>
       <LeaveGuard active={held} onBlock={(proceed, reset) => askLeave(proceed, reset)} />
       <ListDetailPage
         mode="fill"
+        faq={{ items, on: 'agents' }}
         storageKey="ai-agents"
         banner={
           stale || kept ? (
@@ -192,7 +247,15 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
             </>
           ) : undefined
         }
-        header={{ title: t('title'), subtitle: computerName ? t('subtitle', { computer: computerName }) : t('subtitleBare'), actions: rows?.length === 0 && !failed ? undefined : createAction }}
+        header={{
+          title: t('title'),
+          subtitle: t('subtitle'),
+          // Beside a chosen agent the header is one line: the answer stands with the list alone.
+          context: selected ? undefined : (
+            <InfoTip text={t('notABot.a')} subject={t('notABot.q')} {...(botsPage ? { link: { href: bots.list, label: t('notABot.link') } } : {})}>{t('notABot.q')}</InfoTip>
+          ),
+          actions: rows?.length === 0 && !failed ? undefined : createAction,
+        }}
         selected={selected ?? undefined}
         onClose={close}
         // Nothing to show and the read failed: the list pane's read-failure state (its words and details), never "no agents".
@@ -214,21 +277,21 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
             <DetailPage
               header={{
                 title: agent.name,
-                meta: <RowNote>{provenanceWord(t, agent)}</RowNote>,
-                subtitle: agent.description || t('ov.noDescription'),
+                meta: <>{agent.isDefault && <Tag tip={t('ov.default')}>{t('list.default')}</Tag>}<RowNote>{provenanceWord(t, agent)}</RowNote></>,
+                // What it is good for. An agent Hoody owns without words of its own: the line under it says who starts it.
+                subtitle: agent.description ? <bdi>{agent.description}</bdi> : agent.productOwned ? undefined : t('ov.noDescription'),
                 // Product-owned agents (bot, script-writer) are Hoody's to start: New chat never offers them.
-                actions: agent.productOwned ? undefined : <LinkButton href={links.newChatWith(agent.name)} size="sm">{t('detail.newChat')}</LinkButton>,
+                actions: agent.productOwned ? undefined : <LinkButton variant="primary" icon="plus" href={links.newChatWith(agent.name)} size="sm">{t('detail.newChat')}</LinkButton>,
               }}
               footer={toolsBar ? <div ref={setFooterEl} className={s.footer} /> : undefined}
             >
-              <Stack gap={6}>
-                {/* Keyed like the other editors: a model change's chooser, busy send or pending outcome never carries to another agent.
-                    Siblings need keys of their own: two children on one key leave React's old overview mounted on a switch. */}
-                <AgentOverview key={`ov\u0000${editorKey}`} agent={agent} onModelSaved={read.retry} />
+              {/* Keyed like the editors in it: a model change's chooser, busy send or pending outcome never carries to another agent. */}
+              <AgentOverview key={`ov\u0000${editorKey}`} agent={agent} target={computer ?? undefined} realm={realm} onModelSaved={read.retry}>
                 <AgentTools
                   key={`tools\u0000${editorKey}`}
                   name={agent.name}
                   computer={computerName}
+                  folded
                   onShowSource={showFile}
                   leaveRef={toolsLeave}
                   hostGuard
@@ -237,44 +300,51 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
                   footerEl={toolsBar ? footerEl : null}
                   onBarChange={setToolsBar}
                 />
-                {/* One writer of the agent's file at a time: the rows wait while the editor below holds a draft or an
-                    unconfirmed save, and the editor waits while a row holds a typed value or a save out or unconfirmed. */}
-                <AgentFileSettings
-                  key={`file\u0000${editorKey}\u0000${rowsGen}`}
-                  name={agent.name}
-                  realm={realm}
-                  productOwned={agent.productOwned}
-                  blocked={sourceHeld}
-                  onHeldChange={setFileHeld}
-                  onSaved={() => { setFileGen((g) => g + 1); read.retry(); }}
-                />
-                <div ref={fileRef} tabIndex={-1} className={s.file}>
-                  <AgentSource
-                    key={`${editorKey}\u0000${fileGen}`}
-                    peerBusy={fileHeld}
-                    folded
-                    name={agent.name}
-                    realm={realm}
-                    productOwned={agent.productOwned}
-                    computer={computerName}
-                    paused={p.paused === true}
-                    leaveRef={sourceLeave}
-                    hostGuard
-                    alsoLost={toolsHeld ? t('leave.alsoTicks', { name: agent.name }) : undefined}
-                    onHeldChange={onSourceHeld}
-                    onDeleted={() => {
-                      setGen((g) => g + 1);
-                      if (p.onDeleted) p.onDeleted();
-                      else if (controlled) setDeleted(agent.name);
-                      else setOwnSel(null);
-                      read.retry();
-                    }}
-                    onReset={read.retry}
-                  />
-                </div>
-              </Stack>
+                <SubSection title={t('more.title')} description={t(agent.productOwned ? 'more.descOwned' : 'more.desc')} state={{ kind: 'ready' }}>
+                  <Disclosure title={t('more.open')} isExpanded={moreAt === moreKey || rareHeld} onExpandedChange={(open) => { if (open || !rareHeld) setMoreAt(open ? moreKey : null); }}>
+                    <Stack gap={6}>
+                      <AgentFacts agent={agent} />
+                      {/* One writer of the agent's file at a time: the rows wait while the editor below holds a draft or an
+                          unconfirmed save, and the editor waits while a row holds a typed value or a save out or unconfirmed. */}
+                      <AgentFileSettings
+                        key={`file\u0000${editorKey}\u0000${rowsGen}`}
+                        name={agent.name}
+                        realm={realm}
+                        productOwned={agent.productOwned}
+                        blocked={sourceHeld}
+                        onHeldChange={setFileHeld}
+                        onSaved={() => { setFileGen((g) => g + 1); read.retry(); }}
+                      />
+                      <div ref={fileRef} tabIndex={-1} className={s.file}>
+                        <AgentSource
+                          key={`${editorKey}\u0000${fileGen}`}
+                          peerBusy={fileHeld}
+                          folded
+                          name={agent.name}
+                          realm={realm}
+                          productOwned={agent.productOwned}
+                          computer={computerName}
+                          paused={p.paused === true}
+                          leaveRef={sourceLeave}
+                          hostGuard
+                          alsoLost={toolsHeld ? t('leave.alsoTicks', { name: agent.name }) : undefined}
+                          onHeldChange={onSourceHeld}
+                          onDeleted={() => {
+                            setGen((g) => g + 1);
+                            if (p.onDeleted) p.onDeleted();
+                            else if (controlled) setDeleted(agent.name);
+                            else setOwnSel(null);
+                            read.retry();
+                          }}
+                          onReset={read.retry}
+                        />
+                      </div>
+                    </Stack>
+                  </Disclosure>
+                </SubSection>
+              </AgentOverview>
             </DetailPage>
-          ) : selected && rows !== undefined && !failed ? (
+          ) : selected && gone && !failed ? (
             <p className={s.note}>{t('state.gone', { name: selected })}</p>
           ) : selected && !failed ? (
             <Skeleton variant="detail" />
@@ -283,7 +353,15 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
       />
       {computer && realm && canCreate && newAt === readKey && (
         <NewAgent key={readKey} target={computer} realm={realm} taken={rows?.map((row) => row.name) ?? []}
-          onClose={() => setNewAt(null)} onRefresh={read.retry} onCreated={() => { setNewAt(null); read.retry(); }} />
+          onClose={() => setNewAt(null)} onRefresh={read.retry}
+          onCreated={(name) => {
+            setNewAt(null);
+            // It exists now, whatever an earlier read said of that name.
+            saidGone.current.delete(`${readKey}\u0000${name}`);
+            madeRead.current = 'asked';
+            setMade({ name, open: false });
+            read.retry();
+          }} />
       )}
     </>
   );

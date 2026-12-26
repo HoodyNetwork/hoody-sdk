@@ -14,12 +14,14 @@ describe('agents.module.css', () => {
     expect(css).not.toMatch(/@container/);
     expect(css).not.toMatch(/grid-template-columns/);
   });
-  it('the name cell keeps its icon, name and Default tag on one line and may shrink', () => {
-    expect(rule('.nameCell')).toMatch(/display:\s*inline-flex/);
-    expect(rule('.nameCell')).toMatch(/min-inline-size:\s*0/);
+  it('the line under an agent\'s name is a line of its own, starts where the name starts, and may shrink with its column', () => {
+    expect(rule('.goodFor')).toMatch(/display:\s*block/);
+    expect(rule('.goodFor')).toMatch(/min-inline-size:\s*0/);
+    expect(rule('.goodFor')).toMatch(/padding-inline-start:\s*calc\(var\(--icon-md\) \+ var\(--sp-1\)\)/);
   });
-  it('the detail stacks the overview, tools and file with room between them via kit Stack', () => {
+  it('the detail is one article that holds the settings, the tools and, in the More settings fold, the file, with room between them', () => {
     expect(rule('.detail')).toBe('');
-    expect(view).toMatch(/<Stack gap=\{6\}>\s*[\s\S]*<AgentOverview[\s\S]*<AgentTools[\s\S]*<AgentSource/);
+    expect(rule('.overview')).toMatch(/gap:\s*var\(--sp-5\)/);
+    expect(view).toMatch(/<AgentOverview[\s\S]*<AgentTools[\s\S]*<Disclosure[\s\S]*<AgentFacts[\s\S]*<AgentFileSettings[\s\S]*<AgentSource[\s\S]*<\/Disclosure>[\s\S]*<\/AgentOverview>/);
   });
 });

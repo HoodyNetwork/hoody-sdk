@@ -85,6 +85,21 @@ afterEach(() => {
 });
 
 describe('files as .zip', () => {
+  it('a computer made without the Hoody Kit has no files program: that is said, no folder is asked about or downloaded', async () => {
+    const seen: string[] = [];
+    bootFixtureCore({ rules: rules({}, {}, seen) });
+    mount({ ...C, hoody_kit: false });
+    await findRow('/root');
+    expect((await screen.findAllByText(strings['zip.noKit'])).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', go('/root'))).toBeNull();
+    expect(seen).toEqual([]);
+    // Nothing is offered that could never be finished: no words about downloading, Add folder off with the reason.
+    expect(screen.queryByText(strings['zip.lede'].replace('{{name}}', 'atlas'))).toBeNull();
+    const add = screen.getByRole('button', { name: strings['zip.add'] });
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveAccessibleDescription(strings['zip.noKit']);
+  });
+
   it('a folder under the count gets a download link from the files-program address, with no token in it', async () => {
     bootFixtureCore({ rules: rules() });
     mount();

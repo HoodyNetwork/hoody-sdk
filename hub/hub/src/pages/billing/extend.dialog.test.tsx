@@ -47,8 +47,9 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     await within(d).findByRole('radiogroup', { name: ext['ext.lengthLabel'] }, T);
     expect(radio(d, 30).checked).toBe(true);
     expect(radio(d, 90).checked).toBe(false);
-    // The quote: the extension line and the charge are the price list's month, never a discount.
-    expect(within(d).getAllByText('$35.00').length).toBeGreaterThanOrEqual(2);
+    // The quote: the choice's line and the charge are the price list's month, never a discount. The charge is said once.
+    expect(within(d).getByText(/^\$35\.00 · until /)).toBeInTheDocument();
+    expect(within(d).getAllByText('$35.00')).toHaveLength(1);
     expect(within(d).getAllByText(/until /i).length).toBeGreaterThan(0);
     const send = await confirm(d);
     await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
@@ -68,7 +69,7 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     const d = await open('extend-funded');
     await within(d).findByRole('radiogroup', { name: ext['ext.lengthLabel'] }, T);
     await userEvent.click(radio(d, 90));
-    expect(within(d).getAllByText('$99.00').length).toBeGreaterThanOrEqual(2);
+    expect(within(d).getAllByText('$99.00')).toHaveLength(1);
     const send = await confirm(d);
     await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
     await userEvent.click(send);

@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "한 번에 너무 많은 메시지를 보냈어요. 잠시 기다렸다가 다시 보내세요.",
   "textResult.service_unavailable": "Bot이 지금 메시지를 받을 수 없어요. 다시 보내세요.",
   "textResult.other": "메시지를 보내지 못했어요.",
-  "textDropped.access_revoked": "보낸 사람이 이 Bot에 메시지를 보낼 권한을 잃었을 수 있어 메시지가 전송되지 않았어요.",
+  "textDropped.access_revoked": "보낸 사람이 더 이상 이 Bot에 메시지를 보낼 수 없어서 메시지가 전송되지 않았어요.",
   "textDropped.key_conflict": "Bot이 메시지를 전달할 수 없어 전송되지 않았어요. 다시 보내세요.",
   "textDropped.file_unavailable": "Bot이 파일을 준비하지 못해 메시지가 전송되지 않았어요. 다시 보내세요.",
   "textDropped.file_busy": "대기 중인 메시지나 작업에 너무 많이 첨부된 파일이 있어 메시지가 전송되지 않았어요. 나중에 다시 보내세요.",

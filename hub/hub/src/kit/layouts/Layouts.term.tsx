@@ -139,7 +139,7 @@ export const TablePage: typeof Web.TablePage = ({ header, views, notice: givenNo
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <PageBlock><ViewStrip views={views} /></PageBlock>}
       {/* With questions the page scrolls as one document, the table growing with its rows (the web's rule); the
-          questions follow it. */}
+          questions end it. */}
       {faq ? <PageBody keep={keep}><QuestionsLast faq={<Faq faq={faq} titleLevel={2} />}>{rows}</QuestionsLast></PageBody> : rows}
     </Box>
   );
@@ -147,17 +147,12 @@ export const TablePage: typeof Web.TablePage = ({ header, views, notice: givenNo
 
 // ── DetailPage ──────────────────────────────────────────────────────────────────────────
 
-function DetailGrid({ aside, faq, state, empty, inPane, children }: { aside?: ReactNode; faq?: Web.DetailPageProps['faq']; state?: Web.DetailPageProps['state']; empty?: Web.DetailPageProps['empty']; inPane: boolean; children: ReactNode }) {
+function DetailGrid({ aside, state, empty, children }: { aside?: ReactNode; state?: Web.DetailPageProps['state']; empty?: Web.DetailPageProps['empty']; children: ReactNode }) {
   const [size, onSize] = useBoxSize();
   const beside = aside !== undefined && (size?.width ?? 0) >= ASIDE_COLS;
-  // The questions follow the detail's content after one blank row, never pinned to the bottom of the scroll area (the
-  // kit's rule for every page's questions, termParts QuestionsLast).
-  const gapRows = useGapRows();
   const main = (
     <Box dir="column" grow={1} shrink={1} minWidth={0} gap={0}>
       <StateBody state={state} empty={empty} primary={undefined}>{children}</StateBody>
-      {faq && gapRows > 0 && <Box height={1} shrink={0} />}
-      {faq && <Faq faq={faq} titleLevel={inPane ? 3 : 2} />}
     </Box>
   );
   return (
@@ -190,7 +185,7 @@ export const DetailPage = (<K extends string = string>({ header, views, banner: 
   const keep = useKeepKey();
   const [tabValue, setTab] = useSearchParam(tabParam);
   const open = tabs?.find((x) => x.id === tabValue) ?? tabs?.[0];
-  const grid = (main: ReactNode) => <DetailGrid aside={aside} faq={faq} state={state} empty={empty} inPane={pane !== null}>{main}</DetailGrid>;
+  const grid = (main: ReactNode) => <DetailGrid aside={aside} state={state} empty={empty}>{main}</DetailGrid>;
   const strip = tabs && tabs.length > 0 && (
     <TabStrip items={tabs.map(({ id, label, badge }) => ({ id, label, badge }))} value={open?.id}
       onChange={(id) => setTab(id === tabs[0]?.id ? undefined : id, { replace: true })} />
@@ -239,7 +234,11 @@ export const DetailPage = (<K extends string = string>({ header, views, banner: 
     <DetailStickCtx.Provider value={null}>
     <Box dir="column" grow={1} minHeight={0} padX={pane ? 0 : 1} onSize={onRegion}>
       {!short && topBox}
-      <PageBody keep={`${keep}#${open?.id ?? ''}`}>{short && topBox}{body}</PageBody>
+      <PageBody keep={`${keep}#${open?.id ?? ''}`}>
+        <QuestionsLast faq={faq && (pane ? <Faq faq={faq} titleLevel={3} /> : <Capped><Faq faq={faq} titleLevel={2} /></Capped>)}>
+          {short && topBox}{body}
+        </QuestionsLast>
+      </PageBody>
       {footer && (
         // The rule is on a Box around the Scroll: an unsized Scroll is capped to its content's height, and a border of
         // its own would take that last row (the reply box's Send).
@@ -313,8 +312,8 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   const [size, onSize] = useBoxSize();
   const width = size?.width ?? 0;
   const [at, setCurrent] = useSearchParam(sectionParam);
-  // The section the link names, or the one that holds the place it names (`also`), as on the web.
-  const current = sections.find((x) => at !== undefined && x.id !== at && x.also?.includes(at))?.id ?? at;
+  // The section the link names, or the one that holds the place it names (`also`, `more`), as on the web.
+  const current = sections.find((x) => at !== undefined && x.id !== at && (x.also?.includes(at) || x.more?.some((m) => m.id === at)))?.id ?? at;
   const entries = useMemo<readonly { id: string; title: string }[]>(
     () => (faq ? [...sections, { id: FAQ_SECTION, title: t('faq.title') }] : sections),
     [sections, faq, t],
@@ -326,9 +325,15 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   const focusers = useRef(new Map<string, () => void>());
   // A jump's own scroll is not reading: the spy waits until it has settled.
   const quietUntil = useRef(0);
-  const jump = (id: string, focusEntry: boolean) => {
+  // The questions are one closed row until they are asked for: the menu's entry and a link that names them open them,
+  // walking past the entry with j and k does not (as on the web). `walkedTo`: the section a walk writes to the address.
+  const [faqAsked, setFaqAsked] = useState(0);
+  const walkedTo = useRef<string | undefined>(undefined);
+  const jump = (id: string, focusEntry: boolean, walking = false) => {
     quietUntil.current = Date.now() + 250;
     setActive(id);
+    walkedTo.current = walking ? id : undefined;
+    if (id === FAQ_SECTION && !walking) setFaqAsked((n) => n + 1);
     revealAnchor(anchorOf(id));
     setCurrent(id === entries[0]?.id ? undefined : id, { replace: true, keepScroll: true });
     if (focusEntry) setTimeout(() => focusers.current.get(id)?.(), 0);
@@ -336,22 +341,27 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
   const walk = (step: 1 | -1) => {
     const i = entries.findIndex((x) => x.id === shown);
     const next = entries[Math.min(entries.length - 1, Math.max(0, i + step))];
-    if (next && next.id !== shown) jump(next.id, true);
+    if (next && next.id !== shown) jump(next.id, true, true);
   };
-  // A deep link (or a later ?section= written by the page) brings its section into view once it is laid out.
-  const handled = useRef<string | undefined>(undefined);
+  // A deep link (or a later ?section= written by the page) brings its section into view once it is laid out; one that
+  // names a part of a card (`more`) brings the part, while the menu marks the card.
+  const place = at !== undefined && sections.some((x) => x.id === current && x.more?.some((m) => m.id === at)) ? at : current;
+  const handled = useRef<{ card: string; place: string } | undefined>(undefined);
   useEffect(() => {
-    if (!current || handled.current === current) { if (!current) handled.current = undefined; return; }
-    handled.current = current;
+    if (!current || !place) { handled.current = undefined; return; }
+    if (handled.current?.card === current && handled.current.place === place) return;
+    handled.current = { card: current, place };
     quietUntil.current = Date.now() + 250;
     setActive(current);
-    const id = setTimeout(() => revealAnchor(anchorOf(current)), 0);
+    if (current === FAQ_SECTION && walkedTo.current !== current) setFaqAsked((n) => n + 1);
+    // A part that is not drawn (its card is folded, or shows its state instead) leaves the link at the card.
+    const id = setTimeout(() => { if (!revealAnchor(anchorOf(place))) revealAnchor(anchorOf(current)); }, 0);
     return () => clearTimeout(id);
-  }, [current]);
+  }, [current, place]);
   // A revealed linked section that leaves the page (a loading placeholder whose read fails, so the page draws no
   // sections) sends the page to its top, as a link that names nothing does. The scroll position never depends on
   // whether the reveal or the failure comes first.
-  const linkedGone = handled.current !== undefined && !entries.some((x) => x.id === handled.current);
+  const linkedGone = handled.current !== undefined && !entries.some((x) => x.id === handled.current?.card);
   useEffect(() => {
     if (!linkedGone) return;
     handled.current = undefined;
@@ -367,6 +377,7 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     if (!id) return;
     quietUntil.current = Date.now() + 250;
     setActive(id);
+    if (id === FAQ_SECTION) setFaqAsked((n) => n + 1);
     const timer = setTimeout(() => revealAnchor(anchorOf(id)), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only
@@ -444,14 +455,15 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     return (
       <Box key={x.id} dir="column" shrink={0} pad={gap ? { bottom: 1 } : undefined} maxWidth={firstWide >= 0 && i >= firstWide && !x.wide ? FORM_MAX_COLS : undefined}>
         <TermSection anchor={anchorOf(x.id)} title={x.title} count={x.count} info={x.info} description={x.description} actions={x.actions}
-          notices={x.notices} promise={x.promise} state={x.state} empty={x.empty} note={x.note} tone={x.tone} current={rail && x.id === shown} frame>
+          notices={x.notices} promise={x.promise} state={x.state} empty={x.empty} note={x.note} tone={x.tone} current={rail && x.id === shown} fold={x.fold} frame>
           {x.content}
+          {x.more?.map((m) => <Box key={m.id} raw={{ id: anchorOf(m.id) }} dir="column" shrink={0} gap={1} pad={{ top: 1 }}>{m.content}</Box>)}
         </TermSection>
       </Box>
     );
   });
   const summaryCard = summary !== undefined && <Box dir="column" border borderColour="line" padX={1} shrink={0}>{summary}</Box>;
-  const faqPart = faq && <Box key={FAQ_SECTION} raw={{ id: anchorOf(FAQ_SECTION) }} dir="column" shrink={0} maxWidth={FORM_MAX_COLS}><Faq faq={faq} titleLevel={2} /></Box>;
+  const faqPart = faq && <Box raw={{ id: anchorOf(FAQ_SECTION) }} dir="column" shrink={0} maxWidth={FORM_MAX_COLS}><Faq faq={faq} titleLevel={2} asked={faqAsked} /></Box>;
   return (
     <Box dir="column" grow={1} padX={1} minHeight={0} maxWidth={CAPPED_PAGE_COLS} onSize={onSize}>
       <PageHeader {...header} />
@@ -465,6 +477,8 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
             the summary takes both columns (its other sections keep the form width). */}
         <PaneSize minWidth={0} minHeight={0} maxWidth={firstWide >= 0 ? FORM_MAX_COLS + 1 + ASIDE_W : FORM_MAX_COLS}>
         <PageBody keep={keep} onScroll={rail ? spy : undefined}>
+          {/* Each section ends in its own blank row, so the questions add none. */}
+          <QuestionsLast faq={faqPart} gap={false}>
           <Box raw={{ id: TOP_ANCHOR }} height={0} shrink={0} />
           {/* Summary: a strip above the form when it cannot sit beside it (the web's M size). */}
           {summary !== undefined && !summaryBeside && <Box pad={gap ? { bottom: 1 } : undefined}>{summaryCard}</Box>}
@@ -479,7 +493,7 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
               {cards.slice(firstWide)}
             </>
           ) : cards}
-          {faqPart}
+          </QuestionsLast>
         </PageBody>
         </PaneSize>
         {summaryBeside && firstWide < 0 && <PaneSize width={ASIDE_W} grow={0} shrink={0}>{summaryCard}</PaneSize>}
@@ -547,8 +561,7 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, lead, 
   // a notice that arrives with a late read (Home's "Could not check your account's setup") kept its max-content width and
   // wrapped its sentence beside a blank half line, depending on what the session had read before. Every layout pass of the
   // grid sets such a child to the full width (a no-op once it is), chained like the other lifecycle passes (centre.ts).
-  // Hooked through the grid box's own ref: the box is a new one whenever it moves (the page's questions come or go and it
-  // goes into or out of QuestionsLast), and each box gets the pass when it mounts and gives it back when it leaves.
+  // Hooked through the grid box's own ref: each box gets the pass when it mounts and gives it back when it leaves.
   const unhook = useRef<(() => void) | null>(null);
   const gridRef = useCallback((node: BoxRenderable | null) => {
     unhook.current?.();
@@ -579,9 +592,8 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, lead, 
       <PageBody keep={keep}>
         <Capped>
           {/* The page's leading blocks (`lead`) scroll with the cards, one under the other before them; `columns` is the
-              web's (the terminal lays its cards out by its own width). The questions follow the cards. */}
-          {lead}
-          {faq ? <QuestionsLast faq={<Faq faq={faq} titleLevel={2} />}>{tiles}</QuestionsLast> : tiles}
+              web's (the terminal lays its cards out by its own width). The questions end the page. */}
+          <QuestionsLast faq={faq && <Faq faq={faq} titleLevel={2} />}>{lead}{tiles}</QuestionsLast>
         </Capped>
       </PageBody>
     </Box>
@@ -734,11 +746,12 @@ export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onSt
       <Box dir={besideSteps ? 'row' : 'column'} grow={1} minHeight={0} gap={besideSteps ? 1 : 0}>
         {list}
         <PageBody key={bodyKey} keep={bodyKey}>
-          {hasAside && !besideAside ? <Disclosure title={asideTitle ?? ''}>{aside}</Disclosure> : null}
-          <Box dir="column" shrink={0} boxRef={stepBox}>{children}</Box>
-          {summary !== undefined && !besideSummary && <Box dir="column" border borderColour="line" padX={1} shrink={0}>{summary}</Box>}
-          {faq && <Faq faq={faq} titleLevel={2} />}
-          {footNote}
+          <QuestionsLast faq={faq && <Faq faq={faq} titleLevel={2} />}>
+            {hasAside && !besideAside ? <Disclosure title={asideTitle ?? ''}>{aside}</Disclosure> : null}
+            <Box dir="column" shrink={0} boxRef={stepBox}>{children}</Box>
+            {summary !== undefined && !besideSummary && <Box dir="column" border borderColour="line" padX={1} shrink={0}>{summary}</Box>}
+            {footNote}
+          </QuestionsLast>
         </PageBody>
         {/* Sized to its content: a bordered box in a row would otherwise stretch to the row's height (an empty frame). */}
         {besideSummary && <Box dir="column" width={ASIDE_W} alignSelf="start" border borderColour="line" padX={1} shrink={0}>{summary}</Box>}

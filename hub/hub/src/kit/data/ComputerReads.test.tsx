@@ -20,7 +20,7 @@ const heard = () => screen.getByRole('status');
 
 describe('computer read notices', () => {
   const reasons: ReadReason[] = [
-    'stopped', 'starting', 'attention', 'address', 'signedOut', 'signIn', 'realm', 'chooseRealm', 'locked', 'password', 'access',
+    'stopped', 'starting', 'attention', 'address', 'signedOut', 'signInUnsure', 'hoodyAway', 'signIn', 'realm', 'chooseRealm', 'locked', 'password', 'access',
     'permission', 'paused', 'update', 'timeout', 'unreachable', 'service', 'rate', 'unknown',
   ];
   for (const reason of reasons) {

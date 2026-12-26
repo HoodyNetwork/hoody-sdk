@@ -1,24 +1,19 @@
 // Vitest: the Bots page's questions. The builder is the one list the list pane's Questions section and the single-answer
-// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: eleven questions in a fixed order, each answered from its own
-// strings. The numbers in the answers are written in the text (the FAQ contract takes no vars) and pinned here to the ones the code
-// enforces (KEYS_MAX, LIMITS), so a change to a limit fails here until the answer says it too.
-import { hostEnv } from '@core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// links (empty list, Link tab, link drawers, chat-app setup and groups, Settings) read: ten questions in a fixed order under three headings, each
+// answered from its own strings, the same on the web and in a terminal. The key count is written in the text (the FAQ contract takes no vars) and
+// pinned here to the one the code enforces (KEYS_MAX), so a change to it fails here until the answer says it too. The call limits stand at their fields.
+import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import { KEYS_MAX, LIMITS } from './logic';
 import strings from './strings.en.json';
 
-const IDS = ['whatIsBot', 'defaultBot', 'linkKeys', 'corsLimits', 'autoApprove', 'chatOwner', 'telegramPrivacy', 'groupChats', 'models', 'runsOn', 'saveHtml'] as const;
+const IDS = ['whatIsBot', 'runsOn', 'models', 'autoApprove', 'linkKeys', 'corsLimits', 'saveHtml', 'chatOwner', 'groupChats', 'telegramPrivacy'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
-const range = (name: string) => {
-  const l = LIMITS.find((x) => x.name === name)!;
-  return `${l.min} to ${l.max}`;
-};
 
 describe('bots pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the eleven questions in order, each id once, each read from its own strings', () => {
+  it('lists the ten questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -26,11 +21,16 @@ describe('bots pageFaq', () => {
     }
   });
 
-  it('Runs on is answered: Claude Code needs the computer\'s own install and sign-in, and the change waits for a restart', () => {
-    expect(byId.runsOn.a).toMatch(/installed and logged in/);
-    // Settings has no "Runs on" group: the choice is in its Model group.
-    expect(byId.runsOn.a).toMatch(/under Model/);
-    expect(byId.runsOn.a).toMatch(/restarts/);
+  it('every question stands under one of the three headings, the questions of a heading together', () => {
+    const { 'faq.group.bot': bot, 'faq.group.link': link, 'faq.group.apps': apps } = strings;
+    expect(items.map((i) => i.group)).toEqual([bot, bot, bot, bot, link, link, link, apps, apps, apps]);
+  });
+
+  it('a Bot on the person\'s own Claude account is answered: pick Claude under Model, and the sign-in is in the same place, no step before it', () => {
+    expect(byId.runsOn.q).toMatch(/my own Claude, ChatGPT or Google account/);
+    expect(byId.runsOn.a).toMatch(/^Yes\. Under \*\*Model\*\*, pick Claude, ChatGPT or Gemini, and sign in right there\./);
+    expect(byId.runsOn.a).toMatch(/your own plan, not Hoody AI credit/);
+    expect(byId.runsOn.a).not.toMatch(/install|Claude Code/i);
   });
 
   it('no text sends you to "under Runs on": Settings shows that choice under Model', () => {
@@ -41,52 +41,46 @@ describe('bots pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
+  it('every question is a question and every answer is short, in plain paragraphs and lists', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
-      expect(i.a.length).toBeGreaterThan(40);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{/);
+      expect(i.a.length, i.id).toBeGreaterThan(40);
+      // autoApprove is the longest: it names what never asks and what still does, when Off asks, what an unasked command can do, and
+      // what "Mixed" means. Nothing of it can go.
+      expect(i.a.length, i.id).toBeLessThanOrEqual(i.id === 'autoApprove' ? 350 : 280);
+      expect(i.a).not.toMatch(/<|\{\{/);
+      // A line break stands only between blocks (a blank line) and between the lines of one list.
+      for (const block of i.a.split('\n\n')) if (block.includes('\n')) expect(block, i.id).toMatch(/^((- |\d\. )\S.*(\n|$))+$/);
     }
   });
 
   it('the key count and the call limits are the ones the code enforces (logic.ts KEYS_MAX, LIMITS)', () => {
-    expect(byId.linkKeys.a).toContain(`A link holds at most ${KEYS_MAX} keys.`);
-    expect(byId.corsLimits.a).toContain(`A key takes ${range('key_rpm')} calls a minute and ${range('key_concurrency')} at once`);
-    expect(byId.corsLimits.a).toContain(`all keys together take ${range('bot_rpm')} a minute and ${range('bot_concurrency')} at once`);
+    expect(byId.linkKeys.a).toContain(`its own key, up to ${KEYS_MAX}.`);
+    // The call limits stand at their fields, drawn from LIMITS (LinkDrawers.tsx, linkSet.range): the answer names no number that could part from them.
+    expect(strings['linkSet.range']).toBe('{{min}} to {{max}}');
+    expect(byId.corsLimits.a).toContain('Calls above your limits are **refused**.');
+    expect(byId.corsLimits.a).not.toMatch(/\d/);
     // The fallback values are not stated: the code does not say they are server defaults.
     for (const l of LIMITS) expect(byId.corsLimits.a).not.toContain(` ${l.fallback} `);
   });
 
-  it('the answers keep what the shortened lines gave up', () => {
-    // empty.body: who can reach a Bot
-    expect(byId.whatIsBot.a).toMatch(/OpenAI, Anthropic and MCP clients/);
-    // giveLink.corsHelp: servers are not affected, when to turn it off
-    expect(byId.corsLimits.a).toMatch(/Servers and apps are not affected/);
-    expect(byId.corsLimits.a).toMatch(/Turn it off if only your own code on a server calls the link/);
-    // the Link tab's old address and example sections: the chat page and the skill file, the command line and the SDK
-    expect(byId.linkKeys.a).toMatch(/open the chat page or the skill file/);
-    expect(byId.linkKeys.a).toMatch(/install\.hoody\.com for the command line and sdk\.hoody\.com for the SDK/);
-    // flow.owner.lede: the owner decides, others are invited from People
-    expect(byId.chatOwner.a).toMatch(/The owner decides who may use the Bot/);
-    expect(byId.chatOwner.a).toMatch(/you invite everyone else from People afterwards/);
-    // flow.privacy.title: privacy off in @BotFather, then add it again
-    expect(byId.telegramPrivacy.a).toMatch(/Turn privacy off in @BotFather/);
-    expect(byId.telegramPrivacy.a).toMatch(/remove the Bot from each group and add it again/);
-    // flow.privacy.title: the warning is the app's @BotFather privacy setting (privacyOn, chatFlow.ts:17), not every app's groups
-    expect(byId.telegramPrivacy.a).toMatch(/^The warning shows on a chat app whose bot has privacy on in @BotFather\./);
-    // model.desc: when a change applies
-    expect(byId.models.a).toMatch(/A change applies when the Bot's conversation next restarts/);
+  it('the answers keep what decides about access: keys, the owner, group privacy', () => {
+    expect(byId.linkKeys.a).toMatch(/\*\*anyone with a key\*\* can use the Bot/);
+    expect(byId.linkKeys.a).toMatch(/Turning the link off refuses every call/);
+    expect(byId.corsLimits.a).toMatch(/Servers and apps are not affected\./);
+    expect(byId.chatOwner.a).toMatch(/owns it and decides who may use it/);
+    expect(byId.chatOwner.a).toMatch(/Add others from People/);
+    expect(byId.telegramPrivacy.a).toMatch(/Remove the Bot from each group and add it again/);
+    expect(byId.groupChats.a).toContain(strings['set.n.mention_only']);
+    // From when a new model counts stands beside the choice itself (SettingsDrawer.tsx).
+    expect(strings['model.next']).toBe('From the next conversation: {{model}}.');
   });
 
-  it('the saved-file answer says what the file is, when the key is in it, and that only a revoke stops a key', () => {
-    expect(byId.saveHtml.a).toMatch(/^A small file that opens this Bot's chat page in its own tab\./);
-    expect(byId.saveHtml.a).toContain('It holds no conversation, and nothing runs from it');
-    expect(byId.saveHtml.a).toContain('A key is in it only if you saved the version with the key');
-    expect(byId.saveHtml.a).toContain('To stop a key, revoke it under Link and keys; deleting copies of the file is not enough.');
-    // The names it uses are the ones on screen: the Link tab's name and the chat page's own box.
-    expect(byId.saveHtml.a).toContain(strings['tab.link']);
-    expect(byId.saveHtml.a).toContain('Include my key');
+  it('the saved-file answer says what the file is and that only a revoke stops a key', () => {
+    expect(byId.saveHtml.a).toMatch(/^A shortcut to this Bot's chat page, with no conversation in it\./);
+    expect(byId.saveHtml.a).toContain('**anyone who has the file** can use the Bot until you revoke that key');
+    // The names it uses are the ones on screen: it stands under a heading named like the tab where a key is revoked.
+    expect(byId.saveHtml.group).toBe(strings['tab.link']);
     expect(byId.saveHtml.q).toContain(strings['link.any.save.chat']);
   });
 
@@ -98,38 +92,21 @@ describe('bots pageFaq', () => {
     expect(strings['link.noneBody']).toContain('Nothing is public until you make a key.');
   });
 
-  it('mixed names every mixed state the pill shows (AutoApprove.tsx: mixed-on, refused, mixed-off)', () => {
-    expect(byId.autoApprove.a).toContain('on for the Bot, but some helpers have not confirmed it yet');
-    expect(byId.autoApprove.a).toContain('or their approval policies do not allow it');
-    expect(byId.autoApprove.a).toContain('off for the Bot, but some helpers have not confirmed it and may still approve alone');
+  it('Allow everything: what runs without asking, what still stops it, and that mixed is a setting on its way', () => {
+    expect(byId.autoApprove.a).toMatch(/^Tasks act \*\*without asking\*\*, even to delete their computer or change who can reach one\./);
+    // The confirm says the same at length (allow.confirmIncludes): nobody turns it on without having read the worst of it.
+    expect(byId.autoApprove.a).toContain('Deny rules still win.\n\nTurned off, file tool changes and some dangerous commands wait for your yes, unless your rules allow it. Other commands run and can change files.');
+    expect(strings['allow.confirmIncludes']).toContain('stopping or deleting the computer a task runs on, and changing who can reach a computer');
+    // What the switch does not reach at once: a task set to always ask, and a helper that has not taken the setting ("mixed").
+    expect(byId.autoApprove.a).toContain('Tasks set to always ask still ask.');
+    expect(byId.autoApprove.a).toMatch(/Mixed: some helpers have not taken the setting yet\.$/);
+    // The confirm and the setting itself say the same where it is decided; questions and check-ins stand in the confirm alone.
+    expect(strings['allow.confirmExcept']).toContain('A task set to always ask, or with its approval setting locked, keeps asking');
+    expect(strings['allow.confirmExcept']).toContain('Questions and the Bot’s own check-ins still wait for you.');
+    expect(strings['bot.autoApproveMixedOn_other']).toContain('mixed: on for the Bot, not confirmed for {{count}} helpers');
   });
 
   it('the pairing time is per app, so the answer names no minute count', () => {
     expect(byId.chatOwner.a).not.toMatch(/\d+ minutes/);
-  });
-});
-
-describe('bots pageFaq where there is no browser page (the terminal)', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('keeps all eleven questions; the saved-file answer points to the web Hub, where Save as HTML is', () => {
-    vi.spyOn(hostEnv(), 'browserPage', 'get').mockReturnValue(false);
-    const { items, byId } = pageFaq(t as never);
-    expect(items.map((i) => i.id)).toEqual([...IDS]);
-    expect(byId.saveHtml.a).toBe(strings['faq.saveHtml.a.terminal']);
-    expect(byId.saveHtml.a).toContain('in the web Hub while a new key is on screen');
-    expect(byId.saveHtml.a).not.toContain('here while');
-    // The rest of what the file is stays the same; the other answers do not change by host.
-    expect(byId.saveHtml.a.replace('in the web Hub', 'here')).toBe(strings['faq.saveHtml.a']);
-    for (const i of items.slice(0, 9)) expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
-  });
-
-  it('a browser page gets the answer that says here (control)', () => {
-    vi.spyOn(hostEnv(), 'browserPage', 'get').mockReturnValue(true);
-    const { byId } = pageFaq(t as never);
-    expect(byId.saveHtml.a).toBe(strings['faq.saveHtml.a']);
-    expect(byId.saveHtml.a).toContain('here while a new key is on screen');
   });
 });

@@ -38,7 +38,6 @@ function ctx(): AiCtx {
 }
 /** The section as the page draws it, under `key` (the page keys it by computer and realm). */
 const draw = (key: string) => <AiProvider value={ctx()}><AdvancedSection key={key} /></AiProvider>;
-const open = () => userEvent.click(screen.getByRole('button', { name: strings['adv.show'] }));
 const toggle = () => screen.getByRole('switch', { name: strings['adv.checker'] });
 
 beforeEach(() => {
@@ -56,7 +55,6 @@ afterEach(() => { cleanup(); resetAttempts(); });
 describe('the safety checker: an unknown outcome is held by core', () => {
   it('kept when the section is drawn again: the switch stays off and nothing is sent twice; Check again only reads, then lets it go', async () => {
     const view = render(draw(`c1|${R1}`));
-    await open();
     await userEvent.click(toggle());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(kit['outcome.pending.title']);
@@ -67,7 +65,6 @@ describe('the safety checker: an unknown outcome is held by core', () => {
     // A realm switch and back: the page draws the section again under another key, then this one.
     view.rerender(draw('c1|other'));
     view.rerender(draw(`c1|${R1}`));
-    await open();
     const again = await screen.findByRole('alert');
     expect(again).toHaveTextContent(kit['outcome.pending.title']);
     expect(toggle()).toBeDisabled();
@@ -99,7 +96,6 @@ describe('the safety checker: an unknown outcome is held by core', () => {
     lands = true;
     api = { jevPut: vi.fn(async () => { puts++; return { ok: true, body: {} }; }), jev: vi.fn(async () => eff(lands)) } as unknown as Api;
     render(draw(`c1|${R1}`));
-    await open();
     await userEvent.click(toggle());
     expect(await screen.findByText(strings['adv.saved'])).toBeInTheDocument();
     expect(heldAttempts(LOCK())).toHaveLength(0);

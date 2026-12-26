@@ -377,11 +377,11 @@ describe('AI page with Antigravity as the realm default', () => {
   const d: Defaults = { helper: { agent: 'general', model: 'hoody-ai/hoody-free', effective: 'hoody-ai/hoody-free' }, bots: { model: 'hoody-ai/hoody-free', effective: 'hoody-ai/hoody-free' }, others: [] };
   const read = (rows: unknown[]) => ok(body([claudeRow, ...rows], { antigravity: INFO }));
   const def = (v: string) => ok({ delegated_agent: v });
-  it('ready: the headline says chats are Antigravity\'s, paid by its Google sign-in, and no problem stands', () => {
+  it('ready: the headline says chats are Gemini\'s, paid by its Google sign-in, and no problem stands', () => {
     const cc = claudeOf(read([agyRow()]), def('antigravity'));
     const ag = agyOf(read([agyRow()]), def('antigravity'));
     expect(helperBackend(cc, ag)).toBe('antigravity');
-    expect(headline({ ...d, helperBackend: helperBackend(cc, ag) }, [], 'box')).toMatch(/^box chats with Antigravity and runs Bots on /);
+    expect(headline({ ...d, helperBackend: helperBackend(cc, ag) }, [], 'box')).toMatch(/^box chats with Gemini and runs Bots on /);
     expect(defaultVia({ ...d, helperBackend: 'antigravity' }, [])).toBe(tt('page.agyPlan'));
     expect(usable(d, null, cc, ag)).toMatchObject({ ok: true, reason: 'ready' });
   });
@@ -392,7 +392,7 @@ describe('AI page with Antigravity as the realm default', () => {
     expect(u.reason).toBe('agy_not_ready');
     expect(problemOf(u, d, [])).toEqual({ kind: 'agy' });
     expect(helperBackend(cc, ag)).toBe('hoody');
-    expect(headline({ ...d, helperBackend: 'hoody' }, [], 'box', false, true)).toContain('Antigravity');
+    expect(headline({ ...d, helperBackend: 'hoody' }, [], 'box', false, true)).toContain('Gemini');
     const c2 = claudeOf(read([agyRow()]), def('claude'));
     expect(helperBackend(c2, agyOf(read([agyRow()]), def('claude')))).toBe('claude_code');
   });

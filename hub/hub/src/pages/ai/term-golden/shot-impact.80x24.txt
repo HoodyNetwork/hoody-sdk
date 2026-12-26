@@ -20,5 +20,5 @@
  ── A│                                         [Cancel]   Use this model  │───
  The └────────────────────────────────────────────────────────────────────┘
  / Search                                              2 accounts  [↻ Refresh]
-   Provider                   How it connects         Status
+   Provider                  How it connects          Status
  Page shortcuts paused

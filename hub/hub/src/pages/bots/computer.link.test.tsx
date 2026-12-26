@@ -8,6 +8,8 @@ import { act, renderPage as renderPageRaw, screen, userEvent, within } from '@ap
 import { computerHref, computerSel, localSetting } from '@core';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
+// eslint-disable-next-line no-restricted-imports -- the shell's list of computers, a test harness for the server's name, not page code
+import type { ShellData } from '@shell/context';
 import { links as computerLinks } from '../computers/links';
 import page from './page';
 import strings from './strings.en.json';
@@ -93,6 +95,19 @@ describe('the Bot header', () => {
     const pop = await hosting(h);
     const server = within(pop).getByText(/Swift Otter/).closest('a') as HTMLElement;
     expect(hrefOf(server)).toMatch(new RegExp(`${computerLinks.servers}$`));
+  });
+
+  it('the computer chip says on keyboard focus which server the computer runs on: its name, then its city', async () => {
+    const shell: ShellData = { realms: [], realmId: 'all', computers: [{ id: 'c-atlas', name: 'atlas', server: { name: 'Bright Lynx', city: 'Denver' } }] };
+    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}`, shell });
+    const chip = within(await header()).getByText(/atlas/).closest('a') as HTMLElement;
+    expect(chip).not.toHaveAttribute('aria-describedby');
+    // A key first: React Aria shows a tip on focus only while the keyboard is the input in use, and Shift alone does not count.
+    await userEvent.keyboard('{F8}');
+    act(() => chip.focus());
+    const tip = await screen.findByRole('tooltip');
+    expect([...tip.querySelectorAll('bdi')].map((b) => b.textContent)).toEqual(['Bright Lynx', 'Denver']);
+    expect(chip).toHaveAttribute('aria-describedby', tip.id);
   });
 
   it('a load that hides Computers keeps the sentence, the computer chip and the server chip as text', async () => {

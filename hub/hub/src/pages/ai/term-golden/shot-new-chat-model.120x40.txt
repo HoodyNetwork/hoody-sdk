@@ -3,38 +3,38 @@
  Computers             │ Choose a model for this chat on atlas. Your default stays the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Domains               │ │                                                                                            │
- Board                 │ │         Current                                                      Hoody AI · Included   │
- Demo                  │ │         Hoody Free ▂▄___                                                                   │
- Vault                 │ │                                                                                            │
-                       │ └────────────────────────────────────────────────────────────────────────────────────────────┘
-On atlas ▾             │
- Programs              │ Ready to use                                                                    Showing 3 of 3
- Schedules             │
- Scripts               │ ┃ /  Search models and providers
+ Email               3 │ (•) Hoody Free
+ Domains               │     Included
+ Board                 │ ( ) Claude
+ Demo                  │     Your Claude plan
+ Vault                 │ ( ) Gemini
+                       │     Your Google account
+On atlas ▾             │ ( ) ChatGPT
+ Programs              │     Your ChatGPT account
+ Schedules             │ More models
+ Scripts               │
  Logs                  │
- Tunnels               │  H Hoody AI                                                                           Included
- Notes                 │  (•) Hoody Free ▂▄___ Current · Recommended
-▌AI    Waiting for you │  ( ) Hoody Fast
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
  VMs                   │
-                       │ Use your own account
-                       │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
-                       │ │ ( ) Claude account         │ │ ( ) OpenAI account         │ │ ( ) Google account         │
-                       │ │     Signed in with Claude  │ │     Sign in with ChatGPT   │ │     Signed in with Google  │
-                       │ │     via Claude Code        │ │     OpenAI models          │ │     via Antigravity        │
-                       │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
-Account                │ Answers run on your own plan, not on Hoody AI credit.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
- Referrals             │  G Google                                                            Your key · Can't tell yet
- Keys and tokens       │  ( ) Gemini 3 Pro
- API                   │      Can't tell if it runs here
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
-                       │ [Set up a provider]
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
 hub.example.test       │
- Typing · page shortcuts paused
+ Page shortcuts paused

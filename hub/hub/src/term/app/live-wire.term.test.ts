@@ -433,7 +433,6 @@ test('a change needs its record', async () => {
   const before = journalOf(m.area!);
   const money: Array<[Route, CallInput<unknown>]> = [
     [commerceRoutes.transferRoute as Route, { body: { amount: 100, idempotency_key: 'k-0123456789abcdef', expected_fee_bps: 0 } }],
-    [commerceRoutes.claimRoute as Route, { body: {} }],
     [commerceRoutes.checkoutRoute as Route, { body: { amount: 500, idempotency_key: 'k-0123456789abcdef' } }],
     [commerceRoutes.invoiceRoute as Route, { body: { amount: 500, idempotency_key: 'k-0123456789abcdef' } }],
     [commerceRoutes.reserveRoute as Route, { params: { id: 'o1' }, body: { days: 30, max_charge_cents: 1, idempotency_key: 'k-0123456789abcdef' } }],

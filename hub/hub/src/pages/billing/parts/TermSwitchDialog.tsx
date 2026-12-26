@@ -1,9 +1,8 @@
-import { ReceiptHead } from '../concept/ReceiptHead';
 // Change billing term (?termSwitch=<whole subscription id>, over Wallet & usage): the term the subscription's next
 // renewal bills. Nothing is charged now (one PUT, no idempotency key, so a Dialog, never the Checkout drawer). The prices
 // shown are the switch quote's only (what that term would charge at the next renewal, at today's rate). A send whose
 // answer is unknown "may have gone through": the dialog holds it, with Check again (a read only) and Stop tracking.
-import { Dialog, EmptyState, ErrorState, Ledger, Notice, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
+import { Dialog, EmptyState, ErrorState, Facts, Ledger, Notice, RowNote, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
 import type { OutcomeLike } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBillingTerm, useSubs, useSwitchQuote } from '../data';
@@ -29,8 +28,21 @@ export function TermSwitchDialog({ banned }: { banned: boolean }) {
 
 /** What the subscription's schedule is now, as the dialog compares it: the term the next renewal would bill. */
 const nextOf = (x: SubTerms): number => x.nextTermMonths ?? x.termMonths;
-/** The schedule the dialog was opened on: a send goes out only while the row still shows it. */
-const scheduleOf = (sub: RawSub | null): string => (sub?.terms ? `${sub.state}:${sub.terms.termMonths}:${sub.terms.nextTermMonths ?? ''}` : '');
+/** The schedule the dialog was opened on: a send goes out only while the row still shows it. The plan, the paid-through
+ *  date and the renewal's charge belong to it: the price confirmed is that plan's, at that date. So do the offers of
+ *  every term the plan sells: another term's price can change while the renewal's stays. */
+const scheduleOf = (sub: RawSub | null): string =>
+  sub?.terms
+    ? [
+        sub.state,
+        sub.terms.termMonths,
+        sub.terms.nextTermMonths ?? '',
+        sub.plan_id ?? '',
+        sub.paid_through ?? '',
+        sub.terms.renewal?.chargeCents ?? '',
+        sub.terms.planTerms.map((x) => `${x.termMonths}:${x.freeMonths}:${x.discountPercent}`).join(','),
+      ].join('|')
+    : '';
 
 function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: boolean; onClose: () => void }) {
   const subs = useSubs();
@@ -51,7 +63,10 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
   const base = terms ? (switchable.includes(nextOf(terms)) ? nextOf(terms) : (terms.renewal?.termMonths ?? 1)) : null;
   const picked = terms ? (pick !== null && switchable.includes(pick) ? pick : base) : null;
   const unchanged = !terms || picked === base;
-  const quote = useSwitchQuote(terms && picked !== null && !handedOff && switchable.length > 1 ? { id, term: picked } : null);
+  // The price is asked for the row as it is shown now, so it always belongs to the plan and date above it: once that row
+  // moved, by a read in the background too, every term is priced anew, and Confirm waits for it. `seen` is only what a
+  // send compares.
+  const quote = useSwitchQuote(terms && picked !== null && !handedOff && switchable.length > 1 ? { id, term: picked, schedule: scheduleOf(sub) } : null);
   // The last send's outcome, as the dialog shows it. A hold core kept from an earlier visit is "may have gone through".
   const [outcome, setOutcome] = useState<OutcomeLike | null>(null);
   const held = change.rowHeld(id);
@@ -73,7 +88,8 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
   const [busy, setBusy] = useState(false);
   const working = busy || change.running;
   const send = async () => {
-    if (sending.current || !sub || !terms || picked === null || unchanged || banned) return;
+    // No send without the price on screen: one that failed to refresh is hidden behind its error, though it was read once.
+    if (sending.current || !sub || !terms || picked === null || unchanged || banned || !quote.data || quote.isError) return;
     sending.current = true;
     setBusy(true);
     try {
@@ -161,18 +177,18 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
     <MoneyHandoff />
   ) : (
     <Stack gap={4}>
-      <ReceiptHead
-        icon="calendar"
-        tone="selection"
-        label={t('switch.server')}
-        value={serverLabel}
-        meta={{ label: t('switch.plan'), value: planLabel }}
-      >
-        <Stack gap={1}>
-          <bdi>{t('switch.when')}</bdi>
-          {until && <bdi>{t('switch.paidUntil')}: {until}</bdi>}
-        </Stack>
-      </ReceiptHead>
+      <Stack gap={2}>
+        <Facts
+          layout="line"
+          label={t('switch.server')}
+          items={[
+            { label: t('switch.server'), value: serverLabel },
+            { label: t('switch.plan'), value: planLabel },
+            ...(until ? [{ label: t('switch.paidUntil'), value: until }] : []),
+          ]}
+        />
+        <RowNote>{t('switch.when')}</RowNote>
+      </Stack>
       <TermField
         label={t('term.label')}
         choices={choices}
@@ -217,7 +233,7 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
         ? {
             primaryLabel: working ? t('switch.working') : keep ? t('switch.keepCurrent') : t('switch.confirm'),
             onPrimary: () => void send(),
-            primaryDisabled: banned || unchanged || !quote.data || isPending,
+            primaryDisabled: banned || unchanged || !quote.data || quote.isError || isPending,
           }
         : {})}
       {...(ready && (banned || unchanged || quote.isError || isPending)

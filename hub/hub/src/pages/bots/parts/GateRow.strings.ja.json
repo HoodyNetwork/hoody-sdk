@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "承認を求めました",
+  "gateRow.question": "質問しました",
+  "gateRow.end.open": "対応待ち",
+  "gateRow.end.gone": "待機終了",
+  "gateRow.end.approved": "今回のみ許可済み",
+  "gateRow.end.allowed_session": "このセッションで許可済み",
+  "gateRow.end.denied": "拒否",
+  "gateRow.end.answered": "回答済み",
+  "gateRow.end.auto_approved": "設定により許可済み",
+  "gateRow.end.timed_out": "時間内に回答なし",
+  "gateRow.end.superseded": "新しいメッセージで置き換え"
+}

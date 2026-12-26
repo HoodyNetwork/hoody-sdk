@@ -1,13 +1,24 @@
 /* The "Make with AI" theme panel (Panel.tsx) and its preview bar. The bar is a manual popover: in a browser it sits in
    the top layer, above whatever the previewed theme draws; where the popover API is missing it is fixed above the
    toasts. */
+
+/* No frame of its own: it stands in the Theme group, which has one. Its one-line empty states wrap, so what to do about
+   them is never cut off. */
 .panel {
+  --compact-empty-overflow: visible;
+  --compact-empty-wrap: anywhere;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-white-space: normal;
+
+  grid-column: 1 / -1; /* the group lays its rows on a grid */
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding: var(--pad-card);
-  border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-card);
+}
+
+/* It takes focus only when it opens or when a button that held it went away, never by Tab, so it draws no ring. */
+.panel:focus {
+  outline: none;
 }
 
 .head {
@@ -24,9 +35,24 @@
   color: var(--hx-ink);
 }
 
-.line {
+.line,
+.said {
   margin: 0;
   color: var(--hx-muted);
+  overflow-wrap: anywhere; /* it shows a person's and a model's own words */
+}
+
+/* The agent's answer keeps its own lines. */
+.answer {
+  margin: 0;
+  color: var(--hx-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Nothing to say: out of the column, so it takes no gap either. It stays in the page for a screen reader. */
+.said:empty {
+  position: absolute;
 }
 
 .actions {
@@ -34,6 +60,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-ink);
 }
 
 .card {
@@ -77,16 +110,105 @@
   inset-block-end: calc(2 * var(--sp-3) + max(54px, 5rem));
   inset-inline-end: var(--sp-3);
   box-sizing: border-box;
-  max-inline-size: calc(100% - 2 * var(--sp-3));
+  max-inline-size: min(32rem, calc(100% - 2 * var(--sp-3)));
+  max-block-size: calc(100dvh - 3 * var(--sp-3) - max(54px, 5rem));
   z-index: var(--z-toast);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3);
   border: var(--bw) solid var(--hx-panel-line);
   border-radius: var(--r-card);
   background: var(--hx-raised);
   color: var(--hx-ink);
+}
+
+.barName {
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* The name, and beside it how many things the design lacks. */
+.barTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.barTop .barName {
+  min-inline-size: 0;
+}
+
+/* On a touch screen the press is taller than its line; what is over reaches into the room around it, so the bar is as tall
+   with this button as without it. */
+.barNotes {
+  flex: none;
+  margin-block: calc((1lh - max(1lh, var(--touch-min))) / 2);
+}
+
+/* The open sentences. The bar is never taller than the screen above its place, and of its rows only this one gives way: it
+   scrolls in itself, and Keep and Discard stay on the screen, with large letters too. */
+.bar > * {
+  flex: none;
+}
+
+.bar > .barOpen {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-block-size: 0;
+  max-block-size: min(30dvh, 16rem);
+}
+
+.barList > * {
+  flex: none;
+}
+
+.barWarn {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* From 768px on: beside a menu a design puts at the inline end, not on it (AppShell.tsx MenuAtEnd says its width). */
+@media (width >= 768px) {
+  .bar {
+    inset-inline-end: calc(var(--hub-side-end, 0px) + var(--sp-3));
+    max-inline-size: min(32rem, calc(100% - var(--hub-side-end, 0px) - 2 * var(--sp-3)));
+  }
+}
+
+/* A phone: as wide as the screen allows, above the bottom bar as Reset is there, and without the line about controls it
+   does not have. */
+@media (width < 768px) {
+  .bar {
+    inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + 2 * var(--sp-3) + max(54px, 5rem));
+    inline-size: calc(100% - 2 * var(--sp-3));
+    max-block-size: calc(100dvh - var(--bottom-nav-h) - var(--safe-bottom) - 3 * var(--sp-3) - max(54px, 5rem));
+  }
+
+  .barWide {
+    display: none;
+  }
+
+  /* Beside the button the name keeps to one line, so the bar covers no more of the page; whole again with the list open. */
+  .barTop .barNameCut {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

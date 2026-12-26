@@ -8,7 +8,7 @@
 // held (Check again reads the domain: a moved expiry proves it) and repeated only as it was sent, after a question.
 import { capture, commerce } from '@core';
 import {
-  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, SubSection, Switch, TextButton,
+  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, StatusLine, SubSection, Switch, TextButton,
   focusSection, useDrawerParam, useGo, useSearch, useSearchParam, useStrings,
 } from '@kit';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -179,7 +179,7 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
       {shownNote !== null ? (
         <Band
           tone={note === 'renewed' ? 'ok' : note === 'dueShort' || note === 'autoRefused' ? 'warn' : 'neutral'}
-          icon={note === 'renewed' ? 'check' : note === 'dueShort' || note === 'autoRefused' ? 'warn' : 'clock'}
+          icon={note === 'renewed' ? 'check' : note === 'dueShort' || note === 'autoRefused' ? 'warn' : 'hourglass'}
           onDismiss={() => setNote(null)}
           actions={note === 'dueShort' ? <PageLinkTo href={billingLinks.funds(links.domain(d.name))}>{t('renew.addFunds')}</PageLinkTo> : undefined}
           /* noDetails: what the change answered, not a failed request */
@@ -520,6 +520,12 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
       />
     </SettingGroup>
   ) : null;
+  // The price is still being read. (A price of another expiry: that expiry is being taken over, and its price read.)
+  const priceOut = !ready || quote.isPending || (!q && baseMoved);
+  // The expiry moved since this opened, and nothing was charged: one notice above the price or its facts; a failed price
+  // says it in its own notice (one notice, never two).
+  const moved = dateMoved && refusal.shown?.r.code !== 'DOMAIN_EXPIRY_CHANGED' && !last ? t('refusal.DOMAIN_EXPIRY_CHANGED') : undefined;
+  const withMoved = (text: string) => (moved ? `${moved} ${text}` : text);
   const notRenewable = quote.error?.code === 'DOMAIN_NOT_RENEWABLE';
   useEffect(() => {
     if (notRenewable) onNotRenewable();
@@ -539,7 +545,7 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
         isOpen
         onOpenChange={(o) => (o ? undefined : onClose())}
         title={t('renew.title', { name: d.name })}
-        subtitle={span.why === 'movedAway' ? t('renew.movedAway') : span.why === 'closed' ? t('renew.closed', { name: d.name }) : span.why === 'graceTerm' ? t('renew.graceSupport', { name: d.name }) : span.why === 'accountCap' ? t('renew.accountCap', { name: d.name }) : !fits ? t('renew.tooLong', { name: d.name }) : grace ? t('renew.subtitleGrace') : t('renew.subtitle')}
+        subtitle={span.why === 'movedAway' ? t('renew.movedAway') : span.why === 'closed' ? t('renew.closed', { name: d.name }) : span.why === 'graceTerm' ? t('renew.graceSupport', { name: d.name }) : span.why === 'accountCap' ? t('renew.accountCap', { name: d.name }) : !fits ? t('renew.tooLong', { name: d.name }) : !grace ? t('renew.subtitle') : last ? undefined /* "one year" may not be the held renewal's term */ : t('renew.subtitleGrace')}
         busy={write.running}
         reason={off ?? (fits && !last ? t('renew.noRefund') : undefined)}
         topNote={refusal.shown || last ? presses : null}
@@ -572,11 +578,6 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
               />
             ))}
             <RefusalBand refused={refusal.shown} onDismiss={refusal.clear} />
-            {dateMoved && refusal.shown?.r.code !== 'DOMAIN_EXPIRY_CHANGED' && !last ? (
-              <Band tone="warn" icon="warn" onDismiss={() => setDateMoved(false)} /* noDetails: what a newer read shows, not a failed request */>
-                {t('refusal.DOMAIN_EXPIRY_CHANGED')}
-              </Band>
-            ) : null}
             {fits && !fixedTerm ? (
               <FormSection>
                 <Select label={t('quote.term')} options={termOptions} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={last !== null} />
@@ -595,41 +596,54 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
                       { label: t('renew.expiresNow'), value: formatDay(heldIdent.exp) },
                     ]}
                   />
-                ) : !ready || quote.isPending || (!q && baseMoved) ? (
-                  // (A price of another expiry: that expiry is being taken over, and its price read.)
-                  <Band tone="neutral" icon="clock">{t('quote.reading')}</Band>
-                ) : quote.error || !q ? (
-                  // With the wallet row under it, Try again is that row's (one button, and the pressed one).
-                  <Band tone="warn" icon="warn" error={quote.error} actions={walletRow ? undefined : <Button variant="secondary" size="sm" icon="reload" busy={quote.isFetching} onPress={() => void quote.refetch()}>{t('tryAgain')}</Button>}>
-                    {failed ?? t('quote.failed')}
+                ) : priceOut && !moved ? (
+                  <Band tone="neutral" icon="hourglass">{t('quote.reading')}</Band>
+                ) : !priceOut && (quote.error || !q) ? (
+                  // With the wallet row under it, Try again is that row's (one button, and the pressed one). Closing takes the
+                  // moved date's words away; that the price could not be read stays, as long as it is so.
+                  <Band tone="warn" icon="warn" error={quote.error} onDismiss={moved ? () => setDateMoved(false) : undefined} actions={walletRow ? undefined : <Button variant="secondary" size="sm" icon="reload" busy={quote.isFetching} onPress={() => void quote.refetch()}>{t('tryAgain')}</Button>}>
+                    {withMoved(failed ?? t('quote.failed'))}
                   </Band>
                 ) : (
-                  <Facts
-                    layout="spec"
-                    // The late price says so on a line of its own: whole in one column, broken in half of the wide terminal.
-                    columns={q.grace === true ? 1 : 2}
-                    label={t('quote.facts')}
-                    items={[
-                      {
-                        label: t('renew.dueNow'),
-                        value: q.grace === true ? (
-                          <CellLines>
+                  <>
+                    {/* The date that moved is one of the facts under it. The same notice stays while the price is read again
+                        and once it is there, so it is read out once and can be closed all the time. */}
+                    {moved ? (
+                      <Band tone="warn" icon="warn" onDismiss={() => setDateMoved(false)} /* noDetails: what a newer read shows, not a failed request */>
+                        {moved}
+                      </Band>
+                    ) : null}
+                    {priceOut || !q ? <StatusLine>{t('quote.reading')}</StatusLine> : <Facts
+                      layout="spec"
+                      // The late price says so on a line of its own: whole in one column, broken in half of the wide terminal.
+                      columns={q.grace === true ? 1 : 2}
+                      label={t('quote.facts')}
+                      items={[
+                        {
+                          label: t('renew.dueNow'),
+                          value: q.grace === true ? (
+                            <CellLines>
+                              <Amount value={cents(q.totalCents) ?? t('notYet')} />
+                              <RowNote>{t('renew.late')}</RowNote>
+                            </CellLines>
+                          ) : (
                             <Amount value={cents(q.totalCents) ?? t('notYet')} />
-                            <RowNote>{t('renew.late')}</RowNote>
-                          </CellLines>
-                        ) : (
-                          <Amount value={cents(q.totalCents) ?? t('notYet')} />
-                        ),
-                      },
-                      ...(fixedTerm ? [{ label: t('quote.term'), value: t('quote.years', { count: years }) }] : []),
-                      { label: t('renew.expiresNow'), value: expected ? formatDay(expected) : t('notYet') },
-                      { label: t('renew.expiresAfter'), value: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
-                      ...(coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
-                    ]}
-                  />
+                          ),
+                        },
+                        ...(fixedTerm ? [{ label: t('quote.term'), value: t('quote.years', { count: years }) }] : []),
+                        { label: t('renew.expiresNow'), value: expected ? formatDay(expected) : t('notYet') },
+                        { label: t('renew.expiresAfter'), value: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
+                        ...(coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
+                      ]}
+                    />}
+                  </>
                 )}
                 {walletRow}
               </FormSection>
+            ) : moved ? (
+              <Band tone="warn" icon="warn" onDismiss={() => setDateMoved(false)} /* noDetails: what a newer read shows, not a failed request */>
+                {moved}
+              </Band>
             ) : null}
           </Stack>
         </Form>
@@ -684,17 +698,25 @@ function SettingsDrawer({ d, write, onClose, onSaved, onAutoRefused }: {
         : !dirty ? t('contact.noChanges')
           : on && !leadOk ? t('renew.leadBounds', { min: LEAD_DAYS.min, max: LEAD_DAYS.max })
             : undefined;
-  const domainQ = useDomain(d.name);
-  const refetchDomain = async () => (await domainQ.refetch()).data;
+  // Busy from the press to its end: a switch or a number of days changed in between would be shown and not saved, and a
+  // close would look like "nothing saved".
+  const [saving, setSaving] = useState(false);
+  const pressed = useRef(false);
+  const busy = saving || write.running;
   const save = async () => {
-    if (off !== undefined) return;
-    if (on === startOn) {
-      const fresh = await refetchDomain();
-      const now = fresh?.renewal?.autoRenew;
-      if (now !== undefined && now !== null && now !== startOn) return setMovedElsewhere(true);
+    if (off !== undefined || pressed.current) return;
+    pressed.current = true;
+    setSaving(true);
+    try {
+      await saveNow();
+    } finally {
+      pressed.current = false;
+      setSaving(false);
     }
-    // The setting the drawer opened with goes too: changed elsewhere since (in the moment after the read above), the API
-    // changes nothing and says so.
+  };
+  const saveNow = async () => {
+    // The setting the drawer opened with goes too: changed elsewhere since, the API changes nothing and says so. No read of
+    // the domain before it: it would prove less, and without a connection it waits, with this drawer locked.
     const r = await write.run({ domain: d.name, on, ...(on && lead !== startLead ? { leadDays: lead } : {}), expected: startOn });
     if (r.outcome === 'done') {
       onSaved((r.data as AutoRenewAnswer | null | undefined) ?? null, on, lead);
@@ -724,15 +746,15 @@ function SettingsDrawer({ d, write, onClose, onSaved, onAutoRefused }: {
       onOpenChange={(o) => (o ? undefined : onClose())}
       title={t('renew.settingsTitle', { name: d.name })}
       dirty={dirty}
-      busy={write.running}
+      busy={busy}
       reason={off}
       primary={
-        <Button variant="primary" busy={write.running} isDisabled={off !== undefined} disabledReason={off} onPress={() => void save()}>
+        <Button variant="primary" busy={busy} isDisabled={off !== undefined} disabledReason={off} onPress={() => void save()}>
           {t('renew.save')}
         </Button>
       }
     >
-      <Form layout="bare" busy={write.running} locked={waits} onSubmit={() => void save()}>
+      <Form layout="bare" busy={busy} locked={waits} onSubmit={() => void save()}>
         <Stack gap={4}>
           {heldFor(write as never, mine).map((h) => (
             <HeldBand

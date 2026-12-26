@@ -1,8 +1,8 @@
-// Knowledge → Skills, installed, on real core (fixture transport). The list shows on/off and trust apart; only the copy
-// in use has a switch; the switch sends the value once and never trust; a lost answer is "may have gone through" with Check
+// Knowledge → Skills, installed, on real core (fixture transport). A row says one state made of on/off and trust, the skills
+// that need the person first; "Add a skill" holds the ways to get one; only the copy in use has a switch; the switch sends the value once and never trust; a lost answer is "may have gone through" with Check
 // again (a read, never a second send) until a fresh list shows the value; a refusal is failed, not unknown; All realms reads
 // in the computer's own realm (aiRealm.ts), and nothing for a computer in several realms.
-import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient, realmsView, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, realmsView, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { setRealm } from '@core/ctx';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the view's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -13,10 +13,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ShownComputer } from './Files';
 import { computerRealms } from '../../realmRules.testing';
-import { skillRules, type SkillOpts } from './fixtures';
+import { skillRules, type SkillFixture, type SkillOpts } from './fixtures';
 import SkillsView from './List';
+import add from './add.strings.en.json';
 import strings from './strings.en.json';
+import { routes } from '../../routes';
 import aiStrings from '../../strings.en.json';
+import { answerParts } from '../../faq.testing';
 
 const USER = '/home/ada/.hoody/skills';
 const PROJECT = '/home/ada/projects/shop/.hoody/skills';
@@ -53,7 +56,13 @@ async function show(o: SkillOpts = {}, path = '/ai/knowledge/skills', realm?: st
   });
   return router;
 }
-const open = (name: string) => show({}, `/ai/knowledge/skills?sel=${encodeURIComponent(`${USER}/${name}`)}`);
+/** One of the person's own skills as the agent lists it. */
+const skill = (name: string, over: Partial<SkillFixture> = {}): SkillFixture => ({
+  name, description: `About ${name}.`, root_id: 'user', root_dir: USER, rel_dir: name, dir: `${USER}/${name}`, realm: 'global', ...over,
+});
+/** The computer's agent list, holding these agents. */
+const agents = (...names: string[]): FixtureRule => reply(routes.agents, () => answers.ok({ items: names.map((name) => ({ name, provenance: 'shipped' })) }));
+const open = (name: string) => show({},`/ai/knowledge/skills?sel=${encodeURIComponent(`${USER}/${name}`)}`);
 const sw = () => screen.getByRole('switch', { name: strings['use.switch'] });
 
 afterEach(() => {
@@ -67,11 +76,17 @@ describe('skills list', () => {
     const table = await screen.findByRole('table', { name: strings.title });
     const row = (name: string) => within(table).getAllByRole('row').find((r) => within(r).queryAllByText(name).length > 0)!;
     await within(table).findByText('pdf-tools');
+    // One state per row: on and off alone where trust asks nothing, else what waits for the person.
     expect(within(row('pdf-tools')).getByText(strings['state.off'])).toBeInTheDocument();
-    expect(within(row('deploy-check')).getByText(strings['state.on'])).toBeInTheDocument();
-    expect(within(row('deploy-check')).getByText(strings['trust.untrusted'])).toBeInTheDocument();
-    expect(within(row('sql-review')).getByText(strings['trust.trusted'])).toBeInTheDocument();
+    expect(within(row('deploy-check')).getByText(strings['state.onUntrusted'])).toBeInTheDocument();
+    expect(within(row('sql-review')).getByText(strings['state.on'])).toBeInTheDocument();
     expect(within(row('broken')).getByText(strings['state.broken'])).toBeInTheDocument();
+    // Under the name what it does; a broken one, which has no words of its own, says why it is there.
+    expect(within(row('sql-review')).getByText('Review SQL migrations.')).toBeInTheDocument();
+    expect(within(row('broken')).getByText(strings['row.broken'])).toBeInTheDocument();
+    // From: the address an install recorded, else what its folder says.
+    expect(within(row('sql-review')).getByText('hoody/sql-review')).toBeInTheDocument();
+    expect(within(row('pdf-tools')).getByText(strings['from.here'])).toBeInTheDocument();
     expect(within(table).getAllByText(strings['state.shadowed'])).toHaveLength(1);
     expect(lists()).toHaveLength(1);
     expect(lists()[0]!.query.limit).toBe('0');
@@ -98,16 +113,85 @@ describe('skills list', () => {
 
   it('a failed list read is an error with Try again, never an empty list', async () => {
     await show({ listFails: true });
-    await waitFor(() => expect(screen.queryByText(strings['empty.title'])).toBeNull());
+    await waitFor(() => expect(screen.queryByText(add['empty.title'])).toBeNull());
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it('the skills that need the person stand first under their own heading', async () => {
+    await show();
+    const table = await screen.findByRole('table', { name: strings.title });
+    await within(table).findByText('pdf-tools');
+    const names = [...table.querySelectorAll('tbody tr')].map((r) => r.textContent ?? '');
+    const at = (text: string) => names.findIndex((n) => n.includes(text));
+    expect(at(strings['group.needs'])).toBe(0);
+    for (const name of ['broken', 'deploy-check']) expect(at(name), name).toBeLessThan(at(strings['group.rest']));
+    for (const name of ['pdf-tools', 'sql-review']) expect(at(name), name).toBeGreaterThan(at(strings['group.rest']));
+  });
+
+  it('nothing to look at: no heading, only the skills', async () => {
+    await show({ seed: [skill('notes')] });
+    const table = await screen.findByRole('table', { name: strings.title });
+    await within(table).findByText('notes');
+    expect(within(table).queryByText(strings['group.needs'])).toBeNull();
+    expect(within(table).queryByText(strings['group.rest'])).toBeNull();
+  });
+});
+
+describe('adding a skill', () => {
+  const menuOf = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${add.add}`) }));
+    return (await screen.findAllByRole('menuitem')).map((i) => i.textContent ?? '');
+  };
+
+  it('one button holds the ways, each with one line; the writer is left out while this computer does not list it', async () => {
+    await show({}, undefined, undefined, undefined, [agents('general')]);
+    await within(await screen.findByRole('table', { name: strings.title })).findByText('pdf-tools');
+    const ways = await menuOf();
+    expect(ways).toHaveLength(2);
+    expect(ways[0]).toContain(add['way.hub']);
+    expect(ways[0]).toContain(add['way.hub.line']);
+    expect(ways[1]).toContain(add['way.import']);
+    expect(ways[1]).toContain(add['way.import.line']);
+    expect(sent.filter((r) => r.method !== 'GET')).toHaveLength(0);
+  });
+
+  it('a computer that lists the agent that writes skills offers it: a new chat with that agent', async () => {
+    const router = await show({}, undefined, undefined, undefined, [agents('general', 'skills-editor')]);
+    await within(await screen.findByRole('table', { name: strings.title })).findByText('pdf-tools');
+    await waitFor(() => expect(agentCalls.some((c) => c.path === '/agents')).toBe(true));
+    const ways = await menuOf();
+    expect(ways).toHaveLength(3);
+    expect(ways[2]).toContain(add['way.write.line']);
+    await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(add['way.write']) }));
+    await waitFor(() => expect(router.state.location.href).toBe('/ai/new?agent=skills-editor'));
+  });
+
+  it('no skill yet: says what one is good for and offers every way as a button; the header does not repeat them', async () => {
+    await show({ seed: [] }, undefined, undefined, undefined, [agents('skills-editor')]);
+    expect(await screen.findByText(add['empty.title'])).toBeInTheDocument();
+    expect(screen.getByText(add['empty.body'])).toBeInTheDocument();
+    expect(screen.getByText(add['empty.hint'])).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: new RegExp(add['way.write']) })).toHaveAttribute('href', '/ai/new?agent=skills-editor');
+    expect(screen.queryByRole('button', { name: new RegExp(`^${add.add}`) })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(add['way.import']) }));
+    expect(await screen.findByRole('dialog', { name: strings['imp.title'] })).toBeInTheDocument();
   });
 });
 
 describe('on/off (enable ≠ trust)', () => {
-  it('the on-but-not-trusted line links to the trust question (faq-ai), which opens its answer in place', async () => {
+  it('what on and trusted mean is a fold under trust, with the way to the trust question (faq-ai) that opens in place', async () => {
     await open('deploy-check');
-    await userEvent.click(await screen.findByRole('link', { name: strings['trust.more'] }));
-    expect(await screen.findByText(aiStrings['faq.skillTrust.a'])).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: strings['trust.more'] }));
+    expect(screen.getByText(strings['trust.moreLine'])).toBeVisible();
+    await userEvent.click(await screen.findByRole('link', { name: strings['trust.moreLink'] }));
+    await waitFor(() => { for (const part of answerParts(aiStrings['faq.skillTrust.a'])) expect(part).toBeInTheDocument(); });
+  });
+
+  it('the switch never says that turning on trusts: off and untrusted, it says trust is decided apart', async () => {
+    await show({ seed: [skill('waiting', { disabled: true, trust: { level: 'untrusted', provider: 'skills.sh', ref_source: 'atlas/waiting' } })] }, `/ai/knowledge/skills?sel=${encodeURIComponent(`${USER}/waiting`)}`);
+    expect(await screen.findByText(strings['use.untrustedOff'])).toBeInTheDocument();
+    expect(sw()).not.toBeChecked();
+    expect(screen.queryByText(strings['use.note'])).toBeNull();
   });
 
   it('an untrusted skill that is on says its instructions are withheld; turning it off sends the value once and never trust', async () => {
@@ -146,6 +230,15 @@ describe('on/off (enable ≠ trust)', () => {
     await open('broken');
     expect(await screen.findByText(strings['use.broken'])).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: strings['use.switch'] })).toBeNull();
+  });
+
+  it('the folder and the hints stay behind a fold until they are asked for', async () => {
+    await open('sql-review');
+    const fold = await screen.findByRole('button', { name: new RegExp(strings['facts.title']) });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(fold);
+    expect(screen.getByText(`${USER}/sql-review`)).toBeVisible();
+    expect(screen.getByText(strings['fact.tools'])).toBeVisible();
   });
 
   it('a broken skill\'s detail says it could not be parsed, never the parser\'s own text', async () => {

@@ -12,12 +12,12 @@
  ◷ This may have gone through. Check whether    [Check again]  [Stop tracking]█
    the server saved your new name.                                            █
    The server has not confirmed this change yet.
- Technical name                                          paid-2e0a…1b0c [copy]
- Server ID           0112…abbc [copy]
  Plan                Paid
  Place               US Denver
  Kind                Shared hardware
  Allowed to run VMs  No
+ Technical name                                          paid-aabb…4455 [copy]
+ Server ID           0112…abbc [copy]
 
  ── Plan limits ──────────────────────────────────────────────────────────────
  What the Large plan gives this server.

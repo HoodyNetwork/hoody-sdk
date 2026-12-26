@@ -10,7 +10,7 @@
 // the page shows another, nothing is sent or read from it. An action's store is kept per place and run for the page's
 // life, so a lost answer stays unsure when the detail is closed and opened again, and is never sent again from here.
 import {
-  ActionBar, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, EmptyState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
+  ActionBar, artWorkflow, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Drawing, EmptyState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
   RowNote, SegmentedControl, SrOnly, Stack, StatusPill, SubSection, Tag, TextButton, When, createColumnHelper, formatDateTime, formatNumber, hideSecrets, leases,
   useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type SectionState, type Tone, type Translate,
 } from '@kit';
@@ -143,7 +143,7 @@ export function RunsSection({ workflow, realm, runs, chatHref }: RunsSectionProp
         onRetry={runs.refetch}
         onRowAction={(r) => go(`${links.workflows}?view=runs&runsel=${encodeURIComponent(r.id)}`)}
         noViewMenu
-        empty={<EmptyState size="compact" icon="scripts" title={t('none.here')} />}
+        empty={<EmptyState size="compact" icon="workflow" title={t('none.here')} />}
       />
       {mine && mine.length > SECTION_RUNS && <RowNote>{t('newest', { n: SECTION_RUNS, total: mine.length })}</RowNote>}
       {runs.list && runs.list.skipped > 0 && <Tag tone="warn">{t('skipped', { count: runs.list.skipped })}</Tag>}
@@ -224,7 +224,7 @@ export function AllRuns({ runs, pins, chatHref, primary, flowsRealm, headSize = 
           noViewMenu
           countLabel={(n) => t('count', { count: n })}
           noMatch={t('noMatch')}
-          empty={<EmptyState icon="scripts" title={t('none.title')} body={t('none.body')} />}
+          empty={<EmptyState icon="workflow" picture={<Drawing art={artWorkflow} />} title={t('none.title')} body={t('none.body')} />}
         />
       }
       detail={

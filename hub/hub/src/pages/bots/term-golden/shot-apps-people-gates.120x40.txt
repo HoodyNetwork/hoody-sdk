@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ │ Setup                     │
+ Domains               │ │▌People                    │   ── People ───────────────────────────────  + Add a person  ─
+ Board                 │ │ Chats                     │   People join by sending the owner code or a pairing code to
+ Demo                  │ │ Set┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ Let this person decide approvals?                  Esc × │                          ⋯
+                       │      │ ──────────────────────────────────────────────────────── │ to the Bot, Stop and steer
+On atlas ▾             │      │ The Bot works for them as for you, with your sign-ins,   │
+ Programs              │      │ files and memory. The setting "Who may approve" doesn't  │
+ Schedules             │      │ change that.                                             │                          ⋯
+ Scripts               │      │                                                          │ work
+ Logs                  │      │                              [Cancel]   Let them decide  │
+ Tunnels               │      └──────────────────────────────────────────────────────────┘                          ⋯
+ Notes                 │                             │     Language French · Talk to the Bot · User ID 5151003
+ AI    Waiting for you │                             │
+ VMs                   │                             │
+                       │                             │
+                       │                             │
+                       │                             │   ── Invite someone ──────────────────────────────────────────
+                       │                             │   · Invite codes are off
+                       │                             │     Invite codes work only while direct messages are
+                       │                             │     set to "Anyone with an invite code from me".
+Account                │                             │     Change that in Settings first.
+ Plans & Billing       │                             │     [Open Settings]
+ Referrals             │                             │
+ Keys and tokens       │                             │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Page shortcuts paused

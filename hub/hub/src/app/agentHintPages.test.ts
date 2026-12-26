@@ -8,6 +8,20 @@ import { AGENT_HINT_PAGES, AGENT_HINT_REACH, AGENT_HINT_SCOPE } from '../kit/wid
 
 const view = (page: string) => readFileSync(join(import.meta.dirname, '..', 'pages', page, 'view.tsx'), 'utf8');
 
+describe('agent hint: Domains and Email', () => {
+  it('each says in a line on its list what agents can do there, with the control in that line', () => {
+    for (const [page, file, wired] of [
+      ['domains', 'List.tsx', "<AgentHint page=\"domains\" facts={agentFacts} buying={buying} />}>{t(buying ? 'agents.line' : 'agents.line.off')}</Band>"],
+      ['mail', 'MailList.tsx', "<AgentHint page=\"mail\" facts={agentFacts} />}>{t('agents.line')}</Band>"],
+    ] as const) {
+      expect(AGENT_HINT_PAGES, page).toContain(page);
+      expect(AGENT_HINT_REACH[page], page).toBe('account');
+      const src = readFileSync(join(import.meta.dirname, '..', 'pages', page, 'parts', file), 'utf8');
+      expect(src, page).toContain(`actions={${wired}`);
+    }
+  });
+});
+
 describe('agent hint: Schedules, Tunnels and Files', () => {
   it('each is a hint page that acts on one computer', () => {
     for (const page of ['schedules', 'tunnels', 'files'] as const) {

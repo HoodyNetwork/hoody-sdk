@@ -80,6 +80,7 @@
   "tile.fill": "Tuile à bordure en pointillés et fond plein, avec du contenu empilé",
   "tile.plain": "Sobre et centré, avec la bordure seule",
   "problems.title": "Problèmes détectés à la vérification du code",
+  "stateRow.title": "Lignes avec un état",
   "problems.label": "Problèmes",
   "problems.labelPlain": "Problèmes, lecture seule",
   "problems.notDefined": "« fetch » n’est pas défini",

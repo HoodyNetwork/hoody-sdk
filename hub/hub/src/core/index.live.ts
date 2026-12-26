@@ -6,11 +6,17 @@ export * from './server-display';
 export { serverNameChanged, watchServerNames, refreshServerNames, refreshComputerLists, observeServerUpdates, useAllowanceNamesStale } from './server-refresh';
 // How often a computer that is on its way is asked about: one rule for Home and the shell.
 export { startingPoll, startingWaitMs, startingDueAt } from './starting-poll';
+// How long a new computer has been in the making.
+export { beingMadeSince, LONG_MAKING_MS, useLongMaking, type MakingRow } from './being-made';
+// What a page still has to say about a computer once it runs.
+export { nowRunning, resetWhenRuns, whenRuns, type RunsNow } from './when-runs';
 export { defineRoute, routeScopeOf, type Route, type RouteSpec, type CallInput } from './routes';
 export { FILES_ALIASES, MAX_PATH_BYTES, PROTECTED_ROOTS, encodePathParts, filesUrl, lossyName, normalizeDirPath, partsOfPath, pathPartsProblem, protectedPath, type PathPartsProblem } from './files-path';
 export { api, outcomeOf, notifyPending, onPending, type HubError, type Outcome, type PendingNotice } from './api';
 // Error details: the facts a surface may show and copy for support about one failed call.
-export { errorInfo, errorPage, isErrorInfo, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
+export { edgeNoAnswer, edgeSays, type EdgeSays } from './edgeCodes';
+export { loginCauseOf, type LoginCause } from './loginCause';
+export { errorComputer, errorInfo, errorPage, isErrorInfo, sameComputer, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
 export { defineQuery, defineMutation, queryClient, CoreQueryProvider, refreshFresh, useCore, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
 export { capture, alive, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
 export { isIdemKey, newKey, type Validators } from './kit';
@@ -36,7 +42,7 @@ export { isRecord, isRecordOrArray, isPlainRecord, isoTime, recordOrEmpty, recor
 export { hash53 } from './hash53';
 // The strict realm-set and SSH key readers behind the shared computer.realms / computer.ssh_key proofs.
 export { realmSetOf, realmSetProves, sshKeyBody, sshKeyIdentity, sshKeyPrint, sshKeyProves } from './computer-proofs';
-export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerDisplayState, computerStanding, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerBeingMade,computerDisplayState, computerStanding, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
 export { computerShownState, type ComputerShownFacts, type ComputerShownState } from './computerShown';
 export { useRealms, realmsView, realmLabel, type RealmsView, type RealmRow, type RealmName } from './realms';
 export { useRealmCap, realmCapShown } from './realms';
@@ -70,7 +76,7 @@ export type { AttentionGates, ChatNote } from './chat-attention.pure';
 export { chatTickedPlace } from './chat-attention';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
 export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
-export { botWaiting, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useComputerBots, type BotList, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
+export { botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useComputerBots, type BotList, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
 export { FIXTURE_TARGET, FIXTURE_REALM, FIXTURE_UID } from './transport';
 // Commerce (Market, buy, wallet, subscriptions): the flows as `commerce.*` and the money rules as `commerceRules.*`;
 // the hooks and their types also by name.
@@ -85,7 +91,10 @@ export * as handoff from './handoff';
 export type { Handoff, HandoffResult, HandoffDest, NewBotDraft, SettingsDraft } from './handoff';
 // An agent conversation's settings (model, effort, reply length, auto-approve) and Claude Code's set: `agent.*`.
 export * as agent from './agent';
+// A person's own plan (Claude's, Google's) on a computer: signing in to it, switching it on, its models as rows of a list: `plan.*`.
+export * as plan from './plan';
 export { LANES, clock, laneLevel, laneWords, readLanes, usageRefusal, type Lane, type LaneKey, type LaneReading, type LaneWord, type UsageLaneWire } from './ai-usage';
+export { decisionsUsed, decisionsUsedOf, noteDecisionsUsed } from './decisions-used';
 export { usePurchase, useTopUp, useAttempt, type Purchase, type PurchaseSnapshot, type TopUp, type TopUpSnapshot, type Attempt, type AttemptSnapshot, type AttemptKind, type AttemptTarget } from './commerce';
 // Notifications: the bell's summary (read-only for pages), the acknowledgement notes, and rows.
 // Hoody's official pages a notice may link to (X, Telegram, GitHub), and a notice picture's address.
@@ -116,6 +125,9 @@ export { computerChoiceRev, noComputerChosen, noteComputerRows } from './compute
 export { onRouting, routingAllows, routingOf, routingRev } from './routing';
 // A computer whose agent asks for a password: the shell's background readers skip it for a while (agent-backoff.ts).
 export { agentHeld, onAgentBackoff, useAgentBackoffRev } from './agent-backoff';
+// A computer whose access settings ask for a user name and password: which one, the form, and the login the Hub uses there.
+export { doorAt, doorNeeded, openReady } from './login-door';
+export { changeLogin, COMPUTER_LOGIN, forgetLogin, loginCheckRoutes, loginLapsed, loginShown, loginWanted, onLoginSaved, openLogin, useLoginRev, type LoginPlace, type LoginShown } from './computer-login';
 export { fixtureModeActive } from './transport';
 export { containersRoute } from './computer';
 // Ask's agent sign-in: the boot token for one bootstrap request; the one key mint route (Keys and the boot token).
@@ -125,7 +137,7 @@ export { agentBootToken, FIXTURE_BOOT_TOKEN, TOKEN_MINT_CODES, tokenMintRoute } 
 export { requestPasswordReset, resendVerification, type AccountMailResult } from './account-mail';
 // The one agent-status parser (core's sign-in and Ask's readiness read it alike).
 export { parseAgentStatus, type AgentStatusLogin } from './agent-status';
-export { agentComputerOwner, computerReadRoute, projectReadRoute, agentLoginOf, agentReplaceOffer, agentSignInRoutes, checkAgentLogin, noteAgentStatus, replaceAgentLogin, REPLACE_DEAD_LOGIN_CAP, signInAgent, signInShared, signInOffered, signInUnsure, subscribeSignInUnsure, watchComputer, type AgentLogin, type SignInResult } from './agent-signin';
+export { agentComputerOwner, computerReadRoute, projectReadRoute, agentLoginOf, agentRenewOffer, agentReplaceOffer, agentSignInRoutes, checkAgentLogin, noteAgentStatus, renewAgentLogin, replaceAgentLogin, REPLACE_DEAD_LOGIN_CAP, signInAgent, signInShared, signInOffered, signInUnsure, subscribeSignInUnsure, watchComputer, type AgentLogin, type RenewResult, type SignInResult } from './agent-signin';
 // Whether a project is the signed-in account's own (a frame's clipboard-read grant): one shared read per project.
 export { projectOwnerOf, useOthersProject, useOwnProject } from './project-owner';
 // Setup routes, so page fixtures can answer them (rules match by route object), and the account read.
@@ -133,7 +145,7 @@ export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, setupLocks }
 export { startClaimCheck, openClaimCheck, reportNoPhone, useClaimCheck, claimCheckView, resetClaimCheck, claimCheckFixtures, claimStartRoute, claimPollRoute, claimNoPhoneRoute, type ClaimCheckPhase, type ClaimCheckView } from './claim-check';
 // One route object per endpoint (fixture rules match by route object): pages use these, never their own copy.
 export { versionRoute } from './kit-io';
-export { onAuthPurge, onTeardown, probeRoute, vaultKeyRoute, vaultKeyPutRoute, type VaultKeyAnswer } from './realm';
+export { onAuthPurge, onTeardown, probeRoute, vaultKeyRoute, vaultKeyPutRoute, vaultNamesRoute, type VaultKeyAnswer } from './realm';
 // The realm alias surface: rename, colour, list, and the alias rules.
 export { setAlias as setRealmAlias, setTint as setRealmTint, load as loadRealms, PALETTE as REALM_PALETTE, validateRealmAliases, foldRealmAlias, readRealmAliases, aliases as realmAliases, type RealmColor } from './realm';
 // Shared locks: the pending changes another page sent (key, identity, computer), to read a receipt and settle.
@@ -176,8 +188,12 @@ export {
 // Computer power: the one lifecycle change (start, stop, pause, resume...) every page sends, and the list that proves it.
 // Core's page reading of a containers answer (its rows and whether they are the whole list), for pages that read their own containers list.
 export { pageOf as computersPageOf, isComputerRow, wholeFirstPage } from './power';
-export { ALL_PAGES_MAX, useComputersAll, type ComputersAll } from './power';
+export { ALL_PAGES_MAX, computersMore, useComputersAll, type ComputersAll } from './power';
+// Every entry of any other list answered in pages (a chooser that must find each of them, a number that counts them all).
+export { defineWholeList, WHOLE_PAGES_MAX, type WholeList } from './whole-list';
 export { computerLifecycle, computerLifecycleRoute, computersList, computersPage, lifecycleLock, lifecycleProves, lifecycleVerdict, LIFECYCLE_OPS, type LifecycleOp, type LifecycleVars, type ComputerWire, type ComputerPage } from './power';
+// A computer whose programs are too old, restarted through that same change and followed until it is back (kit RestartComputer draws it).
+export { beginRestart, checkRestart, followRestart, offerRestart, resetRestarts, restartedSince, restartHeld, restartTaken, restartTaking, restartView, subscribeRestart, RESTART_ASK_MS, RESTART_ASKS, RESTART_DOWN, RESTART_LOOK_MS, RESTART_OLD, RESTART_STEADY, type RestartOp, type RestartView } from './restart';
 export { ALLOWLIST_MAX, IP_LOOKUP_MAX, appendIp, geoLookupIp, ipLookupRoute, ipv4Problem, myIpRoute, parseAllowlist, privateV4, type IpProblemCode, type ParsedAllowlist } from './ipv4';
 export { ipGeo, createIpGeo, parseLookup, type GeoDeps, type GeoState, type IpGeo } from './ipgeo';
 export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, customDomainRowsOf, CUSTOM_DOMAIN_REASONS, CUSTOM_DOMAIN_STATES, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow, type CustomDomainReason, type CustomDomainRow, type CustomDomainState } from './aliases';
@@ -192,7 +208,7 @@ export { asUnknown, refusal, subjectOf, targetOf, useHeldChangeOf, useHeldOf, us
 export { computerColor } from './computerColor';
 // The Hub passcode: the per-tab lock engine. The lock host, the lock screen and the
 // Account section use these; only the engine writes the passcode record.
-export { bootGate, cancelPending, changeLock, checkIdle, checkPasscode, configureAppLock, isLocked, leaveTab, lockNow, lockSettings, lockSupport, lockTab, lockView, noteInput, onLockChange, passcodeProblem, passcodeStored, removePasscode, setPasscode, startLockReceiver, useLocked, useLockVersion, IDLE_CHOICES, MAX_TRIES, type ChangeResult, type CheckResult, type IdleMin, type LockSettings, type LockView, type PasscodeProblem, type RemoveResult, type SetResult } from './applock';
+export { bootGate, cancelPending, changeLock, checkIdle, checkPasscode, configureAppLock, isLocked, leaveTab, lockCount, lockNow, lockSettings, lockSupport, lockTab, lockView, noteInput, onLockChange, passcodeProblem, passcodeStored, removePasscode, setPasscode, startLockReceiver, useLocked, useLockVersion, IDLE_CHOICES, MAX_TRIES, type ChangeResult, type CheckResult, type IdleMin, type LockSettings, type LockView, type PasscodeProblem, type RemoveResult, type SetResult } from './applock';
 export { installLockHost, lockHost } from './applock-host';
 export { LOCK_HOST_ID, LOCKED_ATTR } from './applock-host.pure';
 // Bots voice: Talk's one-tab lock and its take-over channel reach Web Locks and the tab channel through the host env.
@@ -203,5 +219,17 @@ export type { OperationId, OpMethod } from './ops.gen';
 // Where this Hub talks to: the served Hub answers from its own origin; the one-file standalone Hub reads the origin the
 // person chose. Read-only helpers; nothing outside core sets the origin.
 export { isStandalone, servedHubUrl, apiOrigin, hubSiteOrigin, hubFileUrl, HUB_FILE_NAME } from './origin';
+// A person's dashboards: the kept ones, what their tiles read, what stands behind their own data, and their buttons.
+export { homeCards, placedTiles, provideDashboards, useDashboard, useDashboards, type Dashboard, type DashboardPlace, type DashboardRead, type DashboardRow, type Dashboards, type DashboardStore, type DashboardTrouble, type PlacedTile } from './dashboards';
+// The readers and buttons themselves (dashboardSources, dashboardActions, ownData, ownChoices) are types only here: they load
+// with the page that draws tiles, never with the Hub's start.
+export type { DashboardData } from './dashboardSources';
+export { computerStatsRoute, scriptListRoute } from './sharedReads';
+export type { ActionTarget, DashboardActions } from './dashboardActions';
+export type { OwnConnection, OwnConnections } from './ownData';
+export type { ComputerChoice, OwnChoice } from './ownChoices';
+// The person's own themes and dashboards (behind __HUB_DESIGNER__), and which theme is on.
+export { bringThemeBack, deleteTheme, deleteThemeForGood, refreshHubThemes, renameTheme, repairThemes, startUsingTheme, themeFromFile, themeToFile, undoTheme, useHubThemes, type HubThemesState, type KeepWhy, type KeptAnswer, type ListedAnswer } from './hubThemes';
+export { pickTheme, useThemeOn, type ThemeOn } from './themeApply';
 // The legal pages on Hoody's site (the plans page's lower links, the one-file Hub's sign-up).
 export { LEGAL } from './site';

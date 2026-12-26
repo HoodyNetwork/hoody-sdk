@@ -1,7 +1,7 @@
 {
   "mic.label": "Sprechen",
   "mic.why.notSetUp": "Der Sprachmodus ist für diesen Bot nicht eingerichtet",
-  "mic.why.agentOld": "Der Agent dieses Computers kann noch nicht sprechen. Aktualisiere ihn unter „Computer“.",
+  "mic.why.agentOld": "Der Agent dieses Computers kann noch nicht sprechen.",
   "mic.why.ownTab": "Öffne den Hub zum Sprechen in einem eigenen Tab.",
   "bar.label": "Sprechen",
   "hold.idle": "Zum Sprechen gedrückt halten",

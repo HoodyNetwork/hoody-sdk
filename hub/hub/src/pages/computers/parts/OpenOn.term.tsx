@@ -68,7 +68,7 @@ export const OpenOn: typeof Web.OpenOn = ({ c, current, canStart, onStart }) => 
   return (
     <AnatomySection headingStyle="group" id="uses" title={title} state={{ kind: 'ready' }} flush>
       <Box dir="column" shrink={0} pad={{ left: 2 }} sem={{ role: 'list', name: title }}>
-        {[programs, others].map((line, i) => (
+        {[programs, others].filter((line) => line.length > 0).map((line, i) => (
           <Box key={i} dir="row" wrap gapX={3} shrink={0}>
             {line.map((u) => <Use key={u.id} c={c} u={u} />)}
           </Box>

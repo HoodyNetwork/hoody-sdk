@@ -5,11 +5,11 @@
  ───────────────────━━━━━━─────────────────────────────────────────────────────
  / Search opened apps   Filters (1) ▾                       3 apps  [↻ Refresh]
    Name                              State                 Action
- ▌ B btop                            ✗ Error               [Open again]       ⋯
+ ▌   btop                            ✗ Error               [Open again]       ⋯
      Installed
-   S sqlite-web                      ● Check needed        [Check again]      ⋯
+     sqlite-web                      ● Check needed        [Check again]      ⋯
      pkgx
-   O Open WebUI                      ✗ Port in use         [See open apps]    ⋯
+     Open WebUI                      ✗ Port in use         [See open apps]    ⋯
      Registry
 
 

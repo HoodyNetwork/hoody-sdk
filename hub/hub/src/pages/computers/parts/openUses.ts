@@ -5,7 +5,7 @@ import { chooseComputer } from '@core';
 import { links as aiLinks } from '../../ai/links';
 import { desktopDisplay } from '../desktop';
 import { links } from '../links';
-import { SLUG, USES, bucket, readinessOf, selOf, type ProgramLink, type UseId } from '../logic';
+import { SLUG, bucket, readinessOf, selOf, usesOf, type ProgramLink, type UseId } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { desktopUrl, programUrl } from '../urls';
@@ -51,7 +51,8 @@ export interface OpenUse {
   at: UseAddress | null;
 }
 
-/** The uses of a computer in order: its programs, a conversation with its agent, a website, SSH. */
+/** The uses of a computer in order: its programs, a conversation with its agent, a website, SSH. Made without the Hoody
+ *  Kit it has the last two only. */
 export function useOpenUses({ c, current, canStart, onStart }: OpenOnProps): OpenUse[] {
   const t = useStrings(strings);
   const go = useGo();
@@ -76,7 +77,7 @@ export function useOpenUses({ c, current, canStart, onStart }: OpenOnProps): Ope
     } else if (use === 'ssh') go(links.connect(handle));
     else go(links.ports(handle));
   };
-  return USES.filter((u) => u !== 'agent' || aiLink).map((u): OpenUse => {
+  return usesOf(c).filter((u) => u !== 'agent' || aiLink).map((u): OpenUse => {
     const st = readinessOf(u, c);
     const program = USE_PROGRAM[u];
     const url = st === 'ready' ? address(u) : '';

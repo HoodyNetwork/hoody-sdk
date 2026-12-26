@@ -13,7 +13,7 @@ import { readSeeds } from '../schema';
 import { blockIds, blockOf, CURRENT, knownBlocksAsCurrent, LOCALES, PAGE_SPECS, requiredBlocks, SHIPPED, TEMPLATES } from './catalogue';
 import { CV1, WITH_CV1 } from './cv1.fixture';
 import { contractDefs, DOCUMENT_CONTRACT, documentContract, nodeKinds, SENTINELS, TEXT_LIMITS_V3, type ContractNode } from './contract';
-import { buildFull, buildSimple, fullPages } from './documents';
+import { buildFull, buildSimple } from './documents';
 import { everyNode, promptSizes } from './prompt';
 import { canonicalSize, canonicalText, conform, CONFORM_CODES, normalize, preview, readProposal, readReadyMade, readStored, resolve, shellFor, type Normalized, type ReadV3, type Served } from './read';
 import { applyChange, consumeKey, shownScreen, shownView, writeView, type RouteIn } from './route';
@@ -31,18 +31,13 @@ function ok(r: ReadV3) {
   return r as Extract<ReadV3, { ok: true }> & { value: O; canonical: O };
 }
 const ALL_SERVED: Served = { pages: new Set(CURRENT.pageIds), destinations: new Set(CURRENT.destinationIds), blocks: blockIds(CURRENT) };
-const NF = normalize(FULL, 2) as O;
-// A cv 1 document is read with the cv 1 fixture handed in (what ships knows cv 2 alone: see "only cv 2 ships").
+const NF = normalize(FULL, CURRENT.cv) as O;
+// A cv 1 document is read with the cv 1 fixture handed in (what ships knows cv 2 and 3: see "cv 2 and 3 ship").
 const setFor = (o: O) => (o.cv === 1 ? WITH_CV1 : SHIPPED);
 const P = (o: O) => readProposal(JSON.stringify(o), setFor(o));
 const S = (o: O) => readStored(JSON.stringify(o), setFor(o));
 const accountGroup = (d: O) => d.nav.groups.findIndex((g: O) => g.entries.some((e: O) => e.id === 'account'));
-const cv1Doc = (): O => {
-  const d = clone(FULL);
-  d.cv = 1;
-  d.layout.pages = fullPages(CV1);
-  return d;
-};
+const cv1Doc = (): O => clone(buildFull(CV1)) as O;
 const withoutLegacyTip = (d: O): O => {
   const dash = d.layout.pages.home.views.main.dashboard.slots;
   dash.cards = dash.cards.filter((x: O) => x.block !== 'home.legacy-tip');
@@ -50,8 +45,8 @@ const withoutLegacyTip = (d: O): O => {
 };
 
 describe('contract', () => {
-  it('uses exactly the 10 node kinds', () => {
-    expect([...nodeKinds(DOCUMENT_CONTRACT)].sort()).toEqual(['choice', 'colour', 'const', 'enum', 'idlist', 'list', 'map', 'object', 'range', 'text']);
+  it('uses exactly the 11 node kinds', () => {
+    expect([...nodeKinds(DOCUMENT_CONTRACT)].sort()).toEqual(['choice', 'colour', 'const', 'enum', 'idlist', 'json', 'list', 'map', 'object', 'range', 'text']);
   });
   it('node attributes: enum/idlist id, enum place, text allowEmpty, list unique', () => {
     const all = everyNode(DOCUMENT_CONTRACT);
@@ -59,9 +54,9 @@ describe('contract', () => {
     expect(new Set(blockEnums.map((n) => n.place))).toEqual(new Set(Object.keys(PAGE_SPECS)));
     for (const n of blockEnums) expect(n.values).toEqual(CURRENT.blocksByPage[n.place!]!.map((b) => b.id));
     expect(all.some((n) => n.kind === 'idlist' && n.id === 'destination')).toBe(true);
-    expect(new Set(all.filter((n) => n.kind === 'enum' && n.id).map((n) => (n as { id: string }).id))).toEqual(new Set(['destination', 'labelKey', 'icon', 'block']));
+    expect(new Set(all.filter((n) => n.kind === 'enum' && n.id).map((n) => (n as { id: string }).id))).toEqual(new Set(['destination', 'labelKey', 'icon', 'block', 'source']));
     const texts = all.filter((n): n is Extract<ContractNode, { kind: 'text' }> => n.kind === 'text');
-    expect([...new Set(texts.map((t) => `${t.max}:${t.allowEmpty}`))].sort()).toEqual(['200:false', '32:false', '40:true']);
+    expect([...new Set(texts.map((t) => `${t.max}:${t.allowEmpty}`))].sort()).toEqual(['12:true', '200:false', '32:false', '400:false', '40:false', '40:true', '60:false', '80:false']);
     expect(new Set(all.filter((n) => n.kind === 'list' && n.unique).map((n) => (n as { unique: string }).unique))).toEqual(new Set(['id', 'block', '=']));
   });
   it('named shared subtrees: one node per name, the names stable', () => {
@@ -69,6 +64,7 @@ describe('contract', () => {
     expect([...defs.keys()].sort()).toEqual(
       [
         'Colours', 'Label', 'LabelOrDefault', 'Track', 'Areas', 'Tracks', 'Tier', 'StatePatch',
+        'OwnField', 'OwnFieldOrNone', 'FieldOrNone', 'PercentOrNone', 'NumberSource', 'StateSource',
         ...Object.keys(PAGE_SPECS).flatMap((p) => [`Placement.${p}`, `Slot.${p}`]),
         'Template.home.dashboard', 'Template.programs.list-detail+detail:detail', 'Template.programs.list-detail+detail:hand', 'Template.programs.detail',
         'Template.computers.table', 'Template.computers.list-detail+detail:detail', 'Template.computers.detail',
@@ -83,7 +79,7 @@ describe('contract', () => {
   it('the sentinels are a closed set: "default", "account", "inherit"; "none" and [] are ordinary values', () => {
     expect(SENTINELS).toEqual(['default', 'account', 'inherit']);
     const consts = new Set(everyNode(DOCUMENT_CONTRACT).filter((n) => n.kind === 'choice').flatMap((n) => (n as { options: readonly ContractNode[] }).options.filter((o) => o.kind === 'const').map((o) => (o as { value: unknown }).value)));
-    for (const v of consts) expect(['default', 'account', 'inherit', 'fr', '0', 'auto']).toContain(v);
+    for (const v of consts) expect(['default', 'account', 'inherit', 'fr', '0', 'auto', 'none']).toContain(v);
     const d = clone(FULL);
     d.nav.more = 'none';
     d.nav.marks = { bots: 'none', counts: 'none' };
@@ -98,7 +94,7 @@ describe('FULL and SIMPLE are v3 documents', () => {
       const p = ok(P(doc));
       const s = ok(S(doc));
       const r = ok(readReadyMade(JSON.stringify(doc)));
-      expect(p.value).toEqual(normalize(doc, 2));
+      expect(p.value).toEqual(normalize(doc, CURRENT.cv));
       expect(s.value).toEqual(p.value);
       expect(r.value).toEqual(p.value);
       expect(s.skipped).toEqual([]);
@@ -112,7 +108,7 @@ describe('FULL and SIMPLE are v3 documents', () => {
     expect(NF).toEqual(want);
   });
   it('SIMPLE: shell id -> grid, pages "default" -> FULL', () => {
-    const n = normalize(SIMPLE, 2) as O;
+    const n = normalize(SIMPLE, CURRENT.cv) as O;
     // Folded on a tablet as in Full: open, the sidebar leaves the AI panel under its own minimum there.
     expect(n.layout.shell.tiers.tablet.railDefault).toBe('collapsed');
     expect(n.layout.shell).toEqual(NF.layout.shell);
@@ -198,7 +194,7 @@ describe('pipeline order: source walk, migrate, strict read', () => {
   });
   it('stored: the renamed id survives, the removed one is skipped as removed, the new view is FULL', () => {
     const s = ok(S(cv1Doc()));
-    expect(s.value.cv).toBe(2);
+    expect(s.value.cv).toBe(3);
     expect(s.value.layout.pages.programs.views.running.main.slots.list).toEqual([{ block: 'programs.running-list', size: 'default', params: 'default' }]);
     expect(s.skipped).toEqual([expect.objectContaining({ id: 'home.legacy-tip', why: 'removed' })]);
     expect(s.value.layout.pages.programs.views.ports).toEqual({ main: 'default' });
@@ -209,8 +205,8 @@ describe('pipeline order: source walk, migrate, strict read', () => {
   });
   it('the wrong order (current catalogue first) loses the document or the id', () => {
     const ctx = { mode: 'stored' as const, skipped: [] as Skipped[], knownBlocks: blockIds(CURRENT) };
-    expect(() => walkRoot(documentContract(CURRENT), { ...cv1Doc(), cv: 2 }, ctx)).toThrow('shape at /layout/pages/programs/views/ports');
-    const d: O = { ...cv1Doc(), cv: 2 };
+    expect(() => walkRoot(documentContract(CURRENT), { ...cv1Doc(), cv: 3 }, ctx)).toThrow('shape at /layout/pages/programs/views/ports');
+    const d: O = { ...cv1Doc(), cv: 3, tiles: [], own: [] };
     d.layout.pages.programs.views.ports = 'default';
     const ctx2 = { mode: 'stored' as const, skipped: [] as Skipped[], knownBlocks: blockIds(CURRENT) };
     walkRoot(documentContract(CURRENT), d, ctx2);
@@ -527,10 +523,11 @@ describe('shell: reader checks and state precedence', () => {
     p.layout.shell.tiers.phone.tabbar = 'none';
     const t = clone(FULL);
     t.layout.shell.tiers.tablet = { ...clone(FULL.layout.shell.tiers.tablet), topbar: ['brand'], nav: 'none' };
-    for (const [d, tier, want] of [[p, 'phone', FULL.layout.shell.tiers.phone], [t, 'tablet', FULL.layout.shell.tiers.desktop]] as const) {
+    // The tablet is FULL's own: following FULL's desktop, which pushes Ask, would leave it no room.
+    for (const [d, tier, canonical] of [[p, 'phone', 'inherit'], [t, 'tablet', FULL.layout.shell.tiers.tablet]] as const) {
       const s = ok(S(d));
-      expect(s.canonical.layout.shell.tiers[tier]).toBe('inherit');
-      expect(s.value.layout.shell.tiers[tier]).toEqual(want);
+      expect(s.canonical.layout.shell.tiers[tier]).toEqual(canonical);
+      expect(s.value.layout.shell.tiers[tier]).toEqual(FULL.layout.shell.tiers[tier]);
       expect(s.skipped).toEqual([{ id: tier, path: `/layout/shell/tiers/${tier}`, why: 'account-reach' }]);
     }
   });
@@ -683,7 +680,7 @@ describe('v1 seeds', () => {
 describe('resolve and the designer preview', () => {
   it('"account" comes from the ready-made document at resolve time; unserved entries and blocks drop', () => {
     const d = { ...clone(SIMPLE), nav: 'account', layout: 'account' };
-    const ready = normalize(SIMPLE, 2);
+    const ready = normalize(SIMPLE, CURRENT.cv);
     const served: Served = { pages: new Set(['home']), destinations: new Set(['home', 'computers', 'billing']), blocks: new Set(['home.header']) };
     const r = resolve(ok(S(d)).value, ready, served, CURRENT, 'desktop', { sidebarW: 300 });
     expect((r.nav.groups as O[]).map((g) => g.entries.map((e: O) => e.id))).toEqual([['home', 'computers'], ['billing']]);
@@ -743,8 +740,8 @@ describe('sizes (the designer prompt budget, 48 KiB)', () => {
     if (process.env.U0_WRITE_OUT === '1') writeFileSync(join(import.meta.dirname, 'sizes.out.json'), JSON.stringify(OUT, null, 1));
     expect(sz.schemaDefs.bytes).toBeLessThanOrEqual(48 * 1024);
     // The designer pins the defs rendering byte for byte: a contract change moves this number on purpose.
-    expect(sz.schemaDefs.bytes).toBe(24278);
-    expect(sz.schemaDefs.defs).toBe(21);
+    expect(sz.schemaDefs.bytes).toBe(37167);
+    expect(sz.schemaDefs.defs).toBe(27);
     expect(sz.compact.bytes).toBeLessThanOrEqual(48 * 1024);
     expect(sz.schemaDefs.defs).toBe(sz.namedDefs);
   });

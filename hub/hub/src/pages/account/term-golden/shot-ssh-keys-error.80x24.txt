@@ -13,12 +13,12 @@
    ▸ Details
 
  ── Emails ───────────────────────────────────────────────────────────────────
- What Hoody also sends to your email address.                                 ▄
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              ▀
- Support replies                                                      [■ on ]
- Email me when support replies to one of my tickets. The email names
- no ticket and shows none of its text.
+ What Hoody also sends to your email address.
+ ─────────────────────────────────────────────────────────────────────────────▄
+                                                                              █
+ Support replies                                                      [■ on ] ▀
+ When support answers. The email names no ticket and shows no text.
 
  Product updates                                                      [■ on ]
+ News from Hoody. Sign-in, security and service emails always
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -102,6 +102,23 @@ const cardOf = (s: Snapshot, g: GateRef): CardView | undefined => s.gates.find((
 const done: SendOutcome = { k: 'done' };
 const unknown: SendOutcome = { k: 'unknown' };
 const refused = (code: string): SendOutcome => ({ k: 'refused', code });
+/** The reasons of a row that the agent's sign-in stopped, or a Hoody that could not be asked about it (logic.ts signInView,
+ *  engine.loginStopped). */
+const SIGN_IN_STOPPED = /^ask\.(sign|agentOut$|agentUnsure$|hoodyAway$|otherAccount$)/;
+/** The one reason whose words ask for the chat's computer in the top bar: the page offers to pick it. */
+const pickFor = (reason: string | null): { pick?: true } => (reason === 'ask.signMoved' ? { pick: true } : {});
+/** A row that was not sent. Why, in the engine's words, only where the agent's sign-in stood in the way: sending again then does
+ *  something about it (engine.signInFirst, or Hoody asked again), which the page's own "not sent" would not say. */
+const rowNotSent = (reason: string): SendOutcome =>
+  SIGN_IN_STOPPED.test(reason) && Object.hasOwn(strings, reason) ? { k: 'refused', code: 'not_sent', why: words(reason as Parameters<typeof words>[0]), ...pickFor(reason) } : refused('not_sent');
+/** Not sent from here, because another tab or window has the chat, or because the person took the message back: its row says so. */
+const HAS_IT_ELSEWHERE: ReadonlySet<string> = new Set(['ask.handedOff', 'ask.takenElsewhere', 'ask.withdrawn']);
+/** Why a message that is still in the page's box was not sent, in the engine's words. None where they say no more than the page's own
+ *  "not sent" does. The files are fixed in the box itself there, not through a row's Edit. */
+const inBoxWords = (reason: string): string | undefined => {
+  const key = reason === 'ask.attRefused' ? 'ask.attRefusedInBox' : reason;
+  return key !== 'ask.failed' && Object.hasOwn(strings, key) ? words(key as Parameters<typeof words>[0]) : undefined;
+};
 /** What this adapter's operations refuse whatever the facts say, ahead of the capability table: the engine has no stop of the whole
  *  chat (ops.stop), so no surface may offer one. The active source's can() asks it first, so can() and the ops agree (the read
  *  side's can() is never asked: activateSource reads only its snapshot, and its facts refuse every write as read_only). */
@@ -265,8 +282,9 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
 
   // ---- waiting for an outcome ----
   /** Resolves `settle(snapshot)` as soon as it answers, else `unknown` when the wait ends or the engine does. `cancel`: the
-   *  caller answered without it; nothing is left running. */
-  const until = (e: AskEngine, settle: (s: Snapshot) => SendOutcome | null): { p: Promise<SendOutcome>; cancel(): void } => {
+   *  caller answered without it; nothing is left running. `waiting`: nothing has left yet (a sign-in comes first), so the wait
+   *  for an answer has not begun. `left`: the chat was left, or its engine ended, during that sign-in: not sent, for certain. */
+  const until = (e: AskEngine, settle: (s: Snapshot) => SendOutcome | null, waiting: () => boolean = () => false, left: () => boolean = () => false): { p: Promise<SendOutcome>; cancel(): void } => {
     let off: (() => void) | null = null;
     let timer: unknown = null;
     let over = false;
@@ -283,19 +301,21 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
       if (over) return;
       const s = e.getSnapshot();
       // An ended engine proves nothing about a request in flight (its conversation is cleared on the way out): unknown, always.
-      const o = s.phase === 'ended' ? unknown : settle(s);
+      const o = left() ? refused('not_sent') : s.phase === 'ended' ? unknown : settle(s);
       if (o) finish(o);
     };
     off = e.subscribe(look);
-    timer = deps.set(() => finish(unknown), deps.waitMs);
+    // The message leaves only after the sign-in: a wait that began before that gives it a whole one from here, never the rest.
+    const wait = () => { const early = waiting(); timer = deps.set(() => (early || waiting() ? wait() : finish(unknown)), deps.waitMs); };
+    wait();
     look();
     return { p, cancel: () => finish(unknown) };
   };
 
-  const userOutcome = (state: C.SendState): SendOutcome | null => {
+  const userOutcome = (state: C.SendState, reason = ''): SendOutcome | null => {
     switch (state) {
       case 'sent': case 'queued': return done;
-      case 'notSent': return refused('not_sent');
+      case 'notSent': return rowNotSent(reason);
       case 'refused': return refused('refused');
       case 'superseded': return refused('superseded');
       case 'unknown': return unknown;
@@ -367,7 +387,27 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
       for (const id of added) { try { e.unattach(id); } catch { /* already gone */ } }
       throw x;
     }
-    return settleRow(e, row.id, row.key);
+    const { id, key } = row;
+    const o2 = await settleRow(e, id, key);
+    if (o2.k !== 'refused' || o2.code !== 'not_sent' || d.decline) return o2;
+    return e.leftInChat(key) ? { ...o2, inChat: true } : inOnePlace(e, id, key, d, o2, added);
+  };
+  /** A message that certainly was not sent stands in one place, so it cannot be sent from two. The page's box still holds it, text and
+   *  files (the page empties it only for one that was taken): its row goes, and the page says why. The person has written something
+   *  else there meanwhile, or emptied it: the row stays with its own Send again. A row that another tab or window has, that may have
+   *  gone through, or that the engine cannot take back is left as it is. `added`: the files this send attached, by id. */
+  const inOnePlace = (e: AskEngine, uid: string, key: string, d: Draft, o: Extract<SendOutcome, { k: 'refused' }>, added: readonly string[]): SendOutcome => {
+    const u = e.getSnapshot().conv.users[uid];
+    if (!u || u.key !== key || u.state !== 'notSent' || HAS_IT_ELSEWHERE.has(u.reason)) return o;
+    // A caller without a box: only a send that signs the agent in first takes the row away (it sends the message once more itself).
+    if (!d.inBox && !SIGN_IN_STOPPED.test(u.reason)) return o;
+    if (d.inBox && !d.inBox()) return { k: 'refused', code: 'not_sent', inChat: true };
+    if (e.takeBack(uid) === null) return o;
+    // Its files came back to the engine's draft. The page has its own copies of those it gave with this message and gives them again
+    // with the next one; any other (brought back by Edit, or attached in the Ask panel) is only there, and stays.
+    for (const x of e.getSnapshot().att.items) if (added.includes(x.id)) e.unattach(x.id);
+    const why = inBoxWords(u.reason);
+    return why ? { ...o, why, ...pickFor(u.reason) } : o;
   };
 
   /** What became of ONE request, read from the row it made: `done` only on proof it was taken, `refused` only when it was not, and
@@ -386,8 +426,8 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
         if (create !== undefined && create !== s.createKey) return unknown;
         create = s.createKey;
       }
-      return userOutcome(u.state);
-    }).p;
+      return userOutcome(u.state, u.reason);
+    }, () => e.waitsForSignIn(uid), () => e.leftUnsent(key)).p;
   };
   /** The rows a resend or a retry is waiting on: a second one on the same row while the first waits is refused, so no wait can ever
    *  follow another attempt's request (the engine takes a row's resend, and a retry's message, as separate attempts). */
@@ -1056,7 +1096,7 @@ function notSent(p: Place, reason: string | null): void {
   endRun(p);
   // The row's own reason when it is one of these words (the realm default unread, the record not kept), else the plain one.
   const key = (reason && Object.hasOwn(strings, reason) ? reason : 'ask.startNotSent') as Parameters<typeof words>[0];
-  p.phase = Object.freeze({ k: 'notSent', why: words(key) }) as StartPhase;
+  p.phase = Object.freeze({ k: 'notSent', why: words(key), ...pickFor(reason) }) as StartPhase;
   publishIn(p);
   tidy(p);
 }

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  New script
+ Computers             │
+ Files                 │  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it   5 Make it live
+ Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  ▸ Your script so far
+ Domains               │  ── Where does it answer? ────────────────────────────────────────────────────────────────────
+ Board                 │  People and programs call your script at its address.
+ Demo                  │  Computer
+ Vault                 │  │ ● atlas ▾
+                       │  Address
+On atlas ▾             │  │ /count-last-week                                                                     ✓ Free
+ Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
+ Schedules             │  When it runs
+▌Scripts               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Logs                  │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
+ Tunnels               │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
+ Notes                 │  │     calls its address.                     │ │     you set, and still answers its         │
+ AI    Waiting for you │  │                                            │ │     address.                               │
+ VMs                   │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+                       │  [□ off] Also make a public link
+                       │          Once the script is live, make a link anyone can open. Off by default.
+                       │  │ ! This account can't sign agents in from the Hub. Run /hoody/plugins/agent/hoody-agent
+                       │  │   login in a terminal on the computer to sign it in.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │  ▸ Questions  8
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  The assistant writes the code next. You check it before it goes live.
+hub.example.test       │  [Back]                                                                   [Cancel]   Build it
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

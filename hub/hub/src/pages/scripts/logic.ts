@@ -162,6 +162,13 @@ export function probeRoute(rootRel: string): string | null {
   return r === null ? null : r.replace(/\/\[\[?(?:\.\.\.)?[^/\]]+\]\]?(?=\/|$)/g, `/${PROBE}`);
 }
 
+/** The address a person means by what they typed: every address starts with "/", so one typed without it gets it. Nothing
+ *  typed stays nothing. */
+export function addressTyped(text: string): string {
+  const a = text.trimStart();
+  return a === '' || a.startsWith('/') ? a : `/${a}`;
+}
+
 /** An address the Hub may create (v1: static only) or point a link at. */
 export function addressOk(route: unknown): route is string {
   return addressProblem(route) === null;
@@ -400,6 +407,15 @@ export function parseItemId(id: string | undefined, exec: number = EXEC_DEFAULT)
   if (i <= 0) return null;
   const rootRel = fromHandoff(id.slice(i + 1), exec);
   return rootRel ? { handle: id.slice(0, i), rootRel } : null;
+}
+
+/** The script an address means whose computer has another name since: by the end of the computer's id and the path, the
+ *  name left out. None while two scripts could be meant. */
+export function itemAfterRename<T extends { id: string }>(items: readonly T[] | undefined, id: string | undefined): T | undefined {
+  const end = (v: string): string => /\.[^.~]{4}~.*$/s.exec(v)?.[0] ?? '';
+  const tail = end(id ?? '');
+  const hits = tail ? (items ?? []).filter((i) => end(i.id) === tail) : [];
+  return hits.length === 1 ? hits[0] : undefined;
 }
 
 /** How a computer that is not on stands, for the shared not-running words (kit ComputerRequired): never "stopped" for one
@@ -869,7 +885,7 @@ export function usesOf(text: unknown): Uses {
 }
 
 export interface Change {
-  code: 'protection_removed' | 'schedule_added' | 'schedule_changed' | 'turned_off' | 'public_spends_ai' | 'public_changes_data' | 'new_package' | 'address_taken';
+  code: 'protection_removed' | 'schedule_added' | 'schedule_changed' | 'schedule_removed' | 'turned_off' | 'turned_on' | 'public_spends_ai' | 'public_changes_data' | 'new_package' | 'address_taken';
   detail?: string;
 }
 
@@ -883,7 +899,9 @@ export function changesOf(before: string | null, after: string, o?: { taken?: bo
   if (b && b.tokens > 0 && a.tokens === 0) out.push({ code: 'protection_removed' });
   if (a.schedule && !(b && b.schedule)) out.push({ code: 'schedule_added', detail: sd });
   else if (a.schedule && b && b.schedule && a.schedule !== b.schedule) out.push({ code: 'schedule_changed', detail: sd });
+  else if (!a.schedule && b?.schedule) out.push({ code: 'schedule_removed' });
   if (a.enabled === false && !(b && b.enabled === false)) out.push({ code: 'turned_off' });
+  else if (a.enabled !== false && b?.enabled === false) out.push({ code: 'turned_on' });
   if (a.tokens === 0) {
     const r = riskOf(after);
     if (r.ai) out.push({ code: 'public_spends_ai' });
@@ -1275,6 +1293,9 @@ export function aliasListOf(raw: unknown, compId: string): Alias[] | null {
   // computer's row. The Board and Computers read it too.
   return aliasListWhole(o, compId) as Alias[] | null;
 }
+
+/** The deleted scripts of a computer that keeps them could not be read last time (a kit that keeps none has nothing to say). */
+export const deletedUnread = (c: Pick<CompScripts, 'caps' | 'deletedError'>): boolean => !!c.caps?.history && c.deletedError !== undefined;
 
 /** Why Restore is not offered for a deleted script: its owner cannot be read (or no realm is chosen), or another realm manages it. */
 export function restoreBlock(c: Pick<CompScripts, 'instances' | 'agentRealm'>, path: string): 'unknown' | 'elsewhere' | null {

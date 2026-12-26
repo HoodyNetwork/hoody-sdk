@@ -154,8 +154,8 @@
   background: var(--tone-dot);
 }
 
-/* A live dot (StatusPill `live`): a copy of the dot grows out of it and fades, slowly, again and again. The dot itself
-   never dims, so the still picture (reduced motion, performance mode) is the plain dot. */
+/* A live dot (StatusPill `live`): a copy of the dot grows out of it and fades, slowly, three times, then rests: an endless one
+   kept a whole core busy on a page nobody touches. The dot itself never dims, so the still picture is the plain dot. */
 .dotLive {
   position: relative;
 }
@@ -164,10 +164,11 @@
   position: absolute;
   inset-block: 0;
   inset-inline: 0;
+  border-radius: inherit; /* the copy has the dot's shape */
   background: var(--tone-dot);
   opacity: 0;
   content: '';
-  animation: pill-live calc(3 * var(--dur-pulse)) var(--ease-out) infinite;
+  animation: pill-live calc(3 * var(--dur-pulse)) var(--ease-out) 3;
 }
 
 @keyframes pill-live {
@@ -469,7 +470,7 @@
 /* One column: compact ruled rows in the same frame. The label stands at the start in the list's one label column
    (as wide as its longest label, at most 45%), the value beside it; a long value wraps under the value column.
    A one-column list is always rows; any other list becomes rows below the phone breakpoint when it holds a fact
-   too long for half a row. */
+   too long for half a row. The label stands on the first line of its value, also when the value has several. */
 .cells[data-rows=always] {
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
 }
@@ -479,14 +480,12 @@
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   gap: 0;
-  align-items: start;
+  align-items: first baseline;
   padding-block: var(--sp-1);
 }
 
 .cells[data-rows=always] .cellLabel {
-  min-height: var(--btn-h-sm);
   padding-inline-end: var(--sp-4);
-  align-content: center;
 }
 
 .cells[data-rows=always] .cellValue {
@@ -503,14 +502,12 @@
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
     gap: 0;
-    align-items: start;
+    align-items: first baseline;
     padding-block: var(--sp-1);
   }
 
   .cells[data-rows=narrow] .cellLabel {
-    min-height: var(--btn-h-sm);
     padding-inline-end: var(--sp-4);
-    align-content: center;
   }
 
   .cells[data-rows=narrow] .cellValue {
@@ -601,6 +598,7 @@
   margin: 0;
   color: var(--hx-ink);
   font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
 }
 
 .specPairs .fact {
@@ -639,6 +637,7 @@
 
   .quantity dd {
     font: var(--t-heading);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -683,6 +682,12 @@
   display: inline-flex;
   gap: var(--sp-2);
   align-items: baseline;
+}
+
+/* A command or an address that does not fit beside its label takes the line under it, whole, before a word of it breaks. */
+.line .fact:has(code) {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
 }
 
 .line .factLabel {
@@ -1199,6 +1204,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow-wrap: normal;
+}
+
+/* A cut note in its own direction (one <bdi>) still stands at the cell's start edge. */
+:dir(rtl) > .rowNoteCut:dir(ltr),
+:dir(ltr) > .rowNoteCut:dir(rtl) {
+  text-align: end;
 }
 
 /* Keyboard: while focus is in its row (row navigation, or the row's button), a cut note wraps whole, so it is read

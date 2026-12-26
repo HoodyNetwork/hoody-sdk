@@ -7,11 +7,11 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                1 GB               Disk connection       VirtIO
- CPUs                  1                  Screen                On ›
- Disk                  20 GB              Open ports            0 ›
- Starts with           UEFI               Starts with computer  No
- TPM                   No
+ Memory    CPUs    Disk
+ 1 GB      1       20 GB
+ Screen                On ›               Disk connection       VirtIO
+ Open ports            0 ›                Firmware              UEFI
+ Starts with computer  No                 TPM                   No
 
 
 

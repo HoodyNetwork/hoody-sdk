@@ -21,8 +21,8 @@ Read this when you need to know why something loads the way it does. To port a c
 | `src/term/scenario/` | The scenario runner and its two drivers. |
 | `src/term/test/` | Terminal tests that belong to no single component. |
 
-`src/term/kit/` and `src/term/manifest.json` are kept for the tools that read them: the graph tool reads
-`src/term/manifest.json` and `src/term/kit/contract.names.gen.ts`. Put nothing new there.
+`src/term/kit/` is kept for the graph tool, which reads `src/term/kit/contract.names.gen.ts`. `src/term/manifest.json` is an
+old list that only one test opens. Put nothing new in either.
 
 ## Resolution rules
 
@@ -177,6 +177,10 @@ reach is fixture-only, whatever it is called (`mockKeys.ts`, `fixtureData.ts`). 
 module that is an input of the build is `TERM_FIXTURE_INPUT`; one that survives into the bundle is an artifact finding.
 The graph takes about 40 seconds on the full Hub, once per build process.
 
+A `virtual:` module exists only where a build step makes it. The web's are Vite plugins (`vite.config.mts`); the ship
+build makes one, the command palette's page index (`scripts/term/build/plugin.ts`, from the web's generator
+`scripts/search-index-gen.ts`, with the texts of `src/term/app/termWords.json`). Any other is `TERM_VIRTUAL_MODULE`.
+
 | Flag | Does |
 |---|---|
 | `--out <dir>` | Output directory. Default `hub/.term-cache/term-ship` (ignored by version control). |
@@ -190,7 +194,8 @@ The engine is the one the Hub resolves (see [fork.md](fork.md)). Asset budgets: 
 style-table file (`css-tables-*.json`) up to 1 MB, no `.wasm`/`.scm`, no other asset over 64 KB.
 
 Codes: `TERM_ENGINE_VERSION`, `TERM_ENGINE_UNPATCHED`, `TERM_REFUSED`, `TERM_WEB_ONLY`, `TERM_WEB_ONLY_PACKAGE`,
-`TERM_FIXTURE_INPUT`, `TERM_WEB_NEIGHBOUR`, `TERM_LOAD`. See [troubleshooting.md](troubleshooting.md). The root script is `hub:term-build`.
+`TERM_FIXTURE_INPUT`, `TERM_VIRTUAL_MODULE`, `TERM_WEB_NEIGHBOUR`, `TERM_LOAD`. See [troubleshooting.md](troubleshooting.md).
+The root script is `hub:term-build`.
 
 The build itself is a library, `scripts/term/ship-build.ts`. `scripts/term/build.ts` is its test-tooling entry and
 runs inside the test boundary like every other entry under `scripts/term`. `scripts/term-bundle.ts` is the

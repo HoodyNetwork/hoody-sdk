@@ -65,7 +65,7 @@ export function VmScreen({ name }: { name: string }) {
   const flow = useVmFlow({
     target: host.target, reread, present,
     // This VM was deleted: its screen has nothing left to show.
-    onDone: (op, v, to) => { if (deletedHere(op, v, to, { name, shown, target: host.target, listed: list.failed ? undefined : list.rows })) go(links.list); },
+    onDone: (op, v, to) => { if (deletedHere(op, v, to, { name, shown, target: host.target, listed: list.failed ? undefined : list.rows })) go(links.list, { gone: true }); },
   });
   const computer = host.name;
   const crumb = { label: t('vm.crumb'), href: links.list };
@@ -128,10 +128,11 @@ export function VmScreen({ name }: { name: string }) {
         ? <StatusPill tone="warn">{t('state.stalled')}</StatusPill>
         : <StatusPill tone={KIND_TONE[kind]} dot live={!unsure && kind === 'running'}>{t(`state.${kind}`)}</StatusPill>
       : undefined,
-    // The main action stays in place when it cannot be sent: greyed, with the reason (power.why.*) beside it.
+    // The main action stays in place when it cannot be sent: greyed, with the reason (power.why.*) beside it. Only one
+    // that brings the VM up (Start, Resume) has the accent; Shut down is plain.
     actions: primary ? (
       <Button
-        variant={danger(primary) ? 'secondary' : 'primary'}
+        variant={primary === 'start' || primary === 'resume' ? 'primary' : 'secondary'}
         tone={danger(primary) ? 'danger' : 'default'}
         busy={sending}
         isDisabled={!sending && block(primary) !== null}
@@ -183,7 +184,7 @@ export function VmScreen({ name }: { name: string }) {
             />
           ) : undefined
         }
-        state={{ kind: 'notHere', icon: 'hoody-kit', title: t('vm.missing.title', { vm: name, name: computer }), body: t('vm.missing.body'), action: { id: 'all-vms', label: t('st.allVms'), href: links.list } }}
+        state={{ kind: 'notHere', icon: 'not-found', title: t('vm.missing.title', { vm: name, name: computer }), body: t('vm.missing.body'), action: { id: 'all-vms', label: t('st.allVms'), href: links.list } }}
       />
     );
   }

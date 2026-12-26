@@ -41,6 +41,20 @@ describe('schedules list: what it reads', () => {
     expect(ctl.loads).toHaveLength(1);
   });
 
+  it('a computer that stops, runs and stops again before the new read answers: its list stays all the way', async () => {
+    const { rerender, result } = renderHook((on: boolean) => useSchedules(on), { initialProps: true });
+    await flush();
+    await act(async () => { ctl.loads[0]!.resolve({}); await Promise.resolve(); });
+    await flush();
+    expect(result.current.data).toBeDefined();
+    for (const on of [false, true, false]) {
+      rerender(on);
+      await flush();
+      expect(result.current.data, String(on)).toBeDefined();
+    }
+    expect(ctl.loads).toHaveLength(2);
+  });
+
   it('a hidden tab skips the poll; the next poll once it shows again reads', async () => {
     renderHook(() => useSchedules());
     await flush();

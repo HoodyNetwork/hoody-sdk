@@ -46,6 +46,7 @@
   "loading": "正在加载……",
   "notFound": "此地址没有对应的页面。",
   "leave.intro": "现在退出 Hub 吗？",
+  "leave.botDraft": "在 Bot 消息框中输入的内容不会保留。",
   "leave.confirm": "仍要退出",
   "leave.body_other": "此 Hub 仍有 {{count}} 项上传或更改正在进行。如果退出，这些操作会停止，但每项操作都可能已生效。之后重新检查。",
   "account.leave": "退出 Hub",

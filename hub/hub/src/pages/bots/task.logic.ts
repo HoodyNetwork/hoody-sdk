@@ -62,6 +62,13 @@ export function taskLineOf(d: Delegate): TaskLine | null {
   return null;
 }
 
+/** How far a task is, by the workflow it runs now: the steps before the one it is on. null when it names none, and for a step that
+ *  came again or several side by side, whose place says nothing about how far the run is. */
+export function doneStepsOf(d: Pick<Delegate, 'now'>): { done: number; total: number } | null {
+  const run = d.now?.run;
+  return run && !run.again && run.open.length <= 1 && run.idx >= 1 && run.total >= run.idx ? { done: run.idx - 1, total: run.total } : null;
+}
+
 /**
  * The Bot's tasks at work in the background (the dock's background line, the header): how many
  * work and how many wait on the person, each task once whatever it asks, and what the waiting ones wait on (`wait`: all
@@ -90,7 +97,8 @@ export function backgroundWordsOf(tasks: readonly Delegate[] | undefined, busyCo
   return bg.working + bg.waiting > 0 ? { kind: 'tasks', bg } : null;
 }
 
-/** A list row's tasks at work while the Bot itself is idle (the list read cannot tell working from waiting, so the row says
+/** A list row's tasks at work while the Bot itself is idle and none of them is known to wait on the person (such a row's status
+ *  is `waiting`, data.ts rowOf; an agent that does not count the waiting ones cannot tell them from working, so the row says
  *  "2 active tasks", never "needs approval"); 0 when the Bot works, waits, is queued, paused or locked (its own state says
  *  more and keeps its actions), or when the agent does not report the count. */
 export function rowActiveTasks(r: Pick<BotRow, 'status' | 'locked' | 'tasksBusy'>): number {
@@ -130,6 +138,11 @@ export function elapsedOf(since: string, now: number): Elapsed | null {
   if (h < 24) return { unit: 'hours', count: h };
   return { unit: 'days', count: Math.floor(h / 24) };
 }
+
+/** The conversation cannot be read now: its computer does not answer or refuses, it is gone, or its stream is lost. Not one that is
+ *  loading or on its way back. */
+export const cannotRead = (s: Pick<ConvSnapshot, 'facts' | 'activity'>): boolean =>
+  s.facts.reach !== 'ok' || s.facts.state === 'gone' || s.activity?.phase === 'lost';
 
 /** The task's open conversation says its state with authority, newer than the list (the task view then stops repeating the
  *  list's state and step): read from its computer and readable (not loading, gone, out of reach or refused), not this browser's

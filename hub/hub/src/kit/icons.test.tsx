@@ -17,11 +17,11 @@ const svgOf = (name: IconName) => {
 };
 
 describe('the brand icon group', () => {
-  it('holds the eighteen page icons', () => {
+  it('holds the twenty page icons', () => {
     expect([...brand].sort()).toEqual(
       [
-        'hoody-account', 'hoody-ai', 'hoody-ai-agent', 'hoody-balance', 'hoody-bots', 'hoody-canvas', 'hoody-code', 'hoody-cron',
-        'hoody-docs', 'hoody-kit', 'hoody-logs', 'hoody-marketplace', 'hoody-notes', 'hoody-notifications',
+        'hoody-account', 'hoody-ai', 'hoody-ai-agent', 'hoody-api', 'hoody-balance', 'hoody-bots', 'hoody-canvas', 'hoody-code', 'hoody-cron',
+        'hoody-docs', 'hoody-kit', 'hoody-logs', 'hoody-marketplace', 'hoody-network', 'hoody-notes', 'hoody-notifications',
         'hoody-overview', 'hoody-private-key', 'hoody-services', 'hoody-virtual-server',
       ].sort(),
     );
@@ -173,6 +173,53 @@ describe('the coding agent marks', () => {
   });
 });
 
+// Hoody's own programs: the website's official kit marks, each on its source's own grid, filled with the current colour.
+describe('the marks of Hoody\'s programs', () => {
+  const GRID: Partial<Record<IconName, string>> = {
+    agent: '2 2 24 24', terminal: '0 0 32 32', display: '0 0 32 32', browser: '0 0 32 32', logs: '0 0 32 32',
+    'kit-files': '0 0 32 32', 'kit-code': '0 0 32 32', 'kit-notes': '0 0 32 32', 'kit-sqlite': '0 0 32 32', 'kit-exec': '0 0 32 32',
+    'kit-cron': '0 0 32 32', 'kit-curl': '0 0 32 32', 'kit-daemon': '0 0 32 32', 'kit-tunnel': '0 0 24 24', 'kit-pipe': '0 0 32 32',
+    'kit-vm': '0 0 32 32', 'kit-notifications': '0 0 32 32', 'kit-run': '0 0 32 32', 'kit-watch': '0 0 32 32', 'kit-egress': '0 0 24 24',
+  };
+  const marks = Object.keys(GRID) as IconName[];
+
+  it('are the twenty of the website, and every kit-* name is one of them', () => {
+    expect(marks).toHaveLength(20);
+    expect(ICON_NAMES.filter((n) => n.startsWith('kit-'))).toEqual(marks.filter((n) => n.startsWith('kit-')));
+  });
+
+  it.each(marks)('%s keeps its source grid and takes the current colour', (name) => {
+    const svg = svgOf(name);
+    expect(svg.getAttribute('viewBox')).toBe(GRID[name]);
+    expect(svg.getAttribute('class')).toMatch(/\bfilled\b/);
+    expect(svg.getAttribute('class')).not.toMatch(/\bstroke\b/);
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    const shapes = Array.from(svg.querySelectorAll('path, rect'));
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const p of shapes) {
+      expect(p.getAttribute('fill')).toBeNull();
+      expect(p.getAttribute('stroke')).toBeNull();
+    }
+    // Two marks are lines in the source, on one group: in the current colour too.
+    for (const g of Array.from(svg.querySelectorAll('g'))) expect(g.getAttribute('stroke')).toBe('currentColor');
+    expect(svg.innerHTML).not.toMatch(/black|white|#[0-9a-f]{3,6}|clip/i);
+  });
+
+  it('a mark that fills its box has a margin beside the line icons; the page Files is the same mark at full size', () => {
+    const margin = (name: IconName) => /\bmargin\b/.test(svgOf(name).getAttribute('class')!);
+    expect(marks.filter((n) => !margin(n))).toEqual(['agent', 'logs', 'kit-tunnel', 'kit-pipe', 'kit-vm', 'kit-run', 'kit-watch', 'kit-egress']);
+    expect(ICON_NAMES.filter((n) => margin(n) && !marks.includes(n))).toEqual([]);
+    expect(svgOf('page-files').innerHTML).toBe(svgOf('kit-files').innerHTML);
+  });
+
+  it('a program is never drawn like the thing it works with', () => {
+    const drawing = (name: IconName) => svgOf(name).innerHTML;
+    const things: [IconName, IconName][] = [['kit-files', 'files'], ['kit-notes', 'notes'], ['kit-sqlite', 'database'], ['kit-code', 'file-code'], ['kit-notifications', 'bell'], ['kit-watch', 'eye'], ['browser', 'globe']];
+    for (const [program, thing] of things) expect([program, drawing(program) === drawing(thing)]).toEqual([program, false]);
+    expect(new Set(marks.map(drawing)).size).toBe(marks.length);
+  });
+});
+
 // The sign-in providers' marks on the one-file Hub's "Continue with …" buttons: GitHub's Octicon (above) and Google's
 // mark, the same source path the AI provider list draws (providerLogos.ts), on its own 24 grid, in the current colour.
 describe('the Google mark', () => {
@@ -211,6 +258,23 @@ describe('action icons stay outlines', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(svg.getAttribute('class')).toMatch(/\bstroke\b/);
     expect(svg.childElementCount).toBeGreaterThan(0); // an unknown name draws an empty svg
+  });
+
+  // One hand: straight lines 2 wide with square ends and mitred corners. A round shape is drawn with corners cut at 45
+  // degrees, so no outline holds a curve.
+  it('every outline is made of straight lines', () => {
+    const outlines = ICON_NAMES.map((name) => [name, svgOf(name)] as const).filter(([, svg]) => /\bstroke\b/.test(svg.getAttribute('class') ?? ''));
+    expect(outlines.length).toBeGreaterThan(90);
+    const curved = outlines.filter(([, svg]) => svg.querySelector('circle, ellipse') !== null || Array.from(svg.querySelectorAll('path')).some((p) => /[aAcCsSqQtT]/.test(p.getAttribute('d') ?? '')));
+    expect(curved.map(([name]) => name)).toEqual([]);
+  });
+
+  it('the line is 2 wide, its ends square, its corners mitred', () => {
+    const css = readFileSync(join(__dirname, 'icons.module.css'), 'utf8');
+    const rule = /\.stroke\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/stroke-width: 2;/);
+    expect(rule).toMatch(/stroke-linecap: square;/);
+    expect(rule).toMatch(/stroke-linejoin: miter;/);
   });
 
   // The website's Hub mark and Host icon, filled on the 16 grid with their parts cut out.

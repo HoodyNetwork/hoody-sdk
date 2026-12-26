@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+ │  Chief asks for your OK                                                   │
+ │                                                                           │
+ │ bash: mkdir -p site/part-01 mkdir -p site/part-02 mkdir -p site/part-03   │
+ │ mkdir -p site/part-04 mkdir -p site/part-05 mkdir -p site/part-06 mkdir   │
+ │ -p site/part-07 mkdir -p site/part-08 mkdir -p site/part-09 mkdir -p      │
+ │ site/part-10 mkdir -p site/part-11 mkdir -p site/part-12 mkdir -p         │
+ │ site/part-13 mkdir -p…                                                    │
+ │ ! This is only the beginning of the command.                              │
+ │ Try again  Open in AI                                                     │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ │ ▸ Why am I asked?                                                         │
+ └───────────────────────────────────────────────────────────────────────────┘
+ ◷ Waiting for you ! 1 task needs approval · 1 working                  [Stop]
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │▄
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ If you write now, the waiting step won't run. The Bot can ask again.         █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

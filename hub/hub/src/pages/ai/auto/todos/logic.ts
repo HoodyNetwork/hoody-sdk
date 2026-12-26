@@ -3,9 +3,13 @@
 
 import { stringOrEmpty as str } from '@core';
 
-/** Open (default), Waiting for you, Running, Snoozed, Done. */
+/** Waiting for you, To do, In progress, Snoozed, Done. The page opens on Waiting for you while something waits, else on
+ *  To do (firstTab). */
 export type TodoTab = 'open' | 'waiting' | 'running' | 'snoozed' | 'done';
-export const TABS: readonly TodoTab[] = ['open', 'waiting', 'running', 'snoozed', 'done'];
+export const TABS: readonly TodoTab[] = ['waiting', 'open', 'running', 'snoozed', 'done'];
+
+/** The tab the page opens on when its address names none. */
+export const firstTab = (rows: readonly TodoRow[]): TodoTab => (rows.some((r) => r.tab === 'waiting') ? 'waiting' : 'open');
 
 export interface TodoRow {
   /** realm / id. */
@@ -14,6 +18,8 @@ export interface TodoRow {
   num: number;
   realm: string;
   title: string;
+  /** The first line of its details, on one line ('' when it has none, or the listing carries none). */
+  about: string;
   state: string;
   priority: number;
   tags: string[];
@@ -88,6 +94,7 @@ export function todoRow(x: Rec, now: number): TodoRow {
     num: int(x.num),
     realm,
     title: str(x.title).replace(/\s+/g, ' ').trim(),
+    about: (str(x.body).split('\n').find((l) => l.trim() !== '') ?? '').replace(/\s+/g, ' ').trim(),
     state,
     priority: Math.min(4, int(x.priority)),
     tags: Array.isArray(x.tags) ? (x.tags as unknown[]).filter((t): t is string => typeof t === 'string') : [],

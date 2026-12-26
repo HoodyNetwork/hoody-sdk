@@ -18,22 +18,22 @@ On atlas ▾             │ │                                            │ 
  Notes                 │
  AI    Waiting for you │ [$10] [✓ $20] [$50] [$100]
  VMs                   │
-                       │
-                       │   Payment method                                                               Balance after
-                       │   Card                                                                         Unknown
-                       │
+                       │ Payment method                                                                   Balance after
+                       │ Card                                                                             Unknown
                        │ You add                                                                                 $20.00
                        │ Wallet balance now                                                                     Unknown
-Account                │   Couldn’t read your balance.
-▌Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │ Balance after                                                                          Unknown
+                       │   Couldn’t read your balance.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+Account                │ Balance after                                                                          Unknown
+▌Plans & Billing       │
+ Referrals             │ ▸ How does adding funds work?
  Keys and tokens       │
- API                   │ ▸ How does adding funds work?
- Notifications      26 │
- Account               │ │
-                       │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
- + Rent servers        │ │  agree to the Terms of Service and the Privacy Policy.
- Guide                 │ │
+ API                   │ │
+ Notifications      26 │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
+ Account               │ │  agree to the Terms of Service and the Privacy Policy.
+                       │ │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                              [Cancel]   Continue to payment ⇗

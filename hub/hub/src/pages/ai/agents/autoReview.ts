@@ -256,9 +256,11 @@ export function reviewRules(current: string): providers.JudgeRules {
 }
 
 /** A pick judged on the evidence the chooser showed: '' is Automatic; `unknown` when its readiness could not be proven; a
- *  refusal says whether the evidence was not read in this scope or the model cannot review. */
+ *  refusal says whether the evidence was not read in this scope or the model cannot review. Automatic names no model, so
+ *  it needs no evidence: it is taken while the computer's models are still being read, or cannot be. */
 export type ReviewPick = { ok: true; spec: string; unknown: boolean } | { ok: false; spec: string; why: 'unread' | 'cannot' };
 export function judgeReviewPick(c: providers.Choice, ev: providers.Evidence | null, scope: providers.Scope | null, rules: providers.JudgeRules): ReviewPick {
+  if (c.kind === 'inherit' && rules.inherit) return { ok: true, spec: '', unknown: false };
   const spec = c.kind === 'model' ? c.spec : '';
   const v = providers.judge(c, spec, ev, scope, rules);
   if (!v.ok) return { ok: false, spec, why: v.why === 'unread' || v.why === 'scope' ? 'unread' : 'cannot' };

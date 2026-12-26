@@ -10,26 +10,26 @@
  Vault                 │  │    Available balance                      │  │                                           │█
                        │  │   $0.01                                   │  │ S Swift Hound                             │█
 On atlas ▾             │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Programs              │  │                                           │  │                                           │█
- Schedules             │  │   Pays for servers and domains. Bonus     │  │ Manage servers and renewals               │█
- Scripts               │  │   and Referral credit normally pay for    │  │                                           │█
- Logs                  │  │   servers only.                           │  │                                           │█
- Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
- Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ Programs              │  │   Pays for servers and domains. Bonus     │  │                                           │█
+ Schedules             │  │   and Referral credit normally pay for    │  │ Manage servers and renewals               │█
+ Scripts               │  │   servers only.                           │  │                                           │█
+ Logs                  │  │   Review AI usage Your reservations       │  │                                           │█
+ Tunnels               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  Your servers                                                                                █
+ VMs                   │  Your servers                                                                                █
                        │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone█
-                       │  doesn't extend them.                                                                        ▀
-                       │
-                       │  / Search                   Filters ▾                                  2 servers  [↻ Refresh]
-                       │
-Account                │    SG Swift Hound                                            ● Manual renewal [Extend rental]
-▌Plans & Billing       │    Bare metal · Singapore · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days
- Referrals             │     · Add $34.99 to cover the full extension price.
+                       │  doesn't extend them.                                                                        █
+                       │                                                                                              █
+                       │  / Search                   Filters ▾                                  2 servers  [↻ Refresh]█
+                       │                                                                                              █
+                       │    SG Swift Hound                                            ● Manual renewal [Extend rental]█
+Account                │    Bare metal · Singapore · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days         ▀
+▌Plans & Billing       │     · Add $34.99 to cover the full extension price. It ends on the date shown unless you
+ Referrals             │       extend the rental. Adding funds alone doesn't extend it.
  Keys and tokens       │
  API                   │    DE Neon Jackal                                            ● Free
- Notifications      26 │    Frankfurt · $0 · No renewal needed
+ Notifications      26 │    Frankfurt · No renewal needed · $0
  Account               │
                        │
  + Rent servers        │

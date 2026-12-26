@@ -3,7 +3,7 @@
 // useApps' act). Hidden when there is none. "See all" goes to Programs > Apps, where every row has its whole menu.
 // In the picker (`pick`, Programs' drawer) a row draws no action: a press picks it, and the drawer's primary (or Enter
 // or a double click on the row) opens its place; any other next step (Check again, Try again…) is in its row menu.
-import { AnatomySection, CardGrid, DataTable, PickCard, StatusPill, createColumnHelper, matchesSearch, openOutside, useGo, usePageLink, useStrings } from '@kit';
+import { AnatomySection, CardGrid, DataTable, Link, PickCard, StatusPill, createColumnHelper, matchesSearch, openOutside, useGo, usePageLink, useStrings } from '@kit';
 import { maskAddress } from '@core';
 import type { LauncherCards } from './AppLauncher';
 import { LINK_ACTIONS, cellActionOf, hrefFor } from './RowPrimary';
@@ -13,7 +13,8 @@ import type { OpenApp } from '../logic';
 import strings from '../strings.en.json';
 import s from '../parts/parts.module.css';
 import { ACTION_KEY, TONE, launchOf, opensWord, shortState } from '../parts/words';
-import { AppMark, LaunchEnd, LaunchList } from './LaunchList';
+import { AppMark, LaunchEnd, LaunchList, cardMark } from './LaunchList';
+import l from './launch.module.css';
 import { RowPrimary } from './RowPrimary';
 import { type LaunchPick, type PickHost, recentKey, useDrawn } from './pick';
 import type { Apps } from './useApps';
@@ -49,7 +50,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
         id: 'lead',
         header: t('col.name'),
         meta: { list: 'lead', table: false },
-        cell: ({ row }) => <AppMark name={row.original.name} agent={row.original.agent} />,
+        cell: ({ row }) => <AppMark name={row.original.name} id={row.original.catalogId} agent={row.original.agent} />,
       }),
       col.accessor((r) => r.name, {
         id: 'name',
@@ -63,8 +64,10 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
         meta: { width: '160px', list: 'status' },
         cell: (c) => {
           const v = launchOf(c.row.original, rows);
+          // Only a state that asks for something carries a dot.
+          const asks = v.tone === 'bad' || v.tone === 'warn';
           const state = (
-            <StatusPill tone={v.tone === 'bad' || v.tone === 'warn' ? TONE[v.tone] : 'neutral'} dot plain>
+            <StatusPill tone={asks ? TONE[v.tone] : 'neutral'} dot={asks} plain>
               {shortState(t, v.key)}
             </StatusPill>
           );
@@ -109,7 +112,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
             return (
               <PickCard
                 title={r.name}
-                mark={cards.letter(r.name)}
+                mark={cardMark(cards, r.name, r.catalogId, r.agent)}
                 end={<StatusPill tone={TONE[v.tone]} dot><bdi className={s.appState}>{shortState(t, v.key)}</bdi></StatusPill>}
                 note={act ? t('cards.recent.next', { opens: opensWord(t, r.opensIn), action: a.t(ACTION_KEY[act] as 'act.open') }) : opensWord(t, r.opensIn)}
               />
@@ -121,29 +124,27 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
   }
   if (recent.length === 0) return null;
   return (
-    <AnatomySection
-      id="launch-recent"
-      title={t('launch.recent', { computer })}
-      flush
-      state={{ kind: 'ready' }}
-      {...(programs?.kind === 'hub' ? { actions: { secondary: [{ id: 'launch-recent-all', label: t('launch.recent.all'), href: links.list }] as const } } : {})}
-    >
-      {pick ? (
-        <LaunchList
-          label={t('launch.recent', { computer })}
-          data={recent}
-          columns={columns}
-          getRowId={(r) => recentKey(r.key)}
-          bare
-          fill={false}
-          pick={pick}
-          choice={(r) => ({ kind: 'recent', key: recentKey(r.key), app: r.key })}
-          confirm={(_, p) => onRun?.(p)}
-          actions={actions}
-        />
-      ) : (
-        <DataTable label={t('launch.recent', { computer })} data={recent} columns={columns} getRowId={(r) => r.key} bare fill={false} presentation="list" onRowAction={false} />
-      )}
-    </AnatomySection>
+    <div className={l.part}>
+      <AnatomySection id="launch-recent" title={t('launch.recent', { computer })} flush state={{ kind: 'ready' }}>
+        {pick ? (
+          <LaunchList
+            label={t('launch.recent', { computer })}
+            data={recent}
+            columns={columns}
+            getRowId={(r) => recentKey(r.key)}
+            bare
+            fill={false}
+            pick={pick}
+            choice={(r) => ({ kind: 'recent', key: recentKey(r.key), app: r.key })}
+            confirm={(_, p) => onRun?.(p)}
+            actions={actions}
+          />
+        ) : (
+          <DataTable label={t('launch.recent', { computer })} data={recent} columns={columns} getRowId={(r) => r.key} bare fill={false} presentation="list" onRowAction={false} />
+        )}
+        {/* The list's way on: a quiet link where the rows end, never a framed button beside the heading. */}
+        {programs && <Link variant="nav" iconEnd="arrow-right" href={links.list}>{t('launch.recent.all')}</Link>}
+      </AnatomySection>
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASK_REQUEST_MARK, chatTitle } from '@kit/ask';
 import {
-  chatRows, dayGroup, gatesOf, gatesSoFar, botsOf, delegatesOf, keyOf, listed, missingGateChats, moved, sessionAnswerOf, sessionOf, sessionsOf,
+  botsOwn, chatRows, dayGroup, gatesOf, gatesSoFar, botsOf, delegatesOf, keyOf, listed, missingGateChats, moved, sessionAnswerOf, sessionOf, sessionsOf,
   stateReads, titleOf, tokensOf, type ChatRow, type Session,
 } from './chats.logic';
 
@@ -25,6 +25,14 @@ describe('what the list shows', () => {
     const bots = [{ id: 'juno', realm: 'global', name: 'Juno', session: 'c', uid: '' }];
     expect(rows(s, { bots }).map((r) => r.sid)).toEqual(['a']);
     expect(listed(sess('n', { first_message: undefined, name: 'Named' }), new Set())).toBe(false);
+  });
+
+  it('a Bot\'s own chat is known by its row: the agent, or an origin that names no task; a helper\'s chat is not one', () => {
+    const origin = { kind: 'bot', bot_id: 'juno', bot_uid: 'u1', realm: 'global' };
+    expect(botsOwn(sess('a', { agent: 'bot' }))).toBe(true);
+    expect(botsOwn(sess('b', { origin }))).toBe(true);
+    expect(botsOwn(sess('c', { origin: { ...origin, ref: 'task-1' } }))).toBe(false);
+    expect(botsOwn(sess('d', { first_message: '' }))).toBe(false);
   });
 
   it('titles: the name, else the first non-empty line of the first message', () => {

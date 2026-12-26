@@ -41,9 +41,10 @@ export function SpendingSection() {
         header: t('spend.success'), meta: { priority: 4, align: 'end', list: 'meta', listLabel: true },
         cell: (c) => c.getValue() || t('spend.dash'),
       }),
-      // Sorted by the number (a dollar charge above sub-cent ones), shown as its money() text.
+      // Sorted by the number (a dollar charge above sub-cent ones), shown as its money() text, and as wide as that text:
+      // "No cost recorded" is longer than 152 px in most languages.
       col.accessor('costUsd', {
-        id: 'cost', header: t('spend.cost'), meta: { priority: 1, minWidth: 152, align: 'end', list: 'status' },
+        id: 'cost', header: t('spend.cost'), meta: { priority: 1, minWidth: 152, size: 'fit', fitText: (r: SpendRow) => r.cost, align: 'end', list: 'status' },
         cell: (c) => c.row.original.cost,
       }),
     ],

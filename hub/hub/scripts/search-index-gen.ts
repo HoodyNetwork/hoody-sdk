@@ -1,5 +1,6 @@
 // The Jump to deep index: hub/src/pages sources → the virtual module
-// virtual:hub-search-index (vite.config.mts searchIndexPlugin), which the palette loads on its first open.
+// virtual:hub-search-index (the web: vite.config.mts searchIndexPlugin; the built terminal Hub:
+// scripts/term/build/plugin.ts), which the palette loads on its first open.
 // The palette holds the page titles and manifest commands from the manifests; this adds what only the views render:
 // settings sections (SettingsPage), their setting rows (SettingRow, SettingSwitch, and ItemList rows titled by a text
 // key or a row list), the page tabs, and the FAQ questions (faq.ts). Each
@@ -32,6 +33,15 @@ export const HOSTS: Readonly<Record<string, string | null>> = {
   'pages/account/view.tsx': '',
   // Settings → Models & keys: the AI tab's tab.tsx routes view.tsx at /ai/models.
   'pages/ai/view.tsx': '/models',
+  // The AI tab's other screens draw their own questions (faq.ts `on`); tab.tsx itself draws Connections.
+  'pages/ai/tab.tsx': '/connections',
+  'pages/ai/safety.tsx': '/rules',
+  'pages/ai/agents/AgentsView.tsx': '/agents',
+  'pages/ai/knowledge/skills/List.tsx': '/knowledge/skills',
+  'pages/ai/knowledge/instructions/InstructionsView.tsx': '/knowledge/instructions',
+  'pages/ai/auto/workflows/List.tsx': '/auto/workflows',
+  'pages/ai/auto/loops/List.tsx': '/auto/loops',
+  'pages/ai/auto/todos/List.tsx': '/auto/todos',
   'pages/billing/view.tsx': '',
   'pages/bots/view.tsx': '',
   'pages/computers/view.tsx': '',
@@ -70,6 +80,8 @@ export const TAB_HOSTS: Readonly<Record<string, Readonly<Record<string, string>>
   'pages/board/parts/Picker.tsx': null, // the kinds of thing to add, inside the Add to Board picker
   'pages/computers/parts/ConnectProxy.tsx': null, // browser choice inside a drawer
   'pages/computers/parts/ProjectPerms.tsx': null, // one project's tabs, in a drawer
+  'pages/feed/parts/Lines.tsx': null, // the person's own Feeds
+  'pages/feed/parts/Run.tsx': null, // one Feed's tabs beside its card
 };
 
 /** Row text a translator reads from a value (a state's key), so no word of it can be indexed: listed, never skipped
@@ -78,6 +90,21 @@ export const VALUE_TEXT: ReadonlySet<string> = new Set([
   'pages/ai/parts/Claude.tsx|tk(card.state)', // the Claude Code status words (installed, needs an update, …)
   'pages/ai/parts/Claude.tsx|tk(card.sel)', // the Use Claude Code choice's words
 ]);
+
+/** The names of the parts under a settings section (SettingsSection.more: each opens with its own `?section=<id>` and is drawn
+ *  without a title): `<file>|<part id>` → its text key. A part not named here fails. */
+export const PART_TITLES: Readonly<Record<string, string>> = {
+  // Your own plans: Claude, then Google and ChatGPT.
+  'pages/ai/view.tsx|antigravity': 'agy.title',
+  'pages/ai/view.tsx|chatgpt': 'gpt.status',
+};
+
+/** The rows of one body that a card and its parts share (ClaudeBody draws Claude's and Google's): per file, the start of a
+ *  row's text key → the one place, card or part, it is listed at. A row no entry names is listed at each that draws it. */
+export const ROW_PLACES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  // `files.`: a settings copy is Claude's alone (models/claude/Transfer.tsx); a sign-in copy (`login.`) is both's.
+  'pages/ai/view.tsx': { 'claude.': 'claude', 'agy.': 'antigravity', 'gpt.': 'chatgpt', 'files.': 'claude' },
+};
 
 export type Read = (rel: string) => string | undefined;
 
@@ -351,6 +378,10 @@ function kitNames(src: string): Set<string> {
  *  row draws fails. None today: a row's name stays the same and its state has its own column. */
 export const STATE_LABELS: ReadonlySet<string> = new Set<string>([]);
 
+/** The files whose rows may bear the name a person gave the item (`label={x.name}`: their own themes): such a row is one
+ *  item, not a place, as an ItemList's title is, and is left out. In any other file it fails, so no row drops out unseen. */
+export const NAMED_ROWS: ReadonlySet<string> = new Set(['pages/account/parts/MyThemes.tsx']);
+
 /** The STATE_LABELS entries read while the index in hand was built. */
 let statesSeen = new Set<string>();
 
@@ -404,6 +435,7 @@ function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Sourc
         } else add(value, words);
         continue;
       }
+      if (NAMED_ROWS.has(s.rel) && /^\s*\w+\.name\s*$/.test(label)) continue;
       if (!/^\s*\w+\.label\s*$/.test(label)) fail(`${s.rel}: ${tagName} label {${label.trim()}} is neither a literal string key nor a row list's label`);
       rowList(s, tagName, label);
     }
@@ -500,6 +532,18 @@ function flagOf(src: string, at: number, end: number, id: string, rel: string): 
   return (SECTION_FLAGS as readonly string[]).includes(flag) ? (flag as SectionFlag) : fail(`${rel}: section "${id}" sits under ${flag}, which is not in SECTION_FLAGS`);
 }
 
+/** The parts under a section (`more: [{ id: '…', content: … }]`), each with its name from PART_TITLES and its own text. */
+function partsOf(s: Source, section: string): { id: string; title: string; span: string }[] {
+  const list = /\bmore:\s*/.exec(section);
+  if (!list) return [];
+  const from = list.index + list[0].length;
+  const parts = [...section.slice(from).matchAll(/\{\s*id:\s*['"]([a-z0-9-]+)['"],\s*content:/g)].map((m) => {
+    const key = PART_TITLES[`${s.rel}|${m[1]}`] ?? fail(`${s.rel}: part "${m[1]}" of a section has no name: add its text key to PART_TITLES`);
+    return { id: m[1]!, title: keyText(s, 't', key, `part ${m[1]}`), span: section.slice(from + m.index, groupEnd(section, from + m.index)) };
+  });
+  return section[from] === '[' && parts.length > 0 ? parts : fail(`${s.rel}: the parts of a section this script cannot read (each as { id: '…', content: … })`);
+}
+
 function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, page: string, out: DeepEntry[], flags: SectionFlags): void {
   if (h.hosts[rel] === null) return;
   const tail = hostOf(h, rel, 'a SettingsPage');
@@ -514,9 +558,23 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
     if (flag !== null && !flags[flag]) continue;
     const title = keyText(s, m[2]!, m[3]!, `section ${m[1]}`);
     const to = `${tail}${tail.includes('?') ? '&' : '?'}section=${m[1]}`;
-    const span = s.src.slice(m.index, end);
-    const description = new RegExp(String.raw`description:\s*${CALL}\s*\)`).exec(span);
+    const whole = s.src.slice(m.index, end);
+    const parts = partsOf(s, whole);
+    const description = new RegExp(String.raw`description:\s*${CALL}\s*\)`).exec(whole);
     const told = description ? [keyText(s, description[1]!, description[2]!, 'section description')] : [];
+    const places = [m[1]!, ...parts.map((p) => p.id)];
+    place(title, to, told, parts.reduce((text, p) => text.replace(p.span, ''), whole), m[1]!, places);
+    for (const p of parts) place(p.title, to.replace(/[^=]+$/, p.id), [], p.span, p.id, places);
+  }
+  /** The one place of a card with parts that a row belongs to (ROW_PLACES), or undefined: each that draws it. */
+  function ownPlace(label: string, places: readonly string[]): string | undefined {
+    if (places.length === 1) return undefined;
+    const key = refOf(label)[1];
+    const own = Object.entries(ROW_PLACES[rel] ?? {}).find(([start]) => key.startsWith(start))?.[1];
+    return own === undefined || places.includes(own) ? own : fail(`${rel}: ROW_PLACES lists "${key}" at "${own}", which is no part of its card`);
+  }
+  /** One place with its rows, less those that belong to another of the card's `places`. */
+  function place(title: string, to: string, told: string[], span: string, id: string, places: readonly string[]): void {
     const section: DeepEntry = { page, kind: 'section', label: title, to, words: wordsOf(...told), refs: { label: refOf(title), ...refsOf(told) } };
     out.push(section);
     const { rows, state } = rowsOf(s, span, read, cache, path.posix.join('pages', page));
@@ -526,6 +584,7 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
       section.refs = { label: refOf(title), ...refsOf(told) };
     }
     for (const r of rows) {
+      if ((ownPlace(r.label, places) ?? id) !== id) continue;
       // A row named as its section (Password in Password) is the section: its words join the section's.
       if (fold(r.label) === fold(title)) {
         section.words = wordsOf(section.words, ...r.words);
@@ -599,16 +658,23 @@ function faq(h: Hosts, page: string, files: readonly string[], read: Read, cache
   const s = loadSource(rel, read, cache);
   const drawn = files.filter((f) => f.startsWith(`pages/${page}/`) && f.endsWith('.tsx') && drawsFaq(read(f) ?? ''));
   if (drawn.length === 0) fail(`${rel}: no file of the page draws its questions as a list (faq={{ items }})`);
+  // One list for several screens (each item's `on`, FaqItem.on): a question is where its own screen draws it
+  // (faq={{ items, on: '<screen>' }}); one on 'link' stands on no page, so Jump to has no place for it.
+  const screens = new Map<string, string>();
+  for (const f of drawn) for (const m of (read(f) ?? '').matchAll(/\bfaq=\{[^}]*?\{\s*items\b[^{}]*?\bon:\s*['"](\w+)['"]/g)) screens.set(m[1]!, hostOf(h, f, 'the page FAQ'));
   const tails = [...new Set(drawn.map((f) => hostOf(h, f, 'the page FAQ')))];
   // The page path when one of them is shown there, else the one place they are shown.
-  const tail = tails.includes('') ? '' : tails.length === 1 ? tails[0]! : fail(`${rel}: its questions are drawn at ${tails.join(', ')}, none at the page path`);
+  const whole = () => (tails.includes('') ? '' : tails.length === 1 ? tails[0]! : fail(`${rel}: its questions are drawn at ${tails.join(', ')}, none at the page path`));
   let n = 0;
   // An answer is one key, or a condition choosing between two keys (the form the page FAQ contract allows, e.g. a
   // host's own answer: `a: cond ? t('…') : t('…')`); a two-key answer's words are both texts'.
-  const rx = new RegExp(String.raw`\{\s*id:\s*['"]([a-zA-Z0-9]+)['"],\s*q:\s*${CALL}\s*\),\s*a:\s*(?:${CALL}\s*\)|[^?{}\n]*\?\s*${CALL}\s*\)\s*:\s*${CALL}\s*\))`, 'g');
+  const rx = new RegExp(String.raw`\{\s*id:\s*['"]([a-zA-Z0-9]+)['"],\s*q:\s*${CALL}\s*\),\s*a:\s*(?:${CALL}\s*\)|[^?{}\n]*\?\s*${CALL}\s*\)\s*:\s*${CALL}\s*\))(?:,\s*on:\s*['"](\w+)['"])?`, 'g');
   for (const m of s.src.matchAll(rx)) {
     n++;
     const where = `faq ${m[1]}`;
+    const on = m[10];
+    if (on === 'link') continue;
+    const tail = on === undefined ? whole() : screens.get(on) ?? fail(`${rel}: question "${m[1]}" is on "${on}", which no file of the page draws (faq={{ items, on: '${on}' }})`);
     const answers = m[4] !== undefined ? [keyText(s, m[4], m[5]!, where)] : [keyText(s, m[6]!, m[7]!, where), keyText(s, m[8]!, m[9]!, where)];
     const label = keyText(s, m[2]!, m[3]!, where);
     out.push({ page, kind: 'faq', label, to: `${tail}#faq-${m[1]}`, words: wordsOf(...answers), refs: { label: refOf(label), ...refsOf(answers) } });
@@ -650,12 +716,31 @@ export function searchIndex(files: readonly string[], read: Read, h: Hosts = LIS
   for (const state of STATE_LABELS) {
     if (files.includes(state.split('|')[0]!) && !statesSeen.has(state)) fail(`STATE_LABELS names ${state}, which no section row draws as a literal label`);
   }
-  return out;
+  return onePerPlace(out);
+}
+
+/** One entry per place: a page that draws the same section in two layouts (the AI settings with and without a computer)
+ *  lists it, and each of its rows, once, with the search words of both. The same words that lead elsewhere stay. */
+function onePerPlace(entries: readonly DeepEntry[]): DeepEntry[] {
+  const at = new Map<string, DeepEntry>();
+  for (const e of entries) {
+    const key = JSON.stringify([e.page, e.kind, e.label, e.to]);
+    const first = at.get(key);
+    if (!first) {
+      at.set(key, e);
+      continue;
+    }
+    const words = [...new Set(`${first.words} ${e.words}`.split(' ').filter(Boolean))].join(' ');
+    const from = [...(first.refs?.words ?? [])];
+    for (const r of e.refs?.words ?? []) if (!from.some(([file, k]) => file === r[0] && k === r[1])) from.push(r);
+    at.set(key, { ...first, words, ...(first.refs && { refs: { ...first.refs, ...(from.length > 0 && { words: from }) } }) });
+  }
+  return [...at.values()];
 }
 
 /** A host named here whose file is gone: the plugin and the command line refuse it, so the tables stay true. */
 export function checkHosts(files: readonly string[]): void {
-  for (const f of [...Object.keys(HOSTS), ...Object.keys(TAB_HOSTS), ...[...VALUE_TEXT, ...STATE_LABELS].map((x) => x.split('|')[0]!)])
+  for (const f of [...Object.keys(HOSTS), ...Object.keys(TAB_HOSTS), ...NAMED_ROWS, ...[...VALUE_TEXT, ...STATE_LABELS].map((x) => x.split('|')[0]!)])
     if (!files.includes(f)) fail(`${f} is named here but is gone`);
 }
 
@@ -690,6 +775,25 @@ export function readSrc(rel: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The name the palette imports the index by. */
+export const SEARCH_INDEX = 'virtual:hub-search-index';
+
+/** The index of the pages as they are on disk now, for a build whose section flags are `flags`: what each build serves
+ *  (through searchIndexModule). `opened` takes every file read for it, the strings tables included (only files that
+ *  exist). `words`: the build's own wording by strings file and key, read in place of the shared text, so a result shows
+ *  what its page shows (the terminal's: src/term/app/termWords.json). */
+export function pagesIndex(flags: SectionFlags, opened?: Set<string>, words?: Readonly<Record<string, Readonly<Record<string, string>>>>): DeepEntry[] {
+  const files = pageFiles();
+  checkHosts(files);
+  return searchIndex(files, (rel) => {
+    const text = readSrc(rel);
+    if (text === undefined) return undefined;
+    opened?.add(rel);
+    const own = words?.[rel];
+    return own ? JSON.stringify({ ...(JSON.parse(text) as Record<string, string>), ...own }) : text;
+  }, undefined, flags);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

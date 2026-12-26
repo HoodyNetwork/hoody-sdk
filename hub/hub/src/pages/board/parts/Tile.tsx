@@ -47,7 +47,7 @@
 //     reads it.
 import { botKeyOf, computerColor, useOwnProject } from '@core';
 import { ActionMenu, Band, Button, ComputerMark, ConfirmDialog, CopyButton, IconButton, lazyPanel, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, useContributions, useMedia, type IconName, type MenuEntry } from '@kit';
-import { Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import { useT, type T } from './text';
 import s from './board.module.css';
 import { Frame, type FrameHandle, type FrameState } from './Frame';
@@ -170,13 +170,7 @@ export function Tile(p: TileProps) {
   const t = useT();
   const coarse = useMedia('(pointer: coarse)');
   const head = useRef<HTMLDivElement>(null);
-  // Whether this tile's new conversation box held text not sent. It goes with the box (another computer, a card in its place): said, never silently.
-  const typed = useRef(false);
   const { info } = p;
-  // A place on the Board keeps its Tile when another tile moves in: the note is the old tile's, not this one's.
-  const box = info.newConv ? `${info.tile?.tid ?? ''}|${info.newConv.computer}|${info.newConv.realm}` : '';
-  const typedIn = useRef(box);
-  if (typedIn.current !== box) { typedIn.current = box; typed.current = false; }
   // A live Bot tile has no frame: the Bots page's view is its body (loaded once drawn; Reload remounts it).
   const botLive = info.state === 'live' && isBotTile(info.tile);
   // A live conversation tile has no frame either: its body is the conversation itself (ConvTile), or the composer that
@@ -251,7 +245,7 @@ export function Tile(p: TileProps) {
           <ActionMenu plain items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
         </span>
       </div>
-      <div className={s.body}>{body(p, live, t, own, typed)}</div>
+      <div className={s.body}>{body(p, live, t, own)}</div>
     </div>
   );
 }
@@ -274,12 +268,10 @@ function OptionsButton({ p, t }: { p: TileProps; t: T }) {
   );
 }
 
-function body(p: TileProps, live: boolean, t: T, own: boolean | null, typed: RefObject<boolean>): ReactNode {
+function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode {
   const { info } = p;
   const vars = { name: info.name, computer: info.computerName };
-  // Any card in place of a new conversation's box with text in it says that the text is gone.
-  const lost = info.newConv && typed.current ? `${t('newConv.lost')} ` : '';
-  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={lost + text} actions={actions} />;
+  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={text} actions={actions} />;
   // The Agent app a Board kept from before: never framed; the card offers a conversation instead, or removing the tile.
   if (isRetiredTile(info.tile)) {
     return card(t('tile.retiredTitle'), t('tile.retiredBody', vars), (
@@ -307,7 +299,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null, typed: Ref
         </LinkButton>
         <CopyButton text={info.url} label={t('tile.copyLink')} withLabel />
       </>
-    ), 'globe');
+    ), 'eye-off');
   }
   if (live && info.url) {
     const foreign = isUrlTile(info.tile) || isPortTile(info.tile);
@@ -396,7 +388,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null, typed: Ref
     // No way to turn it into the chat's tile (a Tile drawn outside the Board's view): a card, nothing to send from.
     return (
       <>
-        {p.onOpenedConv ? <NewConvTile key={`${p.reloadKey}|${info.computer.id}`} ref={p.frameRef} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} typed={typed} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
+        {p.onOpenedConv ? <NewConvTile key={`${p.reloadKey}|${info.tile?.tid ?? ''}|${info.computer.id}`} ref={p.frameRef} tile={info.tile?.tid ?? ''} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
         {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
       </>
     );
@@ -418,15 +410,24 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null, typed: Ref
     return <HeldCard power={pw} name={info.name} actions={p.cardActions} t={t} heldFrom={p.heldFrom} />;
   }
   switch (info.state) {
-    case 'live':
-      // Running, but no address can be built here (no proxy domain, the catalogue refused it, or it is loading).
-      return info.refused ? card(t('tile.refused', vars), t('tile.noAddress'), p.cardActions, 'warn') : (
+    case 'live': {
+      // Running, but no address can be built here (no proxy domain, the catalogue refused it, or it is loading). A number
+      // above the program's last one: nothing opens it any more, so another session is the way on.
+      const max = info.maxNumber;
+      const high = max !== undefined;
+      return info.refused || high ? card(t(high ? 'tile.highTitle' : 'tile.refused', vars), high ? t('tile.highBody', { ...vars, max }) : t('tile.noAddress'), (
+        <>
+          {high && p.onSession ? <Button variant="primary" onPress={p.onSession}>{t('tile.changeSession')}</Button> : null}
+          {p.cardActions}
+        </>
+      ), 'warn') : (
         <div className={s.skeleton} aria-hidden="true">
           <i />
           <i />
           <i />
         </div>
       );
+    }
     case 'stopped': {
       if (pw?.busy) return card(t(paused ? 'tile.resumingTitle' : 'tile.startingTitle', vars), t('tile.startingBody', vars), p.cardActions);
       const press = pw?.op ? (

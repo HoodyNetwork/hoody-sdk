@@ -72,7 +72,8 @@ describe('computers: use your own domain for an alias', () => {
     expect(d).toHaveTextContent(strings['aliasd.guess']);
     await userEvent.click(within(d).getByRole('link', { name: strings['aliasd.domainMore'] }));
     const dlgs = await screen.findAllByRole('dialog');
-    expect(within(dlgs[dlgs.length - 1]!).getByText(strings['faq.ownDomain.a'])).toBeInTheDocument();
+    // Every step and paragraph of the answer, without the marks of the steps and of the bold words.
+    for (const line of strings['faq.ownDomain.a'].split('\n').filter(Boolean)) expect(dlgs[dlgs.length - 1]!).toHaveTextContent(line.replace(/^\d\. /, '').replace(/\*\*/g, ''));
     await userEvent.keyboard('{Escape}');
     expect(within(await screen.findByRole('dialog')).getByRole('link', { name: strings['aliasd.domainMore'] })).toBeInTheDocument();
   }, 60000);

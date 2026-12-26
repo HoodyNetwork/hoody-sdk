@@ -13,7 +13,17 @@ import { NoComputer, PickComputer } from './AskPanel';
 import { openAskDock, useAskDock } from '@kit/ask';
 import { ToPageButton, useToPage, type AskPage } from './links';
 
-vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupState: () => ({ data: { kind: 'empty' } }) }));
+/** `noServer`: the account may act and has no server (its setup state says the Free plan is closed to it). */
+const account = vi.hoisted(() => ({ noServer: false }));
+vi.mock('@core', async (orig) => {
+  const core = await orig<typeof Core>();
+  return {
+    ...core,
+    useSetupState: () => ({ data: { kind: account.noServer ? 'unavailable' : 'empty' } }),
+    useCan: (cap: Parameters<typeof core.useCan>[0]) => account.noServer || core.useCan(cap),
+  };
+});
+afterEach(() => { account.noServer = false; });
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const shell = (o: Partial<ShellData> = {}): ShellData => ({ realms: [], realmId: 'r1', computers: [], ...o });
@@ -110,6 +120,18 @@ describe('a page button inside the dock (ToPageButton)', () => {
   it('beside the page it stays open', async () => {
     await press();
     expect(dock()).toBe('open');
+  });
+  it.each([['on a phone the panel closes, so the list of servers shows', true, 'closed'], ['beside the page it stays open', false, 'open']])('no server, "Get a server" in the panel: %s', async (_, small, after) => {
+    if (small) phone();
+    account.noServer = true;
+    act(() => { openAskDock(); });
+    const router = await mount(<><Dock /><NoComputer realmName="Acme" /></>, [pg('billing'), pg('home')], shell({ realmId: 'all' }));
+    const get = screen.getByRole('link', { name: 'Get a server' });
+    // The page beside the panel has the accent.
+    expect(document.querySelector('[data-variant="primary"]')).toBeNull();
+    await act(async () => { fireEvent.click(get); });
+    expect(router.history.location.pathname).toBe('/billing');
+    expect(dock()).toBe(after);
   });
 });
 

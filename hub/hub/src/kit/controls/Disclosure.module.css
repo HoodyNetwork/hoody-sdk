@@ -64,6 +64,13 @@
   text-underline-offset: 2px;
 }
 
+.aside {
+  margin-inline-start: var(--sp-1);
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-sm);
+}
+
 .description {
   color: var(--hx-muted);
   font-size: var(--fs-sm);
@@ -96,6 +103,66 @@
   }
 }
 
+/* part: a further part of a card, folded. The band is a SubSection's (anatomy.module.css .partBand): the words keep the
+   card's text edge, the grey runs to its edges by --part-bleed. */
+.partFold .trigger {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--sp-3);
+  font: var(--t-group);
+}
+
+.partFold .title {
+  font-weight: inherit;
+}
+
+.partFold .chevron {
+  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
+  margin-inline-start: 0;
+}
+
+.partFold .trigger::before {
+  content: '';
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  border-block: var(--bw) solid var(--hx-line);
+  background: var(--hx-sec-bg);
+  pointer-events: none;
+}
+
+/* The ring runs inside the band, which is what the press covers to the eye; around the words it was cut by the grey. */
+.partFold .trigger[data-focus-visible] {
+  box-shadow: none;
+}
+
+.partFold .trigger[data-focus-visible]::before {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* Two closed folds share the line between them. After other content the band keeps the whole gap above it. */
+.partFold.partFold {
+  margin-block-start: 0;
+}
+
+.partFold + .partFold.partFold {
+  margin-block-start: calc(-1 * var(--bw));
+}
+
+/* The folds end their card: the last band is the card's last row, with no strip of the card's own padding under it. */
+.partFold.partFold:last-child {
+  margin-block-end: calc(-1 * var(--part-bleed, 0px));
+}
+
+.partFold .panel {
+  padding-inline-start: 0;
+}
+
+.partFold[data-expanded] .panel {
+  padding-block: var(--sp-4);
+}
+
 /* heading={false}: a fold inside a list row. Small type, no block padding, so the row keeps its own height. */
 .rowFold[data-expanded] .panel {
   padding-block-end: var(--sp-2);
@@ -116,6 +183,11 @@
 @media (pointer: coarse) {
   .trigger {
     min-block-size: var(--touch-min);
+  }
+
+  /* A line with words beside its title stands in the middle of its press, level with a button at the line's end. */
+  .trigger:has(.aside) {
+    padding-block: calc((var(--touch-min) - 1lh) / 2);
   }
 
   .rowFold .trigger {

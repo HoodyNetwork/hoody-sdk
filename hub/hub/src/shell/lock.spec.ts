@@ -2,7 +2,7 @@
 // - a page whose account has a record boots locked: only the lock screen shows (screen and print), "Locked · Hub";
 // - wrong then right passcode; the app comes back with its title;
 // - two pages of one browser: one holds `hub-lock:<uid>`, the other's check waits for it, then takes it (real Web Locks);
-//   two checks at once never lose a counted try; a page hidden while it waits drops its request (CANCEL);
+//   two checks at once never lose a counted try; one page's try leaves what is typed on the other; a page hidden while it waits drops its request (CANCEL);
 // - the tenth wrong try runs the terminal path: the record is marked out and Forget runs; the fixture shared.js has no
 //   forgetBrowser, so Forget fails and the screen offers Try again (still locked, nothing navigated);
 // - a lock message from another page locks this one, and the lock field types with the palette open underneath;
@@ -46,7 +46,12 @@ async function open(ctx: BrowserContext, o: { locked?: boolean; rec?: string } =
 const lockField = (p: Page) => p.getByLabel(strings['lock.field'], { exact: true });
 const unlockBtn = (p: Page) => p.getByRole('button', { name: strings['lock.screen.unlock'], exact: true });
 const tries = (p: Page) => p.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { tries?: { n: number } }).tries?.n, KEY);
-const lockState = (p: Page) => p.evaluate(async () => { const q = await navigator.locks.query(); return { held: q.held?.length ?? 0, pending: q.pending?.length ?? 0 }; });
+/** Who holds and who waits for this account's lock, over all pages of the browser. By its name: the shell holds others (its Bot alerts). */
+const lockState = (p: Page) => p.evaluate(async (name) => {
+  const q = await navigator.locks.query();
+  const mine = (all: LockInfo[] | undefined) => (all ?? []).filter((l) => l.name === name).length;
+  return { held: mine(q.held), pending: mine(q.pending) };
+}, 'hub-lock:' + UID);
 async function hide(p: Page) {
   await p.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -180,6 +185,25 @@ test('two pages checking at once: the checks run one after the other, and both w
   await expect(a.getByRole('alert').filter({ hasText: strings['lock.screen.wrong'] })).toBeVisible({ timeout: 20_000 });
   await expect(b.getByRole('alert').filter({ hasText: strings['lock.screen.wrong'] })).toBeVisible({ timeout: 20_000 });
   expect(await tries(a)).toBe(2);
+});
+
+test('a passcode typed on one page stays there while another page checks a wrong one; it then unlocks', async ({ context }) => {
+  const a = await open(context, { locked: true });
+  const b = await open(context);
+  await lockField(b).fill(PASS);
+  // B hears of each stored change of A's try (reserved, then wrong): wait for both, so the check below comes after them.
+  await b.evaluate((k) => {
+    const w = window as unknown as { heard?: number };
+    w.heard = 0;
+    window.addEventListener('storage', (e) => { if (e.key === k) w.heard! += 1; });
+  }, KEY);
+  await lockField(a).fill('111111');
+  await unlockBtn(a).click();
+  await expect(a.getByRole('alert').filter({ hasText: strings['lock.screen.wrong'] })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => b.evaluate(() => (window as unknown as { heard?: number }).heard)).toBe(2);
+  await expect(lockField(b)).toHaveValue(PASS);
+  await unlockBtn(b).click();
+  await expect(b.locator('body')).not.toHaveAttribute('data-hub-locked', '', { timeout: 15_000 });
 });
 
 test('CANCEL: a page hidden while its check waits for the lock drops the request; the check never runs there', async ({ context }) => {

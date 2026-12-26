@@ -36,7 +36,6 @@
   "checks.last": "Letzte Prüfung",
   "checks.next": "Nächste automatische Prüfung",
   "checks.never": "Noch nicht",
-  "purpose.prove": "Belegt, dass die Domain dir gehört.",
   "purpose.sign": "Damit signiert Hoody deine ausgehenden E-Mails – erforderlich für den Versand außerhalb von Hoody.",
   "purpose.receive": "Leitet E-Mails für {{domain}} an Hoody weiter. Entferne alle anderen MX-Einträge für diesen Namen.",
   "purpose.send": "Hoody verlangt auch diese Einträge.",
@@ -78,8 +77,8 @@
   "tip.other": "Der Hub kennt den aktuellen Status dieser Domain nicht.",
   "reduced.proveTitle": "Bestätigung deiner Domain",
   "reduced.title": "Details zur Domain-Einrichtung",
-  "reduced.prove": "Du weist nach, dass {{domain}} dir gehört, indem du einen DNS-Eintrag hinzufügst. Die Schritte und Einträge siehst du mit einer Anmeldung für dein ganzes Konto, nicht nur für einen Realm.",
-  "reduced.where": "Diese Anmeldung gilt für einen Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du mit einer Anmeldung für dein ganzes Konto.",
+  "reduced.prove": "Du weist nach, dass {{domain}} dir gehört, indem du einen DNS-Eintrag hinzufügst. Die Schritte und Einträge siehst du mit einer Anmeldung für dein ganzes Konto, nicht nur für ein Realm.",
+  "reduced.where": "Diese Anmeldung gilt für ein Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du mit einer Anmeldung für dein ganzes Konto.",
   "reduced.proveAll": "Du weist nach, dass {{domain}} dir gehört, indem du einen DNS-Eintrag hinzufügst. Die Schritte und Einträge siehst du in der Ansicht „Alle Realms“.",
-  "reduced.whereAll": "Diese Ansicht zeigt einen Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du in der Ansicht „Alle Realms“."
+  "reduced.whereAll": "Diese Ansicht zeigt ein Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du in der Ansicht „Alle Realms“."
 }

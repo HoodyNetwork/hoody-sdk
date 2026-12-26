@@ -18,15 +18,15 @@ On atlas ▾             │      Access link                        Personal   
  Notes                 │    S Sam                                Personal   Nov 12, 2026       ● Paused      [⋯]
  AI    Waiting for you │      Start and stop · Created yesterday
  VMs                   │
-                       │  Questions
-                       │  ▸ Can I see a key's secret again?
-                       │  ▸ What is an API key for?
-                       │  ▸ Which realms does a key work in?
-                       │  ▸ What can a key do, and what does Full mean?
-                       │  ▸ When does a key stop working, and can I limit where it works from?
-Account                │  ▸ How does the SSH key work?
- Plans & Billing       │  ▸ What does sharing a realm give someone?
- Referrals             │  ▸ What do I send to the person I share with?
+                       │  ▸ Questions  7
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
 ▌Keys and tokens       │
  API                   │
  Notifications      26 │

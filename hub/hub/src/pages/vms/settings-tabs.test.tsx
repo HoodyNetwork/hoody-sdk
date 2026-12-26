@@ -3,15 +3,16 @@
 // definite refusal is shown in the page's words; a lost answer is held under the VM's one change lock and only a read
 // of the same VM (or Stop tracking) frees it; a disc swapped in place is proved by no read; a framed Hub sends nothing.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { heldChanges } from '@core';
+import { heldChanges, reply, type FixtureRule } from '@core';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports the VM fixture files and calls their states().
 import './fixtures';
 import { VM_LOCK } from './changes';
-import { changeLog, resetChangeFixtures } from './fixtures.ports';
+import { changeLog, resetChangeFixtures, vmError } from './fixtures.ports';
 import { settingsVms, slowRead } from './fixtures.settings';
 import { vmQ } from './data';
 import page from './page';
+import { routes } from './routes';
 import strings from './strings.en.json';
 
 const mocked = vi.hoisted(() => ({ framed: false }));
@@ -55,8 +56,8 @@ beforeEach(() => {
 
 // ── Ports ────────────────────────────────────────────────────────────────────────────
 
-async function openPorts(state: string, add: { guest: string; host?: string }) {
-  await renderPage(page, { state, path: '/vms/win11?tab=ports' });
+async function openPorts(state: string, add: { guest: string; host?: string }, rules?: FixtureRule[]) {
+  await renderPage(page, { state, path: '/vms/win11?tab=ports', ...(rules ? { rules } : {}) });
   await userEvent.click(await button(strings['ports.open']));
   const d = await drawer(say('ports.drawer.title', { vm: 'win11' }));
   await userEvent.click(within(d).getByRole('button', { name: strings['ports.add'] }));
@@ -101,6 +102,53 @@ describe('Ports', () => {
     expect(await within(d).findByText(say('ports.err.belowFloor', { floor: 1024 }), undefined, WAIT)).toBeInTheDocument();
     await pause();
     expect(changeLog).toEqual([]);
+  });
+
+  it('a refused Save takes the person to the first field with a problem, which reads out what is wrong', async () => {
+    const d = await openPorts('ports-saved', { guest: '80', host: '80' });
+    await savePorts(d);
+    const host = within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) });
+    await waitFor(() => expect(host).toHaveFocus(), WAIT);
+    expect(host).toHaveAccessibleDescription(say('ports.err.belowFloor', { floor: 1024 }));
+  });
+
+  it('a port another VM holds: the answer takes the person to that port, which names the VM', async () => {
+    const d = await openPorts('ports-conflict', { guest: '80', host: '8080' });
+    await savePorts(d);
+    const host = within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) });
+    await waitFor(() => expect(host).toHaveFocus(), WAIT);
+    expect(host).toHaveAccessibleDescription(say('ports.conflict', { port: 8080, proto: strings['ports.tcp'], holder: 'web-1' }));
+  });
+
+  it('while the Save is out nothing can be typed or changed; its refusal frees the fields and takes the person to the held port', async () => {
+    const refusal = { status: 409, body: vmError('PortForwardConflict', 'held', { proto: 'tcp', host_port: 8080, holder: 'web-1' }), delayMs: 1500 };
+    const d = await openPorts('ports-conflict', { guest: '80', host: '8080' }, [reply(routes.vmUpdate, () => refusal)]);
+    await savePorts(d);
+    const host = within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) });
+    const guest = within(d).getByRole('textbox', { name: say('ports.row.guest', { n: 1 }) });
+    await waitFor(() => expect(host).toBeDisabled(), WAIT);
+    expect(guest).toBeDisabled();
+    expect(within(d).getByRole('button', { name: strings['ports.add'] })).toBeDisabled();
+    expect(within(d).getByRole('button', { name: say('ports.row.remove', { n: 1 }) })).toBeDisabled();
+    await waitFor(() => expect(host).toHaveFocus(), WAIT);
+    expect(host).toHaveValue('8080');
+    expect(guest).toBeEnabled();
+  });
+
+  it('correcting that port stays in its row, also when another row was refused since', async () => {
+    const d = await openPorts('ports-conflict', { guest: '80', host: '8080' });
+    await savePorts(d);
+    const host = within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) });
+    await waitFor(() => expect(host).toHaveFocus(), WAIT);
+    // A second, empty row: its Save is refused here, and the first problem is still the held port.
+    await userEvent.click(within(d).getByRole('button', { name: strings['ports.add'] }));
+    await savePorts(d);
+    await waitFor(() => expect(host).toHaveFocus(), WAIT);
+    // One up: the port is another one at once, while the person is still in its field.
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(host).not.toHaveAccessibleDescription(/web-1/), WAIT);
+    expect(host).toHaveValue('8081');
+    expect(host).toHaveFocus();
   });
 
   it('ports-conflict: the row names the VM holding the port; refused, nothing held', async () => {

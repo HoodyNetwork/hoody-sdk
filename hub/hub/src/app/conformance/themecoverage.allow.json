@@ -44,7 +44,6 @@
     "kit/layouts/SectionMenu.module.css": 1,
     "kit/qr/Qr.module.css": 1,
     "kit/states/Band.module.css": 1,
-    "kit/states/LoadTour.module.css": 2,
     "kit/widgets/Widgets.module.css": 1,
     "pages/computers/parts/parts.module.css": 2,
     "shell/Sidebar.module.css": 1,
@@ -56,8 +55,6 @@
     "kit/layouts/CardEdge.module.css": 1,
     "kit/layouts/CutFrame.module.css": 4,
     "kit/overlays/Menu.module.css": 1,
-    "kit/states/TourScene.module.css": 3,
-    "kit/widgets/IntroPanel.module.css": 2,
     "kit/widgets/Widgets.module.css": 1,
     "kit/widgets/WorldArt.module.css": 4
   },
@@ -146,9 +143,6 @@
     "pages/billing/parts/PayMarks.tsx": 2,
     "pages/billing/servers/parts/Catalogue.tsx": 3,
     "pages/computers/parts/ComputerCard.tsx": 2,
-    "pages/domains/parts/Collection.tsx": 2,
-    "pages/domains/parts/Orbit.tsx": 10,
-    "pages/onboarding/ServerArt.tsx": 11,
-    "pages/onboarding/WaitArt.tsx": 13
+    "pages/domains/parts/Collection.tsx": 2
   }
 }

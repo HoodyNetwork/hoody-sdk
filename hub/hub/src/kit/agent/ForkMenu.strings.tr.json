@@ -23,5 +23,6 @@
   "tm.wholeCheckDesc": "Bu sohbetten daha önce yeni bir sohbet oluşturulup oluşturulmadığını kontrol edin.",
   "tm.hoody": "Hoody'de devam et",
   "tm.hoodyDesc": "Bu konuşmayı, Hoody modeli kullanan yeni bir sohbete dallandırın. Bu sohbet olduğu gibi kalır.",
-  "tm.hoodyUsed": "Bu sohbetin planı şimdilik doldu. Konuşmayı, Hoody modeli kullanan yeni bir sohbete dallandırın. Bu sohbet olduğu gibi kalır."
+  "tm.hoodyUsed": "Bu sohbetin planı şimdilik doldu. Konuşmayı, Hoody modeli kullanan yeni bir sohbete dallandırın. Bu sohbet olduğu gibi kalır.",
+  "tm.hoodyUsedUntil": "Bu sohbetin planı doldu. Yenilenme: {{time}}. Hoody modeli kullanan bir kopyasında devam edebilirsiniz."
 }

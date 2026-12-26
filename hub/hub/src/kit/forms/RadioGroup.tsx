@@ -42,6 +42,10 @@ export interface RadioGroupProps<V extends string> extends FieldChrome {
   isDisabled?: boolean;
   /** Mark this field as required. */
   isRequired?: boolean;
+  /** Terminal only: the arrow keys move without choosing, Enter and Space choose (ChoiceCards, AccountCards). */
+  arrowsMove?: boolean;
+  /** Terminal only: an option's description stands beside its label where it fits (ChoiceCards). */
+  lineBeside?: boolean;
 }
 
 /** React Aria's radio group moves the selection on every arrow key inside it. A revealed field keeps its arrows (caret,

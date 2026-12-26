@@ -1,5 +1,5 @@
 // Vitest: the Needs-you bar, Jump to newest, the header and Details. The bar sits in the
-// column's flow (never an overlay), shows while a gate's card is not fully on screen or more than one waits, names what
+// column's flow (never an overlay), shows while no part of a gate's card is in sight or more than one waits, names what
 // waits, never decides; Show brings the card into view. Details has its tabs and its words; the header always says where
 // the chat runs.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -71,8 +71,23 @@ describe('SessionView and the Needs-you bar', () => {
     render(<SessionView source={source(snap({ gates: [gate('a', 'ls')] }))} size="l" typing />);
     expect(document.querySelector('[data-needs-bar]')).toBeNull();
   });
-  it('one waiting gate whose card is cut off: the bar shows, outside the log, and Show brings the card into view and focuses it', () => {
-    stub(380, 520);
+  it.each([
+    ['its buttons in view, its start above the edge', -200, 60],
+    ['its start in view, its buttons below the edge', 340, 620],
+    ['taller than the log, read from its middle', -300, 900],
+    ['a line of it at the lower edge', 376, 516],
+  ])('one waiting gate whose card is partly in view (%s): no bar over it', (_, top, bottom) => {
+    stub(top, bottom);
+    render(<SessionView source={source(snap({ gates: [gate('a', 'ls')] }))} size="l" typing />);
+    expect(document.querySelector('[data-needs-bar]')).toBeNull();
+  });
+  it('less than a line of the card in view: the bar shows', () => {
+    stub(377, 517);
+    render(<SessionView source={source(snap({ gates: [gate('a', 'ls')] }))} size="l" typing />);
+    expect(document.querySelector('[data-needs-bar]')).not.toBeNull();
+  });
+  it('one waiting gate whose card is out of sight: the bar shows, outside the log, and Show brings the card into view and focuses it', () => {
+    stub(420, 560);
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     render(<SessionView source={source(snap({ gates: [gate('a', 'git push')] }))} size="l" typing />);
@@ -193,7 +208,7 @@ describe('waiting is not pending or unknown', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
   it('a retained unknown card is not named "Waiting for you" and gets no bar; the real gate behind it is the one counted and shown', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute('data-gate-wrap')) return rect(380, 520);
+      if (this.hasAttribute('data-gate-wrap')) return rect(420, 560);
       if (this.getAttribute('role') === 'log') return rect(0, 400);
       return rect(0, 0);
     });

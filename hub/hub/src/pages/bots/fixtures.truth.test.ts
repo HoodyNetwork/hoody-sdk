@@ -63,7 +63,8 @@ describe('the Bots fixtures are states the live adapter can produce', () => {
           ['model', r.model, v.model],
           ['modelLabel', r.modelLabel, v.modelLabel],
           ['queued', r.queued, v.queued],
-          ['status', r.status, statusOf(v)],
+          // A row that waits only for the Bot's tasks keeps the Bot's own state beside it; the page's status is that own state.
+          ['status', r.ownStatus ?? r.status, statusOf(v)],
           ['chats waiting', r.chatsWaiting > 0, v.attention.some((a) => a.key === 'chatwait')],
         ];
         for (const [field, row, view] of pairs) if (row !== view) off.push(`${name}: ${r.id} ${field} list ${String(row)}, page ${String(view)}`);

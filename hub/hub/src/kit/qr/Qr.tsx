@@ -13,6 +13,7 @@
 // closes it rather than showing the new one.
 import { createContext, type ReactElement, type ReactNode, type RefObject, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay, Popover as AriaPopover } from 'react-aria-components';
+import { openTab } from '../../core/host-env';
 import { Button, IconButton, cx } from '../controls/Button';
 import { ExtLink, webAddress } from '../controls/Link';
 import { useCopy } from '../data/Ids';
@@ -237,7 +238,7 @@ export function QrPanel({ url, name, secret = true, keyed = secret, reach, revea
   // Open takes only an absolute http(s) address (webAddress), as the kit Link does; anything else leaves it disabled.
   const web = webAddress(url);
   const open = () => {
-    if (web) window.open(web, '_blank', 'noopener,noreferrer');
+    if (web) openTab(web, 'noopener,noreferrer');
   };
   // A secret code always says what the address reaches (one program on the computer when the caller names nothing). A
   // code shown at once that still grants access (a broadcast's viewer link) says it when its page does.

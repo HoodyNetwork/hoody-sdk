@@ -110,3 +110,29 @@ export function agyHereOf(raw: unknown): AgySet {
   const state = row.enabled === true && row.startable === true ? 'ready' : row.installed === false ? 'absent' : 'setup';
   return { state, ...set };
 }
+
+/** Google's plan beside Claude's in one model list: agyHereOf with the sign-in the row says. A signed-out one is never
+ *  `ready` (a launch may be tried, and it fails), as claudeSetOf. */
+export interface GoogleSet {
+  state: AgySet['state'];
+  login?: 'in' | 'out';
+  /** Empty while the agent has not read them: the plan is one row under its plain name then. */
+  models: Array<{ id: string; label: string }>;
+  /** The thinking levels its models take, where the agent names any. */
+  efforts?: readonly AgyEffort[];
+  /** With `absent`: the agent knows the plan and its program is not on the computer yet (else the agent itself is too old for it). */
+  missing?: true;
+}
+export function googleSetOf(raw: unknown): GoogleSet {
+  const here = agyHereOf(raw);
+  const row = acpRows(raw)?.find((r) => r.name === AGY);
+  if (here.state === 'absent' && row) return { state: 'absent', models: [], missing: true };
+  const said = row?.logged_in;
+  const login = said === 'logged_in' ? 'in' : said === 'logged_out' ? 'out' : null;
+  return {
+    state: here.state === 'ready' && login === 'out' ? 'setup' : here.state,
+    ...(login ? { login } : {}),
+    models: (here.models ?? []).map((m) => ({ id: m.id, label: m.label })),
+    ...(here.efforts.length > 0 ? { efforts: here.efforts } : {}),
+  };
+}

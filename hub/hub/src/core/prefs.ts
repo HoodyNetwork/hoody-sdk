@@ -27,6 +27,7 @@
 //     answers false (then 'page') when this browser cannot keep encrypted settings, and while the account opens.
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { capture, loggingOut, subscribe as onCore } from './ctx';
+import { setLoginStore } from './computer-login';
 import { countPageOnly, cryptPartitioned, declareCryptKeys, onCryptChange, onCryptForget, type CryptPartitioned, type CryptRead } from './cryptStore';
 import { type StorePut, type StoreReset, type StoreScope } from './kit-io';
 import { hostEnv, localStore } from './host-env';
@@ -185,6 +186,8 @@ export const ACCOUNT_PREF_KEYS: Readonly<Record<string, Readonly<{ scope: StoreS
   hub_files_routes_v1: { scope: 'account', keepAtSignOut: false },
   hub_ai_new_v1: { scope: 'account', keepAtSignOut: false },
   hub_models_v1: { scope: 'account', keepAtSignOut: false },
+  hub_feed_v1: { scope: 'account+computer', keepAtSignOut: false },
+  hub_logins_v1: { scope: 'account', keepAtSignOut: false },
 });
 /** Declares ACCOUNT_PREF_KEYS to the encrypted store, with the keys kept at sign-out (at load; tests after a reset). */
 export function declareAccountPrefKeys(): void {
@@ -192,6 +195,7 @@ export function declareAccountPrefKeys(): void {
   declareCryptKeys(Object.fromEntries(all.map(([k, o]) => [k, o.scope !== 'account'])), all.filter(([, o]) => o.keepAtSignOut).map(([k]) => k));
 }
 declareAccountPrefKeys();
+setLoginStore(accountPref, localSetting);
 
 function prefStore(key: string, o: AccountPrefOptions) {
   const scope = o.scope || 'account', purge = !o.keepAtSignOut;

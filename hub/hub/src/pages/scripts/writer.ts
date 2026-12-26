@@ -184,14 +184,18 @@ export interface WriterRun {
   sid: string | null;
   turnId: string | null;
   phase: Phase;
-  /** The view that is waiting for this ask now: its `stop` ends the wait (the ask stays, to be checked again). */
-  signal: { stop: boolean };
+  /** The view that is waiting for this ask now: its `stop` ends the wait (the ask stays, to be checked again); its `running` is told
+   *  at each read that finds the turn still going. */
+  signal: ViewSignal;
   /** The drive that is running this ask, while one is: a second press or a reopened view joins it, never starts another. */
   flight: Promise<AiAnswer> | null;
   /** The record this run last wrote (or restored): the `prev` of its next compare-and-set. Null until the first write. */
   stored: ScriptAsk | null;
   /** The ask was closed, or taken over by another view or tab, since: this run sends and delivers nothing more. */
   dead: boolean;
+  /** Stop was pressed before the agent named the turn (haltRun): a prompt not sent yet stays unsent, one that is out is stopped as
+   *  soon as its turn is known. */
+  halt?: boolean;
   /**
    * A New script build's send condition (the Hub shows the bound computer): core's api() asks it at the moment each request would
    * go out (`still`), after every wait before it, so a switch at any point leaves the next request unsent. Requests already sent
@@ -202,6 +206,9 @@ export interface WriterRun {
    *  drive or a later one, can say it did not, so a refused or unsent one leaves the ask pending, never ended. */
   createOut?: boolean;
 }
+
+/** What a view that waits for an ask hands over: `stop` ends its wait, `running` hears that the turn was read and still goes. */
+export interface ViewSignal { stop: boolean; running?: () => void }
 
 /** An ask stored at its first phase, with no run, this old never sent a turn (its session create is a matter of seconds). */
 const EARLIER_UNSENT_MS = 10 * 60_000;
@@ -535,6 +542,7 @@ async function createStep(rec: WriterRun): Promise<AiAnswer | null> {
 
 async function turnStep(rec: WriterRun): Promise<AiAnswer | null> {
   if (!rec.sid || rec.text === null) return left('failed', 'NO_SESSION');
+  if (rec.halt) return left('failed', 'cancelled');
   // From here the turn may be admitted whatever comes back: the ask is "lost" until a receipt or the session's list says otherwise,
   // and the prompt is not kept (it is never sent again).
   const text = rec.text;
@@ -543,6 +551,8 @@ async function turnStep(rec: WriterRun): Promise<AiAnswer | null> {
   const w = await persist(rec, { phase: 'lost', sessionId: rec.sid });
   if (w === 'superseded') return supersede(rec);
   if (w === 'refused') return left('not_sent', 'NO_RECORD');
+  // Pressed while the record was written: the prompt has not gone out (the phase still says so, so its record goes with the ask).
+  if (rec.halt) return left('failed', 'cancelled');
   rec.text = null;
   rec.phase = 'lost';
   try {
@@ -583,6 +593,12 @@ async function lostStep(rec: WriterRun): Promise<AiAnswer | null> {
 async function waitStep(rec: WriterRun): Promise<AiAnswer | null> {
   if (!rec.sid || !rec.turnId) return left('failed', 'NO_SESSION');
   if (paused(rec)) return left('pending', 'NOT_SHOWN');
+  // A Stop pressed before the turn had a name is sent here, once it has one. Its receipt says below whether it was stopped. A stop the
+  // agent did not take ends the wait, as a Stop pressed later does: the person can check again, and the ask stays.
+  if (rec.halt) {
+    rec.halt = false;
+    if ((await cancelTurn({ ctx: rec.ctx, target: rec.target, realm: rec.realm }, rec.sid, rec.turnId)) !== true) return left('pending', 'TURN_UNKNOWN');
+  }
   let wake: (() => void) | null = null;
   let woke = false;
   const nudge = (): void => { woke = true; if (wake) { const w = wake; wake = null; w(); } };
@@ -608,6 +624,7 @@ async function waitStep(rec: WriterRun): Promise<AiAnswer | null> {
           // An assistant that only reads: a turn that did not complete changed nothing, so it is a plain failure.
           return left('failed', r.code);
         }
+        if (r) rec.signal.running?.();
       } catch (e) {
         if (outcomeOf(e) === 'stale') return left('stale', 'STALE');
         if (++bad >= 3) return left('pending', 'RECEIPT_UNREADABLE');
@@ -648,7 +665,7 @@ async function readStep(rec: WriterRun): Promise<AiAnswer> {
  * answer, a refusal or no send is forgotten; one that is pending stays, and so does one cut off (stale) after its turn may have
  * been sent: only the person's warned close, or a read that proves the outcome, ends it.
  */
-export function advance(rec: WriterRun, signal: { stop: boolean } = { stop: false }): Promise<AiAnswer> {
+export function advance(rec: WriterRun, signal: ViewSignal = { stop: false }): Promise<AiAnswer> {
   if (rec.dead) return Promise.resolve(left('stale', 'SUPERSEDED'));
   rec.signal = signal;
   // A run already registered for the ask stays the one the place's views join: a second one for the same ask (a press that found the
@@ -698,9 +715,17 @@ async function drive(rec: WriterRun): Promise<AiAnswer> {
   return out;
 }
 
+/** Stop an ask that is being driven and has no turn yet: its prompt is not sent, or its turn is stopped once it is known. false:
+ *  nothing is being driven (there is nothing to stop). */
+export function haltRun(rec: WriterRun): boolean {
+  if (!rec.flight || rec.dead) return false;
+  rec.halt = true;
+  return true;
+}
+
 /** Stop the turn of an ask (only the turn it names, never a later one). The turn's receipt then says cancelled. */
 export async function cancelRun(rec: WriterRun): Promise<boolean> {
-  if (!rec.sid || !rec.turnId) return false;
+  if (!rec.sid || !rec.turnId) return haltRun(rec);
   return (await cancelTurn({ ctx: rec.ctx, target: rec.target, realm: rec.realm }, rec.sid, rec.turnId)) === true;
 }
 

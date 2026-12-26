@@ -63,11 +63,16 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
     <>
       <Ledger
         label={t('buy.title')}
-        rows={[
-          ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
-          ...(parts.setup ? [{ id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) }] : []),
-        ]}
-        total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
+        // The rental on its own is the total: a sum only beside a setup fee, else its one line.
+        {...(parts.setup
+          ? {
+              rows: [
+                ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
+                { id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) },
+              ],
+              total: { label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) },
+            }
+          : { rows: [{ id: 'total', label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }] })}
       />
       {/* A "/mo" price means 30 days; only a rental of that length is billed so. Another length is paid whole. */}
       {term.days === 30 && <RowNote>{t('show.billed')}</RowNote>}
@@ -81,7 +86,8 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
     return {
       value: String(x.days),
       name: t('term.perDays', { days: x.days, amount: money(x.totalCents) }),
-      line: rate ? t('term.perMonth', { amount: money(rate.perMonthCents) }) : undefined,
+      // 30 days without a setup fee are the month: its rate is the price above it, said once.
+      line: rate && rate.perMonthCents !== x.totalCents ? t('term.perMonth', { amount: money(rate.perMonthCents) }) : undefined,
       cue:
         rate && rate.savePercent !== null ? (
           <StatusPill tone="ok" dot={false}>
@@ -119,15 +125,14 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
           specs={
             // No group to show (every fact is in the summary): no empty block, so no doubled gap.
             groups.length === 0 ? null : (
-              <SubSection title={t('show.specs')} state={{ kind: 'ready' }}>
-                <Stack gap={4}>
-                  {groups.map((g) => (
-                    <SubSection key={g.id} title={g.title} state={{ kind: 'ready' }}>
-                      <Facts items={g.items.map((r) => specFact(r, l))} columns={1} layout="spec" label={g.title} />
-                    </SubSection>
-                  ))}
-                </Stack>
-              </SubSection>
+              // Each group names itself: no title over the titles, which drew an empty band.
+              <Stack gap={4}>
+                {groups.map((g) => (
+                  <SubSection key={g.id} title={g.title} state={{ kind: 'ready' }}>
+                    <Facts items={g.items.map((r) => specFact(r, l))} columns={1} layout="spec" label={g.title} />
+                  </SubSection>
+                ))}
+              </Stack>
             )
           }
           order={

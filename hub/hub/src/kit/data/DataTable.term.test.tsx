@@ -349,6 +349,48 @@ test('"/" focuses the search; typing filters; Esc clears it first, a second Esc 
   t.renderer.destroy();
 });
 
+test('a search puts the cursor on its first row, also when the row it stood on still matches; clearing it keeps the row', async () => {
+  const opened: string[] = [];
+  const t = await draw(<Table search="Search things" onRowAction={(r) => opened.push(r.id)} />);
+  // The cursor stands on row-12, which "row-1" finds too, below row-1.
+  for (let i = 0; i < 12; i++) t.mockInput.pressKey('j');
+  expect(await t.settle()).toMatch(/▌ row-12 /);
+  t.mockInput.pressKey('/');
+  await t.settle();
+  for (const c of 'row-1') t.mockInput.pressKey(c);
+  await t.settle();
+  t.mockInput.pressEnter();
+  expect(await t.settle()).toMatch(/▌ row-1 /);
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(opened).toEqual(['r1']);
+  t.renderer.destroy();
+});
+
+test('a filter that appears without a value leaves the cursor on its row, and so does one that is cleared; one set to a value takes it to the first row', async () => {
+  let set: (v: string | null | undefined) => void = () => {};
+  /** The tag filter: null while it is not there yet. */
+  function Late() {
+    const [tag, setTag] = useState<string | null | undefined>(null);
+    set = setTag;
+    const box = { id: 'box', label: 'Box', options: [{ value: 'in', label: 'In' }], value: 'in', onChange: () => {} };
+    const late = { id: 'tag', label: 'Tag', options: [{ value: 'x', label: 'X' }], value: tag ?? undefined, onChange: () => {} };
+    return <Table filters={tag === null ? [box] : [box, late]} />;
+  }
+  const t = await draw(<Late />);
+  for (let i = 0; i < 4; i++) t.mockInput.pressKey('j');
+  expect(await t.settle()).toMatch(/▌ row-4 /);
+  set(undefined);
+  expect(await t.settle()).toMatch(/▌ row-4 /);
+  set('x');
+  expect(await t.settle()).toMatch(/▌ row-0 /);
+  for (let i = 0; i < 3; i++) t.mockInput.pressKey('j');
+  expect(await t.settle()).toMatch(/▌ row-3 /);
+  set(undefined);
+  expect(await t.settle()).toMatch(/▌ row-3 /);
+  t.renderer.destroy();
+});
+
 test('Enter in the search with no row left stays in the field', async () => {
   const t = await draw(<Table search="Search things" />);
   t.mockInput.pressKey('/');

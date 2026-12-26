@@ -10,22 +10,22 @@
  Vault                 │                                                                                              █
                        │                                                                                              █
 On atlas ▾             │ (•) Hoody Agent                                                                              █
- Programs              │     Opens a draft in chat. Press Send when ready.                                            █
+ Programs              │     Works in the chat of this Hub.                                                           █
  Schedules             │ ( ) Your own agent                                                                           █
-▌Scripts               │     Connect once in Set up, then copy and paste.                                             █
+▌Scripts               │     Claude Code, Codex or any other.                                                         █
  Logs                  │                                                                                              █
- Tunnels               │ Acts on                                                                                      █
- Notes                 │ Computer  atlas c0a7…00a1 [copy]                Realm     ■ Personal f1f1…f1f1 [copy]        █
+ Tunnels               │ Works on atlas in your realm Personal.                                                       █
+ Notes                 │ Computer id c0a7…00a1 [copy]   Realm id f1f1…f1f1 [copy]                                     █
  AI    Waiting for you │                                                                                              █
  VMs                   │ Choose a task                                                                                █
                        │                                                                                              █
                        │ Write a script with me                                                                       █
-                       │ Your agent asks you what you want before it does anything.                                   █
+                       │ It asks you what you want first.                                                             █
                        │  ✦ Ask Hoody Agent   [Copy]                                                                  █
                        │ ▸ Show prompt                                                                                █
                        │                                                                                              █
 Account                │ Receive a webhook                                                                            █
- Plans & Billing       │ Verify the signature and return the payload.                                                 █
+ Plans & Billing       │ Check the signature, return the payload.                                                     █
  Referrals             │ [✦ Ask Hoody Agent]  [Copy]                                                                  █
  Keys and tokens       │ ▸ Show prompt                                                                                █
  API                   │                                                                                              █

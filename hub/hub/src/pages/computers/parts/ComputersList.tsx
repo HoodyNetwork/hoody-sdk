@@ -1,10 +1,10 @@
 // The computers table: search, filter chips, sort, hover actions, one row per computer. With a
 // computer selected the kit narrows this to the list presentation (the columns with a lower priority drop).
-import { AskAgentDrawer, formatDateTime, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useComputerStateWord, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
-import { computerShownState, hostEnv, serverFragment, useCan } from '@core';
+import { AskAgentDrawer, CellLines, formatDateTime, formatMemory, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useComputerStateWord, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
+import { computerBeingMade, computerShownState, hostEnv, serverFragment, useCan } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMachinesView } from './machinesView';
-import { type Caps, type Op, access as accessOf, handleOf, selOf, serverKey, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
+import { type Caps, type Op, access as accessOf, coresText, handleOf, selOf, serverKey, serverLabel, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings, withoutKit } from '../logic';
 import strings from '../strings.en.json';
 import { programUrl } from '../urls';
 import type { Computer, Project, Realm, Server, Usage } from '../types';
@@ -113,6 +113,9 @@ export function ComputersList(p: ComputersListProps) {
   const phoneList = narrow && present === 'list' && !pane.rail && hostEnv().browserPage === true;
   const rail = Boolean(pane.rail) || phoneList;
   const asCard = present === 'cards' && pane.presentation !== 'list';
+  // Two-line cells only in the web's table. A card or a terminal row draws a cell's first line alone, so there the city and
+  // the memory stay on it.
+  const twoLines = hostEnv().browserPage === true && !rail && !asCard;
   // Each row's server by its own name (a paid plan's server is never named by the machine it runs on): one read of the
   // placement servers for the whole list (the servers list while they load), matched by the row's server id. The cell,
   // the sort and the search all use it.
@@ -212,8 +215,16 @@ export function ComputersList(p: ComputersListProps) {
         id: 'server',
         header: t('col.server'),
         meta: { width: '150px', priority: 2, label: t('col.server'), ...(rail ? { list: 'meta' as const } : {}) },
-        // The phone list has room for the city between the server and the project.
-        cell: (c) => <ServerLabel computer={c.row.original} place={!rail || phoneList} name={ownName(c.row.original)} />,
+        // The phone list has room for the city between the server and the project. In the table the city stands under the
+        // name: beside it the column cut it in the middle of a word.
+        cell: (c) => {
+          const row = c.row.original;
+          const name = ownName(row);
+          const city = serverLabel(row).place;
+          const under = twoLines && name && city && !name.split(' · ').includes(city) ? city : null;
+          const label = <ServerLabel computer={row} place={rail ? phoneList : under === null} name={name} />;
+          return under === null ? label : <CellLines>{label}<RowNote cut>{under}</RowNote></CellLines>;
+        },
       }),
       // The rail's line 2 ends with the project (the list and cards show it under or beside the name instead).
       col.display({
@@ -257,7 +268,14 @@ export function ComputersList(p: ComputersListProps) {
           // Only what the server label has not said already (an old API's fallback label can carry the size).
           const { shown, size: sz } = sizeBeyondLabel(c.row.original, ownServer(c.row.original));
           if (sz.cores === null && sz.ramGb === null) return shown.includesSize ? null : '—';
-          return sizeText(sz, t);
+          // Two lines, so neither part is cut: the processors, the memory under them.
+          if (!twoLines || sz.cores === null || sz.ramGb === null) return sizeText(sz, t);
+          return (
+            <CellLines>
+              {coresText(sz.cores, sz.kind, t)}
+              <RowNote cut>{t('size.ram', { size: formatMemory(sz.ramGb) })}</RowNote>
+            </CellLines>
+          );
         },
       }),
       col.accessor((r) => accessOf(r).state, {
@@ -286,7 +304,7 @@ export function ComputersList(p: ComputersListProps) {
           // A failed computer this sign-in may not restart: the cell says so in words, never blank (a card shows Restart off
           // with the full reason).
           if (!op && b === 'failed' && row.server_expired !== true && !allows(p.caps, 'restart')) return t('row.restart.noRightShort');
-          if (!op || !(b === 'stopped' || b === 'paused' || b === 'failed')) return b === 'starting' ? <span className={s.faint}>{t('state.starting.note')}</span> : null;
+          if (!op || !(b === 'stopped' || b === 'paused' || b === 'failed')) return b === 'starting' ? <span className={s.faint}>{t(computerBeingMade(row.status) ? 'making.note' : 'state.starting.note')}</span> : null;
           return (
             <Button size="sm" variant="secondary" icon={op === 'restart' ? 'reload' : 'play'} onPress={() => p.onAction(row, op)}>
               {t(`menu.${op}`)}
@@ -306,7 +324,7 @@ export function ComputersList(p: ComputersListProps) {
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, showUsage, p.usage, canAccess, asCard, rail, phoneList, ownName, ownServer, columnLabels],
+    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, showUsage, p.usage, canAccess, asCard, twoLines, rail, phoneList, ownName, ownServer, columnLabels],
   );
 
   // Group before paging, preserving the chosen sort inside each section.
@@ -410,8 +428,11 @@ export function ComputersList(p: ComputersListProps) {
         const opOut = p.ops[c.id]?.kind === 'busy' || p.ops[c.id]?.kind === 'pending';
         const base = computerMenu(c, p.caps, c.id === p.currentId, t, p.onAction, { terminal: true, logs: out.has.logs, ...(opOut ? { lifecycleOff: t('menu.lifecycleWait') } : {}), defaults: defaults(c) });
         const running = bucket(c.status) === 'running';
-        const open: RowActionEntry = { id: 'openTerminal', label: t('menu.openTerminal'), icon: 'terminal', hover: true, key: 't', isDisabled: !running, ...(running ? {} : { disabledReason: notRunningReason(c.status, t) }), onAction: () => p.onAction(c, 'openTerminal') };
-        const rest = base.filter((e) => e === '-' || e.id !== 'openTerminal').map((e) => (e !== '-' && e.id === 'copyTerminal' ? { ...e, hover: true, ...(!running ? { isDisabled: true, disabledReason: notRunningReason(c.status, t) } : !programUrl(c, 'terminal') ? { isDisabled: true, disabledReason: t('menu.noTerminal') } : { isDisabled: false }) } : e));
+        // Why neither can be used now. No terminal link comes first where a start would bring none (no Hoody Kit).
+        const why = withoutKit(c) ? t('menu.noTerminal') : !running ? notRunningReason(c.status, t) : !programUrl(c, 'terminal') ? t('menu.noTerminal') : undefined;
+        const off = why === undefined ? { isDisabled: false } : { isDisabled: true, disabledReason: why };
+        const open: RowActionEntry = { id: 'openTerminal', label: t('menu.openTerminal'), icon: 'terminal', hover: true, key: 't', ...off, onAction: () => p.onAction(c, 'openTerminal') };
+        const rest = base.filter((e) => e === '-' || e.id !== 'openTerminal').map((e) => (e !== '-' && e.id === 'copyTerminal' ? { ...e, hover: true, ...off } : e));
         return [open, ...rest];
       }}
       presentation={present === 'cards' ? 'cards' : phoneList ? 'list' : 'auto'}

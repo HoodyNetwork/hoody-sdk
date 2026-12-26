@@ -20,7 +20,7 @@ export const allow: PageAllow = {
     'parts/Learn.tsx': 5, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
   },
   'layout.slot': {
-    'parts/Inbox.tsx': 4,
+    'parts/Inbox.tsx': 5, // 4 -> 5: own markup in a kit place
     'widget.tsx': 1,
   },
   'layout.state': {
@@ -38,7 +38,7 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'parts/Inbox.module.css': 2,
-    'parts/Learn.module.css': 5,
+    'parts/Learn.module.css': 2,
     'widget.module.css': 1,
   },
   'ui.rawControl': {

@@ -1,6 +1,5 @@
-// Vitest: the Bot pane's activity line wired to what the page reads (BotPane: lineOf over the view, a Stop). A task is said
-// above the chat box by the background work line (which says when its read failed); this line only names the running one while
-// the Bot works, and stays empty for a task that waits; and a Stop
+// Vitest: the Bot pane's activity line wired to what the page reads (BotPane: lineOf over the view, a Stop). The Bot's tasks are
+// said on it, once, whether the Bot works itself or not, with one button that opens their list; and a Stop
 // the Bot answers did not match (the turn had ended or was another) is not "Stopping…": the line says the Bot works, with
 // its Stop, again. The fixture source is wrapped so a test can fail the tasks read and answer the Stop.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,32 +63,37 @@ const at = `/bots?sel=${encodeURIComponent(CHIEF)}`;
 const said = () => document.querySelector('[data-activity-line] [role="status"]')?.textContent ?? null;
 
 describe('the activity line, wired', () => {
-  it('a task that waits is said once above the chat box, by the background work line, also after its read failed; this line stays empty', async () => {
+  it('the tasks of an idle Bot are said by the line, also after their read failed: its words, one button that opens them, nothing above the chat box', async () => {
     const r = await renderPage(page, { state: 'idle', path: at });
-    const work = () => document.querySelector('[data-bg-work]');
-    await waitFor(() => expect(within(work() as HTMLElement).getByRole('button')).toBeInTheDocument());
-    const empty = () => {
-      // The line keeps its place (its height), empty and with nothing to press.
-      expect(document.querySelector('[data-activity-line]')).not.toBeNull();
-      expect(said()).toBe('');
-      expect(within(document.querySelector('[data-activity-line]') as HTMLElement).queryByRole('button')).toBeNull();
+    const line = () => document.querySelector('[data-activity-line]') as HTMLElement;
+    await waitFor(() => expect(within(line()).getByRole('button', { name: /Show open tasks$/ })).toBeInTheDocument());
+    const once = () => {
+      expect(said()).toBe('1 task needs approval · 1 working');
+      expect(document.querySelector('[data-say-dock]')?.textContent).not.toMatch(/working|approval/i);
     };
-    empty();
+    once();
     W.failTasks = true;
     await act(async () => { await r.queryClient.invalidateQueries(); });
-    empty();
-    expect(within(work() as HTMLElement).getByRole('button')).toBeInTheDocument();
+    once();
+    expect(within(line()).getByRole('button', { name: /Show open tasks$/ })).toBeInTheDocument();
   });
 
-  it('at work the line names the running task after the count (outside the status region), with the Bot\'s own picture before the words and the word Stop at its end', async () => {
+  it('at work the line names the running task, with the Bot\'s own picture before the words, the task that waits and the count after them (outside the status region), and the word Stop at its end', async () => {
     await renderPage(page, { state: 'working', path: at });
-    await waitFor(() => expect(said()).toBe(S['line.working']));
+    await waitFor(() => expect(said()).toBe('Working on: Read deploy log'));
     const line = document.querySelector('[data-activity-line]') as HTMLElement;
-    const facts = () => [...line.querySelectorAll('bdi')].map((b) => b.textContent);
-    await waitFor(() => expect(facts()).toEqual(['1 queued', 'Task', 'Read deploy log']));
+    const names = () => [...line.querySelectorAll('bdi')].map((b) => b.textContent);
+    await waitFor(() => expect(names()).toEqual(['Read deploy log', '1 queued']));
+    // Its label may be cut on a narrow line; its name is whole.
+    const tasks = within(line).getByRole('button', { name: '1 task needs approval · 1 working. Show open tasks' });
+    expect(tasks).toHaveTextContent('1 task needs approval');
+    expect(tasks).toHaveAttribute('data-shrink');
+    // A task from two months ago: its time in days.
+    expect(line.querySelector('[data-line-time]')?.textContent).toMatch(/^\d+ d$/);
     // The same picture as beside the Bot's messages, not the Hub's loader.
-    const pictures = [...line.querySelectorAll('svg')];
+    const pictures = [...line.querySelectorAll('[data-live-mark] svg')];
     expect(pictures).toHaveLength(1);
+    expect(line.querySelector('[data-hoody-loader]')).toBeNull();
     expect(pictures[0]).toHaveAttribute('data-size', 'reply');
     expect(pictures[0]?.innerHTML).toBe(document.querySelector('[data-activity] ol svg[data-size="reply"]')?.innerHTML);
     // A kit Button without a frame, last on the line, named after the Bot.
@@ -104,10 +108,13 @@ describe('the activity line, wired', () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
     await waitFor(() => expect(said()).toBe(S['status.waiting']));
     const line = document.querySelector('[data-activity-line]') as HTMLElement;
-    // The Bot's own picture, as at work: neither the loader nor the clock.
-    expect([...line.querySelectorAll('svg')].map((x) => x.getAttribute('data-size'))).toEqual(['reply']);
+    // The Bot's own picture, as at work, but still: neither the loader nor the clock.
+    expect(line.querySelector('[aria-hidden="true"] svg')).toHaveAttribute('data-size', 'reply');
+    expect(line.querySelector('[data-live-mark]')).toBeNull();
     const stop = within(line).getByRole('button', { name: 'Stop Chief' });
     expect(screen.queryByRole('button', { name: S['bot.stop'] })).toBeNull();
+    // The card has taken the keyboard, as it does when the Bot opens: from here on it stays where the person puts it.
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-ask-gate'));
     // By keyboard, and the question comes first.
     stop.focus();
     await userEvent.keyboard('{Enter}');
@@ -117,16 +124,18 @@ describe('the activity line, wired', () => {
   it('the approval is answered, the Bot not read again yet: the line does not say it waits for the person any more, its Stop stays', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
     await waitFor(() => expect(said()).toBe(S['status.waiting']));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Allow once/ })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: /^Allow once/ }));
     await waitFor(() => expect(document.querySelector('[data-gate-wrap] [data-ask-gate]')).toBeNull());
-    await waitFor(() => expect(said()).toBe(S['line.working']));
+    await waitFor(() => expect(said()).toBe('Working on: Read deploy log'));
     expect(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' })).toBeEnabled();
   });
 
   it('a Stop is on its way while an approval waits: the card takes no answer any more', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
     await waitFor(() => expect(said()).toBe(S['status.waiting']));
-    expect(screen.getByRole('button', { name: /^Allow once/ })).toBeEnabled();
+    // Allow once opens once the whole command is on the card.
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Allow once/ })).toBeEnabled());
     await userEvent.click(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
     await waitFor(() => expect(said()).toBe(S['line.stopping']));
@@ -172,8 +181,8 @@ describe('the activity line, wired', () => {
       W.stopAnswer = stop.promise;
       await renderPage(page, { state: 'waitingApprove', path: at });
       await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(locked(allow())).toBe(false));
       const [a, d] = [allow(), deny()];
-      expect(locked(a)).toBe(false);
       await stopConfirmed();
       // The Stop has no answer yet.
       await pressLate(a);
@@ -237,9 +246,9 @@ describe('the activity line, wired', () => {
       await stopConfirmed();
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(locked(allow())).toBe(true);
-      // Support works too, and is stopped as well.
+      // Support works too, and is stopped as well: its line says what its task does right now.
       await go(CHIEF.replace(/chief$/, 'support'));
-      await waitFor(() => expect(said()).toBe(S['line.working']));
+      await waitFor(() => expect(said()).toBe('Waiting for a command to finish: Read deploy log'));
       await userEvent.click(stopOf('Support'));
       await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

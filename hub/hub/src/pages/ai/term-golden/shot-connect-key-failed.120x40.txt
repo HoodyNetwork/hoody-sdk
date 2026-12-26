@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
- Computers             │ Connect an account
+ Computers             │ Connect Google Gemini
  Files                 │ On atlas
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │ Google Gemini API key * (required)
- Board                 │ ┃
- Demo                  │ ✗ Google Gemini did not accept this key.
- Vault                 │
-                       │ ✗ Didn't go through
-On this computer       │ The key was refused. Nothing was saved.                          [Cancel]  Check and save
+ Domains               │
+ Board                 │ How to connect Google Gemini
+ Demo                  │ ( ) Use your Google account
+ Vault                 │     Gemini models on atlas
+                       │ (•) Use an API key
+On this computer       │     Pay as you go on your own key
  Programs              │
- Schedules             │
- Scripts               │
- Logs                  │
+ Schedules             │ Google Gemini API key * (required)
+ Scripts               │ ┃
+ Logs                  │ ✗ Google Gemini did not accept this key.
  Tunnels               │
- Notes                 │
-▌AI    Waiting for you │
+ Notes                 │ ✗ Didn't go through
+▌AI    Waiting for you │ The key was refused. Nothing was saved.                          [Cancel]  Check and save
  VMs                   │
                        │
                        │

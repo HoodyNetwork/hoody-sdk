@@ -4,12 +4,13 @@ import { computerColor } from '@core';
 import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, Dialog, TextField, useStrings, type Translate } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { computerGone, refreshDefaults, useRemove, useRemoveExpired, useRename, useSetColour } from '../data';
-import { cleanRename } from '../logic';
+import { bucket, cleanRename } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { deleteRefusedForDefault } from './defaultSwitch.logic';
 import { Held } from './Held';
 import { holdWatch, type ShownHold } from './holdWatch';
+import { useMemoryHere } from './MemoryHere.data';
 import { useRunner } from './runner';
 
 export function StopConfirm({ c, op, onClose, onConfirm }: { c: Computer | null; op: 'stop' | 'restart'; onClose: () => void; onConfirm: (c: Computer) => void }) {
@@ -88,8 +89,9 @@ export function RenameDialog({ c, onClose, onDone }: { c: Computer | null; onClo
       ) : (
         // The dialog opens on the name to type, on the web and in a terminal (a terminal confirm opens on a field only
         // when the field asks for it, else on Cancel, where typing went nowhere and Enter cancelled).
+        // The rule stands at the field before anything is sent. An old computer's own name may not keep it: no error then.
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the one field this dialog is for; the web dialog focuses it too
-        <TextField label={t('rename.label')} value={name} onChange={setName} description={t('rename.help')} autoFocus />
+        <TextField label={t('rename.label')} value={name} onChange={setName} description={t('rename.help')} errorMessage={name.trim() && !clean && name !== c?.name ? t('field.nameRule') : undefined} autoFocus />
       )}
     </ConfirmDialog>
   );
@@ -182,6 +184,8 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
   const gone = useRemoveExpired();
   const remove = useRunner(expired ? gone : live, { lock: 'computer.remove', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? '') }) });
   const [disarmed, setDisarmed] = useState(false);
+  // Asked only of a running computer: nothing else can answer. It never holds up the dialog or its button.
+  const memoryHere = useMemoryHere(c, !expired && c !== null && bucket(c.status) === 'running');
   useEffect(() => {
     if (c) remove.reset();
     setDisarmed(false);
@@ -221,8 +225,8 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
         <Held kind="remove" name={c?.name ?? ''} onCheck={expired ? checkExpired : checkLive} onDismiss={remove.dismiss} />
       ) : t('delete.body')}
       confirmText={c?.name ?? ''}
-      consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2')]}
-      consequenceIcons={['files', 'link']}
+      consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2'), ...(memoryHere ? [t('delete.c3')] : [])]}
+      consequenceIcons={['files', 'link', 'agent']}
       confirmIcon="trash"
       confirmLabel={t('delete.go')}
       busy={remove.busy}

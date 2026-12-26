@@ -38,7 +38,7 @@ describe('recipients, read from the API', () => {
 });
 
 describe('the Sent list', () => {
-  /** The columns belong to Table view; a list row says who in its second line (ux1core.narrow.test.tsx). */
+  /** The columns belong to Table view; a list row says who in its second line (list.phone.test.tsx). */
   const tableView = async () => userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
 
   it('its first column is To, with the first recipient, +N, Bcc: and an empty cell when not known', async () => {

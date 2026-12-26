@@ -35,7 +35,7 @@ async function open(themed: boolean) {
   await act(async () => {});
   return { onOpenChange };
 }
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => x !== 'No matching commands.');
+const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
 
 afterEach(() => {
   end.calls.length = 0;

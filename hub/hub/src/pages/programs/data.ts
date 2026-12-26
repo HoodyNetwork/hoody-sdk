@@ -1,6 +1,6 @@
 // The programs page's data: its routes, queries and mutations, declared in one place, on core
 // (defineQuery / defineMutation): live in the Hub, core's fixture transport in dev, shots and tests.
-import { queryClient, aliasList, capture, computerRuntime, computerSel, computerStanding, computerState, type ComputerStanding,defineMutation, defineRoute, execIndex, execRoot, programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
+import { queryClient, aliasList, capture, computerRuntime, computerSel, computerStanding, computerState, type ComputerStanding,defineMutation, execIndex, execRoot, scriptListRoute,programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
 import { useShellData, type OutcomeKind } from '@kit';
 import { useMemo } from 'react';
 import type { Action, RawOverview } from './logic';
@@ -92,7 +92,7 @@ export function useAliases(enabled = true): AliasRead {
 // A script folder's list on the computer's Exec program: the read the Scripts page lists a folder by (same route and
 // query), here only to name the script a public link (an exec alias) opens. Rows keep root-relative paths
 // (`default/<n>/api/x.ts`) and their magic comments (a script's own label).
-export const scriptListRoute = defineRoute({ method: 'GET', path: '/api/v1/exec/scripts/list', scope: 'kit', kit: 'exec', index: execIndex, query: ['recursive', 'metadata', 'include_comments'], maxBytes: 4 * 1024 * 1024 });
+export { scriptListRoute };
 export interface FolderScript { path: string; magicComments?: { label?: string } }
 const recOf = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 /** The files of a folder list answer (an array, or under scripts / entries / files / items), as root-relative paths. */

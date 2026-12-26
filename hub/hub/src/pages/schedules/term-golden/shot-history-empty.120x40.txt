@@ -19,17 +19,17 @@ On atlas ▾             │  Times are in the computer's time zone.
  AI    Waiting for you │
  VMs                   │
                        │  History
-                       │  Times are in the computer's time zone.
-                       │
                        │  No runs yet.
                        │
                        │
-Account                │  Advanced
- Plans & Billing       │  The saved command, with the secrets we recognise hidden.
- Referrals             │
- Keys and tokens       │  Cron expression  0 2 * * * [copy]
- API                   │                   Every day at 02:00
- Notifications      26 │  [Show the command]
+                       │  Advanced
+                       │  The saved command, with the secrets we recognise hidden.
+Account                │
+ Plans & Billing       │  Cron expression  0 2 * * * [copy]
+ Referrals             │                   Every day at 02:00
+ Keys and tokens       │  [Show the command]
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

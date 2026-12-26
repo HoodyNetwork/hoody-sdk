@@ -35,9 +35,8 @@
 }
 
 .art {
-  display: block;
-  inline-size: 100%;
-  max-block-size: calc(var(--sp-9) * 2);
+  display: grid;
+  justify-content: center;
 }
 
 .message {

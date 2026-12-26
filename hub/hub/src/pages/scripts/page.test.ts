@@ -181,6 +181,15 @@ describe('AI proposals', () => {
     expect(changesOf(null, 'export default () => 1;\n')).toEqual([]);
     expect(changesOf(null, 'export default () => 1;\n', { taken: true }).map((c) => c.code)).toEqual(['address_taken']);
   });
+  it('says when a version turns the script on again, or takes its schedule away; a new script says neither', () => {
+    const on = '// @schedule 0 * * * *\nexport default () => 1;\n';
+    const codes = (a: string | null, b: string) => changesOf(a, b).map((c) => c.code);
+    expect(codes(`// @enabled false\n${on}`, on)).toEqual(['turned_on']);
+    expect(codes(on, `// @enabled false\n${on}`)).toEqual(['turned_off']);
+    expect(codes(on, 'export default () => 1;\n')).toEqual(['schedule_removed']);
+    expect(codes(on, `${on}// edited\n`)).toEqual([]);
+    expect(codes(null, 'export default () => 1;\n')).toEqual([]);
+  });
   it('diffs lines', () => {
     const d = diff('a\nb\nc', 'a\nB\nc\nd');
     if ('tooBig' in d) throw new Error('too big');

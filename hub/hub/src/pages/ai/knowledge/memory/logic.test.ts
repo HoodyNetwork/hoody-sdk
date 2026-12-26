@@ -2,13 +2,24 @@
 // status read alone, the band's failures (503 vs the rest), and the proofs of an edit, an on/off change and a delete.
 import { describe, expect, it } from 'vitest';
 import {
-  bandHost, createAnswered, CREATE_EARLY_MS, CREATE_LATE_MS, createCandidates, createProblem, createProvable, createReplyOf, stopDropsDraft, createShownBy, dataHostOf, deleteProved, deletesMany, editAnswered, editMayFork, editProblem, editProvable, editProved, editReplyOf, editShownBy, enabledProved, failureOf, graphPageOf, heldEditKey, hitsOf, hostName, itemOf, itemPageOf,
+  bandHost, createAnswered, CREATE_EARLY_MS, CREATE_LATE_MS, createCandidates, createProblem, createProvable, createReplyOf, stopDropsDraft, createShownBy, dataHostOf, deleteProved, deletesMany, editAnswered, editMayFork, editProblem, editProvable, editProved, editReplyOf, editShownBy, enabledProved, failureOf, graphPageOf, heldEditKey, hitsOf, hostName, itemOf, itemPageOf, keptIn,
   libraryState, listOf, manyAnswered, manyProved, MAX_TTL_DAYS, projectName, projectsOf, recordOf, relationsOf, searchable, searchKindOf, statusOf, strengthOf, successorRows,
   type ItemRow, type MemoryRecord, type MemoryStatus, type ProofField,
 } from './logic';
 
 const R = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const st = (o: Partial<MemoryStatus> = {}): MemoryStatus => ({ enabled: true, available: true, degraded: false, recoverable: false, reason: '', remedy: '', consolidated: null, degradedReads: [], totals: null, counts: null, coverage: null, realm: R, ...o });
+
+describe('keptIn', () => {
+  it('counts what agents keep on purpose: memories, lessons and slots', () => {
+    expect(keptIn({ memories: 2, lessons: 1, slots: 1 })).toBe(4);
+  });
+  it('observations are raw material: a project that has only those remembers nothing yet', () => {
+    const [row] = projectsOf({ items: [{ key: 'v1:1', root: '/p', memories: 0, lessons: 0, slots: 0, observations: 9, sessions: 1 }], meta: { total: 1 } });
+    expect(row!.observations).toBe(9);
+    expect(keptIn(row!)).toBe(0);
+  });
+});
 
 describe('dataHostOf', () => {
   it.each(['leader', 'follower', 'electing', 'unavailable', 'stuck', 'not_realm_member', 'fleet_disabled', 'realm_blocked'])('reads %s', (state) => {

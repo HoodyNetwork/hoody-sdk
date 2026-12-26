@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New loop                                                                             [× Close]
- Computers             │ It repeats a prompt in one chat on atlas.
+ Computers             │ The same request, repeated in one open chat on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │ Chat * (required)
- Domains               │ │ Pick a chat ▾
+ Email               3 │ What to repeat * (required)
+ Domains               │ ┃ For example: check that the tests on main still pass. If one fails, say which one and why.
  Board                 │
- Demo                  │ Prompt * (required)
- Vault                 │ ┃
+ Demo                  │
+ Vault                 │
+                       │ In which chat * (required)
+On atlas ▾             │ │ Pick an open chat ▾
+ Programs              │ For a Bot, ask it in its chat: it sets a timer.
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │ How often
+ Logs                  │
+ Tunnels               │ Every                                           Unit
+ Notes                 │ │ 30                                            │ minutes ▾
+▌AI    Waiting for you │
+ VMs                   │ [ ] Run it once right away
                        │
-On atlas ▾             │
- Programs              │
- Schedules             │ Sent into the chat on every run.
- Scripts               │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │ Schedule
- Tunnels               │
- Notes                 │ Every                                           Unit
-▌AI    Waiting for you │ │ 30                                            │ minutes ▾
- VMs                   │
-                       │ [ ] Run once now, then on the timer
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ When to stop
+                       │ Stop after this many runs
+                       │ │ 50
                        │
-                       │ Ends                                            Stop after (runs)
-                       │ │ Never ▾                                       │ 50
-Account                │
- Plans & Billing       │ Spending limit (US$)
- Referrals             │ │ ____________________________________________________________________________________________
- Keys and tokens       │ Empty: no limit.
- API                   │
- Notifications      26 │ Running-time limit                              Running-time unit
- Account               │ │ _____________________________________________ │ hours ▾
-                       │ All runs together. Empty: no limit.
+                       │ Spending limit (US$)
+                       │ │ ____________________________________________________________________________________________
+Account                │ Empty: no limit.
+ Plans & Billing       │
+ Referrals             │ ▸ More ways to stop it
+ Keys and tokens       │
+ API                   │ ▸ How long does a loop last?
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
- Guide                 │ ▸ How long does a loop last?
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                         [Cancel]   Start loop

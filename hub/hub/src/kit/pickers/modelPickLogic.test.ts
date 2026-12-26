@@ -113,6 +113,12 @@ describe('pickRows: what the agent sends, and nothing guessed', () => {
     expect(r).toMatchObject({ window: null, priceIn: null, reasoning: true, efforts: ['low', 'high'] });
     expect(pickRows([cc], cat)[0]).toMatchObject({ reasoning: null, efforts: null });
   });
+  it('a model of Google\'s plan takes thinking by its own plan\'s levels, never by Claude\'s', () => {
+    const g: PickBase = { spec: 'antigravity/gemini-four', label: 'Gemini Four', providerId: 'antigravity', providerLabel: 'Google', ready: 'ready', source: 'google_plan' };
+    const cat = small(SMALL_MODELS, SMALL_READY);
+    expect(pickRows([g], cat, { googleEfforts: ['low'] })[0]).toMatchObject({ reasoning: true, efforts: ['low'] });
+    expect(pickRows([g], cat, { claudeEfforts: ['low'] })[0]).toMatchObject({ reasoning: null, efforts: null });
+  });
   it('newer fields are read when the agent sends them (tool_call, efforts)', () => {
     const cat = small([{ spec: 'openai/o9', display_name: 'O9', tool_call: false, efforts: ['low', 'high'] }], []);
     const [r] = pickRows(baseOf(cat), cat);

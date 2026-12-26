@@ -10,7 +10,7 @@
 // way up, failed, its agent not answering), says so in one band under the header with its way forward (ComputerBand.tsx);
 // nothing is ever opened or sent on another computer as a stand-in.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
-import { agent, computerSel, computerState, isRealmOrGlobal, useCore, useRealms, type Target } from '@core';
+import { agent, computerSel, computerState, isRealmOrGlobal, plan, useCore, useRealms, type Target } from '@core';
 import { attach as A, readFiles, revoke, subscribePause } from '@ask/io';
 import {
   AllowEverythingConfirm, ApprovalMode, GateAllowAll, GateComputer, allowEverythingOffered, useApproval, useApprovalModeNote,
@@ -31,6 +31,7 @@ import { ChatHead } from './Main';
 import { ComputerBand, type ComputerBandState } from './ComputerBand';
 import { ConvMenu, type MenuAsk } from './ConvMenu';
 import { ReviewChip } from './ReviewChip';
+import { PlanEnded } from './PlanEnded';
 import { SessionPanel } from './SessionPanel';
 import { UsageTurns } from './usageTurns';
 import { attemptKey, type ChatId } from './closeAttempts';
@@ -54,6 +55,7 @@ import strings from './Conversation.strings.en.json';
 import s from './Conversation.module.css';
 import { FILE_READ_MAX, readFileBytes } from '../../files/links';
 import { liveTarget } from '../liveTarget';
+import { seesNoPictures } from '../seesPictures';
 
 /** What a chat's own "/" command asks the page for: a chat menu dialog, or a Details tab. */
 type HostAsk = MenuAsk['what'] | 'usage' | 'session';
@@ -70,6 +72,9 @@ export interface ConversationProps {
 }
 
 const NO_DRAFT: readonly DraftFile[] = [];
+/** The files each chat's last send took, the host's own and the page's, by id. It outlives the page, as the kit's record of that send does. */
+const sentWith = new Map<string, string>();
+const fileIds = (source: ActiveSource, atts: readonly A.Att[]): string => [...(source.draftFiles?.() ?? NO_DRAFT), ...atts].map((x) => x.id).sort().join(' ');
 const NO_SOURCE = () => () => {};
 /** The card's "Allow everything in this chat…" ask (kit GateAllowAll), under a plain name the page-anatomy walk reads as a provider. */
 const AllowAllProvider = GateAllowAll.Provider;
@@ -107,8 +112,9 @@ function withHost(src: ActiveSource, host: Host, trim: TrimAttempt | undefined, 
       // The blocks as rewritten above (a stopped chat's saved "Open AI models" stays this chat's own), less the reach line.
       view.blocks = view.blocks.filter((b) => b.key !== 'reach');
       // Nothing of the chat could be read yet (no saved copy): one quiet line says when it shows, never "Reading this chat…"
-      // for as long as the computer cannot answer.
-      if (view.blocks.length === 0) view.blocks = [{ k: 'line', key: 'reach', text: later, tone: 'muted' }];
+      // for as long as the computer cannot answer. An agent that answers, but not for this chat, or a computer whose server ended:
+      // the source's own line, for nothing shows by itself later.
+      if (view.blocks.length === 0) view.blocks = inner.computer.chat || inner.computer.expired ? inner.blocks.filter((b) => b.key === 'reach') : [{ k: 'line', key: 'reach', text: later, tone: 'muted' }];
     }
     if (trim) {
       const blocks = view.blocks.filter(b => !b.trimHold);
@@ -181,27 +187,47 @@ function useShellJobs(source: ActiveSource | null): ReactNode {
 /** The chat's model as its agent reports it, read each time the header shows it with Details closed (Details › Session holds the
  *  live switch and its own read, so the chip never keeps a model a switch made there has replaced). Null until read, and when the
  *  read fails or names none: the chip is then not drawn. An earlier read is dropped as soon as Details opens (or the chat or computer
- *  changes), so closing Details shows no chip until a fresh read answers. `delegated`: the chat runs on Claude Code or Antigravity;
- *  fixed for a chat, so what was read once stays while Details is open. */
-function useHeadModel(at: Target | null, closed: boolean, sid: string, realm: string): { spec: string | null; delegated: boolean } {
+ *  changes), so closing Details shows no chip until a fresh read answers. `member`: the person's own plan the chat runs on (Claude's,
+ *  Google's), null for none; fixed for a chat, so what was read once stays while Details is open. */
+function useHeadModel(at: Target | null, closed: boolean, sid: string, realm: string): { spec: string | null; member: plan.PlanMember | null } {
   const target = closed ? at : null;
   const k = target ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${sid}` : '';
   const [read, setRead] = useState<{ k: string; model: string | null } | null>(null);
   const chat = `${at?.project.id ?? ''}|${at?.container.id ?? ''}|${realm}|${sid}`;
-  const [kind, setKind] = useState<{ chat: string; delegated: boolean } | null>(null);
+  const [kind, setKind] = useState<{ chat: string; member: plan.PlanMember | null } | null>(null);
   useEffect(() => {
     setRead(null);
     if (!target) return;
     let mounted = true;
     void agent.readLive(agent.liveApi(target, realm), sid).then((r) => {
       if (!mounted || r.stale) return;
-      setRead({ k, model: r.live?.model ?? null });
-      if (r.live) setKind({ chat, delegated: r.live.fixed.backend !== 'hoody' });
+      const on = r.live?.fixed.backend;
+      // An Antigravity chat has its model in a field of its own (core live.ts).
+      setRead({ k, model: (on === 'antigravity' ? r.live?.agyModel : r.live?.model) ?? null });
+      if (on) setKind({ chat, member: on === 'hoody' ? null : on === 'antigravity' ? 'antigravity' : 'claude' });
     }, () => undefined);
     return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `k` names the target and the chat
   }, [k]);
-  return { spec: read && read.k === k ? read.model : null, delegated: kind !== null && kind.chat === chat && kind.delegated };
+  return { spec: read && read.k === k ? read.model : null, member: kind !== null && kind.chat === chat ? kind.member : null };
+}
+
+/** The computer's own label of the model a chat on the person's plan runs on, read once in the chat's realm. null until that read
+ *  settled (the chip waits, so no id is shown first); '' when the computer has none, and for a chat on no plan. */
+function usePlanLabel(target: Target | null, realm: string, spec: string | null): string | null {
+  const on = spec === null ? null : plan.planModelOf(spec);
+  const k = target && on ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${on.member}` : '';
+  const [read, setRead] = useState<{ k: string; models: readonly { id: string; label: string }[] } | null>(null);
+  useEffect(() => {
+    if (!target || k === '') return undefined;
+    let live = true;
+    const member = on?.member;
+    void agent.readClaude(agent.agentApi(target, realm)).then((r) => { if (live && !r.stale) setRead({ k, models: (member === 'claude' ? r.set.models : r.agy.models) ?? [] }); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `k` names the target, the realm and the plan
+  }, [k]);
+  if (!on) return '';
+  return read?.k === k ? read.models.find((m) => m.id === on.model)?.label ?? '' : null;
 }
 
 /** Continue on Hoody under a turn that met the limit, with the account's last usage reading. */
@@ -271,8 +297,9 @@ function ConversationOpen({ sid, computer, realm, idEnd = '', pane, onReload }: 
   const ownRow = useChatSessionRow(here && !topRow && (!onTop || topAnswered) ? target : null, realm, sid);
   const row = topRow ? { title: topRow.title, folder: topRow.cwd, agent: topRow.agent ?? '' } : ownRow;
   // The engine's own word on the chat's computer while it cannot serve the chat (ConvComputer), as one key ('' while it can):
-  // `+` a start runs, `!` the last Start was refused. The band below draws it.
-  const readComputer = useCallback(() => { const x = inner?.snapshot().computer; return x ? `${x.k}${x.starting ? '+' : x.refused ? '!' : ''}` : ''; }, [inner]);
+  // `+` a start runs, `!` the last Start was refused, `-` its server ended (no Start), `?` its agent answers, but not for this chat. The
+  // band below draws it.
+  const readComputer = useCallback(() => { const x = inner?.snapshot().computer; return x ? `${x.k}${x.starting ? '+' : x.refused ? '!' : x.expired ? '-' : x.chat ? '?' : ''}` : ''; }, [inner]);
   const computerNow = useSyncExternalStore(inner ? inner.subscribe : NO_SOURCE, readComputer, readComputer);
   // When the chat's computer comes up while the chat is open (first the engine says it cannot serve the chat, then its agent
   // is heard: reachable, its state read), the computer list is read again once, so its status words follow. No word yet is
@@ -458,7 +485,9 @@ function ConversationOpen({ sid, computer, realm, idEnd = '', pane, onReload }: 
   const sourceAt = useRef(new WeakMap<object, ForkAt>());
   if (source && !sourceAt.current.has(source)) sourceAt.current.set(source, { computer, realm, sid, ...(shown ? { id: shown.id } : {}) });
   // The header's model chip: one press opens Details › Session, where the model and how hard it thinks are switched.
-  const { spec: headSpec, delegated } = useHeadModel(here ? target : null, !detailsOpen, sid, realm);
+  const { spec: headSpec, member: planMember } = useHeadModel(here ? target : null, !detailsOpen, sid, realm);
+  const delegated = planMember !== null;
+  const planLabel = usePlanLabel(here ? target : null, realm, headSpec);
   const forkLive = useRef({ source, go, delegated });
   forkLive.current = { source, go, delegated };
   const [forkMenus] = useState(() => {
@@ -524,24 +553,30 @@ function ConversationOpen({ sid, computer, realm, idEnd = '', pane, onReload }: 
   const capAgent = here ? chatAgent(agentList.rows, host.agent) : undefined;
   const chatOnly = !!capAgent && hasNoTools(capAgent);
   // The header names it from the computer's catalogue; the chip waits for that read so it never shows the raw spec first. A
-  // catalogue that cannot be read: named by the spec alone.
+  // catalogue that cannot be read: named by the spec alone. A plan's model is in no catalogue: the plan's own list names it.
   const headWanted = useMemo(() => (headSpec ? [headSpec] : []), [headSpec]);
-  const { evidence: headEvidence } = useModelCatalogue(headSpec ? target : null, { wanted: headWanted, claude: headSpec?.startsWith('claude-code') === true });
+  const headOnPlan = headSpec !== null && plan.planModelOf(headSpec) !== null;
+  const { evidence: headEvidence } = useModelCatalogue(headSpec && !headOnPlan ? target : null, { wanted: headWanted });
   const headPart = headEvidence?.catalogue;
-  const headModel = headSpec && headPart && headPart.state !== 'loading'
-    ? { spec: headSpec, catalogue: headPart.state === 'ok' ? headPart.value.cat : null }
-    : null;
+  const headModel = headSpec === null ? null
+    : headOnPlan ? (planLabel === null ? null : { spec: headSpec, catalogue: null, label: planLabel })
+      : headPart && headPart.state !== 'loading' ? { spec: headSpec, catalogue: headPart.state === 'ok' ? headPart.value.cat : null } : null;
+  // "Show my screen" says it when the list names what this model reads and pictures are not in it.
+  const blind = seesNoPictures(headModel?.catalogue, headSpec);
+  // The chat's plan, for the sentence once it can answer again: the model's name, or the plan's when the model is not read.
+  const planName = plan.planModelName(headSpec ?? plan.planSpec(planMember ?? 'claude', ''), planLabel ?? '');
   // The engine's own word on the chat's computer while it cannot serve the chat (ConvComputer), as one key: the band below.
   // The one recovery band (ComputerBand): the chat's computer looked up and not served (no source), or found and not able to
   // serve the chat now (the source says why). Never the top bar's computer.
   const band = ((): ComputerBandState | null => {
     if (source) {
       if (!found || !computerNow) return null;
-      const k = computerNow.replace(/[+!]$/, '') as ConvComputer['k'];
+      const k = computerNow.replace(/[+!?-]$/, '') as ConvComputer['k'];
       const at = { computer: host.computer, handle: computerSel(found.at) };
-      if (k === 'stopped') return { k, ...at, start: source.startComputer ? () => source.startComputer!() : null, starting: computerNow.endsWith('+'), refused: computerNow.endsWith('!') };
+      if (k === 'stopped') return { k, ...at, start: source.startComputer && !computerNow.endsWith('-') ? () => source.startComputer!() : null, starting: computerNow.endsWith('+'), refused: computerNow.endsWith('!') };
       if (k === 'starting' || k === 'provisioning') return { k, ...at };
-      return { k, ...at, retry: source.reopen ? () => source.reopen!() : null };
+      // Its agent answers, but not for this chat: said of the chat, never "can't reach the agent".
+      return { k: computerNow.endsWith('?') ? 'noSource' : k, ...at, retry: source.reopen ? () => source.reopen!() : null };
     }
     if (!realmOk) return { k: 'otherRealm' };
     // Offline the names' read is held back too: the line that says so, never "reading".
@@ -588,7 +623,7 @@ function ConversationOpen({ sid, computer, realm, idEnd = '', pane, onReload }: 
           tab={tab}
           onTab={setTab}
           onBack={() => go(links.tab)}
-          composer={<LiveComposer source={source} target={attempts} computer={host.computer} onTop={onTop} memoryHref={memoryHref} banded={band !== null} approval={apKey ? <ApprovalMode data={ap} busy={modeFacts ? modeFacts.turn || modeFacts.gate !== 'none' || modeFacts.queued || modeFacts.children || modeFacts.shells : null} setAskFor={setAllAsk} onSent={apNote.sent} {...allOpts} /> : null} review={here && target ? <ReviewChip source={source} target={target} session={sid} realm={realm} details={detailsOpen ? tab ?? 'open' : ''} banded={band !== null} onOpen={() => askHost('autoReview')} /> : null} approvalNote={apNote.note} why={why} askClear={askClear} askHost={askHost} askTurn={askTurn} showAttach={showAttach} onStop={setWorkStop} slashAt={target && here ? { target, realm, cwd: host.folder, sid } : null} mentionAt={target && here && host.folder ? { target, folder: host.folder } : null} />}
+          composer={<LiveComposer source={source} target={attempts} computer={host.computer} computerId={ownId} blind={blind} onTop={onTop} memoryHref={memoryHref} banded={band !== null} approval={apKey ? <ApprovalMode data={ap} busy={modeFacts ? modeFacts.turn || modeFacts.gate !== 'none' || modeFacts.queued || modeFacts.children || modeFacts.shells : null} setAskFor={setAllAsk} onSent={apNote.sent} {...allOpts} /> : null} review={here && target ? <ReviewChip source={source} target={target} session={sid} realm={realm} details={detailsOpen ? tab ?? 'open' : ''} banded={band !== null} onOpen={() => askHost('autoReview')} /> : null} approvalNote={apNote.note} why={why} askClear={askClear} askHost={askHost} askTurn={askTurn} showAttach={showAttach} onStop={setWorkStop} slashAt={target && here ? { target, realm, cwd: host.folder, sid } : null} mentionAt={target && here && host.folder ? { target, folder: host.folder } : null} />}
           takeBackFiles={typeof source.draftFiles === 'function'}
           onTakeBack={(text) => takeBackToDraft(attempts, text)}
           usage={usage ? <UsageTurns source={source} store={usage} /> : undefined}
@@ -604,6 +639,9 @@ function ConversationOpen({ sid, computer, realm, idEnd = '', pane, onReload }: 
           onModel={() => askHost('session')}
           onSwitchModel={here && target ? switchModel : undefined}
           limitOffer={delegated ? <LimitOffer source={source} use={forkMenus.hoody} /> : undefined}
+          signIn={planMember !== null && here && target
+            ? (turn) => <PlanEnded member={planMember} target={target} realm={realm} computer={host.computer} model={planName} turn={turn} onFill={(text) => { takeBackToDraft(attempts, text); }} />
+            : undefined}
           capability={chatOnly ? { tag: t('conv.cap.chatTag'), text: t('conv.cap.chatText', { computer: host.computer }) } : null}
           actions={<ConvMenu source={source} target={here ? target : null} computerName={host.computer} forkWhole={forkMenus.menu} ask={menuAsk} onAskDone={askDone} faqItem={byId.settle} faqLabel={tp('settle.link')} onRenamed={(_name, chat) => reload(chat)} onClosed={reload} onDeleted={(chat, how) => { reload(chat); if (how === 'deleted' && stillHere(chat)) go(links.tab); }} />}
         />
@@ -655,7 +693,7 @@ const attBlock = (typed: string, list: readonly A.Att[], via: 'turn' | 'command'
  *  While a turn runs or an approval waits, nothing stops the person preparing the next message: files are added as at any time, and
  *  a message with an image (which cannot join a running turn: a follow-up carries text) is queued by Send instead of refused
  *  (kit/agent/queuedSend.ts). The queued message is the draft itself; it goes once, by this composer's own send, when the turn is over. */
-function LiveComposer({ source, target, computer, onTop, memoryHref, banded, approval, review, approvalNote, why, askClear, askHost, askTurn, showAttach, onStop, slashAt, mentionAt }: { source: ActiveSource; target: string; computer: string; onTop: boolean; memoryHref: string; banded: boolean; approval: ReactNode; review: ReactNode; approvalNote: ComposerNote | null; why: ReturnType<typeof useWhy>; askClear: (run: () => void) => void; askHost: (what: HostAsk, seed?: string) => void; askTurn: (a: TurnAskOf) => void; showAttach: (dialog: AttachDialogsShown | null) => void; onStop: (s: WorkStop | null) => void; slashAt: SlashAt | null; mentionAt: MentionAt | null }) {
+function LiveComposer({ source, target, computer, computerId, blind, onTop,memoryHref, banded, approval, review, approvalNote, why, askClear, askHost, askTurn, showAttach, onStop, slashAt, mentionAt }: { source: ActiveSource; target: string; computer: string; computerId: string; blind: boolean; onTop: boolean; memoryHref: string; banded: boolean; approval: ReactNode; review: ReactNode; approvalNote: ComposerNote | null; why: ReturnType<typeof useWhy>; askClear: (run: () => void) => void; askHost: (what: HostAsk, seed?: string) => void; askTurn: (a: TurnAskOf) => void; showAttach: (dialog: AttachDialogsShown | null) => void; onStop: (s: WorkStop | null) => void; slashAt: SlashAt | null; mentionAt: MentionAt | null }) {
   const t = useStrings(strings);
   // The usage-limit chip after the add button: only a chat whose agent reported a reading shows it.
   const readLimit = useCallback(() => source.rateLimit?.() ?? null, [source]);
@@ -686,7 +724,11 @@ function LiveComposer({ source, target, computer, onTop, memoryHref, banded, app
       const texts = sent.filter((x): x is A.TextFile => x.kind === 'text');
       const imgs = sent.filter((x): x is A.Img => x.kind === 'image');
       sentRef.current = new Set(sent.map((x) => x.id));
+      sentWith.set(target, fileIds(source, sent));
+      const gen = genRef.current;
       return {
+        // Every file of this send still lies in this chat's box. Once the chat was left its files are gone, and the list is another chat's.
+        held: () => sent.length === 0 || (genRef.current === gen && sent.every((x) => attsRef.current.some((y) => y.id === x.id))),
         parts: {
           ...(imgs.length ? { images: imgs.map((i) => ({ name: i.name, mime: i.media, data: i.data })) } : {}),
           ...(texts.length ? { files: texts.map((f) => { const from = origins.current.get(f.id); return { name: f.name, text: f.text, ...(from ? { from } : {}) }; }) } : {}),
@@ -701,7 +743,7 @@ function LiveComposer({ source, target, computer, onTop, memoryHref, banded, app
         },
       };
     },
-  }), [setAtts]);
+  }), [setAtts, source, target]);
   const { attempts: a, facts: f, action, cap, stopCap, plain, sending, held, canSendText, stopHeld, stopShown, setDraft, send, stop, dismiss } = useConvComposer(source, target, sendFiles);
   const via = action === 'followUp' ? 'command' as const : 'turn' as const;
   // The working bar draws this same Stop: the page holds it while the chat can stop its turn, nothing otherwise (no Stop while the
@@ -872,8 +914,10 @@ function LiveComposer({ source, target, computer, onTop, memoryHref, banded, app
     attCount.current = atts.length;
   }, [atts.length, foundAgain]);
   const notes: ComposerNote[] = [];
+  // "Auto-approve this reply" was given for a message with its files: it rides again only with exactly these (the kit compares the text).
+  const sameFiles = () => (sentWith.get(target) ?? '') === fileIds(source, attsRef.current);
   const sa = a.send, st = a.stop;
-  if (sa?.k === 'notSent' && queued !== 'on') notes.push({ key: 'send', text: t('conv.send.notSent'), warn: true, status: true, sends: { label: t('conv.send.again'), onPress: () => (sa.auto ? press(AUTO, sa.text) : press()) } });
+  if (sa?.k === 'notSent' && queued !== 'on') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), sends: { label: t('conv.send.again'), onPress: () => (sa.auto && sameFiles() ? press(AUTO, sa.text) : press()) } });
   if (sa?.k === 'unresolved') notes.push({ key: 'send', text: t('conv.send.unresolved'), warn: true, status: true });
   if (sa?.k === 'unknown') notes.push({ key: 'send', text: t('conv.send.unknown'), warn: true, status: true, end: <TextButton onPress={dismiss}>{t('conv.send.dismiss')}</TextButton> });
   if (sa?.k === 'dismissed') notes.push({ key: 'send', text: t('conv.send.dismissed'), status: true });
@@ -1005,6 +1049,7 @@ function LiveComposer({ source, target, computer, onTop, memoryHref, banded, app
       addMenu={sources.menu}
       // A screenshot comes from the chat's own computer (whatever the top bar shows), known here once it is found (as its "/" commands are).
       screenshot={{ chat: target, target: slashTarget ?? null, computer, room: A.IMG_MAX - atts.filter((x) => x.kind === 'image').length, max: A.IMG_MAX, refused: attachNo }}
+      show={{ chat: target, room: A.IMG_MAX - atts.filter((x) => x.kind === 'image').length, refused: attachNo, blind }}
       onRemoveAttachment={onRemoveAttachment}
       // Stop is drawn once, at the end of the working bar (or the Needs-you bar) under the transcript, from onStop above.
       stop={null}

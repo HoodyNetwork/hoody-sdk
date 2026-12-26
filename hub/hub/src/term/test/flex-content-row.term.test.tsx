@@ -1,6 +1,6 @@
 // A row sized by its content (`flex: 0 0 auto` in a wrapping row) holding a `flex: 1` child: CSS gives the row its
 // max-content width, so the child shows whole. Yoga summed the children's 0 bases and the row came out 0-1 cells
-// wide (billing Wallet & usage: the GitHub bonus card's ".cardHead > h2 { flex: 1 }" lost "GITHUB BONUS").
+// wide (a card's ".cardHead > h2 { flex: 1 }" lost its title).
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { Box } from '../prim';
@@ -26,13 +26,13 @@ test('a content-sized row (flex: 0 0 auto) holding a flex: 1 heading shows the h
   t = await drawTest(
     <Box dir="column" width={60} height={3}>
       <div className={cls('band')}>
-        <div className={cls('head')}><h2 className={cls('label')}>GITHUB BONUS</h2></div>
+        <div className={cls('head')}><h2 className={cls('label')}>WALLET TOTAL</h2></div>
         <p className={cls('note')}>$10.00 in credit.</p>
       </div>
     </Box>, { width: 60, height: 3 });
   const f = await t.settle();
-  expect(f).toContain('GITHUB BONUS');
-  expect(f).toMatch(/GITHUB BONUS\s+\$10\.00 in credit\./);
+  expect(f).toContain('WALLET TOTAL');
+  expect(f).toMatch(/WALLET TOTAL\s+\$10\.00 in credit\./);
 });
 
 test('a row with a width of its own keeps its basis-0 child filling that width (unchanged)', async () => {

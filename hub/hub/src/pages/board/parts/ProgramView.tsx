@@ -308,7 +308,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
           headExtra={headExtra}
           cardActions={
             <>
-              {info.state === 'gone' && (
+              {(info.state === 'gone' || info.maxNumber !== undefined) && (
                 <Button variant="primary" onPress={() => setPicking(true)}>
                   {t('tile.pickAnother')}
                 </Button>

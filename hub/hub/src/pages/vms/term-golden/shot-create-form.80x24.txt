@@ -1,24 +1,24 @@
  New VM inside atlas                                                  [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │         What you get                                                      │█
- │         A Linux VM inside atlas.                                          │█
- │                                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘
-
- 2 GB RAM · 2 CPUs · 20 GB disk · UEFI · Screen on
-
- ── The VM ───────────────────────────────────────────────────────────────────
-
- Name                            ┃  my-vm
- Lower-case letters, digits and
- hyphens. It cannot be changed
- later.
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃  my-vm                                     █
+ Lower-case letters, digits and                                               █
+ hyphens. It cannot be changed                                                █
+ later.                                                                       ▀
 
 
  ─────────────────────────────────────────────────────────────────────────────
  System
- Sets sizes and start settings. The system itself comes from what you pick
+ Sets the sizes and start settings. You pick what to install below.
+
+ (•) Linux
+     2 GB RAM · 2 CPUs · 20 GB disk · UEFI
+ ( ) Windows 11
+     4 GB RAM · 2 CPUs · 64 GB disk · UEFI with Secure Boot
+ ( ) Windows Server
+     4 GB RAM · 2 CPUs · 64 GB disk · UEFI
+ ( ) Other
+     2 GB RAM · 2 CPUs · 20 GB disk · UEFI
  ──────────────────────────────────────────────────────────────────────────────
                                                            [Cancel]  Create VM

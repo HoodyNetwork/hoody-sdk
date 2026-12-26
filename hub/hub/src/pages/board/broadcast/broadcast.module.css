@@ -80,7 +80,11 @@
   white-space: nowrap;
 }
 
-:global(*):has(> .away[data-at-bottom]) :global(:is([role='dialog'], [role='alertdialog'])) {
+/* The overlay's root says itself that the bar sits in it (Broadcast.tsx, `data-away-bar`). It is never found with
+   `*:has(> .away)`: with no name on that element the browser asks every element around every dialog and header, up to the
+   whole document, and then works out the whole page's styles again at each hover (app/conformance.openhas.test.ts). The
+   attribute stands twice or three times for the weight the rules had with :has, so they still win where they won. */
+:global([data-away-bar][data-away-bar='bottom']) :global(:is([role='dialog'], [role='alertdialog'])) {
   padding-block-end: calc(var(--ctl-h) + 2 * var(--sp-1) + 2 * var(--bw) + 2 * var(--sp-2));
 }
 
@@ -103,11 +107,11 @@
 }
 
 /* One width for the bar and the header's reserve: the dot, the gaps and a 44 px "Stop". */
-:global(*):has(> .away[data-in-overlay][data-phone]) {
+:global([data-away-bar][data-away-bar][data-away-bar='phone']) {
   --away-w: 7.5rem;
 }
 
-:global(*):has(> .away[data-in-overlay][data-phone]) :global(header) {
+:global([data-away-bar][data-away-bar][data-away-bar='phone']) :global(header) {
   padding-inline-end: calc(var(--away-w) + var(--sp-2));
 }
 

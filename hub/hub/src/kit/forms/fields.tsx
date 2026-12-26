@@ -21,6 +21,7 @@ import {
 } from 'react-aria-components';
 import { IconButton, ReasonTip, cx, softDisabled, softDisabledProps, useReasonTip } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
+import { hasRtl, latinDir } from '../data/latinDir';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
@@ -30,6 +31,7 @@ import b from './fieldBox.module.css';
 import s from './fields.module.css';
 import { useFieldLock } from './lock';
 import { describedProps } from './described';
+import { framePress } from './framePress';
 import { isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
@@ -142,10 +144,14 @@ export function TextField({ label, description, errorMessage, className, placeho
   const boxed = Boolean(prefix || suffix);
   const line = appearance === 'line' && !multiline && !boxed;
   const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, multiline && rest.isReadOnly && rows <= 2 && s.readCompact, mono && s.mono, line && b.line);
+  // Code (`mono`: a timer, a command, a path) reads from the left in every language, its example too; somebody's own words
+  // in a large box read in their own direction. An empty box whose example is a sentence of the page keeps the page's. On a
+  // right-to-left page a line typed in Latin letters ("_dmarc", an address) reads from the left too, its example as well.
+  const dir = mono ? (rest.value || !hasRtl(placeholder ?? '') ? 'ltr' : undefined) : multiline && rest.value ? 'auto' : latinDir(rest.value || placeholder);
   const control = (
-    <div className={boxed ? cx(b.box, s.slotBox) : s.control}>
+    <div {...(boxed ? framePress(ref) : {})} className={boxed ? cx(b.box, s.slotBox) : s.control}>
       {prefix && <div className={s.prefix}>{prefix}</div>}
-      {multiline ? <TextArea ref={ref} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} className={inputClass} placeholder={placeholder} />}
+      {multiline ? <TextArea ref={ref} dir={dir} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} dir={dir} className={inputClass} placeholder={placeholder} />}
       {suffix && <div className={s.suffix}>{suffix}</div>}
     </div>
   );

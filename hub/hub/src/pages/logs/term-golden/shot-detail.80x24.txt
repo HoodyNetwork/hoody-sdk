@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY  Logs  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Logs  Esc
- Files: opened  ● OK                                                       [⋯]█
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │         What happened                                                     │█
- │         Nov 11, 08:46 AM · 68 ms · Visits                                 │█
- │                                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
-                                                                              █
- 19 kinds of problem.                                                         █
-                                                                              █
-                                                                              █
- Request                                                                      █
- Method           GET  [copy]                                                 █
- Status           200  [copy]                                                 █
- Request ID       e3f5…5d29  [copy]                                           █
- Visitor address  93.184.216.225                                              █
+ Files: opened  ● OK                                                        [⋯]
+ Nov 11, 08:46 AM · 68 ms · Visits
+ 19 kinds of problem.
+
+
+ Request
+ Method           GET  [copy]
+ Status           200  [copy]
+ Request ID       e3f5…5d29  [copy]
+ Visitor address  93.184.216.225
  Program          files  [copy]
  Address          /download/backup.tar.gz  [copy]
 
+
+ Details
+ Level  info  [copy]
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
-                             [Around this moment]  [This computer]   ✦ Explain
+                                              [Around this moment]   ✦ Explain
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

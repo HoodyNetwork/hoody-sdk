@@ -36,99 +36,49 @@ test('Agents: the index is grouped; choosing an agent marks it, puts it in the U
   await expect(page.getByRole('article', { name: /reviewer/ })).toBeHidden();
 });
 
-// A cell's words open the agent; its info icon beside them opens only its tip. The
-// value and its icon stay on one line at a desktop's width, at a phone's (fine and coarse pointer: a coarse one makes
-// the icon a 44 px box) and right to left.
-const tipCases = [
+// Every word of a row opens the agent: no row holds a button of its own. What an agent is good for stands on the very next
+// line under its name and starts where the name starts, in the table and in the narrow list, for a mouse, for a finger and
+// right to left. The agents Hoody starts itself are in a group that is closed at first.
+const rowCases = [
   { at: '1440', width: 1440, touch: false, rtl: false },
   { at: '390', width: 390, touch: false, rtl: false },
   { at: '390 touch', width: 390, touch: true, rtl: false },
   { at: '390 touch rtl', width: 390, touch: true, rtl: true },
 ];
-for (const c of tipCases) {
-  test.describe(`Agents tip at ${c.at}`, () => {
+for (const c of rowCases) {
+  test.describe(`Agents row at ${c.at}`, () => {
     test.use({ viewport: { width: c.width, height: 900 }, hasTouch: c.touch, isMobile: c.touch });
-    test(`Agents: a cell's words open the agent and its icon opens only the tip, at ${c.at}`, async ({ page }) => {
+    test(`Agents: every word of a row opens the agent, and what it is good for stands under its name, at ${c.at}`, async ({ page }) => {
       await gotoHub(page, links.agents);
       if (c.rtl) await page.evaluate(() => void (document.documentElement.dir = 'rtl'));
       const reviewer = index(page).getByRole('row', { name: /reviewer/ });
-      const words = reviewer.getByText(agentStrings['tools.cell.every'], { exact: true });
+      // A table's cell and a narrow list's line hold the same words; the one drawn is the visible one.
+      const words = reviewer.getByText('Reviews a change before it ships', { exact: true }).filter({ visible: true });
       // The first visit loads the lazy Agents screen: on a busy machine that is past 7 s (as the reload above).
-      await expect(words).toBeVisible({ timeout: 20_000 });
-      const icon = reviewer.getByRole('button', { name: `About ${agentStrings['col.tools']}: ${agentStrings['tools.cell.every']}` });
-      // One line: the words are one line box; the icon sits beside them (vertical centres within a few px), after them in
-      // the reading direction.
-      const line = await words.evaluate((cell) => {
-        const text = [...cell.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
-        if (!text) return null;
+      await expect(words).toHaveCount(1, { timeout: 20_000 });
+      await expect(reviewer.getByRole('button')).toHaveCount(0);
+      await expect(index(page).getByRole('row', { name: /^bot/ })).toHaveCount(0);
+      await expect(index(page).getByRole('button', { name: new RegExp(`^${agentStrings['group.owned']}`) })).toHaveAttribute('aria-expanded', 'false');
+      const line = await words.evaluate((el) => {
         const r = document.createRange();
-        r.selectNodeContents(text);
-        const rects = [...r.getClientRects()];
-        const b = cell.querySelector('button')!.getBoundingClientRect();
+        r.selectNodeContents(el);
         const t = r.getBoundingClientRect();
-        const rtl = getComputedStyle(cell).direction === 'rtl';
-        return { lines: rects.length, dy: Math.abs(t.top + t.height / 2 - (b.top + b.height / 2)), after: rtl ? b.right <= t.left + 1 : b.left >= t.right - 1, rtl, w: b.width, x: t.left + t.width / 2, y: t.top + t.height / 2, l: t.left, r: t.right, top: t.top, rail: !!cell.closest('[data-rail]') };
+        // The words themselves keep their own direction (a bdi: an agent's line may be English); the line they stand in has the page's.
+        return { lines: r.getClientRects().length, rtl: getComputedStyle(el.parentElement!).direction === 'rtl', x: t.left + t.width / 2, y: t.top + t.height / 2, l: t.left, r: t.right, top: t.top, rail: !!el.closest('[data-rail]') };
       });
-      expect(line, 'the words are the cell\'s own text').not.toBeNull();
-      expect(line!.rtl, 'the page direction applied').toBe(c.rtl);
-      expect(line!.lines, 'the words on one line').toBe(1);
-      expect(line!.dy, 'the icon beside the words').toBeLessThan(4);
-      expect(line!.after, 'the icon after the words').toBe(true);
-      if (c.touch) expect(line!.w, 'a coarse pointer gets the 44 px icon box').toBeGreaterThanOrEqual(44);
-      // In a table the status words stay level with the agent's name (the taller icon box never pushes them down the
-      // row). In a rail (the narrow list: rows read as two lines) they are the row's second line: just under
-      // the name, starting where it starts.
+      expect(line.rtl, 'the page direction applied').toBe(c.rtl);
+      expect(line.lines, 'the words on one line').toBe(1);
+      expect(line.rail, 'a rail at a phone width only').toBe(c.width < 600);
+      // On the very next line, no line between them, and starting where the name starts.
       const name = (await reviewer.locator('bdi', { hasText: 'reviewer' }).boundingBox())!;
-      const nameMid = name.y + name.height / 2;
-      expect(line!.rail, 'a rail at a phone width only').toBe(c.width < 600);
-      if (!line!.rail) expect(Math.abs(nameMid - line!.y), 'the words level with the name').toBeLessThan(4);
-      else {
-        // Below the name, and with no room for a line between them: the gap from the name's bottom to the words' top is less
-        // than one name line (8 px on a fine pointer, 16 px on a coarse one, where the line holds the 44 px icon box).
-        const gap = line!.top - (name.y + name.height);
-        expect(gap, 'the words on the line under the name').toBeGreaterThanOrEqual(-1);
-        expect(gap, 'the words on the very next line, no line between').toBeLessThan(name.height);
-        const startGap = c.rtl ? Math.abs(name.x + name.width - line!.r) : Math.abs(name.x - line!.l);
-        expect(startGap, 'the words start where the name starts').toBeLessThan(4);
-      }
-      // Every icon is whole: the points a press lands on (its centre and both edges) are the icon itself, never a spot
-      // an ellipsis or the cell's edge cut away (the longest words: "Default tools", "Built in, locked").
-      const clipped = await index(page).evaluate((table) =>
-        [...table.querySelectorAll<HTMLElement>('button[aria-label^="About "]')]
-          .filter((b) => {
-            const r = b.getBoundingClientRect();
-            const hit = (x: number) => b.contains(document.elementFromPoint(x, r.top + r.height / 2));
-            return r.width === 0 || !hit(r.left + 2) || !hit(r.left + r.width / 2) || !hit(r.right - 2);
-          })
-          .map((b) => b.getAttribute('aria-label')),
-      );
-      expect(clipped, 'no tip icon cut off by its cell').toEqual([]);
-      // Every icon's taps stay in its own row: its box lies inside the row, and the point just above it is still that
-      // row, never the row or group header above (a 44 px box hanging over a 20 px line would fail here). Below, a
-      // line-2 icon may end on the row's edge: the row keeps (44 - 20) / 2 px of padding for it (.listCell).
-      const spills = await index(page).evaluate((table) =>
-        [...table.querySelectorAll<HTMLElement>('button[aria-label^="About "]')]
-          .filter((b) => {
-            const row = b.closest<HTMLElement>('[role="row"], li, tr')!;
-            const r = b.getBoundingClientRect();
-            const o = row.getBoundingClientRect();
-            const x = r.left + r.width / 2;
-            const near = (y: number) => row.contains(document.elementFromPoint(x, y));
-            return r.top < o.top - 1 || r.bottom > o.bottom + 1 || !near(r.top - 2);
-          })
-          .map((b) => b.getAttribute('aria-label')),
-      );
-      expect(spills, 'no tip icon reaches past its row').toEqual([]);
-      await page.screenshot({ path: test.info().outputPath(`agents-tip-${c.at.replace(/ /g, '-')}.png`) });
-      if (c.touch) await icon.tap();
-      else await icon.click();
-      await expect(page.getByRole('dialog').getByText(agentStrings['tools.tip.every'])).toBeVisible();
-      await expect(reviewer).not.toHaveAttribute('aria-selected', 'true');
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('article', { name: /reviewer/ })).toBeHidden();
-      // On the words themselves (their text box), not the middle of the cell, which may lie on the icon beside them.
-      if (c.touch) await page.touchscreen.tap(line!.x, line!.y);
-      else await page.mouse.click(line!.x, line!.y);
+      const gap = line.top - (name.y + name.height);
+      expect(gap, 'the words on the line under the name').toBeGreaterThanOrEqual(-3);
+      expect(gap, 'the words on the very next line').toBeLessThan(name.height);
+      const startGap = c.rtl ? Math.abs(name.x + name.width - line.r) : Math.abs(name.x - line.l);
+      expect(startGap, 'the words start where the name starts').toBeLessThan(4);
+      await page.screenshot({ path: test.info().outputPath(`agents-row-${c.at.replace(/ /g, '-')}.png`) });
+      if (c.touch) await page.touchscreen.tap(line.x, line.y);
+      else await page.mouse.click(line.x, line.y);
       // The agent opens (at 390 its detail takes the place of the list).
       await expect(page).toHaveURL(/#\/ai\/agents\/reviewer$/);
       await expect(page.getByRole('article', { name: /reviewer/ })).toBeVisible();
@@ -149,7 +99,7 @@ test('Connections: the accounts list; Use this account moves In use; Log out… 
   await gotoHub(page, links.connections);
   await expect(page.getByRole('heading', { level: 1, name: strings['connections.title'] })).toBeVisible();
   await expect(ghRow(page, 'ada')).toContainText(ghStrings.active);
-  await expect(ghRow(page, 'ada')).toContainText(ghStrings['health.ok']);
+  await expect(ghRow(page, 'ada')).toContainText(ghStrings['health.help.ok']);
   await ghRow(page, 'ada-work').getByRole('button', { name: ghStrings['action.use'] }).click();
   await expect(ghRow(page, 'ada-work')).toContainText(ghStrings.active);
   await expect(ghRow(page, 'ada')).not.toContainText(ghStrings.active);

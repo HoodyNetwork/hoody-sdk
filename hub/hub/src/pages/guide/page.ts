@@ -23,5 +23,5 @@ export default definePage({
     { id: 'keys', label: 'cmd.keys', to: '/guide#keys', keywords: ['shortcuts', 'keyboard'] },
   ],
   // Skills and SDK in the top bar, before the account menu (hidden on the phone: see parts/TopBarLinks.tsx).
-  topBar: { id: 'links', load: () => import('./parts/TopBarLinks') },
+  topBar: { id: 'links', zone: 'brand', load: () => import('./parts/TopBarLinks') },
 });

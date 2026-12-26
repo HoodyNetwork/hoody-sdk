@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, renderPage, screen, userEvent, within } from '@app/testing';
 import { kvmAction, kvmFactsOfRow } from '../vms/links';
-import { DEFAULT_FORM, check, kvmShared, type CreateForm } from './create-logic';
+import { DEFAULT_FORM, check, kvmShared, noRamdisk, type CreateForm } from './create-logic';
 import { computers } from './fixtures';
 import page from './page';
 import YourComputer from './widget';
@@ -127,6 +127,17 @@ describe('Get a computer: KVM needs a bare-metal server', () => {
     const f = kvmFactsOfRow({ id: base.id, name: base.name, status: 'stopped', kvm: false, server: { id: PAID_ID, paid_subserver: true, is_free: false } });
     expect(f && kvmAction(f)).toEqual({ kind: 'blocked', reason: 'shared' });
   });
+
+  it('a RAM disk is asked for on shared hardware only: a rented machine is sent false, an unknown kind is left to the API', () => {
+    expect(servers.map((x) => noRamdisk(x))).toEqual([false, false, true, false]);
+    expect(noRamdisk(undefined)).toBe(false);
+    const sent = (id: string, ramdisk: boolean) => {
+      const r = check(form(id, { kvm: false, ramdisk }), servers);
+      return r.ok ? r.body.ramdisk : 'refused';
+    };
+    expect(servers.map((x) => sent(x.id, true))).toEqual([undefined, undefined, false, undefined]);
+    expect(servers.map((x) => sent(x.id, false))).toEqual([false, false, false, false]);
+  });
 });
 
 describe('the summary strip on a paid plan\'s server', () => {
@@ -202,7 +213,29 @@ describe('Get a computer on a paid plan\'s server: the KVM switch', () => {
     expect(sw.matches(':disabled, [aria-disabled="true"]')).toBe(true);
     expect(within(d).getByText(strings['create.error.kvmShared'])).toBeInTheDocument();
     expect(within(d).queryByText(strings['create.kvmHelp'])).toBeNull();
+    // The RAM disk is the other way round: shared hardware has one.
+    const ram = within(d).getByRole('switch', { name: strings['create.ramdisk'] });
+    expect(ram).toBeChecked();
+    expect(ram).toBeEnabled();
+    expect(ram).toHaveAccessibleDescription(strings['create.ramdiskHelp']);
   }, 40000);
+});
+
+describe('Get a computer on a rented server: the RAM disk switch', () => {
+  it('is off and greyed out with the reason, and comes back on with a server that has one', async () => {
+    await renderPage(page, { path: '/computers?get=1' });
+    const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
+    await userEvent.click(await within(d).findByRole('radio', { name: /Swift Otter/ }, { timeout: 20000 }));
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+    const ram = () => within(d).getByRole('switch', { name: strings['create.ramdisk'] });
+    expect(ram()).toBeDisabled();
+    expect(ram()).not.toBeChecked();
+    expect(ram()).toHaveAccessibleDescription(strings['ramdisk.rented']);
+    await userEvent.click(within(d).getByRole('radio', { name: /Vivid Hawk/ }));
+    expect(ram()).toBeEnabled();
+    expect(ram()).toBeChecked();
+    expect(ram()).toHaveAccessibleDescription(strings['create.ramdiskHelp']);
+  }, 60000);
 });
 
 describe('a paid plan\'s server is named by its own name in the list and on the cards', () => {

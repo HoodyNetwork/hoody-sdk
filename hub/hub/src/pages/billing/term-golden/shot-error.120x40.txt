@@ -5,36 +5,36 @@
  Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │
- Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Demo                  │  │                                           │  │  GitHub bonus                             │█
- Vault                 │  │    Available balance                      │  │ Claim $10.00 in wallet credit.            │█
-                       │  │                                           │  │ [Claim bonus] GitHub account: @octocat    │█
-On this computer       │  │                                           │  │ One bonus per Hoody account and per       │█
- Programs              │  │   ✗ Couldn't read your balances.          │  │ GitHub account.                           │█
- Schedules             │  │     No answer from the server. Check      │  │                                           │█
- Scripts               │  │     your connection, then try again.      │  │                                           │█
- Logs                  │  │     [Try again]                           │  │                                           │█
- Tunnels               │  │     ▸ Details                             │  │                                           │█
- Notes                 │  │   Review AI usage Your reservations       │  │                                           │█
- AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
- VMs                   │                                                                                              █
-                       │                                                                                              █
-                       │  Your servers                                                                                █
+ Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │  │                                                                                          │█
+ Vault                 │  │    Available balance                                                                     │█
+                       │  │                                                                                          │█
+On this computer       │  │   ✗ Couldn't read your balances.                                                         │█
+ Programs              │  │     No answer from the server. Check your connection, then try again.                    │█
+ Schedules             │  │     [Try again]                                                                          │█
+ Scripts               │  │     ▸ Details                                                                            │█
+ Logs                  │  │   Review AI usage Your reservations                                                      │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Your servers                                                                                █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                             [↻ Refresh]█
                        │                                                                                              █
                        │                                                                                              █
-Account                │  ✗ Your servers                                                                              █
-▌Plans & Billing       │    Couldn’t refresh paid plans.                                                              ▀
- Referrals             │    [Try again]
- Keys and tokens       │    ▸ Details
- API                   │
- Notifications       2 │
- Account               │
-                       │  AI usage & limits
- + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Guide                 │
- Support               │  ✗ Couldn't read your AI usage.
-                       │    No answer from the server. Check your connection, then try again.
-hub.example.test       │    [Try again]
+                       │  ✗ Your servers                                                                              █
+                       │    Couldn’t refresh paid plans.                                                              █
+Account                │    [Try again]                                                                               █
+▌Plans & Billing       │    ▸ Details                                                                                 █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications       2 │  AI usage & limits                                                                           █
+ Account               │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+                       │                                                                                              █
+ + Rent servers        │  ✗ Couldn't read your AI usage.                                                              █
+ Guide                 │    No answer from the server. Check your connection, then try again.                         █
+ Support               │    [Try again]                                                                               █
+                       │    ▸ Details
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

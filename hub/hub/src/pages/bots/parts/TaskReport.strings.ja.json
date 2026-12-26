@@ -1,0 +1,17 @@
+{
+  "report.done": "完了",
+  "report.failed": "失敗",
+  "report.stopped": "停止済み",
+  "report.showAll": "すべて表示",
+  "report.showAllOne": "すべて表示：{{title}}",
+  "report.showLess": "表示を減らす",
+  "report.showLessOne": "表示を減らす：{{title}}",
+  "report.open": "タスクを開く",
+  "report.openOne": "タスクを開く：{{title}}",
+  "report.newTab": "新しいタブで開く",
+  "report.newTabOne": "新しいタブで開く：{{title}}",
+  "report.copy": "レポートをコピー",
+  "report.cut": "レポートはここで切れています。",
+  "report.cutOpen": "レポートはここで切れています。続きはタスクを開いて読めます。",
+  "report.key": "最新のレポートの表示を増やす、または減らす"
+}

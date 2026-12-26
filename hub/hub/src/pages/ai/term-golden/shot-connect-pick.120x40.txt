@@ -2,39 +2,39 @@
  Home                  │ Connect an account                                                                   [× Close]
  Computers             │ Pick a provider. Your key stays on this computer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ Use your own account                                                                         █
- Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Board                 │ │ ( ) Claude account                         │ │ ( ) OpenAI account                         │█
- Demo                  │ │     Not set up yet                         │ │     Sign in with ChatGPT                   │█
- Vault                 │ │     via Claude Code                        │ │     OpenAI models                          │█
-                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
-On atlas ▾             │ Answers run on your own plan, not on Hoody AI credit.                                        █
- Programs              │                                                                                              █
- Schedules             │ Connected                                                                                    █
- Scripts               │                                                                                              █
- Logs                  │  H   Hoody AI                                                                         [View] █
- Tunnels               │  2 models · Included with Hoody                                                              █
- Notes                 │                                                                                              █
-▌AI    Waiting for you │                                                                                              █
- VMs                   │  O   OpenAI                                                                         [Set up] █
-                       │  2 models · ChatGPT sign-in or API key                                                       █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │ Suggested                                                                                    █
-                       │                                                                                              █
-                       │  A   Anthropic                                                                      [Set up] █
-Account                │  1 model · Claude account or API key                                                         █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  G   Google Gemini                                                                  [Set up] █
- API                   │  1 model · API key                                                                           █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  O   OpenRouter                                                                     [Set up] █
- + Rent servers        │  1 model · OpenRouter sign-in or API key                                                     █
+ Bots                  │
+ Email               3 │ Use your own account
+ Domains               │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ Board                 │ │ ( ) Claude                 │ │ ( ) Google                 │ │ ( ) OpenAI                 │
+ Demo                  │ │     Sign in at Claude      │ │     Not set up yet         │ │     Your key               │
+ Vault                 │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │
+                       │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+On atlas ▾             │ Sign in, or use an API key. Hoody AI credit isn't used.
+ Programs              │
+ Schedules             │ Connected
+ Scripts               │
+ Logs                  │  H   Hoody AI                                                                          [View]
+ Tunnels               │  2 models · Included with Hoody
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │ Suggested
+                       │
+                       │  O   OpenRouter                                                                      [Set up]
+                       │  1 model · OpenRouter sign-in or API key
+                       │
+                       │
+                       │  X   Xiaomi MiMo                                                                     [Set up]
+Account                │  1 model · API key
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │ Other ways
+ API                   │ [Your own endpoint]
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
-                       │  X   Xiaomi MiMo                                                                    [Set up]
-hub.example.test       │  1 model · API key
+                       │
+hub.example.test       │
  Page shortcuts paused

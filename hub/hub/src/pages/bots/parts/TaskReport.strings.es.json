@@ -1,0 +1,17 @@
+{
+  "report.done": "Terminada",
+  "report.failed": "Falló",
+  "report.stopped": "Detenida",
+  "report.showAll": "Mostrar todo",
+  "report.showAllOne": "Mostrar todo: {{title}}",
+  "report.showLess": "Mostrar menos",
+  "report.showLessOne": "Mostrar menos: {{title}}",
+  "report.open": "Abrir tarea",
+  "report.openOne": "Abrir tarea: {{title}}",
+  "report.newTab": "Abrir en una pestaña nueva",
+  "report.newTabOne": "Abrir en una pestaña nueva: {{title}}",
+  "report.copy": "Copiar informe",
+  "report.cut": "El informe se cortó aquí.",
+  "report.cutOpen": "El informe se cortó aquí. Abre la tarea para leer el resto.",
+  "report.key": "Mostrar todo o menos del informe más reciente"
+}

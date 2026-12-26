@@ -32,6 +32,8 @@ export function changeText(t: T, c: Change, secondsLeft?: number): string | null
       return t('held.body');
     case 'not_sent':
       return notSentText(t, c.why);
+    case 'refused':
+      return t(c.why === 'gone' ? 'problem.gone' : 'notSent.changed');
     case 'failed':
       return problemText(t, c.problem, secondsLeft);
     case 'stale':

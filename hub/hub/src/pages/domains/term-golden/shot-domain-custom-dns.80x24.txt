@@ -12,8 +12,8 @@
  Records added by Point at a computer or Email are locked here; change
  them there.
  / Search               Filters ▾         1 record  [↻ Refresh]  View options ▾
-   Name ↑                  Type    Value                      Cache time
-   www                     CNAME   p-91ab0e.example.net       1 hour          ⋯
+   Name ↑                   Type        Value
+   www                      CNAME       p-91ab0e.example.net                  ⋯
    Added by Point · locked
 
 

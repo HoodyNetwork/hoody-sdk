@@ -355,7 +355,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   const o = opts ?? {};
   if (o.model !== undefined && !is(MODEL, o.model)) return null;
   if (o.agent !== undefined && !is(AGENT, o.agent)) return null;
-  if (o.claude !== undefined && (o.model !== undefined || typeof o.claude.model !== 'string' || (o.claude.model !== '' && !is(MODEL, o.claude.model)))) return null;
+  if (o.claude !== undefined && (o.model !== undefined || typeof o.claude.model !== 'string' || (o.claude.model !== '' && !is(MODEL, o.claude.model) && !agent.claudeModelOf(o.claude.model)))) return null;
   if (o.antigravity !== undefined && (o.model !== undefined || o.claude !== undefined || typeof o.antigravity.model !== 'string' || (o.antigravity.model !== '' && !(is(MODEL, o.antigravity.model) && o.antigravity.model.startsWith('antigravity/'))))) return null;
   if (o.antigravity?.effort !== undefined && !(agent.AGY_EFFORTS as readonly string[]).includes(o.antigravity.effort)) return null;
   if (o.cwd !== undefined && !absFolder(o.cwd)) return null;
@@ -426,6 +426,8 @@ export function cancelBody(turnId: unknown): { turn_id: string } | null {
 }
 
 export interface Question { id: string; category: string; question: string; options: string[] }
+/** One choice of a workflow's question: `title` is the answer as the agent takes it, `input` that the person's own words go with it. */
+export interface AnswerChoice { title: string; description: string; input: boolean }
 export interface Gate {
   kind: 'confirm' | 'question';
   invalid?: true;
@@ -447,6 +449,8 @@ export interface Gate {
   // question
   question?: string;
   options?: string[];
+  /** The only answers this question takes (a workflow's `rich_options`; `options` is null then). Absent: options or free text. */
+  choices?: AnswerChoice[];
   placeholder?: string;
   questions?: Question[];
 }
@@ -476,11 +480,22 @@ export function confirmBody(gate: Partial<Gate> | null | undefined, choice: unkn
   }
   return b;
 }
-export interface AnswerBody { gate_id: string; generation: number; answer?: string; answers?: Record<string, string> }
-// answer: a string for a single question, or {questionId: answer} for a batch (every question).
+/** What a person answers: words, one answer per question id, or one of the question's own choices (`text`: the words it asks for). */
+export type AnswerValue = string | Record<string, string> | { choice: string; text?: string };
+/** `text`: the person's words beside a choice that asks for them; `answer` is that choice's title. */
+export interface AnswerBody { gate_id: string; generation: number; answer?: string; text?: string; answers?: Record<string, string> }
+// answer: a string for a single question, {questionId: answer} for a batch (every question), or {choice, text?} for a question
+// that takes only its choices (the agent refuses anything else and keeps the question parked).
 export function answerBody(gate: Partial<Gate> | null | undefined, answer: unknown): AnswerBody | null {
   if (!gate || gate.kind !== 'question' || !seg(gate.id) || !safeInt(gate.generation)) return null;
   const b: AnswerBody = { gate_id: gate.id, generation: gate.generation };
+  if (gate.choices) {
+    const c = isObj(answer) ? gate.choices.find((x) => x.title === answer.choice) : undefined;
+    if (!c || !isObj(answer)) return null;
+    b.answer = c.title;
+    if (c.input && typeof answer.text === 'string' && /\S/.test(answer.text)) b.text = answer.text;
+    return b;
+  }
   if (gate.questions) {
     if (!isObj(answer)) return null;
     const out: Record<string, string> = {};
@@ -523,6 +538,11 @@ function strList(v: unknown, max: number): string[] {
   for (let i = 0; i < v.length && out.length < max; i++) if (typeof v[i] === 'string') out.push(v[i] as string);
   return out;
 }
+/** A question's own choices; an entry without a title could not be answered with, so it is left out. */
+function choicesOf(v: unknown): AnswerChoice[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x): AnswerChoice[] =>(isObj(x) && typeof x.title === 'string' && /\S/.test(x.title) ? [{ title: x.title, description: str(x.description), input: x.has_user_input === true }] : [])).slice(0, 32);
+}
 function invalidGate(kind: Gate['kind']): Gate {
   return { kind, invalid: true, id: '', generation: -1, cause: '', risk: '', leaseRequired: false, dnum: null };
 }
@@ -559,6 +579,10 @@ export function gateOf(ref: unknown, kind: Gate['kind'], payload: unknown): Gate
         qs.push({ id: q.id, category: str(q.category), question: str(q.question), options: strList(q.options, 32) });
       }
       g.questions = qs;
+    } else {
+      // A batch replaces the single question, choices included.
+      const choices = choicesOf(p.rich_options);
+      if (choices.length) g.choices = choices;
     }
   }
   // `leaseRequired` blocks nothing by itself: the page takes the chat's approver lease for a parked card, and the capability table lets
@@ -719,7 +743,22 @@ export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 
 }
 export interface Envelope { seq: number; incarnation?: string; turn_id?: string; gate?: unknown; event: { type: string; data?: unknown } }
 export interface Decision { requestId: string; gateId: string; generation: number }
-export interface Terminal { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean }
+export interface Terminal extends Unsaved { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean; unstarted?: true }
+/** Whether an interrupted turn's receipt proves that none of its work began: the agent took the message (accepted_at) and never handed
+ *  it on (every turn that ran names dispatched_at), nothing it did may stand, and the agent does not go on with it by itself. A field
+ *  that says otherwise, or that cannot be read, proves nothing: the turn then reads as one whose steps may have run. */
+const unstartedOf = (r: Rec): { unstarted?: true } => (r.state === 'interrupted' && RFC3339.test(str(r.accepted_at)) && r.dispatched_at === undefined
+  && (r.effects_may_have_occurred === undefined || r.effects_may_have_occurred === false)
+  && (r.continuation === undefined || r.continuation === 'none') && r.continued_by === undefined ? { unstarted: true } : {});
+/** Whether anything of the turn reached this page: a step, text, a finished request, a run, or a question that was answered. */
+export function sawWork(s: AskState): boolean {
+  return s.stepsTotal > 0 || s.streamDone > 0 || s.runs.length > 0 || s.resolved !== null || s.segs.some((x) => x !== '');
+}
+/** The agent says the ended turn is not in its saved record (`history_save` other than "saved"): no read brings it. Absent: it is, or
+ *  the agent did not say. */
+interface Unsaved { unsaved?: true }
+const NOT_SAVED: ReadonlySet<string> = new Set(['failed', 'unknown', 'none']);
+const unsavedOf = (v: unknown): Unsaved => (typeof v === 'string' && NOT_SAVED.has(v) ? { unsaved: true } : {});
 export interface AskState {
   /** Reopened from a local record only. The first matching receipt or accepted turn event confirms it. */
   provisional?: true;
@@ -759,7 +798,7 @@ export interface AskState {
   /** Foreground event.stream_done frames this turn reported, whatever their counts (none, unreadable, a usage_only total): each is a
    *  finished request, which Details > Usage reads again for (C.usageRev), even when it adds no row of `responses`. */
   streamDone: number;
-  done: { outcome: string; code: string } | null;
+  done: ({ outcome: string; code: string } & Unsaved) | null;
   discarded: boolean;
   terminal: Terminal | null;
   stopping: boolean;
@@ -808,6 +847,9 @@ export interface AskState {
   /** Where this page lost events of a history it has left behind (or before it saw any event of this one): no replay of this history
    *  covers that loss, so unsureTo never goes below it. */
   unsureHard: TextPos | null;
+  /** The agent said that output of this turn is missing (event.replay_gap): it was never sent, so no replay brings it. The turn goes
+   *  on with what comes; once it completed, the saved transcript tells it whole (conv.ts fromRecord). */
+  hole: boolean;
   /** Stretches of this incarnation's seqs this page missed (a replay gap, a lost stream, a replay that did not cover), each with where
    *  the text stood then (`at`) and where the response that had just ended or was streaming starts (`resp`, null: nothing to settle):
    *  a late event of a stretch (a later replay brings it, at a seq already passed) is placed there (a filtered retry takes that
@@ -886,7 +928,7 @@ export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loo
     gate: null, gateSrc: null, gateAt: null, decision: null, onceOnly: false, resolved: null,
     error: null, cost: null, responses: [], responsesSkipped: 0, streamDone: 0,
     done: null, discarded: false, terminal: null,
-    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], runs: [], respAt: { seg: 0, len: 0, replyLen: 0, cut: false }, lastResp: null, lastDoneEmpty: false, doneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, prevDoneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, replayedTo: null, unsureTo: null, unsureHard: null, missed: [], rejectPending: false, rejectFrom: null, rejectWhy: 'rejected', acceptedTo: null, carried: [], cancelFrom: null, cancelChecked: false, gapWithheld: false, replayAt: null, replayAnchor: null, placed: [], bareFlushes: 0, doneRetired: false, reviewSeg: null, ended: false,
+    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], runs: [], respAt: { seg: 0, len: 0, replyLen: 0, cut: false }, lastResp: null, lastDoneEmpty: false, doneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, prevDoneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, replayedTo: null, unsureTo: null, unsureHard: null, hole: false, missed: [], rejectPending: false, rejectFrom: null, rejectWhy: 'rejected', acceptedTo: null, carried: [], cancelFrom: null, cancelChecked: false, gapWithheld: false, replayAt: null, replayAnchor: null, placed: [], bareFlushes: 0, doneRetired: false, reviewSeg: null, ended: false,
     epoch: 0, retired: [], gateRev: 0, replyDropped: false, stateLeftOut: false,
     closed: [], gapNext: false,
   };
@@ -1531,6 +1573,11 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
     case 'event.compacted':
       s.compacting = false;
       return;
+    case 'event.replay_gap':
+      // Output is missing right here (the agent's own word): what came before is unsure, and no replay covers it.
+      s.hole = true;
+      s.unsureHard = s.unsureTo = posNow(s);
+      return;
     case 'event.tool_call': {
       if (d.helper_id) return;
       s.compacting = false;
@@ -1638,7 +1685,7 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       return;
     case 'event.agent_done':
       // The turn stopped running: its receipt, not this frame, says how it ended.
-      s.done = { outcome: str(d.outcome), code: str(d.error_code) };
+      s.done = { outcome: str(d.outcome), code: str(d.error_code), ...unsavedOf(d.history_save) };
       s.runs = R.closedBy(s.runs, isObj(d.workflow_note) ? d.workflow_note.note : undefined, { seg: s.segs.length - 1, step: s.stepsTotal });
       s.gate = null;
       s.compacting = false;
@@ -2042,6 +2089,8 @@ function step(s: AskState, a: Action | null | undefined): AskState {
           state: r.state, code: prior?.code || str(r.error_code),
           retryAt: prior?.retryAt ?? (RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null),
           effects: prior?.effects === true || r.effects_may_have_occurred === true,
+          ...unstartedOf(r),
+          ...unsavedOf(r.history_save),
         };
         // (an agent that stopped sends no end event: its run does not go on; a later end event still says how it ended)
         s.runs = R.closedBy(s.runs, undefined, { seg: s.segs.length - 1, step: s.stepsTotal });
@@ -2200,14 +2249,16 @@ export function resultLink(text: unknown, expect: { host?: string; path?: string
 }
 
 /** The words the person's own "New conversation" asks first, or null when it goes at once: a running task keeps running; a first message that
- *  may have gone through (its Check lives only in this conversation) goes out of view. A running task's words win. */
-export function newAsk(running: boolean, unsure: boolean): 'ask.newConfirm' | 'ask.newConfirmUnsure' | null {
-  return running ? 'ask.newConfirm' : unsure ? 'ask.newConfirmUnsure' : null;
+ *  may have gone through (its Check lives only in this conversation) goes out of view; one not sent (`unsent`: its text stands nowhere else) is
+ *  lost. A running task's words win. */
+export function newAsk(running: boolean, unsure: boolean, unsent: boolean): 'ask.newConfirm' | 'ask.newConfirmUnsure' | 'ask.newConfirmUnsent' | null {
+  return running ? 'ask.newConfirm' : unsure ? 'ask.newConfirmUnsure' : unsent ? 'ask.newConfirmUnsent' : null;
 }
 // ── outcome texts ──────────────────────────────────────────────────────────
 // Keys into strings.en.json ("ask.*").
 const CODE_KEYS: Readonly<Record<string, string>> = {
   no_credentials: 'ask.noModel', session_unconfigured: 'ask.noModel', model_unavailable: 'ask.noModel',
+  auth: 'ask.signInEnded',
   rate_limit: 'ask.rateLimited', quota_wait_too_long: 'ask.rateLimited',
   approval_policy_unsatisfiable: 'ask.policyChanged',
   context_overflow: 'ask.tooLong',
@@ -2216,6 +2267,13 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
 /** Maps a failure code to its translation key. */
 export function failureKey(code: unknown): string {
   return typeof code === 'string' && own(CODE_KEYS, code) ? (CODE_KEYS[code] as string) : 'ask.failed';
+}
+
+/** Whether a refusal says that the turn in its way waits for the person: details.pending_gate describes the question or approval (an
+ *  object; which one it is, the session's own state says). Null, anything but an object, or nothing at all is no such word. */
+function gateInDetails(e: Rec): boolean {
+  const d = isObj(e.details) ? e.details : isObj(e.data) && isObj(e.data.details) ? e.data.details : {};
+  return isObj(d.pending_gate) && !Array.isArray(d.pending_gate) && Object.keys(d.pending_gate).length > 0;
 }
 
 export interface ErrorView { key?: string; unknown?: true; consumed?: true; drop?: true }
@@ -2236,6 +2294,7 @@ export function errorView(e: unknown): ErrorView {
   if ((code === 'auto_review_invalid' && st === 400) || (code === 'auto_review_refused_reviewer' && st === 422)) return { key: 'ask.reviewRefused', consumed: true };
   // The realm's default is Claude Code and it can't start there: nothing was created.
   if (code === 'delegated_agent_unavailable') return { key: 'claude', consumed: true };
+  if (code === 'turn_in_flight' && gateInDetails(e)) return { key: 'ask.busyWaits' };
   if (code === 'gate_parked' || code === 'turn_in_flight' || code === 'session_busy') return { key: 'ask.busy' };
   if (/^realm_|^invalid_realm$/.test(code)) return { key: 'ask.realmNeeded', consumed: true };
   if (st === 404) return { key: 'ask.gone', consumed: true };
@@ -2273,6 +2332,11 @@ export function signInView(r: SignInResult): SignInView {
     case 'ownerUnread': return { prove: false, hold: false, key: 'ask.signOwnerUnread' };
     default: return { prove: false, hold: false, key: 'ask.signFail' };
   }
+}
+/** The Hub can't sign this agent in however often it is asked: the words say where that is done instead (a terminal on the computer,
+ *  its owner, the account itself). It may be done there before the next message. */
+export function signInNotHere(r: SignInResult): boolean {
+  return r.kind === 'notAllowed' || (r.kind === 'refused' && (r.reason === 'disabled' || r.reason === 'notThisBox' || r.reason === 'computerLogin'));
 }
 
 // ── the agent is signed in to another account ──────────────────────────────

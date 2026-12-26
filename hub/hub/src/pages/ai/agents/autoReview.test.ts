@@ -1,7 +1,7 @@
 // The agent's auto_review line: what the Hub reads of it (the agent's own runtime rules), what
 // it agrees to write (the agent's authoring rules), and that a write changes one member's part and nothing else.
 import { describe, expect, it } from 'vitest';
-import { canReview, effective, modelTaken, reviewRules, reviewValues, writeMember, REVIEW_MEMBERS, type MemberRead, type ReviewMember } from './autoReview';
+import { canReview, effective, judgeReviewPick, modelTaken, reviewRules, reviewValues, writeMember, REVIEW_MEMBERS, type MemberRead, type ReviewMember } from './autoReview';
 
 const file = (line: string | null, extra = '') => `---\nname: helper\ntools: none\n${line === null ? '' : `auto_review: ${line}\n`}${extra}---\n\nYou help.\n`;
 const read = (line: string | null) => {
@@ -134,7 +134,7 @@ describe('a write changes one member and nothing else', () => {
   });
 });
 
-// Found in review: places where the Hub's reading or writing parted from the agent's.
+// Places where the Hub's reading or writing could easily part from the agent's.
 describe('the agent\'s reading, at its edges', () => {
   it('a member set twice shows what the agent takes: the last part it can use, the last line', () => {
     expect(read('{enabled: false, enabled: true}').enabled).toEqual({ state: 'twice', uses: true });
@@ -178,5 +178,13 @@ describe('the chooser\'s rules', () => {
   it('a held model that cannot review is never offered back as a fallback', () => {
     expect([...reviewRules('fusion/team').fallback]).not.toContain('fusion/team');
     expect([...reviewRules('openai/gpt-5').fallback]).toContain('openai/gpt-5');
+  });
+  it('Automatic is taken with no model list read; a model is not', () => {
+    const scope = { account: 'a', realm: 'global', computer: 'p|c|s', gen: 1, boot: 'b' };
+    const rules = reviewRules('openai/gpt-5');
+    for (const now of [null, scope]) {
+      expect(judgeReviewPick({ kind: 'inherit' }, null, now, rules)).toEqual({ ok: true, spec: '', unknown: false });
+      expect(judgeReviewPick({ kind: 'model', spec: 'openai/gpt-5', readiness: 'ready', consent: false, scope, seq: 1 }, null, now, rules)).toEqual({ ok: false, spec: 'openai/gpt-5', why: 'unread' });
+    }
   });
 });

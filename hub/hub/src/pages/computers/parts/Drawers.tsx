@@ -2,10 +2,10 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ConfirmDialog, Drawer, ErrorState, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
+import { Band, Button, CodeLine, ConfirmDialog, Drawer, DrawerCancel, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, SshKeyFinish, Stack, StateBody, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn, type ListMore } from '@kit';
 import { computerShownState, useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
+import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useAllAccountComputers, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
 import { holdWatch, sameSet, type ShownHold } from './holdWatch';
 import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, copyWait, sshHost, suggestAliasName, validName } from '../logic';
 import { pageFaq } from '../faq';
@@ -25,6 +25,7 @@ import { refusal, useRunner } from './runner';
 import { paidWaitWords } from './create/Paid';
 import { PaidNotice } from './create/PaidNotice';
 import { copyReason } from './create/readiness';
+import { useServersLate } from './create/useServersLate';
 import { ServerPicker, ServerReadError } from './create/Where';
 import { QuietNote } from './TabA';
 import s from './parts.module.css';
@@ -50,22 +51,43 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   // refusal gives the field a new editor, so the refused text goes with its undo; after the first one the field is
   // strict (secretLike).
   const [refusals, setRefusals] = useState(0);
+  // A key made in the help: its public line and the file it was downloaded as. Once that key is saved, the drawer stays
+  // and shows how to put the file in place and connect (`finished`: the file's name), as Keys does.
+  const [made, setMade] = useState<{ line: string; file: string } | null>(null);
+  const [finished, setFinished] = useState<string | null>(null);
+  /** The file of the key last sent, when it was made here. */
+  const sentFile = useRef<string | null>(null);
   // A route change, page hide, the lock or the session ending drops what was typed: a private key pasted by mistake
   // is never left in the box.
   useWipeOn(() => {
     setText('');
     setError(undefined);
     setAsking(false);
+    setMade(null);
   }, c?.id);
   useEffect(() => {
     setText('');
     setError(undefined);
     setAsking(false);
     setRefusals(0);
+    setMade(null);
+    setFinished(null);
+    sentFile.current = null;
     set.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id]);
   const has = c ? hasSshKey(c) : false;
+  /** The change went through: the last steps of a key made here, else the drawer is done. */
+  const finish = () => {
+    if (sentFile.current === null) return onClose();
+    setText('');
+    setFinished(sentFile.current);
+  };
+  const check = async () => {
+    const ok = await set.check();
+    onDone();
+    if (ok) finish();
+  };
 
   async function save(key: string | null) {
     if (!c) return;
@@ -85,10 +107,12 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
       setText(r.key);
     }
     setError(undefined);
+    // The same key: its key data (the comment after it may have been changed in the box).
+    sentFile.current = made && send?.split(' ')[1] === made.line.split(' ')[1] ? made.file : null;
     const r = await set.run({ id: c.id, key: send });
     if (r.outcome === 'done') {
       onDone();
-      onClose();
+      finish();
     } else if (r.outcome === 'failed' && r.code === IN_USE) {
       // The API keeps a key on one computer only: say so at the field, with what to do, not only in the footer.
       setError(t('sshd.inUse'));
@@ -104,26 +128,31 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
       subtitle={t('sshd.lede')}
       size="sm"
       dirty={text.trim() !== '' && !set.held}
-      footer={
+      // The last steps have nothing to save: Done closes the drawer.
+      cancel={false}
+      primary={finished && !set.held ? <DrawerCancel variant="primary" label={t('sshd.done')} /> : undefined}
+      footer={finished && !set.held ? undefined : (
         <FormFooter
           dirty={text.trim() !== '' && !set.held}
           submitDisabled={set.held !== null}
           busy={set.busy}
           outcome={set.held || inUse ? undefined : set.outcome}
           error={refusal(set.outcome)}
-          onCheck={async () => { const ok = await set.check(); onDone(); if (ok) onClose(); }}
+          onCheck={check}
           submitLabel={has ? t('sshd.replace') : t('sshd.save')}
           onDiscard={() => { setText(''); setError(undefined); }}
           onSubmit={() => void save(text)}
           // A held change has its own words in the body (Held), and a send in flight its busy button: neither says
-          // "No changes yet." or "Paste a public key.".
+          // "No changes yet." or asks for a key.
           explain={!set.held}
           reason={!set.held && !set.busy && text.trim() === '' ? t('sshd.needKey') : undefined}
         />
-      }
+      )}
     >
       {set.held ? (
-        <Held kind="ssh" name={c?.name ?? ''} elsewhere={set.elsewhere} onCheck={async () => { const ok = await set.check(); onDone(); if (ok) onClose(); }} onDismiss={set.dismiss} />
+        <Held kind="ssh" name={c?.name ?? ''} elsewhere={set.elsewhere} onCheck={check} onDismiss={set.dismiss} />
+      ) : finished ? (
+        <SshKeyFinish file={finished} savedOn={c?.name ?? ''} {...(c?.ssh_hostname && sshHost(c) ? { host: c.ssh_hostname } : {})} />
       ) : (
       <div className={s.stack}>
         <Facts
@@ -169,7 +198,19 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
           spellCheck="false"
           {...{ 'data-secret': 'masked' }}
         />
-        <SshKeyHelp {...(c && sshHost(c) ? { host: sshHost(c) } : {})} computer={c?.name} isDisabled={set.busy} onKey={(k) => { setText(k); setError(undefined); return true; }} />
+        <SshKeyHelp
+          {...(c && sshHost(c) ? { host: sshHost(c) } : {})}
+          computer={c?.name}
+          isDisabled={set.busy}
+          value={text}
+          saveLabel={has ? t('sshd.replace') : t('sshd.save')}
+          finishesAfterSave
+          onKey={(line, file) => {
+            setText(line);
+            setError(undefined);
+            setMade(line ? { line, file } : null);
+          }}
+        />
         {has ? (
           <Stack gap={1}>
             <Row>
@@ -452,7 +493,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
 }
 
 /** An empty realm takes one of the account's computers. This lists the account's computers (base host: every realm
- *  and none, one page) that the realm shown now does not hold; Next hands the pick to the Realms drawer with this
+ *  and none; the first page at once, the others behind it) that the realm shown now does not hold; Next hands the pick to the Realms drawer with this
  *  realm ticked, so the only change is that drawer's own (one send; an unknown outcome held there). A computer in no
  *  realm is in no realm's list (the API: an empty realm_ids on a computer means no realm, never every realm), so it
  *  is offered too and says so. Nothing is kept after close. */
@@ -472,15 +513,19 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
   const stateWord = useComputerStateWord();
   const here = useShownRealm();
   const q = useAccountComputers(isOpen);
+  const [opening, setOpening] = useState(0);
+  const all = useAllAccountComputers(q.isFetching || q.isError ? undefined : q.data, isOpen, opening);
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => {
     if (!isOpen) return;
     setPicked(initial ? [initial] : []);
     // A fresh list each time it opens: a computer moved in since must not be offered from a kept answer.
+    setOpening((n) => n + 1);
     void q.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
-  const rows = useMemo(() => (q.data && !q.isError ? importableRows(q.data.rows, here) : undefined), [q.data, q.isError, here]);
+  const listed = all.rows ?? q.data?.rows;
+  const rows = useMemo(() => (listed && !q.isError ? importableRows(listed, here) : undefined), [listed, q.isError, here]);
   const stateWords = useComputerStateWords((rows ?? []).map(computerShownState));
   const nameOf = (id: string) => realms?.find((r) => r.id === id)?.name;
   // The reason line and Next's description speak only of a list that answered and has rows: while it loads, failed or
@@ -507,7 +552,7 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
     >
       <div className={s.stack}>
         {q.isError && (!rows || rows.length === 0) ? (
-          <ErrorState size="sm" title={t('widget.listUnread')} error={q.error} onRetry={() => void q.refetch()} />
+          <StateBody state={{ kind: 'failed', title: t('widget.listUnread'), error: q.error, onRetry: () => void q.refetch() }} />
         ) : (
           <PickerPanel
             label={t('importd.pick')}
@@ -524,6 +569,7 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
                 keywords: [stateWord(computerShownState(c))],
               };
             })}
+            more={all.more}
             value={picked}
             onChange={setPicked}
             searchLabel={t('importd.search')}
@@ -531,7 +577,6 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
             status={q.isError ? { error: q.error, onRetry: () => void q.refetch() } : undefined}
           />
         )}
-        {q.data && !q.isError && !q.data.complete ? <QuietNote>{t('importd.more')}</QuietNote> : null}
       </div>
     </Drawer>
   );
@@ -540,6 +585,8 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
 /** onNewProject: leave for New project (the page brings this Copy back after it); asked first when the name was edited. */
 export interface CopyFormOpts {
   projects: Project[] | undefined;
+  /** What `projects` leaves out of the account's list (data.ts useAllProjects). */
+  projectsMore?: ListMore | undefined;
   projectsError?: unknown;
   projectsBusy?: boolean;
   onProjectsRetry?: () => void;
@@ -552,6 +599,8 @@ export interface CopyFormOpts {
   /** The question's body when the host is not Copy's own drawer (what is dropped, and what opens again). */
   newProjectAskBody?: string;
   onCancel?: () => void;
+  /** The project the copy starts on in place of its source's own (Add a computer to a project). */
+  startProject?: string | undefined;
   /** Get a computer shows the fixed realm alongside its project, also in copy mode. */
   realmNote?: React.ReactNode;
   serversError?: boolean;
@@ -598,7 +647,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     const sug = `${c.name}-copy`.slice(0, 100);
     setSuggested(validName(sug) ? sug : '');
     setName(validName(sug) ? sug : '');
-    setProject(c.project_id);
+    setProject(o.startProject ?? c.project_id);
     setServer(room[0]?.id ?? '');
     copy.reset();
     // Once per source computer: a list read again behind the form never takes back what the person typed or picked.
@@ -611,12 +660,13 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, room, server]);
   // The copy is made in this realm, which refuses a project it does not hold (ProjectPick).
-  const pick = realmProject(o.projects, o.projectsError, o.projectsBusy, project, shownRealm, c?.project_id ?? '');
+  const pick = realmProject(o.projects, o.projectsError, o.projectsBusy, project, shownRealm, c?.project_id ?? '', o.projectsMore);
   const { dest, state: projectState } = pick;
   // A successful list can omit a shared server. A failed list cannot prove an omission.
   // A paid server can still be known from its own read even when the rental list failed.
   const selectedServer = room.find((x) => x.id === server);
-  const unread = !!o.serversError && !wait && !o.servers?.some((x) => x.id === selectedServer?.id);
+  const { late, retry: retryServers } = useServersLate(c !== null && !o.serversError && o.servers === undefined, o.onServersRetry);
+  const unread = (!!o.serversError || late) && !wait && !o.servers?.some((x) => x.id === selectedServer?.id);
   const valid = c !== null && validName(name) && projectState === 'ok' && !!selectedServer && !unread;
   const inRealm = realmRefused(copy.outcome, shownRealm);
   // Only a typed name is lost by leaving (the rest comes back from the computer when this Copy opens again). Not
@@ -671,7 +721,8 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const body = c ? (
     <Form busy={copy.busy} onSubmit={submit}>
       <TextField label={t('field.name')} value={name} onChange={setName} description={t('field.nameRule')} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />
-      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={serverNote} />
+      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={unread ? undefined : serverNote} />
+      {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : null}
       <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
     </Form>
   ) : null;
@@ -686,7 +737,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
         {(ids) => <TextField aria-label={t('field.name')} aria-describedby={ids.helpId} value={name} onChange={setName} errorMessage={!validName(name) ? t('field.nameRule') : undefined} />}
       </SettingRow>
       <SettingRow label={t('create.where')} data-create-row="server" align="start">
-        {unread ? <ServerReadError error={o.serverError} retry={o.onServersRetry} /> : wait ? <PaidNotice wait={wait} /> : o.servers !== undefined && !room.length ? (
+        {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : wait ? <PaidNotice wait={wait} /> : o.servers !== undefined && !room.length ? (
           <QuietNote>{t('create.copyFull', { name: c.name })}</QuietNote>
         ) : (
           <ServerPicker servers={o.servers === undefined ? undefined : room} value={server} onChange={setServer} inRealm={shownRealm !== 'all'} />
@@ -696,7 +747,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
         <Stack gap={2}>
           {projectState === 'ok' && c ? (
             <>
-              <ProjectPicker label={t('field.project')} projects={projectChoices} value={dest || undefined} onChange={setProject} />
+              <ProjectPicker label={t('field.project')} projects={projectChoices} more={pick.more} value={dest || undefined} onChange={setProject} />
               {toNewProject ? (
                 <Row>
                   <Button size="sm" variant="ghost" icon="plus" onPress={toNewProject}>{t(shownRealm !== 'all' ? 'create.newProject' : 'proj.new')}</Button>
@@ -730,9 +781,9 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
 }
 
 /** Configure a copy and verify that its project is available. */
-export function CopyDrawer({ c, projects, projectsError, projectsBusy, onProjectsRetry, servers, onClose, onDone, onNewProject }: DrawerProps & { projects: Project[] | undefined; projectsError?: unknown; projectsBusy?: boolean; onProjectsRetry?: () => void; servers: Server[] | undefined; onNewProject?: () => void }) {
+export function CopyDrawer({ c, projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone, onNewProject }: DrawerProps & Pick<CopyFormOpts, 'serversError' | 'serverError' | 'onServersRetry'> & { projects: Project[] | undefined; projectsMore?: ListMore | undefined; projectsError?: unknown; projectsBusy?: boolean; onProjectsRetry?: () => void; servers: Server[] | undefined; onNewProject?: () => void }) {
   const t = useStrings(strings);
-  const form = useCopyForm(c, { projects, projectsError, projectsBusy, onProjectsRetry, servers, onClose, onDone, ...(onNewProject ? { onNewProject } : {}) });
+  const form = useCopyForm(c, { projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone, ...(onNewProject ? { onNewProject } : {}) });
   return (
     <>
     <Drawer overlayId="computers-copy" resizeKey="computers-copy"

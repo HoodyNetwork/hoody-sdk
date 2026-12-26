@@ -5,30 +5,30 @@
  Bots                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Email                 │  ── Default model ─────────────────────────────────────────────────────────────────────────
  Domains               │
- Board                 │  · No computers yet
- Demo                  │    Everything on this page runs on one of your computers, and this account
- Vault                 │    has none yet.
-                       │
-On this computer       │     Get a computer
+ Board                 │  · Your models and keys are set up on a computer.
+ Demo                  │    Take a shared plan, or rent a whole machine.
+ Vault                 │
+                       │     Get a server   Have an invite code?
+On this computer       │
  Programs              │
- Schedules             │
- Scripts               │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
- Logs                  │
- Tunnels               │  Your servers
- Notes                 │  · No server allowance to show yet.
-▌AI                    │    AI allowance is shown for each server you own.
- VMs                   │  ──────────────────────────────────────────────────────────────────────────────────────────
-                       │
+ Schedules             │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Your servers
+ Tunnels               │  · No server allowance to show yet.
+ Notes                 │    AI allowance is shown for each server you own.
+▌AI                    │  ──────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │
                        │  AI credit                                   $0.00 credit left
                        │  Paid AI uses your AI credit. Adding funds
                        │  tops up your wallet separately.
                        │
+                       │  ──────────────────────────────────────────────────────────────────────────────────────────
                        │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+Account                │  Live status                                                                       [■ on ]
+ Plans & Billing       │  Short phrases about what your Bots are doing, and about how long it takes. To
+ Referrals             │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Keys and tokens       │  tool names, the kinds of files, counts and times, and never your messages, file
+ API                   │  contents, commands or addresses.
  Notifications      26 │
  Account               │
                        │

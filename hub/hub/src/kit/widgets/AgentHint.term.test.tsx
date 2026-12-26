@@ -50,9 +50,9 @@ test('keys: the drawer opens on Prompts; Copy gives the main prompt and a starte
   const copied = copies(p);
   const f = words(p.frame);
   for (const tab of ['Prompts', 'Set up', 'Access', 'Can do']) expect(f, p.frame).toContain(tab);
-  // The drawer's subtitle, what the prompts act on, the main prompt and its two ways.
+  // The drawer's subtitle, where the prompts work, the main prompt and its two ways.
   expect(f, p.frame).toContain('list your API keys');
-  expect(f, p.frame).toContain('Acts on');
+  expect(f, p.frame).toContain('Works on the keys of your realm');
   expect(f, p.frame).toContain('Review my keys');
   expect(find(p, 'radiogroup', 'Choose an agent'), p.frame).toBeDefined();
   expect(f, p.frame).toContain('Hoody Agent');
@@ -73,12 +73,12 @@ test('keys: the drawer opens on Prompts; Copy gives the main prompt and a starte
   expect(words(p.frame)).not.toContain('Use the Hoody skill.');
   await press(p, 'button', 'Copy the prompt: Review my keys');
   expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\n\nTarget\n- Realm: .+\n- Keys: .+\n[^]*\nSteps\n1\. Ask me what I want with my keys[^]*\nRules\n- Never show a secret, key or password, in a reply or in a file\.\n- Never act on another computer or realm\.\n- Ask me before you delete anything or do anything that costs money\.$/);
-  await press(p, 'button', 'Copy the prompt: Find unused keys');
-  expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\nTarget: .+\nTask: List the keys with when each was last used[^]*\nFirst: [^\n]+\nRules: [^\n]+$/);
+  await press(p, 'button', 'Copy the prompt: Keys that expire soon');
+  expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\nTarget: .+\nTask: List the keys that have expired or expire within 30 days[^]*\nFirst: [^\n]+\nRules: [^\n]+$/);
   await p.keys.press('escape');
   await new Promise((r) => setTimeout(r, 200)); // a lone ESC is told from a key sequence by a short wait
   const closed = await p.settle();
-  expect(closed, closed).not.toContain('Acts on');
+  expect(closed, closed).not.toContain('Works on the keys');
   expect(closed, closed).toContain('[Use with your agent]');
   expect(p.failures).toEqual([]);
 }, 120_000);
@@ -114,11 +114,11 @@ test('logs: Ask Hoody Agent closes the drawer and opens the Ask dock with the pr
   expect(ask, p.frame).toBeDefined();
   if (ask!.states.disabled) {
     // Ask is off in this run: the button says why and Copy still gives the prompt.
-    expect(words(p.frame), p.frame).toMatch(/Hoody Agent (is turned off|works only)/);
+    expect(words(p.frame), p.frame).toMatch(/Turned off in this Hub|Needs the Hub in its own tab/);
     return;
   }
   const frame = await press(p, 'button', /^Ask Hoody Agent: Look through my logs$/);
-  expect(words(frame), p.frame).not.toContain('Acts on');
+  expect(words(frame), p.frame).not.toContain('Choose a task');
   const dock = find(p, 'complementary', 'Agent');
   expect(dock, p.frame).toBeDefined();
   const [x, y, , height] = dock!.box;

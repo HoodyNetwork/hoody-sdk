@@ -49,7 +49,7 @@ export const PLACEMENT: Readonly<Record<TileProgram, Placement>> = {
     sections: {
       opens: ['path', 'directory', 'q'],
       listing: ['sort', 'order'],
-      look: ['theme', 'colorScheme', 'font', 'fontSize'],
+      look: ['colorScheme', 'font', 'fontSize'],
       parts: ['chromeless', 'hideHeader', 'hideSidebar', 'hidePreview', 'hideFooter', 'borderless'],
     },
     advanced: ['embedBg'],
@@ -82,7 +82,7 @@ export const PLACEMENT: Readonly<Record<TileProgram, Placement>> = {
   notes: {
     sections: {
       opens: ['userId', 'nodeId', 'alias', 'modalNodeId'],
-      look: ['theme', 'colorScheme', 'font'],
+      look: ['colorScheme', 'font'],
       parts: ['sidebar', 'mode'],
     },
     advanced: [],

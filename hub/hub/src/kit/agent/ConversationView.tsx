@@ -14,13 +14,14 @@
 //     the phone the sheet closes first and focus follows once it is gone.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '../states/States';
+import { bringCard } from './cardPlace';
 import { ConvHeader, type ConvCapability, type ConvModel } from './ConvHeader';
 import { DetailsPanel, type DetailsTab } from './DetailsPanel';
 import { focusCard } from './focusCard';
 import { useEditing } from './takesText';
 import { SessionView, type ConvStop, type TurnMenu } from './SessionView';
 import { SplitLayout } from './SplitLayout';
-import { gateIdOf, type ConversationSource, type GateEntry } from './source';
+import { gateIdOf, type ConversationSource, type GateEntry, type SignInTurn } from './source';
 import { isSmall, useSizeClass } from './useSizeClass';
 import s from './ConversationView.module.css';
 
@@ -77,6 +78,8 @@ export interface ConversationViewProps {
   upgradeHref?: string;
   /** The way on when the newest turn met its model's limit (see SessionView). */
   limitOffer?: ReactNode;
+  /** The way on when the newest turn stopped on its plan's sign-in (see SessionView). */
+  signIn?: (turn: SignInTurn) => ReactNode;
   /** The host's Stop of the running turn, drawn in the working bar (see SessionView). */
   stop?: ConvStop | null;
 }
@@ -89,7 +92,8 @@ const wrapOf = (root: HTMLElement, id: string): HTMLElement | undefined =>
 function bring(root: HTMLElement, id: string | null): void {
   const wrap = id ? wrapOf(root, id) : undefined;
   if (!wrap) return;
-  wrap.scrollIntoView?.({ block: 'nearest' });
+  // The transcript scrolls in its own box (SessionView): a card taller than it is shown from its start.
+  bringCard(wrap.closest<HTMLElement>('[role="log"]'), wrap);
   focusCard(wrap);
 }
 
@@ -175,7 +179,7 @@ export function ConversationView(p: ConversationViewProps) {
         main={(
           <>
             <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
-            <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} limitOffer={p.limitOffer} />
+            <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} limitOffer={p.limitOffer} signIn={p.signIn} />
             {/* As wide as the thread above it, centred: a wide screen does not stretch the composer past the transcript. */}
             {p.composer != null && p.composer !== false && (
               <div className={s.composerLane} data-composer-lane="">

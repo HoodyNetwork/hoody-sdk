@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ After Add it answers in its chat. It may ask one more thing there.
+ ──────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
+ Its questions                                                                █
+                                                                              █
+ Which website should I watch? * (required)                                   █
+ │ https://shop.example                                                       █
+ For example: https://shop.example                                            █
+                                                                              ▀
+ ─────────────────────────────────────────────────────────────────────────────
+ Where it lives
+
+ Computer
+ │ ● SG atlas ▾
+ This Bot will belong only to the Personal realm.
+ ──────────────────────────────────────────────────────────────────────────────
+ ▷ Runs its programs without asking you each time
+ │ ✗ Not added
+ │   The Hoody agent on atlas is too old for this. Nothing was made. Update
+ │   it, then add the Bot again. A restart brings the latest version.
+ │   Restart atlas
+ │   [Update it from Computers]
+                                                                 [Cancel]  Add

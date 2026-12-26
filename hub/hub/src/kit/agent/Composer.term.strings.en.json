@@ -11,5 +11,6 @@
   "file.not_file": "{{path}} is not a file.",
   "file.too_big": "{{path}} is too large to attach.",
   "file.unreadable": "{{path}} could not be read.",
-  "file.unsupported": "Files can't be attached by path here."
+  "file.unsupported": "Files can't be attached by path here.",
+  "file.reading": "Reading your files. Send waits until they're added."
 }

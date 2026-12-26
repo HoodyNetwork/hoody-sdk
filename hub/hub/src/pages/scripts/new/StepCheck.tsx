@@ -116,17 +116,20 @@ export function StepCheck(p: StepCheckProps) {
   const [more, setMore] = useState(false);
   const firstProblem = useRef<HTMLLIElement | null>(null);
   const editor = useRef<CodeEditorHandle | null>(null);
-  // A problem's line pressed while the code was folded: the editor opens, then selects that line.
-  const [jumpLine, setJumpLine] = useState<number | null>(null);
+  // Where in the editor the person asked to go: a problem's line, or the code itself (Edit the code). The editor stands
+  // below the summary, out of view, and may still be folded: it opens, then takes the cursor, which brings it into view.
+  const [goTo, setGoTo] = useState<number | 'code' | null>(null);
+  const edit = (at: number | 'code') => { setEditing(true); setGoTo(at); };
   const { check } = p.check;
   // On problems, focus goes to the first one, never while the person is typing in the editor.
   const needsFix = check.k === 'needs_fix';
   useEffect(() => { if (needsFix && !editing) firstProblem.current?.focus(); }, [needsFix, editing]);
   useEffect(() => {
-    if (jumpLine === null || !editing || !editor.current) return;
-    editor.current.jumpTo(jumpLine);
-    setJumpLine(null);
-  }, [jumpLine, editing]);
+    if (goTo === null || !editing || !editor.current) return;
+    if (goTo === 'code') editor.current.focus();
+    else editor.current.jumpTo(goTo);
+    setGoTo(null);
+  }, [goTo, editing]);
   // What it installs: the computer's own check's list once it gave one for these bytes, else the code's imports. A ready
   // check of the previous snapshot (one render before useCheck drops it) holds no longer: its list is not these bytes'.
   const changes = p.way === 'idea' ? [] : changesOf(null, p.snap?.bytes ?? '', { taken: p.taken, ...(check.k === 'ready' && p.check.holds ? { installs: check.missing } : {}) });
@@ -145,7 +148,7 @@ export function StepCheck(p: StepCheckProps) {
   // The check's answer as the step's top plate: one sentence, the one coloured phrase only when it found problems.
   const verdict =
     check.k === 'ready' ? <Verdict framed={false} label={checkLabel} {...(check.missing.length > 0 ? { next: t('code.willInstall', { names: check.missing.join(', ') }) } : {})}>{t('flow.check.ready')}</Verdict>
-    : check.k === 'needs_fix' ? <Verdict framed={false} label={checkLabel}><VerdictMark tone="danger">{t('flow.check.problems', { n: check.errors.length })}</VerdictMark></Verdict>
+    : check.k === 'needs_fix' ? <Verdict framed={false} label={checkLabel}><VerdictMark tone="danger">{t('flow.check.problems', { count: check.errors.length })}</VerdictMark></Verdict>
     : check.k === 'unknown' ? <Verdict framed={false} label={checkLabel}>{t('review.checkFailed')}</Verdict>
     : check.k === 'checking' ? <Verdict framed={false} label={checkLabel}>{t('flow.check.checking', { computer: p.computer })}</Verdict>
     : null;
@@ -191,7 +194,7 @@ export function StepCheck(p: StepCheckProps) {
               <ProblemList
                 label={t('flow.check.problemsLabel')}
                 problems={check.errors.map((pr, i) => ({ id: String(i), line: pr.line ?? null, message: pr.message }))}
-                onJump={(line) => { setEditing(true); setJumpLine(line); }}
+                onJump={edit}
                 firstRef={firstProblem}
               />
               <InlineActions
@@ -199,7 +202,7 @@ export function StepCheck(p: StepCheckProps) {
                 label={t('flow.check.problemActions')}
                 actions={[
                   ...(p.way === 'ai' ? [{ id: 'fix', label: t('flow.check.fix'), onPress: () => p.onFix(check.errors.map((pr) => (pr.line ? `line ${pr.line}: ` : '') + pr.message)) }] : []),
-                  { id: 'edit', label: t('flow.check.edit'), onPress: () => setEditing(true) },
+                  { id: 'edit', label: t('flow.check.edit'), onPress: () => edit('code') },
                 ]}
               />
             </>
@@ -291,7 +294,7 @@ export function StepCheck(p: StepCheckProps) {
           ) : (
             <Disclosure title={t('flow.built.seeCode')}>
               <CodeEditor label={t('new.code')} value={bytes} onChange={() => undefined} readOnly rows={16} lang="ts" />
-              <Button variant="ghost" onPress={() => setEditing(true)}>{t('flow.check.edit')}</Button>
+              <Button variant="ghost" onPress={() => edit('code')}>{t('flow.check.edit')}</Button>
             </Disclosure>
           )}
         </SubSection>

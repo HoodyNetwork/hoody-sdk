@@ -6,7 +6,7 @@
  Email               3 │         What should we do?
  Domains               │  Give an agent a task on atlas, or just chat with a model. To use another
  Board                 │  computer, pick it in the top bar.
- Demo                  │  ■ Personal · ✓ atlas (Running)
+ Demo                  │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Vault                 │
                        │
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐

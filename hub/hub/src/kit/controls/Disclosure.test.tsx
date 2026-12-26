@@ -75,6 +75,22 @@ describe('Disclosure heading={false}: a fold inside a list row', () => {
     expect(screen.getByText('Inside')).toBeInTheDocument();
   });
 
+  it('`part` draws the fold as a further part of its card, and only when it is asked for', () => {
+    const fold = (part?: boolean) => {
+      const { container, unmount } = render(
+        <Disclosure part={part} title="Instructions">
+          <p>Inside</p>
+        </Disclosure>,
+      );
+      const classes = (container.firstElementChild as HTMLElement).className;
+      expect(screen.getByRole('heading', { name: 'Instructions' })).toBeInTheDocument();
+      unmount();
+      return classes;
+    };
+    expect(fold(true)).toMatch(/partFold/);
+    expect(fold()).not.toMatch(/partFold/);
+  });
+
   it('by default the trigger still sits in a heading', () => {
     render(
       <Disclosure title="More options">

@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ✓  Look at the computer
+  ✓  Put its programs there
+  ✓  Make the Bot
+  ✓  Check
+  ░  Tell it what to do                                              Can't tell
+
+ │ ◷ Not certain yet
+ │   It is not certain that its first message arrived. Go on checks it.
+ │   [Open the Bot]  [Add another one instead]
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Close]  Go on

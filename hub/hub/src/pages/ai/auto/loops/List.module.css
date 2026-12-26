@@ -1,11 +1,4 @@
-/* Loops list: one-line cells and the full prompt in the detail. */
-.one {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* Loops list: the whole request in the detail, with its own lines. */
 .prompt {
   overflow-wrap: anywhere;
   white-space: pre-wrap;

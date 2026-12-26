@@ -233,6 +233,20 @@ describe('InfoTip text and FAQ', () => {
     expect(() => render(<InfoTip text={'x'.repeat(200)} subject="Edge" />)).not.toThrow();
   });
 
+  it('statements: a card named by its title, one item each with its picture, words and quiet line; all counted against the 200', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <InfoTip subject="Realm" title="What it can do" text={[{ icon: 'wallet', value: 'Paid from your wallet', note: 'Never more than you allow' }, { icon: 'globe', value: 'Finds a name' }]} />,
+    );
+    await user.click(screen.getByRole('button', { name: about('Realm') }));
+    const items = within(screen.getByRole('dialog', { name: 'What it can do' })).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Paid from your walletNever more than you allow', 'Finds a name']);
+    for (const li of items) expect(li.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    unmount();
+    expect(() => render(<InfoTip subject="Edge" text={[{ icon: 'globe', value: 'x'.repeat(100), note: 'y'.repeat(101) }]} />)).toThrow(/at most 200/);
+  });
+
   it('shows the FAQ link after the text, reachable by Tab from the trigger', async () => {
     const item: FaqItem = { id: 'realm', q: 'What is a realm?', a: 'A separate space.' };
     const user = userEvent.setup();

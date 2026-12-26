@@ -60,6 +60,38 @@ describe('New script flow: write it myself', () => {
     expect(screen.getAllByText(strings['address.what'])).toHaveLength(1);
   });
 
+  it('on Where an address typed without its "/" gets one by itself: no error, the field keeps what is typed until it is left', async () => {
+    const user = userEvent.setup();
+    const r = await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
+    await user.click(await screen.findByRole('button', { name: new RegExp(strings['flow.what.writeCard']) }, SLOW));
+    const address = await screen.findByRole<HTMLInputElement>('textbox', { name: strings['new.address'] }, SLOW);
+    await user.clear(address);
+    await user.type(address, 'my-script');
+    expect(address.value).toBe('my-script');
+    expect(screen.queryByText(strings['new.addressBad'])).toBeNull();
+    expect(address).not.toHaveAttribute('aria-invalid', 'true');
+    // The whole address the script will have stands under the field, with the "/".
+    expect(document.body.textContent).toContain('/my-script');
+    // A letter put in the middle stays where the person put it: the field is never rewritten under the cursor.
+    await user.type(address, 'x', { initialSelectionStart: 2, initialSelectionEnd: 2 });
+    expect(address.value).toBe('myx-script');
+    expect(address.selectionStart).toBe(3);
+    await user.tab();
+    expect(address.value).toBe('/myx-script');
+    await user.click(btn('flow.continue'));
+    await waitFor(() => expect(loc(r)).toMatch(/step=write/));
+  });
+
+  it('on Where wrong characters are still named without the "/"', async () => {
+    const user = userEvent.setup();
+    await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
+    await user.click(await screen.findByRole('button', { name: new RegExp(strings['flow.what.writeCard']) }, SLOW));
+    const address = await screen.findByRole('textbox', { name: strings['new.address'] }, SLOW);
+    await user.clear(address);
+    await user.type(address, 'my script');
+    expect(screen.getByText(strings['new.addressBad'])).toBeTruthy();
+  });
+
   it('on Where an address the computer keeps for itself says so, not that its characters are wrong', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });

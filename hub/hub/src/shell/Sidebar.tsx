@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { IconButton, cx } from '@kit/controls/Button';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { BrandMark } from '@kit/data/BrandMark';
+import { Tag } from '@kit/data/Display';
 import { Icon, type IconName } from '@kit/icons';
 import { Tooltip } from '@kit/overlays/Popover';
 import { useKeyshortcuts } from '@kit/keyshortcuts';
@@ -18,6 +19,7 @@ import { useAskWaiting } from '../ask';
 import words from './navigation/strings.en.json';
 import { countText, shownStateOf, useShellData } from './context';
 import { CountMark } from './CountMark';
+import { useWithDashboards } from './myMenu';
 import { PLANS_TAIL } from './nav';
 import { drawnGroups, fullShellNav, labelText, moreTools, type CountsMark, type DrawnEntry, type DrawnGroup, type NavLabel, type ShellNav } from './navDoc';
 import { useRailPanel } from './railPanel';
@@ -169,6 +171,9 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
   const pt = makeT(page.strings);
   const t = useStrings(strings);
   const label = text ?? pt(page.nav?.label ?? page.title);
+  // The page's short word ("BETA") is a part of the row's name, wherever the name is spoken or shown. A command row has none.
+  const tag = page.nav?.tag && href === page.path ? pt(page.nav.tag) : undefined;
+  const name = tag ? `${label} ${tag}` : label;
   // A command row counts nothing: the counts are the page's.
   const nc = href === page.path ? page.navCount : undefined;
   if (href !== page.path) {
@@ -182,9 +187,8 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
   }
   let badge: NavBadge | undefined;
   if (dot) {
-    badge = { count: 0, text: t('nav.waiting'), tone: 'needs', dot: true, label: t('nav.badge.aiWaiting', { name: label }) };
+    badge = { count: 0, text: t('nav.waiting'), tone: 'needs', dot: true, label: t('nav.badge.aiWaiting', { name }) };
   } else if (attention > 0) {
-    const name = label;
     const text = countText(attention, capped);
     if (page.id === 'bots') {
       badge = { count: attention, text, capped, tone: 'needs', label: capped ? t('nav.badge.waitingAtLeast', { name, shown: text, count: Math.min(attention, 99) }) : t('nav.badge.waiting', { name, count: text }) };
@@ -192,7 +196,7 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
       badge = { count: attention, text, capped, tone: 'unread', label: t('nav.badge.unread', { name, count: text }) };
     }
   } else if (nc && total) {
-    badge = { count: total, text: countText(total), tone: nc.unread ? 'unread' : 'count', label: pt(nc.label, { name: label, count: total }), tip: pt(nc.tip, { count: total }) };
+    badge = { count: total, text: countText(total), tone: nc.unread ? 'unread' : 'count', label: pt(nc.label, { name, count: total }), tip: pt(nc.tip, { count: total }) };
   }
   const waiting = badge?.dot && !rail ? badge : undefined;
   // marks.counts "dot": a count shows as the rail's dot on the icon in the open sidebar too, its number in the name only.
@@ -203,7 +207,7 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
       className={cx(s.item, current && s.current, asDot && s.countDot)}
       data-activity={badge?.tone}
       aria-current={current ? 'page' : undefined}
-      aria-label={badge ? badge.label : rail ? label : undefined}
+      aria-label={badge ? badge.label : rail ? name : undefined}
       onPress={(event) => onNavigate(href, event)}
       // The page's view loads while the pointer rests on its link, the link has focus, or a press starts.
       onHoverStart={() => preloadPage(page)}
@@ -216,6 +220,7 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
         {badge && (badge.tone !== 'count' || asDot) && <span className={cx(s.railDot, badge.tone === 'needs' && s.needs)} aria-hidden="true" />}
       </span>
       <span className={s.itemLabel}>{label}</span>
+      {tag && <> <span className={s.itemTag}><Tag>{tag}</Tag></span></>}
       {waiting?.text && <> <span className={s.attention} aria-hidden="true">{waiting.text}</span></>}
       {/* The name starts with the words the item shows, its count included (Label in Name): a space keeps the label
           and the count apart in the text tools read (a flex box draws none). */}
@@ -230,7 +235,7 @@ const NavItem = memo(function NavItem({ page, href = page.path, text, icon, curr
   // On the rail the tip is the name, then the count sentence on its own line; in the open sidebar the count sentence.
   if (!rail && !tip && !nc) return link;
   return (
-    <Tooltip content={rail ? (!tip && badge ? badge.label : label) : (tip ?? '')} lines={rail && tip ? [tip] : undefined} placement="end" isDisabled={!rail && !tip}>
+    <Tooltip content={rail ? (!tip && badge ? badge.label : name) : (tip ?? '')} lines={rail && tip ? [tip] : undefined} placement="end" isDisabled={!rail && !tip}>
       {link}
     </Tooltip>
   );
@@ -273,7 +278,7 @@ export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOn
   // The drawer leaves out what the tab bar draws now (after its cut, tabCut.ts).
   const bar = useBarTabs(nav, pages);
   const leaveOut = useMemo(() => (drawer ? (tabbed ?? bar.map((tab) => tab.page.id)) : NONE), [drawer, tabbed, bar]);
-  const groups = useMemo(() => drawnGroups(nav, pages, leaveOut), [nav, pages, leaveOut]);
+  const groups = useWithDashboards(useMemo(() => drawnGroups(nav, pages, leaveOut), [nav, pages, leaveOut]), pages);
   const tools = useMemo(() => moreTools(nav, pages, leaveOut), [nav, pages, leaveOut]);
   const askWaiting = useAskWaiting();
   // The pages' own counts: the shell's shared set (AppShell's NavTotalsProvider, which the phone bar reads too), else
@@ -307,7 +312,7 @@ export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOn
     : path === serverHref || path.startsWith(`${serverHref}/`) || (path === billing?.href && view === 'servers'));
   const { pressed, press } = usePressedLink(path, serverCurrent, onNavigate);
   // A command entry is never the current page: its page's own entry is.
-  const current = (e: DrawnEntry) => pressed ? pressed === e.href : !e.command && isCurrent(path, e.page) && !(serverCurrent && e.page.id === 'billing');
+  const current = (e: DrawnEntry) => pressed ? pressed === e.href : e.exact ? path === e.href : !e.command && isCurrent(path, e.page) && !(serverCurrent && e.page.id === 'billing');
   // marks.bots: "row" puts the waiting count on the Bots row, "chip" on the chip above the groups, "none" nowhere.
   const botsMark = nav.marks.bots;
   const item = (e: DrawnEntry, asRail: boolean = rail) => {
@@ -352,7 +357,7 @@ export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOn
   const machine = (
     <>
       <span className={s.machineIcon}>
-        <Icon name="display" />
+        <Icon name="computer" />
         {shownStateOf(computer) === 'running' && <span className={s.live} />}
       </span>
       <span ref={measureHeading} className={s.groupSwitchText} data-compact={compactHeading || undefined}>

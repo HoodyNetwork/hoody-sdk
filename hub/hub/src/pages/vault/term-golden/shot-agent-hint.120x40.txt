@@ -10,27 +10,27 @@
 ▌Vault                 │
                        │
 On atlas ▾             │ (•) Hoody Agent
- Programs              │     Opens a draft in chat. Press Send when ready.
+ Programs              │     Works in the chat of this Hub.
  Schedules             │ ( ) Your own agent
- Scripts               │     Connect once in Set up, then copy and paste.
+ Scripts               │     Claude Code, Codex or any other.
  Logs                  │
- Tunnels               │ Acts on
- Notes                 │ Realm  ■ Personal f1f1…f1f1 [copy]               Vault  this realm's vault
+ Tunnels               │ Works in the vault of your realm Personal.
+ Notes                 │ Realm id f1f1…f1f1 [copy]
  AI    Waiting for you │
  VMs                   │ Choose a task
                        │
                        │ Work with this vault
-                       │ Your agent asks you what you want before it does anything.
+                       │ It asks you what you want first.
                        │  ✦ Ask Hoody Agent   [Copy]
                        │ ▸ Show prompt
                        │
 Account                │ List key names
- Plans & Billing       │ Check which keys are stored without revealing values.
+ Plans & Billing       │ See the names, never the values.
  Referrals             │ [✦ Ask Hoody Agent]  [Copy]
  Keys and tokens       │ ▸ Show prompt
  API                   │
  Notifications      26 │ Add a key safely
- Account               │ Store a new key without replacing an existing one.
+ Account               │ Store a key without replacing another.
                        │ [✦ Ask Hoody Agent]  [Copy]
  + Rent servers        │ ▸ Show prompt
  Guide                 │

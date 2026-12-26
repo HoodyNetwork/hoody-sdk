@@ -6,7 +6,7 @@
  Email               3 │  │ Ask atlas to…                                                                        [Ask]█
  Domains               │  atlas is starting. Ask once it is running.                                                  █
  Board                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Demo                  │  [◷ Back up my files daily] [Create a bot that…]                                             █
+ Demo                  │  [◷ Back up my files daily] [Create a Bot that…]                                             █
  Vault                 │                                                                                              █
                        │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
 On atlas ▾             │  atlas ● Starting · SG Swift Otter                                                           █
@@ -16,7 +16,7 @@ On atlas ▾             │  atlas ● Starting · SG Swift Otter              
  Logs                  │  Files ⇗                                                                                     █
  Tunnels               │  Browser ⇗                                                                                   █
  Notes                 │                                                                                              █
- AI    Waiting for you │  Starting…                                                                                   █
+ AI    Waiting for you │  Being made…                                                                                 █
  VMs                   │                                                                                              █
                        │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
                        │                                                   Chief · atlas    ◆ Waiting for you [Review]█

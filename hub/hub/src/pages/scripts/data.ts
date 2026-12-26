@@ -10,7 +10,7 @@ import { useSearchParam } from '@kit';
 import { ALIASES_FOR, agentRealmFor, aliasListOf, aliasesOf, tagAliasesRead, typedBodyKind, type BodyKind, caps, execOf, extract, instanceOf, parseItemId, settleView, toItems, type SettleView } from './logic';
 import { readDraftRecord } from './new/records';
 import { routes as R } from './routes';
-import { advance, agentCapsOf, asksVersion, attemptOf, attemptPath, cancelRun, cancelTurn, claimAnswer, closeAsk, joinedOf, markJoined, openRun, placeFits, projectOk, replyOf, restoreRun, resume, runOf, receiptOf, startRun, userPromptOf, storedAsk, subscribeAsks, valuesOf, type AiAnswer, type AiVars, type Place, type Receipt, type WriterRun } from './writer';
+import { advance, agentCapsOf, asksVersion, attemptOf, attemptPath, cancelRun, cancelTurn, claimAnswer, closeAsk, haltRun, joinedOf, markJoined, openRun, placeFits, projectOk, replyOf, restoreRun, resume, runOf, receiptOf, startRun, userPromptOf, storedAsk, subscribeAsks, valuesOf, type AiAnswer, type AiVars, type Place, type Receipt, type ViewSignal, type WriterRun } from './writer';
 import type { CommentsDry, CommentsRead, CompScripts, CompState, DeletedEntry, EnvKeys, Failure, Instance, ResolveAnswer, ScriptFile, ScriptItem, ScriptRow, ScriptsOverview, Summary, TestsDoc, Usage, Validation, Version, WriteResult } from './types';
 /** Core's read-back of one held send: readBackNow({ hold }) (core/source.ts) reads back only the change holding that token; the
  *  hook's published type names only the bare form, and core/storage/runner.ts calls it the same way. */
@@ -358,7 +358,8 @@ function useLiveOverview(exec: number) {
         if (i) inst[i.path] = i;
       }
     }
-    const dl = deleted.isSuccess ? (arr(deleted.data, 'entries', 'deleted', 'items') as DeletedEntry[]) : null;
+    // A failed refetch keeps the list an earlier read gave; with none ever read it is unknown, never "nothing deleted".
+    const dl = deleted.data !== undefined ? (arr(deleted.data, 'entries', 'deleted', 'items') as DeletedEntry[]) : null;
     const c: CompScripts = {
       ...base,
       err: null,
@@ -375,9 +376,10 @@ function useLiveOverview(exec: number) {
       aliases: aliases.data !== undefined ? aliasesOf(aliases.data) : [],
       aliasesRead: aliases.data !== undefined,
       deleted: dl,
+      ...(deleted.isError ? { deletedError: deleted.error } : {}),
     };
     return { computers: [c] };
-  }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.isSuccess, deleted.data]);
+  }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.data, deleted.isError, deleted.error]);
 
   const failedAll = containers.isError ? containers.error : containers.isSuccess && !row && cid && !whole && !seeking ? { kind: 'unavailable', status: 0, code: 'BAD_LIST' } : null;
   return { data, isPending: data === undefined && !failedAll, isError: !!failedAll, error: failedAll, refetch: async (): Promise<ScriptPaths | null> => {
@@ -687,7 +689,7 @@ async function sendAsk(t: Target, v: AiVars, signal: { stop: boolean }, still?: 
   }
   return advance(startRun(v, { target: t, realm: v.realm, owner: v.owner, still }), signal);
 }
-async function checkAsk(t: Target, p: Place, signal: { stop: boolean }, still?: () => boolean): Promise<AiAnswer | null> {
+async function checkAsk(t: Target, p: Place, signal: ViewSignal, still?: () => boolean): Promise<AiAnswer | null> {
   let rec: WriterRun | null | undefined = runOf(p);
   if (rec && !placeFits(p.path, t, rec)) return null;
   if (!rec) {
@@ -928,6 +930,13 @@ export function unlistedDeletes(held: readonly { row: HeldRow; managed: boolean 
   }
   return out;
 }
+/** Whether the script at `path` (root-relative) is gone from the whole list of its own folder on `target`, read now. */
+async function goneAt(target: Target, path: string): Promise<boolean> {
+  const exec = folderOfRel(path);
+  const raw = await api(R.list, { ctx: capture(target), target, ...reads.list.input({ exec }) } as never);
+  const rows = listedRows(reads.list.select(raw, { exec }), exec, true);
+  return !!rows && !rows.some((r) => r.path === path);
+}
 /** The held deletes the page itself shows (unlistedDeletes), with their Check (a read-back of exactly that send: true only
  *  when a whole list of its folder proved the script gone) and the person's warned Stop tracking of exactly that hold. */
 export function useHeldDeletes(listed: readonly { compId: string; path: string }[] | undefined): { rows: HeldDelete[]; check: (h: HeldDelete) => Promise<boolean>; dismiss: (h: HeldDelete) => Promise<boolean> } {
@@ -941,7 +950,11 @@ export function useHeldDeletes(listed: readonly { compId: string; path: string }
   const of = (h: HeldDelete) => (h.managed ? removeManaged : remove);
   return {
     rows,
-    check: async (h) => { try { return await (of(h).readBack as ReadBackOne)({ hold: h.row.hold }); } catch { return false; } },
+    // Core's read-back re-reads the lists the page holds, which may be another folder's: then the delete's own folder is read here.
+    check: async (h) => {
+      try { if (await (of(h).readBack as ReadBackOne)({ hold: h.row.hold })) return true; } catch { /* the folder's own list may still tell */ }
+      try { return h.path !== '' && !!h.row.target && (await goneAt(h.row.target as Target, h.path)) && (await of(h).settleHeld(h.row)); } catch { return false; }
+    },
     dismiss: async (h) => { try { return await of(h).dismissHeld(h.row); } catch { return false; } },
   };
 }
@@ -1108,6 +1121,9 @@ export function useBoundSends(b: Binding | null): BoundSends {
   };
 }
 
+/** `away`: the draft was moved to another computer after this attempt began, so the attempt is read and stopped where it runs, whatever
+ *  the Hub shows (as a Being built row is). Nothing new is ever sent this way. */
+export interface AwayCall { away?: boolean }
 /**
  * The New script build API: each attempt of a draft is its own ask, at place `new:<draftId>.<n>` on the bound computer, so
  * Build again never continues the attempt before it. Every call goes to the binding's computer, and only while the Hub shows it:
@@ -1116,10 +1132,11 @@ export function useBoundSends(b: Binding | null): BoundSends {
  */
 export interface BuildApi {
   start: (b: Binding, draftId: string, n: number, text: string, values?: unknown) => Promise<AiAnswer>;
-  /** Read the attempt again (its turn is never sent again); null when no ask of it is stored. */
-  check: (b: Binding, draftId: string, n: number) => Promise<AiAnswer | null>;
+  /** Read the attempt again (its turn is never sent again); null when no ask of it is stored. `running` hears each read that finds the
+   *  turn still going. */
+  check: (b: Binding, draftId: string, n: number, o?: AwayCall & { running?: () => void }) => Promise<AiAnswer | null>;
   /** Stop the attempt's running turn. false: nothing to stop or refused; 'unknown': the stop may have been taken. */
-  cancel: (b: Binding, draftId: string, n: number) => Promise<boolean | 'unknown'>;
+  cancel: (b: Binding, draftId: string, n: number, o?: AwayCall) => Promise<boolean | 'unknown'>;
   /** The knowing close of the attempt: 'unknown' when the store could not show it removed. */
   discard: (b: Binding, draftId: string, n: number) => Promise<'ok' | 'unknown'>;
 }
@@ -1148,16 +1165,21 @@ function useLiveBuildApi(): BuildApi {
       const still = (): boolean => shownStill() && attemptCurrent(draftId, n);
       return sendAsk(b.target, { compId: compIdOf(b), path: attemptPath(b.target.project.id, draftId, n), text, realm: b.realm, owner: b.owner, ...(values === undefined ? {} : { values }) }, signal, still);
     },
-    check: async (b, draftId, n) => {
+    check: async (b, draftId, n, o) => {
       if (!projectOk(b.target.project.id)) return BAD_PROJECT;
-      const still = stillOf(b);
-      return still() ? checkAsk(b.target, placeOfAttempt(b, draftId, n), signal, still) : NOT_SHOWN;
+      const still = o?.away ? () => true : stillOf(b);
+      // An attempt left before its prompt went out: a read would send it now, to the computer the person moved the draft away from.
+      const phase = o?.away ? runAt(b.target, placeOfAttempt(b, draftId, n))?.phase : undefined;
+      if (phase === 'create' || phase === 'turn') return { outcome: 'pending', code: 'NOT_SHOWN' };
+      const view: ViewSignal = { get stop() { return signal.stop; }, ...(o?.running ? { running: o.running } : {}) };
+      return still() ? checkAsk(b.target, placeOfAttempt(b, draftId, n), view, still) : NOT_SHOWN;
     },
-    cancel: async (b, draftId, n) => {
-      const still = stillOf(b);
+    cancel: async (b, draftId, n, o) => {
+      const still = o?.away ? () => true : stillOf(b);
       if (!projectOk(b.target.project.id) || !still()) return false;
       const rec = runAt(b.target, placeOfAttempt(b, draftId, n));
-      return rec?.sid && rec.turnId ? cancelTurn({ ctx: rec.ctx, target: b.target, realm: b.realm, still }, rec.sid, rec.turnId) : false;
+      if (!rec) return false;
+      return rec.sid && rec.turnId ? cancelTurn({ ctx: rec.ctx, target: b.target, realm: b.realm, still }, rec.sid, rec.turnId) : haltRun(rec);
     },
     discard: (b, draftId, n) => closeAsk(placeOfAttempt(b, draftId, n)),
   }), [signal]);

@@ -2,20 +2,21 @@
 // and a start hands Antigravity its model.
 import { describe, expect, it } from 'vitest';
 import { agyOf } from '../logic';
-import { agyEffortOf, agyModelOf, agyRunsNote, agySpec, claudeView, FIRST, parseRemembered, preselectOf, runsWithNow, startOptsOf } from './logic';
+import { agyEffortOf, agyModelOf, agyRunsNote, agySpec, claudeView, FIRST, parseRemembered, preselectOf, startOptsOf } from './logic';
+import { planStands } from '@kit';
 
 const row = (over: Record<string, unknown> = {}) => ({ name: 'antigravity', installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, ...over });
 const acp = (r: Record<string, unknown>, info: unknown = { models: [{ id: 'gemini-3-pro', display_name: 'Gemini 3 Pro' }], efforts: ['low', 'high'], tier: null, quota: null, importable: false }) => ({ ok: true as const, body: { status: 'ok', report: { agents: [r] }, antigravity: info } });
 const def = (agent: string) => ({ ok: true as const, body: { delegated_agent: agent } });
 
 describe('New chat: Runs with Antigravity', () => {
-  it('a remembered Antigravity pick is kept, and runs only while Antigravity is ready', () => {
-    expect(parseRemembered({ v: 2, agent: null, approvals: 'default', runsWith: 'antigravity' }).runsWith).toBe('antigravity');
-    const ready = agyOf(acp(row()), def('antigravity'));
-    expect(runsWithNow('antigravity', null, ready)).toBe('antigravity');
-    expect(runsWithNow('antigravity', null, agyOf(acp(row({ logged_in: 'logged_out' })), def('')))).toBe('hoody');
-    expect(runsWithNow('antigravity', null, agyOf(acp(row({ enabled: false })), def('')))).toBe('hoody');
-    expect(runsWithNow('antigravity', null, null)).toBe('hoody');
+  it('a remembered Google pick is kept with its model, and what it still needs is said, never a Hoody model in its place', () => {
+    const kept = parseRemembered({ v: 2, agent: null, approvals: 'default', runsWith: 'antigravity', model: 'antigravity/gemini-3-pro' });
+    expect(kept).toMatchObject({ runsWith: 'antigravity', model: 'antigravity/gemini-3-pro' });
+    expect(planStands(agyOf(acp(row()), def('antigravity')))).toBe('ready');
+    expect(planStands(agyOf(acp(row({ logged_in: 'logged_out' })), def('')))).toBe('signedOut');
+    expect(planStands(agyOf(acp(row({ enabled: false })), def('')))).toBe('off');
+    expect(planStands(null)).toBe('unknown');
   });
 
   it('a model is Antigravity\'s default or one the agent lists, never a typed id', () => {
@@ -43,8 +44,8 @@ describe('New chat with Antigravity as the realm default', () => {
     expect(a.selected).toBe(true);
     const pre = preselectOf(FIRST, false, a.selected);
     expect(pre).toBe('antigravity');
-    expect(runsWithNow(pre, null, a)).toBe('antigravity');
-    expect(startOptsOf({ agent: { kind: 'general' }, folder: '', approvals: 'default', runsWith: runsWithNow(pre, null, a), model: '' })).toMatchObject({ antigravity: { model: '' } });
+    expect(planStands(a)).toBe('ready');
+    expect(startOptsOf({ agent: { kind: 'general' }, folder: '', approvals: 'default', runsWith: pre, model: '' })).toMatchObject({ antigravity: { model: '' } });
   });
   it('Claude Code as the default wins as before; a stored pick is the person\'s; nothing known is Hoody models', () => {
     expect(preselectOf(FIRST, true, false)).toBe('claude');

@@ -109,12 +109,12 @@ describe('page boot strings', () => {
   });
 
   describe('definePage refuses a missing key', () => {
-    const strings = { title: 'T', nav: 'N', cmd: 'C', w: 'W', gt: 'GT', gb: 'GB', count_one: '{{count}} item', count_other: '{{count}} items' } as const;
+    const strings = { title: 'T', nav: 'N', tag: 'NEW', cmd: 'C', w: 'W', gt: 'GT', gb: 'GB', count_one: '{{count}} item', count_other: '{{count}} items' } as const;
     const base = { id: 'probe', path: '/probe', title: 'title', layout: 'detail', load: () => Promise.resolve({ default: () => null }), status: 'ready', sensitive: false } as const;
     const ok = {
       ...base,
       strings,
-      nav: { group: 'main', order: 1, icon: 'apps', label: 'nav' },
+      nav: { group: 'main', order: 1, icon: 'apps', label: 'nav', tag: 'tag' },
       commands: [{ id: 'c', label: 'cmd' }],
       widgets: [{ id: 'w', title: 'w', load: () => Promise.resolve({ default: () => null }) }],
       guide: [{ id: 'g', title: 'gt', body: 'gb' }],
@@ -127,6 +127,7 @@ describe('page boot strings', () => {
     });
     it.each([
       ['nav label', 'nav'],
+      ['nav tag', 'tag'],
       ['command label', 'cmd'],
       ['widget title', 'w'],
       ['Guide title', 'gt'],
@@ -136,6 +137,7 @@ describe('page boot strings', () => {
     });
     it.each([
       ['nav label', { nav: { ...ok.nav, label: 'count' } }],
+      ['nav tag', { nav: { ...ok.nav, tag: 'count' } }],
       ['command label', { commands: [{ id: 'c', label: 'count' }] }],
       ['widget title', { widgets: [{ ...ok.widgets[0], title: 'count' }] }],
       ['Guide title', { guide: [{ id: 'g', title: 'count', body: 'gb' }] }],

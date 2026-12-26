@@ -80,6 +80,7 @@
   "tile.fill": "Ubin dengan tepi putus-putus, isian, dan konten yang tersusun vertikal",
   "tile.plain": "Polos dan di tengah, hanya tepi",
   "problems.title": "Masalah dari pemeriksaan kode",
+  "stateRow.title": "Baris dengan status",
   "problems.label": "Masalah",
   "problems.labelPlain": "Masalah, hanya baca",
   "problems.notDefined": "'fetch' belum didefinisikan",

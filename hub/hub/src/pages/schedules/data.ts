@@ -5,7 +5,7 @@ import { api, capture, fixtureModeActive, hostEnv, recordOrEmpty, useCore, useCu
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
-import { type Call, loadSchedules } from './live';
+import { type Call, loadSchedules, type OnceKnown } from './live';
 import { type Act, needsSignIn, type RawSchedules, type SchedRow, tookMs } from './logic';
 import { liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
 
@@ -83,7 +83,7 @@ export function useComputer(): ComputerRead {
 
 const READ = {
   overview: routes.overview, health: routes.health, info: routes.info, entries: routes.entries, userEntries: routes.userEntries,
-  runs: routes.runs, execList: routes.execList, curlList: routes.curlList, loops: routes.loops,
+  runs: routes.runs, execList: routes.execList, curlList: routes.curlList, curlSaved: routes.curlSaved, loops: routes.loops, once: routes.once,
 } as const;
 
 /** Every source of the selected computer, read again every 30 s while shown (live), or the page's fixtures. */
@@ -105,17 +105,37 @@ function useSchedulesLive(enabled: boolean) {
   // current and ends after the page moved on is checked again when it ends, so its rows stay off too. `loadNow` moves
   // only when a context is committed (a render React discards never moves it).
   const loadNow = useRef<(() => Promise<{ data?: RawSchedules }>) | null>(null);
+  // The web request program's folder, read once per context while that program stands still (nothing is saved in it then),
+  // so the 30 s poll does not keep the files program busy. Its list being read (it runs) forgets it, and so does a Refresh.
+  const saved = useRef<{ key: string; answer: Promise<unknown> } | null>(null);
+  // What the one-time timers' files said last, per context: one that is over is not read at every poll.
+  const once = useRef<{ key: string; known: OnceKnown }>({ key, known: new Map() });
+  // The newest read of the page, with the `load` that started it, also after it gave its list: such a file can still answer.
+  const newest = useRef<{ owner: unknown; ctl: AbortController } | null>(null);
   const load = useCallback(function thisLoad(): Promise<{ data?: RawSchedules }> {
     if (!target) return Promise.resolve({});
     const current = loadNow.current === thisLoad;
-    if (current) ac.current?.ctl.abort();
+    if (current) newest.current?.ctl.abort();
     const ctl = new AbortController();
-    if (current) ac.current = { owner: thisLoad, ctl };
+    if (current) newest.current = ac.current = { owner: thisLoad, ctl };
+    if (current && once.current.key !== key) once.current = { key, known: new Map() };
+    const known: OnceKnown = current ? once.current.known : new Map();
+    const late = (raw: RawSchedules): void => { if (shows()) setState({ key, data: { ...raw, computer: id ?? '' }, error: null, pending: false }); };
     const shows = () => current && loadNow.current === thisLoad && !ctl.signal.aborted;
     const ended = () => { if (ac.current?.ctl === ctl) ac.current = null; };
     const ctx = capture(target);
-    const call: Call = (name, input = {}) => api(READ[name], { ...input, index: 1, ctx, signal: ctl.signal } as never);
-    return loadSchedules(call, () => version(target, { ctx, signal: ctl.signal })).then(
+    const read: Call = (name, input = {}) => api(READ[name], { ...input, index: 1, ctx, signal: ctl.signal } as never);
+    const call: Call = (name, input) => {
+      if (name === 'curlList') saved.current = null;
+      if (name !== 'curlSaved') return read(name, input);
+      if (saved.current?.key === key) return saved.current.answer;
+      const answer = read(name, input);
+      // Kept once it is an answer (no folder, 404, is one: the program was never used), never while it can still be cancelled.
+      const keep = () => { saved.current = { key, answer }; };
+      answer.then(keep, (e: unknown) => { if (recordOrEmpty(e).status === 404) keep(); });
+      return answer;
+    };
+    return loadSchedules(call, () => version(target, { ctx, signal: ctl.signal }), Date.now, { known, late }).then(
       (loaded) => { ended(); const data: RawSchedules = { ...loaded, computer: id ?? '' }; if (shows()) setState({ key, data, error: null, pending: false }); return { data }; },
       (error: unknown) => { ended(); if (shows()) setState((p) => ({ key, data: p.key === key ? p.data : undefined, error, pending: false })); return {} as { data?: RawSchedules }; },
     );
@@ -130,7 +150,8 @@ function useSchedulesLive(enabled: boolean) {
     if (!enabled) return;
     // A refetch of this context made after the commit, before this effect, is its first read: it stands.
     if (ac.current?.owner !== load) {
-      setState({ key, data: undefined, error: null, pending: !!id });
+      // A computer that runs again keeps the list it had until this read answers: a schedule being typed stays over it.
+      setState((p) => ({ key, data: p.key === key ? p.data : undefined, error: null, pending: !!id }));
       void load();
     }
     // A poll never cancels this context's read still in flight (a slow load would be aborted every 30 s and never show):
@@ -144,21 +165,30 @@ function useSchedulesLive(enabled: boolean) {
     // setup that follows (StrictMode's replay) starts a fresh read.
     return () => {
       clearInterval(t);
-      if (ac.current?.owner !== load) return;
-      ac.current.ctl.abort();
-      ac.current = null;
+      if (newest.current?.owner !== load) return;
+      newest.current.ctl.abort();
+      newest.current = ac.current = null;
     };
   // `key` changes exactly when `load` does.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, id, enabled]);
   const shown = state.key === key ? state : { data: undefined, error: null, pending: !!id };
-  return { data: shown.data, isPending: shown.pending, error: shown.data ? null : shown.error, refetch: load };
+  // Asked for (the person's Refresh, or after a change), not the poll: what was saved meanwhile elsewhere is read too.
+  const refetch = useCallback(() => { saved.current = null; return load(); }, [load]);
+  return { data: shown.data, isPending: shown.pending, error: shown.data ? null : shown.error, refetch };
 }
 const useSchedulesFixture = () => source!.useQuery<RawSchedules>('schedules');
 /** `enabled`: the computer shown is running (default true). A stopped one is neither read nor polled (live). */
 export function useSchedules(enabled = true): { data: RawSchedules | undefined; isPending: boolean; error: unknown; refetch: () => Promise<{ data?: RawSchedules | undefined }> } {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return fixtureModeActive() ? useSchedulesFixture() : useSchedulesLive(enabled);
+}
+
+/** Starts the web request program of the selected computer: its first request starts it, so its list is asked, a read that
+ *  changes nothing else. True once it answered. */
+export function useStartWebRequests(): () => Promise<boolean> {
+  const target = useCurrentComputer();
+  return useCallback(() => api(routes.curlList, { index: 1, ctx: capture(target) } as never).then(() => true, () => false), [target]);
 }
 
 export interface HistoryRun {
@@ -190,7 +220,7 @@ let ambiguous = 0;
 const seen = new Map<string, Map<string, string | false>>();
 /** Keys kept per schedule: those gone longest are forgotten first (a read holds at most a few dozen runs). */
 const SEEN_MAX = 2000;
-/** Each run's row id, kept across reads: the kit's own id for the run (an exec fire's runId, a curl job's id); its time
+/** Each run's row id, kept across reads: the kit's own id for the run (an exec fire's runId); its time
  *  only when it has none. The table keeps the cursor and an open row by this id, so a place in the list (e0, the newest)
  *  would hand them to another run when a new one comes in first.
  *  A key two runs of one read share is ambiguous: neither run can be told from the other, so neither keeps an identity.
@@ -232,7 +262,8 @@ export function runIds(xs: readonly Record<string, unknown>[], own: (x: Record<s
   return ids;
 }
 
-/** One schedule's past runs from its own kit: cron runs, exec history, curl jobs. Loops keep only their last fire. */
+/** One schedule's past runs from its own kit: cron runs, exec history. Loops keep only their last fire, and a web
+ *  request has none: the curl kit's job list does not say which schedule made a job. */
 export async function readHistory(row: SchedRow, target: ReturnType<typeof useCurrentComputer>): Promise<{ runs: HistoryRun[]; partial?: boolean }> {
   const ctx = capture(target);
   const call = (route: Parameters<typeof api>[0], input: Record<string, unknown>) => api(route, { index: 1, ctx, ...input } as never);
@@ -265,12 +296,6 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
       })),
     };
   }
-  if (row.src === 'curl') {
-    const l = recordOrEmpty(await call(routes.curlJobs, { query: { schedule_id: String(r.job), limit: 20 } }));
-    const jobs = recs(l.items ?? l.jobs);
-    const ids = runIds(jobs, (j) => j.id, (j) => j.created_at, 'c', scope);
-    return { runs: jobs.map((j, i) => ({ id: ids[i]!, at: ms(j.created_at), result: j.status === 'completed' ? 'ok' : j.status === 'failed' ? 'failed' : 'running' })) };
-  }
   return { runs: [], partial: true };
 }
 
@@ -286,6 +311,8 @@ function useHistoryLive(row: SchedRow, tick = 0) {
   // again, and so does the page's Refresh (`tick`). The runs shown stay while that read is out (same row).
   const lastSeen = `${row.last.k}\u0001${row.last.at ?? ''}\u0001${row.last.n ?? ''}`;
   useEffect(() => {
+    // A row that shows no history (a one-time timer's runs are no news) reads none.
+    if (!row.can.history) return undefined;
     let alive = true;
     setSt((p) => (p.owner === owner && p.data ? p : { owner, error: null, pending: true }));
     readHistory(row, target).then(

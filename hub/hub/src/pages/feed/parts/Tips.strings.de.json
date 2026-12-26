@@ -1,0 +1,13 @@
+{
+  "feed": "Ein Feed ist eine Sache, die besser werden soll, mit ihren Fragen und Entwürfen. Du kannst mehrere haben.",
+  "views": "Übersicht, Fertig und Gelernt",
+  "answers": "Weiß nicht und Auslassen",
+  "unsure": "Du bekommst eine vorgeschlagene Antwort, wenn es eine gibt. Du entscheidest.",
+  "skip": "Die Frage bleibt offen, und die nächste kommt.",
+  "putIn": "„Ablegen“ speichert diesen Entwurf als Datei in deinem Ordner. Du kannst ihn wieder herausnehmen.",
+  "improve": "Sag, was anders sein soll",
+  "things": "Alles, was aus deinen Antworten entstanden ist",
+  "tone": "Wie deine Bots ihre Fragen formulieren.",
+  "workOf": "Aufträge für deine Bots",
+  "work": "Diese Regel endet mit deinem letzten Feed. Bots außerhalb eines Feeds antworten anderen Personen weiterhin mit dem, was sie wissen."
+}

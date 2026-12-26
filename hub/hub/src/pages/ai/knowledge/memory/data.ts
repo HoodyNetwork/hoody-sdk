@@ -243,7 +243,16 @@ export const writable = (at: MemoryAt): boolean => isRealmOrGlobal(at.realm);
  *  sent again after a realm switch or lose its Check again. */
 export const manageable = (at: MemoryAt): boolean => at.realm !== 'global';
 
-export const useDataHost = (at: MemoryAt) => source.useQuery<DataHost, MemoryAt>('memory.host', at);
+/** How often the page asks again while the realm's computers choose the one that keeps the memory. */
+export const CHOOSING_MS = 5_000;
+/** Which computer keeps the realm's memory. Asked again by itself while one is being chosen: nobody has to press anything for it. */
+export function useDataHost(at: MemoryAt) {
+  const [choosing, setChoosing] = useState(false);
+  const q = source.useQuery<DataHost, MemoryAt>('memory.host', at, { refetchInterval: choosing ? CHOOSING_MS : false });
+  const now = q.data?.state === 'electing';
+  useEffect(() => setChoosing(now), [now]);
+  return q;
+}
 export const useMemoryStatus = (at: MemoryAt, project?: string) =>
   source.useQuery<MemoryStatus, MemoryAt & { project?: string }>('memory.status', project ? { ...at, project } : at);
 export const useProjects = (at: MemoryAt, enabled: boolean) => source.useQuery<ProjectRow[], MemoryAt>('memory.projects', at, { enabled });

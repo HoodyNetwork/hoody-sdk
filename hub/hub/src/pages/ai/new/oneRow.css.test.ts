@@ -31,13 +31,15 @@ describe('composer controls on one line', () => {
     expect(tsx).toMatch(/approvalsNow === 'everything' \? \[tm\('am\.state\.everything'\)\] : \[\]/);
     expect(tsx).not.toMatch(/tone: 'danger'/);
   });
-  it('the agent chip shows the short agent name (General); the full choice stays its accessible name', () => {
+  it('the agent chip shows the short agent name (General), and its accessible name says the same word', () => {
     const tsx = src('NewChat.tsx');
-    expect(tsx).toMatch(/aria-label=\{t\('agent\.chip', \{ name: agentChip \}\)\}>\s*\{choices\.agent\.kind === 'general' \? t\('agent\.generalShort'\) : agentChip\}/);
+    expect(tsx).toMatch(/aria-label=\{t\('agent\.chip', \{ name: choices\.agent\.kind === 'general' \? t\('agent\.generalShort'\) : agentChip \}\)\}>\s*\{choices\.agent\.kind === 'general' \? t\('agent\.generalShort'\) : agentChip\}/);
   });
-  it('the Options chip shows the short word; its summary is in the accessible name, not cut in the label', () => {
+  it('the Options chip shows the short word, and Allow everything beside it only where the row has room; the whole summary is in the accessible name', () => {
     const tsx = src('NewChat.tsx');
-    expect(tsx).toMatch(/aria-label=\{summary \? t\('options\.chipSummary', \{ summary \}\) : t\('options\.chip'\)\}>\s*\{t\('options\.chip'\)\}/);
+    expect(tsx).toMatch(/aria-label=\{summary \? t\('options\.chipSummary', \{ summary \}\) : t\('options\.chip'\)\}>\s*\{optionsWords\}/);
+    expect(tsx).toMatch(/const mayTell = approvalsNow === 'everything' && !phone && hostEnv\(\)\.browserPage === true;/);
+    expect(tsx).toMatch(/const optionsWords = mayTell && roomy \? everythingWords : t\('options\.chip'\);/);
   });
   it('kit composer: with chips the start part takes only what the end part (Send) leaves, so Send stays on the row', () => {
     expect(rule(kitCss, '.actionFit')).toContain('flex: 1 1 0');

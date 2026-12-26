@@ -21,6 +21,9 @@
   white-space: nowrap;
 }
 
+/* A Latin title on a right-to-left page (latinDir) is cut at its end and stands at the page's start. */
+.title[dir='ltr'] { text-align: end; }
+
 /* Where it runs and the model chip: one row, wrapping only when a phone has no room for both. On a coarse pointer the chip's
    press reaches --xs-press-out above and below its box: the row is the whole press tall (--xs-press-h, the chip centred in
    it), so the press never reaches the buttons above or the line below. The row has that height with or without the chip, so
@@ -75,6 +78,10 @@
 .chipName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .realm { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* A Latin realm name on a right-to-left page (latinDir): the separator, then the name in a box of its own, cut at its end. */
+.realm:has(> .realmName) { display: flex; white-space: pre; }
+.realmName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
 /* The computer's state (not the chat's): running, stopped, on its way up, or needing attention. Always round. */
 .dot {
   flex: none;
@@ -102,6 +109,9 @@
   flex: 0 100 auto;
   min-width: 0;
 }
+
+/* A Latin model name on a right-to-left page (latinDir): a box of its own, so a short row cuts its end and not its start. */
+.modelName { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 
 /* The capability line: a tag, one sentence, Change. The sentence wraps under the tag before it is cut. */
 .cap {

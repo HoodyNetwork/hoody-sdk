@@ -1,7 +1,8 @@
 // Changing loops (change outcomes). In a loop's detail header (useLoopActions): Pause / Resume / Start
 // again (a stopped loop: with the limits it has, counted from zero) as the primary, Run now beside it, and Change end time,
 // Change timing or prompt (delete, then a new one in its chat) and Delete under ⋯, each as offered for the loop's state
-// (edit.ts actionsFor). In the list's header: New loop in a chat.
+// (edit.ts actionsFor). The New loop form, which the list's head and its empty state open: what to repeat, in which chat, how
+// often and how many times; what it may spend stands in sight, an end time and a running-time limit are folded.
 //   - A confirm (and the Replace drawer) is bound to the loop it was opened on (confirm.ts): its open reads the chat's
 //     loops, the send reads them again and sends nothing if the loop is gone or no longer offers it, and a selection
 //     or state change discards it in an effect, so it never comes back.
@@ -15,20 +16,20 @@
 //     computer ids) and the loop, so leaving and coming back shows the same outcome; every request carries that context.
 //   - The lines stay short; each links to its answer in the tab's questions (faq.ts): the confirms through the kit Dialog
 //     faq, the form through a Why, an outcome through a FaqLink beside it.
-import { chatListRoutes, coreSource, providers, versionRoute } from '@core';
+import { chatListRoutes, coreSource, hostEnv, providers, versionRoute } from '@core';
 import {
-  ActionBar, Band, Button, DetailBody, DetailHeader, Facts, Checkbox, ConfirmDialog, Drawer, FaqLink, FormSection, ItemList, LinkButton, Outcome, ReasonButton, Row, RowNote, Select, Stack, StatusLine, TextButton, TextField, Why,
+  ActionBar, Band, Button, DetailBody, DetailHeader, Disclosure, Facts, Checkbox, ConfirmDialog, Drawer, FaqLink, FormSection, ItemList, LinkButton, Outcome, ReasonButton, Row, RowNote, Select, Stack, StatusLine, TextButton, TextField, Why,
   byLocale, formatDateTime, useStrings, type ActionSpec, type Fact, type MenuList, type Translate,
 } from '@kit';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { pageFaq } from '../../faq';
 import { links } from '../../links';
 import aiStrings from '../../strings.en.json';
 import { useBoundConfirm } from '../confirm';
 import { useHeld, useKept, useView } from '../kept';
-import { sessionsOf, titleOf, type Session } from '../../parts/chats.logic';
+import { botsOwn, sessionsOf, titleOf, type Session } from '../../parts/chats.logic';
 import {
-  ENDS, EMPTY_DRAFT, LOOP_PRECOND_CAP, actionsFor, bodyOf, createChangeStore, draftOf, limitsOf, loopsApi, type Action, type ChangeStore, type ChangeView, type Draft, type End, type Unit,
+  ENDS, EMPTY_DRAFT, LOOP_PRECOND_CAP, actionsFor, bodyOf, boundsOf, createChangeStore, draftOf, limitsOf, loopsApi, newLoopKey, type Action, type ChangeStore, type ChangeView, type Draft, type DraftProblem, type End, type Unit,
 } from './edit';
 import { everyOf, type LoopRow } from './logic';
 import strings from './Edit.strings.en.json';
@@ -213,15 +214,25 @@ const useEvery = () => {
 
 // ---- the form ----
 
+/** What can be wrong inside the form's fold: it opens to show it. */
+const FOLDED: ReadonlySet<DraftProblem> = new Set<DraftProblem>(['endsPick', 'endsShort', 'maxWall', 'maxWallBig']);
+
 /** `prefilled`: the draft came from a loop (Replace), so what is wrong with it shows at once: the confirm is disabled for it
- *  and nothing else would say why (an old loop's limit too large to write again). `faq`: the question the form's Why links. */
-function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired = false }: { draft: Draft; onChange: (d: Draft) => void; computer: string; prefilled?: boolean; promptRequired?: boolean }) {
+ *  and nothing else would say why (an old loop's limit too large to write again). `chat`: a new loop's choice of its chat,
+ *  right under what it repeats.
+ *  What the loop may spend stands in sight, with its "Empty: no limit.": nobody starts one without having seen it. What is
+ *  seldom set (an end time, a running-time limit) is folded; the fold opens by itself when the draft sets one of them or one
+ *  of them is wrong, so nothing that counts is hidden. */
+function LoopForm({ draft, onChange, computer, chat, prefilled = false, promptRequired = false }: { draft: Draft; onChange: (d: Draft) => void; computer: string; chat?: ReactNode; prefilled?: boolean; promptRequired?: boolean }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(useStrings(aiStrings));
   const b = bodyOf(draft);
   const problem = 'problem' in b ? b.problem : null;
   const [touched, setTouched] = useState(prefilled);
   const shown = touched ? problem : null;
+  const [more, setMore] = useState(draft.ends !== 'never' || draft.maxWall !== '');
+  const foldWrong = shown !== null && FOLDED.has(shown);
+  useEffect(() => { if (foldWrong) setMore(true); }, [foldWrong]);
   const set = (p: Partial<Draft>) => {
     setTouched(true);
     onChange({ ...draft, ...p });
@@ -230,7 +241,8 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
   return (
     <Stack gap={0}>
       <FormSection label={t('f.prompt')}>
-        <TextField label={t('f.prompt')} description={t('f.promptHelp')} multiline rows={4} value={draft.prompt} onChange={(v) => set({ prompt: v })} {...(promptRequired ? { isRequired: true } : {})} errorMessage={shown === 'prompt' ? t('p.prompt') : undefined} />
+        <TextField label={t('f.prompt')} placeholder={t('f.promptEx')} multiline rows={3} value={draft.prompt} onChange={(v) => set({ prompt: v })} {...(promptRequired ? { isRequired: true } : {})} errorMessage={shown === 'prompt' ? t('p.prompt') : undefined} />
+        {chat}
       </FormSection>
       <FormSection title={t('f.schedule')}>
         <div className={s.pair}>
@@ -238,18 +250,7 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
           <Select<Unit> label={t('f.unit')} value={draft.unit} onChange={(u) => set({ unit: u })} options={units} />
         </div>
         <Checkbox label={t('f.fireNow')} isSelected={draft.fireNow} onChange={(v) => set({ fireNow: v })} />
-      </FormSection>
-      <FormSection title={t('f.limits')}>
-        <div className={s.pair}>
-          <Select<End>
-            label={t('f.ends')}
-            value={draft.ends ?? undefined}
-            onChange={(e) => set({ ends: e })}
-            options={(Object.keys(ENDS) as End[]).map((e) => ({ value: e, label: t(`end.${e}`) }))}
-            errorMessage={shown === 'endsShort' ? t('p.endsShort') : shown === 'endsPick' ? t('p.endsPick') : undefined}
-          />
-          <TextField label={t('f.maxRuns')} inputMode="numeric" value={draft.maxRuns} onChange={(v) => set({ maxRuns: v })} errorMessage={shown === 'maxRuns' ? t('p.maxRuns') : undefined} />
-        </div>
+        <TextField label={t('f.maxRuns')} inputMode="numeric" value={draft.maxRuns} onChange={(v) => set({ maxRuns: v })} errorMessage={shown === 'maxRuns' ? t('p.maxRuns') : undefined} />
         <TextField
           label={t('f.maxCost')}
           description={t('f.maxCostHelp')}
@@ -258,17 +259,28 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
           onChange={(v) => set({ maxCost: v })}
           errorMessage={shown === 'maxCost' ? t('p.maxCost') : shown === 'maxCostBig' ? t('p.tooBig') : undefined}
         />
-        <div className={s.pair}>
-          <TextField
-            label={t('f.maxWall')}
-            description={t('f.maxWallHelp')}
-            inputMode="numeric"
-            value={draft.maxWall}
-            onChange={(v) => set({ maxWall: v })}
-            errorMessage={shown === 'maxWall' ? t('p.maxWall') : shown === 'maxWallBig' ? t('p.tooBig') : undefined}
-          />
-          <Select<Unit> label={t('f.maxWallUnit')} value={draft.wallUnit} onChange={(u) => set({ wallUnit: u })} options={units} />
-        </div>
+        <Disclosure title={t('f.limits')} isExpanded={more || foldWrong} onExpandedChange={setMore}>
+          <Stack gap={3}>
+            <Select<End>
+              label={t('f.ends')}
+              value={draft.ends ?? undefined}
+              onChange={(e) => set({ ends: e })}
+              options={(Object.keys(ENDS) as End[]).map((e) => ({ value: e, label: t(`end.${e}`) }))}
+              errorMessage={shown === 'endsShort' ? t('p.endsShort') : shown === 'endsPick' ? t('p.endsPick') : undefined}
+            />
+            <div className={s.pair}>
+              <TextField
+                label={t('f.maxWall')}
+                description={t('f.maxWallHelp')}
+                inputMode="numeric"
+                value={draft.maxWall}
+                onChange={(v) => set({ maxWall: v })}
+                errorMessage={shown === 'maxWall' ? t('p.maxWall') : shown === 'maxWallBig' ? t('p.tooBig') : undefined}
+              />
+              <Select<Unit> label={t('f.maxWallUnit')} value={draft.wallUnit} onChange={(u) => set({ wallUnit: u })} options={units} />
+            </div>
+          </Stack>
+        </Disclosure>
         {/* A Replace links the loop-change answer; a new loop the loop basics. */}
         {prefilled ? (
           <Why question={t('f.memoryQ')} faq={{ item: byId.loopChange, label: t('more.change') }}>{t('f.memory', { computer })}</Why>
@@ -287,6 +299,22 @@ export interface LoopActionsProps {
   computer: string;
 }
 
+/** What the person typed (`draft`, over the row's `from`) for a loop that reads as `now`. A limit the loop itself was given
+ *  meanwhile stands unless the person's own is lower; an end it was given is asked for. One that only went away there never takes the
+ *  person's own with it. So no limit is lost or raised unseen. */
+function keptDraft(draft: Draft, from: Draft, now: Draft): Draft {
+  const wall = (d: Draft) => (d.maxWall === '' ? '' : `${d.maxWall} ${d.wallUnit}`);
+  const minutes = (d: Draft) => Number(d.maxWall) * { min: 1, h: 60, d: 1440 }[d.wallUnit];
+  const mine = (typed: string, was: string, is: string, lower = false) => is === was || (typed !== was && (is === '' || (typed !== '' && lower)));
+  const end = (d: Draft) => (d.ends === 'never' ? '' : d.ends ?? 'ask');
+  return {
+    ...draft,
+    ...(mine(draft.maxCost, from.maxCost, now.maxCost, Number(draft.maxCost) < Number(now.maxCost)) ? {} : { maxCost: now.maxCost }),
+    ...(mine(wall(draft), wall(from), wall(now), minutes(draft) < minutes(now)) ? {} : { maxWall: now.maxWall, wallUnit: now.wallUnit }),
+    ...(mine(end(draft), end(from), end(now)) ? {} : { ends: now.ends }),
+  };
+}
+
 /** A loop's detail with its changes: the header (state pill, and the ActionBar of what the loop offers), then in the body a
  *  paused loop's one-line Verdict, the change's outcome, the confirms and the Replace drawer, then the loop's facts. */
 export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsProps & { status: ReactNode; facts: readonly Fact[] }) {
@@ -294,15 +322,19 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
   const tl = useStrings(listStrings);
   const { byId } = pageFaq(useStrings(aiStrings));
   const every = useEvery();
-  const store = useKept(`loop\n${row.key}`, (ctx) => createChangeStore({ api: loopsApi(row.sid, row.realm, ctx), loopId: row.id, ctx }));
+  const store = useKept(`loop\n${row.key}`, (ctx) => createChangeStore({ api: loopsApi(row.sid, row.realm, ctx), loopId: row.id, key: row.key, newKey: newLoopKey(row.realm, row.sid), ctx }));
   const v = useView(store);
   const [end, setEnd] = useState<End>('1d');
   const [draft, setDraft] = useState<Draft>(() => draftOf(row));
+  /** The loop (its row key) the draft was last opened for, and the draft as its row gave it then; null once the person closed the
+   *  form: what they typed is let go then. */
+  const replacing = useRef<{ key: string; from: Draft } | null>(null);
   const busy = v.phase === 'running' || v.phase === 'unsure' || v.awaitingCreate;
   const gone = v.phase === 'done' && (v.action === 'delete' || v.action === 'replace');
+  // Also when the read before a send showed another loop than this row: until the row is read again, no form for it can be sent.
   useEffect(() => {
-    if (v.phase === 'done') refreshLoops();
-  }, [v.phase]);
+    if (v.phase === 'done' || v.notSent === 'changed') refreshLoops();
+  }, [v.phase, v.notSent]);
 
   const acts = gone ? [] : actionsFor(row.state);
   // What this loop offers now: a confirm whose loop or action it no longer is is discarded, and sends nothing.
@@ -310,8 +342,9 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
   // it is a change of what is offered, so the confirm is discarded and says so.
   const starts = row.state === 'expired' ? 'starts' : '';
   // A start again keeps the limits shown in its confirm: a change of them is a change of what is offered.
-  const limits = limitsOf({ max_cost_usd: row.maxCostUsd, max_wall_ms: row.maxWallMs });
-  const pidOf = (a: Action) => (a === 'extend' ? starts : a === 'restart' || a === 'replace' ? limits : '');
+  // A Replace also stands for whether the loop has an end time: its form asks for one, or starts at "never".
+  const asListed = { max_cost_usd: row.maxCostUsd, max_wall_ms: row.maxWallMs, expires_at: row.expiresAt };
+  const pidOf = (a: Action) => (a === 'extend' ? starts : a === 'restart' ? limitsOf(asListed) : a === 'replace' ? boundsOf(asListed) : '');
   const c = useBoundConfirm<Action>({ target: row.key, offered: (a, pid) => acts.includes(a) && pid === pidOf(a), identify: (a, pid) => store.identify(a, pid) });
   // An end the dialog no longer offers (Never, once the loop expired) is reset, never sent.
   useEffect(() => {
@@ -331,25 +364,38 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
   const readNote = c.unreadable ? t('confirm.unreadable') : c.reading ? t('confirm.reading') : '';
   const press = (a: Action) => {
     if (a === 'resume' || a === 'runNow') return void store.run(a, undefined, null, guarded);
-    if (a === 'replace') setDraft(draftOf(row));
+    if (a === 'replace') {
+      // The form went without the person closing it (the loop changed under it, or the Replace was not taken): what they typed
+      // stands in the next one.
+      const now = draftOf(row);
+      setDraft(replacing.current?.key === row.key ? keptDraft(draft, replacing.current.from, now) : now);
+      replacing.current = { key: row.key, from: now };
+    }
     c.open(a, pidOf(a));
   };
-  // Pause, Resume or Start again is the primary (an expired loop's is Change end time: it starts it again); Run now beside
-  // it; the rest under ⋯ with Delete last, apart. While a change is out or unknown every action says why it waits.
+  // Resume or Start again is the primary (an expired loop's is Change end time: it starts it again). Pause takes its place,
+  // but plain: the accent never invites to stop what runs. Run now, which asks nothing, stands before it in both states, so a
+  // second press in the place of Resume meets Pause, not Run now (at its very edge the words' widths decide). In a narrow
+  // window Run now folds into ⋯ and the switch stays. The rest is under ⋯ with Delete last, apart. While a change is out or
+  // unknown every action says why it waits.
   const head = acts.find((a) => a === 'pause' || a === 'resume' || a === 'restart') ?? (acts.includes('extend') ? 'extend' : undefined);
+  // Pause and Resume are one switch (never offered together) with one id, so the focus goes from the pressed one to the other.
   const spec = (a: Action): ActionSpec => ({
-    id: `loop-${a}`, label: t(`a.${a}` as 'a.pause'), onPress: () => press(a),
+    id: a === 'pause' || a === 'resume' ? 'loop-running' : `loop-${a}`, label: t(`a.${a}` as 'a.pause'), onPress: () => press(a),
     ...(a === 'resume' || a === 'runNow' ? {} : { opens: 'dialog' as const }),
     ...(busy ? { disabledReason: t('a.busy') } : {}),
   });
   const rest = acts.filter((a) => a !== head && a !== 'runNow' && a !== 'delete');
   const item = (a: Action) => ({ id: `loop-${a}`, label: t(`a.${a}` as 'a.pause'), onAction: () => press(a), opens: a !== 'delete', ...(a === 'delete' ? { tone: 'danger' as const } : {}), ...(busy ? { isDisabled: true, disabledReason: t('a.busy') } : {}) });
   const menu: MenuList = [...rest.map(item), ...(acts.includes('delete') ? (rest.length > 0 ? ['-' as const, item('delete')] : [item('delete')]) : [])];
+  const runNow = acts.includes('runNow') ? spec('runNow') : undefined;
+  const pause: ActionSpec | undefined = head === 'pause' ? { ...spec('pause'), leads: true } : undefined;
+  const plain = runNow && pause ? { secondary: [runNow, pause] as const } : runNow ? { secondary: [runNow] as const } : pause ? { secondary: [pause] as const } : {};
   const bar = acts.length === 0 ? null : (
     <ActionBar
       label={t('a.label')}
-      {...(head ? { primary: spec(head) } : {})}
-      {...(acts.includes('runNow') ? { secondary: [spec('runNow')] as const } : {})}
+      {...(head && !pause ? { primary: spec(head) } : {})}
+      {...plain}
       {...(menu.length > 0 ? { menu } : {})}
     />
   );
@@ -371,6 +417,8 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
         confirmLabel={t('a.pause')}
         faq={{ item: byId.loopChange, label: t('more.change') }}
         onConfirm={() => send('pause')}
+        // The pressed Pause is drawn anew while its change is out: the focus goes to the switch, which is Resume next.
+        returnFocus={() => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-action-id="loop-running"]') : null)}
       />
       <ConfirmDialog
         {...dialog('delete')}
@@ -411,16 +459,22 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
       </ConfirmDialog>
       <Drawer
         isOpen={ask === 'replace'}
-        onOpenChange={(o) => !o && c.close()}
+        onOpenChange={(o) => {
+          if (o) return;
+          replacing.current = null;
+          c.close();
+        }}
         title={t('replace.title')}
         subtitle={t('replace.body')}
         size="md"
         resizeKey="ai-loop-replace"
         overlayId="ai-loops-replace"
-        primary={
+        primary={c.unreadable ? (
+          <ReasonButton variant="primary" reason={t('confirm.unreadable')}>{t('replace.confirm')}</ReasonButton>
+        ) : (
           <Button
             variant="primary"
-            isDisabled={busy || 'problem' in bodyOf(draft) || c.reading || c.unreadable || !c.ask?.ident}
+            isDisabled={busy || 'problem' in bodyOf(draft) || c.reading || !c.ask?.ident}
             onPress={() => {
               const b = bodyOf(draft);
               if ('problem' in b) return;
@@ -430,7 +484,7 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
           >
             {t('replace.confirm')}
           </Button>
-        }
+        )}
       >
         <LoopForm draft={draft} onChange={setDraft} computer={computer} prefilled />
       </Drawer>
@@ -460,24 +514,15 @@ export function HeldLoopChange({ loopKey, computer }: { loopKey: string; compute
 
 // ---- a new loop ----
 
-export function NewLoop({ computer }: { computer: string }) {
-  const t = useStrings(strings);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button size="sm" variant="secondary" icon="plus" onPress={() => setOpen(true)}>
-        {t('new')}
-      </Button>
-      {open && <NewLoopDrawer computer={computer} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () => void }) {
+/** The New loop form; the page's head and its empty list open it (List.tsx). */
+export function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () => void }) {
   const t = useStrings(strings);
   const every = useEvery();
   const chats = listSource.useQuery<Session[]>('auto.chatsToLoop');
-  const open = (chats.data ?? []).filter((c) => c.state !== 'closed');
+  const unclosed = (chats.data ?? []).filter((c) => c.state !== 'closed');
+  // A Bot's own chat is not offered: the agent refuses every tool of the Bot in a loop's turn, so the loop would do no work.
+  const open = unclosed.filter((c) => !botsOwn(c));
+  const askBot = open.length < unclosed.length;
   const [pick, setPick] = useState<string | undefined>(undefined);
   const chat = open.find((c) => `${c.realm}/${c.id}` === pick);
   // The chat a create was sent for: its store stays bound to it until another chat is picked, so a list refresh that no
@@ -487,7 +532,8 @@ function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () =>
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   // Keyed by the chat as resolved, never the pick alone: a pick whose chat is not (yet) listed gets no store bound to an
   // empty session, so once the list shows it the store is made for its own id and realm.
-  const store = useKept(`new\n${at ? `${at.realm}/${at.id}` : ''}`, (ctx) => createChangeStore({ api: loopsApi(at?.id ?? '', at?.realm ?? '', ctx), loopId: null, ctx }));
+  const newKey = at ? newLoopKey(at.realm, at.id) : undefined;
+  const store = useKept(newKey ?? 'new\n', (ctx) => createChangeStore({ api: loopsApi(at?.id ?? '', at?.realm ?? '', ctx), loopId: null, ...(newKey === undefined ? {} : { newKey }), ctx }));
   const v = useView(store);
   const busy = v.phase === 'running' || v.phase === 'unsure';
   useEffect(() => {
@@ -531,34 +577,40 @@ function NewLoopDrawer({ computer, onClose }: { computer: string; onClose: () =>
         )
       }
     >
-      <Stack gap={4}>
-        {chats.isPending ? (
-          <Band tone="neutral" size="table" icon="clock" /* noDetails: the chats are being read */>{t('new.chatsLoading')}</Band>
-        ) : chats.error ? (
-          <Band tone="warn" size="table" error={chats.error} actions={<TextButton onPress={() => void chats.refetch()}>{t('retry')}</TextButton>}>
-            {t('new.chatsFailed')}
-          </Band>
-        ) : none ? (
-          <Band tone="neutral" size="table" actions={<LinkButton size="sm" href={links.newChat} variant="primary">{t('new.newChat')}</LinkButton>} /* noDetails: the chat list reads none open; nothing was refused */>
-            {t('new.noChats')}
-          </Band>
-        ) : (
-          <Select<string>
-            label={t('new.chat')}
-            placeholder={t('new.chatPick')}
-            value={pick}
-            isRequired
-            isDisabled={busy || v.phase === 'done'}
-            onChange={(p) => {
-              // Another chat: the earlier create (settled, refused) lets go of its chat.
-              setSent(null);
-              setPick(p);
-            }}
-            options={open.map((c) => ({ value: `${c.realm}/${c.id}`, label: titleOf(c) || c.id.slice(0, 8) }))}
-          />
-        )}
-        {none ? null : <LoopForm draft={draft} onChange={setDraft} computer={computer} promptRequired />}
-      </Stack>
+      {none ? (
+        <Band tone="neutral" size="table" actions={<LinkButton size="sm" icon="plus" href={links.newChat} variant="primary">{t('new.newChat')}</LinkButton>} /* noDetails: the chat list reads none open; nothing was refused */>
+          {[t('new.noChats'), askBot ? t('new.askBot') : ''].filter(Boolean).join(' ')}
+        </Band>
+      ) : (
+        <LoopForm
+          draft={draft}
+          onChange={setDraft}
+          computer={computer}
+          promptRequired
+          chat={chats.isPending ? (
+            <Band tone="neutral" size="table" icon="hourglass" /* noDetails: the chats are being read */>{t('new.chatsLoading')}</Band>
+          ) : chats.error ? (
+            <Band tone="warn" size="table" error={chats.error} actions={<TextButton onPress={() => void chats.refetch()}>{t('retry')}</TextButton>}>
+              {t('new.chatsFailed')}
+            </Band>
+          ) : (
+            <Select<string>
+              label={t('new.chat')}
+              {...(askBot ? { description: t('new.askBot') } : {})}
+              placeholder={t('new.chatPick')}
+              value={pick}
+              isRequired
+              isDisabled={busy || v.phase === 'done'}
+              onChange={(p) => {
+                // Another chat: the earlier create (settled, refused) lets go of its chat.
+                setSent(null);
+                setPick(p);
+              }}
+              options={open.map((c) => ({ value: `${c.realm}/${c.id}`, label: titleOf(c) || c.id.slice(0, 8) }))}
+            />
+          )}
+        />
+      )}
     </Drawer>
   );
 }

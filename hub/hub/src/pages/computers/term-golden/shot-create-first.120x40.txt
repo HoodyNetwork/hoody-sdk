@@ -5,36 +5,36 @@
  Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │                                                                                              █
  Domains               │ Name                                     ┃ plucky-ruby-cobra   [Suggest another name]        █
- Board                 │ Leave this blank to use the suggested                                                        █
- Demo                  │ name.                                                                                        █
- Vault                 │                                                                                              █
-                       │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
-On this computer       │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
- Programs              │                                          ( ) ██ Mint  (•) ██ Sunflower                       █
- Schedules             │                                          Hex code                                            █
- Scripts               │                                          │ #F7DC6F                      ████                 █
- Logs                  │                                                                                              █
- Tunnels               │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
- Notes                 │ Your computers on this server share its       Swift Otter                                    █
- AI                    │ cores, memory and disk.                   ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
- VMs                   │                                               Bright Lynx                                    █
-                       │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
+ Board                 │ Keep this name or type your own.                                                             █
+ Demo                  │                                                                                              █
+ Vault                 │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+                       │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+On this computer       │                                          ( ) ██ Mint  (•) ██ Sunflower                       █
+ Programs              │                                          Hex code                                            █
+ Schedules             │                                          │ #F7DC6F                      ████                 █
+ Scripts               │                                                                                              █
+ Logs                  │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
+ Tunnels               │ Your computers on this server share its       Swift Otter                                    █
+ Notes                 │ cores, memory and disk.                   ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
+ AI                    │                                               Bright Lynx                                    █
+ VMs                   │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
                        │                                               Vivid Hawk                                     █
                        │                                          [+ Get a new server]                                █
                        │                                                                                              █
                        │ Project and realm                        │ █ Home base ▾                                     █
                        │ Its people and rules apply.              [+ New project in this realm]                       █
-Account                │                                          Realm  █   Personal                                 █
- Plans & Billing       │                                                 Added automatically                          █
+                       │                                          Realm  █   Personal                                 █
+Account                │                                                 Added automatically                          █
+ Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │ ▸ More options  Software, startup, SSH key, realms, note and variables
- Account               │
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │ You get
- Guide                 │
- Support             2 │   plucky-ruby-cobra
+ API                   │ ▸ More options  Software, startup, SSH key, realms, note and variables                       █
+ Notifications      26 │                                                                                              ▀
+ Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ You get
+ + Rent servers        │
+ Guide                 │   plucky-ruby-cobra
+ Support             2 │ █  Debian 13
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                        [Cancel]  Get computer
  Typing · page shortcuts paused

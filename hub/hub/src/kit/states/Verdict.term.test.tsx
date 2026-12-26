@@ -11,7 +11,7 @@ import { setStyleTable } from '../../term/jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
 import { Verdict, VerdictMark } from './Verdict';
 
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 const UNDERLINE = 8;

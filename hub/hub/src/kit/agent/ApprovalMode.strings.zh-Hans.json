@@ -46,7 +46,7 @@
   "am.card.session.tool": "在此会话中允许：此聊天中后续的每次 {{tool}} 调用都会直接运行，无需询问。",
   "am.risk.read": "只读",
   "am.risk.write": "会更改内容",
-  "am.risk.destructive": "可删除内容",
+  "am.risk.destructive": "可能会删除内容",
   "am.risk.high": "高风险",
   "am.risk.credential_access": "读取凭据"
 }

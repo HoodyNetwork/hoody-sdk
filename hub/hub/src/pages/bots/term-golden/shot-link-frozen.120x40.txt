@@ -3,38 +3,38 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
- Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
- Board                 │                                                                                              █
- Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
- Vault                 │                                                                                              █
-                       │      Bot address ✗ Frozen                                                  [Copy address]    █
-On atlas ▾             │      The account has an unpaid balance. Only Hoody can unfreeze a link: write to Support.    █
- Programs              │      Contact support                                                                         █
- Schedules             │      https://chief-shop-bot.hoody.bot                                                        █
- Scripts               │                                                                                              █
- Logs                  │                                                                                              █
- Tunnels               │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
- Notes                 │        Blocked                   person or program                 their tool                █
- AI    Waiting for you │                                  ✓ 1 active key                    Frozen                    █
- VMs                   │                                                                                              █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
+ Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop repos… [Show]   █
+ Demo                  │                                                                                              █
+ Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
                        │                                                                                              █
-                       │      Keys      ██░░░░░░░░ 3 of 20                                                            █
-                       │      Visitors  On, but calls need an active link
-                       │
-                       │
-                       │
-Account                │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─
- Plans & Billing       │    Each key can be paused or revoked separately.
- Referrals             │      website widget   Active Only chat  1 allowed IP  Never expires  Used by the shop wi… ⋯
- Keys and tokens       │
- API                   │      ci checks   Paused Full access  Any IP  Never expires                                ⋯
- Notifications      26 │
- Account               │      old demo   Expired Full access  Any IP  Expired  21 days ago                         ⋯
-                       │
+On atlas ▾             │      https://chief-shop-bot.hoody.bot ✗ Frozen                             [Copy address]    █
+ Programs              │        The account has an unpaid balance. Only Hoody can unfreeze a link: write to           █
+ Schedules             │        Support.                                                                              █
+ Scripts               │        Contact support                                                                       █
+ Logs                  │        Visitors  Can come in with a key once the link is active                              █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+                       │    3 of 20 keys                                                                              █
+                       │      website widget ● Active Only chat 1 allowed IP Never expires Used by the shop widget ⋯  █
+                       │                                                                                              █
+                       │      ci checks ● Paused Full access Any IP Never expires                                  ⋯  █
+                       │                                                                                              ▀
+                       │      old demo ✗ Expired Full access Any IP Expired 21 days ago                            ⋯
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ API                   │    Send the address and key separately.
+ Notifications      26 │      Chat page                                                                     [Copy] ⋯
+ Account               │      https://chief-shop-bot.hoody.bot/
+                       │       · Browser · Open in a browser and paste the key to chat.
  + Rent servers        │
- Guide                 │
- Support             2 │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
-                       │    Send the address and key separately.
-hub.example.test       │      Limits                 60 / min per key, 120 / min in all
+ Guide                 │      OpenAI-compatible                                                             [Copy] ⋯
+ Support             2 │      https://chief-shop-bot.hoody.bot/v1
+                       │       · OpenAI SDK · Keep /v1 in the base URL. Paste the key in the API key field.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

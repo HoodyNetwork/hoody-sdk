@@ -42,12 +42,12 @@ function lateAnswers(): { waiting: () => number; answer: (i: number, r: Reply) =
 }
 
 describe('an agent call\'s answer and the back-off', () => {
-  it('the password refusal holds the computer; the call fails exactly as it did (private, 401, its body)', async () => {
+  it('the password refusal holds the computer; the call fails with the code that names a missing login, not its sentence', async () => {
     boot();
     onFetch(() => edge401());
     const e = await outcome(api(version, {}));
     expect(calls.map((c) => c.url)).toEqual([`${AGENT}/version`]);
-    expect(e).toMatchObject({ status: 401, kind: 'private', code: 'Authentication required.' });
+    expect(e).toMatchObject({ status: 401, kind: 'private', code: 'COMPUTER_LOGIN' });
     expect(agentHeld(TARGET)).toBe(true);
   });
   it('the header alone or the body alone is enough', async () => {

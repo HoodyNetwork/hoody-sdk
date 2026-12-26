@@ -25,6 +25,7 @@
   "bad.noKeepName": "No free name for Keep both",
   "bad.name": "This name can't be used on the computer",
   "bad.deep": "This folder is too deep to upload into",
+  "bad.folders": "Folders can't be uploaded. Drop the files inside instead.",
   "row.queued": "Waiting",
   "row.hashing": "Checking file…",
   "row.sending": "Sending…",

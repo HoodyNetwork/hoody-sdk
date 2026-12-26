@@ -125,6 +125,29 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
     expect(f.count('pkceCode')).toBe(1);
   });
 
+  it('Enter in the field sends the code as Finish does: once, and nothing from an empty field', async () => {
+    const code = held();
+    const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer, ok({ submitted: true })] });
+    await screen.findByText(strings['or.step3']);
+    await userEvent.click(field());
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText(strings['or.empty'])).toBeInTheDocument();
+    expect(f.count('pkceCode')).toBe(0);
+    expect(field()).toHaveFocus();
+    await userEvent.paste(PASTE);
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(f.argsOf('pkceCode')).toHaveLength(1);
+    // Refused: the keyboard is in the field again, for the next paste.
+    await code.release(out('failed', 'bad_request', 400));
+    expect(await screen.findByText(strings['or.codeFailed'])).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+    await userEvent.paste(PASTE);
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText(strings['or.finishing'])).toBeInTheDocument();
+    expect(f.count('pkceCode')).toBe(2);
+    expect(f.count('pkceCancel')).toBe(0);
+  });
+
   it('two presses in the same instant (before the step redraws) send the code once', async () => {
     const code = held();
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer] });

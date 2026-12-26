@@ -23,18 +23,18 @@ On atlas ▾             │  Status                                       [■ 
                        │                                                                                              █
                        │                                                                                              █
                        │  History                                                                                     █
-                       │  Times are in the computer's time zone.                                                      █
-Account                │                                                                                              █
- Plans & Billing       │      Started                  Result                                                  Took   █
- Referrals             │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s   █
- Keys and tokens       │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s
- API                   │      Today 16:23              ✓ Worked                                                39 s
- Notifications      26 │      Today 16:08              ✓ Worked                                                42 s
- Account               │      Today 15:53              ✓ Worked                                                40 s
-                       │      Today 15:38              ✓ Worked                                                43 s
- + Rent servers        │      Today 15:23              ✓ Worked                                                41 s
- Guide                 │      Today 15:08              ✓ Worked                                                38 s
- Support             2 │      Today 14:53              ✓ Worked                                                41 s
+                       │      Started                  Result                                                  Took   █
+Account                │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s   █
+ Plans & Billing       │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s   █
+ Referrals             │      Today 16:23              ✓ Worked                                                39 s   █
+ Keys and tokens       │      Today 16:08              ✓ Worked                                                42 s   █
+ API                   │      Today 15:53              ✓ Worked                                                40 s
+ Notifications      26 │      Today 15:38              ✓ Worked                                                43 s
+ Account               │      Today 15:23              ✓ Worked                                                41 s
+                       │      Today 15:08              ✓ Worked                                                38 s
+ + Rent servers        │      Today 14:53              ✓ Worked                                                41 s
+ Guide                 │      Today 14:38              ✓ Worked                                                39 s
+ Support             2 │  [Show more]
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

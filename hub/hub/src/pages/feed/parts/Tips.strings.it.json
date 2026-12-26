@@ -1,0 +1,13 @@
+{
+  "feed": "Un Feed è una cosa che vuoi migliorare, con le sue domande e le sue bozze. Puoi averne più di uno.",
+  "views": "Mappa, Fatto e Imparato",
+  "answers": "Non so e Salta",
+  "unsure": "Ricevi una risposta suggerita, se ce n’è una. Decidi tu.",
+  "skip": "La domanda resta aperta e arriva la prossima.",
+  "putIn": "“Inserisci” salva questa bozza come file nella tua cartella. Poi puoi toglierla.",
+  "improve": "Di' che cosa deve cambiare",
+  "things": "Tutto ciò che è nato dalle tue risposte",
+  "tone": "Come i tuoi Bot formulano le domande.",
+  "workOf": "lavoro per i tuoi Bot",
+  "work": "Questa regola finisce con il tuo ultimo Feed. I Bot fuori da un Feed continuano a rispondere alle altre persone, con ciò che sanno."
+}

@@ -1,0 +1,10 @@
+{
+  "renew.title": "{{computer}}의 Hoody Agent",
+  "renew.titleUnnamed": "이 컴퓨터의 Hoody Agent",
+  "renew.line": "Hoody Agent가 권한이 없다고 하면 로그인을 갱신하세요. 이메일과 도메인 등 새로 로그인했을 때와 같은 접근 권한을 갖게 돼요. 지금 사용하는 키는 직접 준 키라도 새 키로 바뀌어요. 채팅과 Bot은 계속 실행되지만, 그 순간 Hoody나 다른 컴퓨터를 사용하는 단계는 실패할 수 있어요.",
+  "renew.press": "로그인 갱신",
+  "renew.done": "로그인을 갱신했어요. Hoody Agent에게 다시 요청하세요.",
+  "renew.refused": "로그인을 갱신하지 못했어요. 변경된 내용은 없어요.",
+  "renew.busy": "다른 로그인이 아직 진행 중이에요. 잠시 후 다시 시도하세요.",
+  "renew.unknown": "로그인이 갱신되었을 수 있지만 확인하지 못했어요. 다시 갱신해도 돼요."
+}

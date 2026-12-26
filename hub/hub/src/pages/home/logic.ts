@@ -1,5 +1,5 @@
 // Pure functions of the home page (no React, no I/O): easy to unit-test.
-import { computerSel, computerState, type ComputerDisplayState, type ComputerState } from '@core';
+import { computerBeingMade, computerSel, computerState, isRecord, type ComputerDisplayState, type ComputerState } from '@core';
 import { logsLinkFor } from '../logs/links';
 import type { Overview, SetupKind } from './data';
 
@@ -96,12 +96,27 @@ export function welcomeVisible(o: { account: boolean; mode: HomeMode; onboarding
   return o.asked || (o.onboarding && !o.introHidden);
 }
 
-/** A list status that says a computer is being made and has not run yet. Starting and restarting are not: an old
- *  account's stopped computer passes through them too. */
-export function beingMade(status: unknown): boolean {
-  const v = typeof status === 'string' ? status.toLowerCase() : '';
-  return v === 'creating' || v === 'claiming' || v === 'copying' || v === 'provisioning' || v === 'pending';
+// ── Give a star (parts/StarOffer.tsx) ─────────────────────────────────────────────────────────
+
+/** The setup states the star button shows in: the account waits for a free server and has nothing to do for it (waiting
+ *  for its invitation, "on the list", or its check passed and "in line"). Not while something is asked of it (an invite
+ *  code, the check), on hold or under review, not once its server is being made, never beside a refusal or a state that
+ *  could not be read; a refusal of an action on this page is the setup panel's to know. */
+const CALM: readonly SetupKind[] = ['checkWaiting', 'waiting', 'checkPassed'];
+
+export function calmSetup(kind: SetupKind): boolean {
+  return CALM.includes(kind);
 }
+
+/** The number of stars in the API's social counters; null when it is hidden, missing or not a count. */
+export function starsOf(raw: unknown): number | null {
+  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : {};
+  const n = data.github;
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** A list status that says a computer is being made and has not run yet: one rule for every page (core computerBeingMade). */
+export const beingMade = computerBeingMade;
 
 /** A computer's state bucket as Home words it: one still being made is starting (as the Computers page and its card
  *  say), never one that "needs a look". */
@@ -417,14 +432,18 @@ export interface Prefs {
   toured?: boolean;
   /** Home saw a Bot of this account (the Start here card's last step). */
   botMade?: boolean;
+  /** The person followed the star button (parts/StarOffer.tsx) or the Welcome panel's link to the same repository. */
+  starHidden?: boolean;
   /** The id of the computer the person last opened. Core writes it (computerOpened.ts); kept here through every change. */
   opened?: string;
 }
 
-export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade';
-const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade'];
+export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade' | 'starHidden';
+const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade', 'starHidden'];
 
 export const DEFAULT_PREFS: Prefs = { order: [], hidden: [] };
+/** The most keys a stored list is read with. */
+const PREF_KEYS = 64;
 
 export function widgetKey(pageId: string, id: string): string {
   return `${pageId}:${id}`;
@@ -479,6 +498,23 @@ export function moveKey(keys: readonly string[], key: string, delta: -1 | 1): st
   return out;
 }
 
+/** The order to store after a move: `order` is the new order of the cards this view has, `stored` the one before. A
+ *  stored card this view does not have (another realm's web card, one that needs a computer) keeps its place, and the
+ *  view's cards take the other places in their new order, a card not stored yet at the end. Kept within what parsePrefs
+ *  reads back: the view's cards all, the others while there is room. */
+export function storedOrder(stored: readonly string[], order: readonly string[]): string[] {
+  const here = new Set(order);
+  let room = PREF_KEYS - order.length;
+  const left = [...order];
+  const out: string[] = [];
+  for (const key of new Set(stored)) {
+    if (!here.has(key)) { if (room-- > 0) out.push(key); continue; }
+    const next = left.shift();
+    if (next !== undefined) out.push(next);
+  }
+  return [...out, ...left];
+}
+
 /** The person hides (`hidden`) or shows (`!hidden`) a card. The opposite override for that key is cleared (showing
  *  removes it from `hidden`, hiding removes it from `shown`), and the new one is stored only where it differs from the
  *  default in force (`byDefault`: the theme shows the card; true in the default Hub): a hide of a card the theme shows
@@ -507,7 +543,7 @@ export function resetArrangement(prefs: Prefs): Prefs {
 export function parsePrefs(raw: unknown): Prefs {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_PREFS;
   const r = raw as Record<string, unknown>;
-  const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 64) : []);
+  const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, PREF_KEYS) : []);
   const shown = list(r.shown);
   const opened = typeof r.opened === 'string' && /^[0-9a-f]{24}$/.test(r.opened) ? { opened: r.opened } : {};
   const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened };

@@ -4,9 +4,9 @@
  Send new email to your own programs.
  ── Your webhooks ─────────────────────────────────────────────────────────────
  / Search               Filters ▾       2 webhooks  [↻ Refresh]  View options ▾
-   Sends to ↑                                      Kind             State
- ▌ atlas · port 8080, /mail                        Before delivery  ● Paused
-   https://hooks.example.test/mail                 After delivery   ● Active
+   Sends to ↑                                   Kind             State
+ ▌ atlas · port 8080, /mail                     Before delivery  ● Paused
+   https://hooks.example.test/mail              After delivery   ● Active
 
 
 

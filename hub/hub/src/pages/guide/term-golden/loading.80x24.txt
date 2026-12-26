@@ -13,12 +13,12 @@
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
  terminals, desktops, browsers and files.
- ▌AI chats
-  Coding agents   Paste this into an AI that can open links. It can guide
-  CLI             you through connecting Hoody.
-  SDK
-  HTTP API        AI chats
-  SSH             1. Paste into your AI
-  Browser          @https://hoody.com Connect to Hoody               [copy]
+ ▌AI chats       Paste this into an AI that can open links. It can guide you
+  Coding agents  through connecting Hoody.
+  CLI
+  SDK            1. Paste into your AI
+  HTTP API        @https://hoody.com Connect to Hoody                  [copy]
+  SSH
+  Browser
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -58,20 +58,6 @@ export function Amount({ value }: { value: string }) {
   return <bdi className={s.amount}>{value}</bdi>;
 }
 
-// A tilted wire globe and a small four-point glint. The same drawing anchors the search illustration.
-export function Globe({ large = false }: { large?: boolean }) {
-  return (
-    <svg aria-hidden="true" className={s.globe} viewBox="0 0 48 48" width={large ? 48 : 24} height={large ? 48 : 24} fill="none">
-      <g transform="rotate(-28 22 26)" stroke="currentColor" strokeWidth="2.4">
-        <circle cx="22" cy="26" r="18" />
-        <ellipse cx="22" cy="26" rx="8" ry="18" />
-        <path d="M4 26h36M7 16q15 7 30 0M7 36q15-7 30 0" />
-      </g>
-      <path className={s.star} d="M37 1q1 9 10 10-9 1-10 10-1-9-10-10Q36 10 37 1" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
-
 export function renewalLine(t: T, d: Domain): string {
   const r = d.renewal;
   // Past the expiry nothing renews automatically, whatever an earlier read said: "Expired", never "Auto-renews".

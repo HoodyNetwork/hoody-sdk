@@ -1,0 +1,18 @@
+{
+  "waits_one": "Dans le Fil {{feed}}\u00a0: {{count}} question attend",
+  "waits_many": "Dans le Fil {{feed}}\u00a0: {{count}} questions attendent",
+  "waits_other": "Dans le Fil {{feed}}\u00a0: {{count}} questions attendent",
+  "in": "Dans le Fil {{feed}}",
+  "open": "Ouvrir",
+  "openOne": "Ouvrir le Fil {{feed}}",
+  "row": "Fil",
+  "put": "L’ajouter à un Fil",
+  "begin": "Démarrer un Fil",
+  "visitors": "Pas tant qu’il a des visiteurs",
+  "beside": "Afficher le Fil à côté de la conversation",
+  "besideWaits_one": "Afficher le Fil à côté de la conversation\u00a0: {{count}} question attend",
+  "besideWaits_many": "Afficher le Fil à côté de la conversation\u00a0: {{count}} questions attendent",
+  "besideWaits_other": "Afficher le Fil à côté de la conversation\u00a0: {{count}} questions attendent",
+  "close": "Fermer le Fil",
+  "page": "Ouvrir la page du Fil"
+}

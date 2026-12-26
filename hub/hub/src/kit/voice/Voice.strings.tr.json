@@ -1,7 +1,7 @@
 {
   "mic.label": "Konuş",
   "mic.why.notSetUp": "Bu Bot için ses ayarlanmamış",
-  "mic.why.agentOld": "Bu bilgisayarın ajanı henüz konuşamıyor. Bilgisayarlar sayfasından güncelleyin",
+  "mic.why.agentOld": "Bu bilgisayarın ajanı henüz konuşamıyor.",
   "mic.why.ownTab": "Konuşmak için Hub'ı ayrı bir sekmede açın",
   "bar.label": "Konuş",
   "hold.idle": "Konuşmak için basılı tutun",

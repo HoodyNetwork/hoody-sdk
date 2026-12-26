@@ -25,15 +25,15 @@ On atlas ▾             │  │ /count-last-week                              
                        │                                                                                              █
                        │  Agent on atlas                               [x] Sign the agent in to my Hoody account      █
 Account                │  ● Not signed in                                  This happens when you press Build it. It   █
- Plans & Billing       │                                                   stays signed in until you sign out of the  █
- Referrals             │                                                   Hub. Its key is on the Keys page.          █
- Keys and tokens       │
- API                   │  ✗ The agent wasn't signed in, so nothing was written. Hoody couldn't confirm
- Notifications      26 │  just now that atlas is yours, so nothing was sent.                               [Try again]
- Account               │
-                       │
- + Rent servers        │  Questions
- Guide                 │  ▸ What is a script?
+ Plans & Billing       │                                                   stays signed in until you sign out with    █
+ Referrals             │                                                   hoody logout on this device or its key ends█
+ Keys and tokens       │                                                   (Keys page).                               █
+ API                   │                                                                                              █
+ Notifications      26 │  ✗ The agent wasn't signed in, so nothing was written. Something went wrong with             █
+ Account               │  its sign-in key.                                                                 [Try again]█
+                       │                                                                                              █
+ + Rent servers        │                                                                                              █
+ Guide                 │
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
 hub.example.test       │  [Back]                                                                   [Cancel]   Build it

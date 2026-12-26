@@ -38,7 +38,8 @@
 //   - stream(route, input): one fetch-based SSE connection that never reconnects. Frames over the route's
 //     byte bound are skipped (state 'gap'); the whole stream stops at its budget; it ends when the context
 //     dies before an event is handed over, when the page stays hidden 60 s, on the caller's signal or close(),
-//     or when the open takes longer than the route's timeout. States: open, gap, error {status, code,
+//     or when the open takes longer than the route's timeout. A computer that asks for a login the Hub can ask the person
+//     for (computer-login.ts) is no end: the stream waits without a state and opens once the login was given. States: open, gap, error {status, code,
 //     retryAfterMs}, closed {reason: server | network | budget | hidden | aborted | denied}.
 //   - version(target): GET /version fresh on every call, never cached: {api_version, supported, available,
 //     pinned_realm}, capability names checked, stale when the context died first.
@@ -57,7 +58,7 @@ import { admit, agentRealm, aliveFn, notSentRejection, pathOk, readBounded, reje
 import { accountEnded, onTeardown } from './realm';
 import { buildRequest, defineRoute, isDeclared, type Built, type CallInput, type Route } from './routes';
 import { isFramed, shared, type HoodyBytes } from './session';
-import { transport } from './transport';
+import { fetchProgram, loginRefused, loginWanted, onLoginSaved } from './computer-login';
 import { isPlainRecord } from './shape';
 import { isRealmOrGlobal } from './realm-id';
 import { traceIdOf } from './trace-id';
@@ -389,7 +390,7 @@ export function upload(route: Route, input: UploadInput): Promise<UploadAnswer> 
   const done = () => { uploads.delete(entry); signal?.removeEventListener('abort', onCaller); };
   const failed = () => (why === 'stale' ? stale() : why ? rejection('aborted', 0) : rejection('unreachable', 0, 'NETWORK'));
   let p: Promise<Response>;
-  try { p = transport().fetch(plan.url, init, plan.meta); } catch { p = Promise.reject(new TypeError('fetch')); }
+  try { p = fetchProgram(plan.url, init, plan.meta, { again: false }); } catch { p = Promise.reject(new TypeError('fetch')); }
   return p.then(async (res) => {
     const s = res.status;
     if (res.type === 'opaqueredirect' || (s >= 300 && s < 400)) { abort('redirect'); throw rejection('redirected', s); }
@@ -442,7 +443,7 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
   const ac = new AbortController();
   let ended = false, hideTimer: ReturnType<typeof setTimeout> | null = null, offVis: (() => void) | null = null;
   const entry = { alive: live, abort: () => end('aborted') };
-  const openTimer = setTimeout(() => end('network'), p.timeoutMs);
+  let openTimer = setTimeout(() => end('network'), p.timeoutMs), offLogin: (() => void) | null = null;
   function state(s: StreamState) { if (typeof input.onState === 'function') { try { input.onState(s); } catch { /* the caller's */ } } }
   function end(reason: 'server' | 'network' | 'budget' | 'hidden' | 'aborted' | 'denied') {
     if (ended) return;
@@ -451,6 +452,7 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
     if (hideTimer) clearTimeout(hideTimer);
     streams.delete(entry);
     offVis?.();
+    offLogin?.();
     input.signal?.removeEventListener('abort', onAbort);
     try { ac.abort(); } catch { /* done */ }
     state({ state: 'closed', reason });
@@ -526,8 +528,23 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
     }, () => end('network'));
   }
   const init: RequestInit = { method: 'GET', headers: { Accept: 'text/event-stream' }, credentials: p.credentials, cache: 'no-store', redirect: 'manual', signal: ac.signal };
-  transport().fetch(p.url, init, p.meta).then((res) => {
+  const open = (): void => void fetchProgram(p.url, init, p.meta, { again: true }).then((res) => {
     const s = res.status;
+    // The computer asks for a login the Hub can ask the person for: the stream waits, not yet open, and goes on once it was
+    // given (or the rule is gone). Nobody is told an end: a page that hears one does not open the stream again.
+    const computer = p.meta.target?.container.id;
+    if (!ended && computer !== undefined && loginRefused(res) && loginWanted(computer) !== null) {
+      clearTimeout(openTimer);
+      res.body?.cancel().then(null, () => { /* nothing to read */ });
+      offLogin = onLoginSaved((has) => {
+        if (ended || !has(computer)) return;
+        offLogin?.();
+        offLogin = null;
+        openTimer = setTimeout(() => end('network'), p.timeoutMs);
+        open();
+      });
+      return;
+    }
     function fail(code: string | null, ra: number | null) {
       if (ended) return;
       state({ state: 'error', status: s, code, retryAfterMs: ra, retryAfter: ra === null ? null : Math.ceil(ra / 1000) });
@@ -554,6 +571,7 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
     state({ state: 'open', status: s });
     pump(res.body.getReader());
   }, () => end('network'));
+  open();
   return { close: onAbort };
 }
 

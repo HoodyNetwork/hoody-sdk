@@ -28,6 +28,8 @@
   "facts.accessValue": "Privat: hanya Anda",
   "facts.notes": "Catatan",
   "facts.notesValue": "Informasi yang lebar mengisi kedua kolom di bawah kisi.",
+  "star.label": "Beri bintang",
+  "star.named": "Beri bintang, {{n}} bintang",
   "sec.bands": "Bilah pesan",
   "sec.bandsDesc": "Satu kalimat untuk seluruh halaman (40 px) atau tabel (36 px), dengan satu atau dua tindakan. Gunakan warna netral untuk informasi dan rona khusus hanya untuk peringatan dan bahaya. Jangan gunakan biru.",
   "band.stale": "Menampilkan data yang dibaca pukul 12.03.",

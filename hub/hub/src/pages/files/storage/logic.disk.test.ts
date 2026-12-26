@@ -10,7 +10,11 @@ describe('diskOf', () => {
     ['use and size', of({ usage: 5, total: 10 }), { used: 5, total: 10 }],
     ['an empty disk', of({ usage: 0, total: 10 }), { used: 0, total: 10 }],
     ['a full disk', of({ usage: 10, total: 10 }), { used: 10, total: 10 }],
-    ['no size (0)', of({ usage: 5, total: 0 }), null],
+    // No size set on the computer itself (a dedicated server): the API answers its use and a size of 0.
+    ['no size of its own', of({ usage: 5, total: 0 }), { used: 5, total: 0 }],
+    // The API's placeholder for a computer its server did not answer for.
+    ['not measured', of({ usage: 0, total: 0 }), null],
+    ['a negative size', of({ usage: 5, total: -1 }), null],
     ['no use', of({ total: 10 }), null],
     ['no size', of({ usage: 5 }), null],
     ['use as text', of({ usage: '5', total: 10 }), null],

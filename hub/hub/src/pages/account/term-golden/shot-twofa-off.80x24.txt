@@ -6,11 +6,9 @@
  ── Two-step sign-in ─────────────────────────────────────────────────────────
 
  Two-step sign-in                    · Off                           Turn on
- Add a code from an authenticator                                             █
- app to every sign-in, so a                                                   █
- password alone is not enough.
- ── Passcode lock ────────────────────────────────────────────────────────────
-
+ Your password alone signs you in.                                            ▄
+ ── Passcode lock ────────────────────────────────────────────────────────────█
+                                                                              ▀
  No passcode
  The terminal Hub has no passcode lock.
  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
@@ -21,4 +19,6 @@
  Each browser or device signed in to your account. End one you do not
  recognise.
 
+ This device's address ⓘ             PT 203.0.113.7 · Lisbon [copy] (i)
+ / Search by device…    Filters ▾
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

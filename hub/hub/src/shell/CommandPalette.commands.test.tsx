@@ -37,7 +37,7 @@ async function open(pages: readonly unknown[], shell: Partial<ShellData> = {}) {
 }
 
 // React Aria draws the list's empty state inside an element of the menuitem role: it is not a row.
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => x !== 'No matching commands.');
+const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
 
 describe('CommandPalette: Get a computer, Sign out, Escape', () => {
   it('"new computer" finds Get a computer; Enter opens the Computers page drawer', async () => {
@@ -87,7 +87,7 @@ describe('CommandPalette: Get a computer, Sign out, Escape', () => {
   it('one Escape closes the palette with text that matches nothing', async () => {
     const { onOpenChange } = await open([HOME]);
     await userEvent.keyboard('zzzzqq');
-    expect(screen.getByText('No matching commands.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);

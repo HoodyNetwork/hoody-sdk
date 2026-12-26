@@ -35,7 +35,6 @@
   "checks.last": "Pemeriksaan terakhir",
   "checks.next": "Pemeriksaan otomatis berikutnya",
   "checks.never": "Belum pernah",
-  "purpose.prove": "Membuktikan bahwa domain ini milik Anda.",
   "purpose.sign": "Memungkinkan Hoody menandatangani email keluar, yang diperlukan untuk mengirim ke luar Hoody.",
   "purpose.receive": "Mengarahkan email untuk {{domain}} ke Hoody. Hapus data MX lain untuk nama ini.",
   "purpose.send": "Hoody juga memerlukan data ini.",

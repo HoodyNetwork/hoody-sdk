@@ -1,6 +1,6 @@
-// Public hrefs of the Domains page, and one computer's free addresses for its Ports & aliases tab: the only file other
-// pages' code may import from this folder.
-export { ComputerAddresses, useComputerAddresses, type ComputerAddressesEntry } from './addresses/entry';
+// Public hrefs of the Domains page, and one computer's free addresses for its Ports & aliases tab and its Overview: the
+// only file other pages' code may import from this folder.
+export { ComputerAddresses, NamedAddress, useComputerAddresses, useNamedAddresses, type ComputerAddressesEntry } from './addresses/entry';
 
 export const links = {
   list: '/domains',

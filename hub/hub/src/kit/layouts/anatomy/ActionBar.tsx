@@ -3,7 +3,8 @@
 // secondaries MOVE into ⋯; links stay where they are, because a menu item cannot be a link. One function decides what
 // is shown and what is in the menu, so the bar and its menu never both hold an action.
 import { useCallback, useId } from 'react';
-import { Button, cx, LinkButton } from '../../controls/Button';
+import { Button, cx, IconButton, LinkButton } from '../../controls/Button';
+import { chipGlyph } from '../../controls/chipGlyph';
 import { useContentNarrow } from '../../media';
 import { ActionMenu, type MenuList } from '../../overlays/Menu';
 import { useStrings } from '../../strings';
@@ -18,17 +19,38 @@ import s from './anatomy.module.css';
 export { FOLD_BELOW, splitActions };
 export type { BarSplit } from './actionSplit';
 
-/** One action as a kit control: a link, a reason button, or a button. */
-export function ActionControl({ action, variant, size = 'md' }: { action: AnyAction; variant: 'primary' | 'secondary'; size?: 'sm' | 'md' }) {
+/** The bar draws this action as its icon alone (ActionSpec `compact`: in a narrow bar, or always). */
+const isCompact = (a: AnyAction, narrow: boolean): boolean => !isLinkSpec(a) && a.icon !== undefined && (a.compact === 'always' || (narrow && a.compact === true));
+
+/** One action as a kit control: a link, a reason button, or a button. `iconOnly`: its icon alone, named by its label. */
+export function ActionControl({ action, variant, size = 'md', iconOnly = false }: { action: AnyAction; variant: 'primary' | 'secondary'; size?: 'sm' | 'md'; iconOnly?: boolean }) {
+  if (iconOnly && !isLinkSpec(action) && action.icon !== undefined)
+    return (
+      <IconButton
+        icon={action.icon}
+        label={action.name ?? action.label}
+        // Its words folded away on a phone, a button keeps its own look; one that is an icon at every width stands bare.
+        variant={action.compact === 'always' ? 'ghost' : variant}
+        tone={action.tone}
+        size={size}
+        busy={action.busy}
+        isDisabled={action.disabledReason !== undefined}
+        disabledReason={action.disabledReason}
+        aria-haspopup={action.opens}
+        data-action-id={action.id}
+        onPress={action.onPress}
+      />
+    );
   if (isLinkSpec(action))
     return (
       <LinkButton href={action.href} variant={variant} size={size} icon={action.icon} literal={action.literal} aria-label={action.name} data-action-id={action.id}>
         {action.label}
       </LinkButton>
     );
+  // Off, it keeps the glyph it has when it is on (chipGlyph: its own, else the plus it asks for).
   if (action.disabledReason !== undefined)
     return (
-      <ReasonButton reason={action.disabledReason} name={action.name} variant={variant} size={size} actionId={action.id} literal={action.literal} dismiss={action.dismiss}>
+      <ReasonButton reason={action.disabledReason} name={action.name} variant={variant} size={size} actionId={action.id} literal={action.literal} dismiss={action.dismiss} chipIcon={chipGlyph(action.chipIcon, action.icon, undefined)}>
         {action.label}
       </ReasonButton>
     );
@@ -40,7 +62,7 @@ export function ActionControl({ action, variant, size = 'md' }: { action: AnyAct
       icon={action.icon}
       busy={action.busy}
       literal={action.literal}
-      {...(action.dismiss ? { chip: false } : {})}
+      {...(action.dismiss ? { chip: false } : action.chipIcon ? { chipIcon: action.chipIcon } : {})}
       aria-label={action.name}
       aria-haspopup={action.opens}
       data-action-id={action.id}
@@ -61,7 +83,8 @@ export interface InlineActionsProps {
    *  the primary. The three drawn stay; only these fold. */
   more?: MenuList;
   /** The group's accessible name, needed once there is more than one control ("Actions for this outcome"); one action
-   *  draws no group, so a label beside it is not used. */
+   *  draws no group, so a label beside it is not used. A `more` menu that stands alone takes it as its own name: there is
+   *  no group to say what "More actions" is about. */
   label?: string;
   /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
@@ -107,7 +130,7 @@ export function InlineActions({ actions, primary, more = [], label, size = 'sm' 
         <ActionControl key={a.id} action={a} variant="secondary" size={size} />
       ))}
       {primary && <ActionControl action={primary} variant="primary" size={size} />}
-      {more.length > 0 && <ActionMenu items={more} label={t('action.more')} size={size} />}
+      {more.length > 0 && <ActionMenu items={more} label={(count === 0 && label) || t('action.more')} size={size} />}
     </div>
   );
 }
@@ -193,12 +216,14 @@ export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: Ac
     [anchor, followRoot],
   );
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
+  // Every control an icon: the bar holds the title's line on a phone (.panelHead reads data-compact).
+  const icons = narrow && [...shown, drawn].every((a) => a === undefined || isCompact(a, narrow)) && (drawn !== undefined || shown.length > 0);
   return (
-    <div ref={bar} onFocus={follow.onFocus} onBlur={follow.onBlur} role="group" aria-label={label} className={s.bar} data-hub-action-group="" data-size={size}>
+    <div ref={bar} onFocus={follow.onFocus} onBlur={follow.onBlur} role="group" aria-label={label} className={s.bar} data-hub-action-group="" data-size={size} data-compact={icons ? '' : undefined}>
       {shown.map((a) => (
-        <ActionControl key={a.id} action={a} variant="secondary" size={size} />
+        <ActionControl key={a.id} action={a} variant="secondary" size={size} iconOnly={isCompact(a, narrow)} />
       ))}
-      {drawn && <ActionControl action={drawn} variant="primary" size={size} />}
+      {drawn && <ActionControl action={drawn} variant="primary" size={size} iconOnly={isCompact(drawn, narrow)} />}
       {menu.length > 0 && <ActionMenu items={menu} label={t('action.more')} size={size} />}
     </div>
   );

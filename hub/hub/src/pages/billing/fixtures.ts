@@ -10,7 +10,7 @@ import { metalRenewRoute, rentalRoute } from './renew.data';
 import { day, isolate } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import type { PaidRegion } from './plans-regions';
-import type { RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
+import type { RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
 import servers, { resetFixtureServer as resetServers } from './servers/fixtures';
 import { type DocsFx, docRules, resetDocsFixture } from './documents/fixtures';
 
@@ -305,12 +305,6 @@ const BIG_USAGE: NonNullable<RawUsage['servers']>[number] = {
 // ── Wallet ──────────────────────────────────────────────────────────────────────────
 
 const balance: Balance = { general: '42.50', referral: '0.00', owed: '0.00' };
-const bonus: RawBonus = {
-  enabled: true,
-  github_linked: true,
-  amount_usd: '10.00',
-  github_username: 'octocat',
-};
 const availability: Availability = {
   methods: [
     { key: 'card', min: 5, max: 10_000 },
@@ -350,14 +344,15 @@ const quotePay = q({
   notes: [{ k: 'subs.payLine', v: dated(() => isoMonths(1), {}) }],
 });
 
+// Swift Otter goes from Plus ($10.00) to Pro ($25.00) with 11 of 30 days left: $5.50 now, then the plan's own price.
 const quoteUpgrade = q({
-  chargeCents: 1710,
+  chargeCents: 550,
   lines: [
-    { label: 'co.upgradeDifference', cents: 1710 },
-    { label: 'buy.chargeNow', cents: 1710, strong: true },
+    { label: 'co.upgradeDifference', cents: 550 },
+    { label: 'buy.chargeNow', cents: 550, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$29.00' }) }],
+  notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$25.00' }) }],
   warnings: [
     { k: 'up.downtime', v: { server: 'Swift Otter' } },
     { k: 'up.oneWay', v: { server: 'Swift Otter' } },
@@ -667,7 +662,6 @@ const base: FixtureState = {
   usage: { data: usage },
   mailPlans: { data: MAIL_PLANS },
   balance: { data: balance },
-  bonus: { data: bonus },
   identity: { data: identity },
   kinds: accountRentals([S_RENT, S_FREE]),
   availability: { data: availability },
@@ -679,10 +673,6 @@ const base: FixtureState = {
   billingTerm: { outcome: 'done' },
   // Extend rental, then Documents (documents/fixtures.ts: billing details, documents, Past purchases).
   rules: [...extendRules(), ...docRules()],
-  claimBonus: {
-    outcome: 'done',
-    data: { result: 'granted', amount_usd: '10.00' },
-  },
   topup: {
     outcome: 'done',
     data: { url: 'https://checkout.stripe.com/c/pay/cs_live_a1b2c3d4e5' },
@@ -830,7 +820,6 @@ const walletAccount = (ids: string[], plans: RawSub[] = [], general = '120.00', 
     kinds: accountRentals(ids),
     balance: { data: { general, referral: '0.00', owed: '0.00' } },
     usage: { data: { ...usage, servers: usage.servers?.filter((r) => ids.includes(r.server?.id ?? '')) } },
-    bonus: { data: null },
     resume: { data: null },
     ...over,
   });
@@ -907,7 +896,7 @@ function withServers(own: Readonly<Record<string, FixtureState>>, ownDefault: st
 }
 
 const emptyWallet = only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
-      usage: { data: { servers: [], truncated: false } }, bonus: { data: null }, balance: { data: { ...balance, general: '0.00' } } });
+      usage: { data: { servers: [], truncated: false } }, balance: { data: { ...balance, general: '0.00' } } });
 
 export default defineFixtures({
   default: 'many',
@@ -917,23 +906,23 @@ export default defineFixtures({
     unreadWidgets: emptyWallet,
     buyer: only({
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
-      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
     }),
     // Not eligible for Free, but already renting bare metal: no "Free plan isn't available" banner anywhere.
     buyerRenting: only({
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([S_RENT]),
-      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
     }),
     eligible: only({
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
-      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('eligible'),
     }),
     availabilityUnread: only({
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
-      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('availabilityUnread'),
     }),
     many: base,
@@ -1027,14 +1016,12 @@ export default defineFixtures({
       subs: { data: { subs: [], partial: null } },
       kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } },
-      bonus: { data: null },
     }),
     // An empty account that may not read AI usage: the plans and the rentals were read whole, so the list is empty.
     'empty-usage-forbidden': only({
       subs: { data: { subs: [], partial: null } },
       kinds: accountRentals([]),
       usage: { error: 'forbidden' },
-      bonus: { data: null },
     }),
     loading: only({
       kinds: { pending: true },
@@ -1042,7 +1029,6 @@ export default defineFixtures({
       plans: { pending: true },
       usage: { pending: true },
       balance: { pending: true },
-      bonus: { pending: true },
       identity: { pending: true },
     }),
     error: only({
@@ -1249,32 +1235,17 @@ export default defineFixtures({
           partial: null,
         },
       },
-    }),
-    // bonus
-    'bonus-claimed': only({
-      bonus: {
-        data: { claimed: true, claim: { amount_usd: '10.00', at: iso(-12) } },
-      },
-    }),
-    'bonus-elsewhere': only({
-      bonus: {
+      // More servers than AI usage draws as plain cards: its cards get the kit's bar.
+      usage: {
         data: {
-          enabled: true,
-          identity_claimed_elsewhere: true,
-          github_username: 'octocat',
+          ...usage,
+          servers: Array.from({ length: 8 }, (_, i) => ({
+            ...usage.servers![0]!,
+            server: { id: `7e00000000000000000001${String(i + 10)}`, name: `node-${i + 1}`, display_name: `Staging ${i + 1}` },
+          })),
         },
       },
     }),
-    'bonus-none': only({ bonus: { data: null } }),
-    'bonus-loading': only({ bonus: { pending: true } }),
-    'bonus-read-error': only({ bonus: { error: 'server' } }),
-    'bonus-retry': only({
-      claimBonus: { outcome: 'done', data: { result: 'retry' } },
-    }),
-    'bonus-rate': only({
-      claimBonus: { outcome: 'done', data: { result: 'rate_limited' } },
-    }),
-    'bonus-unknown': only({ claimBonus: { outcome: 'pending' } }),
     // payment return
     ...Object.fromEntries(Object.entries(retStates).map(([name, st]) => [name, only({ return: { data: st } })])),
     'return-checking': only({ return: { pending: true } }),

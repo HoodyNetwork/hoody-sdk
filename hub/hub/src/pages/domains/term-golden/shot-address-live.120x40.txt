@@ -4,30 +4,30 @@
  Files                 │
  Bots                  │ https://corner-bakery.link.example/  [copy]
  Email               3 │
-▌Domains               │ ● Live
+▌Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │ Computer
- Vault                 │ │ ● atlas ▾
+ Demo                  │ State                                         ● Live                               [Turn off]
+ Vault                 │
                        │
-On atlas ▾             │ What it opens
- Programs              │ │ Another app, by port ▾
- Schedules             │
- Scripts               │ Port the app listens on
- Logs                  │ │ 3000
- Tunnels               │
- Notes                 │ [ ] The app serves HTTPS itself
- AI    Waiting for you │
- VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │ Computer
+ Schedules             │ │ ● atlas ▾
+ Scripts               │
+ Logs                  │ What it opens
+ Tunnels               │ │ node, port 3000 ▾
+ Notes                 │
+ AI    Waiting for you │ [ ] The app serves HTTPS itself
+ VMs                   │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ This address
                        │
-                       │ [Turn off] [Take off this computer] [Delete]
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │
-                       │
-Account                │
+                       │ Take it off its computer                                                           [Take off]
+Account                │ It stops opening. The name stays yours.
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+ Referrals             │ Delete it                                                                            [Delete]
+ Keys and tokens       │ It stops opening. You can take the name back later.
  API                   │
  Notifications      26 │
  Account               │

@@ -7,44 +7,44 @@
  Domains               │  / Search opened apps            (•) Any  ( ) Running 4  ( ) Stopped 62  ( ) Needs attention 3                                                            68 apps  [↻ Refresh]
  Board                 │
  Demo                  │    Name                                               State                          Opens in              Started                                 Action
- Vault                 │  ▌ J JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                   ⋯█
+ Vault                 │  ▌   JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                   ⋯█
                        │      Registry                                                                                                                                                                █
-On atlas ▾             │    H htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                   ⋯█
+On atlas ▾             │      htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                   ⋯█
 ▌Programs              │      Installed                                                                                                                                                               █
- Schedules             │    F Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open display]           ⋯█
+ Schedules             │      Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open]                   ⋯█
  Scripts               │      Installed                                                                                                                                                               █
- Logs                  │    V VS Code                                          ● Starting                     Web                   20 seconds ago                                                   ⋯█
+ Logs                  │      VS Code                                          ● Starting                     Web                   20 seconds ago                                                   ⋯█
  Tunnels               │      Registry                                                                                                                                                                █
- Notes                 │    S Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]             ⋯█
+ Notes                 │      Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]             ⋯█
  AI    Waiting for you │      Registry                                                                                                                                                                █
- VMs                   │    B btop                                             ✗ Error                        Terminal              yesterday                               [Open again]             ⋯█
+ VMs                   │      btop                                             ✗ Error                        Terminal              yesterday                               [Open again]             ⋯█
                        │      Installed                                                                                                                                                               █
-                       │    S sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]            ⋯█
+                       │      sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]            ⋯█
                        │      pkgx                                                                                                                                                                    █
-                       │    O Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]          ⋯█
+                       │      Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]          ⋯█
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-01                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-01                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-02                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-02                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-03                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-03                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-04                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-04                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-05                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-05                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │    N notebook-06                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-06                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
 Account                │      Registry                                                                                                                                                                ░
- Plans & Billing       │    N notebook-07                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Plans & Billing       │      notebook-07                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
  Referrals             │      Registry                                                                                                                                                                ░
- Keys and tokens       │    N notebook-08                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Keys and tokens       │      notebook-08                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
  API                   │      Registry                                                                                                                                                                ░
- Notifications      26 │    N notebook-09                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Notifications      26 │      notebook-09                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
  Account               │      Registry                                                                                                                                                                ░
-                       │    N notebook-10                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-10                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
  + Rent servers        │      Registry                                                                                                                                                                ░
- Guide                 │    N notebook-11                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Guide                 │      notebook-11                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
  Support             2 │      Registry                                                                                                                                                                ░
-                       │    N notebook-12                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      notebook-12                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
 hub.example.test       │  1–50 of 68 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

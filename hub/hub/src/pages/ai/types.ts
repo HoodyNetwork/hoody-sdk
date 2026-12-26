@@ -1,7 +1,6 @@
 // Types of the AI models page. Raw answers (what the computer's agent returns) stay loose on
 // purpose: logic.ts reads them defensively, and never trusts a shape.
-import type { providers } from '@core';
-import type { AgyInfo } from './acp';
+import type { plan, providers } from '@core';
 
 // The provider and model shapes live in @core's providers, shared with the Bots page and the kit.
 export type Obj = providers.Obj;
@@ -46,35 +45,10 @@ export interface Defaults {
   helperBackend?: 'hoody' | 'claude_code' | 'antigravity' | 'unknown';
 }
 
-export type ClaudeState =
-  | 'unknown'
-  | 'unavailable'
-  | 'agent_update'
-  | 'check_failed'
-  | 'not_installed'
-  | 'outdated'
-  | 'signed_out'
-  | 'sign_in_unknown'
-  | 'signed_in';
-
-export interface ClaudeCode {
-  state: ClaudeState;
-  enabled: boolean;
-  /** Selected for new Hub conversations; null when that could not be read. */
-  selected: boolean | null;
-  startable: boolean;
-  inUse: boolean;
-  loginVerified: boolean;
-  setupUser: string | null;
-  installHint: string | null;
-  loginHint: string | null;
-}
-
-/** Antigravity on the computer: the same reading as Claude Code's (the status row is one shape for both), plus what the
- *  agent knows of it beyond that row (its models, efforts, plan tier and quota; null when not read). */
-export interface Antigravity extends ClaudeCode {
-  info: AgyInfo | null;
-}
+// A plan's program on the computer, as core reads it (core/plan/read.ts).
+export type ClaudeState = plan.ClaudeState;
+export type ClaudeCode = plan.ClaudeCode;
+export type Antigravity = plan.Antigravity;
 
 export type Usable = 'yes' | 'no' | 'unknown';
 

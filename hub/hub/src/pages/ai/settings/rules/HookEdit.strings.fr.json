@@ -2,12 +2,13 @@
   "title.add": "Ajouter un hook",
   "title.edit": "Modifier ce hook",
   "title.done": "Hook enregistré",
-  "field.event": "Quand",
+  "danger": "Il s’exécute sur {{computer}} en votre nom, à chaque fois, et peut modifier ou supprimer des fichiers.",
+  "field.event": "Quand il s’exécute",
   "field.matcher": "Pour cet outil seul",
   "field.matcher.hint": "Vide : tous les outils.",
   "field.command": "Commande",
   "field.timeout": "Délai maximal (secondes)",
-  "field.timeout.hint": "Vide : valeur par défaut de l’agent.",
+  "field.timeout.hint": "Vide : la limite habituelle.",
   "field.name": "Nom",
   "field.description": "Fonction",
   "field.savedIn": "Enregistré dans",
@@ -93,6 +94,6 @@
   "remove.unread": "Rien n’a été envoyé : impossible de relire la liste pour cette action. Rien n’a été supprimé. Réessayez.",
   "remove.unsafe": "L’ancien hook ne peut plus être supprimé ici pour le moment. Rien n’a été supprimé. Consultez la liste.",
   "refuse.when": "Ce hook comporte une condition que cette page ne peut pas afficher. Un hook de remplacement ne pourrait donc pas la conserver. Rien n’est envoyé.",
-  "refuse.when_event": "Ce hook ne s’exécute que si une condition est remplie. Seuls les événements « Quand l’agent termine un tour » et « Quand un agent auxiliaire termine » acceptent une condition. Gardez l’un de ces deux événements. Rien n’est envoyé.",
+  "refuse.when_event": "Ce hook ne s’exécute que si une condition est remplie. Seuls les événements « Quand un agent termine une réponse » et « Quand un agent auxiliaire termine son travail » acceptent une condition. Gardez l’un de ces deux événements. Rien n’est envoyé.",
   "notsent.CAPABILITY_MISSING": "Ce hook comporte une condition que l’agent de cet ordinateur ne prend pas en charge. Le nouveau hook perdrait donc cette condition. Mettez l’agent à jour. Rien n’a été modifié."
 }

@@ -29,7 +29,7 @@ export const liveRoutes = {
 export const BUSY_CODES: readonly string[] = ['gate_parked', 'turn_in_flight'];
 
 /** Agents the Hub never offers as a chat's agent: they are the product's own (their sessions start only there). */
-export const PRODUCT_AGENTS: readonly string[] = ['bot', 'script-writer', 'github-installer'];
+export const PRODUCT_AGENTS: readonly string[] = ['bot', 'script-writer', 'github-installer', 'hub-designer'];
 /** A product agent's display name, as a strings key of the page that shows it (Source.strings.en.json); others show their name. */
 export const AGENT_LABELS: Readonly<Record<string, 'agent.githubInstaller'>> = { 'github-installer': 'agent.githubInstaller' };
 

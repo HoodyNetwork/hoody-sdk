@@ -2,12 +2,13 @@
   "title.add": "Aggiungi un hook",
   "title.edit": "Modifica questo hook",
   "title.done": "Hook salvato",
-  "field.event": "Si avvia",
+  "danger": "Viene eseguito su {{computer}} a tuo nome, ogni volta, e può modificare o eliminare file.",
+  "field.event": "Quando si avvia",
   "field.matcher": "Solo per lo strumento",
   "field.matcher.hint": "Vuoto: qualsiasi strumento.",
   "field.command": "Comando",
   "field.timeout": "Limite di tempo (secondi)",
-  "field.timeout.hint": "Vuoto: predefinito dell'agente.",
+  "field.timeout.hint": "Vuoto: il limite abituale.",
   "field.name": "Nome",
   "field.description": "Cosa fa",
   "field.savedIn": "Salvato in",
@@ -93,6 +94,6 @@
   "remove.unread": "Non è stato inviato nulla. Impossibile rileggere l'elenco dopo che hai premuto il pulsante, quindi non è stato rimosso nulla. Riprova.",
   "remove.unsafe": "Ora non puoi rimuovere il vecchio hook da qui. Non è stato rimosso nulla. Controlla l'elenco.",
   "refuse.when": "L'hook ha una condizione che questa pagina non può mostrare. Un hook sostitutivo la perderebbe. Non parte nulla.",
-  "refuse.when_event": "L'hook si avvia solo se la condizione è soddisfatta. Solo “Quando l'agente termina un turno” e “Quando un agente ausiliario termina” ammettono una condizione. Mantieni uno dei due eventi. Non parte nulla.",
+  "refuse.when_event": "L'hook si avvia solo se la condizione è soddisfatta. Solo “Quando un agente termina una risposta” e “Quando termina un assistente” ammettono una condizione. Mantieni uno dei due eventi. Non parte nulla.",
   "notsent.CAPABILITY_MISSING": "L'hook ha una condizione. L'agente su questo computer non supporta le condizioni, quindi il nuovo hook la perderebbe. Aggiorna l'agente. Non è cambiato nulla."
 }

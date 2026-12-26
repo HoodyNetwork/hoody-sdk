@@ -44,6 +44,11 @@ describe('computers: the Permissions tab, firewall reminder', () => {
     await waitFor(() => expect(fact(firewall(panel), strings['perm.fw.internet'])).toHaveTextContent(fwStrings['ni.blockedState']), SLOW);
   });
 
+  it('rules that allow it, and the computer\'s own network setting that blocks it: blocked, as on the Network tab', async () => {
+    const panel = await openPermissions(THIRD, 'netSettingBlocks');
+    await waitFor(() => expect(fact(firewall(panel), strings['perm.fw.internet'])).toHaveTextContent(fwStrings['ni.blockedState']), SLOW);
+  });
+
   it('a half-set internet switch shows as partly', async () => {
     const panel = await openPermissions(THIRD, 'netNoInternetPartial');
     await waitFor(() => expect(fact(firewall(panel), strings['perm.fw.internet'])).toHaveTextContent(fwStrings['ni.partlyState']), SLOW);

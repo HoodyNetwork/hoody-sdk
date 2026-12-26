@@ -39,7 +39,6 @@ export type OperationId =
   | 'checkMailboxFrom'
   | 'checkMyReferralCode'
   | 'checkProxyAliasCustomDomain'
-  | 'claimGithubBonus'
   | 'cleanupOldEvents'
   | 'clearComputerProxyServiceHooks'
   | 'clearVault'
@@ -153,7 +152,6 @@ export type OperationId =
   | 'getEventById'
   | 'getEventStatistics'
   | 'getFreeTierStatus'
-  | 'getGithubBonus'
   | 'getHubConfig'
   | 'getImageIcon'
   | 'getIncomingShares'
@@ -513,7 +511,7 @@ export type OperationId =
   | 'waitlistJoin';
 
 /** sha256 of the sorted [operationId, METHOD, path] triples this file was generated from. */
-export const OPS_INPUT_SHA = '95a0a8187c0e5a9e5f0a93b2d1ca18f8a8a2cb13f8cffbfa690b2970822f4b03';
+export const OPS_INPUT_SHA = 'a64e4a4c01161f566b7c09cfb9a7c1fa7f99f12cab6fe159a8b1cc0ee463c275';
 
 type OpsTable = Readonly<Record<OperationId, readonly (readonly [OpMethod, string])[]>>;
 
@@ -553,7 +551,6 @@ const TABLE: OpsTable = {
   checkMailboxFrom: [['GET', '/api/v1/mail/mailboxes/{id}/from-check']],
   checkMyReferralCode: [['GET', '/api/v1/referrals/me/codes/check']],
   checkProxyAliasCustomDomain: [['POST', '/api/v1/proxy/aliases/{id}/custom-domains/check']],
-  claimGithubBonus: [['POST', '/api/v1/wallet/github-bonus/claim']],
   cleanupOldEvents: [['POST', '/api/v1/events/cleanup']],
   clearComputerProxyServiceHooks: [['DELETE', '/api/v1/computers/{id}/proxy/hooks/{service}']],
   clearVault: [['DELETE', '/api/v1/vault']],
@@ -667,7 +664,6 @@ const TABLE: OpsTable = {
   getEventById: [['GET', '/api/v1/events/{id}']],
   getEventStatistics: [['GET', '/api/v1/events/stats']],
   getFreeTierStatus: [['GET', '/api/v1/users/me/free-tier-status']],
-  getGithubBonus: [['GET', '/api/v1/wallet/github-bonus']],
   getHubConfig: [['GET', '/api/v1/hub/config']],
   getImageIcon: [['GET', '/api/v1/images/{id}/icon']],
   getIncomingShares: [['GET', '/api/v1/computers/{id}/storage/incoming']],

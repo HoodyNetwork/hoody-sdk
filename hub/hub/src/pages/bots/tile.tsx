@@ -36,7 +36,7 @@ export default function BotTile({ target }: { target: string }) {
 function Gone() {
   const t = useStrings(strings);
   const go = useGo();
-  return <EmptyState size="sm" icon="warn" title={t('bot.gone')} body={t('tile.goneBody')} action={<Button onPress={() => go(links.list)}>{t('tile.openList')}</Button>} />;
+  return <EmptyState size="sm" icon="not-found" title={t('bot.gone')} body={t('tile.goneBody')} action={<Button onPress={() => go(links.list)}>{t('tile.openList')}</Button>} />;
 }
 
 function BotTileBody({ botKey: key }: { botKey: string }) {
@@ -70,16 +70,18 @@ function BotTileState({ botKey: key, onScreen, admitted }: { botKey: string; onS
     if (back && ready && Date.now() - q.dataUpdatedAt >= LOG_POLL_MS) void q.refetch({ cancelRefetch: false });
   }, [onScreen]);
   const loadOlder = useLoadOlder(key);
-  const [older, setOlder] = useState<{ rows: LogRow[]; hasOlder: boolean } | null>(null);
+  const [older, setOlder] = useState<{ key: string; rows: LogRow[]; hasOlder: boolean } | null>(null);
   const [hideTasks, setHideTasks] = useState(false);
   const bot = at.bot;
+  // Older rows belong to the conversation they were loaded in: after a restart none of them stands in the new one.
+  const olderKey = `${bot?.uid ?? ''}|${bot?.sessionId ?? ''}`;
 
   if (at.show === 'loading') return <Skeleton variant="detail" rows={4} />;
   if (at.show === 'error') return <ErrorState size="compact" title={t('bot.loadError')} error={at.error} onRetry={at.retry} />;
   if (at.show === 'gone' || !bot) return <Gone />;
 
   const status = statusOf(bot);
-  const page = logQ.page ? withOlder(logQ.page, older) : undefined;
+  const page = logQ.page ? withOlder(logQ.page, older?.key === olderKey ? older : null) : undefined;
   return (
     <div className={s.tile} data-bot-tile={key}>
       <div className={s.tileHead}>
@@ -107,7 +109,7 @@ function BotTileState({ botKey: key, onScreen, admitted }: { botKey: string; onS
             if (before === undefined) return;
             void loadOlder.run({ before }).then((r) => {
               const got = r.data;
-              if (r.outcome === 'done' && got) setOlder((cur) => ({ rows: [...got.rows, ...(cur ? cur.rows : [])], hasOlder: got.hasOlder }));
+              if (r.outcome === 'done' && got) setOlder((cur) => ({ key: olderKey, rows: [...got.rows, ...(cur?.key === olderKey ? cur.rows : [])], hasOlder: got.hasOlder }));
             });
           }}
           hideTasks={hideTasks}

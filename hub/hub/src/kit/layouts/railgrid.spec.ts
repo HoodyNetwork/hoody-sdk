@@ -3,7 +3,7 @@
 // own column; the AI rail resizes with the same handle as the list pages. Numbers are from the rail's own edge, so the
 // frame of a framed list (1 px) is read from the page, never assumed.
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, hubUrl } from '@app/e2e';
 
 const WIDTHS = [280, 340, 560] as const;
 const AI = 'nav[class*="RailPane"]';
@@ -103,6 +103,27 @@ for (const w of WIDTHS) {
       expect(await overflowing(page, LIST)).toEqual([]);
     });
   }
+}
+
+// The bar under the chat list, in the languages with the longest words and the narrowest rail: every word whole and inside the
+// rail; what does not fit in one row stands in a second one. English and Arabic at the usual width stay one row of equal tiles.
+for (const [lang, w, rows] of [['pt-BR', 340, 2], ['es', 340, 2], ['fr', 340, 2], ['de', 280, 2], ['en', 340, 1], ['ar', 340, 1]] as const) {
+  test(`the bar under the chat list keeps its words whole in ${lang} at ${w}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript((v) => { try { localStorage.setItem('hub.v3.pane.ai.list', String(v)); } catch { /* the default then */ } }, w);
+    await page.goto(hubUrl('/ai').replace('/?', `/?lang=${lang}&`));
+    await page.locator(`${AI} td[class*="listCell"]`).first().waitFor();
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    const tiles = await page.locator(`${AI} [class*="navLow"] a`).evaluateAll((all) => all.map((a) => {
+      const label = a.querySelector('[class*="navLabel"]') as HTMLElement;
+      return { top: Math.round(a.getBoundingClientRect().top), w: a.getBoundingClientRect().width, cut: label.scrollWidth > label.clientWidth };
+    }));
+    expect(tiles.length).toBe(5);
+    expect(tiles.filter((t) => t.cut)).toEqual([]);
+    expect(new Set(tiles.map((t) => t.top)).size).toBe(rows);
+    expect(await overflowing(page, AI)).toEqual([]);
+  });
 }
 
 test('a group label stays on one line, even in the narrowest rail', async ({ page }) => {

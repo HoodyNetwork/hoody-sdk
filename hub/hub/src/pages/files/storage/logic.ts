@@ -361,14 +361,15 @@ export function stopProved(identity: unknown, answers: Answers): 'applied' | und
 export const heldGone = (item: string, l: Listed<Held> | undefined): boolean => !!l && l.listed && l.complete && !l.items.some((h) => h.id === item);
 
 /** The computer's own disk from the API's stats answer (GET /computers/:id/stats: `data.disk.root`, bytes): its use
- *  and size, or null when the answer does not say both (a missing or non-number field, no size, or a use above the
- *  size: never read as 0). */
+ *  and size, or null when the answer does not say both (a missing or non-number field, or a use above the size: never
+ *  read as 0). A size of 0 with a use is a computer with no disk size set of its own (on a dedicated server): its server's
+ *  disk is the limit. 0 of 0 is the API's placeholder for a computer it could not measure: null. */
 export function diskOf(raw: unknown): { used: number; total: number } | null {
   const root = obj(obj(obj(obj(raw)?.data)?.disk)?.root);
   const used = root?.usage;
   const total = root?.total;
   if (typeof used !== 'number' || typeof total !== 'number' || !Number.isFinite(used) || !Number.isFinite(total)) return null;
-  return used >= 0 && total > 0 && used <= total ? { used, total } : null;
+  return total === 0 ? (used > 0 ? { used, total } : null) : used >= 0 && total > 0 && used <= total ? { used, total } : null;
 }
 
 /** Whether a backend still has a mount (its own paths, or a mount row naming it): it is unmounted first. */

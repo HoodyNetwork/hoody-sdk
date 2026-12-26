@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  Can't tell                 
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether atlas can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
                        │  !  Could not read atlas's exit setting.                                   Try again  Details█
                        │     The server had a problem. Try again in a moment.                                         █
                        │                                                                                              █
-Account                │                                   Exit                                The internet           █
- Plans & Billing       │    Your app  →  atlas's proxy  →  Can't tell                          websites and services  ▀
- Referrals             │
- Keys and tokens       │  Exit addresses in the docs  VPN inside a computer
+                       │                                   Exit                                The internet           █
+Account                │    Your app  →  atlas's proxy  →  Can't tell                          websites and services  █
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │  Exit addresses in the docs  VPN inside a computer
+ Keys and tokens       │
  API                   │
- Notifications      26 │
- Account               │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
-                       │  Anything not blocked is allowed. A block always wins over an allow,
- + Rent servers        │  whatever the order.
- Guide                 │  ▾ Inbound · 3
- Support             2 │          Block TCP port 3306                                                         [Edit] ⋯
-                       │          198.51.100.0/24 · Old office
-hub.example.test       │
+ Notifications      26 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Account               │  Anything not blocked is allowed. A block always wins over an allow,
+                       │  whatever the order.
+ + Rent servers        │  ▾ Inbound · 3
+ Guide                 │          Block TCP port 3306                                                         [Edit] ⋯
+ Support             2 │          198.51.100.0/24 · Old office
+                       │
+hub.example.test       │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

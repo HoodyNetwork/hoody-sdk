@@ -3,8 +3,11 @@
 // Button's marked three-dot button (the hooks the ⋯'s height rule reads).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installLanguage } from '../../lang';
 import { ActionBar } from './ActionBar';
 import { ItemList } from './ItemList';
 
@@ -16,7 +19,10 @@ async function show(ui: () => ReactElement) {
     await router.load();
   });
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  installLanguage('en', null, []);
+});
 
 describe('ItemList: an open row shows that it opens', () => {
   it('a button row and a link row carry the chevron inside the control; a plain row carries none', async () => {
@@ -41,6 +47,40 @@ describe('ItemList: an open row shows that it opens', () => {
   });
 });
 
+describe('ItemList: a title that is data', () => {
+  const folders = () => (
+    <ItemList
+      label="Folders"
+      items={[
+        { id: 'a', title: '/home/ada/My Projects', mono: true, href: '/files' },
+        { id: 'b', title: '/مشاريع/ada', mono: true, onOpen: () => undefined },
+        { id: 'c', title: '.env', mono: true },
+        { id: 'd', title: 'تقرير (1)', mono: true },
+        { id: 'e', title: 'Photos' },
+      ]}
+    />
+  );
+  const rowsOf = () => within(screen.getByRole('list', { name: 'Folders' })).getAllByRole('listitem');
+
+  it('a right-to-left page draws it in a direction of its own, as a link, a button or text: a path from its first slash on, a name by its first letter', async () => {
+    installLanguage('ar', {}, ['ar']);
+    await show(folders);
+    const rows = rowsOf();
+    expect(rows.map((r) => [...r.querySelectorAll('bdi')].map((b) => [b.textContent, b.getAttribute('dir')]))).toEqual([
+      [['/home/ada/My Projects', 'ltr']], [['/مشاريع/ada', 'ltr']], [['.env', 'ltr']], [['تقرير (1)', 'auto']], [],
+    ]);
+    // The name to a screen reader is the path as it is.
+    expect(within(rows[0]!).getByRole('link', { name: '/home/ada/My Projects' })).toBeInTheDocument();
+    expect(within(rows[1]!).getByRole('button', { name: '/مشاريع/ada' })).toBeInTheDocument();
+  });
+
+  it('a left-to-right page draws it as it is', async () => {
+    await show(folders);
+    expect(rowsOf().map((r) => r.querySelectorAll('bdi').length)).toEqual([0, 0, 0, 0, 0]);
+    expect(within(rowsOf()[2]!).getByText('.env')).toHaveAttribute('data-mono');
+  });
+});
+
 describe('ItemList: where the status sits', () => {
   it('beside the title by default; on its own line between the title and the meta with statusBelow', async () => {
     const status = { tone: 'neutral', label: 'Idle' } as const;
@@ -59,6 +99,14 @@ describe('ItemList: where the status sits', () => {
     expect(lineOf(below!)).not.toHaveTextContent('Idle');
     const parts = [...lineOf(below!).parentElement!.children].map((el) => el.textContent);
     expect(parts).toEqual(['Below', 'Idle', 'Last report']);
+  });
+});
+
+describe('ItemList: the icon of a one-line row on touch', () => {
+  it('stands in the middle of the title\'s taller press, as the words do', () => {
+    const css = readFileSync(join(import.meta.dirname, 'anatomy.module.css'), 'utf8');
+    const touch = css.slice(css.indexOf('/* Touch: the row\'s open control is a full-height target. */'));
+    expect(touch).toMatch(/\.item:not\(\.itemParent\):has\(> \.itemMain > \.itemTitleLine:only-child > \.itemOpen\) > \.itemLead \{\s*align-self: center;\s*margin-block-start: 0;/);
   });
 });
 

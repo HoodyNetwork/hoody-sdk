@@ -1,6 +1,6 @@
 // Playwright: the launch card in a real Board display tile, in both themes and at
 // phone, laptop and wide widths. The tile body is the app window's colour (dark in both themes); the card draws on
-// its own theme surface, centred, and passes axe colour contrast. On fixtures: the Board's Add link places display-15001
+// its own theme surface, centred, and passes axe colour contrast. On fixtures: the Board's Add link places display-8501
 // of atlas, then the page's own launch store is given a Firefox launch there (the fixture build never sends one).
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -15,7 +15,7 @@ const fill = (s: string, name = 'Firefox') => s.replace('{{name}}', name);
 const ATLAS = 'c0a7150000000000000000a1';
 
 /** The seed, as a module script on the dev server: it imports the page's own launch store (the same instances the
- *  Board runs) and writes a Firefox launch at display-15001 of atlas, arrived `ago` ms before, in the state asked. */
+ *  Board runs) and writes a Firefox launch at display-8501 of atlas, arrived `ago` ms before, in the state asked. */
 function seed(kind: Case): string {
   const state = kind === 'ended' ? 'exited' : kind === 'held' ? 'unknown' : 'running';
   const ago = kind === 'slow' ? 26000 : 0;
@@ -26,18 +26,18 @@ import { fromHandle } from '/src/pages/apps/parts/recent.ts';
 import { arriving } from '/src/pages/apps/parts/arrival.ts';
 const c = fixtureWorld.current;
 const key = 'card-${kind}';
-const h = { v: 1, terminal_id: 15001, incarnation: 'c'.repeat(32), command_id: 7, display: 15001, launch_tag: '1'.repeat(16), opens_in: 'window', computer: { project: c.project_id, computer_id: c.id } };
-ops.addLaunch({ key, name: 'Firefox', catalogId: 'firefox', app: 'firefox', opensIn: 'screen', state: '${state}', code: '${kind === 'held' ? 'start_unconfirmed' : ''}', ${kind === 'ended' ? 'exitCode: 1, ' : ''}terminal: 15001, handle: h.launch_tag, source: '', command: '', settings: [], urls: {}, startedAt: Date.now(), computer: c.id });
+const h = { v: 1, terminal_id: 8501, incarnation: 'c'.repeat(32), command_id: 7, display: 8501, launch_tag: '1'.repeat(16), opens_in: 'window', computer: { project: c.project_id, computer_id: c.id } };
+ops.addLaunch({ key, name: 'Firefox', catalogId: 'firefox', app: 'firefox', opensIn: 'screen', state: '${state}', code: '${kind === 'held' ? 'start_unconfirmed' : ''}', ${kind === 'ended' ? 'exitCode: 1, ' : ''}terminal: 8501, handle: h.launch_tag, source: '', command: '', settings: [], urls: {}, startedAt: Date.now(), computer: c.id });
 ops.bind(key, fromHandle(h, { name: 'Firefox', catalogId: 'firefox', app: 'firefox' }, 1));
 arriving(key, Date.now() - ${ago});
 `;
 }
 
-/** Board with display-15001 of atlas, then a Firefox launch at that display in the state asked. */
+/** Board with display-8501 of atlas, then a Firefox launch at that display in the state asked. */
 async function boardWith(page: Page, theme: 'light' | 'dark', kind: Case) {
-  await gotoHub(page, `/board?add=display-15001&cid=${ATLAS}`, { theme });
+  await gotoHub(page, `/board?add=display-8501&cid=${ATLAS}`, { theme });
   // No cap of its own (as the Board's specs): a cold dev server takes a while to build the Board; the test's budget bounds it.
-  await expect(page.locator('iframe[title="display-15001 on atlas"]')).toBeAttached({ timeout: 0 });
+  await expect(page.locator('iframe[title="display-8501 on atlas"]')).toBeAttached({ timeout: 0 });
   await page.addScriptTag({ type: 'module', content: seed(kind) });
 }
 

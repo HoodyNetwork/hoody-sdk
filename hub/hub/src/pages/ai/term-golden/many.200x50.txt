@@ -5,7 +5,7 @@
  Bots                  │  (•) This computer  ( ) All computers     │                          What should we do?
  Email               3 │  [↻ Refresh]                              │                   Give an agent a task on atlas, or just chat with a model. To use another
  Domains               │                                           │                   computer, pick it in the top bar.
- Board                 │  ▾ Needs you · 1                          │                   ■ Personal · ✓ atlas (Running)
+ Board                 │  ▾ Needs you · 1                          │                   ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Demo                  │        Deploy the staging site          ⋯ │
  Vault                 │        last month                         │
                        │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -13,7 +13,7 @@ On atlas ▾             │  ▾ Today · 2                              │   
  Programs              │        Fix the failing checkout tests   ⋯ │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
  Schedules             │        2 minutes ago                      │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]              [Send ↵]
  Scripts               │       Review the release notes          ⋯ │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
- Logs                  │       3 hours ago ·  Claude Code          │
+ Logs                  │       3 hours ago ·  Claude               │
  Tunnels               │                                           │                   ┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
  Notes                 │  ▾ Yesterday · 1                          │                   │                             │ │                             │ │                             │
 ▌AI    Waiting for you │       Answer the support ticket         ⋯ │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
@@ -39,7 +39,7 @@ Account                │                                           │
  Referrals             │                                           │
  Keys and tokens       │                                           │
  API                   │                                           │
- Notifications      26 │  ▌✦ Chats                               ● │
+ Notifications      26 │  ▌  Chats                               ● │
  Account               │     Agents                                │
                        │     Automations                           │
  + Rent servers        │     Knowledge                             │

@@ -271,8 +271,27 @@ describe('the toolbar measures its own row', () => {
     expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
   });
 
+  it('a page control keeps the focus when it moves to the second row and back; focus elsewhere stays there', () => {
+    render(<Table end={<><button type="button" data-end="">Sort</button><button type="button" data-end="">Select all</button></>} present={false} />);
+    resize(1600);
+    const button = () => within(toolbar()).getByRole('button', { name: 'Select all' });
+    act(() => button().focus());
+    const before = button();
+    resize(330);
+    expect(toolbar().querySelector('.toolbarRow2')).toContainElement(button());
+    expect(button()).not.toBe(before);
+    expect(button()).toHaveFocus();
+    resize(1600);
+    expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
+    expect(button()).toHaveFocus();
+    const search = within(toolbar()).getByRole('searchbox');
+    act(() => search.focus());
+    resize(330);
+    expect(search).toHaveFocus();
+  });
+
   describe('Mark all read', () => {
-    const end = <button type="button" data-end="">Deleted</button>;
+    const end =<button type="button" data-end="">Deleted</button>;
     const NAME = 'Mark all read (2)';
     const inRow = () => within(toolbar()).queryByRole('button', { name: NAME });
 

@@ -8,7 +8,7 @@ import type { Computer, Server } from '../types';
 
 const id = '01122334455667788991abbc';
 const server = (over: Partial<Server> = {}) => ({
-  id, name: 'paid-2e0a34ab83ef451127a91b0c', displayName: '', planTitle: 'Large', place: 'Denver', cpu: 6, ram: 16,
+  id, name: 'paid-aabbccddeeff001122334455', displayName: '', planTitle: 'Large', place: 'Denver', cpu: 6, ram: 16,
   disk: null, free: false, days: null, cap: null, kind: 'subserver', status: 'active', ...over,
 }) as unknown as Server;
 const computer = (displayName?: string) => ({

@@ -60,12 +60,14 @@ test('no web address: dead address items are hidden and the single reason line s
   await s.settle();
   const copies = copiesOf(s.renderer);
   await rowMenu();
-  for (const label of [strings['action.showDetails'], strings['action.openNote'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
+  for (const label of [strings['action.showDetails'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
     expect(all('menuitem', label)).toHaveLength(0);
   }
-  const reason = all('menuitem', strings['action.noAddress']);
-  expect(reason).toHaveLength(1);
-  expect(reason[0]!.states.disabled).toBe(true);
+  // One entry stays, by its own name and off, with the reason on the line under it, once.
+  const off = all('menuitem', strings['action.openNote']);
+  expect(off).toHaveLength(1);
+  expect(off[0]!.states.disabled).toBe(true);
+  expect(said(strings['action.noAddress'])).toBe(1);
   expect(copies).toEqual([]);
   clean(s);
 }, 180_000);

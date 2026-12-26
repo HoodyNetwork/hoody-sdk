@@ -98,6 +98,8 @@
   "reach.read": "Dapat membaca dan mencari file di {{computer}} tanpa mengubah apa pun.",
   "reach.acts": "Membaca dan mengedit file, menjalankan perintah, dan memulai agen bantu di {{computer}} atas nama Anda.",
   "reach.unknown": "Menggunakan alat bawaan Hoody di {{computer}}.",
+  "fold.choose": "Pilih alat satu per satu",
+  "fold.see": "Lihat alatnya satu per satu",
   "why.q": "Bagaimana cara kerja daftar alat ini?",
   "why.strict": "Mode ketat aktif. Agen hanya mendapat alat yang dicentang. Jika tidak ada yang dicentang saat disimpan, agen tidak mendapat alat apa pun.",
   "why.base": "Mode ketat nonaktif. Alat yang dicentang menjadi daftar dasar yang dapat ditambah oleh Hoody. Jika tidak ada yang dicentang saat disimpan, agen mendapat semua alat.",

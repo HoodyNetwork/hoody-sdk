@@ -17,3 +17,8 @@ function busyNow(): boolean {
 export function usePersonBusy(): () => boolean {
   return busyNow;
 }
+
+/** The same for an open dialog, drawer or menu alone, whatever is typed into the page. */
+export function useLayerOpen(): () => boolean {
+  return overlayOpen;
+}

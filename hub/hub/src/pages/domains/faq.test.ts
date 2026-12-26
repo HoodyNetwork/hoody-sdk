@@ -1,4 +1,4 @@
-// Vitest: the Domains page's questions. The builder lists nine questions in a fixed order, each read from its own
+// Vitest: the Domains page's questions. The builder lists seven questions in a fixed order and three groups, each read from its own
 // strings; byId names the same objects. The partners answer names the two accredited registrars by their full legal
 // names and IANA registrar IDs, and every language keeps those names, IDs and the platform name exactly as the English.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -7,13 +7,13 @@ import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
-const IDS = ['partners', 'owner', 'buy', 'privacy', 'renew', 'expire', 'connect', 'point', 'custom'] as const;
+const IDS = ['buy', 'privacy', 'partners', 'renew', 'expire', 'connect', 'owner'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 /** The registrars the partners answer names, read from the English: each full name with its IANA ID, and the platform. */
 function partnersOf(answer: string) {
-  // Each name starts after the colon or after ", or ", so the platform sentence between them is not part of a name.
-  const named = [...answer.matchAll(/(?:: |, or )([A-Z][^:()]*?) \(IANA ID (\d+)\)/g)].map((m) => ({ name: m[1]!, id: m[2]! }));
+  // Each registrar has its own list line, which starts with its name.
+  const named = [...answer.matchAll(/^- ([A-Z][^:()]*?) \(IANA ID (\d+)\)/gm)].map((m) => ({ name: m[1]!, id: m[2]! }));
   const platform = /\(IANA ID 69\), through its (\w+) platform/.exec(answer)?.[1];
   return { named, platform };
 }
@@ -21,8 +21,10 @@ function partnersOf(answer: string) {
 describe('domains pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the nine questions in order, each id once, each read from its own strings', () => {
+  it('lists the seven questions in order, each id once, each read from its own strings, each in its group', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
+    const { 'faq.group.buy': buy, 'faq.group.renew': renew, 'faq.group.use': use } = strings;
+    expect(items.map((i) => i.group)).toEqual([buy, buy, buy, renew, renew, use, use]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
@@ -33,12 +35,13 @@ describe('domains pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
+  it('every question is a question and every answer is short: at most two blocks, no markup but bold words', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
-      expect(i.a.length).toBeGreaterThan(40);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{/);
+      expect(i.a.length, i.id).toBeGreaterThan(40);
+      expect(i.a.length, i.id).toBeLessThanOrEqual(330);
+      expect(i.a).not.toMatch(/<|\{\{/);
+      expect(i.a.split('\n\n').length, i.id).toBeLessThanOrEqual(2);
     }
   });
 
@@ -54,13 +57,20 @@ describe('domains pageFaq', () => {
   });
 
   it('the answers keep the rules the API and the screens state', () => {
-    expect(byId.owner.a).toMatch(/charges nothing for leaving/);
+    expect(byId.owner.a).toMatch(/Hoody charges nothing for it/);
     expect(byId.owner.a).toMatch(/60 days/);
     expect(byId.buy.a).toMatch(/refunded in full/);
-    expect(byId.buy.a).toMatch(/premium names aren't sold yet/);
-    expect(byId.renew.a).toMatch(/35 days before expiry, or 7 to 120 days/);
+    expect(byId.buy.a).toMatch(/not refundable/);
+    expect(byId.renew.a).toMatch(/35 days before it expires/);
+    expect(byId.renew.a).toMatch(/turn that off or choose 7 to 120 days/);
     expect(byId.renew.a).toMatch(/nothing is charged/);
     expect(byId.expire.a).toMatch(/one year at the late price/);
+    // The agreement: once the late renewal period is over, Hoody cannot recover a domain.
+    expect(byId.expire.a).toMatch(/Hoody can't recover it/);
+    expect(byId.expire.a).toMatch(/registrar yourself, contact support at once/);
+    // The live terminal has no renewal settings: the answer names the web Hub. Own nameservers need a step more.
+    expect(byId.renew.a).toMatch(/In the web Hub's Renewal settings/);
+    expect(byId.connect.a).toMatch(/With your own nameservers, add the records/);
     expect(byId.privacy.a).toMatch(/before you buy/);
   });
 

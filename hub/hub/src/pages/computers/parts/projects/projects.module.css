@@ -55,6 +55,38 @@
   }
 }
 
+/* The room inside the explanations' card (GuideCard): their icons stand on the line of the list's search field.
+   Web only: the terminal reads @supports as false and keeps its rows. */
+@supports (overflow: clip) {
+  .guide {
+    padding-block: var(--sp-4);
+  }
+
+  .point {
+    padding-inline: var(--sp-4);
+  }
+
+  @container projects (width < 760px) {
+    .guideCard {
+      padding-block: var(--sp-2);
+      padding-inline: var(--sp-4) var(--sp-3);
+    }
+
+    .guide {
+      padding-block: 0;
+    }
+
+    /* Stacked, not folded yet: the fold asks for the page's width, this block for the list's, which is a little less. */
+    .guideOpen {
+      padding-block: var(--sp-1);
+    }
+
+    .point {
+      padding-inline: 0;
+    }
+  }
+}
+
 .card {
   flex: 1;
   min-inline-size: 0;
@@ -99,39 +131,22 @@
   font: var(--t-small);
 }
 
-.nameLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-}
-
 .identity .name,
 .workspace .shortcut {
   gap: var(--sp-1);
   max-inline-size: 100%;
-  font: var(--t-body);
-  font-weight: var(--fw-semibold);
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.cardHeadBand .name {
-  font: var(--t-group);
-}
-
-.nameLine .first {
-  text-decoration-style: dotted;
-}
-
 .projectName {
-  font-weight: inherit;
+  font: var(--t-body);
+  font-weight: var(--fw-semibold);
 }
 
-.identity .name:not(:hover, :focus-visible),
-.workspace .shortcut:not(:hover, :focus-visible) {
-  text-decoration: none;
+.cardHeadBand .projectName {
+  font: var(--t-group);
 }
 
 .machines,
@@ -166,7 +181,18 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-block-start: var(--bw) solid var(--hx-line);
+  position: relative;
   background: var(--hx-table-head-bg);
+  font: var(--t-body);
+}
+
+/* The line between the two. */
+.access::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  border-inline-start: var(--bw) solid var(--hx-line);
 }
 
 .access .shortcut {
@@ -176,15 +202,6 @@
 
 .access .shortcut + .shortcut {
   padding-inline-end: var(--sp-5);
-  border-inline-start: var(--bw) solid var(--hx-line);
-}
-
-.access .shortcut:hover {
-  background: var(--hx-hover);
-}
-
-.access .shortcut:focus-visible {
-  box-shadow: var(--focus-ring-inset);
 }
 
 .fact {

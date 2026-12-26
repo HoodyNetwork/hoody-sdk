@@ -17,7 +17,7 @@
 // - the reader's header holds Reply alone; Reply all and Forward lead More actions.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { fixtureWorld, reply } from '@core';
+import { answers, fixtureWorld, reply } from '@core';
 import type { ShellData } from '@kit';
 import { world } from './fixtures';
 import page from './page';
@@ -100,14 +100,12 @@ describe('a suspended domain', () => {
 });
 
 describe('the AI filter with no model chosen', () => {
-  it('keeps its rules box off with the switches around it: one group, all of it waiting for the model', async () => {
+  it('shows its model picker alone: the switches and the rules box open with the model', async () => {
     await renderPage(page, { path: '/mail/addresses/7b0000000000000000000001?section=filter' });
-    expect(isOff(await screen.findByRole('switch', { name: new RegExp(strings['aifilter.in']) }, WAIT))).toBe(true);
-    // Said once, under Model. Each switch keeps its own help.
-    expect(screen.getAllByText(strings['aifilter.pickFirst'])).toHaveLength(1);
-    expect(screen.getAllByText(strings['aifilter.inHelp']).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(strings['aifilter.strictHelp']).length).toBeGreaterThan(0);
-    expect(isOff(screen.getByRole('textbox', { name: new RegExp(strings['aifilter.rulesIn']) }))).toBe(true);
+    // Said once, under Model.
+    await waitFor(() => expect(screen.getAllByText(strings['aifilter.pickFirst'])).toHaveLength(1), WAIT);
+    expect(screen.queryByRole('switch', { name: new RegExp(strings['aifilter.in']) })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: new RegExp(strings['aifilter.rulesIn']) })).toBeNull();
     cleanup();
   });
 });
@@ -384,6 +382,18 @@ describe('addresses: actions that are off say why where a phone reads it', () =>
     await renderPage(page, { path: '/mail/addresses?new=subdomain', realm: 'all' });
     await screen.findByText(strings['subdomain.renameWarn'], undefined, WAIT);
     await waitFor(() => expect(footerLine()).toBe(strings['box.unchanged']), WAIT);
+    cleanup();
+  });
+
+  it('a subdomain name that is too short: said of this name, never of an address', async () => {
+    shell.realmId = 'all';
+    const rules = [reply(routes.subdomainCheck, () => answers.ok({ available: false, reason: 'too_short', min_length: 5 })), ...world()];
+    await renderPage(page, { path: '/mail/addresses?new=subdomain', realm: 'all', rules });
+    const d = await screen.findByRole('dialog', undefined, WAIT);
+    const name = await within(d).findByRole('textbox', { name: new RegExp(strings['subdomain.label']) }, WAIT);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'abc');
+    expect(await within(d).findByText('This name needs at least 5 characters.', undefined, WAIT)).toBeInTheDocument();
     cleanup();
   });
 

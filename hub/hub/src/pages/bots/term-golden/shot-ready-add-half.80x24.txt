@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ✓  Look at the computer
+  !  Put its programs there
+  ✓  Make the Bot
+  ✓  Check
+  5  Tell it what to do
+
+ │ ✗ Not finished yet
+ │   The Bot is made. Still missing: watch.ts, accepting any file, the first
+ │   message.
+ │   Go on continues where it stopped. It never makes a second Bot.
+ │   [Open the Bot]  [Add another one instead]
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Close]  Go on

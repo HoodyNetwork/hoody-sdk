@@ -2,10 +2,10 @@
  Welcome, Ada                                                [i What is Hoody?]
  ■ All realms
 
- · Your server is being replaced.
+ · Your server is being replaced
+   You can create a computer once the server is ready.
    [Your servers]  Refresh
  Read the Guide
-
 
 
 

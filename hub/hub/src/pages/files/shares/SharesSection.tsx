@@ -7,8 +7,8 @@
 // with its reason as a quieter line, and where it appears on hover/copy, never the API's own instruction text. With
 // `canWrite` (an account session) the section also shares a folder and changes or stops a share (ShareDialog.tsx,
 // manage.ts); a held change on a visible share sits on that row with Check again and Stop tracking.
-import { refusal } from '@core';
-import { AnatomySection, Band, ConfirmDialog, formatDate, HeldBand, ItemList, Outcome, SegmentedControl, SubSection, useGo, useNow, useStopQuestion, useStrings, type ActionSpec, type ItemProps, type MenuEntry, type SectionState } from '@kit';
+import { refusal, useCore } from '@core';
+import { AnatomySection, Band, ConfirmDialog, formatDate, HeldBand, hubLocale, ItemList, Outcome, SegmentedControl, SubSection, useGo, useNow, useStopQuestion, useStrings, type ActionSpec, type ItemProps, type MenuEntry, type SectionState } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFilesComputers } from '../data';
 import { links } from '../hrefs';
@@ -17,8 +17,9 @@ import { useShares } from './data';
 import { ShareDialog } from './ShareDialog';
 import { refusalOf } from './changes';
 import { lastOn, useShareWrites, type ShareWrites } from './manage';
-import { allRows, linkHandle, listKind, runningOf, SHARE_PILL, type ShareComputer, type ShareScope } from './section';
-import { shareState, type ShareState } from './state';
+import { allRows, linkHandle, listKind, runningOf, shareLine, SHARE_PILL, type ShareComputer, type ShareScope } from './section';
+import { mayBeHeld, restartsOf, type Restarts } from './restarts';
+import { reasonOf, shareState, type ShareState } from './state';
 import strings from './strings.en.json';
 import { mountPathOk, type ShareList, type ShareRow } from './wire';
 
@@ -72,7 +73,16 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
   const asked = w.ask ? { path: w.ask.row.sourcePath, from: w.ask.from, to: w.ask.to } : { path: '', from: '', to: '' };
   const askKind = w.ask?.kind ?? 'off';
   const askTitle = askKind === 'stop' ? t('stop.title', asked) : askKind === 'rw' ? t('rw.title', asked) : askKind === 'ro' ? t('ro.title', asked) : t('off.title', asked);
-  const askBody = askKind === 'stop' ? (w.ask?.row.mode === 'readwrite' ? t('stop.bodyRw', asked) : t('stop.body', asked)) : askKind === 'rw' ? t('rw.body', asked) : askKind === 'ro' ? t('ro.body', asked) : t('off.body', asked);
+  // The list is every computer of the account only when it is whole and of every realm (a project can reach past one).
+  const everyListed = useCore().realm === 'all' && computers.complete === true;
+  const restarts: Restarts = w.ask ? restartsOf(w.ask.row, { reason: reasonOf(w.ask.row.statusMessage), shown: computer.id, computers: computers.rows ?? [], whole: everyListed }) : { who: 'none' };
+  // One receiver that restarts is "it" in the sentence after; every other question names who loses the folder.
+  const then = restarts.who !== 'none' && w.ask?.row.targetType === 'computer';
+  const both = w.ask?.row.mode === 'readwrite';
+  const askEffect = askKind === 'stop' ? (then ? (both ? t('stop.thenRw', asked) : t('stop.then', asked)) : (both ? t('stop.bodyRw', asked) : t('stop.body', asked)))
+    : askKind === 'ro' ? (then ? t('ro.then', asked) : t('ro.body', asked))
+    : (then ? t('off.then', asked) : t('off.body', asked));
+  const askBody = askKind === 'rw' ? t('rw.body', asked) : [...restartWords(t, restarts), askEffect].join(' ');
   const askGo = askKind === 'stop' ? t('stop.go') : askKind === 'rw' ? t('rw.go') : askKind === 'ro' ? t('ro.go') : t('off.go');
   const source = byId.get(computer.id);
   const view = useCallback((l: ShareList | undefined): Shown[] => (l?.rows ?? []).map((row) => {
@@ -267,6 +277,31 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
 const nameOf = (t: T, c: ShareComputer | undefined): string => c?.name ?? t('computer.unknown');
 const toName = (t: T, s: Shown): string => (s.row.targetType === 'project' ? t('with.project') : nameOf(t, s.to));
 
+/** Who restarts, said before what the change does (restarts.ts); nothing when nobody does. */
+function restartWords(t: T, r: Restarts): string[] {
+  switch (r.who) {
+    case 'none': return [];
+    case 'one': return [t('restart.one', { to: r.name })];
+    case 'here': return [t('restart.here', { to: r.name })];
+    case 'unlisted': return [t('restart.unlisted')];
+    default: {
+      const who = r.who === 'named' ? t('restart.named', { names: new Intl.ListFormat(hubLocale(), { type: 'conjunction' }).format(r.names) })
+        : r.who === 'counted' ? t('restart.counted', { n: r.count })
+        : t('restart.project');
+      return r.here === null ? [who] : [who, t('restart.among', { to: r.here })];
+    }
+  }
+}
+
+/** On a share that ends by itself, and is not over or off: its receiver restarts then. Conditional on purpose: the Hub
+ *  cannot know today whether that computer runs on that day. */
+function endWords(t: T, s: Shown, side: Side): string[] {
+  if (s.row.expiresAt === null || s.state.kind === 'expired' || !mayBeHeld(s.row, s.state.reason)) return [];
+  if (s.row.targetType === 'project') return [t('ends.project')];
+  if (side === 'received') return [t('ends.here')];
+  return [s.to ? t('ends.one', { to: s.to.name }) : t('ends.unlisted')];
+}
+
 /** One share list as clean ItemList rows: folder path title, peer + access meta, dot + word status, frameless ⋯ menu. */
 function ShareListRows({ side, label, rows, writes, heldByRow, checkingKind, onCheck, onStop, ts }: {
   side: Side;
@@ -319,7 +354,7 @@ function ShareListRows({ side, label, rows, writes, heldByRow, checkingKind, onC
     const k = s.state.kind;
     const reason = rowHeld
       ? (rowHeld.readOnly ? `${rowHeld.text} ${ts('held.elsewhere')}` : rowHeld.text)
-      : [t(`line.${k}`, words), ...(s.state.mayHaveLost ? [t('line.lost', words)] : [])].join(' ');
+      : [t(`line.${shareLine(s.state, s.row)}`, words), ...(s.state.mayHaveLost ? [t('line.lost', words)] : []), ...endWords(t, s, side)].join(' ');
     const whereHost = side === 'received' ? nameOf(t, s.to) : name;
     const tip = s.row.mountPath !== null ? clipTip(t('at.tip', { path: s.row.mountPath, name: whereHost })) : undefined;
     const inline: readonly [ActionSpec] | readonly [ActionSpec, ActionSpec] | undefined = rowHeld

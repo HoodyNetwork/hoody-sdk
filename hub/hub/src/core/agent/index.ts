@@ -11,6 +11,7 @@ export { APPROVER_TTL_MS, approverApi, approverEpochOf, approverErrorOf, approve
 export { pauseApi, pauseOf, pauseOfEvent, pauseOfInit, pauseRoutes, type PauseApi, type PauseState } from './pause';
 export { stopApi, stopPageOf, stopRoutes, type NotCovered, type StopApi, type StopItem, type StopOutcome, type StopPage, type StopRef } from './stop';
 export { bashJobRoutes, bashJobsApi, jobListReplyOf, jobStopReplyOf, type BashJobsApi } from './bashJobs';
+export { DECIDE_MODEL, decideApi, decideRoutes, decisionOf, type DecideAnswer, type DecideApi, type DecideBody, type DecideQuestion, type Decision } from './decide';
 export { agentApi, applyDraft, confirmField, createFields, fixedEffortOf, modelOf, readClaude, readSettings, saveField, sendField, settingsOf, type AgentApi, type FieldValue } from './api';
 export { usageApi, usageRoutes, type UsageApi } from './usage';
 export { CLOCK_SKEW_MS, closedOf, closeOf, deleteOf, loopListOf, loopsOf, presentOf, renameOf, sessionApi, sessionRoutes, sessionTitleOf, trimOf, turnsOf, type CloseResult, type DeleteResult, type LoopsRead, type RenameResult, type SessionApi, type TrimResult, type TurnsRead } from './session';

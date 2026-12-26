@@ -35,7 +35,7 @@
   "turn.empty": "未找到此轮的请求。",
   "turn.ambiguous": "其中 {{n}} 次请求仅因 token 数量匹配而归到此轮。实际属于此轮的可能是其他位置的相同请求。",
   "other.title": "其他费用",
-  "other.note": "未归入以上轮次的请求，包括后台运行的辅助智能体、自动回复、对话压缩和附带问题。",
+  "other.note": "未归入以上轮次的请求，包括后台运行的助手、自动回复、对话压缩和附带问题。",
   "req.tokens": "输入 {{input}}，输出 {{output}}",
   "req.cached": "{{n}} 个已缓存",
   "req.retries.one": "1 次重试",
@@ -60,5 +60,5 @@
   "req.err.unknown": "未知错误",
   "speech_other": "语音：{{count}} 次调用，{{cost}}",
   "side_other": "附带问题：{{count}} 次调用，{{cost}}",
-  "model.table": "模型请求、令牌和费用"
+  "model.table": "模型请求、token 和费用"
 }

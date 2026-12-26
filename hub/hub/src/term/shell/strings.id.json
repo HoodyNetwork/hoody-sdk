@@ -46,6 +46,7 @@
   "loading": "Memuat...",
   "notFound": "Tidak ada halaman di alamat ini.",
   "leave.intro": "Keluar dari Hub sekarang?",
+  "leave.botDraft": "Teks yang Anda ketik di kotak pesan Bot tidak disimpan.",
   "leave.confirm": "Tetap keluar",
   "leave.body_other": "{{count}} unggahan atau perubahan dari Hub ini masih berjalan. Jika Anda keluar, semuanya berhenti, dan masing-masing mungkin sudah berhasil. Periksa lagi setelahnya.",
   "account.leave": "Keluar dari Hub",

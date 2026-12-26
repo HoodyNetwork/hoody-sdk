@@ -7,13 +7,13 @@ type T = Translate<typeof strings>;
 
 export function pageFaq(t: T): { items: FaqItem[]; byId: Record<'kinds' | 'bellInbox' | 'timing' | 'browser' | 'email' | 'iphone' | 'android', FaqItem> } {
   const items = [
-    { id: 'kinds', q: t('faq.kinds.q'), a: t('faq.kinds.a') },
-    { id: 'bellInbox', q: t('faq.bellInbox.q'), a: t('faq.bellInbox.a') },
-    { id: 'timing', q: t('faq.timing.q'), a: t('faq.timing.a') },
-    { id: 'browser', q: t('faq.browser.q'), a: t('faq.browser.a') },
-    { id: 'email', q: t('faq.email.q'), a: t('faq.email.a') },
-    { id: 'iphone', q: t('faq.iphone.q'), a: t('faq.iphone.a') },
-    { id: 'android', q: t('faq.android.q'), a: t('faq.android.a') },
+    { id: 'kinds', q: t('faq.kinds.q'), a: t('faq.kinds.a'), group: t('faq.group.notices') },
+    { id: 'bellInbox', q: t('faq.bellInbox.q'), a: t('faq.bellInbox.a'), group: t('faq.group.notices') },
+    { id: 'timing', q: t('faq.timing.q'), a: t('faq.timing.a'), group: t('faq.group.notices') },
+    { id: 'browser', q: t('faq.browser.q'), a: t('faq.browser.a'), group: t('faq.group.alerts') },
+    { id: 'email', q: t('faq.email.q'), a: t('faq.email.a'), group: t('faq.group.alerts') },
+    { id: 'iphone', q: t('faq.iphone.q'), a: t('faq.iphone.a'), group: t('faq.group.phone') },
+    { id: 'android', q: t('faq.android.q'), a: t('faq.android.a'), group: t('faq.group.phone') },
   ];
   return { items, byId: { kinds: items[0]!, bellInbox: items[1]!, timing: items[2]!, browser: items[3]!, email: items[4]!, iphone: items[5]!, android: items[6]! } };
 }

@@ -36,16 +36,21 @@ describe('the text of a message', () => {
       unmount();
     }
   });
-  it('is cut at its bound with an ellipsis', () => {
-    expect(messageText('x'.repeat(5000))).toBe(`${'x'.repeat(4000)}…`);
-    expect(messageText('x'.repeat(4000))).toBe('x'.repeat(4000));
+  it('is whole, however long, and a key far down in it is hidden', () => {
+    const long = `${'word '.repeat(40_000)}the end`;
+    expect(messageText(long)).toBe(long);
+    expect(messageText(`${'word '.repeat(2000)}sk-abcdefghijklmnop1234 end`)).toBe(`${'word '.repeat(2000)}[hidden] end`);
+  });
+  it('is cut at a bound its caller names, with an ellipsis', () => {
+    expect(messageText('x'.repeat(5000), 4000)).toBe(`${'x'.repeat(4000)}…`);
+    expect(messageText('x'.repeat(4000), 4000)).toBe('x'.repeat(4000));
     expect(messageText('abcdef', 3)).toBe('abc…');
   });
   it('never cuts through the hidden-secret marker', () => {
-    expect(messageText(`${'x'.repeat(3996)} sk-abcdefghijklmnop1234`)).toBe(`${'x'.repeat(3996)} …`);
-    expect(messageText(`${'x'.repeat(3991)} sk-abcdefghijklmnop1234 tail`)).toBe(`${'x'.repeat(3991)} [hidden]…`);
+    expect(messageText(`${'x'.repeat(3996)} sk-abcdefghijklmnop1234`, 4000)).toBe(`${'x'.repeat(3996)} …`);
+    expect(messageText(`${'x'.repeat(3991)} sk-abcdefghijklmnop1234 tail`, 4000)).toBe(`${'x'.repeat(3991)} [hidden]…`);
     expect(messageText('sk-abcdefghijklmnop1234 tail', 4)).toBe('…');
-    expect(messageText(`${'x'.repeat(3999)}\u{1F600}`)).toBe(`${'x'.repeat(3999)}…`);
+    expect(messageText(`${'x'.repeat(3999)}\u{1F600}`, 4000)).toBe(`${'x'.repeat(3999)}…`);
   });
 });
 

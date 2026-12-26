@@ -539,6 +539,18 @@ button.groupSwitch {
   text-box: var(--label-box);
 }
 
+/* The kit's tag after a page's name, in the row's own ink on every ground of the menu. The name gives way before it. */
+.itemTag {
+  display: inline-flex;
+  flex: none;
+}
+
+.item .itemTag > * {
+  border-color: var(--nav-rule);
+  background: transparent;
+  color: inherit;
+}
+
 .foot {
   flex: none;
   padding: var(--nav-pad) var(--sp-2);
@@ -553,6 +565,7 @@ button.groupSwitch {
 }
 
 .rail .itemLabel,
+.rail .itemTag,
 .rail .count {
   display: none;
 }
@@ -703,6 +716,7 @@ button.groupSwitch {
   display: block;
 }
 
+.rail .morePanel .itemTag,
 .rail .morePanel .count {
   display: inline-flex;
 }

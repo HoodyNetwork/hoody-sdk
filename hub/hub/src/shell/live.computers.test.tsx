@@ -21,6 +21,7 @@ function Probe() {
     <div>
       <p data-testid="read">{d.computersRead ?? 'known'}</p>
       <p data-testid="place">{d.computers[0]?.location}</p>
+      <p data-testid="server">{JSON.stringify(d.computers[0]?.server ?? null)}</p>
       <p data-testid="selected">{d.computers.find((c) => c.id === d.computerId)?.location}</p>
       <p data-testid="count">{d.computers.length}</p>
       <p data-testid="stands">{d.computers.map((c) => c.lifecycle).join(' ')}</p>
@@ -46,10 +47,12 @@ describe('LiveShellData: is the computer list known', () => {
   });
 
   it('switchers use the saved display field', async () => {
-    const server = { ...rows[0]!.server, name: 'paid-2e0a34ab83ef451127a91b0c', display_name: 'Bright Lynx', city: 'Denver' };
-    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: server.name }] } }))] });
+    const server = { ...rows[0]!.server, name: 'paid-aabbccddeeff001122334455', display_name: 'Bright Lynx', city: 'Denver' };
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: 'crisp-wren-dee-us' }] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Denver · Bright Lynx'));
+    // The tip of a computer's name (kit ComputerLink) reads the facts apart, the exact name among them.
+    expect(JSON.parse(screen.getByTestId('server').textContent ?? '')).toEqual({ name: 'Bright Lynx', saved: true, host: 'crisp-wren-dee-us', city: 'Denver' });
   });
 
   // The pages that need a running computer read this: "stopped" there says "Start it", which an expired one never can.
@@ -75,7 +78,7 @@ describe('LiveShellData: is the computer list known', () => {
   });
 
   it('switchers suppress the paid host when an older API sends no display field', async () => {
-    const server = { id: rows[0]!.server.id, name: 'paid-2e0a34ab83ef451127a91b0c', city: 'Denver', paid_subserver: true };
+    const server = { id: rows[0]!.server.id, name: 'paid-aabbccddeeff001122334455', city: 'Denver', paid_subserver: true };
     bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: server.name }] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Paid · Denver'));

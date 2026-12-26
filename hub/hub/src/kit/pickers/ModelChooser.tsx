@@ -36,18 +36,21 @@
 //     return (that read failing drops it); a trip that set up a
 //     provider opens its drill-in and settles a browse attempt there; focus goes to the origin's control, else to the
 //     view's heading.
-import { agent, alive, capture, chooseComputer, handoff, providers, useCore, type ComputerRow, type Ctx, type Handoff, type HandoffDest, type Target } from '@core';
-import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { agent, alive, capture, chooseComputer, handoff, plan, providers, useCore, type ComputerRow, type Ctx, type Handoff, type HandoffDest, type Target } from '@core';
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
 import { useGo } from '../nav';
+import { useDrawer } from '../overlays/Drawer.shared';
 import { allowNextNavigation } from '../overlays/shared';
 import { useStrings } from '../strings';
 import { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequest } from './ModelBrowser';
 import { ModelPickBody, type PickExtras } from './ModelPickBody';
-import { howOf, midSentence, modelLabel, providerLabel, startSentence, type FallbackRow } from './modelViews';
-import { usePickerFocus } from './pickerFocus.web';
+import { howOf, midSentence, modelLabel, planEntry, providerLabel, startSentence, type FallbackRow } from './modelViews';
+import { useBackKey, usePickerFocus } from './pickerFocus.web';
 import { memberOf, offered, useDevice, type Member, type Memberships } from './Memberships';
 import { useClaudePlan } from './claudePlan';
+import { PlanSignIn, startPlan, type PlanScreen } from './PlanSignIn';
+import { planFirst, planName } from './planName';
 import { ProviderSetup, type PlanWay } from './ProviderSetup';
 import { scopeKey, type Attempt, type AttemptResult, type ModelCatalogue } from './useModelCatalogue';
 import strings from './ModelChooser.strings.en.json';
@@ -75,8 +78,15 @@ export interface ModelChooserProps {
   accounts?: Memberships;
   /** The Bot chooser's existing scoped read can distinguish a signed-out account from a missing setup. */
   accountRealm?: string | null;
+  /** A plan's model (Claude's) picked while its plan is not signed in: the sign-in stands in the list's place, with a way
+   *  back, and the model is chosen once it is ready. `realm`: where the Bot or chat lives; `screen`: draws its terminal.
+   *  Absent: the press leads to the plan's setup on the AI page, as before. */
+  planSignIn?: { realm: string; screen?: PlanScreen; tooOld?: boolean; needs?: string };
   /** Opened by "use your own account": the account cards come into view. */
   startAt?: 'accounts';
+  /** Terminal only: Escape on a control that does not take it itself, where the chooser is a step of a drawer. On the web the
+   *  key bubbles to the caller's own box. */
+  onBackKey?: () => void;
   /** A persistent summary and actions above the browser in a settings panel. */
   header?: ModelBrowserProps['header'];
   /** Id prefix for every control. */
@@ -187,6 +197,9 @@ export function ModelChooser(p: ModelChooserProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   // Focus by a control's id (pickerFocus.web.ts: the document on the web, the focus scope in the terminal).
   const pf = usePickerFocus(rootRef);
+  // While the drawer around it waits for an answer (a key being saved), Escape is the drawer's: it says to wait.
+  const drawer = useDrawer();
+  useBackKey(drawer?.busy ? undefined : p.onBackKey);
   const resultFocus = useRef<'heading' | 'choose' | null>(null);
 
   const api = useMemo(() => (target ? (p.api ?? ((tg: Target, ctx: Ctx) => providers.providersApi(tg, { ctx })))(target, capture(target)) : null), [target, key]); // eslint-disable-line react-hooks/exhaustive-deps -- one Api per computer and scope
@@ -315,6 +328,9 @@ export function ModelChooser(p: ModelChooserProps) {
   // ── leaving for the AI page ─────────────────────────────────────────────────────────────────────
 
   const leave = p.leave ?? null;
+  // "Your own endpoint" is made on the AI page: without a way there its button would do nothing, so it is not offered.
+  const stays = leave === null && !p.away;
+  const offer = useMemo(() => (stays ? { ...p.offer, endpoint: false } : p.offer), [stays, p.offer]);
   const blocked = !!leave?.blocked;
   /** Go: the origin replaces this history entry (browser Back lands on it), the shell shows the target computer. */
   const depart = (dest: HandoffDest, provider: string | undefined, id: string) => {
@@ -370,6 +386,35 @@ export function ModelChooser(p: ModelChooserProps) {
     tryStore(dest, provider);
   };
   const onOtherWay = (way: OtherWayOrAi) => startLeave(way === 'ai' ? 'connect' : way);
+
+  // ── a plan's model whose plan is not signed in ──────────────────────────────────────────────────
+
+  // The spec picked; its sign-in stands in the list's place until it is ready, and then it is chosen by itself.
+  const [planStep, setPlanStep] = useState<string | null>(null);
+  // Opened by the account's card: its title is the plan's name, for no model was named.
+  const [planPlain, setPlanPlain] = useState(false);
+  const planJobOf = (spec: string) => (target && p.planSignIn ? plan.planJob({ target, realm: p.planSignIn.realm }, plan.planModelOf(spec)?.member ?? 'claude') : null);
+  const openPlan = (spec: string, plain = false) => {
+    if (blocked || p.isDisabled) return;
+    endStep();
+    setAsk(null);
+    setPlanStep(spec);
+    setPlanPlain(plain);
+    resultFocus.current = 'heading';
+    if (p.planSignIn?.tooOld !== true) startPlan(planJobOf(spec));
+  };
+  useEffect(() => setPlanStep(null), [key]);
+  // Ready on a read of the computer itself. A model the person pressed is theirs; an account's card names none, so its models are
+  // shown and the person picks (as after OpenAI's sign-in): a live list would change the model at once, without a word.
+  useEffect(() => {
+    if (planStep === null || !ev || !scope) return;
+    if (providers.readinessOf(ev, planStep) !== 'ready' || !p.rules.eligible(planStep, ev)) return;
+    setPlanStep(null);
+    if (planPlain) return chooseModel(plan.planSpec(plan.planModelOf(planStep)?.member ?? 'claude', ''));
+    // Pressed by its plain name, because no model of it was named: the list is back, with them.
+    if (plan.planModelOf(planStep)?.model === '') return;
+    p.onChoose({ kind: 'model', spec: planStep, readiness: 'ready', consent: false, scope: ev.scope, seq: ev.seq });
+  }, [planStep, ev, scope]); // eslint-disable-line react-hooks/exhaustive-deps -- handed over once, on the evidence that says ready
 
   // ── restoring a trip ────────────────────────────────────────────────────────────────────────────
 
@@ -452,14 +497,37 @@ export function ModelChooser(p: ModelChooserProps) {
   // The provider's device flow is independent of support for delegated agents on this computer.
   const stateFor = (id: Member): Memberships[Member] => {
     const given = p.accounts?.[id];
-    if (!given || given === 'checking' || given === 'unavailable') return given;
+    if (!given || given === 'checking' || given === 'unavailable' || p.accounts?.recheck) return given;
     return report[id] === 'signedIn' || report[id] === 'signedOut' ? report[id] : given;
   };
-  const accounts: Memberships | undefined = p.accounts || p.accountRealm !== undefined ? {
+  // A plan in a list that takes its models itself, where the caller passes no account of its own: one card, signed in to right here
+  // (or on the AI page, where the caller has only that way). Signed in it leads to its models, as OpenAI's does. Google's models
+  // stand only in the one picker's list, so only that one has Google's card; where the rules leave its models out (the AI page's
+  // default model) the card leads to Google's own place on that page.
+  const away = !p.planSignIn;
+  const googleAway = !!ev && !!p.away && !p.rules.eligible(plan.planSpec('antigravity', ''), ev);
+  const entryOf = (id: Member) => (p.accounts || (id === 'antigravity' && (away || !p.pick)) || (away && !leave && !p.away) ? null
+    // An agent too old for a Bot on a plan: the card stays, says so and leads to the key.
+    : ev ? planEntry(ev, id, id === 'antigravity' && googleAway ? { ...p.rules, eligible: () => true } : p.rules) ?? (p.planSignIn?.tooOld ? 'unavailable' as const : null) : p.planSignIn && scope ? 'checking' as const : null);
+  const entries = { claude: entryOf('claude'), antigravity: entryOf('antigravity') };
+  const ownCard = (id: Member) => (entries[id] === null || entries[id] === 'unavailable' ? {} : { [id]: {
+    away: away || (id === 'antigravity' && googleAway),
+    press: () => {
+      if (holding || blocked || p.isDisabled) return;
+      if (id === 'antigravity' && googleAway) return startLeave('connect', 'google');
+      if (entries[id] === 'signedIn') return chooseModel(plan.planSpec(id, ''));
+      if (away) return startLeave('claude');
+      openPlan(planFirst(ev, id, p.value), true);
+    },
+  } });
+  const ownCards = entries.claude !== null || entries.antigravity !== null;
+  // The one picker takes provider models too, so OpenAI's card stands beside the plans' there.
+  const withGpt = p.accounts !== undefined || p.accountRealm !== undefined || (ownCards && !!p.pick && !away);
+  const accounts: Memberships | undefined = withGpt || ownCards ? {
     ...p.accounts,
     // Always a card, also before the computer answers: only a list that takes no provider model at all (inheritOnly), or
     // someone's own endpoint that calls itself openai, has none.
-    chatgpt: !p.accounts?.inheritOnly && !catv?.byId.openai?.custom ? {
+    chatgpt: withGpt && !p.accounts?.inheritOnly && !catv?.byId.openai?.custom ? {
       api: scope ? api : null,
       device: api && scope ? device : 'checking',
       onSignIn: () => openStep({ provider: 'openai', intent: 'browse' }),
@@ -468,8 +536,9 @@ export function ModelChooser(p: ModelChooserProps) {
       retryDevice: () => setDeviceRetry((n) => n + 1),
     } : undefined,
     // A delegated model list alone establishes readiness, not login. Keep the caller's availability gates.
-    claude: stateFor('claude'),
-    antigravity: stateFor('antigravity'),
+    claude: entries.claude ?? stateFor('claude'),
+    antigravity: entries.antigravity ?? stateFor('antigravity'),
+    ...(ownCards ? { own: { ...ownCard('claude'), ...ownCard('antigravity') } } : {}),
     // An agent too old for the account still takes the provider's key, where this list takes provider models.
     onKey: p.accounts?.inheritOnly ? undefined : (id) => openStep({ provider: id === 'claude' ? 'anthropic' : 'google', intent: 'browse' }),
     onChoose: p.accounts?.onChoose && ((id) => {
@@ -487,7 +556,23 @@ export function ModelChooser(p: ModelChooserProps) {
   const mLabel = (spec: string) => modelLabel(catv, spec, t('mc.anyModel'));
 
   let setupNode: ReactNode = null;
-  if (ask) {
+  if (planStep !== null && target && p.planSignIn && !ask) {
+    // The plan of the model just picked: its sign-in, in the list's place. The press started it.
+    setupNode = (
+      <SetupStep base={base} onBack={() => setPlanStep(null)} heading={stepHeading} title={planPlain ? t(`mc.account.title.${plan.planModelOf(planStep)?.member ?? 'claude'}`) : planName(ev, planStep) || t('mc.anyModel')}>
+        <PlanSignIn
+          member={plan.planModelOf(planStep)?.member ?? 'claude'}
+          target={target}
+          realm={p.planSignIn.realm}
+          computer={p.computer?.name || t('mc.computer')}
+          tooOld={p.planSignIn.tooOld}
+          needs={p.planSignIn.needs}
+          screen={p.planSignIn.screen}
+          onReady={() => cat?.retry()}
+        />
+      </SetupStep>
+    );
+  } else if (ask) {
     const text = ask.kind === 'unsaved' ? t('leave.unsaved', { sections: ask.sections.join(', ') }) : t('leave.lose');
     setupNode = (
       <div className={s.consent} role="group" aria-labelledby={`${base}-ask-t`}>
@@ -529,13 +614,7 @@ export function ModelChooser(p: ModelChooserProps) {
     const judged = result?.kind === 'chosen' && decision?.attempt === step.attempt?.id ? decision : null;
     const shown: AttemptResult | null = result?.kind === 'chosen' && judged?.ok !== true ? (judged?.ok === false ? { kind: 'not_yet' } : { kind: 'checking' }) : result;
     setupNode = (
-      <section className={s.step} aria-labelledby={`${base}-setup-h`}>
-        <Button variant="ghost" size="sm" icon="arrow-left" className={s.back} id={`${base}-setup-back`} isDisabled={!!held} onPress={endStep}>
-          {t('setup.back')}
-        </Button>
-        <h4 id={`${base}-setup-h`} ref={stepHeading} tabIndex={-1} className={s.title}>
-          {title}
-        </h4>
+      <SetupStep base={base} onBack={endStep} locked={!!held} heading={stepHeading} title={title}>
         {step.round > 0 && (
           <StepResult t={t} base={base} result={shown} notUsable={judged?.ok === false} provider={name} model={step.spec ? mLabel(step.spec) : ''} onCheck={() => cat?.retry()} onChoose={() => chooseModel(pid)} />
         )}
@@ -563,13 +642,13 @@ export function ModelChooser(p: ModelChooserProps) {
               signin={how === 'openrouter'}
               endpoint={how === 'endpoint'}
               plan={plan}
-              membership={member && how !== 'endpoint' && accounts && offered(accounts[member]) ? { member, accounts, locked: blocked || !!p.isDisabled } : undefined}
+              membership={member && how !== 'endpoint' && accounts && !accounts.own?.[member] && offered(accounts[member]) ? { member, accounts, locked: blocked || !!p.isDisabled } : undefined}
               onConnected={() => connected(step.n)}
               onBack={endStep}
               onLock={(l) => setKeyHold((h) => (l ? (h?.n === n ? h : { n, how }) : h?.n === n ? null : h))}
             />
           ))}
-      </section>
+      </SetupStep>
     );
   }
 
@@ -586,7 +665,7 @@ export function ModelChooser(p: ModelChooserProps) {
     inheritText: p.inheritText,
     purpose: p.purpose,
     defaultSpec: p.defaultSpec ?? null,
-    offer: p.offer,
+    offer,
     hasClaudePlan: claudePlan,
     fallback: p.fallback,
     locked: blocked || p.isDisabled || holding,
@@ -602,8 +681,10 @@ export function ModelChooser(p: ModelChooserProps) {
       if (holding) return;
       endStep();
       setAsk(null);
+      setPlanStep(null);
     },
     onOtherWay,
+    ...(p.planSignIn ? { onPlan: (spec: string) => openPlan(spec) } : {}),
     onRetry: () => cat?.pressRetry(),
     retrying: cat?.retrying ?? false,
     backgroundFailed: cat?.failedAt != null,
@@ -618,6 +699,22 @@ export function ModelChooser(p: ModelChooserProps) {
       {p.showLabel && <span className={s.sectionTitle}>{p.label}</span>}
       {p.pick ? <ModelPickBody {...body} pick={p.pick} /> : <ModelBrowser {...body} />}
     </div>
+  );
+}
+
+/** The frame of a step that stands in the list's place (a provider's setup, a plan's sign-in): Back, its title, the step. */
+function SetupStep({ base, onBack, locked = false, heading, title, children }: { base: string; onBack: () => void; locked?: boolean; heading: RefObject<HTMLHeadingElement | null>; title: string; children: ReactNode }) {
+  const t = useStrings(strings);
+  return (
+    <section className={s.step} aria-labelledby={`${base}-setup-h`}>
+      <Button variant="ghost" size="sm" icon="arrow-left" className={s.back} id={`${base}-setup-back`} isDisabled={locked} onPress={onBack}>
+        {t('setup.back')}
+      </Button>
+      <h4 id={`${base}-setup-h`} ref={heading} tabIndex={-1} className={s.title}>
+        {title}
+      </h4>
+      {children}
+    </section>
   );
 }
 

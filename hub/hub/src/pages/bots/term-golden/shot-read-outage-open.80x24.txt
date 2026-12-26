@@ -11,11 +11,11 @@
       quick-stork: No reply. Check your connection and                         █
       that the computer is on.                                                 █
       Open computer  Try again  Details                                        █
-      warm-hare: No reply. Check your connection and
-      that the computer is on.
-      Open computer  Try again  Details
-      bold-weasel: No reply. Check your connection and
-      that the computer is on.
+      warm-hare: No reply. Check your connection and                           █
+      that the computer is on.                                                 █
+      Open computer  Try again  Details                                        █
+      bold-weasel: No reply. Check your connection and                         █
+      that the computer is on.                                                 █
       Open computer  Try again  Details
       eager-cobra: No reply. Check your connection and
       that the computer is on.

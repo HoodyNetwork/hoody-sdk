@@ -1,15 +1,21 @@
-// The computer's loops (Automations → Loops), read only, as a list with a light detail beside it. A loop repeats a prompt in one chat on a timer, so each row names its chat; the head counts
-// active loops against the computer's limit, which covers every realm; a Why under the table says what pausing does to
-// the chat. New loop and a loop's changes live in Edit.tsx. The host gives the computer's name and, when it has one, the
-// link to a chat.
+// The computer's loops (Automations → Loops), read only, as a list with a light detail beside it. A row is what the loop
+// repeats, with the chat it runs in under it, then how often, how far and its state (what it spent, and the chat as a
+// column to sort by, can be turned on in the view options; both are in the open loop). The computer's limit covers every
+// realm: the head counts against it only when it is near (NEAR_CAP). What pausing does to the chat stands on a paused
+// loop and in the pause confirm. New loop and a loop's changes live in Edit.tsx. The host gives the computer's name and,
+// when it has one, the link to a chat.
+import { hostEnv, useCurrentComputer } from '@core';
 import {
-  DataTable, DetailBody, EmptyState, FaqLink, ListDetailPage, Link, Stack, StatusPill, Why, createColumnHelper,
+  artLoop, Button, CellLines, ComputerRequired, DataTable, DetailBody, Drawing, EmptyState, FaqLink, Icon, ListDetailPage, Link, MarkCell, Row as Line, RowNote, Stack, StatusPill, createColumnHelper,
   When, formatRelative, useDataView, useStrings, type Tone,
 } from '@kit';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { LEAD, LIST_NAME, TABLE_NAME } from '../nameColumns';
+import { WhichOne } from '../Which';
 import { useLoops } from './data';
-import { HeldLoopChange, LoopDetailFrame, NewLoop } from './Edit';
-import { LOOP_CAP, everyOf, spentOf, type LoopRow, type LoopState } from './logic';
+import { HeldLoopChange, LoopDetailFrame, NewLoopDrawer } from './Edit';
+import editStrings from './Edit.strings.en.json';
+import { LOOP_CAP, NEAR_CAP, everyOf, spentOf, type LoopRow, type LoopState } from './logic';
 import strings from './List.strings.en.json';
 import s from './List.module.css';
 import { pageFaq } from '../../faq';
@@ -35,9 +41,10 @@ const usd = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', mi
 
 const everyText = (t: T, ms: number) => {
   const e = everyOf(ms);
-  return t(`every.${e.unit}`, { n: e.n });
+  // Exactly one has words of its own without the number ("Every minute"), so no language's plural form has to leave it out.
+  return e.n === 1 ? t(`every.one.${e.unit}`) : t(`every.${e.unit}`, { count: e.n });
 };
-const runsText = (t: T, r: LoopRow) => (r.runs.max > 0 ? t('runs.of', { n: r.runs.n, max: r.runs.max }) : String(r.runs.n));
+const runsText = (t: T, r: LoopRow) => (r.runs.max > 0 ? t('runs.of', { n: r.runs.n, count: r.runs.max }) : t('runs.only', { count: r.runs.n }));
 const spentText = (t: T, r: LoopRow) => {
   const sp = spentOf(r);
   if (sp.k === 'usd') return usd.format(sp.v);
@@ -52,7 +59,14 @@ const when = (iso: string) => (Number.isFinite(Date.parse(iso)) ? <When at={iso}
 
 export function LoopsList({ computer, chatHref }: LoopsListProps) {
   const t = useStrings(strings);
-  const { byId } = pageFaq(useStrings(aiStrings));
+  // No computer: nothing is read, and the page says how to get or pick one.
+  if (!useCurrentComputer()) return <ComputerRequired state="none" header={{ title: t('title'), subtitle: t('desc') }} />;
+  return <Loops computer={computer} chatHref={chatHref} />;
+}
+
+function Loops({ computer, chatHref }: LoopsListProps) {
+  const t = useStrings(strings);
+  const { items, byId } = pageFaq(useStrings(aiStrings));
   const q = useLoops();
   const { titles } = q;
   const rows = useMemo<Row[] | undefined>(
@@ -64,28 +78,54 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
     [q.rows, titles, t],
   );
   const chatOf = (r: Row) => {
-    const name = <bdi className={s.one}>{r.chat}</bdi>;
-    return chatHref ? (
+    const name = chatHref ? (
       <Link variant="plain" href={chatHref(r.sid, r.realm)}>
-        {name}
+        {r.chat}
       </Link>
     ) : (
-      name
+      r.chat
     );
+    return <bdi>{name}</bdi>;
   };
 
   const columns = useMemo(
     () => [
       col.accessor('prompt', {
         header: t('col.loop'),
-        meta: { pinned: true, list: 'primary' },
-        cell: (c) => <bdi className={s.one}>{c.getValue()}</bdi>,
+        meta: TABLE_NAME,
+        cell: (c) => (
+          <MarkCell weight="strong" mark={<Icon name="reload" size="sm" />}>
+            <CellLines>
+              <bdi>{c.getValue()}</bdi>
+              {/* The terminal draws no link inside a RowNote: there the line is a plain kit Row. */}
+              {hostEnv().browserPage === true
+                ? <RowNote cut><Icon name="message" size="sm" label={t('col.chat')} /> {chatOf(c.row.original)}</RowNote>
+                : <Line gap={1}><Icon name="message" size="sm" label={t('col.chat')} />{chatOf(c.row.original)}</Line>}
+            </CellLines>
+          </MarkCell>
+        ),
       }),
-      col.accessor('chat', { header: t('col.chat'), meta: { minWidth: 160, priority: 1 }, cell: (c) => chatOf(c.row.original) }),
-      col.accessor('intervalMs', { header: t('col.every'), meta: { width: '96px', priority: 2 }, cell: (c) => everyText(t, c.getValue()) }),
-      col.accessor((r) => r.runs.n, { id: 'runs', header: t('col.runs'), meta: { width: '96px', priority: 3 }, cell: (c) => runsText(t, c.row.original) }),
-      col.accessor('spentUsd', { id: 'spent', header: t('col.spent'), meta: { width: '104px', priority: 4 }, cell: (c) => spentText(t, c.row.original) }),
-      col.accessor('state', { header: t('col.state'), meta: { width: '170px', priority: 1, list: 'status' }, cell: (c) => pill(t, c.getValue()) }),
+      col.display({
+        id: 'promptInList',
+        header: t('col.loop'),
+        meta: LIST_NAME,
+        cell: (c) => (
+          <MarkCell weight="strong" gutter={false}>
+            <CellLines>
+              <bdi>{c.row.original.prompt}</bdi>
+              {/* No link here: on a phone a press anywhere on the row opens the loop, and the open loop links its chat. */}
+              <RowNote cut><Icon name="message" size="sm" label={t('col.chat')} /> <bdi>{c.row.original.chat}</bdi></RowNote>
+            </CellLines>
+          </MarkCell>
+        ),
+      }),
+      col.display({ id: 'mark', header: t('col.loop'), meta: LEAD, cell: () => <Icon name="reload" tone="muted" /> }),
+      col.accessor('intervalMs', { header: t('col.every'), meta: { width: '160px', priority: 2, wraps: true }, cell: (c) => everyText(t, c.getValue()) }),
+      col.accessor((r) => r.runs.n, { id: 'runs', header: t('col.runs'), meta: { width: '200px', priority: 3, wraps: true }, cell: (c) => runsText(t, c.row.original) }),
+      col.accessor('state', { header: t('col.state'), meta: { width: '160px', priority: 1, list: 'status' }, cell: (c) => pill(t, c.getValue()) }),
+      // Off until the person turns them on in the view options.
+      col.accessor('spentUsd', { id: 'spent', header: t('col.spent'), meta: { width: '104px', priority: 4, list: false, defaultHidden: true }, cell: (c) => spentText(t, c.row.original) }),
+      col.accessor('chat', { header: t('col.chat'), meta: { minWidth: 160, priority: 4, list: false, defaultHidden: true } }),
     ],
     // chatOf reads only chatHref and t.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,29 +154,46 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
     error: q.error,
   });
 
-  // The count only from a listing that answered: never a guess while it cannot be read.
-  const cap = q.active === null ? '' : t(q.scope === 'all' ? 'cap' : 'capHere', { n: q.active, max: LOOP_CAP, computer });
-  const header = { title: t('title'), subtitle: cap ? `${t('desc')} · ${cap}` : t('desc'), actions: <NewLoop computer={computer} /> };
+  // The limit only when it is near, and only from a listing that answered: never a guess while it cannot be read.
+  const cap = q.active === null || q.active < NEAR_CAP ? '' : t(q.scope === 'all' ? 'cap' : 'capHere', { n: q.active, max: LOOP_CAP, computer });
+  const [making, setMaking] = useState(false);
+  const ts = useStrings(editStrings);
+  const make = { label: ts('new'), icon: 'plus' as const, onPress: () => setMaking(true) };
+  // An empty list offers it in its middle; while the list cannot be read the table shows the error there, so it stays here.
+  const none = q.rows !== undefined && q.rows.length === 0 && !q.error;
+  const header = {
+    title: t('title'),
+    subtitle: cap ? `${t('desc')} ${cap}` : t('desc'),
+    // One accent per screen: an open loop's own action may own it, and an empty list offers New loop itself.
+    primaryQuiet: view.activeId !== undefined,
+    ...(none ? {} : { primary: make }),
+  };
+  const drawer = making && <NewLoopDrawer computer={computer} onClose={() => setMaking(false)} />;
   const current = rows?.find((r) => r.key === view.activeId);
 
   if (q.error && !q.rows) {
     return (
+      <>
       <ListDetailPage
         mode="side"
-        // No rows, so no Why under them: the answer it leads to is one press away in the head.
-        header={{ ...header, actions: <><FaqLink item={byId.autoKinds}>{t('more')}</FaqLink>{header.actions}</> }}
+        // No rows, so no fold under them: the answer it leads to is one press away in the head.
+        header={{ ...header, actions: <FaqLink item={byId.autoKinds}>{t('more')}</FaqLink> }}
         // The kit says why from the answer: the computer's own password or access settings, slow, or no answer.
         state={{ kind: 'readFailed', failures: [{ id: 'loops', context: t('error.title'), error: q.error, retry: q.refetch }] }}
         list={null}
         detail={null}
       />
+      {drawer}
+      </>
     );
   }
   return (
+    <>
     <ListDetailPage
       mode="side"
       storageKey="ai-loops"
       header={header}
+      faq={view.activeId === undefined ? { items, on: 'loops' } : undefined}
       list={
         <>
           <DataTable
@@ -147,14 +204,12 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
             onRetry={q.refetch}
             onRefresh={q.refetch}
             onRowAction={(r) => view.open(r.key)}
-            noViewMenu
+            storageKey="ai-loops"
             countLabel={(n) => t('count', { count: n })}
             noMatch={t('noMatch')}
-            empty={<EmptyState icon="hoody-cron" size="sm" title={t('empty.title', { computer })} body={t('empty.body')} />}
+            empty={<EmptyState icon="reload" picture={<Drawing art={artLoop} />} title={t('empty.title')} body={t('empty.body')} action={<Button variant="primary" icon="plus" onPress={make.onPress}>{ts('new')}</Button>} />}
           />
-          <Why question={t('noteQ')} faq={{ item: byId.autoKinds, label: t('more') }}>
-            {t('note')} {t('noteCap', { max: LOOP_CAP, computer })}
-          </Why>
+          {view.activeId === undefined && <WhichOne here="loop" />}
         </>
       }
       detail={
@@ -163,32 +218,39 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
         ) : rows ? (
           <DetailBody>
             <Stack gap={3}>
-              <EmptyState icon="warn" size="sm" title={t('d.notFound')} />
+              <EmptyState icon="not-found" size="sm" title={t('d.notFound')} />
               <HeldLoopChange loopKey={view.activeId} computer={computer} />
             </Stack>
           </DetailBody>
         ) : null
       }
     />
+    {drawer}
+    </>
   );
 }
 
+/** The longest request the open loop's title shows whole on a phone. */
+const SHORT_PROMPT = 40;
+
 function LoopDetail({ row, chat, computer }: { row: Row; chat: React.ReactNode; computer: string }) {
   const t = useStrings(strings);
+  // What a person looks for first: why it stopped or what went wrong, where it runs, when it runs next, how far it is.
   const facts = [
-    { label: t('col.every'), value: everyText(t, row.intervalMs) },
-    { label: t('col.runs'), value: runsText(t, row) },
-    { label: t('col.spent'), value: spentText(t, row) },
-    { label: t('col.chat'), value: chat },
-    { label: t('d.started'), value: when(row.createdAt) },
-    // "Not yet" only before the first run; a run whose time the agent did not give is left out.
-    { label: t('d.lastRun'), value: when(row.lastRunAt) ?? (row.runs.n === 0 ? t('d.notYet') : null) },
-    ...(row.nextInMs > 0 ? [{ label: t('d.next'), value: formatRelative(Date.now() + row.nextInMs) }] : []),
-    ...(row.expiresAt && row.group !== 'over' ? [{ label: t('d.ends'), value: when(row.expiresAt) }] : []),
     ...(row.stopReason && row.group === 'over' ? [{ label: t('d.stopped'), value: t(`stop.${row.stopReason}`) }] : []),
     ...(row.lastError ? [{ label: t('d.problem'), value: <bdi>{row.lastError}</bdi>, wide: true }] : []),
-    { label: t('d.prompt'), value: <bdi className={s.prompt}>{row.promptFull}</bdi>, wide: true },
-    { label: t('d.kept'), value: t('d.memory', { computer }), wide: true },
+    { label: t('col.chat'), value: chat },
+    { label: t('col.every'), value: everyText(t, row.intervalMs) },
+    ...(row.nextInMs > 0 ? [{ label: t('d.next'), value: formatRelative(Date.now() + row.nextInMs) }] : []),
+    // "Not yet" only before the first run; a run whose time the agent did not give is left out.
+    { label: t('d.lastRun'), value: when(row.lastRunAt) ?? (row.runs.n === 0 ? t('d.notYet') : null) },
+    { label: t('col.runs'), value: runsText(t, row) },
+    { label: t('col.spent'), value: spentText(t, row) },
+    { label: t('d.started'), value: when(row.createdAt) },
+    ...(row.expiresAt && row.group !== 'over' ? [{ label: t('d.ends'), value: when(row.expiresAt) }] : []),
+    // The head shows the request on one line and may cut it: here it stands whole, unless it is short.
+    ...(row.promptFull !== row.prompt || row.prompt.length > SHORT_PROMPT ? [{ label: t('d.prompt'), value: <bdi className={s.prompt}>{row.promptFull}</bdi>, wide: true }] : []),
+    ...(row.group === 'over' ? [] : [{ label: t('d.kept'), value: t('d.memory', { computer }), wide: true }]),
   ].filter((f) => f.value !== null);
   return <LoopDetailFrame row={row} computer={computer} status={pill(t, row.state)} facts={facts} />;
 }

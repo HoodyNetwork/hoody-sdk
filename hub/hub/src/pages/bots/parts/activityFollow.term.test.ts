@@ -12,7 +12,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) test(`Chief's activit
   const s = await renderPage({ page: 'bots', path: '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief', cols, rows });
   close = () => s.close();
   const lines = s.frame.split('\n');
-  const card = lines.findIndex((l) => l.includes('Allow this action?'));
+  const card = lines.findIndex((l) => l.includes('Chief wants to run a command'));
   const dock = lines.findIndex((l) => l.includes('Message the Bot'));
   expect(card).toBeGreaterThan(-1);
   expect(dock).toBeGreaterThan(card);

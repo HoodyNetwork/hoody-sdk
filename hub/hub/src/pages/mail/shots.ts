@@ -33,6 +33,9 @@ export default [
   { name: 'limit-mailboxes', state: 'limitMailboxes', path: '/addresses', waitForText: 'reached your limit of mailboxes (10)' },
   { name: 'limit-mailboxes-shown', state: 'limitMailboxes', path: '/addresses?new=mailbox', waitForText: 'reached your limit of mailboxes (10)' },
   { name: 'suspended', state: 'suspended', waitForText: 'too many of your recent emails bounced' },
+  // Hoody's own stop of everybody's outgoing email: for everyone, nothing wrong with the account.
+  { name: 'paused-for-all', state: 'pausedForAll', waitForText: 'for everyone right now' },
+  { name: 'mailbox-deleting', state: 'workDeleting', path: '/addresses/7b0000000000000000000002', waitForText: 'This mailbox is being deleted.' },
   { name: 'member-read-role', state: 'memberRead', path: '/addresses/7b0000000000000000000003', waitForText: 'You can read this mailbox.' },
   { name: 'reply', path: '?reply=7b0000000000000000000001%2Fm0001', waitForText: 'Reply' },
   { name: 'reply-all', path: '?reply=7b0000000000000000000001%2Fm0001%2Fall', waitForText: 'Reply' },

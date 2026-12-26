@@ -149,6 +149,33 @@ describe('computers: alias edit drawer', () => {
     expect(api.sends[0]).toEqual({ id: 'al1', body: { alias: 'shop-two', port: 8080 } });
   }, 40000);
 
+  // The list on the page is older than its 15 s, so the drawer is filled from it and reads the list again.
+  it('somebody else moved the alias meanwhile: the port field shows the new port, and a rename sends the name alone', async () => {
+    const now = Date.now.bind(Date);
+    let skew = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + skew);
+    try {
+      await renderPage(page, { path: PORTS });
+      const table = await aliasTable();
+      await waitFor(() => expect(within(table).getByText('shop')).toBeInTheDocument());
+      api.rows = [{ ...SHOP, index: 8080 }];
+      skew = 20_000;
+      await userEvent.click(within(rowOf(table, 'shop')).getByRole('button', { name: 'Row actions' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['edit.menu']}…` }));
+      const d = await screen.findByRole('dialog', { name: interpolate(strings['edit.title'], { name: 'shop' }) });
+      await retype(nameBox(d), 'shop-two');
+      await waitFor(() => expect(portBox(d)).toHaveValue('8080'));
+      // What was typed stays.
+      expect(nameBox(d)).toHaveValue('shop-two');
+      await waitFor(() => expect(save(d)).toBeEnabled());
+      await userEvent.click(save(d));
+      await waitFor(() => expect(api.sends).toHaveLength(1));
+      expect(api.sends[0]).toEqual({ id: 'al1', body: { alias: 'shop-two' } });
+    } finally {
+      clock.mockRestore();
+    }
+  }, 40000);
+
   it('a name the API would refuse is said at the field and in the footer; nothing is sent', async () => {
     const d = await openEdit('shop');
     await retype(nameBox(d), 'ab');

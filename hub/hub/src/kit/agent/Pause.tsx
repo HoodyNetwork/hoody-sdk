@@ -5,6 +5,7 @@
 // The one description of what pausing does (pauseDescription) is the same text everywhere the pause is offered.
 // Pausing is never a cancel, and an unknown outcome is never shown as paused or as failed: "May be paused" with Check
 // again until a read answers. A read that failed while the state is unknown is shown as that, never as running.
+import { edgeSays } from '@core';
 import { useEffect, useId, useSyncExternalStore } from 'react';
 import { Button } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
@@ -34,6 +35,10 @@ export function usePauseDescription(computer: string): string {
 
 /** The read failed and no earlier read is known. */
 const readFailed = (v: PauseView): boolean => v.error?.of === 'read' && v.state === null;
+/** …because the computer does not run (its proxy answered in its place, core edgeSays): none of its agents runs, so whether they
+ *  are paused is no question. The store's codes are in small letters (core providers/call.ts), the proxy's in capitals. */
+const NOT_RUNNING: readonly unknown[] = ['stopped', 'paused', 'starting', 'settingUp'];
+const notRunning = (v: PauseView): boolean => readFailed(v) && NOT_RUNNING.includes(edgeSays(v.error?.code.toUpperCase()));
 
 export interface PauseProps {
   /** Source of updates and available actions. */
@@ -101,6 +106,8 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
       </span>
     );
   }
+  // The pane's foot (quiet) leaves a computer that does not run to the page, which says how it stands: its empty slot only.
+  if (quiet && notRunning(v)) return <span className={s.foot} data-pause="off" />;
   // An unknown state is neither running nor paused, so no Pause button until a read answers.
   if (readFailed(v)) {
     return (

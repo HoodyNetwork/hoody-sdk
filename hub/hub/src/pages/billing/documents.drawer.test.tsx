@@ -32,8 +32,8 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
     const d = await drawer();
     await within(d).findByText(s['doc.totalCredited'], undefined, T);
     expect(within(d).queryByText(s['doc.total'])).toBeNull();
-    // The amount and Total credited read $5.00; the one item line reads −$5.00.
-    expect(within(d).getAllByText('$5.00').length).toBeGreaterThanOrEqual(2);
+    // Total credited reads $5.00, right under the one item line, which reads −$5.00.
+    expect(d.querySelector('[data-ledger-total] dd')).toHaveTextContent(/^\$5\.00$/);
     expect(within(d).getAllByText('−$5.00')).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
     const row = (await screen.findByText('CN-20261215-000001', undefined, T)).closest('[role="row"], tr') as HTMLElement;

@@ -1,0 +1,6 @@
+{
+  "what": "Ein Bot ist jemand, mit dem du immer weiter sprichst. Ein Agent ist eine Rolle, in der seine Helfer arbeiten.",
+  "see": "Agenten ansehen",
+  "model": "Ein für die Helfer gewähltes Modell geht dem eigenen Modell eines Agenten vor.",
+  "default": "Ein Helfer arbeitet als Standardagent, außer du bittest deinen Bot um einen anderen."
+}

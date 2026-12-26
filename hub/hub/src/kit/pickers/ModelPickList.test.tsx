@@ -27,6 +27,7 @@ const heading = (it: HeadingItem) => <span>{it.group ? `${it.group.label} · ${i
 
 interface ListProps {
   view: PickView;
+  read?: string;
   value?: string | null;
   onActivate?: (s: string) => void;
   onType?: (c: string) => void;
@@ -46,6 +47,7 @@ function List(props: ListProps) {
         id="lb"
         labelledBy="h"
         view={props.view}
+        read={props.read}
         value={props.value ?? null}
         option={props.option ?? option}
         optionKey={props.optionKey}
@@ -234,6 +236,20 @@ describe('roving focus over undrawn options', () => {
     rerender(<List view={viewOf(200, { readiness: 'setup' })} />);
     await flush();
     expect(listbox().contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toHaveAttribute('aria-posinset', '3');
+  });
+
+  // mutant: a neighbour took the focus whatever the rows came from. The caller moves it then (ModelPickBody: the heading).
+  it('when the focused option is not in another answer, no neighbour takes the focus; in the same answer after it, one does', async () => {
+    const { rerender } = render(<List view={viewOf(200)} read="ok 1" />);
+    await flush();
+    act(() => options()[2]!.focus());
+    rerender(<List view={viewOf(200, { readiness: 'setup' })} read="ok 2" />);
+    await flush();
+    expect(document.activeElement).toBe(document.body);
+    act(() => options()[2]!.focus());
+    rerender(<List view={viewOf(200, { readiness: 'ready' })} read="ok 2" />);
+    await flush();
     expect(document.activeElement).toHaveAttribute('aria-posinset', '3');
   });
 

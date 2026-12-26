@@ -16,7 +16,7 @@ On atlas ▾             │  ── Point at a computer ───────�
  Logs                  │  │ Choose a computer ▾
  Tunnels               │
  Notes                 │  Port
- AI    Waiting for you │  │ [−] 80                                                                                  [+]
+ AI    Waiting for you │  │ [−] 80                   [+]
  VMs                   │  Usually 80 or 3000.
                        │
                        │  ( ) Replace the record

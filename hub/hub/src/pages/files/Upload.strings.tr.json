@@ -25,6 +25,7 @@
   "bad.noKeepName": "“İkisini de tut” seçeneği için kullanılabilir ad yok",
   "bad.name": "Bu ad bilgisayarda kullanılamaz",
   "bad.deep": "Klasör yolu dosya yüklemek için fazla derin",
+  "bad.folders": "Klasörler yüklenemez. Bunun yerine içindeki dosyaları bırakın.",
   "row.queued": "Bekliyor",
   "row.hashing": "Dosya kontrol ediliyor…",
   "row.sending": "Gönderiliyor…",

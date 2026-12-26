@@ -29,7 +29,7 @@ Account                │    Not running yet                                   
  Referrals             │    Not running yet                                                                           █
  Keys and tokens       │  9108 · Not started                                                                       [⋯]█
  API                   │    Not running yet                                                                           █
- Notifications      26 │  9109 · Not started                                                                       [⋯]█
+ Notifications      26 │  9109 · Not started                                                                       [⋯]▀
  Account               │    Not running yet
                        │  Show all 40
  + Rent servers        │

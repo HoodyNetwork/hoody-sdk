@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
 import page from './page';
+import fundsStrings from './parts/Funds.strings.en.json';
 import strings from './strings.en.json';
 
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
@@ -126,7 +127,9 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(within(dialog).getByText(fill('top.bounds', { min: '$10.00', max: '$5,000.00' }))).toBeInTheDocument();
     expect(rows(dialog).at(-1)).toEqual([strings['top.sumAfterEst'], '$62.50']);
     expect(within(dialog).getByText(strings['top.sumCryptoNote'])).toBeInTheDocument();
-    expect(within(dialog).getByText(new RegExp('^' + strings['top.trustCrypto'].replace(/[.]/g, '\\.')))).toBeInTheDocument();
+    // The coin and its network are chosen on the provider's page: said once, with the coins; when it arrives, over the terms.
+    expect(within(dialog).getAllByText(fundsStrings.coinOptions)).toHaveLength(1);
+    expect(within(dialog).getByText(new RegExp('^' + fundsStrings.coinTime.replace(/[.]/g, '\\.')))).toBeInTheDocument();
   });
 
   it('after Continue the form gives way to the receipt: what was asked for, and the payment page as the way on', async () => {

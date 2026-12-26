@@ -97,6 +97,8 @@ export interface DrawnEntry {
   readonly href: string;
   /** The command it opens, for a command entry. */
   readonly command?: PageCommandOf;
+  /** One item of its page (a dashboard, myMenu.ts): current only at this very address. */
+  readonly exact?: true;
   readonly label: NavLabel;
   readonly icon: IconName;
 }
@@ -169,17 +171,40 @@ export interface DrawnTab {
   readonly label: NavLabel;
   readonly icon: IconName;
 }
+/** The tabs a nav asks for. A design that gives its own menu and no tabs has today's four from FULL, also when its menu
+ *  lists other places: then the bar takes the first of the menu instead, so a phone shows the menu the person was shown. */
+function tabIds(nav: ShellNav, pages: readonly PageManifest[]): readonly string[] {
+  if (nav === fullShellNav() || nav.tabs.length !== TODAY_TABS.length || nav.tabs.some((id, i) => id !== TODAY_TABS[i])) return nav.tabs;
+  const listed = drawnGroups(nav, pages).flatMap((g) => g.entries.filter((e) => !e.command).map((e) => e.id));
+  if (listed.length === 0 || TODAY_TABS.every((id) => listed.includes(id) || !pages.some((p) => p.id === id))) return nav.tabs;
+  return listed.slice(0, TODAY_TABS.length);
+}
+
 /** The phone tab bar's destinations: the nav's tabs this Hub serves (by page id), in order, without repeats; each with the
  *  label and icon its nav entry gives it (the page's own where the nav says "default" or lists it nowhere). */
 export function drawnTabs(nav: ShellNav, pages: readonly PageManifest[]): DrawnTab[] {
   const out: DrawnTab[] = [];
-  for (const id of nav.tabs) {
-    const page = pages.find((x) => x.id === id);
-    if (!page || out.some((t) => t.page === page)) continue;
-    const e = nav.groups.flatMap((g) => g.entries).find((x) => x.id === id);
-    out.push({ page, label: e?.label ?? 'default', icon: (e && e.icon !== 'default' ? e.icon : (page.nav?.icon ?? 'apps')) as IconName });
+  for (const id of tabIds(nav, pages)) {
+    const tab = tabOf(nav, pages, id);
+    if (tab && !out.some((t) => t.page === tab.page)) out.push(tab);
   }
   return out;
+}
+
+function tabOf(nav: ShellNav, pages: readonly PageManifest[], id: string): DrawnTab | null {
+  const page = pages.find((x) => x.id === id);
+  if (!page) return null;
+  const e = nav.groups.flatMap((g) => g.entries).find((x) => x.id === id);
+  return { page, label: e?.label ?? 'default', icon: (e && e.icon !== 'default' ? e.icon : (page.nav?.icon ?? 'apps')) as IconName };
+}
+
+/** Home for the top bar, with the menu's own word and icon: only where nothing drawn leads there. `side`: the menu stands
+ *  beside the page; `bar`: the phone's tab bar is drawn; `drawer`: More opens the menu. Null: the menu or the tabs have it. */
+export function homeForBar(nav: ShellNav, pages: readonly PageManifest[], drawn: { side: boolean; bar: boolean; drawer: boolean }): DrawnTab | null {
+  const listed = nav.more !== 'none' || nav.groups.some((g) => g.entries.some((e) => e.id === 'home'));
+  if (drawn.side && listed) return null;
+  if (drawn.bar && ((drawn.drawer && nav.more !== 'none') || drawnTabs(nav, pages).some((t) => t.page.id === 'home'))) return null;
+  return tabOf(nav, pages, 'home');
 }
 
 /** A label's own words in `lang` (else in English), or null where the destination's (or the group's) own words apply:

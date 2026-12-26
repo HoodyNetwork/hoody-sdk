@@ -11,30 +11,30 @@
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
  Programs              │ Realms                                                                                       █
- Schedules             │                                                                                              █
- Scripts               │ Works in                                    Only Personal                                    █
- Logs                  │ It cannot see or change anything in other                                                    █
- Tunnels               │ realms.                                                                                      █
- Notes                 │ ▸ Which realms can a key work in?                                                            █
- AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │ Limits                                                                                       █
-                       │ Ends                                                                                         █
-                       │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date                                            █
-                       │ Allowed IPv4 addresses                                                                       █
-                       │ │ 203.0.113.7, 198.51.100.0/24                                                               █
-                       │ Comma separated. Empty works anywhere.                                                       █
-Account                │ [Add my IP]                                                                                  █
- Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────   █
+ Schedules             │ Works in  Only Personal                                                                      █
+ Scripts               │ It cannot see or change anything in other realms.                                            █
+ Logs                  │ ▸ Which realms can a key work in?                                                            █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │ Access                                                                                       █
+ VMs                   │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
+                       │ │ (•) Full                                 │ │ ( ) Choose rights                        │    █
+                       │ │     Everything you can do in the realms  │ │     Only what you tick.                  │    █
+                       │ │     this key works in. It can spend from │ │                                          │    █
+                       │ │     your wallet, but it can't see the    │ │                                          │    █
+                       │ │     balance, transactions or invoices,   │ │                                          │    █
+                       │ │     or add funds.                        │ │                                          │    █
+Account                │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘    █
+ Plans & Billing       │ ▸ What can a key do?                                                                         █
  Referrals             │                                                                                              █
-▌Keys and tokens       │ This key can make other keys                                                      [□ off]    █
- API                   │ Its keys never get more than it has.                                                         ▀
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │ Access
- Support             2 │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
+▌Keys and tokens       │                                                                                              █
+ API                   │ Limits                                                                                       █
+ Notifications      26 │ Ends                                                                                         ▀
+ Account               │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+                       │ Allowed IPv4 addresses
+ + Rent servers        │ │ 203.0.113.7, 198.51.100.0/24
+ Guide                 │ Comma separated. Empty works anywhere.
+ Support             2 │ [Add my IP]
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                             Only Personal · Full · Never  [Cancel]   Make key
  Typing · page shortcuts paused

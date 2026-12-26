@@ -74,6 +74,28 @@ describe('SecretInput focusOnError', () => {
     expect((field() as HTMLInputElement).value).toBe('');
   });
 
+  // The submit that was pressed is off once the send emptied the field: the field takes the keyboard, whether the answer
+  // is about the field or not. A submit that still works keeps it.
+  it.each([
+    ['said on the field', 'Not accepted.', '', true],
+    ['said elsewhere', undefined, '', true],
+    ['said elsewhere, the text still there', undefined, 'kept', false],
+  ] as const)('sent with a press of the submit, the answer %s: the keyboard is on a control that works', (_, error, left, inField) => {
+    const Sent = ({ busy, value, err }: { busy: boolean; value: string; err?: string }) => (
+      <KitForm onSubmit={() => undefined}>
+        <SecretInput label="API key" value={value} onChange={() => undefined} focusOnError {...(err ? { errorMessage: err } : {})} />
+        <FormFooter dirty={value !== ''} busy={busy} submitLabel="Save" />
+      </KitForm>
+    );
+    const { rerender } = render(<Sent busy={false} value="kept" />);
+    const submit = screen.getByRole('button', { name: 'Save' });
+    submit.focus();
+    rerender(<Sent busy value={left} />);
+    expect(submit).toHaveFocus();
+    rerender(<Sent busy={false} value={left} {...(error ? { err: error } : {})} />);
+    expect(document.activeElement).toBe(inField ? field() : submit);
+  });
+
   it('no steal: the person moved focus elsewhere while the field was locked; it stays there', () => {
     const Sent = ({ busy, error }: { busy: boolean; error?: string }) => (
       <KitForm onSubmit={() => undefined}>

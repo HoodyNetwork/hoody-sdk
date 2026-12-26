@@ -452,11 +452,12 @@
   box-shadow: inset 0 0 0 var(--bw) var(--hx-ink);
 }
 
+/* Level with the words' first line in any text size; a line of the usual size gives the 2 px. */
 .radioDot {
   flex: none;
   width: var(--toggle-box);
   height: var(--toggle-box);
-  margin-block-start: var(--sp-half);
+  margin-block-start: max(var(--sp-half), calc((1lh - var(--toggle-box) - var(--bw)) / 2));
   border: var(--bw) solid var(--ctl-line-toggle);
   border-radius: var(--r-round);
   background: var(--hx-card);

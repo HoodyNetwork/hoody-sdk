@@ -10,7 +10,7 @@ import { setRealm } from "@core/ctx";
 import { resetChanges } from "@core/changes";
 import { useKeyReader } from "./data";
 import { catalogueFixture, createBodies, editBodies, keys, listHold, sent, slowGate, templates } from "./fixtures";
-import { catalogue, editForm, keyMovedSince, normToken, rebaseEdit, treeOf, type Body } from "./logic";
+import { catalogue, editForm, keyMovedSince, normToken, rebaseEdit, rebaseIps, treeOf, type Body } from "./logic";
 import { keyFacts } from "./parts/KeySummary";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -60,6 +60,7 @@ const pasteInto = async (el: HTMLElement, text: string) => {
 
 const ci = keys[0] as RawToken;
 const ciPerms = ci.permissions;
+const ciIps = ci.ip_whitelist;
 const withMake = () =>
   ({ ...(ciPerms as Tree), resources: { ...((ciPerms as Tree).resources as Tree), create_tokens: true } }) as RawToken["permissions"];
 
@@ -92,6 +93,49 @@ describe("edit: counted from the key as stored", () => {
     expect(again.delegate).toBe(false);
     expect(again.rights).toContain("computers.create");
   });
+
+  it("allowed addresses changed on both sides: one taken away elsewhere stays away, the person's own change is kept", () => {
+    expect(rebaseIps("203.0.113.7, 198.51.100.1", "203.0.113.7, 198.51.100.1, 192.0.2.5", "203.0.113.7")).toEqual({
+      ips: "203.0.113.7, 192.0.2.5",
+      kept: true,
+    });
+    // A single address is the same with its /32 and without.
+    expect(rebaseIps("203.0.113.7/32, 198.51.100.1/32", "203.0.113.7", "203.0.113.7/32, 198.51.100.1/32, 192.0.2.5/32")).toEqual({
+      ips: "203.0.113.7/32, 192.0.2.5/32",
+      kept: true,
+    });
+    // Changed on one side only: that side's list.
+    expect(rebaseIps("203.0.113.7", "192.0.2.5", "203.0.113.7")).toEqual({ ips: "192.0.2.5", kept: true });
+    expect(rebaseIps("203.0.113.7", "203.0.113.7", "")).toEqual({ ips: "", kept: true });
+  });
+
+  it("anywhere on one side, or nothing left: the key's own list stands, and the answer says the change was not kept", () => {
+    expect(rebaseIps("203.0.113.7, 198.51.100.1", "", "203.0.113.7")).toEqual({ ips: "203.0.113.7", kept: false });
+    expect(rebaseIps("203.0.113.7", "203.0.113.7, 192.0.2.5", "")).toEqual({ ips: "", kept: false });
+    expect(rebaseIps("", "192.0.2.5", "203.0.113.7")).toEqual({ ips: "203.0.113.7", kept: false });
+    // Each side took the other's last address away: never an empty list, which would let every address in.
+    expect(rebaseIps("203.0.113.7, 198.51.100.1", "203.0.113.7", "198.51.100.1")).toEqual({ ips: "198.51.100.1", kept: false });
+  });
+
+  it("both sides replaced the same address with another one: never both new ones, the key's own list stands", () => {
+    expect(rebaseIps("10.0.0.0/8", "10.1.0.0/16", "10.2.0.0/16")).toEqual({ ips: "10.2.0.0/16", kept: false });
+    expect(rebaseIps("203.0.113.7, 10.0.0.0/8", "203.0.113.7, 10.1.0.0/16", "203.0.113.7, 10.2.0.0/16")).toEqual({
+      ips: "203.0.113.7, 10.2.0.0/16",
+      kept: false,
+    });
+    // Different addresses replaced on each side: both changes fit together.
+    expect(rebaseIps("203.0.113.7, 198.51.100.1", "192.0.2.5, 198.51.100.1", "203.0.113.7, 192.0.2.9")).toEqual({
+      ips: "192.0.2.9, 192.0.2.5",
+      kept: true,
+    });
+  });
+
+  it("both sides only added an address: the key gets both", () => {
+    expect(rebaseIps("203.0.113.7", "203.0.113.7, 192.0.2.5", "203.0.113.7, 192.0.2.9")).toEqual({
+      ips: "203.0.113.7, 192.0.2.9, 192.0.2.5",
+      kept: true,
+    });
+  });
 });
 
 describe("keys: Edit against the key as it is stored", () => {
@@ -107,6 +151,7 @@ describe("keys: Edit against the key as it is stored", () => {
     listHold.on = false;
     slowGate.reset();
     ci.permissions = ciPerms;
+    ci.ip_whitelist = ciIps;
     catalogueFixture.reset();
   });
 
@@ -142,6 +187,34 @@ describe("keys: Edit against the key as it is stored", () => {
     const sentLeaves = leaves((editBodies[0] as Body).permissions);
     expect(sentLeaves).not.toContain("resources.create_tokens");
     expect(sentLeaves).toContain("computers.create");
+  }, 40000);
+
+  it("an address taken away after Edit opened never comes back with the person's own address", async () => {
+    ci.ip_whitelist = ["203.0.113.7/32", "198.51.100.1/32"];
+    const d = await openEdit();
+    const field = within(d).getByLabelText(strings["nk.ips"]);
+    // Another session takes one address away, and it lands.
+    ci.ip_whitelist = ["203.0.113.7/32"];
+    await userEvent.click(field);
+    await userEvent.keyboard("{End}, 192.0.2.5");
+    await userEvent.click(save(d));
+    expect(await within(d).findByText(strings["out.refused.EDIT_CHANGED"], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(sent.edit).toBe(0);
+    expect(within(d).getByLabelText(strings["nk.ips"])).toHaveValue("203.0.113.7/32, 192.0.2.5");
+    await userEvent.click(save(d));
+    await waitFor(() => expect(sent.edit).toBe(1), { timeout: 8000 });
+    expect((editBodies[0] as Body).ip_whitelist).toEqual(["203.0.113.7/32", "192.0.2.5"]);
+  }, 40000);
+
+  it("opened to every address meanwhile: the form shows that, and says the address change was not kept", async () => {
+    const d = await openEdit();
+    ci.ip_whitelist = [];
+    await userEvent.click(within(d).getByLabelText(strings["nk.ips"]));
+    await userEvent.keyboard("{End}, 192.0.2.5");
+    await userEvent.click(save(d));
+    expect(await within(d).findByText(strings["out.refused.EDIT_CHANGED_IPS"], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(within(d).getByLabelText(strings["nk.ips"])).toHaveValue("");
+    expect(sent.edit).toBe(0);
   }, 40000);
 
   it("a list read sent before the press does not answer the check: Save reads again on its own and sees the change", async () => {

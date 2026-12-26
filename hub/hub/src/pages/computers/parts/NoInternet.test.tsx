@@ -12,7 +12,7 @@ import { createContext, useContext, useState, type ReactElement, type ReactNode 
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isOff } from '@app/testing';
-import { firewallRoutes, useAddRule } from '../firewall.data';
+import { firewallRoutes, networkSettingRoute, useAddRule } from '../firewall.data';
 import type { Computer } from '../types';
 import { Firewall } from './Firewall';
 import strings from './Firewall.strings.en.json';
@@ -64,6 +64,7 @@ function boot(o: { egress?: Wire[]; addAnswer?: (n: number) => FixtureAnswer | n
     return answers.ok({ statusCode: 200, data: { direction: dir, removed_count: 1 } });
   };
   const rules: FixtureRule[] = [
+    reply(networkSettingRoute, answers.ok({ statusCode: 200, data: { configured: false } })),
     reply(firewallRoutes.rules, () => {
       o.onRead?.(h, ++reads);
       const delayMs = o.readDelay?.(reads) ?? 0;

@@ -67,6 +67,9 @@ export function schemaOf(root: ContractNode, mode: 'defs' | 'inline'): Schema {
         const value = render(n.value);
         return { type: 'object', properties: Object.fromEntries(n.keys.map((key) => [key, value])), required: [...n.keys], additionalProperties: false };
       }
+      // Its keys are the document's own: the one object left open.
+      case 'json':
+        return { type: 'object' };
     }
   };
   const out = render(root, true);
@@ -92,7 +95,8 @@ export function compactOf(root: ContractNode, cat: Catalogue): Compact {
       case 'object':
         return { kind: 'object', keys: Object.fromEntries(Object.entries(rest.keys).map(([key, c]) => [key, render(c)])) };
       case 'enum':
-        return rest.id ? { kind: 'enum', id: rest.id, ...(rest.place ? { place: rest.place } : {}) } : rest;
+        // The sources a tile may read differ from kind to kind, so each list is written where it is used.
+        return rest.id && rest.id !== 'source' ? { kind: 'enum', id: rest.id, ...(rest.place ? { place: rest.place } : {}) } : rest;
       case 'idlist':
         return { kind: 'idlist', id: rest.id, maxItems: rest.maxItems };
       case 'list':

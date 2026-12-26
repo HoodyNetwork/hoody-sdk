@@ -4,11 +4,12 @@
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot, Text, setColourTier } from '../../term/prim';
+import { TRUECOLOR } from '../../term/prim/tokens';
 import { SettingGroup } from '../forms/SettingGroup';
 import { SettingRow } from '../forms/SettingRow';
 import { Tag } from './Display';
 
-const TINT = [0x20, 0x20, 0x23]; // tokens.ts raised, dark (the tag tint)
+const TINT = [1, 3, 5].map((i) => parseInt(TRUECOLOR.dark.raised.slice(i, i + 2), 16)); // the tag tint
 const HELP = "Always added: you're getting this computer inside this realm, and every computer made here joins it too.";
 
 test('a Tag of elements in a tall setting row is tinted on one row, beside the label', async () => {

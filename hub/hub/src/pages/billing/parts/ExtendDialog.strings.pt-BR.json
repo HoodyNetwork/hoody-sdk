@@ -36,7 +36,7 @@
   "ext.freeTitle": "Nada para prorrogar",
   "ext.free": "Um servidor grátis não tem data de término e não há nada para prorrogar.",
   "ext.sliceTitle": "Renova por assinatura",
-  "ext.slice": "Aqui só se prorroga o aluguel de um servidor Bare metal. Servidores pagos são renovados pela assinatura.",
+  "ext.slice": "Aqui só se prorroga o aluguel de um servidor físico. Servidores pagos são renovados pela assinatura.",
   "ext.endedTitle": "Aluguel encerrado",
   "ext.ended": "Este aluguel terminou e não pode mais ser prorrogado.",
   "ext.noPriceTitle": "Preço de prorrogação indisponível",

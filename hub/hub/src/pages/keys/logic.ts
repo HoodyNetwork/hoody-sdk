@@ -6,7 +6,7 @@
 // `resources.create_tokens`. Delegation (`resources.create_tokens`) is its own switch, not a right in the
 // list. Without the catalogue Access reads "unknown", Choose rights and delegation are unavailable, and
 // Full still works (it goes by template name).
-import { parseAllowlist, stringOrEmpty as str } from "@core";
+import { stringOrEmpty as str } from "@core";
 import type {
   Catalogue,
   CopyInput,
@@ -20,7 +20,7 @@ import type {
   RawToken,
   Tree,
 } from "./types";
-import { addressSet, effectiveIps } from "./share-logic";
+import { addressSet, effectiveIps, parseKeyIps } from "./share-logic";
 
 export const RID = /^[0-9a-f]{24}$/;
 const DAY = 86400000;
@@ -47,6 +47,23 @@ export function leafOf(tree: Tree | null | undefined, path: string): boolean {
   }
   return node === true;
 }
+
+/**
+ * Rights that do nothing on a key limited to realms: every route that asks for one refuses such a key, because what it
+ * opens belongs to the whole account. The API takes the right without a word, so the picker says it beside the right.
+ */
+export const NO_EFFECT_IN_REALMS: ReadonlySet<string> = new Set([
+  "domains.read",
+  "domains.manage",
+  "domains.purchase",
+  "domains.transfer",
+  "resources.support",
+  "financial.billing.download_invoices",
+  "financial.billing.read_details",
+  "projects.members.invite",
+  "projects.members.remove",
+  "projects.members.change_roles",
+]);
 
 // ── the catalogue ──────────────────────────────────────────────────────────────────────
 
@@ -238,7 +255,7 @@ export function normToken(
     access: access(r.permissions, cat),
     endsAt: ends,
     createdAt: str(r.created_at) || null,
-    lastUsedAt: str(r.last_used_at) || null,
+    lastUsedAt: Date.parse(str(r.last_used_at)) > 0 ? str(r.last_used_at) : null,
     lastUsedIp: str(r.last_used_ip) || null,
     madeBy: str(r.created_by_token_id) || null,
     state,
@@ -538,8 +555,8 @@ export function draftBody(
     if (at) body.expires_at = at;
   } else errors.date = "bad";
 
-  const list = parseAllowlist(form.ips);
-  // A wrong entry first; a list of valid entries past the Hub's limit says so in its own words ("many").
+  const list = parseKeyIps(form.ips);
+  // A wrong entry first; a list of valid entries past the API's limit says so in its own words ("many").
   if (list.errors.length) errors.ips = "bad";
   else if (list.tooMany) errors.ips = "many";
   // Only a list the press can send: a wrong or too long one is never shown as the addresses (nor as anywhere).
@@ -646,10 +663,34 @@ export const editNeedsCheck = (body: Body): boolean =>
   body.permissions !== undefined || body.realm_ids !== undefined || body.ip_whitelist !== undefined || body.expires_at !== undefined;
 
 /**
+ * The allowed addresses of rebaseEdit. Changed on one side only: that side's list. Changed on both: the key's new list
+ * plus what the person added, minus what they removed, so an address taken away elsewhere stays away. An empty list
+ * means anywhere, so there is nothing to add to or take from: when a side is (or the result would be) empty, the key's
+ * own list stands and `kept` is false: the person is told, and decides again. The same when both sides put another
+ * address in place of the same one: both new ones together would let in more than either side wanted.
+ */
+export function rebaseIps(was: string, typed: string, fresh: string): { ips: string; kept: boolean } {
+  const full = (x: string) => (x.includes("/") ? x : `${x}/32`);
+  const list = (text: string) => parseKeyIps(text).entries;
+  const has = (l: readonly string[], x: string) => l.some((y) => full(y) === full(x));
+  const same = (a: readonly string[], b: readonly string[]) => a.every((x) => has(b, x)) && b.every((x) => has(a, x));
+  const a = list(was), b = list(typed), now = list(fresh);
+  const bad = parseKeyIps(typed).errors.length > 0;
+  if (same(a, now)) return { ips: typed.trim() === was.trim() ? fresh : typed, kept: true };
+  if (!bad && (same(a, b) || same(b, now))) return { ips: fresh, kept: true };
+  const mine = b.filter((x) => !has(a, x) && !has(now, x));
+  const theirs = now.filter((x) => !has(a, x) && !has(b, x));
+  const swapped = mine.length > 0 && theirs.length > 0 && a.some((x) => !has(b, x) && !has(now, x));
+  const out = [...now.filter((x) => has(b, x) || !has(a, x)), ...mine];
+  if (bad || swapped || !a.length || !b.length || !now.length || !out.length) return { ips: fresh, kept: false };
+  return { ips: out.join(", "), kept: true };
+}
+
+/**
  * The Edit form again after the key changed elsewhere (keyMovedSince): opened as the key is now (`fresh`, editForm),
- * with the person's own changes kept on top. A field they did not touch takes the key's new value; a set of realms or
- * rights takes the new set plus what they added, minus what they removed. Save then shows and sends the difference to
- * the key as it is now, never a revert of what changed elsewhere.
+ * with the person's own changes kept on top. A field they did not touch takes the key's new value; a set of realms,
+ * rights or addresses (rebaseIps) takes the new set plus what they added, minus what they removed. Save then shows and
+ * sends the difference to the key as it is now, never a revert of what changed elsewhere.
  */
 export function rebaseEdit(was: NewKeyForm, form: NewKeyForm, fresh: NewKeyForm): NewKeyForm {
   const merge = (a: readonly string[], b: readonly string[], base: readonly string[]) => {
@@ -670,7 +711,7 @@ export function rebaseEdit(was: NewKeyForm, form: NewKeyForm, fresh: NewKeyForm)
     delegate: pick("delegate"),
     ends: ends ? form.ends : fresh.ends,
     date: ends ? form.date : fresh.date,
-    ips: form.ips.trim() !== was.ips.trim() ? form.ips : fresh.ips,
+    ips: rebaseIps(was.ips, form.ips, fresh.ips).ips,
     ...(form.realmDraft !== undefined ? { realmDraft: form.realmDraft } : {}),
   };
 }
@@ -734,8 +775,8 @@ export function editChanges(
   )
     out.push("ends");
   if (after.ips.trim() !== before.ips.trim()) {
-    const a = parseAllowlist(after.ips);
-    const b = parseAllowlist(before.ips);
+    const a = parseKeyIps(after.ips);
+    const b = parseKeyIps(before.ips);
     if (a.errors.length || a.tooMany || !sameSet(a.entries, b.entries))
       out.push("ips");
   }
@@ -835,7 +876,7 @@ export function editDraft(
     } else errors.date = "bad";
   }
   if (groups.includes("ips")) {
-    const list = parseAllowlist(after.ips);
+    const list = parseKeyIps(after.ips);
     if (list.errors.length) errors.ips = "bad";
     else if (list.tooMany) errors.ips = "many";
     else body.ip_whitelist = list.entries.length ? list.entries : ["*"];
@@ -969,6 +1010,7 @@ const REFUSED = [
   "CHANGED",
   "NO_CHECK",
   "EDIT_CHANGED",
+  "EDIT_CHANGED_IPS",
   "EDIT_NO_CHECK",
   "NOT_HERE",
   "NO_STORAGE",

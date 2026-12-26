@@ -9,7 +9,7 @@
 //   (A page that opens meanwhile reads the list for itself, once, as after any failed read: core/query.ts.)
 // - After an hour the checks stop, and `watched` no longer holds the computer: the page asks to come back instead.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computerStanding, refreshComputerLists, startingDueAt, startingPoll } from '@core';
+import { computerStanding, nowRunning, refreshComputerLists, startingDueAt, startingPoll } from '@core';
 import { useVisible } from '@core/shell';
 import { usePersonBusy } from './personBusy';
 
@@ -38,6 +38,8 @@ export interface StartingWatch {
 
 const NONE: ReadonlySet<string> = new Set();
 const NOBODY: readonly Row[] = [];
+/** How long "is ready" waits for the pages' own lists. */
+const READY_WAIT_MS = 5_000;
 
 /** Follows every listed computer that is starting until it is no longer. */
 export function useStartingWatch(o: StartingWatchInput): StartingWatch {
@@ -65,11 +67,18 @@ export function useStartingWatch(o: StartingWatchInput): StartingWatch {
     const standing = new Map(rows.map((c) => [c.id, computerStanding(c)] as const));
     for (const [id, s] of standing) if (s === 'starting' && !at.since.has(id)) { at.since.set(id, Date.now()); at.asked = 0; }
     const done = [...at.since.keys()].filter((id) => standing.get(id) !== 'starting');
-    if (done.length === 0) return;
+    // The new computers whose page still owes the word that they are ready: that word is said instead of `started`.
+    const ready = nowRunning(account, rows);
+    if (done.length === 0 && ready.length === 0) return;
     for (const id of done) at.since.delete(id);
-    const running = rows.filter((c) => done.includes(c.id) && standing.get(c.id) === 'running');
+    const running = rows.filter((c) => done.includes(c.id) && standing.get(c.id) === 'running' && !ready.some((r) => r.id === c.id));
     if (running.length) setStarted({ scope, rows: running });
-    void refreshComputerLists(account, answeredAt);
+    const read = refreshComputerLists(account, answeredAt);
+    if (ready.length === 0) return;
+    // Said once the pages' own lists show it running too, so no card still says "Starting" beside it. A list that does not
+    // answer holds it back for a moment only.
+    const say = () => { for (const r of ready) r.say(); };
+    void Promise.race([read, new Promise((res) => { setTimeout(res, READY_WAIT_MS); })]).then(say, say);
   }, [rows, scope, account, answeredAt]);
 
   const { failedAt, error } = o;

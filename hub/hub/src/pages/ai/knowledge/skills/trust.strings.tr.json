@@ -1,4 +1,7 @@
 {
+  "run.title": "Yüklendiğinde çalıştırdığı komutlar",
+  "run.ifTrusted": "Güvenirseniz bir ajan beceriyi her yüklediğinde bu komutlar bu bilgisayarda sizin adınıza çalışır.",
+  "run.now": "Bir ajan beceriyi her yüklediğinde bu komutlar bu bilgisayarda sizin adınıza çalışır.",
   "grant.open": "İncele ve güven…",
   "grant.title": "{{name}} becerisine güvenilsin mi?",
   "grant.confirm": "Güven",
@@ -12,8 +15,8 @@
   "grant.tools": "İstediği araçlar",
   "grant.model": "İstediği model",
   "grant.changed": "Dosyaları kurulumdan sonra değişti. Burada kurulan dosyalar değil, şu anda bilgisayarda bulunan dosyalar listeleniyor.",
-  "grant.bindInstalled": "Dosyalara kurulumdaki halleriyle güvenilir. Dosyalar bilgisayarda sonradan değiştirildiyse ajan isteği reddeder ve hiçbir dosyaya güvenilmez.",
-  "grant.bindNow": "Dosyalara, ajan isteği uyguladığı anda bilgisayarda bulundukları haliyle güvenilir. Buna bu ekranı açtıktan sonra yapılan değişiklikler de dahildir.",
+  "grant.bindInstalled": "Dosyalara kurulumdaki halleriyle güvenilir. Dosyalar bilgisayarda sonradan değiştirildiyse istek reddedilir ve hiçbir dosyaya güvenilmez.",
+  "grant.bindNow": "Dosyalara, istek uygulandığı anda bilgisayarda bulundukları haliyle güvenilir. Buna bu ekranı açtıktan sonra yapılan değişiklikler de dahildir.",
   "grant.moved": "Bu ekran açıkken beceri değişti. Hiçbir şey gönderilmedi. Beceriyi tekrar inceleyin.",
   "revoke.open": "Güveni kaldır…",
   "revoke.title": "{{name}} becerisine verilen güven onayı kaldırılsın mı?",
@@ -26,7 +29,7 @@
   "held.revoke": "{{name}} becerisine duyulan güven kaldırılmış olabilir. Tekrar kontrol et düğmesi listeyi okur. Hiçbir şey yeniden gönderilmez.",
   "held.elsewhere": "{{name}} becerisi için başka bir sayfadan gönderilen güven değişikliği uygulanmış olabilir. Sonucu o sayfada kontrol edin.",
   "err.notFound": "Bilgisayarda bu beceriye ait kurulum kaydı yok. Bu yüzden güven durumu ayarlanamaz. Hiçbir şey değişmedi.",
-  "err.refusedGrant": "Ajan isteği reddetti. Hiçbir şey değişmedi. Dosyaları bilgisayarda değiştiyse beceriyi tekrar inceleyin.",
+  "err.refusedGrant": "İstek reddedildi. Hiçbir şey değişmedi. Dosyaları bilgisayarda değiştiyse beceriyi tekrar inceleyin.",
   "dismiss": "Takibi bırak",
   "dismissTitle": "Bu değişikliğin takibi bırakılsın mı?",
   "dismissBody": "Hub kontrolü bırakır. Değişiklik yine de uygulanmış olabilir. Liste bilgisayardaki güncel durumu gösterir."

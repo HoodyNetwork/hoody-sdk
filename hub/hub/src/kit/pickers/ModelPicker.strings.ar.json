@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "جاهز",
   "mp.state.needs_key": "يتطلب إعدادا",
-  "mp.state.unknown": "تعذر التحديد",
+  "mp.state.unknown": "لم يتم التحقق، لكن يمكنك التجربة",
   "mp.setup": "أعدّ {{provider}} لاستخدام هذا النموذج",
   "mp.setupNone": "اربط {{provider}} في صفحة الذكاء الاصطناعي لاستخدام هذا النموذج",
   "mp.setupNoneOn": "لاستخدام هذا النموذج، اختر {{computer}} في الشريط العلوي واربط {{provider}} في صفحة الذكاء الاصطناعي",

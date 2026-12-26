@@ -1,7 +1,7 @@
 // The Tunnels page's queries and computer read (split out of data.ts so the terminal build shares them; the notes are at
 // the top of data.ts). One query object each (defineQuery at module scope), never re-created. data.ts re-exports the
 // public names and keeps useTunnels; overviewQ, sessionsQ and healthQ are for data.ts.
-import { computerSel, computerStanding, computerState, type ComputerStanding,defineQuery, fixtureComputer, fixtureModeActive, programRoutes, useCurrentComputer, type ProgramOverviewWire, type Target } from '@core';
+import { computerSel, computerStanding, computerState, type ComputerStanding,defineQuery, fixtureComputer, fixtureModeActive, onAuthPurge, programRoutes, useCurrentComputer, type ProgramOverviewWire, type Target } from '@core';
 import { useShellData } from '@kit';
 import { parseBindings, parseHealth, parseSessions, parseTunnels, tunnelProgram, type ProgramGate } from './logic';
 import { routes } from './routes';
@@ -46,6 +46,14 @@ export const healthQ = defineQuery(routes.health, { select: parseHealth, staleTi
 // When each reconnecting listener was first seen in this tab (the kit gives no time of its own), per computer and row.
 const seen = new Map<string, number>();
 const SEEN_MAX = 2000;
+onAuthPurge(() => seen.clear());
+
+/** A whole read of a computer's rows: only those reconnecting now keep the time they were first seen, so one that came
+ *  back and drops again later is timed from that drop. */
+export function keepSeen(computer: string, reconnecting: ReadonlySet<string>): void {
+  const own = `${computer}|`;
+  for (const k of [...seen.keys()]) if (k.startsWith(own) && !reconnecting.has(k.slice(own.length))) seen.delete(k);
+}
 
 /** When this computer first saw a row; a new row gets the current time. */
 export function firstSeen(computer: string, rowId: string, now = Date.now()): number {

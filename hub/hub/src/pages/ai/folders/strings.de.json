@@ -133,7 +133,7 @@
   "folder.memory.title": "Gedächtnis für diesen Ordner",
   "folder.memory.body": "Unter „Wissen → Gedächtnis“ findest du beim zugehörigen Projekt, was sich die Agenten über diesen Ordner merken.",
   "folder.automations.title": "Automatisierungen in diesem Ordner",
-  "folder.automations.body": "Unter „Automatisierungen“ findest du die Schleifen und Workflows, die in diesem Ordner laufen.",
+  "folder.automations.body": "Unter „Automatisierungen“ findest du die Loops und Workflows, die in diesem Ordner laufen.",
   "write.message": "Commit-Nachricht",
   "write.messageHelp": "Alle Änderungen in diesem Ordner werden vorgemerkt und mit dieser Nachricht im Commit erfasst.",
   "write.commitPush": "Commit und Push",

@@ -14,7 +14,7 @@
 // never says what public WHOIS shows: only that the choice is saved, and that with it off the contact details may be
 // shown. Turning it off sends a security email. A change whose answer was lost is held (Check again reads the domain).
 import {
-  Band, Button, ChoiceCards, CountryFlag, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StatusPill, SubSection, Switch,
+  Band, Button, ChoiceCards, CountryFlag, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StateBody, StatusPill, SubSection, Switch,
   TextField, hubLocale, useDrawerParam, useStrings, useWipeOn, type Tone,
 } from '@kit';
 import { sendProved } from '@core';
@@ -134,7 +134,7 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
         />
       ))}
       {confirming !== null ? (
-        <Band tone="neutral" icon="clock" onDismiss={() => setConfirming(null)} /* noDetails: what the change answered, not a failed request */>
+        <Band tone="neutral" icon="hourglass" onDismiss={() => setConfirming(null)} /* noDetails: what the change answered, not a failed request */>
           {confirming === 'address' ? t('owner.addressConfirming') : t('owner.confirming')}
         </Band>
       ) : addressNotApplied ? (
@@ -239,11 +239,8 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
       }
     >
       {notYet ? (
-        <EmptyState
-          icon="account"
-          title={t('owner.notYetTitle')}
-          body={t('owner.notYet')}
-          action={<Button variant="secondary" icon="pen" onPress={onAddress}>{t('owner.address')}</Button>}
+        <StateBody
+          state={{ kind: 'notHere', icon: 'account', title: t('owner.notYetTitle'), body: t('owner.notYet'), second: { id: 'owner-address', label: t('owner.address'), icon: 'pen', onPress: onAddress } }}
         />
       ) : (
         <Form layout="bare" busy={write.running} onSubmit={() => void save()}>

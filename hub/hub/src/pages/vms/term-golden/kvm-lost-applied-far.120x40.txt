@@ -22,19 +22,19 @@ On atlas ▾             │    stopped.
                        │
                        │
                        │
-                       │  Questions
-                       │  ▸ What is a VM?
-Account                │  ▸ Why can't my computer run VMs?
- Plans & Billing       │  ▸ How do I see a VM's screen?
- Referrals             │  ▸ How do I install Windows?
- Keys and tokens       │  ▸ How do I reach a website that runs in a VM?
- API                   │  ▸ Why did my VM stop or not start?
- Notifications      26 │  ▸ Is the console line a terminal?
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

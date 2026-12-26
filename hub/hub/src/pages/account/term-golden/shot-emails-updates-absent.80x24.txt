@@ -8,17 +8,17 @@
  ─────────────────────────────────────────────────────────────────────────────
 
  Support replies                                                      [■ on ]
- Email me when support replies to one of my tickets. The email names
- no ticket and shows none of its text.
+ When support answers. The email names no ticket and shows no text.
 
  ── Elsewhere ────────────────────────────────────────────────────────────────
  Other places that act on your account.
  API keys
    Make, rename and remove the keys your tools sign in with.
- Billing                                                                      ▄
-   Your plan, balance and payments.                                           █
- Referrals                                                                    ▀
-   Your link, codes and Referral credit.
- Notifications
+ Billing
+   Your plan, balance and payments.
+ Referrals                                                                    ▄
+   Your link, codes and Referral credit.                                      █
+ Notifications                                                                ▀
    Messages about your account, and browser alerts.
+ ── This device ──────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

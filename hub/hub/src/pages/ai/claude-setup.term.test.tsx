@@ -25,9 +25,10 @@ import { beginTermSession, type TermSession } from '../../term/env/session';
 import { FocusRoot } from '../../term/prim';
 import { act, queryAllByRole, semanticsOf, type Role, type SemRoot } from '../../term/prim/semantics';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
+import { CALLBACK, MARK_PASTE, MARK_URL } from './agyLink';
 import type { Api } from './api';
 import { claudeOf, COMMANDS } from './logic';
-import { ClaudeSection } from './parts/Claude';
+import { AgySignInAssist, ClaudeSection } from './parts/Claude';
 import { AiProvider, type AiCtx } from './parts/ctx';
 import strings from './strings.en.json';
 
@@ -74,12 +75,12 @@ const acpBody = (): Settled =>
 const LINK = 'https://claude.com/cai/oauth/authorize?code=true&client_id=11111111-2222-4333-8444-555555555555&response_type=code&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&state=ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210_-ZyXwV';
 const SHELL: ShellData = { realms: [], realmId: 'global', computers: [{ id: 'c1', name: 'atlas' }], computerId: 'c1' };
 
-function mounted(api: Api): ReactNode {
+function mounted(api: Api, body: ReactNode = <ClaudeSection />): ReactNode {
   const ctx = {
     m: { computer: { id: 'c1', name: 'atlas' }, target: A, realm: 'global', realmIds: [], claude: claudeOf(acpBody(), null), acpDefaultCap: true, loads: { claude: 'ok' } },
     api, env: {}, reload: () => undefined, connect: () => undefined, goto: () => undefined,
   } as unknown as AiCtx;
-  const root = createRootRoute({ component: () => <ShellDataProvider value={SHELL}><AiProvider value={ctx}><ClaudeSection /></AiProvider></ShellDataProvider> });
+  const root = createRootRoute({ component: () => <ShellDataProvider value={SHELL}><AiProvider value={ctx}>{body}</AiProvider></ShellDataProvider> });
   const index = createRoute({ getParentRoute: () => root, path: '/', component: () => null });
   const router = createRouter({ routeTree: root.addChildren([index]), history: createMemoryHistory({ initialEntries: ['/'] }), origin: 'http://hub.term', parseSearch, stringifySearch } as never);
   return <QueryClientProvider client={new QueryClient()}><FocusRoot><RouterProvider router={router as never} /></FocusRoot></QueryClientProvider>;
@@ -148,6 +149,55 @@ test('the section on a routable computer: no splitter; Open in a new tab hands t
   expect(g).toContain(strings['claude.codeSent'].slice(0, 16));
   expect(g).not.toContain(CODE);
 }, 120_000);
+
+// Enter in the code field sends the code, as Send code does: not from an empty field, and once while it is being sent.
+const GOOGLE = `https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abc.apps.googleusercontent.com&redirect_uri=${encodeURIComponent(CALLBACK)}&response_type=code&scope=openid&state=s123`;
+const AGY = "'/usr/local/bin/hoody-claude-acp' agy login";
+for (const [name, label, code, sent, printed] of [
+  ['Claude Code', strings['claude.code'], 'AbCdEfGhIjKlMnOpQrStUvWx0123456789-_#ZyXwVuTsRqPoNmLk', strings['claude.codeSent'], `ada@atlas:~$ claude auth login\r\nIf the browser didn't open, visit: ${LINK}\r\nPaste code here if prompted > `],
+  ['Antigravity', strings['agy.code'], '4/0AeanS0abcDEF_ghi', strings['agy.codeSent'], `${AGY}\r\n${MARK_URL} ${GOOGLE}\r\n${MARK_PASTE}\r\n`],
+] as const) {
+  test(`${name}: Enter in the code field sends the code once, and nothing from an empty field`, async () => {
+    setProxyDomain('computers.cloud.test');
+    host = beginTermSession({ openExternal: () => undefined });
+    const typed: string[] = [];
+    const api = {
+      termCaps: async () => ok(),
+      termCreate: async (n: number) => ok({ status: 'ok', terminal_id: String(n), incarnation: 'inc-1' }),
+      termWait: async () => ok(),
+      termWrite: async (_o: unknown, input: string) => { typed.push(input); await new Promise((r) => setTimeout(r, 100)); return ok(); },
+      termSessions: async () => ok([]),
+      termRaw: async () => ok(printed),
+      termDelete: async () => ok(),
+      acp: async () => acpBody(),
+    } as unknown as Api;
+    const agy = name === 'Antigravity';
+    t = await drawTest(mounted(api, agy ? <AgySignInAssist term={{ owned: { n: 4242, inc: 'i1' }, api }} command={AGY} nap={(ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20)))} held={false} onUnknown={() => undefined} /> : undefined), { width: 120, height: 40 });
+    await t.settle();
+    const nodes = (role: Role, n: string | RegExp) => queryAllByRole(semanticsOf(t!.renderer as unknown as SemRoot), role, { name: n });
+    const until = async (done: () => boolean) => { for (let i = 0; i < 80 && !done(); i++) { await new Promise((r) => setTimeout(r, 100)); await t!.settle(); } };
+    if (!agy) act(nodes('button', strings['claude.signIn'])[0]!, 'click');
+    await until(() => nodes('link', strings['claude.linkOpen']).length > 0);
+    const before = typed.length;
+    act(nodes('textbox', label)[0]!, 'focus');
+    await t.settle();
+    t.mockInput.pressEnter();
+    await new Promise((r) => setTimeout(r, 400));
+    await t.settle();
+    expect(typed.length).toBe(before);
+    await t.mockInput.typeText(code);
+    await t.settle();
+    t.mockInput.pressEnter();
+    t.mockInput.pressEnter();
+    await until(() => flat(t!.captureCharFrame()).includes(sent.slice(0, 16)));
+    expect(typed.slice(before)).toEqual([code, '\r']);
+    const f = await t.settle();
+    expect(flat(f)).toContain(sent.slice(0, 16));
+    expect(f).not.toContain(code);
+    // The field is empty again and still has the keyboard.
+    expect(nodes('textbox', label)[0]!.states.focused, f).toBe(true);
+  }, 60_000);
+}
 
 // The connect drawer in a 120-column terminal Hub is 77 columns wide. Beside the masked code field, Send code was
 // pushed under it after a mouse press (as the shot presses) and past the drawer's visible rows: the action was hidden.

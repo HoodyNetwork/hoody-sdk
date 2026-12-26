@@ -23,18 +23,18 @@ On atlas ▾             │    Computer ↑        Key
                        │  ── Emails ───────────────────────────────────────────────────────────────────────────────
                        │  What Hoody also sends to your email address.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                           ▄
-Account                │  Support replies                                                                  [■ on ] █
- Plans & Billing       │  Email me when support replies to one of my tickets. The email names no ticket            █
- Referrals             │  and shows none of its text.                                                              █
- Keys and tokens       │                                                                                           █
- API                   │  Product updates                                                                  [■ on ] █
- Notifications      26 │  Email me about new features and announcements from Hoody. Sign-in, security and          ▀
-▌Account               │  service emails always arrive, whatever you choose here.
                        │
- + Rent servers        │
- Guide                 │
- Support             2 │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-                       │  Other places that act on your account.
-hub.example.test       │  API keys
+Account                │  Support replies                                                                  [■ on ] ▄
+ Plans & Billing       │  When support answers. The email names no ticket and shows no text.                       █
+ Referrals             │                                                                                           █
+ Keys and tokens       │  Product updates                                                                  [■ on ] █
+ API                   │  News from Hoody. Sign-in, security and service emails always arrive.                     █
+ Notifications      26 │                                                                                           █
+▌Account               │                                                                                           █
+                       │
+ + Rent servers        │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ Guide                 │  Other places that act on your account.
+ Support             2 │  API keys
+                       │    Make, rename and remove the keys your tools sign in with.
+hub.example.test       │  Billing
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

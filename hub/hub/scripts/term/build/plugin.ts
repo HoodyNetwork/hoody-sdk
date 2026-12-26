@@ -6,8 +6,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BunPlugin } from 'bun';
+import { pagesIndex, SEARCH_INDEX, searchIndexModule } from '../../search-index-gen';
 import { historyBlockers, LIB_DOM_JSX, libDomJsx, TANSTACK_HISTORY } from '../fork-deltas';
 import { PROBE_FILES, rewriteProbes } from '../../../src/term/env/strict-probes';
+import termWords from '../../../src/term/app/termWords.json';
 import { packageAliasFile, type LoadRecord, type TransformContext } from '../loader';
 import { PACKAGE_ALIASES, cssModuleSource, isWebOnlyPackage, type TermResolver } from '../resolve';
 import { scanExports } from '../placeholder';
@@ -80,6 +82,10 @@ export const STYLE_TABLES_MODULE = 'hub-term:style-tables';
 /** The packed tables file. */
 export type StyleTableFiles = string;
 
+/** The command palette's page index in this build: its own section flags (ship-build.ts `define`; a section under a flag
+ *  that is off is no result), and the terminal's words where it has its own for a text. */
+export const termPagesIndex = (): ReturnType<typeof pagesIndex> => pagesIndex({ __HUB_DESIGNER__: false }, undefined, termWords);
+
 /** `fixtureOnly`: hub-relative modules only fixture or test code reaches in the source graph (build/fixture-graph.ts),
  *  folded and refused as inputs like the named dev-only modules, whatever their file name. */
 export function termBuildPlugin(o: { ctx: TransformContext; resolver: TermResolver; ledger: BuildLedger; absent?: readonly string[]; styleTables?: StyleTableFiles; fixtureOnly?: ReadonlySet<string> }): BunPlugin {
@@ -109,6 +115,14 @@ export function termBuildPlugin(o: { ctx: TransformContext; resolver: TermResolv
         const set = ledger.importers.get(a.path) ?? new Set<string>();
         set.add(importer);
         ledger.importers.set(a.path, set);
+        // The command palette's page index, made by the web's own generator.
+        if (a.path === SEARCH_INDEX) return { path: a.path, namespace: 'hub-term-search-index' };
+        // A module only a build step can make, and this one does not. Bun keeps such an import() in the bundle without a
+        // word, and it fails when a person reaches it: refused here instead.
+        if (a.path.startsWith('virtual:')) {
+          ledger.refusals.push({ code: 'TERM_VIRTUAL_MODULE', message: `${path.relative(resolver.hub, importer)} imports ${a.path}, which the terminal build does not make (scripts/term/build/plugin.ts)` });
+          return { path: a.path, namespace: 'hub-term-absent' };
+        }
         const alias = PACKAGE_ALIASES[a.path];
         if (alias) return { path: packageAliasFile(alias.to) };
         if (resolver.inSrc(importer) && !a.path.startsWith('/') && !a.path.startsWith('.') && isWebOnlyPackage(a.path)) {
@@ -150,6 +164,7 @@ export function termBuildPlugin(o: { ctx: TransformContext; resolver: TermResolv
       b.onLoad({ filter: /.*/, namespace: 'hub-term-styles' }, () => ({
         contents: `import tables from ${JSON.stringify(o.styleTables)} with { type: 'file' };\nexport default tables;\n`, loader: 'js',
       }));
+      b.onLoad({ filter: /.*/, namespace: 'hub-term-search-index' }, () => ({ contents: searchIndexModule(termPagesIndex()), loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'hub-term-no-asset' }, () => ({ contents: 'export default undefined;\n', loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'hub-term-absent' }, (a) => ({
         contents: `throw Object.assign(new Error(${JSON.stringify(`Cannot find package '${a.path}' (not part of the terminal Hub build)`)}), { code: 'ERR_MODULE_NOT_FOUND' });\nexport default undefined;\n`,

@@ -5,33 +5,33 @@
  Bots                  │
  Email               3 │ https://team-dashboard.link.example/  [copy]
 ▌Domains               │
- Board                 │ ● Moving
+ Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │ [Cancel the move]
+ Vault                 │ State                                         ● Moving           [Cancel the move] [Turn off]
                        │
-On atlas ▾             │ Computer
- Programs              │ │ ● atlas ▾
- Schedules             │
- Scripts               │ What it opens (unavailable)
- Logs                  │ │ Another app, by port ▾
- Tunnels               │
- Notes                 │ Port the app listens on (unavailable)
- AI    Waiting for you │ │ 8443
- VMs                   │
+On atlas ▾             │
+ Programs              │
+ Schedules             │ Computer
+ Scripts               │ │ ● atlas ▾
+ Logs                  │
+ Tunnels               │ What it opens (unavailable)
+ Notes                 │ │ Another app, by port ▾
+ AI    Waiting for you │
+ VMs                   │ Port the app listens on (unavailable)
+                       │ │ 8443
+                       │
                        │ [x] The app serves HTTPS itself
                        │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ This address
-                       │
-                       │ [Turn off] [Take off this computer] [Delete]
 Account                │
- Plans & Billing       │
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Referrals             │
- Keys and tokens       │
- API                   │
+ Keys and tokens       │ Take it off its computer                                                           [Take off]
+ API                   │ It stops opening. The name stays yours.
  Notifications      26 │
- Account               │
-                       │
+ Account               │ Delete it                                                                            [Delete]
+                       │ It stops opening. You can take the name back later.
  + Rent servers        │
  Guide                 │
  Support             2 │

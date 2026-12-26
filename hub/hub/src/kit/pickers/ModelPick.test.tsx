@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { evidence7k, FIXTURE_SCOPE } from './fixtures/evidence7k';
 import { ModelPickChip, ModelPickField, ModelPickPanel, type ModelPickPanelProps, type PickDraft, type PickOutcome } from './ModelPick';
 import type { ThinkingLevel } from './modelPickLogic';
+import { providerLogo } from './providerLogos';
 import type { ModelCatalogue } from './useModelCatalogue';
 
 const FREE = 'hoody-ai/hoody-free';
@@ -78,6 +79,19 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('the panel, saved mode', () => {
+  it('the Current card carries the mark of the model\'s own provider, not always Hoody AI\'s', async () => {
+    const drawing = (el: HTMLElement) => el.querySelector('svg path')!.getAttribute('d');
+    const card = () => screen.getByRole('group', { name: 'Current' });
+    const { unmount } = render(<Saved value={{ spec: FREE, thinking: '' }} onCommit={() => ({ kind: 'done' })} />);
+    await flush();
+    const hoody = drawing(card());
+    unmount();
+    render(<Saved value={{ spec: OTHER, thinking: '' }} onCommit={() => ({ kind: 'done' })} />);
+    await flush();
+    expect(drawing(card())).toBe(providerLogo('openai')!.paths[0]!.d);
+    expect(drawing(card())).not.toBe(hoody);
+  });
+
   it('a pick is a draft; Use this model commits it with the Choice; nothing commits before', async () => {
     const onCommit = vi.fn<Commit>(() => ({ kind: 'done' }));
     render(<Saved value={{ spec: FREE, thinking: '' }} onCommit={onCommit} />);

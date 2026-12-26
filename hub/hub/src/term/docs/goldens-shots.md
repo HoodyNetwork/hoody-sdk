@@ -257,6 +257,7 @@ It needs a real terminal.
 | `--web-origin <https://host>` | The web Hub's origin, as the host program would give it. Default `https://hub.example.test` (`scripts/term/fixture-origin.ts`): a hand-off shows a whole address and its QR key ([handoff.md](handoff.md)). |
 | `--no-web-origin` | No origin: a hand-off shows the path form. |
 | `--log <file>` | Writes diagnostics there. Without it they are held and printed after exit, so they never land on the frame. |
+| `--real-clock` | Runs on the real clock, never for a shot. Needed to answer an approval: with the frozen clock the Hub sees the clocks drift apart, takes the chat's approvals again and again, and refuses most answers meanwhile. |
 
 It draws with the class styles built from the stylesheets (`scripts/term/style-table.ts`), the same tables the
 ship build packs, so a shot shows the same class styles as the ship build; a shot with no class

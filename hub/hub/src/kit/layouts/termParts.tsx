@@ -5,6 +5,7 @@
 //   `<>{text}{' · '}<TextButton/></>` sit side by side.
 import { Children, createContext, Fragment, isValidElement, useMemo, type ReactElement, type ReactNode } from 'react';
 import { Box, Text, useTerminalSize, type Colour, type Focusable } from '../../term/prim';
+import { useRegionRows } from './scrollOwner';
 import { SHORT_ROWS } from './termBreaks';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { useStyleResolver, type StyleResolver } from '../../term/jsx/style';
@@ -92,16 +93,18 @@ export function useFocusSem(f: Focusable, sem: Sem): (node: unknown) => void {
   return useMemo(() => mergeRefs(f.ref as never, semRef), [f.ref, semRef]); // contract-any: engine node type
 }
 
-/** A page body that ends in the page's questions: they follow the content after one blank row (none in a short
- *  terminal) and scroll with it. Never pinned to the bottom of the screen: under a short list that left a block of
- *  blank rows between the content and its questions (the web's `margin-block-start: auto` on `.faq` is not followed
- *  here). Goes directly inside the region's scroll owner (PageBody). */
-export function QuestionsLast({ children, faq }: { children: ReactNode; faq: ReactNode }): ReactNode {
+/** A page body that ends in the page's questions (as the web's `margin-block-start: auto` on `.faq`): under content
+ *  shorter than the region they sit at its bottom edge, under longer content they follow it and scroll with it. One
+ *  blank row at least between the two (`gap`; none in a short terminal). Goes directly inside the region's scroll owner
+ *  (PageBody) and holds everything that owner scrolls. Without `faq` it only stacks the content, so a page whose
+ *  questions come or go keeps what it has mounted. */
+export function QuestionsLast({ children, faq, gap = true }: { children: ReactNode; faq: ReactNode; gap?: boolean }): ReactNode {
   const tall = useTerminalSize().height >= SHORT_ROWS;
+  const rows = useRegionRows();
   return (
-    <Box dir="column" shrink={0}>
+    <Box dir="column" shrink={0} minHeight={faq ? rows ?? 0 : 0}>
       {children}
-      {tall ? <Box height={1} shrink={0} /> : null}
+      {faq ? <Box grow={1} shrink={0} minHeight={tall && gap ? 1 : 0} /> : null}
       {faq}
     </Box>
   );

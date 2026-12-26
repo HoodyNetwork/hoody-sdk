@@ -1,4 +1,6 @@
 {
+  "live.title": "Estado en vivo",
+  "live.help": "Frases cortas sobre lo que hacen tus Bots y cuánto tardan más o menos. Para elegir las palabras, el Hub puede enviar al modelo de decisiones de Hoody el título de una tarea, los nombres de sus herramientas, los tipos de archivos, cantidades y tiempos, y nunca tus mensajes, el contenido de tus archivos, comandos ni direcciones.",
   "credit.loading": "Consultando el crédito de IA…",
   "credit.separate": "La IA de pago usa tu crédito de IA. Agregar fondos recarga tu billetera por separado.",
   "empty.reading": "Aún no hay cuota de servidor que mostrar.",
@@ -20,7 +22,7 @@
   "credit.button": "Agregar crédito de IA",
   "credit.why": "Aún no disponible. Está previsto que puedas comprar crédito de IA. Para usar más IA ahora, elige un plan de servidor superior.",
   "aiu.lane.chat": "Chat",
-  "aiu.lane.decisions": "Decisiones rápidas",
+  "aiu.lane.decisions": "Títulos y revisiones rápidas",
   "aiu.lane.search": "Búsqueda web",
   "aiu.lane.speech": "Voz",
   "aiu.lane.transcription": "Transcripción",

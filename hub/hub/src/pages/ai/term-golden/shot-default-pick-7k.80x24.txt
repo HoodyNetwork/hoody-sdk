@@ -7,6 +7,15 @@
 
  Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
 
+ Use your own account
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
+ │ ( ) Claude            │ │ ( ) Google            │ │ ( ) OpenAI            │
+ │     Sign in at Claude │ │     Not set up yet    │ │     Sign in with      │
+ │     Claude models     │ │     Gemini models     │ │     ChatGPT           │
+ │                       │ │                       │ │     OpenAI models     │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ Answers run on your own plan, not on Hoody AI credit.
+
  1 of 7,078 models
 
   (•) Hoody Free ▂▄___ Current · Recommended

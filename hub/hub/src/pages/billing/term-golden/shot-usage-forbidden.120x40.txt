@@ -6,35 +6,35 @@
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
- Demo                  │  wallet, never your card. If it is off or the balance is too low, the server stops on the
- Vault                 │  date shown.
-                       │  How to cancel a server
+ Demo                  │  If it is off or the balance is too low, the server stops on the date shown.
+ Vault                 │
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
 On atlas ▾             │
- Programs              │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Schedules             │
- Scripts               │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Logs                  │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- Tunnels               │
- Notes                 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- AI    Waiting for you │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on                       ▄
- VMs                   │                                                                                              █
-                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯█
-                       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on           █
+ Programs              │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Schedules             │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Scripts               │
+ Logs                  │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Tunnels               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Notes                 │                                                                                              ▄
+ AI    Waiting for you │    SG Swift Otter                                          ● Active               [Upgrade] ⋯█
+ VMs                   │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on           █
                        │                                                                                              █
                        │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯█
                        │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo                     █
                        │     · [□ off] Auto-renew off                                                                 █
-Account                │                                                                                              █
-▌Plans & Billing       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█
- Referrals             │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days             █
+                       │                                                                                              █
+                       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█
+Account                │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days             █
+▌Plans & Billing       │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
+ Referrals             │       extend it.                                                                             █
  Keys and tokens       │                                                                                              █
  API                   │    US Vivid Hawk                                           ● Free                            █
- Notifications      26 │    Ashburn · $0 · No renewal needed                                                          █
- Account               │
-                       │
- + Rent servers        │
- Guide                 │  AI usage & limits
- Support             2 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Notifications      26 │    Ashburn · No renewal needed · $0                                                          █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │                                                                                              █
+ Guide                 │  AI usage & limits                                                                           █
+ Support             2 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
                        │
 hub.example.test       │  │ i AI usage isn't shown for this sign-in.                                          Details
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

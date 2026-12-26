@@ -53,12 +53,15 @@ describe('computers: who can open (Permissions tab)', () => {
     expect(discardOf(d)).toBeNull();
   });
 
-  it('five cards, each with its cue, what they cover said once; Save and Discard show with a change, and Discard puts the stored choice back', async () => {
+  it('five choices, the open one with its warning cue, what they cover said once; Save and Discard show with a change, and Discard puts the stored choice back', async () => {
     const d = await openDrawer(THIRD);
     await within(d).findByText(strings['acc.now.anyone']);
     const group = within(d).getByRole('radiogroup', { name: strings['acc.choice'] });
     expect(within(group).getAllByRole('radio')).toHaveLength(5);
-    for (const k of ['anyone', 'myIp', 'ips', 'people', 'private'] as const) expect(group.querySelector(`[data-choice="${k}"]`)).toHaveTextContent(strings[`acc.cue.${k}`]);
+    // Only the choice that opens the programs to everybody carries a cue, as a warning; every choice keeps its whole line.
+    expect(group.querySelector('[data-choice="anyone"]')).toHaveTextContent(strings['acc.cue.anyone']);
+    for (const k of ['myIp', 'ips', 'people', 'private'] as const) expect(group.querySelector(`[data-choice="${k}"]`)).not.toHaveTextContent(strings[`acc.cue.${k}`]);
+    for (const k of ['anyone', 'myIp', 'ips', 'people', 'private'] as const) expect(group.querySelector(`[data-choice="${k}"]`)).toHaveTextContent(strings[`acc.${k}Help`]);
     expect(within(d).getAllByText(strings['acc.lede'])).toHaveLength(1);
     expect(group.querySelectorAll('[data-selected]')).toHaveLength(1);
     expect(group.querySelector('[data-selected]')).toHaveAttribute('data-choice', 'anyone');

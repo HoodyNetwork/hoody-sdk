@@ -56,6 +56,8 @@ type K = keyof typeof strings;
 const w = (k: K, v: Record<string, string | number> = {}) => strings[k].replace(/\{\{(\w+)\}\}/g, (_, n: string) => String(v[n] ?? ''));
 const byName = (n: string) => fixtureWorld.computers.find((c) => c.name === n)!;
 const SLOW = { timeout: 5000 };
+/** "Copy sign-in…" of Claude: the first of the person's own plans, Google's stands after it with the same words. */
+const claudeCopy = async () => (await screen.findAllByRole('button', { name: w('login.open') }, SLOW))[0]!;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
 // The page's own chunk (its load(), import('../../tab')) loads once per file before the first visit: renderPage does not
@@ -81,8 +83,7 @@ describe('an unknown copy outlives the Claude Code section reloading for another
   it('lost sign-in copy, another computer (the section reloads), back, a known read of the target: no toast left, the apply sent once', async () => {
     const r = await renderPage(page, { path: links.list, state: 'claude' });
     await act(async () => { chooseComputer(byName('atlas')); });
-    const open = await screen.findByRole('button', { name: w('login.open') }, SLOW);
-    await userEvent.click(open);
+    await userEvent.click(await claudeCopy());
     const dlg = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
     await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));
@@ -100,12 +101,12 @@ describe('an unknown copy outlives the Claude Code section reloading for another
     expect(screen.queryByRole('button', { name: w('login.open') })).toBeNull();
     L.loading = false;
     await act(async () => { chooseComputer(byName('atlas')); });
-    await screen.findByRole('button', { name: w('login.open') }, SLOW);
+    await claudeCopy();
     await settle();
     expect(screen.getByText(w('pending.body', { to: 'borealis' }))).toBeInTheDocument();
     expect(toasts.open, 'no toast while the page lives').toEqual([]);
     // A read of borealis's sign-in path with a known state settles the copy.
-    await userEvent.click(screen.getByRole('button', { name: w('login.open') }));
+    await userEvent.click(await claudeCopy());
     const dlg2 = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg2).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
     await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));
@@ -120,7 +121,7 @@ describe('an unknown copy outlives the Claude Code section reloading for another
   it('the section reloads while the drawer holding the unknown copy is open: the page shows the copy while it loads', async () => {
     await renderPage(page, { path: links.list, state: 'claude' });
     await act(async () => { chooseComputer(byName('atlas')); });
-    await userEvent.click(await screen.findByRole('button', { name: w('login.open') }, SLOW));
+    await userEvent.click(await claudeCopy());
     const dlg = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
     await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));

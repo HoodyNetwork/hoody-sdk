@@ -35,7 +35,7 @@
   "ext.freeTitle": "Nichts zu verlängern",
   "ext.free": "Ein kostenloser Server hat kein Enddatum, es gibt nichts zu verlängern.",
   "ext.sliceTitle": "Verlängert sich über das Abo",
-  "ext.slice": "Hier wird nur die Miete eines Bare-metal-Servers verlängert. Kostenpflichtige Server verlängern sich über ihr Abo.",
+  "ext.slice": "Hier wird nur die Miete eines physischen Servers verlängert. Kostenpflichtige Server verlängern sich über ihr Abo.",
   "ext.endedTitle": "Miete beendet",
   "ext.ended": "Diese Miete ist beendet und kann nicht mehr verlängert werden.",
   "ext.noPriceTitle": "Verlängerungspreis nicht verfügbar",

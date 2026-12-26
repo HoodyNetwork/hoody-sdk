@@ -595,6 +595,29 @@ describe('computers: access, only people or keys I pick', () => {
     expect(d.innerHTML).not.toMatch(/-agent-\d/);
   });
 
+  it('Scripts, SQLite and Notifications can be given to a person, by the names the rules use; Scripts says it includes changing them', async () => {
+    const d = await openPeople(THIRD);
+    await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addPerson'] }));
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'ana');
+    expect(d).toHaveTextContent(strings['acc.p.scriptsHelp']);
+    for (const p of ['scripts', 'sqlite', 'notifications'] as const) await userEvent.click(within(d).getByRole('checkbox', { name: new RegExp(`^${strings[`acc.p.prog.${p}`]}`) }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.continue'] }));
+    await confirmIn(await screen.findByRole('alertdialog'), 'acc.p.confirmGo');
+    await within(d).findByText(strings['acc.now.people'], undefined, SLOW);
+    expect(accessStepSends.slice(1, 4).map((x) => x.body)).toEqual([{ program: 'exec', access: true }, { program: 'sqlite', access: true }, { program: 'notifications', access: true }]);
+    expect(entryRow(d, 'ana')).toHaveTextContent('Scripts, SQLite, Notifications');
+  });
+
+  it('a key link with only programs that have no page cannot be made, and says why', async () => {
+    const d = await openPeople(THIRD);
+    await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'db');
+    await userEvent.click(within(d).getByRole('checkbox', { name: strings['acc.p.prog.sqlite'] }));
+    expect(d).toHaveTextContent(strings['acc.p.noPage']);
+    expect(within(d).getByRole('button', { name: strings['acc.p.continue'] })).toHaveAttribute('aria-disabled', 'true');
+    expect(accessStepSends).toHaveLength(0);
+  });
+
   it('the programs go in the order they were ticked; ticking then unticking All programs brings back the ones picked before', async () => {
     const d = await openPeople(THIRD);
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));

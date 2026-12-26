@@ -1,0 +1,31 @@
+/* WebFrame (WebFrame.tsx): the page edge to edge in its card. */
+.box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 20rem;
+  border: 0;
+  background: var(--hx-card);
+}
+
+.fill {
+  block-size: 100%;
+}
+
+.fill .frame {
+  flex: 1;
+  min-block-size: 15rem;
+}
+
+.slow {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}

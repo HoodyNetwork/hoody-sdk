@@ -95,7 +95,8 @@ describe('the tab, Models & keys and the old links', () => {
 
   it('an old /ai?connect= link opens the Connect drawer at that provider on Models & keys', async () => {
     await landing('/ai?connect=google');
-    const field = (await screen.findByLabelText(/API key/, undefined, SLOW)) as HTMLInputElement;
+    await userEvent.click(await screen.findByRole('radio', { name: strings['connect.apikey'] }, SLOW));
+    const field = (await screen.findByLabelText(/^Google Gemini API key/,undefined, SLOW)) as HTMLInputElement;
     expect(field.type).toBe('password');
   });
 
@@ -381,7 +382,11 @@ describe('Automations index (Workflows · Loops · TODOs)', () => {
     expect(within(nav).getByRole('link', { name: paneStrings['switch.auto'] })).toHaveAttribute('aria-current', 'page');
     const index = await within(nav).findByRole('list', { name: paneStrings['auto.label'] }, SLOW);
     const hrefOf = (name: string) => within(index).getByRole('link', { name }).getAttribute('href')?.replace(/^#/, '');
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual([paneStrings['auto.workflows'], paneStrings['auto.loops'], paneStrings['auto.todos']]);
+    // Each entry: the screen's name, and under it one line that says what it is for (read out as its description, not its name).
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      paneStrings['auto.workflows'] + paneStrings['auto.workflows.sum'], paneStrings['auto.loops'] + paneStrings['auto.loops.sum'], paneStrings['auto.todos'] + paneStrings['auto.todos.sum'],
+    ]);
+    expect(within(index).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveAccessibleDescription(paneStrings['auto.loops.sum']);
     expect(hrefOf(paneStrings['auto.loops'])).toBe(links.loops);
     expect(hrefOf(paneStrings['auto.todos'])).toBe(links.todos);
     expect(within(index).getByRole('link', { name: paneStrings['auto.workflows'] })).toHaveAttribute('aria-current', 'page');

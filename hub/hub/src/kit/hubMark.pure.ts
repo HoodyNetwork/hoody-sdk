@@ -1,5 +1,5 @@
-// The Hub mark's geometry, one source for every place that draws it: the kit Icon `logo`, HoodyLoader, the
-// LoadScreen tally, WorldArt's pin and the QR code's centre. The website's Hub icon (brand/icons/hoody-icon-hub.svg):
+// The Hub mark's geometry, one source for every place that draws it: the kit Icon `logo`, HoodyLoader,
+// WorldArt's pin and the QR code's centre. The website's Hub icon (brand/icons/hoody-icon-hub.svg):
 // a filled 16-unit square with a lowercase h cut out of it (evenodd), the Hoody logo's H without its top-right leg
 // (2.5 units of padding, 2-unit bars, a tall top stem and a short foot). Drawn in the colour of its place; the pairs a
 // place may use are pinned by kit/brandPairs.test.ts.

@@ -4,13 +4,13 @@
 // is the header's button, which shows on this tab too.
 import { useState } from 'react';
 import { hostEnv, save } from '@core';
-import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, formatRelative, useStrings } from '@kit';
+import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, RestartLine, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, formatRelative, useStrings } from '@kit';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, Version } from '../types';
 import { ChangeBanner } from './Bits';
 import { VersionPreview } from './VersionPreview';
 import type { EditorState } from './useEditor';
-import { readOnlyNote, readOnlyText } from './readOnly';
+import { olderSaidAbove, readOnlyNote, readOnlyText } from './readOnly';
 import s from './parts.module.css';
 
 /** The most a script saved as a file may weigh; a longer one is refused and a banner over the editor says so. */
@@ -57,14 +57,15 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
     </>
   );
 
-  const readOnlyWhy = readOnlyText(t, readOnlyNote(item, comp) ?? { title: 'code.oldKit', body: 'code.oldKitBody' });
+  const readOnlyFor = readOnlyNote(item, comp) ?? { title: 'code.oldKit', body: 'code.oldKitBody' };
+  const readOnlyWhy = readOnlyText(t, readOnlyFor);
 
   return (
     <div className={s.codeGrid}>
       <div className={s.codeMain}>
-        {!ed.canWrite ? (
+        {!ed.canWrite && !olderSaidAbove(item, comp) ? (
           <Band size="table">
-            {readOnlyWhy}
+            {readOnlyFor.title === 'code.oldKit' ? <RestartLine computer={comp}>{readOnlyWhy}</RestartLine> : readOnlyWhy}
           </Band>
         ) : null}
         {ed.conflict ? (

@@ -3,11 +3,11 @@
  Computers             │  What happened on this computer, newest first.
  Files                 │
  Bots                  │
- Email               3 │  · atlas is starting
- Domains               │    This page opens by itself once it runs.
- Board                 │
- Demo                  │    [Open Computers]
- Vault                 │
+ Email               3 │  · atlas is being made
+ Domains               │    Its server is still being prepared, which can take several minutes. This
+ Board                 │    page opens by itself once the computer runs.
+ Demo                  │
+ Vault                 │    [Open Computers]
                        │
 On atlas ▾             │
  Programs              │

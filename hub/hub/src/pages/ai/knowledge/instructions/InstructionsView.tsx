@@ -13,11 +13,13 @@
 // the FormFooter, a Section for Compare.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  Band, Button, CodeBlock, ComputerRequired, ConfirmDialog, DetailPage, ErrorState, Facts, Form, FormFooter, FormSection, LeaveGuard, Section,
-  IconButton, SettingSwitch, Skeleton, StatusPill, TextButton, TextField, diffRows, useContainerNarrow, useStrings,
+  Band, Button, CodeBlock, ComputerRequired, ConfirmDialog, DetailPage, Disclosure, ErrorState, Facts, Form, FormFooter, FormSection, LeaveGuard, RowNote, Section,
+  IconButton, RestartFrame, SettingSwitch, Skeleton, TextButton, TextField, diffRows, useContainerNarrow, useStrings,
 } from '@kit';
 import { useCurrentComputer } from '@core';
 import { useAiRealm } from '../../aiRealm';
+import { pageFaq } from '../../faq';
+import aiStrings from '../../strings.en.json';
 import { instructionsApi } from './api';
 import { type InstructionsAt, useInstructionsAt } from './data';
 import { createEditStore, type EditStore, type EditView } from './edit';
@@ -57,7 +59,7 @@ function Edit({ id, at }: { id: string; at: InstructionsAt }) {
   const header = { title: t('title'), subtitle: t('subtitle') };
   if (v.load === 'failed') {
     const e = v.loadError;
-    if (routeMissing(e)) return <DetailPage header={header} state={{ kind: 'notHere', icon: 'warn', title: t('old.title'), body: t('old.body') }}>{null}</DetailPage>;
+    if (routeMissing(e)) return <DetailPage header={header}><RestartFrame target={at.target} icon="warn" title={t('old.title')} body={t('old.body')} onReady={() => store.load()} secondary={() => <Button chip={false} onPress={() => void store.load()}>{t('refresh')}</Button>} /></DetailPage>;
     return <DetailPage header={header}><ErrorState title={t('failed')} error={e} onRetry={() => void store.load()} /></DetailPage>;
   }
   if (v.load === 'loading' || !v.base) {
@@ -71,20 +73,21 @@ function Edit({ id, at }: { id: string; at: InstructionsAt }) {
 }
 
 function Shown({ t, v, store }: { t: T; v: EditView; store: EditStore }) {
-  const base = v.base!;
+  // What agents get is what is saved, never the edit: a switch or text not saved yet changes nothing for them.
+  const effect = effectOf(v.base ?? v.draft);
   const narrow = useContainerNarrow(480);
   const [reloadAsk, setReloadAsk] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [leave, setLeave] = useState<{ proceed: () => void; reset: () => void } | null>(null);
   const locked = v.save === 'saving' || v.save === 'unsure' || v.save === 'conflict' || v.reading;
   const dropAsk = () => (v.dirty ? setReloadAsk(true) : void store.reload());
+  const { items } = pageFaq(useStrings(aiStrings));
   return (
     <DetailPage
+      faq={{ items, on: 'instructions' }}
       header={{
         title: t('title'),
         subtitle: t('subtitle'),
-        // What is saved, never the draft: the pill says what agents get now.
-        meta: <StatusPill tone={base.enabled ? 'ok' : 'neutral'} dot>{t(base.enabled ? 'state.on' : 'state.off')}</StatusPill>,
         actions: <IconButton icon="reload" label={t('refresh')} onPress={dropAsk} isDisabled={locked} />,
       }}
       notice={<Notice t={t} v={v} store={store} onDrop={dropAsk} onAbandon={() => setAbandonAsk(true)} />}
@@ -92,9 +95,10 @@ function Shown({ t, v, store }: { t: T; v: EditView; store: EditStore }) {
       <LeaveGuard active={v.dirty || v.save === 'unsure'} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
       {v.save === 'conflict' && v.theirs && <Compare t={t} v={v} />}
       <Form onSubmit={() => void store.save()} busy={v.save === 'saving'} locked={locked}>
+        {/* On and with a text, the switch says it all; off or empty, the line under it says what agents get (as saved). */}
         <SettingSwitch
           label={t('switch.label')}
-          help={t(`effect.${effectOf(v.draft)}`)}
+          help={effect === 'given' ? undefined : t(`effect.${effect}`)}
           isSelected={v.draft.enabled}
           onChange={(on) => store.setEnabled(on)}
           isDisabled={locked}
@@ -102,13 +106,14 @@ function Shown({ t, v, store }: { t: T; v: EditView; store: EditStore }) {
         <FormSection label={t('text.label')}>
           <TextField
             label={t('text.label')}
-            description={t('effect.running')}
+            placeholder={t('text.example')}
             multiline
-            rows={narrow ? 7 : 8}
+            rows={narrow ? 9 : 14}
             value={v.draft.text}
             onChange={(text) => store.setText(text)}
             isDisabled={locked}
           />
+          <Disclosure title={t('when.title')}><RowNote>{t('when.body')}</RowNote></Disclosure>
         </FormSection>
         {(v.dirty || v.save === 'saving' || v.save === 'saved') && v.save !== 'conflict' && (
           <FormFooter

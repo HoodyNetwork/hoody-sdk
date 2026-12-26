@@ -5,12 +5,18 @@
 // read, and closes. overlays.tsx mounts it; kit/states/statusline.spec.ts reads it.
 // Beside it, a conversation's ActivityLine (kit/agent/ActivityLine, #activity-line): Next state walks it from empty
 // through a message on its way, the agent at work with a count after the words and Stop at the end, something that waits
-// on the person, and a lost connection, and back to empty; the line keeps its height in every state.
+// on the person, and a lost connection, and back to empty; the line keeps its height in every state. Above it a picture in the
+// kit's LiveMark: its pixels walk while the agent is at work. Under it the time a task still takes (kit/agent/live/LiveTime), with
+// where that comes from behind a press.
 import { useState } from 'react';
 import { ActivityLine, type ActivityTone } from '../agent/ActivityLine';
+import liveStrings from '../agent/live/LiveStatus.strings.en.json';
+import { LiveTime } from '../agent/live/LiveTime';
+import { LiveMark } from '../agent/LiveMark';
 import { StatusSlot } from '../agent/StatusSlot';
 import { useSteadyPhase } from '../agent/steadyPhase';
 import { Button } from '../controls/Button';
+import { IconMark } from '../data/Marks';
 import { AnatomySection } from '../layouts/anatomy/Section';
 import { Stack } from '../layouts/Stack';
 import { PanelHint } from '../states/PanelSummary';
@@ -49,6 +55,7 @@ const LINE_STATES = ['empty', 'sending', 'working', 'waiting', 'offline'] as con
 
 export function ActivityLinePieces() {
   const t = useStrings(strings);
+  const live = useStrings(liveStrings);
   const [i, setI] = useState(0);
   const k = LINE_STATES[i % LINE_STATES.length];
   const tone: ActivityTone = k === 'waiting' ? 'wait' : k === 'offline' ? 'warn' : 'busy';
@@ -58,12 +65,14 @@ export function ActivityLinePieces() {
         <Button variant="secondary" onPress={() => setI((n) => n + 1)}>
           {t('a.next')}
         </Button>
+        <LiveMark on={k === 'working'} size="md"><IconMark icon="logo" tone="verdict" /></LiveMark>
         <ActivityLine
           words={k === 'sending' ? t('a.sending') : k === 'working' ? t('a.working') : k === 'waiting' ? t('a.waiting') : k === 'offline' ? t('a.offline') : null}
           tone={tone}
           meta={k === 'working' ? t('a.meta') : null}
           end={k === 'working' || k === 'waiting' ? <Button size="sm" variant="ghost" data-bare-words="" onPress={() => setI(0)}>{t('a.stop')}</Button> : undefined}
         />
+        <PanelHint><LiveTime eta={{ running: '', left: live('left.late'), why: live('why.guess') }} /></PanelHint>
       </Stack>
     </AnatomySection>
   );

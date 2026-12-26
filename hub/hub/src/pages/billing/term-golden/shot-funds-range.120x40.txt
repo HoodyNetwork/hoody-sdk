@@ -18,21 +18,21 @@ On atlas ▾             │ │                                            │ 
  Notes                 │
  AI    Waiting for you │ [$50] [$100]
  VMs                   │
-                       │
-                       │   Payment method                                                               Balance after
-                       │   Card                                                                         —
-                       │
+                       │ Payment method                                                                   Balance after
+                       │ Card                                                                             —
                        │ You add                                                                                      —
                        │ Wallet balance now                                                                      $42.50
-Account                │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Plans & Billing       │ Balance after                                                                                —
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Balance after                                                                                —
+Account                │
+▌Plans & Billing       │ ▸ How does adding funds work?
  Referrals             │
- Keys and tokens       │ ▸ How does adding funds work?
- API                   │
- Notifications      26 │ │
- Account               │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
-                       │ │  agree to the Terms of Service and the Privacy Policy.
- + Rent servers        │ │
+ Keys and tokens       │ │
+ API                   │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
+ Notifications      26 │ │  agree to the Terms of Service and the Privacy Policy.
+ Account               │ │
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

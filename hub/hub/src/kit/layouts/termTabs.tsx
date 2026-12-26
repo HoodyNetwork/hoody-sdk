@@ -6,6 +6,8 @@
 // wider than its room shows the run of tabs around the open one, with "‹ n" / "n ›" counting the tabs out of view.
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Box, Text, useBoxSize, useFocusable, type Key } from '../../term/prim';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { TAB_MORE_CELLS, tabWindow } from '../controls/Tabs.pure';
 import { useFocusSem } from './termParts';
 import { TabRule, TAB_LEAD_CELLS, TabFace, tabUnder, tabFaceCells, useHoverFill } from '@term/kit';
@@ -53,6 +55,8 @@ export function TabStrip({ items, value, onChange, label }: { items: readonly Ta
   // A later selection of another tab (the page's own, or the page replacing the move's) ends a move still waiting.
   useEffect(() => { if (wanted.current !== null && value !== wanted.current) wanted.current = null; }, [value]);
   const onKey = (from: string) => (k: Key): boolean => {
+    // `g` came just before: `l` and `h` name the page to go to (Logs, Home), and move no tab.
+    if (jumpTakes(hubKey(k).key)) return false;
     const i = usable.findIndex((x) => x.id === from);
     if (k.name === 'right' || k.name === 'l') { go(usable[(i + 1) % usable.length]); return true; }
     if (k.name === 'left' || k.name === 'h') { go(usable[(i - 1 + usable.length) % usable.length]); return true; }

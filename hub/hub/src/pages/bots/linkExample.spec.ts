@@ -9,6 +9,8 @@ import strings from './strings.en.json';
 const LINK = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=link';
 const KINDS = ['chat', 'openai', 'anthropic', 'mcp', 'skill'] as const;
 
+const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
+
 async function open(page: Page, scheme: 'light' | 'dark') {
   await page.emulateMedia({ colorScheme: scheme });
   await gotoHub(page, LINK, { state: 'idle' });
@@ -31,18 +33,26 @@ async function checkTab(page: Page) {
   await noSideScroll(page);
   // Red only inside menus and dialogs: none of the tab's own buttons is a danger button.
   expect(await page.locator('main [data-variant="danger"], main [data-variant="dangerSolid"]').filter({ visible: true }).count(), 'no red button on the tab').toBe(0);
-  const table = page.getByRole('table', { name: strings['addr.title'] });
+  // Wide, a row per address; on a phone a line per address that opens (data-door), the chat page's open from the start.
   for (const k of KINDS) {
-    const row = table.getByRole('row', { name: new RegExp(strings[`addr.kind.${k}`]) });
-    await expect(row.getByRole('button', { name: `Copy the ${strings[`addr.kind.${k}`]} address` })).toBeVisible();
+    const place = onPhone(page) ? page.locator(`[data-door="${k}"]`) : page.getByRole('table', { name: strings['addr.title'] }).getByRole('row', { name: new RegExp(strings[`addr.kind.${k}`]) });
+    await expect(place.getByRole('button', { name: `Copy the ${strings[`addr.kind.${k}`]} address` })).toBeVisible();
+    if (onPhone(page)) await expect(place.getByRole('button', { expanded: k === 'chat' })).toBeVisible();
   }
   expect(await cut(page, '#bot-link-addresses', '[data-row-actions] button'), 'no Copy is cut').toEqual([]);
 }
 
 async function checkDoor(page: Page) {
-  const row = page.getByRole('table', { name: strings['addr.title'] }).getByRole('row', { name: new RegExp(strings['addr.kind.openai']) });
-  await row.getByRole('button', { name: 'Row actions' }).click();
-  await page.getByRole('menuitem', { name: new RegExp(`^How to use the ${strings['addr.kind.openai']} address`) }).click();
+  const how = new RegExp(`^How to use the ${strings['addr.kind.openai']} address`);
+  if (onPhone(page)) {
+    const line = page.locator('[data-door="openai"]');
+    await line.getByRole('button', { expanded: false }).click();
+    await line.getByRole('button', { name: how }).click();
+  } else {
+    const row = page.getByRole('table', { name: strings['addr.title'] }).getByRole('row', { name: new RegExp(strings['addr.kind.openai']) });
+    await row.getByRole('button', { name: 'Row actions' }).click();
+    await page.getByRole('menuitem', { name: how }).click();
+  }
   const d = page.getByRole('dialog', { name: `${strings['addr.kind.openai']} address` });
   await expect(d).toBeVisible();
   for (const k of ['curl', 'openai'] as const) await expect(d.getByRole('heading', { name: strings[`connect.kind.${k}`] })).toBeVisible();

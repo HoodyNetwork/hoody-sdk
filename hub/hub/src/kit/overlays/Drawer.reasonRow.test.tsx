@@ -1,12 +1,13 @@
 // Vitest: on a phone (and a narrow drawer) the structured footer's reason line takes its own row above the buttons
 // (Cancel and the primary share the row under it), never a row with Cancel while the primary sits alone on top. The
 // reason lives in the Outcome slot, and that slot is the part the phone block gives a whole row and orders first.
-import { render, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Button } from '../controls/Button';
 import { Drawer } from './Overlays';
+import strings from './strings.en.json';
 
 const css = readFileSync(path.join(import.meta.dirname, 'Drawer.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 /** The body of the first `@media (width < 600px)` block (to its matching brace). */
@@ -46,5 +47,25 @@ describe('Drawer footer reason row', () => {
 
   it('a narrow drawer does the same', () => {
     expect(css).toMatch(/\.drawer\[data-narrow\] \.outcome:not\(:empty\),\s*\.drawer\[data-narrow\] \.askText\s*\{[^}]*flex-basis:\s*100%/);
+  });
+});
+
+describe('Drawer: why it stays open', () => {
+  it('Escape while busy puts the line between the body and the footer, as tall as its text and on the body inset', () => {
+    render(
+      <Drawer resizeKey="t-waits-row" isOpen onOpenChange={() => undefined} title="Buy" busy primary={<Button variant="primary">Confirm</Button>}>
+        body
+      </Drawer>,
+    );
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.keyUp(dialog, { key: 'Escape' });
+    const line = within(dialog).getByText(strings.busyHint, { selector: 'p' });
+    expect(line.previousElementSibling).toHaveAttribute('data-drawer-body');
+    expect(line.nextElementSibling?.tagName).toBe('FOOTER');
+    expect(line.className).toContain('waits');
+    const rule = /\.waits\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/flex:\s*none/);
+    expect(rule).toMatch(/padding-inline:\s*var\(--surface-inset\)/);
   });
 });

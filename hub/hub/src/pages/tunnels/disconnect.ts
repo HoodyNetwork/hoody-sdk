@@ -4,8 +4,10 @@
 // Contract, in plain words:
 //   - 202 (core: done): the kit started closing the session. The page keeps a "Disconnecting" mark for that computer and
 //     session in this tab (module memory: it survives leaving the page and coming back, a reload drops it and the live
-//     list is the truth). The mark ends when a read after it no longer lists the session or a listener it owns; after
-//     STILL_MS still listed it reads "Still listed", with Check again (a refresh) and Disconnect offered again.
+//     list is the truth). The mark ends when a read after it no longer lists the session or a listener it owns. Once a
+//     read made STILL_MS or more after the answer still lists it (never by the clock alone: with every refresh failing,
+//     the list shown is from before the close), it reads "Still listed", with Check again (a refresh) and Disconnect
+//     offered again.
 //   - 404 SESSION_NOT_FOUND: "Already disconnected", then a refresh; never shown as a failure.
 //   - A lost answer (timeout, network, 5xx; core: pending): core holds the change under DISCONNECT_LOCK (it survives a
 //     reload) and refuses another send of it. The session says "May have disconnected" with Check again, which only
@@ -127,7 +129,6 @@ export function useDisconnect(o: { computer: string; target: Target | null; snap
   useSyncExternalStore(subscribe, () => version, () => version);
   useChangesVersion();
   const { computer, target, snap } = o;
-  const [, tick] = useState(0);
   const [checking, setChecking] = useState<ReadonlySet<string>>(() => new Set());
   const held = holdsOn(computer);
   const heldRef = useRef(held);
@@ -153,16 +154,6 @@ export function useDisconnect(o: { computer: string; target: Target | null; snap
       all.clear();
     };
   }, []);
-
-  const now = Date.now();
-  // Re-render when the oldest "Disconnecting" mark of this computer turns "Still listed".
-  let next = Infinity;
-  for (const [k, m] of marks) if (m.kind === 'closing' && k.startsWith(computer + '|') && m.at + STILL_MS > now) next = Math.min(next, m.at + STILL_MS);
-  useEffect(() => {
-    if (next === Infinity) return;
-    const id = setTimeout(() => tick((n) => n + 1), Math.max(0, next - Date.now()) + 50);
-    return () => clearTimeout(id);
-  }, [next]);
 
   const check = useCallback(
     async (id: string): Promise<void> => {
@@ -319,8 +310,9 @@ export function useDisconnect(o: { computer: string; target: Target | null; snap
     const k = keyOf(computer, id);
     const mark = marks.get(k);
     const h = held.get(id);
-    const state = disconnectState({ sending: sending.has(k), pending: !!h, mark, now });
-    const listedLate = !!h && !!snap && snap.at - h.at >= STILL_MS && stillListed(id, snap.tunnels, snap.bindings) === true;
+    const listedAt = snap && stillListed(id, snap.tunnels, snap.bindings) === true ? snap.at : undefined;
+    const state = disconnectState({ sending: sending.has(k), pending: !!h, mark, listedAt });
+    const listedLate = !!h && listedAt !== undefined && listedAt - h.at >= STILL_MS;
     return {
       state,
       ...(mark?.kind === 'failed' ? { error: mark.error, notSent: mark.notSent } : {}),

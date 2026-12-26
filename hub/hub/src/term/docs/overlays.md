@@ -122,6 +122,8 @@ was placed. `tab(back?)` moves the focus inside the layer.
 
 - `useLayerCount()`: how many layers are open. The shell uses it to make the page's `FocusRoot` inactive.
 - `useGlobalKey(handler)`: a key handler ahead of every layer. For the shell only.
+- `useKeySeen(handler)`: told of every key press before anything takes it, and takes none. For something that waits and
+  is called off by any other key.
 - `useEnteredKeys`: for a surface that is always drawn but takes keys only after it was entered. The toast stack.
 - `Above` and `TOP_Z`: a portal for something above every layer that is not a layer.
 

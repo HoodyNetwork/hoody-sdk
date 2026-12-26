@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { alive, capture, providers, refusal, useRunner, type HeldChange, type Target } from '@core';
 import {
-  Button, Checkbox, CheckboxGroup, ConfirmDialog, Drawer, FormSection, ModelChooser, Notice, Outcome,
-  SettingRow, TextField, useClaudePlan, useModelCatalogue, useShellData, useStrings,
+  Button, Checkbox, CheckboxGroup, ConfirmDialog, Drawer, FormSection, ModelChooser, Outcome,
+  RestartLine, SettingRow, TextField, useClaudePlan, useModelCatalogue, useShellData, useStrings,
 } from '@kit';
 import { DECIDE, idText } from '../logic';
 import { agentCreateBody, agentNameValid, AGENT_CREATE_LOCK, type AgentCreate, type AgentDraft } from './create';
@@ -57,8 +57,11 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
   const badRequest = error?.status === 400 && error.code === 'bad_request';
   const modelProblem = !!body.frontmatter.model && !providers.judge(choice, body.frontmatter.model, models.evidence, models.scope, rules).ok;
   const toolProblem = body.frontmatter.tools?.some((id) => !tools.data?.some((tool) => tool.name === id));
-  const reason = (unsupported && t('create.unsupported')) || (!body.name && t('create.enterName')) || nameError ||
+  // What the footer says is missing, one short line (a name the rule refuses is explained at its field); nothing goes out
+  // while there is any, nor to a computer whose agent cannot create agents (the outcome says that one).
+  const missing = (!body.name && t('create.enterName')) || (nameError && t('create.fixName')) ||
     (modelProblem && t('create.modelProblem')) || (toolProblem && t('create.toolsProblem')) || '';
+  const off = unsupported || missing !== '';
   const waiting = runner.outcome?.kind === 'pending';
   const locked = runner.busy || waiting;
   const set = (key: keyof AgentDraft) => (value: string) => {
@@ -67,7 +70,7 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
     setDraft((previous) => ({ ...previous, [key]: value }));
   };
   const create = async () => {
-    if (sending.current || locked || reason) return;
+    if (sending.current || locked || off) return;
     const ctx = capture(target);
     sending.current = true;
     try {
@@ -105,25 +108,28 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
         isOpen
         onOpenChange={(open) => { if (!open) onClose(); }}
         title={t('create.open')}
+        subtitle={t('create.subtitle')}
         height="fit"
         busy={runner.busy || checking}
         dirty={Object.values(draft).some(Boolean) && !waiting}
-        reason={!waiting && reason && !unsupported ? reason : undefined}
-        primary={waiting ? undefined : <Button variant="primary" onPress={() => void create()} isDisabled={Boolean(reason)} busy={runner.busy}>{t('create.submit')}</Button>}
+        reason={!waiting && !unsupported && missing ? missing : undefined}
+        primary={waiting ? undefined : <Button variant="primary" onPress={() => void create()} isDisabled={off} busy={runner.busy}>{t('create.submit')}</Button>}
         secondary={waiting && shownHold ? <Button onPress={() => setConfirmHold(shownHold)}>{t('create.stop')}</Button> : undefined}
         outcome={runner.outcome ? (
           <Outcome outcome={runner.outcome} error={error} wrap
             detail={waiting ? t('create.checkHelp', { name: heldName })
-              : unsupported ? t('create.unsupported')
+              // Create is the person's again after the restart: the refusal goes, what was typed stays.
+              : unsupported ? <RestartLine target={target} onReady={() => runner.reset()}>{t('create.unsupported')}</RestartLine>
               : badRequest ? taken.includes(body.name) ? t('create.nameTaken') : t('create.invalid')
               : undefined}
             onCheck={waiting ? () => void check() : undefined} checking={checking} />
         ) : undefined}
       >
         <FormSection>
-          <TextField label={t('create.name')} value={draft.name} maxLength={128} onChange={set('name')} errorMessage={nameError || undefined} isRequired isDisabled={locked} />
-          <TextField label={t('create.description')} value={draft.description} onChange={set('description')} isDisabled={locked} />
-          <TextField label={t('create.instructions')} value={draft.instructions} onChange={set('instructions')} multiline rows={4} isDisabled={locked} />
+          {/* The name's rule stands under it from the start, not only after a mistake; each box shows an example of what goes in. */}
+          <TextField label={t('create.name')} value={draft.name} maxLength={128} onChange={set('name')} description={t('create.nameHelp')} placeholder={t('create.nameExample')} errorMessage={nameError || undefined} isRequired isDisabled={locked} />
+          <TextField label={t('create.description')} value={draft.description} onChange={set('description')} placeholder={t('create.descriptionExample')} isDisabled={locked} />
+          <TextField label={t('create.instructions')} value={draft.instructions} onChange={set('instructions')} placeholder={t('create.instructionsExample')} multiline rows={4} isDisabled={locked} />
         </FormSection>
         <FormSection>
           <SettingRow label={t('create.model')} actions={
@@ -131,8 +137,9 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
           }>
             {draft.model ? <code>{idText(draft.model)}</code> : t('ov.modelInherits')}
           </SettingRow>
-          <SettingRow label={t('create.tools')} help={t('create.toolsHelp')} actions={
-            <Button size="sm" onPress={() => setToolOpen((open) => !open)} isDisabled={locked} aria-expanded={toolOpen}>{t('create.chooseTools')}</Button>
+          <SettingRow label={t('create.tools')} info={t('create.toolsHelp')} actions={
+            // While the computer's tools are read the button works (its busy mark); the list opens under the row when they are in.
+            <Button size="sm" onPress={() => setToolOpen((open) => !open)} isDisabled={locked} busy={toolOpen && tools.isPending} aria-expanded={toolOpen}>{t('create.chooseTools')}</Button>
           }>
             {body.frontmatter.tools ? tt('after.count', { count: body.frontmatter.tools.length }) : t('create.allTools')}
           </SettingRow>
@@ -144,7 +151,7 @@ export function NewAgent({ target, realm, taken, onClose, onCreated, onRefresh }
                 return <Checkbox key={name} value={name} label={key in nameStrings ? tn(key as keyof typeof nameStrings) : name} />;
               })}
             </CheckboxGroup>
-          ) : tools.isPending ? <Notice>{tt('loading')}</Notice> : (
+          ) : tools.isPending ? null : (
             <Outcome outcome={{ kind: 'failed' }} detail={tt('catalogueFailed')} error={tools.error}
               onRetry={() => void tools.refetch()} />
           ))}

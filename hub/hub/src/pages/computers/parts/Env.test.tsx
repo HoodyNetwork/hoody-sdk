@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
+import overlays from '@kit/overlays/strings.en.json';
 import type * as Core from '@core';
 import page from '../page';
 import pageStrings from '../strings.en.json';
@@ -171,6 +172,14 @@ describe('computers: environment variables, the rules (pure)', () => {
     expect(bad([{ key: '#B', value: 'v' }]).problem?.code).toBe('envKeyShape');
     expect(bad([], { A: { kind: 'replace', value: '' } }).problem).toEqual({ code: 'envValueEmpty', name: 'A' });
   });
+  it('a name has at most 100 characters, as the API takes it: a longer one is never sent, new or already stored', () => {
+    const fits = 'N'.repeat(100);
+    const long = 'N'.repeat(101);
+    expect(planOf([], {}, [{ key: fits, value: 'v' }])).toEqual({ steps: [{ act: 'set', name: fits, value: 'v', fresh: true }], problem: null });
+    expect(planOf([], {}, [{ key: long, value: 'v' }])).toEqual({ steps: [], problem: { code: 'envKeyLong', name: long } });
+    for (const e of [{ kind: 'replace', value: 'v' }, { kind: 'remove' }] as const) expect(planOf([long], { [long]: e }, [])).toEqual({ steps: [], problem: { code: 'envKeyLong', name: long } });
+    expect(pageStrings['create.error.envKeyLong']).toContain('100');
+  });
   it('a lost send is shown only by what a read can tell', () => {
     const read = (names: string[]) => [[{ computer: 'c1', names, syncing: false }]];
     expect(stepProved({ computer: 'c1', act: 'remove', name: 'A' }, read(['B']))).toBe('applied');
@@ -300,6 +309,41 @@ describe('computers: environment variables form', () => {
     await waitFor(() => expect(save(d)).toBeEnabled());
   }, 60000);
 
+  it('a lost answer with changes not sent: closing asks first, and Keep editing keeps them', async () => {
+    api.mode = { API_KEY: 'lost' };
+    const d = await start();
+    await askRemove(d, 'API_KEY');
+    await askRemove(d, 'DB_URL');
+    await waitFor(() => expect(save(d)).toBeEnabled());
+    await userEvent.click(save(d));
+    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['env.rep.notSent'], { names: 'DB_URL' })), { timeout: 8000 });
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: overlays.keepEditing }));
+    expect(d).toBeInTheDocument();
+    expect(sent()).toEqual(['DELETE API_KEY']);
+  }, 40000);
+
+  it('a lost answer with nothing left unsent: closing asks nothing', async () => {
+    api.mode = { API_KEY: 'lost' };
+    const d = await start();
+    await askRemove(d, 'API_KEY');
+    await waitFor(() => expect(save(d)).toBeEnabled());
+    await userEvent.click(save(d));
+    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['env.wait.remove'], { name: 'API_KEY' })), { timeout: 8000 });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
+  }, 40000);
+
+  it('an added row left empty is nothing to lose: closing asks nothing', async () => {
+    const d = await start();
+    await userEvent.click(within(d).getByRole('button', { name: strings['env.add.more'] }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
+    expect(api.sends).toEqual([]);
+  }, 40000);
+
   it('closing the form drops a typed value: opened again, it is not there', async () => {
     const d = await start();
     await askNewValue(d, 'API_KEY');
@@ -311,5 +355,16 @@ describe('computers: environment variables form', () => {
     expect(within(again).queryByLabelText(interpolate(strings['env.newValue'], { name: 'API_KEY' }))).toBeNull();
     expect([...document.querySelectorAll('input, textarea')].some((x) => (x as HTMLInputElement).value.includes('typed-secret'))).toBe(false);
     expect(api.sends).toEqual([]);
+  }, 40000);
+
+  it('a stored name too long for the API\'s address is shown with the reason, without the presses it would refuse', async () => {
+    const long = 'N'.repeat(101);
+    api.vars = { API_KEY: 'sekret-one', [long]: 'sekret-long' };
+    const d = await start();
+    expect(within(d).getByText(long)).toBeInTheDocument();
+    expect(within(d).getByText(strings['env.longName'])).toBeInTheDocument();
+    expect(within(d).getAllByRole('button', { name: strings['env.replace'] })).toHaveLength(1);
+    expect(within(d).queryByRole('button', { name: interpolate(strings['env.remove'], { name: long }) })).toBeNull();
+    expect(within(d).getByRole('button', { name: interpolate(strings['env.remove'], { name: 'API_KEY' }) })).toBeInTheDocument();
   }, 40000);
 });

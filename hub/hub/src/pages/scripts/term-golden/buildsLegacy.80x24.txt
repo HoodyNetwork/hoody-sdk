@@ -8,9 +8,9 @@
   atlas                                                                       █
   1 hour ago                                                                  █
   [Open] [⋯]                                                                  █
-  Every Monday at 9:00, count last week's new signups and post the total      ▀
-  ● Building Running a code check
-  atlas
+  Every Monday at 9:00, count last week's new signups and post the total      █
+  ● Building Running a code check                                             █
+  atlas                                                                       ▀
   3 minutes ago
   [Open] [⋯]
 

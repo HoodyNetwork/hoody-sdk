@@ -2,6 +2,7 @@
 // request, whatever the controls drew. Here the answer turns to "unsure" with no redraw of the tab (controls stay on,
 // open questions stay open), so only that check can stop the send: take, a confirmed restore and a confirmed delete.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.snap and calls its states(), so it must start the cycle.
 import './fixtures';
@@ -24,7 +25,7 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
 const STOPPED = '/vms/win11?tab=snapshots';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
-const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
+const dialog = (name: string) => findDialog({ name }, WAIT);
 const snapRow = async (label = 'clean-install') => (await screen.findByText(label, undefined, WAIT)).closest('li') as HTMLElement;
 async function openSnapMenu(label = 'clean-install') {
   const row = await snapRow(label);

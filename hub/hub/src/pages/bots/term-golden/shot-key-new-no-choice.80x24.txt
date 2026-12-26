@@ -1,0 +1,24 @@
+ New key                                                              [× Close]
+ One key per person or program makes access easy to revoke.
+ ──────────────────────────────────────────────────────────────────────────────
+ Name                                                                         █
+ ┃ default                                                                    █
+ Up to 32 letters, digits, spaces, dots, dashes or underscores.               █
+                                                                              █
+ ! Full access: whoever holds this key can use your computer as you do, your  █
+   files and your sign-in included.                                           █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Where and when can this key be used?                                         █
+ Limit by IP address or expiry date.                                          █
+                                                                              █
+ Allowed addresses
+ │ 203.0.113.7, 198.51.100.0/24
+
+
+ IPv4 addresses or ranges, one per line or separated by commas (up to 32).
+ Empty means any address can use it.
+ [Add my IP]
+
+ Expires on
+ ──────────────────────────────────────────────────────────────────────────────
+                                                            [Cancel]  Make key

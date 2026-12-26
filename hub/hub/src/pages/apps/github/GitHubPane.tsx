@@ -21,6 +21,7 @@ import { AddressCard, LibraryView, START, categoryTint, useLibrary, type Browse 
 import { readInput, type LibraryProgram } from './library';
 import { BlockActions, Ready } from './Ready';
 import { keyFor, readyOf } from './ready';
+import { OldAgentWords } from './readyParts';
 import { useLaunchComputer } from '../data';
 import type { Apps } from '../launch/useApps';
 import { BY, admitOn, heldHandle, lockFor } from './held';
@@ -208,7 +209,7 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is the trigger
   }, [readyKey]);
   const notReady = (b: Block) => t(b.key === 'stopped' ? 'gh.notReady.stopped' : b.key === 'starting' ? 'gh.notReady.starting' : 'gh.notReady.computerFailed', { computer });
-  const shownBlock = preStart && snap?.block ? { text: t(`gh.block.${snap.block.key}`, { computer }), notSent: true, act: snap.block } : known ? { text: notReady(known), act: known } : null;
+  const shownBlock = preStart && snap?.block ? { text: t(`gh.block.${snap.block.key}`, { computer }), notSent: true, act: snap.block, on: on ?? null } : known ? { text: notReady(known), act: known, on: on ?? null } : null;
   const backToLibrary = () => {
     dropUnsent();
     setFocusOn(null);
@@ -377,7 +378,7 @@ export function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: {
         />
       ) : null}
       {why && s.unknown && s.phase === 'unknown' ? <DismissLine t={t} why={why} check={!away} /> : null}
-      {s.phase === 'blocked' || s.phase === 'notSent' || (s.phase === 'failed' && s.block) ? <BlockView t={t} s={s} r={r} computer={computer} /> : null}
+      {s.phase === 'blocked' || s.phase === 'notSent' || (s.phase === 'failed' && s.block) ? <BlockView t={t} s={s} r={r} computer={computer} on={on} /> : null}
       {(s.phase === 'failed' && !s.block) || s.phase === 'cancelled' || s.phase === 'interrupted' ? (
         <OutcomeBanner
           // noDetails: the agent ended its own turn; there is no rejection, only its outcome
@@ -528,7 +529,7 @@ function RunGate({ t, s, r, armed }: { t: T; s: Snapshot; r: GitHubRun; armed: (
   );
 }
 
-function BlockView({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; computer: string }) {
+function BlockView({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun; computer: string; on: Target }) {
   const go = useGo();
   const programs = usePageLink('programs');
   const computers = usePageLink('computers');
@@ -540,7 +541,8 @@ function BlockView({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; com
         // noDetails: the agent's answers are Ask's (@ask/io), not core rejections; Ask's readView/errorView already map them to the sentence shown
         kind={s.phase === 'failed' ? 'failed' : 'not_sent'}
         title={t(s.phase === 'blocked' ? 'gh.blocked' : 'gh.notSent')}
-        body={t(`gh.block.${b.key}`, { computer })}
+        // After a session was made without its limits (`failed`) this run cannot go on: no restart is offered behind it.
+        body={b.key === 'unsupported' && s.phase !== 'failed' ? <OldAgentWords on={on} onReady={() => r.retry()}>{t('gh.block.unsupported', { computer })}</OldAgentWords> : t(`gh.block.${b.key}`, { computer })}
       />
       <div className={g.row}>
         {b.act === 'retry' ? (
@@ -560,7 +562,7 @@ function BlockView({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; com
         ) : null}
         {/* The create form is a place in the Hub's Computers page; no button when this load hides Computers. */}
         {b.key === 'unreachable' && computers ? (
-          <Button variant="secondary" onPress={() => (computers.kind === 'hub' ? go(computerLinks.create) : followPageLink(computers, go))}>
+          <Button variant="secondary" icon="plus" onPress={() => (computers.kind === 'hub' ? go(computerLinks.create) : followPageLink(computers, go))}>
             {t('gh.newComputer')}
           </Button>
         ) : null}

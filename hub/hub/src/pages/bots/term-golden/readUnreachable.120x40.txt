@@ -10,18 +10,18 @@
  Vault                 │    The Hub couldn’t check any of the running computers for Bots.
                        │
 On atlas ▾             │
- Programs              │  Questions
- Schedules             │  ▸ What is a Bot, and where does it run?
- Scripts               │  ▸ What is the default Bot of a realm?
- Logs                  │  ▸ What is a link, and what do keys do?
- Tunnels               │  ▸ What do Other websites (CORS) and the call limits mean?
- Notes                 │  ▸ What does Allow everything do, and what does mixed mean?
- AI    Waiting for you │  ▸ Who becomes the owner of a chat app, and how do others join?
- VMs                   │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
-                       │  ▸ What is the file that Save as HTML makes?
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
 Account                │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,7 +3,7 @@
  You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
  │     Pay on the provider's page.    │ │     Choose the coin on the         │
- │     Your wallet gets exactly what  │ │     provider's page. Credited      │▄
+ │     Your wallet gets exactly what  │ │     provider's page. Credited      │
  │     you pay once the provider      │ │     after the network confirms it; │█
  │     confirms.                      │ │     the settled amount can differ  │█
  │                                    │ │     slightly after fees.           │█
@@ -13,12 +13,12 @@
  │ $ 5.00                                                                  USD█
  From $5.00 to $10,000.00.                                                    █
                                                                               █
- [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]
+ [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]                                 █
 
-
-   Payment method                                              Balance after
-   Card                                                        $13.80
-
+ Payment method                                                  Balance after
+ Card                                                            $13.80
  You add                                                                 $5.00
+ Wallet balance now                                                      $8.80
+ Still needed for Plus                                                   $1.20
  ──────────────────────────────────────────────────────────────────────────────
                                     [Back to checkout]   Continue to payment ⇗

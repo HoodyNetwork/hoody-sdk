@@ -29,6 +29,7 @@
   "bad.noKeepName": "Sin nombre disponible para Conservar ambos",
   "bad.name": "Este nombre no se puede usar en la computadora",
   "bad.deep": "La carpeta tiene demasiados niveles para subir archivos",
+  "bad.folders": "No se pueden subir carpetas. Suelta en su lugar los archivos que contienen.",
   "row.queued": "En espera",
   "row.hashing": "Revisando archivo…",
   "row.sending": "Enviando…",

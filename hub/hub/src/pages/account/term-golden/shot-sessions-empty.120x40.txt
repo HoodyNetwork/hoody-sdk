@@ -15,14 +15,14 @@ On atlas ▾             │  / Search by device or…    Filters ▾           
  Scripts               │
  Logs                  │
  Tunnels               │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
- Notes                 │                                                                                           █
- AI    Waiting for you │  Days signed in                             │ 90                                          █
- VMs                   │  How long an agent stays signed in from     A whole number from 1 to 365. It applies the  █
-                       │  this device.                               next time the agent's sign-in is renewed.     █
+ Notes                 │                                                                                           ▄
+ AI    Waiting for you │  Agents stay signed in for                  │ 90                                          █
+ VMs                   │  How long an agent stays signed in from     1 to 365 days. Applies the next time the sign-█
+                       │  this device.                               in is renewed.                                █
                        │                                                                                           █
                        │                                                                                           █
-                       │  ── Security history ─────────────────────────────────────────────────────────────────────▀
-                       │  Sign-ins over the last 180 days, newest first.
+                       │  ── Security history ─────────────────────────────────────────────────────────────────────█
+                       │  Sign-ins over the last 180 days, newest first.                                           ▀
                        │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
 Account                │
  Plans & Billing       │    Event                                    When ↓       From                 Through

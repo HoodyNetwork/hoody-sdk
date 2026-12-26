@@ -1,10 +1,9 @@
-// Vitest: the billing page's pure rules (money, bonus, payment return, state words, refusals, top-up, plans).
+// Vitest: the billing page's pure rules (money, payment return, state words, refusals, top-up, plans).
 import strings from './strings.en.json';
 import { describe, expect, it } from 'vitest';
 import {
   amountFits,
   attemptWords,
-  bonusView,
   cents,
   centsFromUsd,
   marketWords,
@@ -45,55 +44,6 @@ describe('money', () => {
     expect(normalizeAmount('7')).toBe('7.00');
     expect(normalizeAmount('1e3')).toBeNull();
     expect(normalizeAmount('-4')).toBeNull();
-  });
-});
-
-describe('GitHub bonus', () => {
-  it('draws nothing when the user cannot take part', () => {
-    expect(bonusView(null)).toBeNull();
-    expect(bonusView({ enabled: false })).toBeNull();
-    expect(bonusView({ enabled: true, github_linked: false })).toBeNull();
-  });
-  it('offers a claim, and a failure keeps it as a retry', () => {
-    const st = {
-      enabled: true,
-      github_linked: true,
-      amount_usd: '5.00',
-      github_username: 'octo',
-    };
-    expect(bonusView(st)).toMatchObject({
-      claim: true,
-      retry: false,
-      user: 'octo',
-    });
-    const rate = bonusView(st, { result: 'rate_limited' });
-    expect(rate).toMatchObject({ retry: true, cooling: true });
-    expect(bonusView(st, { result: 'retry' })).toMatchObject({
-      retry: true,
-      cooling: false,
-    });
-  });
-  it('closes the offer on a final answer and on a claimed bonus', () => {
-    const st = { enabled: true, github_linked: true, amount_usd: '5.00' };
-    expect(bonusView(st, { result: 'granted', amount_usd: '5.00' })?.badge?.tone).toBe('ok');
-    expect(bonusView(st, { result: 'offer_ended' })?.claim).toBeUndefined();
-    expect(
-      bonusView({
-        claimed: true,
-        claim: { amount_usd: '5.00', at: '2026-10-01T00:00:00Z' },
-      })?.lines[0]?.k,
-    ).toBe('bonus.ghBonusClaimedOn');
-  });
-});
-
-describe('a malformed claimed flag is never shown as claimed', () => {
-  it('only claimed === true draws the claimed card (the proof reads the same rule)', () => {
-    for (const claimed of ['false', 'true', 1, {}, [], 'yes']) {
-      const v = bonusView({ enabled: true, github_linked: true, amount_usd: '5.00', claimed } as never);
-      expect(v?.badge?.tone).not.toBe('ok');
-      expect(JSON.stringify(v?.lines ?? [])).not.toMatch(/Claimed|Granted/);
-    }
-    expect(bonusView({ claimed: true } as never)?.badge?.tone).toBe('ok');
   });
 });
 
@@ -277,7 +227,7 @@ describe('top-up', () => {
   });
 });
 
-import { autoRenewProves, claimProves } from './data';
+import { autoRenewProves } from './data';
 import { settleEvent } from './settle';
 
 describe('what proves a held change', () => {
@@ -287,11 +237,6 @@ describe('what proves a held change', () => {
     expect(autoRenewProves({ id: 's1', auto_renew: true }, [sub(true)])).toBe('applied');
     expect(autoRenewProves({ id: 'gone', auto_renew: true }, [sub(true)])).toBeUndefined();
     expect(autoRenewProves({ id: 's1', auto_renew: true }, [])).toBeUndefined();
-  });
-  it('bonus: only a claimed offer proves the claim', () => {
-    expect(claimProves(undefined, [[{ claimed: false }]])).toBeUndefined();
-    expect(claimProves(undefined, [[null]])).toBeUndefined();
-    expect(claimProves(undefined, [[{ claimed: true }]])).toBe('applied');
   });
 });
 
@@ -303,7 +248,6 @@ describe('a held money change is freed only by an applied proof', () => {
     const late = { finishedAt: 1, readStartedAt: 1e12 };
     for (const extra of [[], [late]] as const) {
       expect((autoRenewProves as (...a: unknown[]) => unknown)(id, [sub(false)], ...extra)).toBeUndefined();
-      expect((claimProves as (...a: unknown[]) => unknown)(undefined, [[{ claimed: false }]], ...extra)).toBeUndefined();
     }
   });
   it('a missing or malformed field keeps the hold', () => {
@@ -312,14 +256,10 @@ describe('a held money change is freed only by an applied proof', () => {
     expect(autoRenewProves({ id: 's1', auto_renew: 'true' }, [sub('true')])).toBeUndefined();
     expect(autoRenewProves({ id: 'gone', auto_renew: false }, [sub(false)])).toBeUndefined();
     expect(autoRenewProves(id, [])).toBeUndefined();
-    for (const bad of [{}, { claimed: 'true' }, { claimed: 1 }, { claimed: null }, null, undefined])
-      expect(claimProves(undefined, [[bad]])).toBeUndefined();
-    expect(claimProves(undefined, [[]])).toBeUndefined();
   });
   it('the sent value still proves applied', () => {
     expect(autoRenewProves(id, [sub(true)])).toBe('applied');
     expect(autoRenewProves({ id: 's1', auto_renew: false }, [sub(false)])).toBe('applied');
-    expect(claimProves(undefined, [[{ claimed: true }]])).toBe('applied');
   });
 });
 

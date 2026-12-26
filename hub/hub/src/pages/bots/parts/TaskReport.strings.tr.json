@@ -1,0 +1,17 @@
+{
+  "report.done": "Tamamlandı",
+  "report.failed": "Başarısız",
+  "report.stopped": "Durduruldu",
+  "report.showAll": "Tümünü göster",
+  "report.showAllOne": "Tümünü göster: {{title}}",
+  "report.showLess": "Daha az göster",
+  "report.showLessOne": "Daha az göster: {{title}}",
+  "report.open": "Görevi aç",
+  "report.openOne": "Görevi aç: {{title}}",
+  "report.newTab": "Yeni sekmede aç",
+  "report.newTabOne": "Yeni sekmede aç: {{title}}",
+  "report.copy": "Raporu kopyala",
+  "report.cut": "Rapor burada kesildi.",
+  "report.cutOpen": "Rapor burada kesildi. Devamını okumak için görevi açın.",
+  "report.key": "En yeni raporun tümünü veya daha azını göster"
+}

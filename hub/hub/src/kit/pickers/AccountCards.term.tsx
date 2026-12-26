@@ -4,6 +4,7 @@ import type * as Web from './AccountCards';
 
 export const AccountCards: typeof Web.AccountCards = ({ options, id, help, ...props }) => (
   <div id={id}>
-    <RadioGroup {...props} {...(help ? { description: help } : {})} variant="cards" options={options.map((o) => ({ ...o, label: o.title }))} />
+    {/* A press starts a sign-in: the arrows only move, Enter and Space press. */}
+    <RadioGroup {...props} arrowsMove {...(help ? { description: help } : {})} variant="cards" options={options.map((o) => ({ ...o, label: o.title }))} />
   </div>
 );

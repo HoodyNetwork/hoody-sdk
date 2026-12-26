@@ -107,6 +107,25 @@ export function useConn(botKey: string, o: { online: boolean; streamLive: boolea
   return 'ok';
 }
 
+/** When what runs now began, for the line's running time: `found` (the thread's own word, activityState turnStartOf), else when
+ *  this page first saw it. One time for one `run` of one Bot (the turn's id; a message just taken and the turn it starts count
+ *  as one, so the clock does not start again): it only ever moves back, to an earlier start the thread names. null: nothing
+ *  runs. */
+export function useRunStart(botKey: string, run: string | null, found: number | null): number | null {
+  const [held, setHeld] = useState<{ key: string; run: string; at: number } | null>(null);
+  if (run === null) {
+    if (held !== null) setHeld(null);
+    return null;
+  }
+  const same = held !== null && held.key === botKey && (held.run === run || held.run === RUN_TAKEN);
+  const known = same ? held.at : Date.now();
+  const at = found !== null && found < known ? found : known;
+  if (held === null || held.key !== botKey || held.run !== run || held.at !== at) setHeld({ key: botKey, run, at });
+  return at;
+}
+/** The run of a message the Bot has taken, before a read names its turn. */
+export const RUN_TAKEN = 'taken';
+
 /** The line to draw, held steady (activityTiming). Scoped to one Bot: another Bot starts from
  *  nothing in the same render. `target` undefined: the Bot is not read yet (nothing is drawn); its first read is drawn at
  *  once (openLine), later changes by the timing rules. */

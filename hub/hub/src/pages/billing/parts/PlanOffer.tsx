@@ -22,7 +22,7 @@ export function PlanOffer({ t, plan, pick, owned, price, purpose, action, action
       <div className={s.product}>
         <div className={s.machine}><Machine layers={layers} lit={!!pick} /></div>
         <div className={s.copy}>
-          <div className={s.eyebrow}>{pick && <Icon name="sparkle" size="sm" />}<bdi>{eyebrow}</bdi></div>
+          <div className={s.eyebrow}><bdi>{eyebrow}</bdi></div>
           <div className={s.name} role="heading" aria-level={3}><bdi>{title}</bdi></div>
           <div className={s.rate}>
             <bdi className={s.amount} dir="ltr">{price.amount}</bdi>
@@ -39,9 +39,10 @@ export function PlanOffer({ t, plan, pick, owned, price, purpose, action, action
           {figures.map((c) => (
             <div key={c.id} className={s.specCell}>
               <dt className={s.specLabel}>{c.label}</dt>
+              {/* "Up to" is a word of the page's language: it stands on that language's side of the figure, never inside its run. */}
               <dd className={s.specValue}>
+                {c.prefix && <span className={s.specUnit}>{c.prefix} </span>}
                 <bdi dir="ltr">
-                  {c.prefix && <span className={s.specUnit}>{c.prefix} </span>}
                   <span className={s.specFigure}>{c.figure}</span>
                   {c.unit && <span className={s.specUnit}> {c.unit}</span>}
                 </bdi>
@@ -76,7 +77,7 @@ export function Places({ t, places }: { t: T; places: readonly PlanRegion[] }) {
   const { countries, label, count } = offerPlaces(t, places);
   return (
     <Row gap={2} wrap>
-      <Icon name="globe" size="sm" />
+      <Icon name="place" size="sm" />
       <span className={s.flags} role="img" aria-label={label}>
         {countries.map((c) => c.code && <CountryFlag key={c.code} code={c.code} label={c.names} />)}
       </span>
@@ -113,7 +114,7 @@ export function EmailLine({ t, limits }: { t: T; limits: MailPlanLimits | undefi
       {limits && ownDomainsIncluded(limits) && (
         <div data-fact="ownDomain">
           <Row gap={2}>
-            <Icon name="check" size="sm" tone="ok" />
+            <Icon name="at" size="sm" />
             <bdi>{t('plans.emailOwnDomain')}</bdi>
           </Row>
         </div>

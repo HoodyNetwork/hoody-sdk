@@ -27,10 +27,11 @@ const EXACT = /^\/(?:clear|skills|hooks(?: reload)?)[ \t]*$/u;
 const sendText = (typed: string): string => (EXACT.test(typed) ? typed.trimEnd() : typed);
 
 /** What became of the last message sent from this chat's composer. `sending`: on its way (Send is held). `notSent`: proven
- *  not admitted, the text kept for Send it now. `auto`: sent with "Auto-approve this reply"; Send it now asks for it again. `unknown`: no proof either way; the text left the box and nothing resends it. */
+ *  not admitted, the text kept for Send it now (`why`: the source's own sentence for it, which the page shows in place of its own). `auto`: sent with "Auto-approve this reply"; Send it now asks for it again. `unknown`: no proof either way; the text left the box and nothing resends it. */
 export type SendAttempt =
   | { k: 'sending'; text: string; auto?: true }
-  | { k: 'notSent'; text: string; auto?: true }
+  /** `pick`: `why` asks for the chat's computer to be picked in the top bar (ComposerNote.pick). */
+  | { k: 'notSent'; text: string; why?: string; pick?: true; auto?: true }
   | { k: 'unresolved' }
   | { k: 'unknown' }
   | { k: 'dismissed' };
@@ -85,9 +86,11 @@ const sameTurn = (pressed: string | null, now: string | null, certain: boolean):
 
 /** The page's files for a send (the kit reads none). `take` is asked at the press, after the text and the capability passed:
  *  null holds the send (a read is still on, or the files cannot go with this text); otherwise the parts that go with it, and
- *  `drop`, called when the outcome took them or left no proof either way (done, unknown, a throw), never on a refusal. */
+ *  `drop`, called when the outcome took them or left no proof either way (done, unknown, a throw), or when the refused message stands in
+ *  the chat with them (inChat), never on another refusal. `held`: does the box still have every file this send took? (Draft.inBox: one
+ *  taken out meanwhile stands nowhere but in the message, so that stays in the chat.) Absent: the text alone says it. */
 export interface ComposerFiles {
-  take(text: string, via: 'turn' | 'command'): { parts: Pick<Draft, 'images' | 'files'>; drop(): void } | null;
+  take(text: string, via: 'turn' | 'command'): { parts: Pick<Draft, 'images' | 'files'>; drop(): void; held?(): boolean } | null;
 }
 
 export interface ConvComposer {
@@ -165,19 +168,22 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
     const text = sendText(typed);
     // The limits are the typed draft's, as Send's own rule (canSendText) and the page's attachment check read it.
     if (!source.can(action).ok || !text.trim() || composerCount(typed) > CONV_MAX) return;
-    const took = files ? files.take(typed, action === 'followUp' ? 'command' : 'turn') : { parts: {}, drop: () => {} };
+    const took: ReturnType<ComposerFiles['take']> = files ? files.take(typed, action === 'followUp' ? 'command' : 'turn') : { parts: {}, drop: () => {} };
     if (!took) return;
-    const d: Draft = { text, ...took.parts };
+    const d: Draft = { text, ...took.parts, inBox: () => composerPlain(attemptsOf(at).draft) === typed && (took.held?.() ?? true) };
     const o = pick && (only === undefined || only === text) ? pick : undefined;
     const auto = o ? { auto: true as const } : {};
     setAttempts(at, (x) => ({ ...x, send: { k: 'sending', text, ...auto } }));
     const settle = (o: SendOutcome) => {
       let next: SendAttempt | null;
-      if (o.k === 'done') next = null;
-      else if (o.k === 'refused') next = o.code === 'duplicate_held' ? { k: 'unresolved' } : { k: 'notSent', text, ...auto };
+      // Not sent, and the message stands in the chat with its own Send again, its files with it (the box holds something else by now, or
+      // the chat was left while the message waited): the box lets go of it, and a line above the box would speak of the wrong text.
+      const inChat = o.k === 'refused' && o.inChat === true;
+      if (o.k === 'done' || inChat) next = null;
+      else if (o.k === 'refused') next = o.code === 'duplicate_held' ? { k: 'unresolved' } : { k: 'notSent', text, ...(o.why ? { why: o.why } : {}), ...(o.pick ? { pick: true as const } : {}), ...auto };
       else next = { k: 'unknown' };
-      // Taken, or no proof either way: the text leaves the box (unless the person already wrote something else there).
-      const clear = o.k !== 'refused';
+      // Taken, in the chat, or no proof either way: the text leaves the box (unless the person already wrote something else there).
+      const clear = o.k !== 'refused' || inChat;
       setAttempts(at, (x) => ({ ...x, send: next, draft: clear && composerPlain(x.draft) === typed ? '' : x.draft }));
       if (clear) took.drop();
     };

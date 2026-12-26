@@ -95,10 +95,12 @@ describe('the test reset and the production reset do not drift', () => {
     const steps = /export function resetCoreSteps[\s\S]*?\n\}/.exec(dispose)![0];
     const order = [...steps.matchAll(/\b(reset[A-Z]\w*)\b/g)].map((m) => m[1]).filter((n) => n !== 'resetCoreSteps');
     expect(order).toEqual([
-      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetComputerOpened', 'resetLifecycle', 'resetLeave', 'resetNotifications', 'resetMailSummary', 'resetAnnouncements', 'resetChatAttention', 'resetTabLock',
+      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetComputerLogin', 'resetComputerOpened', 'resetLifecycle', 'resetRestarts', 'resetLeave', 'resetNotifications', 'resetMailSummary', 'resetAnnouncements', 'resetChatAttention', 'resetTabLock',
       'resetTickets', 'resetOtp', 'resetToken', 'resetBootToken', 'resetAgentSignIn', 'resetSetup',
       // claim-check.ts holds one account's free-server check run (its poll timer, link secret and shown phase): a session's state.
       'resetClaimCheck',
+      // when-runs.ts holds what a page of this session still has to say about a computer it made, with that page's own functions.
+      'resetWhenRuns',
       'resetCommerce', 'resetAttempts',
       'resetAppLock', 'resetStreamMux', 'resetCryptForTests',
     ]);

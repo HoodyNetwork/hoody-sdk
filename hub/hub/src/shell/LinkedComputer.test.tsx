@@ -52,6 +52,8 @@ describe.each([['Logs', logs, '/logs'], ['Scripts', scripts, '/scripts'], ['SSH 
     expect(await screen.findByText(strings['lc.none.title'], undefined, { timeout: 12_000 })).toBeInTheDocument();
     expect(r.router.state.location.search).toHaveProperty('computer');
     expect(shown()).toBe(A.id);
+    // A quiet way on, not the page's main action.
+    expect(document.querySelector('[data-action-id="linked-computer-stay"]')).toHaveAttribute('data-variant', 'secondary');
   }, 40_000);
 
   it('the link\'s computer is in another realm than the one shown: said, and the top bar keeps its computer', async () => {

@@ -1,0 +1,11 @@
+{
+  "login.name": "Anmeldung auf diesem Gerät",
+  "login.wanted": "Seine Programme verlangen Benutzername und Passwort.",
+  "login.own": "{{user}}, gemerkt",
+  "login.ownPage": "{{user}}, bis du den Hub schließt",
+  "login.project": "{{user}}, für das ganze Projekt gemerkt",
+  "login.projectPage": "{{user}}, für das ganze Projekt, bis du den Hub schließt",
+  "login.signIn": "Anmelden",
+  "login.change": "Ändern",
+  "login.forget": "Vergessen"
+}

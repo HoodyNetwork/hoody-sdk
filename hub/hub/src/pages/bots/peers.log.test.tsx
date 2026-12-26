@@ -126,11 +126,15 @@ describe('Bot log rows without a peer mark', () => {
       { seq: 1, role: 'user', text: 'Hello', at: '2026-12-09T10:00:00Z', sender: { via: 'telegram', who: 'Sam' } },
       { seq: 2, role: 'bot', text: 'Hi Sam.', at: '2026-12-09T10:00:05Z' },
       { seq: 3, role: 'runtime', kind: 'error', text: 'Oops', at: '2026-12-09T10:00:06Z' },
+      // A cut row, with its whole text in a fold.
+      { seq: 4, role: 'runtime', kind: 'error', text: 'Oops '.repeat(90), at: '2026-12-09T10:00:07Z' },
     ];
     const plain = await draw(logOf(raw(base)).rows);
-    // Copy's button has an id the kit makes anew on each draw; everything else is compared.
-    const drawn = (el: HTMLElement) => el.innerHTML.replace(/ id="react-aria-[^"]*"/g, '');
+    // Copy's button and a row's fold have ids the kit makes anew on each draw (a fold names its own in aria-controls and
+    // aria-labelledby too): only the made-up part is left out, and everything else is compared, those attributes included.
+    const drawn = (el: HTMLElement) => el.innerHTML.replace(/react-aria-[^" ]*/g, 'react-aria');
     const html = drawn(plain);
+    expect(html).toContain('aria-controls="react-aria"');
     for (const none of [null, undefined]) {
       const rows = logOf(raw(base.map((r) => ({ ...r, peer: none })))).rows;
       expect(rows.every((r) => !('peer' in r))).toBe(true);

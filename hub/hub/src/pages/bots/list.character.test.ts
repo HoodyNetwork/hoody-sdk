@@ -66,6 +66,6 @@ describe('listSummary', () => {
       row({ key: '5', status: 'idle', computerId: 'd' }),
     ];
     // The 3 paused after a sign-in change are Bots too, so "Need you" (2 + 3) never exceeds "Bots".
-    expect(listSummary(rows, 3)).toEqual({ bots: 8, computers: 2, working: 1, needs: 2, suspended: 3, inChat: 2 });
+    expect(listSummary(rows, 3)).toEqual({ bots: 8, computers: 2, working: 1, needs: 2, tasksUntold: 0, suspended: 3, inChat: 2 });
   });
 });

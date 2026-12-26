@@ -21,6 +21,7 @@
   "bad.noKeepName": "“둘 다 유지”에 쓸 다른 이름 없음",
   "bad.name": "이 컴퓨터에서 사용할 수 없는 이름",
   "bad.deep": "폴더 경로가 너무 깊어 업로드할 수 없음",
+  "bad.folders": "폴더는 업로드할 수 없어요. 대신 폴더 안의 파일을 놓으세요.",
   "row.queued": "대기 중",
   "row.hashing": "파일 확인 중…",
   "row.sending": "보내는 중…",

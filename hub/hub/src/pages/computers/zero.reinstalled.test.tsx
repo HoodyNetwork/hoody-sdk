@@ -1,14 +1,19 @@
 // Vitest: the zero state of an account whose expired computers' server was reinstalled. Nothing renews them:
 // the page says what happened and its action opens Projects (where each project's Computers tab deletes them). Beside
 // it: Get a computer (not "your first": the account had computers) only when the account has a server or slice with room for one (and this login may create);
-// otherwise Rent a server, so an ex-renter with no server left is never stuck.
+// otherwise Rent a server, so an ex-renter with no server left is never stuck. A new machine that is reserved stands in
+// Rent's place: the reservation and the way to it.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { answers, queryClient, reply, setupFixtures } from '@core';
+import availability from '@kit/states/strings.en.json';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
+// A rule answers the very route object core reads with, so it is taken from core's own fixture.
+const reservationsRoute = setupFixtures('paidReserved').find((r) => r.route.path === '/reservations')!.route;
 const button = (name: string) => screen.queryByRole('button', { name });
 
 describe('computers zero state: a reinstalled server', () => {
@@ -73,6 +78,66 @@ describe('computers zero state: a reinstalled server', () => {
     expect(button(strings['zero.capacity.rent'])).toBeNull();
     expect(button(strings['zero.empty.create'])).toBeNull();
   }, 30000);
+
+  describe('with a new machine that is reserved', () => {
+    const open = (state: string, kind: 'reinstalled' | 'expired', o: { servers?: boolean | 'slice' } = {}) =>
+      renderPage(page, { state, realm: 'all', rules: [reply(reservationsRoute, answers.ok({ data: [{ id: 'a'.repeat(24), state: 'pending' }], total: 1, limit: 200, offset: 0 })), ...setupFixtures(kind, { full: true, ...o })] });
+    const pending = () => screen.queryByText(availability['availability.paidReserved']);
+
+    it('no server left: the reservation with the way to it, Projects, and no second server to rent', async () => {
+      await open('emptyReinstalled', 'reinstalled');
+      await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 });
+      expect(pending()).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: availability['availability.reservations'] }).getAttribute('href')).toContain('tab=reservations');
+      expect(button(strings['zero.reinstalled.projects'])!.getAttribute('data-variant')).toBe('primary');
+      expect(button(strings['zero.capacity.rent'])).toBeNull();
+      // The body asks for no rented server either.
+      expect(screen.getByText(strings['zero.reinstalled.bodyUnknown'])).toBeInTheDocument();
+      expect(screen.queryByText(strings['zero.reinstalled.bodyRent'])).toBeNull();
+      expect(button(strings['action.get'])).toBeNull();
+    }, 30000);
+
+    it('Refresh reads the reservation again: once it is refunded, the way to rent a server is back', async () => {
+      let state = 'pending';
+      await renderPage(page, { state: 'emptyReinstalled', realm: 'all', rules: [reply(reservationsRoute, () => answers.ok({ data: [{ id: 'b'.repeat(24), state }], total: 1, limit: 200, offset: 0 })), ...setupFixtures('reinstalled', { full: true })] });
+      await screen.findByRole('button', { name: availability['availability.refresh'] }, { timeout: 8000 });
+      // The page draws the block again while its first reads arrive: the press goes to the button that stands there after them.
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 8000 });
+      expect(button(strings['zero.capacity.rent'])).toBeNull();
+      state = 'refunded';
+      await userEvent.click(screen.getByRole('button', { name: availability['availability.refresh'] }));
+      expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 })).toBeInTheDocument();
+      expect(pending()).toBeNull();
+      expect(button(availability['availability.refresh'])).toBeNull();
+    }, 30000);
+
+    it('reservations that cannot be read: that is said in the place of a server to rent, and Try again reads them', async () => {
+      let down = true;
+      await renderPage(page, { state: 'emptyReinstalled', realm: 'all', rules: [reply(reservationsRoute, () => (down ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ data: [], total: 0, limit: 200, offset: 0 }))), ...setupFixtures('reinstalled', { full: true })] });
+      await screen.findByText(availability['availability.reservedUnread'], { exact: false }, { timeout: 8000 });
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 8000 });
+      expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
+      expect(button(strings['zero.capacity.rent'])).toBeNull();
+      expect(screen.queryByText(strings['zero.reinstalled.bodyRent'])).toBeNull();
+      down = false;
+      await userEvent.click(screen.getByRole('button', { name: availability['availability.retry'] }));
+      expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 })).toBeInTheDocument();
+    }, 30000);
+
+    it('a server with room: a computer can be made now, so nothing is waited for', async () => {
+      await open('emptyReinstalledServer', 'reinstalled', { servers: true });
+      await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 });
+      expect(button(strings['action.get'])).not.toBeNull();
+      expect(pending()).toBeNull();
+    }, 30000);
+
+    it('beside a server that ended: Renew stays, and the reservation is said', async () => {
+      await open('emptyExpired', 'expired');
+      await screen.findByText(strings['zero.expired.title'], undefined, { timeout: 8000 });
+      expect(button(strings['zero.expired.renew'])).not.toBeNull();
+      expect(pending()).toBeInTheDocument();
+    }, 30000);
+  });
 
   it('Projects opens the Projects view of this page', async () => {
     const r = await renderPage(page, { state: 'emptyReinstalled', realm: R1 });

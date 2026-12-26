@@ -29,6 +29,13 @@ export const focusLost = () => document.activeElement === null || document.activ
 /** The header's ⋯ (More actions): the header's last menu button (the meta's own buttons come before the actions). */
 export const moreTrigger = (root: HTMLElement | null) => [...(root?.querySelector('header')?.querySelectorAll<HTMLElement>('button[aria-haspopup]') ?? [])].at(-1) ?? null;
 
+/** Where a header button that left its place went: the same button in its other shape (words or icon, `data-header-fold`
+ *  names both), else the ⋯ that holds it now. */
+export const foldedInto = (root: HTMLElement | null, was: Element): HTMLElement | null => {
+  const name = was.getAttribute('data-header-fold');
+  return [...(root?.querySelectorAll<HTMLElement>('header [data-header-fold]') ?? [])].find((el) => el.getAttribute('data-header-fold') === name) ?? moreTrigger(root);
+};
+
 /** Where the keyboard is now as an opener to hand it back to (null when it is on the body). */
 export const openerNow = (): Element | null => (document.activeElement === document.body ? null : document.activeElement);
 /** The keyboard is inside `el`. */
@@ -36,6 +43,8 @@ export const holdsFocus = (el: Element): boolean => el.contains(document.activeE
 /** The details panel and its toggle in the pane (the ⋯ when the toggle is folded away). */
 export const detailsPanel = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('[data-details-panel]');
 export const detailsToggle = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('[data-details-toggle]') ?? moreTrigger(root);
+/** The tab on screen, in the pane's tab row. */
+export const tabNow = (root: HTMLElement | null): HTMLElement | null => root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? null;
 /** Whether a control the pane draws asks for the keyboard (its autoFocus) when `want`: the header's Details button after
  *  the panel closed (its own Close went with it). On the web the pane's effects place
  *  the keyboard (the close effect focuses the Details button itself), so it never asks. */

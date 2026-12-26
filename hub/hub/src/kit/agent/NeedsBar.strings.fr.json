@@ -2,6 +2,8 @@
   "needs.label": "Action requise",
   "needs.more": "+{{n}}",
   "needs.show": "Afficher",
+  "needs.whoWaits": "{{who}} attend votre accord :",
+  "needs.whoAsks": "{{who}} demande :",
   "needs.approve": "Autoriser {{what}} ?",
   "needs.approveTool": "Autoriser cette action ?",
   "needs.askQuestion": "Une question attend une réponse.",

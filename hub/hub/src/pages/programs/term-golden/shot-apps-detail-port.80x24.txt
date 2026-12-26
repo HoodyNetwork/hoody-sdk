@@ -1,20 +1,20 @@
  ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- Open WebUI  ✗ Port in use                                    [+ Launch an app]
+ Open WebUI  ✗ Port in use                                                  [⋯]
+ Web ·  40 minutes ago
  │ ! Open WebUI is already open, or something else is using its address.
 
- Opens in  Web
- Started   40 minutes ago
- Source    Registry
- Handle    b8c9…b8c9  [copy]
-
-                                                                        [copy]
-  $ open-webui serve --port 18080
+ ▸ Details
 
  ──────────────────────────────────────────────────────────────────────────────
 
  Remove from this list                                                [Remove]
  Only this row goes. Nothing on the computer changes.
+
+
+
+
+
 
 
 

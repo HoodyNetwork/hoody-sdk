@@ -1,0 +1,6 @@
+{
+  "alone.need": "El Bot no puede trabajar con un temporizador: el agente de {{computer}} no tiene una sesión abierta con tu cuenta de Hoody.",
+  "alone.key": "Al iniciar sesión, todo lo que ejecuta recibe una clave para toda tu cuenta. La clave deja de funcionar cuando cierras sesión en el Hub en este navegador o la eliminas en «Claves y tokens».",
+  "alone.press": "Iniciar sesión en el agente",
+  "alone.other": "Después, el Hub cambia a {{computer}}."
+}

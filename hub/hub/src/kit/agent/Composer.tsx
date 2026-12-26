@@ -24,6 +24,7 @@ import { Shortcut } from '../controls/Kbd';
 import { TextButton } from '../controls/Link';
 import { askPlain } from '../ask';
 import { Switch } from '../forms/fields';
+import { OWN_WORDS, framePress } from '../forms/framePress';
 import { ErrorDetails } from '../states/ErrorDetails';
 import { Icon } from '../icons';
 import { Spinner } from '../states/Spinner';
@@ -32,7 +33,9 @@ import { ActionMenu, type MenuAction } from '../overlays/Menu';
 import { useStrings } from '../strings';
 import { AttachChip, AttachList } from './AttachChips';
 import { useDisplayShot, type ComposerScreenshot } from './DisplayShot';
+import { useShow, type ShowPlace } from '../show/Show';
 import { useGateSend } from './gateSend';
+import { PickComputer } from './PickComputer';
 export type { ComposerScreenshot } from './DisplayShot';
 import { SlashMenu, slashRowId } from './SlashMenu';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit, type ComposerMention } from './mention';
@@ -69,6 +72,8 @@ export interface ComposerNote {
   /** The note waits on something: the kit spinner is drawn before its words. */
   busy?: boolean;
   end?: ReactNode;
+  /** The note asks for this computer (its id) to be picked in the top bar: the button that does it stands before `sends`. */
+  pick?: string;
   /** The note's action sends the draft again (Send it now), drawn after `end`: it waits while Send does for the "/" list,
    *  and says why. */
   sends?: { label: string; onPress: () => void; isDisabled?: boolean };
@@ -162,6 +167,10 @@ export interface ComposerProps {
    *  computer, handed to `onAddFiles` as a file. The composer draws the item, its note above the box and its dialog. Absent or null:
    *  no such item. Needs `onAddFiles`. */
   screenshot?: ComposerScreenshot | null;
+  /** "Show my screen" in the add button's menu (kit/show): one picture of the person's own screen, handed to `onAddFiles` as a file.
+   *  Offered wherever the composer takes files; the chat and its room come from `screenshot`, or from here for a host without one
+   *  (a Bot's chat). `false`: this host cannot take a picture (New chat). */
+  show?: ShowPlace | false;
   /** The AI start page has more draft room and a separate layout for the picker chips. */
   plate?: boolean;
   /** Sits flush in its host's column (the AI page's New chat): no inset of its own around the notes, box and actions. */
@@ -214,8 +223,9 @@ export function Composer(p: ComposerProps) {
   const over = n > p.max;
   const fileRef = useRef<HTMLInputElement>(null);
   const shot = useDisplayShot(p.screenshot, p.onAddFiles);
-  const notes = shot.note ? [...p.notes, shot.note] : p.notes;
-  const addMenu = shot.item ? [shot.item, ...(p.addMenu ?? [])] : p.addMenu;
+  const show = useShow(p.show ?? p.screenshot, p.onAddFiles, inputRef);
+  const notes = [...p.notes, ...(shot.note ? [shot.note] : []), ...(show.note ? [show.note] : [])];
+  const addMenu = [...show.items, ...(shot.item ? [shot.item] : []), ...(p.addMenu ?? [])];
   // The "/" menu: opened only by a "/" into an empty draft (or the button), shown while the draft is one command being typed.
   const [slashOn, setSlashOn] = useState(false);
   const [slashAt, setSlashAt] = useState(0);
@@ -342,21 +352,28 @@ export function Composer(p: ComposerProps) {
   const listHold = waitList && !holdOver;
   const openList = p.slash?.open;
   useEffect(() => { if (slashDraft) openList?.(); }, [slashDraft, openList]);
+  /** The draft names a host command and the host carried it out: nothing goes to the agent. */
+  const ranHost = (): boolean => {
+    if (!hostCmd || hostCmd.cmd.run?.(hostCmd.args) === false) return false;
+    p.setDraft('');
+    setSlashOn(false);
+    inputRef.current?.focus({ preventScroll: true });
+    return true;
+  };
   const send = (repeat = false) => {
-    const host = hostCmd;
-    if (host && host.cmd.run?.(host.args) !== false) { p.setDraft(''); setSlashOn(false); inputRef.current?.focus({ preventScroll: true }); return; }
-    if (listHold) return;
+    if (ranHost() || listHold) return;
     if (p.canSend) { if (maySend(repeat)) p.onSend(); inputRef.current?.focus({ preventScroll: true }); }
   };
-  // The other ways to send (the Send menu, a note's Send it now) wait by the same rules as Send.
+  // The other ways to send (the Send menu, a note's Send it now) go by the same rules as Send: a host command is carried out,
+  // never sent as text, and a "/" draft waits for the list.
   const holdWhy = t('agent.slashHold');
-  const sendMenu = p.sendMenu?.map((i) => (listHold ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (maySend()) i.onAction(); } }));
+  const sendMenu = p.sendMenu?.map((i) => (listHold ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (!ranHost() && maySend()) i.onAction(); } }));
   const sendsOf = (x: ComposerNote) => x.sends && (
     <TextButton
       literal
       isDisabled={!!x.sends.isDisabled || listHold}
       disabledReason={listHold ? holdWhy : undefined}
-      onPress={() => { if (!listHold && !x.sends?.isDisabled && maySend()) x.sends?.onPress(); }}
+      onPress={() => { if (!listHold && !x.sends?.isDisabled && !ranHost() && maySend()) x.sends?.onPress(); }}
     >{x.sends.label}</TextButton>
   );
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -484,14 +501,17 @@ export function Composer(p: ComposerProps) {
   const noteOf = (x: ComposerNote) => {
     const cls = cx(s.composerNote, x.warn && s.warnText, (x.busy || x.consequence) && s.composerNoteLead, x.attached && s.noteAttached);
     const role = x.status ? 'status' : undefined;
+    // In the box its words are its own: they can be selected (framePress.ts).
+    const words = x.attached ? OWN_WORDS : undefined;
     const details = x.error === undefined || x.error === null ? null : <ErrorDetails error={x.error} mode="button" />;
     if (typeof x.text !== 'string') {
       return (
         <div key={x.key} className={cls} role={role}>
           {/* A space between lines: read as one description, the lines stay apart ("…sent. The reply…"). */}
-          <span id={x.describes ? idOf(x.key) : undefined}>{x.text.map((l, i) => <span key={i} className={s.attNote}>{i > 0 ? ' ' : ''}{l}</span>)}</span>
+          <span id={x.describes ? idOf(x.key) : undefined} {...words}>{x.text.map((l, i) => <span key={i} className={s.attNote}>{i > 0 ? ' ' : ''}{l}</span>)}</span>
           {details}
           {x.end}
+          {x.pick !== undefined && <PickComputer id={x.pick} />}
           {sendsOf(x)}
         </div>
       );
@@ -504,9 +524,10 @@ export function Composer(p: ComposerProps) {
         {x.attached && (x.warn || x.consequence) && !x.busy
           ? <Icon name="warn" size="sm" tone="warn" className={s.noteMark} />
           : x.consequence && <Icon name="warn" size="sm" />}
-        {x.end || x.sends || details || x.busy || x.attached ? <span id={x.describes ? idOf(x.key) : undefined}>{x.text}</span> : x.text}
+        {x.end || x.sends || details || x.busy || x.attached ? <span id={x.describes ? idOf(x.key) : undefined} {...words}>{x.text}</span> : x.text}
         {details}
         {x.end}
+        {x.pick !== undefined && <PickComputer id={x.pick} />}
         {sendsOf(x)}
       </p>
     );
@@ -515,7 +536,7 @@ export function Composer(p: ComposerProps) {
     <div className={cx(s.composerWrap, p.flush && s.composerFlush)} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {notes.filter((x) => !x.attached).map(noteOf)}
       {live && p.captions}
-      <div className={cx(s.composer, p.plate && s.plate, p.inline && s.inline, p.flash && s.flash, dropping && s.dropping)}>
+      <div {...framePress(inputRef)} className={cx(s.composer, p.plate && s.plate, p.inline && s.inline, p.flash && s.flash, dropping && s.dropping)}>
         {notes.filter((x) => x.attached).map(noteOf)}
         {slashShown && <SlashMenu id={slashId} label={t('agent.slashList')} rows={slashRows} active={active} note={slashNote} onPick={(i) => pick(matches[i] as SlashCommand)} onActive={setSlashAt} />}
         {mentionShown && <SlashMenu id={mentionId} label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} onActive={setMentionIdx} />}
@@ -566,6 +587,7 @@ export function Composer(p: ComposerProps) {
             p.onAddFiles?.(files);
           }}
         />}
+        {show.inputs}
         {live ? (
           <div ref={rowRef} className={cx(s.actionRow, s.actionLive)} onFocus={onRowFocus} onBlur={onRowBlur}>
             {p.talk}
@@ -584,8 +606,8 @@ export function Composer(p: ComposerProps) {
           </div>
         ) : <div ref={rowRef} className={s.actionRow} onFocus={onRowFocus} onBlur={onRowBlur}>
           <span className={cx(s.actionStart, p.tools !== undefined && !p.auto && s.actionFit)}>
-            {p.onAddFiles && (addMenu && addMenu.length > 0
-              ? <ActionMenu items={[{ id: 'upload', label: t('agent.addUpload'), icon: 'upload', description: p.attachLabel ?? t('agent.attach'), onAction: () => fileRef.current?.click() }, ...addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
+            {p.onAddFiles && (addMenu.length > 0
+              ? <ActionMenu items={[{ id: 'upload', label: t('agent.addUpload'), icon: 'upload', description: p.attachLabel ? undefined : t('agent.attach'), onAction: () => fileRef.current?.click() }, ...addMenu]} icon="plus" size="sm" placement="top start" label={p.attachLabel ?? t('agent.add')} />
               : <IconButton icon="plus" size="sm" label={p.attachLabel ?? t('agent.attach')} onPress={() => fileRef.current?.click()} />)}
             {p.slash && (
               <IconButton
@@ -620,6 +642,7 @@ export function Composer(p: ComposerProps) {
         {p.below}
       </div>
       {shot.dialog}
+      {show.dialog}
     </div>
   );
 }

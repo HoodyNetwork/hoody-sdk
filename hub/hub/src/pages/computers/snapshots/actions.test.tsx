@@ -21,6 +21,7 @@ import { SnapshotsTab } from './SnapshotsTab';
 import { ZipBackup } from './ZipBackup';
 import strings from './strings.en.json';
 import kit from '@kit/strings.en.json';
+import overlays from '@kit/overlays/strings.en.json';
 import states from '@kit/states/strings.en.json';
 
 // Every page is served by this Hub load: a link to another page goes to its path.
@@ -773,6 +774,63 @@ describe('take with a keep-for number of days', () => {
     await user().click(go());
     await within(tab()).findByText('second');
     expect(w.takes[1]).toEqual({ alias: 'second' });
+  });
+
+  it('closed with Discard, the next drawer has no days and no typed name, and the snapshot is kept', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await fill('1');
+    await user().keyboard('{Escape}');
+    await user().click(await screen.findByRole('button', { name: overlays.discard }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user().click(head());
+    expect(within(await screen.findByRole('dialog')).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('');
+    const name = within(drawer()).getByRole<HTMLInputElement>('textbox', { name: strings['field.snapName'] }).value;
+    expect(name).not.toBe('pre-deploy');
+    await user().click(go());
+    await within(tab()).findByText(name);
+    expect(w.takes).toEqual([{ alias: name }]);
+  });
+
+  it('Escape while the list is read before the send keeps the drawer, asks nothing, and the snapshot goes with its days', async () => {
+    const w = world();
+    let release = () => {};
+    let gate: Promise<void> | null = null;
+    const list = reply(snapshotRoutes.list, async () => {
+      if (gate) await gate;
+      return answers.ok({ data: { computer_id: C.id, snapshot_count: w.snaps.length, max_snapshots: 10, snapshots: w.snaps } });
+    });
+    bootFixtureCore({ rules: [list, ...rules(w)] });
+    mount();
+    await fill('7');
+    gate = new Promise<void>((r) => { release = r; });
+    await user().click(go());
+    await user().keyboard('{Escape}');
+    await settle();
+    expect(screen.queryByRole('button', { name: overlays.discard })).toBeNull();
+    expect(within(drawer()).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('7');
+    expect(w.takes).toEqual([]);
+    release();
+    await waitFor(() => expect(w.takes).toEqual([{ alias: 'pre-deploy', expiry: 7 }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('a refused take, closed with Discard, does not show its refusal in the next drawer', async () => {
+    const w = world();
+    const refused = reply(snapshotRoutes.create, answers.refused(409, 'COMPUTER_SNAPSHOT_LIMIT'));
+    bootFixtureCore({ rules: [refused, ...rules(w)] });
+    mount();
+    await fill('');
+    await user().click(go());
+    const why = strings['err.COMPUTER_SNAPSHOT_LIMIT'];
+    await waitFor(() => expect(drawer()).toHaveTextContent(why));
+    await user().keyboard('{Escape}');
+    await user().click(await screen.findByRole('button', { name: overlays.discard }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user().click(head());
+    await screen.findByRole('dialog');
+    expect(drawer()).not.toHaveTextContent(why);
   });
 
   it.each(['0', '3651', 'abc', '1.5', '-3', '12345'])('%s keeps Take off and sends nothing', async (days) => {

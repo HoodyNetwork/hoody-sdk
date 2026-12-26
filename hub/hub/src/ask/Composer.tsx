@@ -13,7 +13,7 @@
 // it sends and settles it from the engine's answer; while either surface holds one, the switch sends nothing and says
 // why, and a change that may have gone through offers Check again (one read, nothing resent).
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
+import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBinaryBytes, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
 import { checkApprovalAttempt, takeApprovalAttempt, useApprovalAttempt } from '@kit/agent/useApproval';
 import type { Target } from '@core';
 import * as A from './attach';
@@ -144,14 +144,15 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   };
   const dup = snap.dup && snap.dup.text === plain ? snap.dup : null;
   const why = !snap.sendable ? t('ask.sendsWhenReady', { computer }) : followBlocked && !waits ? t('ask.followUnsupported') : freshHeld ? t('ask.freshWaitsCheck') : more ? '' : t(C.sendHeldBy(snap.conv) === 'unknown' ? 'ask.checkLastFirst' : 'ask.waitEarlier');
-  const attNotes = att.refused.map((r) => t(r.key as 'ask.attNotText', { name: r.name, size: r.size === undefined ? '' : formatBytes(r.size) }));
+  // A refused file's size stands beside its limit, which is set in 1024s (attach.ts), so it is counted the same way.
+  const attNotes = att.refused.map((r) => t(r.key as 'ask.attNotText', { name: r.name, size: r.size === undefined ? '' : formatBinaryBytes(r.size) }));
   if (att.dropped) attNotes.push(t(att.dropped as 'ask.attDropped'));
   const autoMsg = snap.auto.err;
   const shown = eng.autoShown();
   const notes: ComposerNote[] = [];
   if (note) notes.push({ key: 'note', text: note, end: <IconButton icon="x" size="sm" label={t('ask.dismiss')} onPress={onDismissNote} /> });
   if (dup) notes.push({ key: 'dup', text: t(dup.earlier ? 'ask.dupEarlier' : 'ask.dupSame'), warn: true, status: true, sends: { label: t('ask.sendAnyway'), onPress: () => send(true) } });
-  if (snap.needLogin && route === 'create') notes.push({ key: 'login', text: t('ask.signInNote') });
+  if (snap.needLogin) notes.push({ key: 'login', text: t('ask.signInNote') });
   // An unsettled change (from here or Details) speaks for the switch: its own "may not have changed" is the same fact.
   if (held?.kind === 'pending') notes.push({ key: 'autoHeld', text: t('ask.autoMaybe'), warn: true, status: true, end: <TextButton onPress={checkHeld}>{t('ask.checkAgain')}</TextButton> });
   else if (held && !snap.auto.busy) notes.push({ key: 'autoHeld', text: t('ask.autoHeld'), status: true });

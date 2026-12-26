@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} 还不在任何动态中",
+  "noneBody": "开始一个动态后，你在这里聊天时，你的 Bot 会问你一些小问题。你点一个回答，你的回答就会变成草稿。",
+  "start": "用 {{bot}} 开始一个动态",
+  "startNew": "用 {{bot}} 开始一个新动态",
+  "begin": "开始",
+  "newFeed": "新动态",
+  "newHelp": "由 {{bot}} 提问",
+  "putTitle": "把 {{bot}} 放入一个动态",
+  "put": "放入",
+  "putName": "把 {{bot}} 放入动态“{{feed}}”",
+  "with": "已有 {{bots}}",
+  "visitors": "{{bot}} 不能放入动态",
+  "visitorsBody": "它已启用访客，访客会和你共用同一个对话。只有专属于你的 Bot 才能放入动态。",
+  "notStarted": "动态“{{feed}}”还没有开始",
+  "notStartedBody": "在你按“开始”之前不会产生费用。它的页面会说明它要做什么，以及由谁付费。",
+  "openFeed": "打开动态“{{feed}}”",
+  "backTo": "返回动态“{{feed}}”",
+  "openPage": "打开动态"
+}

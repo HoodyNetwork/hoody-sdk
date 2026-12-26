@@ -37,9 +37,9 @@ describe('MCP servers on the AI fixtures', () => {
   it('opens the settings chat and lists the servers', async () => {
     await show();
     const section = within((await screen.findByRole('heading', { name: strings.title })).closest('section') as HTMLElement);
-    // The rows the fixture agent lists (name · kind), read on the session the section opened.
-    expect(await section.findByText(/^pg · /)).toBeInTheDocument();
-    expect(section.getByText(/^linear · /)).toBeInTheDocument();
+    // The rows the fixture agent lists (their names), read on the session the section opened.
+    expect(await section.findByText(/^pg$/)).toBeInTheDocument();
+    expect(section.getByText(/^linear$/)).toBeInTheDocument();
     expect(screen.queryByText(strings['open.failed'])).toBeNull();
   });
 
@@ -52,12 +52,12 @@ describe('MCP servers on the AI fixtures', () => {
   };
   it('a change is answered: turning one off, then removing another, both land and the list follows', async () => {
     await show();
-    await rowMenu(/^pg · /, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     expect(await screen.findByText(strings['off.done'])).toBeInTheDocument();
-    await rowMenu(/^linear · /, strings.remove);
+    await rowMenu(/^linear$/, strings.remove);
     const c = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     await userEvent.click(within(c).getByRole('button', { name: strings['rm.confirm'] }));
-    await waitFor(() => expect(screen.queryByText(/^linear · /)).toBeNull());
-    expect(screen.getByText(/^pg · /)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/^linear$/)).toBeNull());
+    expect(screen.getByText(/^pg$/)).toBeInTheDocument();
   });
 });

@@ -4,8 +4,8 @@
 //   - a routine busy line (the Bot working, writing) waits BUSY_DELAY_MS before it shows: work that ends sooner
 //     shows no loader at all (the person sees their message and the answer);
 //   - once shown, its words change only after they stood LINE_HOLD_MS (to the newest words then, never through every step
-//     in between), and only within one subject (the reply: working, writing); a change of subject (the reply's line to the
-//     connection's, or back) shows at once;
+//     in between), and only within one subject (the work: working, writing, its tasks); a change of subject (the work's line
+//     to the connection's, or back) shows at once;
 //   - when the busy work ends, the line goes empty at once (no stale "Working…" under a reply that landed), but the run
 //     stays LINE_SETTLE_MS: new work in that time shows at once, in the same run;
 //   - something the person must see (offline, a computer that stopped answering, a queue, a Stop on its way) shows at once
@@ -83,10 +83,10 @@ export function stepLine(s: LineState, target: LineTarget | null, now: number): 
   return { s, wake: s.shownAt + LINE_HOLD_MS };
 }
 
-/** What a line's words are about: the Bot's own reply (working on it, writing it), or one other thing each (the connection,
+/** What a line's words are about: the Bot's work (its reply, its tasks), or one other thing each (the connection,
  *  a Stop, the queue). Words are held only within one subject: a change of subject shows at once, so "Writing the reply…"
  *  never stays after the connection went. */
-const subjectOf = (key: string): string => (key === 'working' || key === 'writing' ? 'reply' : key);
+const subjectOf = (key: string): string => (key === 'working' || key === 'writing' || key === 'tasks' ? 'work' : key);
 
 /** The words of a line (kind, mark, the count they name, whether work may still run), without what it says after them. */
 const wordsOf = (l: LineTarget): LineTarget => ({

@@ -28,6 +28,8 @@
   "facts.accessValue": "Privado, só você tem acesso",
   "facts.notes": "Notas",
   "facts.notesValue": "Um dado mais largo ocupa as duas colunas abaixo da grade.",
+  "star.label": "Dar uma estrela",
+  "star.named": "Dar uma estrela, {{n}} estrelas",
   "sec.bands": "Faixas",
   "sec.bandsDesc": "Uma frase sobre toda a página (40 px) ou toda a tabela (36 px), com uma ou duas ações. Cor neutra para informações e cores de destaque só para avisos e perigo. Nunca azul.",
   "band.stale": "Mostrando os dados lidos às 12h03.",

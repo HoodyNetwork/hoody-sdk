@@ -1,7 +1,7 @@
 // Fake-API states of the scripts page for hub:dev, hub:shots, tests and specs.
 // Keys are the ones data.ts reads. Per-script maps are keyed by the selection id `<computer handle>~<path>`.
 import { defineFixtures, type StateOpen } from '@app/fixtures';
-import { agentSignInRoutes, answers, computerHandle, fixtureSession, fixtureWorld, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
+import { agentSignInRoutes, answers, computerHandle, computerReadRoute, fixtureSession, fixtureWorld, projectReadRoute, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
 import { itemId, ROOT } from './logic';
 import { routes as R } from './routes';
 import type { Alias, CompScripts, DeletedEntry, EnvKeys, Failure, Instance, ScriptFile, ScriptRow, Summary, TestsDoc, Usage, Version } from './types';
@@ -329,13 +329,15 @@ const buildsLegacy = { ...builds, drafts: builds.drafts.slice(0, 1), asks: [buil
 // The agent sign-in: atlas's agent signed out, and core's sign-in and status routes as the state says. The fixture
 // boot token stands for the key.
 const atlasAgent = (agent: CompScripts['agent']) => ({ data: { computers: overview.computers.map((c) => (c === atlasComp ? { ...c, agent } : c)) } });
-const READY_STATUS = { auth_active: true, account_id: fixtureWorld.account.id, owner_fingerprint: 'fp-atlas', restriction: 'none' };
+const READY_STATUS = { auth_active: true, account_id: fixtureWorld.account.id, owner_fingerprint: 'fp-atlas', restriction: 'none', source: 'stored' };
 const OUT = { auth_active: false };
 const signedOut = (o: Partial<CompScripts['agent']> = {}, boot: FixtureAnswer = answers.ok({}), status: unknown = READY_STATUS) => ({
   ...base,
   overview: atlasAgent({ templates: true, writer: false, writerWhy: 'login' as const, signIn: 'offer' as const, guardedDelete: true, ...o }),
   aiTurn: { outcome: 'failed' as const, code: 'AGENT_DOWN' },
-  rules: [HEALTH, reply(agentSignInRoutes.bootstrap, boot), reply(agentSignInRoutes.status, answers.ok(status))],
+  // Whose computer atlas is: core reads it before it sends a key.
+  rules: [HEALTH, reply(projectReadRoute, answers.ok({ data: { id: wAtlas.project_id, user_id: fixtureWorld.account.id } })), reply(computerReadRoute, answers.ok({ data: { id: wAtlas.id, project_id: wAtlas.project_id } })),
+    reply(agentSignInRoutes.bootstrap, boot), reply(agentSignInRoutes.status, answers.ok(status))],
 });
 
 
@@ -363,7 +365,7 @@ export default defineFixtures({
      *  atlas blue; borealis (here with a current kit) takes cedar's value, which is not a hex colour (no mark). */
     colours: { ...base, overview: { data: { computers: [{ ...atlasComp, color: worldColours.atlas }, { ...oldComp, caps: CAPS_ALL, agent: AGENT, color: worldColours.cedar }, offComp, privComp] } } },
     /** The only computer has an old Exec kit: read, test and copy, nothing that changes it. */
-    oldKit: { ...base, overview: { data: { computers: [oldComp] } } },
+    oldKit: { ...base, overview: { data: { computers: [oldComp] } }, files: { data: ob.files } },
     /** Ownership of idea-made scripts could not be read. */
     ownershipUnknown: { ...base, overview: { data: { computers: [{ ...atlasComp, instances: null }] } } },
     /** The checker says the code is broken. */

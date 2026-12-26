@@ -1,24 +1,8 @@
  Model for this chat                                                  [× Close]
  Choose a model for this chat on atlas. Your default stays the same.
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │         Current                                     Hoody AI · Included   │█
- │         Hoody Free ▂▄___                                                  │█
- │                                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
-                                                                              █
- Ready to use                                                   Showing 3 of 3█
-                                                                              █
- ┃ /  Search models and providers                                             █
-                                                                              █
-  H Hoody AI                                                          Included█
-  (•) Hoody Free ▂▄___ Current · Recommended                                  █
-  ( ) Hoody Fast                                                              █
-                                                                              ▀
- Use your own account
- ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
- │ ( ) Claude account    │ │ ( ) OpenAI account    │ │ ( ) Google account    │
- │     Signed in with    │ │     Sign in with      │ │     Signed in with    │
- │     Claude            │ │     ChatGPT           │ │     Google            │
- │     via Claude Code   │ │     OpenAI models     │ │     via Antigravity   │
+ (•) Hoody Free  Included
+ ( ) Claude  Your Claude plan
+ ( ) Gemini  Your Google account
+ ( ) ChatGPT  Your ChatGPT account
+ More models

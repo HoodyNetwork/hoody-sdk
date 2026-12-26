@@ -102,11 +102,14 @@ export function endLine(receipt: ShipReceipt, demo: boolean): { code: number; li
 
 /** Until the Hub's first frame nothing reads the keys: the mount boots first, and its reads wait on the API. A Ctrl-C
  *  typed then (raw mode: a byte, never a signal) is told to `onInterrupt` at once, as a shell's Ctrl-C would stop a
- *  start; from the first frame on (drawn()) every key is the Hub's. */
-export function earlyInterrupt(input: { on(e: 'data', l: (b: Buffer | string) => void): unknown; off(e: 'data', l: (b: Buffer | string) => void): unknown }, onInterrupt: () => void): { drawn(): void; off(): void } {
+ *  start; from the first frame on (drawn()) every key is the Hub's. A question before the Hub (the local lock's password)
+ *  leaves the input paused, and a listener alone does not start a paused input again: without resume() no key, Ctrl-C
+ *  included, would reach the Hub. */
+export function earlyInterrupt(input: { resume(): unknown; on(e: 'data', l: (b: Buffer | string) => void): unknown; off(e: 'data', l: (b: Buffer | string) => void): unknown }, onInterrupt: () => void): { drawn(): void; off(): void } {
   let on = true;
   const listen = (b: Buffer | string): void => { if (on && (typeof b === 'string' ? b.includes('\x03') : b.includes(0x03))) onInterrupt(); };
   input.on('data', listen);
+  input.resume();
   return { drawn: () => { on = false; }, off: () => { on = false; input.off('data', listen); } };
 }
 

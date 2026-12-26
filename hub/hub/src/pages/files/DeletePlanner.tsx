@@ -152,10 +152,15 @@ function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: Planner
     const folder = folders.size === 1 ? [...folders][0]! : null;
     const leads = items.length === 1 ? real.get(items[0]!.path) : undefined;
     const target = leads !== undefined && leads !== items[0]!.path ? leads : null;
+    const many = items.length > 1;
     view = {
       typed: plan.typed,
       lines: [
-        plan.received ? t('delete.received') : plan.foreign !== null ? (plan.foreign ? t('delete.inStorage', { name: plan.foreign }) : t('delete.otherDisk')) : t('delete.onComputer', { name: c.name }),
+        // Another place is said of all of them only when all are there (a link in the pick may lead elsewhere).
+        ...(plan.received ? [t(plan.mixed ? 'delete.receivedSome' : many ? 'delete.receivedMany' : 'delete.received')] : []),
+        ...(plan.foreign ? [t(plan.mixed ? 'delete.inStorageSome' : many ? 'delete.inStorageMany' : 'delete.inStorage', { name: plan.foreign })]
+          : plan.foreign !== null ? [t(plan.mixed ? 'delete.otherDiskSome' : many ? 'delete.otherDiskMany' : 'delete.otherDisk')] : []),
+        ...(!plan.received && plan.foreign === null ? [t(many ? 'delete.onComputerMany' : 'delete.onComputer', { name: c.name })] : []),
         // Where it is: the folder every item is in (a pick is made in one folder), and for one item that is a link,
         // where the link leads, so a link into another place is named before it is deleted.
         ...(folder !== null ? [t('delete.inFolder', { folder })] : []),

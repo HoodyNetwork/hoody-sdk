@@ -14,11 +14,11 @@
    cedar Turned off. Start it to see its scripts.                             █
    harbor Keeps its scripts private from the Hub. Allow access in the compute…█
                                                                               █
- ▾ Advanced
-   Script folder
-   │ 3                                           [Open folder]
-   Each folder has its own web address and its own scripts. Most people only
-   use folder 1.
-   This folder serves only its own scripts.
+ ▾ Advanced                                                                   █
+   Script folder                                                              █
+   │ 3                                           [Open folder]                █
+   Each folder has its own web address and its own scripts. Most people only  █
+   use folder 1.                                                              █
+   This folder serves only its own scripts.                                   █
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

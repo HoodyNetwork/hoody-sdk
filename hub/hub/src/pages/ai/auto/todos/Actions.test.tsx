@@ -188,7 +188,7 @@ describe('run', () => {
     expect(screen.getByText(strings['o.run.never'])).toBeTruthy();
     full.todo_a = { ...full.todo_a, timeline: [{ id: 'r1', ts: NOW(), kind: 'run_start', actor: { kind: 'daemon' }, body: 'worker implementer started (todos.run RPC)' }] };
     await press(/Check again/);
-    expect(screen.getByText(/A worker started at .*: this run or another/)).toBeTruthy();
+    expect(screen.getByText(/A run started at .*: this one or another/)).toBeTruthy();
     expect(screen.getByText(strings['o.unsure'])).toBeTruthy();
     expect(screen.queryByText(strings['o.done.run'])).toBeNull();
     expect(screen.getByRole('button', { name: strings['o.forget'] })).toBeTruthy();
@@ -232,6 +232,28 @@ describe('run', () => {
     await press(strings['run.confirm'], dialog());
     expect(screen.getByText(strings['o.refused.run'])).toBeTruthy();
     expect(screen.queryByText(strings['o.unsure'])).toBeNull();
+    // No reason a person can act on: the page's own sentence stands alone.
+    expect(document.body.textContent).not.toContain('already claimed');
+  });
+
+  it('a run the agent refuses with its reason shows that reason under the sentence, a full id in it cut short', async () => {
+    writes['POST /todos/todo_a/run'] = () => ({ status: 409, body: { code: 'run_refused', error: `TODO #1 waits for an answer in ${'a1b2c3d4'.repeat(3)}` } });
+    await show('todo_a');
+    await press(strings['a.run']);
+    await press(strings['run.confirm'], dialog());
+    expect(screen.getByText(strings['o.refused.run'])).toBeTruthy();
+    expect(screen.getByText(strings['o.refused.why'].replace('{{reason}}', 'TODO #1 waits for an answer in a1b2…c3d4'))).toBeTruthy();
+    expect(document.body.textContent).not.toContain('a1b2c3d4'.repeat(3));
+    expect(writeCalls()).toHaveLength(1);
+  });
+
+  it('a value after a credential\'s name in that reason is hidden, whatever its shape', async () => {
+    writes['POST /todos/todo_a/run'] = () => ({ status: 409, body: { code: 'run_refused', error: 'blocked: api_key=plum7 was refused' } });
+    await show('todo_a');
+    await press(strings['a.run']);
+    await press(strings['run.confirm'], dialog());
+    expect(screen.getByText(strings['o.refused.why'].replace('{{reason}}', 'blocked: api_key=[hidden] was refused'))).toBeTruthy();
+    expect(document.body.textContent).not.toContain('plum7');
   });
 });
 

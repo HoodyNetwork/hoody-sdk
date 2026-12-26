@@ -2,7 +2,7 @@
 // edge (the tile's own text colour at 14%) on all four sides, the --hx-tile-fill fill, the tile padding and the stacked layout, and All
 // shortcuts with no line, centred. Every tile is the kit's own part (its module class), not a page look-alike.
 // Both themes, fine and coarse; and a narrow card, where the grid tightens --tile-pad-y and the odd fifth key and All
-// shortcuts each take a whole row.
+// shortcuts each take a whole row. In every tile the keycap stands the same distance under the tile's top edge.
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, test } from '@app/e2e';
 import strings from '../../pages/home/strings.en.json';
@@ -19,7 +19,7 @@ const look = (page: Page) =>
     const t = {
       line: token('color-mix(in srgb, currentcolor 14%, transparent)', 'color'),
       fill: token('--hx-tile-fill', 'backgroundColor'),
-      sp1: token('--sp-1', 'paddingTop'),
+      narrow: token('calc(var(--sp-1) + var(--sp-half))', 'paddingTop'),
       sp3: token('--sp-3', 'paddingTop'),
       inline: token('calc(var(--sp-3) + var(--sp-half))', 'paddingTop'),
       gap: token('calc(var(--sp-2) + var(--sp-half))', 'paddingTop'),
@@ -43,6 +43,8 @@ const look = (page: Page) =>
           w: Math.round(el.getBoundingClientRect().width),
           top: Math.round(el.getBoundingClientRect().top),
           bottom: Math.round(el.getBoundingClientRect().bottom),
+          capTop: el.firstElementChild!.getBoundingClientRect().top - el.getBoundingClientRect().top,
+          spill: el.scrollHeight - el.clientHeight,
         };
       }),
     };
@@ -57,9 +59,14 @@ const checkTiles = (l: Look, padY: string) => {
     expect(t.kit, `tile ${i} is the kit Tile`).toBe(true);
     expect(t.edges).toEqual([`1px solid ${stack ? l.line : 'rgba(0, 0, 0, 0)'}`]);
     expect(t.bg).toBe(stack ? l.fill : 'rgba(0, 0, 0, 0)');
-    expect(t.flow).toBe(stack ? 'flex column flex-start center' : 'flex row center normal');
+    expect(t.flow).toBe(stack ? 'flex column flex-start flex-start' : 'flex row center normal');
     expect(t.pad).toEqual([padY, l.inline, padY, l.inline]);
-    if (stack) expect(t.gap).toBe(l.gap);
+    if (stack) {
+      expect(t.gap).toBe(l.gap);
+      // The keycap row stands on the tile's edge (1 px) and padding, in a tile with one line of words as with two.
+      expect(Math.abs(t.capTop - 1 - parseFloat(padY)), `tile ${i}: the keycap's distance from the top`).toBeLessThanOrEqual(0.5);
+      expect(t.spill, `tile ${i} holds its words`).toBeLessThanOrEqual(0);
+    }
   }
 };
 
@@ -71,7 +78,7 @@ const open = async (page: Page, theme: 'light' | 'dark') => {
 const narrow = async (page: Page, theme: 'light' | 'dark') => {
   await open(page, theme);
   const l = await look(page);
-  checkTiles(l, l.sp1);
+  checkTiles(l, l.narrow);
   expect(l.tiles.slice(4).map((t) => t.w)).toEqual([l.gridW, l.gridW]);
   for (const t of l.tiles.slice(0, 4)) expect(t.w).toBeLessThan(l.gridW / 2);
   // Each takes a row of its own: the fifth key below the four, All shortcuts below the fifth, no overlap.

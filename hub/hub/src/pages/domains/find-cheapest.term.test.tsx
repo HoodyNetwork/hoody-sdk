@@ -10,8 +10,9 @@ import strings from './strings.en.json';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-test('120x40: Cheapest first year chosen, ada-studio checked: the choice, its help, the note, lowest first year first', async () => {
-  s = await renderPage({ page: 'domains', path: '/domains/new', cols: 120, rows: 40 });
+test('120x52: Cheapest first year chosen, ada-studio checked: the choice, its help, the note, lowest first year first', async () => {
+  // 52 rows: each result has its first-year price on a line of its own, so four of them need more than 40.
+  s = await renderPage({ page: 'domains', path: '/domains/new', cols: 120, rows: 52 });
   await s.settle();
   const r0 = (s as unknown as { renderer: { root: unknown; stdin?: unknown } }).renderer;
   const tree = () => semanticsOf({ root: r0.root, stdin: r0.stdin } as never) as never;
@@ -21,7 +22,7 @@ test('120x40: Cheapest first year chosen, ada-studio checked: the choice, its he
     { click: `role=button[name="${strings['find.check']}"s]` },
     { waitFor: 'text=starting with the lowest first-year prices' },
   ] });
-  expect(await replay(s, steps, { tree, cols: 120, rows: 40 })).toBeNull();
+  expect(await replay(s, steps, { tree, cols: 120, rows: 52 })).toBeNull();
   const lines = (await s.settle()).split('\n');
   const frame = lines.join('\n');
   // The label, then the two choices on the line under it (the second one chosen), then its help.

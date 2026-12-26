@@ -12,7 +12,7 @@ import { computerHandle, computerSel, hostEnv, useCore, useCurrentComputer, type
 import { links as aiLinks } from '../pages/ai/links';
 import { links as computersLinks } from '../pages/computers/links';
 import { links as guideLinks } from '../pages/guide/links';
-import { ToPageButton, useOpenChat, usePageTarget, useToPage } from './links';
+import { ToPageButton, useLeaveSheet, useOpenChat, usePageTarget, useToPage } from './links';
 import { clean, scrubSecrets } from './code';
 import { Column, NewConversation, duration } from './Column';
 import { DockSession, type DockSessionProps } from './DockSession';
@@ -25,6 +25,7 @@ import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor, type SKey } from './suggest';
 import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
+import { PanelModel, PanelModelDrawer } from './ModelChoice';
 import { hideWelcome, useWelcomeHidden } from './welcome';
 import type { AskEngine, Snapshot } from './engine';
 import type { ClearOutcome, ClearPlan } from './recentClear';
@@ -127,7 +128,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
     <div ref={root} className={s.panel}>
       {eng ? (
         <ChatLinkHost value={{ chat: linkChat, realm: eng.slot.realm, openHub: go, boardAdd, ask }}>
-          <Conversation key={`${key}|${eng.slot.server ?? ""}`} askRef={askRef} eng={eng} target={target as Target} computer={name} computerHref={comp ? computersLinks.item(computerSel(comp)) : ''} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} server={comp?.location} phone={phone} onClose={dock.close} t={t} />
+          <Conversation key={`${key}|${eng.slot.server ?? ""}`} askRef={askRef} eng={eng} target={target as Target} computer={name} computerHref={comp ? computersLinks.item(computerSel(comp)) : ''} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} server={comp?.location} serverEnded={comp?.lifecycle === 'expired'} phone={phone} onClose={dock.close} t={t} />
         </ChatLinkHost>
       ) : (
         <>
@@ -150,11 +151,13 @@ export function NoComputer({ realmName }: { realmName: string }) {
   const shell = useShellData();
   // A hidden Computers page gives no action at all, so the state draws no empty action row.
   const computersOn = usePageTarget('computers', computersLinks.list) !== null;
-  if (shell.computers.length || shell.realmId === 'all') return <FreePlanAvailability compact><EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} /></FreePlanAvailability>;
+  // The panel stands beside a page with a main action of its own, so the way to a server is a quiet button here.
+  const { follow } = useLeaveSheet();
+  if (shell.computers.length || shell.realmId === 'all') return <FreePlanAvailability size="sm" accent={false} onFollow={follow}><EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} /></FreePlanAvailability>;
   const retry = shell.retryComputers;
   if (shell.computersRead === 'loading') return <Skeleton variant="text" rows={3} />;
   if (shell.computersRead === 'unknown') return <ErrorState size="sm" title={t('ask.computersNotLoaded', { realm: realmName })} body={t('ask.computersNotLoadedBody')} {...(retry ? { onRetry: () => void retry() } : {})} />;
-  return <FreePlanAvailability compact><EmptyState icon="computer" size="sm" title={t('ask.noComputers', { realm: realmName })} body={t('ask.computerNeeded')} action={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.getComputer')} /> : undefined} /></FreePlanAvailability>;
+  return <FreePlanAvailability size="sm" accent={false} onFollow={follow}><EmptyState icon="computer" size="sm" title={t('ask.noComputers', { realm: realmName })} body={t('ask.computerNeeded')} action={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.getComputer')} /> : undefined} /></FreePlanAvailability>;
 }
 
 /** Offer computers from the shell's current realm. */
@@ -171,12 +174,14 @@ export function PickComputer() {
 
 interface ConvProps {
   eng: AskEngine; target: Target; computer: string; computerHref: string; realmName: string; realmColor?: RealmColor; server?: string;
+  /** The computer list says that its server ended: it may know so before Ask has read the computer again. */
+  serverEnded: boolean;
   phone: boolean; onClose: () => void; t: T;
   /** Where the panel's Ask the agent to fix it reaches this conversation's composer. */
   askRef: RefObject<((text: string) => void) | null>;
 }
 
-function Conversation({ eng, target, computer, computerHref, realmName, realmColor, server, phone, onClose, t, askRef }: ConvProps) {
+function Conversation({ eng, target, computer, computerHref, realmName, realmColor, server, serverEnded, phone, onClose, t, askRef }: ConvProps) {
   const snap = useSnapshot(eng);
   const turnMenu = useAskTurnMenu(eng, snap);
   const onLimit = useAskContinue(eng, snap);
@@ -286,7 +291,8 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
     setDraft(text);
     nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(text.length, text.length); } });
   };
-  const empty = <FirstUse computer={computer} path={path} onPick={fill} t={t} />;
+  // What the composer's switch shows (Composer.tsx `auto`), so the greeting never says another thing than the switch below it.
+  const empty = <FirstUse computer={computer} path={path} allowsAll={snap.auto.cap ? eng.autoShown() : null} onPick={fill} t={t} />;
   const band = snap.band;
   // The engine was made for a server the computer's latest row no longer names (withheld, or moved while this engine is busy):
   // core sends none of its requests until a row names it again, and this conversation, its draft and its outcomes stay.
@@ -294,10 +300,12 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const top = withheld
     ? <Band tone="warn" icon="warn">{t('ask.withheld')}</Band>
     : band?.k === 'unreachable'
-    ? <Band tone="warn" icon="warn" actions={<Button size="sm" variant="secondary" onPress={() => eng.open()}>{t('ask.tryAgain')}</Button>}>{t('ask.unreachable', { computer })}</Band>
+    ? <Band tone="warn" icon="warn" actions={<Button size="sm" variant="secondary" onPress={() => eng.open()}>{t('ask.tryAgain')}</Button>}>{band.chat ? t('ask.goneOrUnreachable') : t('ask.unreachable', { computer })}</Band>
     : snap.status === 'lost'
       ? <Band tone="warn" icon="warn" actions={<Button size="sm" variant="secondary" onPress={() => eng.checkNow()}>{t('ask.checkStatus')}</Button>}>{t('ask.lost')}</Band>
       : undefined;
+  const expired = band?.k === 'stopped' && (!!band.expired || serverEnded);
+  const startFailed = band?.k === 'stopped' && !expired && !!band.refused && !snap.starting;
   const topAll = <>{top}<ForkBand eng={eng} /></>;
   const conv = dockConvRef(eng, computer);
   const openInAi = useOpenInAi(eng, conv, snap, onClose);
@@ -319,15 +327,15 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       {(band?.k === 'stopped' || band?.k === 'starting' || band?.k === 'busy') && (
         <Band
           className={s.band}
-          tone={band.k === 'busy' ? 'warn' : 'neutral'}
-          icon={band.k === 'busy' ? 'info' : band.k === 'starting' ? 'clock' : 'pause'}
-          actions={band.k === 'stopped' ? (
+          tone={band.k === 'busy' || startFailed ? 'warn' : 'neutral'}
+          icon={startFailed ? 'warn' : band.k === 'busy' ? 'info' : band.k === 'starting' ? 'clock' : 'pause'}
+          actions={band.k === 'stopped' && !expired ? (
             <Button size="sm" variant="secondary" busy={snap.starting} onPress={() => eng.startComputer()} aria-label={t('ask.start', { computer })}>
               {t('ask.startShort')}
             </Button>
           ) : undefined}
         >
-          {band.k === 'stopped' ? t('ask.stopped', { computer }) : t(band.k === 'starting' ? 'ask.starting' : 'ask.busy')}
+          {band.k === 'stopped' ? t(startFailed ? 'ask.startFailed' : expired ? 'ask.expired' : 'ask.stopped', { computer }) : t(band.k === 'starting' ? 'ask.starting' : band.waits ? 'ask.busyWaits' : 'ask.busy')}
         </Band>
       )}
       {snap.phase !== 'blocked' && (
@@ -409,6 +417,8 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   // opened), and a dock drawn as a full-screen sheet (a phone; a narrow terminal) closes too once the page changed, or the
   // new page would stay hidden under it. A side pane stays open beside the page.
   const [targetOpen, setTargetOpen] = useState(false);
+  // The model list, once it was asked for (null: not yet).
+  const [modelOpen, setModelOpen] = useState<boolean | null>(null);
   const termSheet = useTermSheet();
   const away = { variant: 'nav' as const, onFollow: () => setTargetOpen(false), ...(phone || termSheet ? { onArrived: onClose } : {}) };
   const toPage = useToPage();
@@ -416,9 +426,13 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   // A first message that may have gone through (its Check lives only in this conversation) is asked about like a running task: the person's own
   // New conversation may still take it away, never silently.
   const unsure = !!eng && !!snap && typeof eng.holdsUnknownCreate === 'function' && eng.holdsUnknownCreate();
-  const newWords = newAsk(running, unsure);
+  // A first message that was not sent: no session keeps it, so its text stands only in this row (a later one's session stays in Recent).
+  const unsent = !!snap && !snap.conv.sid && Object.values(snap.conv.users).some((u) => u.state === 'notSent' && !!u.text);
+  const newWords = newAsk(running, unsure, unsent);
   // A first message still on its way: New waits for it, saying why (a reset would drop it).
   const inFlight = !!snap && !!eng && eng.newWaits();
+  // The words of a first message that may not have arrived, or was not sent, stand only here: a pick in Recent would drop them (New asks first).
+  const lastWords = unsent || (unsure && Object.values(snap.conv.users).some((u) => u.state === 'unknown' && !!u.text));
   const onNew = () => { if (!eng) return; if (newWords) setConfirm(true); else eng.newConversation(); };
   const act = useAskActivity();
   const phases = useAskPhases();
@@ -437,7 +451,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
     <Toolbar className={s.dockBar} label={label} start={start} end={end} />
   );
   if (confirm && eng) {
-    const yes = <Button size="sm" variant="secondary" onPress={() => { setConfirm(false); eng.newConversation(); }}>{t('ask.newYes')}</Button>;
+    const yes = <Button size="sm" variant="secondary" icon="plus" onPress={() => { setConfirm(false); eng.newConversation(); }}>{t('ask.newYes')}</Button>;
     const no = <Button size="sm" variant="ghost" onPress={() => setConfirm(false)}>{t('ask.cancel')}</Button>;
     return H ? (
       <H.HeadRow confirm><H.HeadText>{t(newWords ?? 'ask.newConfirm')}</H.HeadText>{yes}{no}</H.HeadRow>
@@ -461,7 +475,10 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
         <dt>{t('ask.tRealm')}</dt><dd>{realmName}<span className={s.muted}>{t('ask.tRealmNote')}</span></dd>
         {computer && <><dt>{t('ask.tComputer')}</dt><dd>{computer} · {t(`ask.state.${state as 'running'}`)}{server && <span className={s.muted}>{server}</span>}{computerHref && toPage('computers', computerHref, t('ask.openComputer'), away)}</dd></>}
         <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), away)}</dd>
-        <dt>{t('ask.tModel')}</dt><dd>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), away)}</dd>
+        <dt>{t('ask.tModel')}</dt>
+        <dd>{eng
+          ? <><PanelModel eng={eng} onPress={() => { setTargetOpen(false); setModelOpen(true); }} />{snap?.conv.sid && <span className={s.muted}>{t('ask.modelNote')}</span>}</>
+          : <>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), away)}</>}</dd>
         <dt>{t('ask.tOwn')}</dt><dd>{t('ask.tOwnValue')}{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), away)}</dd>
       </dl>
     </Popover>
@@ -480,7 +497,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
           </span>
         )
       }>
-      <Recent rows={snap?.recent ?? null} act={act} ph={phases} t={t} onPick={(k1) => { openRecent(false); markDraftFresh(slotKey(eng.slot), false); eng.openConversation(k1); }} />
+      <Recent rows={snap?.recent ?? null} act={act} ph={phases} t={t} unsent={unsent && !inFlight && !unsure} onPick={inFlight || lastWords ? null : (k1) => { openRecent(false); markDraftFresh(slotKey(eng.slot), false); eng.openConversation(k1); }} />
       <RecentClear eng={eng} snap={snap} computer={computer} t={t} />
     </Popover>
   );
@@ -488,7 +505,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const newChat = eng && <IconButton icon="pen" label={t('ask.new')} isDisabled={inFlight} description={inFlight ? t('ask.newWait') : undefined} onPress={onNew} />;
   const openAi = eng && openInAi !== undefined && <IconButton icon="maximize" label={t('ask.openInAi')} isDisabled={openInAi === null} description={openInAi === null ? t(inFlight ? 'ask.newWait' : 'ask.openInAiNone') : t('ask.openInAiTip')} onPress={() => openInAi?.()} />;
   const closeDock = !phone && <IconButton icon="x" label={t('ask.close')} onPress={onClose} />;
-  return H ? (
+  const head = H ? (
     <H.HeadRow>{back}{chip}<H.HeadEnd>{recent}{openAi}{newChat}{closeDock}</H.HeadEnd></H.HeadRow>
   ) : bar(
     t('ask.label'),
@@ -497,14 +514,17 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
       <Row gap={0} className={s.dockActions}>{recent}{openAi}{newChat}{closeDock}</Row>
     </Row>,
   );
+  // The list stays when the popover that named the model closes.
+  return <>{head}{eng && modelOpen !== null && <PanelModelDrawer eng={eng} open={modelOpen} onOpenChange={setModelOpen} />}</>;
 }
 
 const ROW_TONE: Record<string, Tone> = { Running: 'ok', Waiting: 'accent', Failed: 'danger', Unknown: 'warn' };
 
-/** Show recent conversations with their latest activity. */
-export function Recent({ rows, act, ph, onPick, t }: { rows: Snapshot['recent']; act: Activity | null; ph: Readonly<Record<string, string>> | null; onPick: (k1: string) => void; t: T }) {
+/** Show recent conversations with their latest activity. `onPick` null: none can be opened now (a first message is on its way, nobody knows whether it arrived, or, with `unsent`, it was not sent). */
+export function Recent({ rows, act, ph, onPick, unsent, t }: { rows: Snapshot['recent']; act: Activity | null; ph: Readonly<Record<string, string>> | null; onPick: ((k1: string) => void) | null; unsent?: boolean; t: T }) {
   if (!rows) return <Skeleton variant="rows" rows={3} />;
-  if (!rows.length) return <p className={s.recentEmpty}>{t('ask.recentEmpty')}</p>;
+  const note = (!rows.length || !onPick) && <p className={s.recentEmpty}>{t(!rows.length ? 'ask.recentEmpty' : unsent ? 'ask.recentUnsent' : 'ask.newWait')}</p>;
+  if (!rows.length) return note;
   const now = Date.now();
   // The agent's own word on each conversation (activity.ts recentState), waiting and running ones first.
   const shown = orderRecent(rows, act);
@@ -515,12 +535,12 @@ export function Recent({ rows, act, ph, onPick, t }: { rows: Snapshot['recent'];
     return {
       id: r.k1,
       title: r.title || t('ask.recentUntitled'),
-      onOpen: () => onPick(r.k1),
+      ...(onPick ? { onOpen: () => onPick(r.k1) } : {}),
       status: { tone: ROW_TONE[st] ?? 'neutral', label: t(`ask.row${st}`) },
       ...(meta.length ? { meta: meta as [string] | [string, string] } : {}),
     };
   });
-  return <ItemList label={t('ask.recent')} items={items} />;
+  return <>{note}<ItemList label={t('ask.recent')} items={items} /></>;
 }
 
 /** What Clear list says after it ran: a strings key (and its count). Rows stay as the list shows them unless the outcome republished. */
@@ -697,17 +717,18 @@ export function StatusLine({ snap, t }: { snap: Snapshot; t: T }) {
   );
 }
 
-const quickIcons: Partial<Record<SKey, IconName>> = { running: 'terminal', space: 'database', update: 'reload', site: 'globe' };
+const quickIcons: Partial<Record<SKey, IconName>> = { running: 'computer', space: 'database', update: 'reload', site: 'globe' };
 
-/** Offer starter prompts for the selected computer. */
-export function FirstUse({ computer, path, onPick, t }: { computer: string; path: string; onPick: (text: string) => void; t: T }) {
+/** Offer starter prompts for the selected computer. `allowsAll`: whether Allow everything is on for this chat; null while that
+ *  is not known (or this agent has no such switch), and then the greeting says nothing about asking. */
+export function FirstUse({ computer, path, allowsAll, onPick, t }: { computer: string; path: string; allowsAll: boolean | null; onPick: (text: string) => void; t: T }) {
   const sg = suggestionsFor(path);
   const hidden = useWelcomeHidden();
   return (
     <div className={s.first}>
       <span className={s.emblem}><Icon name="hoody-ai" size="lg" /></span>
       <h2 className={s.firstTitle}>{t('ask.firstTitle', { computer })}</h2>
-      <p className={s.firstBody}>{t('ask.firstBody')}</p>
+      <p className={s.firstBody}>{allowsAll === null ? t('ask.firstBodyPlain') : allowsAll ? t('ask.firstBodyAllowed') : t('ask.firstBody')}</p>
       <CutFrame className={s.promptFrame} innerClassName={s.prompts}>
         <ItemList label={t('ask.suggestions')} items={sg.list.map((k) => ({
           id: k,

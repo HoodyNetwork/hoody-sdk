@@ -14,11 +14,13 @@ const rowOf = (wire: unknown): ShareRow => {
 };
 const row = (over: Readonly<Record<string, unknown>> = {}): ShareRow => rowOf(shareWire(over));
 
-// The API's keys (its table of status sentences): 24 sentences. A key
+// The API's keys (its table of status sentences): 30 sentences. A key
 // added or dropped there shows here as a failing list, with the sentence to copy.
 const API_KEYS = [
-  'SETUP_FAILED', 'DEFERRED', 'TEARDOWN_INCOMPLETE', 'CROSS_SERVER_UNAVAILABLE', 'UNREACHABLE_CONSUMER', 'SWITCHED_OFF_DRAINING',
-  'SOURCE_MISSING', 'RW_PAUSED_OWNER_QUOTA_UNSUPPORTED', 'RW_PAUSED_NESTED_SUBVOLUME', 'RW_PAUSED_NO_QUOTA',
+  'SETUP_FAILED', 'DEFERRED', 'PARTLY_CONNECTED', 'NONE_CONNECTED', 'OWN_NOT_CONNECTED', 'OWN_SOME_NOT_CONNECTED',
+  'TEARDOWN_INCOMPLETE', 'CROSS_SERVER_UNAVAILABLE', 'UNREACHABLE_CONSUMER', 'SWITCHED_OFF_DRAINING',
+  'SOURCE_MISSING', 'SOURCE_NO_ANSWER', 'SOURCE_RESTORING',
+  'RW_PAUSED_OWNER_QUOTA_UNSUPPORTED', 'RW_PAUSED_NESTED_SUBVOLUME', 'RW_PAUSED_NO_QUOTA',
   'RW_REFUSED_NESTED_SUBVOLUME', 'RW_REFUSED_NO_QUOTA', 'RW_PAUSED_SQUASH_ACL', 'RW_SQUASH_ACL_FAILED',
   'RO_PAUSED_SQUASH_ACL', 'RO_SQUASH_ACL_FAILED', 'OWNER_UNREACHABLE_NOTHING_HELD', 'OWNER_UNREACHABLE_RELEASED',
   'OWNER_UNREACHABLE_UNCONFIRMED', 'OWNER_HOST_NOT_READY', 'RECEIVER_HOST_NOT_READY', 'CROSS_SERVER_NOT_AVAILABLE_HERE',
@@ -117,6 +119,12 @@ describe('shareState by sentence on an active, enabled share', () => {
     RECEIVER_HOST_NOT_READY: { kind: 'waiting', rw: null, ro: null },
     CONSUMER_STILL_HELD: { kind: 'waiting', rw: null, ro: null },
     SWITCHED_OFF_DRAINING: { kind: 'waiting', rw: null, ro: null },
+    SOURCE_RESTORING: { kind: 'waiting', rw: null, ro: null },
+    // May or may not have the folder: neither on nor interrupted, and nothing for the person to do.
+    PARTLY_CONNECTED: { kind: 'unclear', rw: null, ro: null },
+    NONE_CONNECTED: { kind: 'unclear', rw: null, ro: null },
+    OWN_NOT_CONNECTED: { kind: 'unclear', rw: null, ro: null },
+    OWN_SOME_NOT_CONNECTED: { kind: 'unclear', rw: null, ro: null },
     RW_PAUSED_OWNER_QUOTA_UNSUPPORTED: { kind: 'pausedRw', rw: 'readOnly', ro: null },
     RW_PAUSED_NESTED_SUBVOLUME: { kind: 'pausedRw', rw: 'readOnly', ro: null },
     RW_PAUSED_NO_QUOTA: { kind: 'pausedRw', rw: 'readOnly', ro: null },
@@ -125,6 +133,7 @@ describe('shareState by sentence on an active, enabled share', () => {
     OWNER_UNREACHABLE_RELEASED: { kind: 'ownerDown', rw: null, ro: null, lost: true },
     OWNER_UNREACHABLE_UNCONFIRMED: { kind: 'ownerDown', rw: null, ro: null, lost: true },
     SOURCE_MISSING: { kind: 'interrupted', rw: null, ro: null },
+    SOURCE_NO_ANSWER: { kind: 'interrupted', rw: null, ro: null },
     RO_PAUSED_SQUASH_ACL: { kind: 'interrupted', rw: null, ro: null },
     CROSS_SERVER_NOT_AVAILABLE_HERE: { kind: 'interrupted', rw: null, ro: null },
     RW_REFUSED_NESTED_SUBVOLUME: { kind: 'interrupted', rw: 'readOnly', ro: 'tryAgain' },
@@ -188,5 +197,9 @@ describe('shareState is total', () => {
     expect(shareState(rowOf(shareStates.ownerDown), ctx).kind).toBe('ownerDown');
     expect(shareState(rowOf(shareStates.legacy), ctx).kind).toBe('legacy');
     expect(shareState(rowOf(shareStates.readWrite), ctx).kind).toBe('on');
+    expect(shareState(rowOf(shareStates.notConnected), ctx).kind).toBe('unclear');
+    expect(shareState(rowOf(shareStates.noAnswer), ctx).kind).toBe('interrupted');
+    expect(shareState(rowOf(shareStates.restoring), ctx).kind).toBe('waiting');
+    expect(shareState(rowOf(shareStates.stillOpen), ctx)).toMatchObject({ kind: 'off', poll: 'fast' });
   });
 });

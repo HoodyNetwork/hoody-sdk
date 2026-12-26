@@ -5,20 +5,20 @@
  ────┌────────────────────────────────────────────────────────────────────┐────
  │ ✗ │ Change billing term                                          Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │                                                                    │  │█
- │   │   Server                                                    Plan   │  │▀
- │   │   Swift Otter                                               Plus   │  │
- │   │   Nothing is charged today. Your choice applies at renewal.        │  │
- │   │   Paid until: Nov 22, 2026                                         │  │
- │   │                                                                    │  │
+ │   │ Server      Swift Otter                                            │  │█
+ │   │ Plan        Plus                                                   │  │█
+ │   │ Paid until  Nov 22, 2026                                           │  │▀
+ │   │ Nothing is charged today. Your choice applies at renewal.          │  │
  │   │                                                                    │  │
  │   │ Billing term                                                       │  │
  │   │ │ Yearly ▾                                                         │  │
  │   │                                                                    │  │
  │   │                                         [Close]   Schedule switch  │  │
- └───└────────────────────────────────────────────────────────────────────┘──┘
+ │   └────────────────────────────────────────────────────────────────────┘  │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │  GitHub bonus                                                             │
- │ Claim $10.00 in wallet credit.                                            │
+
+ Your servers                                           How to cancel a server
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
  Page shortcuts paused

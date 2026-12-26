@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  Not read while cedar is sto
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether cedar can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed cedar can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed cedar can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────────────────────────────   ─█
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────────────────────────────   ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  cedar's proxy.                                                                              █
                        │                                            Exit                       The internet           █
                        │    Your app  →  cedar's proxy: stopped  →  Can't tell                 websites and services  █
                        │  Start cedar to use its proxy and see where requests leave from.                             █
-Account                │  Exit addresses in the docs  VPN inside a computer                                           █
+                       │  Exit addresses in the docs  VPN inside a computer                                           █
+Account                │                                                                                              █
  Plans & Billing       │                                                                                              █
- Referrals             │
- Keys and tokens       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- API                   │  Anything not blocked is allowed. A block always wins over an allow,
- Notifications      26 │  whatever the order.
- Account               │  ▾ Inbound · 3
-                       │          Block TCP port 3306                                                         [Edit] ⋯
- + Rent servers        │          198.51.100.0/24 · Old office
- Guide                 │
- Support             2 │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
-                       │          anywhere · No game server
-hub.example.test       │
+ Referrals             │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─▀
+ Keys and tokens       │  Anything not blocked is allowed. A block always wins over an allow,
+ API                   │  whatever the order.
+ Notifications      26 │  ▾ Inbound · 3
+ Account               │          Block TCP port 3306                                                         [Edit] ⋯
+                       │          198.51.100.0/24 · Old office
+ + Rent servers        │
+ Guide                 │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
+ Support             2 │          anywhere · No game server
+                       │
+hub.example.test       │          Allow TCP ports 80, 443                                                     [Edit] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

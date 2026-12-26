@@ -1,7 +1,8 @@
 // Fake-API states of the schedules page for hub:dev, hub:shots, tests and specs.
 import { defineFixtures, type StateOpen } from '@app/fixtures';
-import { WORLD_NOW, fixtureWorld } from '@core';
+import { WORLD_NOW, answers, fixtureWorld, reply } from '@core';
 import type { HistoryRun } from './data';
+import { routes } from './routes';
 import { type Caps, type RawCronEntry, type RawCurl, type RawExec, type RawLoop, type RawSchedules, type Source, model } from './logic';
 
 const NOW = WORLD_NOW;
@@ -42,6 +43,24 @@ const entries: RawCronEntry[] = [
   { user: 'root', id: 'a5', name: '', command: '/usr/local/bin/cleanup-tmp --older-than 7d', schedule: '15 4 1 * *', schedule_human: 'At 04:15 on day 1', enabled: true, run_reports: true, next_runs: [iso(monthly(1, 4, 15))] },
   { user: 'user', id: 'a6', name: 'hoody-timer-morning-check', command: 'hoody-agent timer fire morning-check', schedule: '0 8 * * *', schedule_human: 'At 08:00', enabled: true, run_reports: true, last_run: run('r6', 1 * HOUR, 0, 21000), next_runs: [iso(daily(8, 0))] },
   { user: 'user', id: 'a7', name: 'warm-cache', command: 'curl -H "Authorization: Bearer abc123" https://example.com/warm', schedule: '@reboot', enabled: true, run_reports: true, next_runs: [] },
+];
+/** One-time timers of the agent: still to come, done, missed, cut off, and one whose end can't be read. */
+const onceEntry = (id: string, name: string, dueIn: number, once?: RawCronEntry['once']): RawCronEntry => {
+  const due = Math.floor((NOW + dueIn) / MIN) * MIN;
+  const d = new Date(due);
+  return {
+    user: 'user', id, name: `hoody-timer-${name}`, command: `sh /home/user/.hoody/timers/${name}-0a1b2c3d4e5f/timer.sh run`, comment: `once ${iso(due).replace('.000Z', 'Z')}`,
+    schedule: `${[0, 15, 30, 45].map((q) => (d.getUTCMinutes() % 15) + q).join(',')} * ${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => new Date(due + n * 24 * HOUR).getUTCDate()).join(',')} ${[...new Set([0, 7].map((n) => new Date(due + n * 24 * HOUR).getUTCMonth() + 1))].join(',')} *`,
+    expires_at: iso(due + 7 * 24 * HOUR + 2 * HOUR), enabled: true, run_reports: true, last_run: dueIn < 0 ? run(`o${id}`, 5 * MIN, 0, 300) : null, next_runs: [inn(10 * MIN), inn(25 * MIN)], ...(once === undefined ? {} : { once }),
+  };
+};
+export const onceEntries: RawCronEntry[] = [
+  onceEntry('o1', 'call-the-dentist', 26 * HOUR),
+  onceEntry('o2', 'send-the-invoice', -3 * HOUR, { k: 'done', at: NOW - 3 * HOUR }),
+  onceEntry('o3', 'water-the-plants', -28 * HOUR, { k: 'missed', at: NOW - 4 * HOUR }),
+  onceEntry('o4', 'back-up-photos', -5 * HOUR, { k: 'cut', at: NOW - 5 * HOUR }),
+  onceEntry('o5', 'ask-about-the-flight', -2 * MIN, { k: 'waiting' }),
+  onceEntry('o6', 'renew-the-passport', -9 * HOUR, null),
 ];
 // More commands than one page (50) holds, for the pager and reload tests.
 const manyEntries: RawCronEntry[] = Array.from({ length: 60 }, (_, i) => ({ user: 'user', id: `m${String(i + 1).padStart(2, '0')}`, name: `Nightly backup ${i + 2}`, command: `restic backup /srv/data-${i + 2}`, schedule: '0 2 * * *', schedule_human: 'At 02:00', enabled: true, run_reports: true, next_runs: [0, 1, 2, 3, 4].map((d) => iso(daily(2, 0) + d * 24 * HOUR)) }));
@@ -119,6 +138,7 @@ export default defineFixtures({
       schedules: { data: base({ cron: { ...complete(entries.filter((e) => e.id === 'a3')), hand: [], caps }, exec: complete([execs[1] as RawExec]), curl: complete([curls[1] as RawCurl]), loop: { ...complete([loops[1] as RawLoop]), caps } }) },
       ...same,
     },
+    'once-timers': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete(onceEntries), hand: [], caps }, exec: complete([]), curl: complete([]), loop: { ...complete([]), caps } }) }, ...same },
     empty: { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: complete([]), loop: { ...complete([]), caps } }) }, ...same },
     loading: { computer: { data: computer }, schedules: { pending: true }, ...same },
     error: { computer: { data: computer }, schedules: { error: 'server' }, ...same },
@@ -135,16 +155,27 @@ export default defineFixtures({
     // Some sources did not answer: the list is incomplete and says which.
     partial: {
       computer: { data: computer },
-      schedules: { data: base({ curl: missing('stopped'), exec: missing('old'), loop: { ...missing('private'), caps } }) },
+      schedules: { data: base({ curl: { ...missing('stopped'), saved: 2 }, exec: missing('old'), loop: { ...missing('private'), caps } }) },
       ...same,
     },
     // A source whose read failed: reading it again may list it, so its line offers that.
     'source-failed': { computer: { data: computer }, schedules: { data: base({ curl: missing('failed') }) }, ...same },
     // The agent's platform login is gone (restriction_unknown): its loops can't be read.
     'signed-out': { computer: { data: computer }, schedules: { data: base({ loop: { ...missing('signed_out'), caps } }) }, ...same },
+    // The same refusal from an older agent, which does not say whether it is signed out.
+    'sign-in-unsure': { computer: { data: computer }, schedules: { data: base({ loop: { ...missing('sign_in_unsure'), caps } }) }, ...same },
     // Nothing listed yet, and a source did not answer: still a way to add one, and its line offers Check again.
     'unread-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('failed'), loop: { ...complete([]), caps } }) }, ...same },
-    // Nothing listed yet, and a source did not answer (Curl is stopped, so its saved jobs are not listed): still a way to add one.
+    // A new computer: the web request program was never used, so it stands still with nothing saved. Nothing is missing.
+    'curl-unused': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: { state: 'stopped', complete: true, items: [] }, loop: { ...complete([]), caps } }) }, ...same },
+    // Two web requests are saved in it, and it stands still: they do not run, and one press starts it.
+    'curl-saved': {
+      computer: { data: computer },
+      schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: { ...missing('stopped'), saved: 2 }, loop: { ...complete([]), caps } }) },
+      ...same,
+      rules: [reply(routes.curlList, answers.ok({ items: [] }))],
+    },
+    // Nothing listed yet, and whether a stopped Curl has any saved could not be read: still a way to add one.
     'partial-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('stopped'), loop: { ...complete([]), caps } }) }, ...same },
     'history-empty': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [] } } },
     'history-error': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { error: 'server' } },

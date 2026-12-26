@@ -3,33 +3,33 @@
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Email               3 │ Computer                                        Name
- Domains               │ ┃ Choose a computer ▾                           │ plucky-ruby-cobra     [Suggest another name]
- Board                 │ No computer is running in this realm. Start
- Demo                  │ one, then come back.
- Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Permissions and access
-On atlas ▾             │
- Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │ Start from a ready-made Bot
+ Domains               │
+ Board                 │ Computer                                        Name
+ Demo                  │ │ Choose a computer ▾                           │ plucky-ruby-cobra     [Suggest another name]
+ Vault                 │ No computer is running in this realm. Start
+                       │ one, then come back.
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ Which model answers you?
  Schedules             │
- Scripts               │ Allow everything                                                                      [■ on ]
- Logs                  │ This Bot’s tasks can run commands and change files without asking you. You can turn
- Tunnels               │ this off later in Settings → Behaviour.
- Notes                 │
- AI    Waiting for you │ Public link                                                                           [□ off]
- VMs                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
-                       │ key.
+ Scripts               │ Choose a computer first
+ Logs                  │
+ Tunnels               │ Instructions (optional)
+ Notes                 │ │ For example: Keep answers short. Ask me before you spend money.
+ AI    Waiting for you │
+ VMs                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Permissions and access
                        │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │ Model
-                       │ Hoody Free ▂▄___                                                                [Change model]
-                       │
-Account                │ Instructions (optional)
- Plans & Billing       │ │ For example: Keep answers short. Ask me before you spend money.
+                       │ Allow everything                                                                      [■ on ]
+Account                │ This Bot’s tasks can run commands and change files without asking you. You can turn
+ Plans & Billing       │ this off later in Settings → Behaviour.
  Referrals             │
- Keys and tokens       │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
- API                   │
- Notifications      26 │
+ Keys and tokens       │ Public link                                                                           [□ off]
+ API                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
+ Notifications      26 │ key.
  Account               │
                        │
  + Rent servers        │

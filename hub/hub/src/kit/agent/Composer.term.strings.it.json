@@ -11,5 +11,6 @@
   "file.not_file": "{{path}} non è un file.",
   "file.too_big": "{{path}} è troppo grande per essere allegato.",
   "file.unreadable": "Impossibile leggere {{path}}.",
-  "file.unsupported": "Qui non puoi allegare file tramite percorso."
+  "file.unsupported": "Qui non puoi allegare file tramite percorso.",
+  "file.reading": "Lettura dei file in corso. Il messaggio parte solo dopo che i file sono stati aggiunti."
 }

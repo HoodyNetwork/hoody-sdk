@@ -23,7 +23,8 @@ export function MessageItem({ m, itemRef }: MessageItemProps) {
         </RowNote>
       </div>
       <div className={s.body} data-support-text="">
-        {autolink(m.body)}
+        {/* An id in a message is cut short, never the message: support and the writer have to read the rest. */}
+        {autolink(m.body, { cutIds: true })}
       </div>
     </li>
   );

@@ -1,4 +1,4 @@
-import { FreePlanAvailability, Stack, Link } from '@kit';
+import { FreePlanAvailability, Stack, Link, ownerStep } from '@kit';
 import { useFreePlanStatus } from '@core';
 // Wallet overview and one list for plans, dedicated rentals and free servers. Keep the renewal action the
 // row needs (Pay now / Start it again / Upgrade). Turning auto-renew off asks first; turning it on is one change.
@@ -29,7 +29,7 @@ import {
 } from '@kit';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Held, useAutoRenew, useBalance, useKindsRead, usePlans, useSubs, useUsage } from '../data';
-import { anyBusy, cents, day, displayHost, spendOf, type SubRow } from '../logic';
+import { anyBusy, cents, day, displayHost, priceShort, spendOf, type SubRow } from '../logic';
 import { useHoldDays, useMetalRenew } from '../renew.data';
 import { type MetalRenew, renewRateLimited } from '../renew-logic';
 import { attention, inventory, type RentalServer, type ServerRow } from '../inventory';
@@ -68,7 +68,11 @@ function kindLabel(r: ServerRow, t: T) {
   return r.kind === 'free' ? t('plans.free') : '';
 }
 
-function rowHint(r: ServerRow, t: T, banned: boolean) {
+/** What extends a rental that does not renew by itself. Past its end the row says "Rental ended", so no date to come. */
+const byHand = (r: ServerRow, t: T) => t(r.dates?.k === 'servers.ends' ? 'servers.manualRow' : 'servers.fundsAlone');
+
+/** The one sentence of a row beyond its columns: what to do next, or how it is paid. */
+export function rowHint(r: ServerRow, t: T, banned: boolean) {
   if (r.kind === 'metal' && r.renew?.needsConfirm) return t('servers.renewConfirm');
   if (r.kind === 'metal' && r.paused) return t('servers.renewPaused');
   if (r.kind === 'metal' && (!r.renew || r.chip.k === 'subs.chipOnHold') && !r.price && r.rentalId) return t('servers.noPrice');
@@ -77,20 +81,23 @@ function rowHint(r: ServerRow, t: T, banned: boolean) {
     const key = r.kind === 'metal'
       ? (r.renew && r.chip.k !== 'subs.chipOnHold' ? (r.renew.on ? 'servers.onShort' : 'servers.offShort') : 'servers.rentalShort')
       : r.kind === 'plan' && !r.renewOn ? 'servers.offShort' : 'servers.onShort';
-    return t(key, { amount: cents(r.short) });
+    const add = t(key, { amount: cents(r.short) });
+    // Money in the wallet alone never extends a rental that is extended by hand, and never takes one off hold.
+    return key === 'servers.rentalShort' ? `${add} ${r.chip.k === 'subs.chipOnHold' ? t('servers.hold') : byHand(r, t)}` : add;
   }
   if (r.kind === 'metal' && r.chip.k === 'subs.chipOnHold') return t('servers.hold');
   // A dedicated rental that renews by itself: the one line on how it is paid (the date and price are in the row).
   if (r.kind === 'metal' && r.renew?.on && r.dates?.k === 'servers.renewsOn') return t('servers.renewCard');
+  // One extended by hand: the date and Extend rental stand in the row, so only what they don't say.
+  if (r.kind === 'metal' && !r.renew?.on && r.rentalId) return byHand(r, t);
   return null;
 }
 
-/** Web rows are always list rows: line 2 is the plan, the place, the renewal sentence, the price and the auto-renew
- *  setting, in that order (the last three wrap, so the list's field cap keeps them). A narrow terminal draws list rows
- *  too, and its line 1 has room only for the name, the state and the action, so the date and the price go on line 2
- *  there as well (a list column that does not fit is dropped, and the price must show at every width). A wide terminal
- *  keeps its table columns. */
-const listMeta = (inTerminal: boolean, compact: boolean) => (inTerminal && !compact ? {} : { list: 'meta' as const });
+/** A wide page is a table: plan, state, dates, price and the auto-renew switch each stand in a column of their own. A
+ *  narrow one (a phone, a narrow terminal) draws list rows, whose line 2 is the plan, the place, the renewal sentence,
+ *  the price and the auto-renew setting, in that order (the last three wrap, so the list's field cap keeps them; a list
+ *  column that does not fit is dropped, and the price must show at every width). */
+const listMeta = (compact: boolean) => (compact ? { list: 'meta' as const } : {});
 
 /** Keep state labels aligned across subscriptions and bare-metal reservations. */
 export function BillingState({ tone, busy, children, labels }: { tone: Tone; busy?: boolean; children: ReactNode; labels?: string[] }) {
@@ -326,10 +333,16 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
 
   // The Price and action floors, from the words these rows show (measured, never the DOM): numbers, so the columns are
   // built again only when a floor moves.
-  // Every row's price counts: a dedicated rental's renewal ("$35.00 every 30 days") is held whole too.
-  const floors = useMemo(() => subsColumnFloors(rows, t), [rows, t]);
+  // The plans' prices are held whole; the longer words of a rental ("Up to $35.00 for 30 more days") take two lines, so the
+  // server names keep their room. A wide terminal holds those whole too; a narrower one gives that room to the auto-renew
+  // switches, which would drop.
   const inTerminal = moneyActionInline();
-  const compact = useContainerNarrow(840);
+  const tight = useContainerNarrow(1040);
+  const allWhole = inTerminal && !tight;
+  const floors = useMemo(() => subsColumnFloors(allWhole ? rows : rows.filter((r) => r.kind === 'plan'), t), [allWhole, rows, t]);
+  // Below this the table has no room for every column, and list rows say all of it: a row always says when it renews, runs
+  // out or has been unpaid since. A terminal's narrower columns fit earlier.
+  const compact = useContainerNarrow(inTerminal ? 840 : 1150);
   // Both ways to change a setting use the same guards and confirmation.
   const renewAction = useCallback((r: SubRow) => {
     const held = rowHeld(r.id);
@@ -437,19 +450,21 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
       },
     };
   };
+  // A cell with nothing to say: a dash in the table (an empty one reads as missing), nothing in a list row.
+  const none = compact ? null : '—';
   const columns = useMemo(
     () => [
       col.accessor((r) => r.kind === 'plan' ? displayHost(r, t, all) : r.host || t('servers.unnamed'), {
         id: 'server',
         header: t('col.server'),
-        meta: { pinned: true, width: '18%', minWidth: 140, label: t('col.server'), priority: 1, wraps: true, listWraps: true },
+        meta: { pinned: true, width: '24%', minWidth: 140, label: t('col.server'), priority: 1, wraps: true, listWraps: true },
         cell: (c) => {
           const r = c.row.original;
           const label = c.getValue();
-          const hint = inTerminal && !compact ? rowHint(r, t, banned) : null;
-          // List rows (the web, a narrow terminal) give the place its own field on line 2: a second line in this cell
-          // would only show as "…" after the name.
-          if (!inTerminal || compact) {
+          const hint = compact ? null : rowHint(r, t, banned);
+          // List rows (a narrow page) give the place its own field on line 2: a second line in this cell would only show
+          // as "…" after the name.
+          if (compact) {
             return (
               <CountryFlag code={r.country}>
                 <bdi>{label}</bdi>
@@ -472,10 +487,11 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
       col.accessor((r) => kindLabel(r, t), {
         id: 'plan',
         header: t('col.plan'),
-        meta: { width: '12%', minWidth: 100, label: t('col.plan'), wraps: true, listWraps: true, list: 'meta' },
-        cell: (c) => c.row.original.kind === 'free' ? null : c.getValue(),
+        meta: { width: '10%', minWidth: 100, label: t('col.plan'), wraps: true, listWraps: true, list: 'meta' },
+        // A list row's state already says "Free"; the table names the plan as every other row does.
+        cell: (c) => (c.row.original.kind === 'free' ? (compact ? null : t('servers.freePlan')) : c.getValue() || none),
       }),
-      ...(!inTerminal || compact
+      ...(compact
         ? [
             col.accessor((r) => r.place ?? '', {
               id: 'place',
@@ -516,31 +532,37 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
       col.accessor((r) => (r.dates ? say(t, r.dates) : ''), {
         id: 'dates',
         header: t('col.dates'),
-        meta: { width: '18%', minWidth: 170, label: t('col.dates'), priority: 2, wraps: true, listWraps: true, ...listMeta(inTerminal, compact) },
-        cell: (c) => c.getValue() || (c.row.original.kind === 'plan' && c.row.original.renewable ? t('servers.unknownDate') : null),
+        meta: { width: '20%', minWidth: 170, label: t('col.dates'), priority: 1, wraps: true, listWraps: true, ...listMeta(compact) },
+        cell: (c) => {
+          const r = c.row.original;
+          if (c.getValue()) return c.getValue();
+          // A free server on hold: "No renewal needed" would hide that it is held (the state says so).
+          if (r.kind === 'free' && r.chip.k !== 'subs.chipOnHold') return t('servers.free');
+          return r.kind === 'plan' && r.renewable ? t('servers.unknownDate') : none;
+        },
       }),
       col.accessor((r) => r.priceCents ?? -1, {
         id: 'price',
         header: t('col.price'),
         meta: {
-          width: '10%',
-          minWidth: floors.price,
+          width: '16%',
+          // The web's words of a rental take two lines at 168; a terminal's columns keep the room of the words they hold.
+          minWidth: inTerminal ? floors.price : Math.max(floors.price, 168),
           wraps: true,
           listWraps: true,
           align: 'end',
           label: t('col.price'),
           priority: 1,
-          ...listMeta(inTerminal, compact),
+          ...listMeta(compact),
         },
         cell: (c) => {
           const r = c.row.original;
-          // A free server on hold costs nothing, but "No renewal needed" would hide that it is held (the state says so).
-          if (r.kind === 'free') return r.chip.k === 'subs.chipOnHold' ? cents(0) : t('servers.free');
-          if (!r.price) return r.kind === 'plan' && r.renewable ? t('servers.unknownPrice') : null;
+          if (r.kind === 'free') return priceShort(0);
+          if (!r.price) return r.kind === 'plan' && r.renewable ? t('servers.unknownPrice') : none;
           const amount = say(t, r.price);
           if (r.kind !== 'plan' || !r.priceTag) return amount;
           const note = t(r.priceTag === 'monthlyNext' ? 'subs.tagMonthlyNext' : 'subs.tagSwitching');
-          return `${amount} · ${note}`;
+          return compact ? `${amount} · ${note}` : <CellLines>{amount}<RowNote>{note}</RowNote></CellLines>;
         },
       }),
       col.accessor((r) => (r.kind === 'plan' && r.renewable ? (r.renewOn ? 'on' : 'off') : r.kind === 'metal' && r.renew ? (r.renew.on ? 'on' : 'off') : ''), {
@@ -559,7 +581,7 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
           const r = c.row.original;
           // A plan, or a dedicated rental whose API reports auto-renew: the same switch.
           const metalRow = r.kind === 'metal' && !!r.renew && !!r.rentalId;
-          if (!metalRow && (r.kind !== 'plan' || !r.renewable)) return null;
+          if (!metalRow && (r.kind !== 'plan' || !r.renewable)) return none;
           const on = r.kind === 'plan' ? r.renewOn : !!(r.kind === 'metal' && r.renew?.on);
           const full = t(on ? 'subs.renewIsOn' : 'subs.renewIsOff');
           if (metalRow ? metalHeld(r) : r.id in unknowns || rowHeld(r.id)) return t('servers.unconfirmed');
@@ -567,7 +589,7 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
           const action = r.kind === 'plan' ? renewAction(r) : metalAction(r);
           return (
             <Switch
-              label={inTerminal && !compact ? t(on ? 'on' : 'off') : full}
+              label={compact ? full : t(on ? 'on' : 'off')}
               aria-label={t('subs.autoRenewFor', { name: r.kind === 'plan' ? rowName(r, t, all) : metalName(r) })}
               isSelected={on}
               isDisabled={action.isDisabled}
@@ -580,7 +602,7 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
       col.display({
         id: 'hint',
         meta: { table: false, list: 'meta', listWraps: true },
-        cell: (c) => inTerminal && !compact ? null : rowHint(c.row.original, t, banned),
+        cell: (c) => (compact ? rowHint(c.row.original, t, banned) : null),
       }),
       col.accessor(attention, {
         id: 'attention',
@@ -589,7 +611,7 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- metalAction and metalHeld read metal, rentals and banned, listed here
-    [t, banned, renewAction, rowHeld, unknowns, handedOff, floors.price, inTerminal, compact, all, metal.running, metalHeldKey, rentals.isError],
+    [t, banned, renewAction, rowHeld, unknowns, handedOff, floors.price, inTerminal, compact, none, all, metal.running, metalHeldKey, rentals.isError],
   );
 
   // The standard data view: search, the state filter, sort and the URL keys come from the kit, not from this page.
@@ -711,11 +733,11 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
         title={t('subs.heading')}
         description={hasMetal || hasPlans ? (
           <>
-            {hasMetal && t(metalRenews ? 'servers.renewHint' : canExtend ? 'servers.manualHint' : 'servers.manualOnly')}{hasMetal && hasPlans && ' '}
-            {hasPlans && t('servers.planHint')}
-            {(hasPlans || metalRenews) && <> <FaqLink item={pageFaq(t).byId.autoRenew}>{t('subs.renewMore')}</FaqLink></>}
+            {/* One line: with plans in the list, a bare-metal row says itself that funds alone don't extend it (rowHint). */}
+            {hasPlans ? t('servers.planHint') : t(metalRenews ? 'servers.renewHint' : canExtend ? 'servers.manualHint' : 'servers.manualOnly')}
           </>
         ) : undefined}
+        actions={hasPlans || metalRenews ? <FaqLink item={pageFaq(t).byId.autoRenew}>{t('subs.renewMore')}</FaqLink> : undefined}
       >
         {/* Where this Hub sends no money route, every auto-renew change (a plan's, a dedicated rental's) is the web Hub's. */}
         {handedOff && (hasPlans || metalRenews) ? <MoneyHandoff /> : null}
@@ -875,9 +897,10 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
             old API and a read still running keep today's empty table ("No servers to manage", See plans). */}
         {!loading && !rows.length && !unsure && listsWhole && availability.active && !banned &&
           (availability.status ? availability.status.policy !== 'legacy' : availability.failed) ?
-          <Stack gap={2}>
-            <FreePlanAvailability compact title={t('noSubs.title')} onRefresh={availability.refresh}
-              mode={!availability.status ? 'unknown' : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.holding ? 'owned' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />
+          // A terminal draws a state at the left edge, so the link under it starts there too. Refresh reads the list as well:
+          // a server that arrived shows in it.
+          <Stack gap={2} align={inTerminal ? 'start' : 'center'}>
+            <FreePlanAvailability size="sm" accent={false} here="subscriptions" title={t('noSubs.title')} onRefresh={() => { refreshAll(); return availability.refresh(); }} mode={ownerStep(availability.status) ?? 'choices'} />
             <Link variant="nav" href={links.servers({ tab: 'reservations' })}>{t('inventory.reservations')}</Link>
           </Stack> :
         <DataTable<ServerRow>
@@ -890,7 +913,7 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
           onRetry={refreshAll}
           actions={menu}
           errorBody={subs.isError ? t('servers.failedPlans') : rentals.isError ? t('inventory.failed') : undefined}
-          presentation={inTerminal && !compact ? 'auto' : 'list'}
+          presentation={compact ? 'list' : 'auto'}
           noViewMenu
           fill={false}
           emptySpec={unsure ? {

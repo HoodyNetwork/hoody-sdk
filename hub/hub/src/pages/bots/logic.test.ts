@@ -105,6 +105,8 @@ describe('link label', () => {
     expect(previewUrl('', 'hoody.bot', 'quiet-amber-heron-bot')).toBe('https://quiet-amber-heron-bot.hoody.bot');
     expect(previewUrl('mine-mine-mine', 'hoody.bot', 'x')).toBe('https://mine-mine-mine.hoody.bot');
     expect(previewUrl('mine-mine-mine', '', 'x')).toBe('');
+    // Neither a name nor a suggestion yet: no address, never "https://.hoody.bot".
+    expect(previewUrl('', 'hoody.bot', '')).toBe('');
   });
 
   it('reads the zone only from an address that matches its label', () => {
@@ -204,9 +206,13 @@ describe('gateStateOf', () => {
   it('reads a 409 gate_decision_pending as pending, never failed', () => {
     expect(gateStateOf('failed', 'gate_decision_pending', true)).toBe('pending');
   });
-  it('reads gate_already_resolved, answered and cancelled as decided elsewhere, never failed', () => {
-    for (const c of ['gate_already_resolved', 'gate_already_answered', 'gate_cancelled']) expect(gateStateOf('failed', c, true)).toBe('elsewhere');
+  it('reads gate_already_resolved and cancelled as decided elsewhere, never failed', () => {
+    for (const c of ['gate_already_resolved', 'gate_cancelled']) expect(gateStateOf('failed', c, true)).toBe('elsewhere');
     expect(gateStateOf('failed', 'something_else', true)).toBe('failed');
+  });
+  it('a question that took another answer first: this one was not used', () => {
+    expect(gateStateOf('failed', 'gate_already_answered', true)).toBe('notUsed');
+    expect(gateStateOf('failed', 'gate_already_answered', false)).toBe('idle');
   });
   it('a used decision belongs to its own gate: the next gate is idle', () => {
     expect(gateStateOf('done', undefined, true)).toBe('decided');

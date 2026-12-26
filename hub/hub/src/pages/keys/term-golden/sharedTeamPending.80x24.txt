@@ -14,11 +14,11 @@
    H hoody share cdefghijklmn             Personal   Nov 12, 2026 ● Active   ⋯█
      Read only                                                                █
    H hoody share efghijklmnop Alex        Personal   Nov 15, 2026 ● Active   ⋯█
-     3 of 44 rights                                                           ▀
-   H hoody share fghijklmnopq Jamie       Personal   Nov 16, 2026 ● Active   ⋯
-     5 of 44 rights
-   H hoody-agent auto 7f3a                All realms No end date  ● Active   ⋯
-     Full · Agent sign-in · Can make keys
+     3 of 44 rights                                                           █
+   H hoody share fghijklmnopq Jamie       Personal   Nov 16, 2026 ● Active   ⋯█
+     5 of 44 rights                                                           █
+   H hoody-agent auto 7f3a                All realms No end date  ● Active   ⋯█
+     Full · Agent sign-in · Can make keys                                     █
    S sdk-readonly                         All realms Nov 20, 2026 ● Active   ⋯
      Read only
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -21,14 +21,14 @@ On atlas ▾             │     Open Computers
                        │
                        │
                        │
-                       │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-Account                │  ▸ How do I see a VM's screen?
- Plans & Billing       │  ▸ How do I install Windows?
- Referrals             │  ▸ How do I reach a website that runs in a VM?
- Keys and tokens       │  ▸ Why did my VM stop or not start?
- API                   │  ▸ Is the console line a terminal?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
@@ -36,5 +36,5 @@ Account                │  ▸ How do I see a VM's screen?
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

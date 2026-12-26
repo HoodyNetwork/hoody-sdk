@@ -26,6 +26,9 @@
 //   - While ticks are unsaved, the search row's note says what the save leaves; and while they are unsaved (or a save is
 //     going) a kit FormFooter, in the host's sticky footer when it gives one, offers Discard and a button that says what the
 //     save writes.
+//   - `folded` (the agent's page): the section is its one line until the person opens the list of ticks under it. The list
+//     is open while ticks are unsaved or a save is out or not confirmed, whatever the person pressed; notes on a save and the
+//     band on moved tools stand outside the fold.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { portal as createPortal } from '../parts/portal';
 import {
@@ -70,6 +73,9 @@ export interface AgentToolsProps {
   footerEl?: HTMLElement | null;
   /** Told whenever the save bar starts or stops showing (the host gives it a footer only then); false when it closes. */
   onBarChange?: (shown: boolean) => void;
+  /** The list of ticks starts folded under the section's one line on how far the tools reach. It opens by itself, and stays
+   *  open, while ticks are unsaved or a save is going. Without it the list is always there. */
+  folded?: boolean;
 }
 
 /** What the person is editing: the row the ticks were based on, the ticks, and (after a send) what was sent. */
@@ -90,7 +96,7 @@ export function AgentTools(p: AgentToolsProps) {
   return <Editor key={`${at.target.container.id}\u0000${at.realm}\u0000${p.name}`} {...p} at={at} />;
 }
 
-function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleShown, hostGuard, footerEl, onBarChange, at }: AgentToolsProps & { at: ToolsAt }) {
+function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleShown, hostGuard, footerEl, onBarChange, folded = false, at }: AgentToolsProps & { at: ToolsAt }) {
   const t = useStrings(strings);
   const ta = useStrings(agentStrings);
   const tn = useStrings(nameStrings);
@@ -103,6 +109,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   const catalogue: CatalogTool[] | undefined = cat.data ?? undefined;
 
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
   // An agent that left the list while ticks are unsaved keeps its editor on the row they were based on: the ticks stay until the
   // person leaves, and a save reads the list first, so it sends nothing for an agent that is gone.
   const row = read.rows?.find((r) => r.name === name) ?? draft?.base;
@@ -352,36 +359,14 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   // One band at a time: the agent's tools moved under the ticks (act on it first), else it differs from the shipped agent.
   const chatBand = changedChat(row);
 
-  return (
+  const why = !owned && (
+    <Why question={t('why.q')} faq={{ item: byId.agents, label: t('why.more') }}>
+      {base.strict ? t('why.strict') : t('why.base')} {t('strict.where')}
+    </Why>
+  );
+  // The list of ticks: the search row, what a save would leave, and the groups.
+  const list = (
     <>
-    <SubSection
-      id={`agent-tools-${name}`}
-      title={t('title')}
-      description={lead}
-      // The agents list read again failed: the last list read stays shown, with the kit's stale band and Try again.
-      state={read.failed && !staleShown ? { kind: 'stale', shown: 1, error: read.error, onRetry: read.retry, busy: read.retrying } : { kind: 'ready' }}
-    >
-      {/* The overview above already says the tool list's mode (Tool list: strict or a base) and that a Hoody-owned
-          agent is read-only, so this editor does not repeat them; what strict means is one closed Why, ending with the
-          agents question. An owned agent's tools are Hoody's: nothing here to explain. */}
-      {!owned && (
-        <Why question={t('why.q')} faq={{ item: byId.agents, label: t('why.more') }}>
-          {base.strict ? t('why.strict') : t('why.base')} {t('strict.where')}
-        </Why>
-      )}
-      {(moved || chatBand) && (
-        <Band
-          // noDetails: nothing failed; either the agent's tools changed since the ticks were based on them, or it differs
-          // from the shipped agent.
-          tone={moved ? 'warn' : 'neutral'}
-          size="table"
-          actions={moved
-            ? <TextButton onPress={() => { setDraft(null); setNote(null); }}>{t('load')}</TextButton>
-            : onShowSource ? <TextButton onPress={onShowSource}>{t('chat.reset')}</TextButton> : undefined}
-        >
-          {moved ? t('changedBand') : `${t('chat.changed')} ${t('chat.line', { line: reach })}`}
-        </Band>
-      )}
       <div ref={barRef} className={s.bar}>
         <SearchField
           size="toolbar"
@@ -469,6 +454,45 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
           </Disclosure>
         ))}
       </div>
+    </>
+  );
+  // Ticks that are not saved yet, and a save that is out or not confirmed, are never folded away.
+  const mustShow = dirty || moved || sending || run.busy || held;
+  // The fold's line: how many are on. An agent on Hoody's default tools has ticks for none of them, so no count is said.
+  const onLine = base.tools === null && base.strict && !dirty ? undefined : t('group.count', { on: catalogue.filter((c) => ticked.has(c.name)).length, total: catalogue.length });
+
+  return (
+    <>
+    <SubSection
+      id={`agent-tools-${name}`}
+      title={t('title')}
+      description={lead}
+      // The agents list read again failed: the last list read stays shown, with the kit's stale band and Try again.
+      state={read.failed && !staleShown ? { kind: 'stale', shown: 1, error: read.error, onRetry: read.retry, busy: read.retrying } : { kind: 'ready' }}
+    >
+      {/* The page says the tool list's mode (Tool list: strict or a base) among its facts and that a Hoody-owned agent is
+          read-only, so this editor does not repeat them; what strict means is one closed Why, ending with the agents
+          question, right above the ticks it is about. An owned agent's tools are Hoody's: nothing here to explain. */}
+      {!folded && why}
+      {(moved || chatBand) && (
+        <Band
+          // noDetails: nothing failed; either the agent's tools changed since the ticks were based on them, or it differs
+          // from the shipped agent.
+          tone={moved ? 'warn' : 'neutral'}
+          size="table"
+          actions={moved
+            ? <TextButton onPress={() => { setDraft(null); setNote(null); }}>{t('load')}</TextButton>
+            : onShowSource ? <TextButton onPress={onShowSource}>{t('chat.reset')}</TextButton> : undefined}
+        >
+          {moved ? t('changedBand') : `${t('chat.changed')} ${t('chat.line', { line: reach })}`}
+        </Band>
+      )}
+      {folded ? (
+        <Disclosure title={t(owned ? 'fold.see' : 'fold.choose')} description={onLine} isExpanded={unfolded || mustShow} onExpandedChange={(open) => { if (open || !mustShow) setUnfolded(open); }}>
+          {why}
+          {list}
+        </Disclosure>
+      ) : list}
       {note === 'readFirst' && (
         <Outcome
           // noDetails: nothing was sent; the failed read's rejection is on the warning band above.

@@ -266,12 +266,53 @@ describe('New program: an unknown outcome', () => {
     expect(heldAttempts()).toHaveLength(1);
 
     // A program of the name shows up: it may be this send's or another client's (the list cannot say), and no resend
-    // can add a second one now. Check frees the hold and opens it, worded as found, never as added.
+    // can add a second one now. Check frees the hold and, with the form empty again, opens it, worded as found, never as
+    // added.
+    await userEvent.clear(within(dlg).getByRole('textbox', { name: /^Name/ }));
+    await userEvent.clear(within(dlg).getByRole('textbox', { name: /^Command/ }));
     w.extra.push({ id: 22, name: 'my-app', status: 'stopped', states_known: true, hoody_kit: false, instances: [] });
     await userEvent.click(within(band).getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(sel(r)).toContain('prog:22'));
     expect(w.toasts).toEqual([{ title: 'A program named my-app is on this computer now. It may be from this send or from somewhere else.', tone: 'info' }]);
     expect(heldAttempts()).toEqual([]);
+    expect(w.adds).toHaveLength(1);
+  });
+
+  it('a new program typed meanwhile stays when Check finds the earlier one: it is told and listed, and nothing opens', async () => {
+    w.add = () => ({ status: 502, body: { error: 'BAD_GATEWAY' } });
+    const { r, dlg } = await openDrawer();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    const band = (await within(dlg).findByText("We can't tell yet whether my-app was added.")).closest('[role="alert"]') as HTMLElement;
+    await fill(dlg, { name: 'second', command: 'node second.js' });
+    w.extra.push({ id: 22, name: 'my-app', status: 'stopped', states_known: true, hoody_kit: false, instances: [] });
+    await userEvent.click(within(band).getByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(w.toasts).toEqual([{ title: 'A program named my-app is on this computer now. It may be from this send or from somewhere else.', tone: 'info' }]));
+    expect(heldAttempts()).toEqual([]);
+    // The list shows it (read again); the drawer and what was typed in it are as they were.
+    await waitFor(() => expect(screen.getAllByText('my-app').length).toBeGreaterThan(0));
+    expect(screen.getByRole('dialog', { name: 'New program' })).toBe(dlg);
+    expect(within(dlg).getByRole('textbox', { name: /^Name/ })).toHaveValue('second');
+    expect(within(dlg).getByRole('textbox', { name: /^Command/ })).toHaveValue('node second.js');
+    expect(sel(r)).not.toContain('prog:22');
+    expect(w.adds).toHaveLength(1);
+  });
+
+  it('a form refused for an earlier send: once Check finds that one, "still has no answer" goes and what was typed stays', async () => {
+    w.add = () => ({ status: 502, body: { error: 'BAD_GATEWAY' } });
+    const { dlg } = await openDrawer();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    const band = (await within(dlg).findByText("We can't tell yet whether my-app was added.")).closest('[role="alert"]') as HTMLElement;
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    const refused = 'An earlier send of my-app still has no answer, so nothing more was sent.';
+    expect(await within(dlg).findByText(refused)).toBeInTheDocument();
+    w.extra.push({ id: 22, name: 'my-app', status: 'stopped', states_known: true, hoody_kit: false, instances: [] });
+    await userEvent.click(within(band).getByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(heldAttempts()).toEqual([]));
+    await waitFor(() => expect(within(dlg).queryByText(refused)).toBeNull());
+    expect(within(dlg).getByRole('textbox', { name: /^Name/ })).toHaveValue('my-app');
     expect(w.adds).toHaveLength(1);
   });
 

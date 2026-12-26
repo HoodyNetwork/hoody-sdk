@@ -1,0 +1,11 @@
+{
+  "gone": "L’ordinateur de ce Bot n’est pas ici",
+  "goneBody": "Il a peut-être été supprimé, il se trouve dans un autre espace ou il ne vous appartient pas. S’il est dans un autre espace, passez à cet espace. Sinon, choisissez un autre Bot dans la liste.",
+  "goneEverywhereBody": "Il a peut-être été supprimé ou il ne vous appartient pas. Choisissez un autre Bot dans la liste.",
+  "goneLine": "L’ordinateur de ce Bot n’est pas ici. Il a peut-être été supprimé, il se trouve dans un autre espace ou il ne vous appartient pas. S’il est dans un autre espace, passez à cet espace.",
+  "goneEverywhereLine": "L’ordinateur de ce Bot n’est pas ici. Il a peut-être été supprimé ou il ne vous appartient pas.",
+  "unsure":"L’ordinateur de ce Bot est introuvable",
+  "unsureBody": "Le Hub n’a pas pu lire tous les ordinateurs en une seule fois. Il n’est donc pas certain que celui-ci ait disparu. Réessayez ou choisissez un autre Bot dans la liste.",
+  "later": "Ce Bot ne peut pas être ouvert ici",
+  "laterBody": "La page Bots affiche les {{max}} premiers ordinateurs, et {{name}} n’en fait pas partie. S’il est aussi dans un espace qui en compte moins, passez à cet espace."
+}

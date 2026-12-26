@@ -19,6 +19,8 @@ interface Place {
   box: (page: Page) => Locator;
   /** The accessible name of the box's last action: a page that adds a button after it fails here, not silently. */
   last: string;
+  /** The last button above the detail's own bar at its foot: free of that bar once the main area is at its end. */
+  above?: string;
 }
 
 // The ListDetailPage detail pane by its own aria-label: a detail may hold a section titled the same ("Details", the
@@ -27,10 +29,11 @@ const detail = (page: Page) => page.locator(`section[aria-label="${kit['listDeta
 const dialog = (page: Page) => page.getByRole('dialog');
 
 const PLACES: Place[] = [
-  { name: 'keys inspector (Delete)', path: '/keys?sel=hdy_9e37.3779b1', box: detail, last: 'Delete…' },
+  // Keys, Programs and Apps end in a bar of their own at the foot of the detail.
+  { name: 'keys inspector', path: '/keys?sel=hdy_9e37.3779b1', box: detail, last: 'Edit key…' }, // Delete… is in the ⋯ menu
   { name: 'computers detail', path: '/computers?sel=atlas.00a1', box: detail, last: 'Debian 13' }, // the facts section's image, last since "About usage" left (Overview.tsx)
-  { name: 'programs detail', path: '/programs?sel=prog%3A1', box: detail, last: 'Technical details' },
-  { name: 'apps detail', path: '/apps?sel=a1b2c3', box: detail, last: 'Remove' },
+  { name: 'programs detail', path: '/programs?sel=prog%3A1', box: detail, last: 'Stop web', above: 'Technical details' },
+  { name: 'apps detail', path: '/apps?sel=a1b2c3', box: detail, last: 'Open', above: 'Remove' }, // Open is a link that looks like a button
   { name: 'bots detail', path: '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief', box: detail, last: 'Send' },
   {
     name: 'keys new-key drawer footer',
@@ -68,10 +71,12 @@ for (const place of PLACES) {
     await place.open?.(page);
     const box = place.box(page);
     await expect(box, 'the detail, drawer or sheet is open').toBeVisible();
-    // The last action of the box is the one the bar can cover: named, and checked to be the box's last button.
-    const button = box.getByRole('button', { name: place.last, exact: true });
+    // The last action of the box is the one the bar can cover: named, and checked to be the box's last button. A link that
+    // looks like a button (data-variant) counts as one.
+    const buttons = box.locator('button:visible, a[data-variant]:visible');
+    const button = buttons.and(page.getByRole('button', { name: place.last, exact: true }).or(page.getByRole('link', { name: place.last, exact: true }))).last();
     await expect(button).toBeVisible();
-    expect(await button.evaluate((b, lastShown) => b === lastShown, await box.locator('button:visible').last().elementHandle()), `"${place.last}" is the last button of ${place.name}`).toBe(true);
+    expect(await button.evaluate((b, lastShown) => b === lastShown, await buttons.last().elementHandle()), `"${place.last}" is the last button of ${place.name}`).toBe(true);
 
     await button.evaluate((b) => b.scrollIntoView({ block: 'end' }));
     await page.waitForTimeout(100);
@@ -80,5 +85,6 @@ for (const place of PLACES) {
     await page.locator('#hub-main').evaluate((m) => m.scrollTo({ top: m.scrollHeight }));
     await page.waitForTimeout(100);
     expect(await hitAt(button, true), `"${place.last}" with the main area scrolled to its end`).toBe('ok');
+    if (place.above) expect(await hitAt(box.getByRole('button', { name: place.above, exact: true })), `"${place.above}" above the bar, with the main area scrolled to its end`).toBe('ok');
   });
 }

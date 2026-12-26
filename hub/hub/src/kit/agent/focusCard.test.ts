@@ -35,6 +35,18 @@ describe('focusCard', () => {
       expect(onCard()).toBe(true);
     }
   });
+  it('the words of an answer that was not used: that card itself, never their box; a card that waits comes first', () => {
+    const kept = '<section data-not-used><textarea id="kept" readonly></textarea><button>Close</button></section>';
+    const w = document.createElement('div');
+    w.innerHTML = kept;
+    document.body.appendChild(w);
+    focusCard(w);
+    expect(document.activeElement?.hasAttribute('data-not-used')).toBe(true);
+    const both = card('<input id="q">');
+    both.insertAdjacentHTML('afterbegin', kept);
+    focusCard(both);
+    expect(document.activeElement?.id).toBe('q');
+  });
   it('card: the card itself even when it has a field', () => {
     const w = card('<input id="q">');
     focusCard(w, 'card');

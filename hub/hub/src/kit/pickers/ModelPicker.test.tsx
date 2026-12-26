@@ -74,8 +74,8 @@ describe('ModelPicker', () => {
     render(<Host defaultSpec="hoody-ai/hoody-free" fusion />);
     expect(screen.getByText('Hoody AI · Ready')).toBeInTheDocument();
     expect(screen.queryByText('OpenAI · Needs setup')).toBeNull();
-    expect(screen.getByText('MiMo · Can\'t tell')).toBeInTheDocument();
-    expect(screen.getByText(`${strings['mp.ensembles']} · Can't tell`)).toBeInTheDocument();
+    expect(screen.getByText('MiMo · Not checked, but you can try it')).toBeInTheDocument();
+    expect(screen.getByText(`${strings['mp.ensembles']} · ${strings['mp.state.unknown']}`)).toBeInTheDocument();
     expect(screen.getByText(`${strings['mp.current']} · ${strings['mp.default']} · ${strings['mp.recommended']}`)).toBeInTheDocument();
   });
 
@@ -155,6 +155,28 @@ describe('ModelPicker', () => {
     await userEvent.clear(screen.getByRole('searchbox', { name: strings['mp.search'] }));
     expect(screen.queryByRole('radio', { name: /GPT X/ })).toBeNull();
     expect(screen.getByRole('radio', { name: /Hoody Free/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('a provider the caller connects beside the list is not in the line under it; a search still finds its models', async () => {
+    const models = [...CAT, M('mimo2/flash', 'Flash Two', 'Xiaomi MiMo', 'needs_key')];
+    const { rerender } = render(<Host connectedAbove={['openai']} onSetup={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Set up OpenAI' })).toBeNull();
+    await search('gpt');
+    expect(screen.getByText('Set up OpenAI to use this')).toBeInTheDocument();
+    // Another provider is left out too: the line names that one alone.
+    rerender(<Host connectedAbove={['openai']} onSetup={vi.fn()} models={models} />);
+    expect(screen.getByRole('button', { name: 'Set up Xiaomi MiMo' })).toBeInTheDocument();
+  });
+
+  it('a search with more matches than fit: the line sets up the provider of those matches, not another one left out', async () => {
+    const onSetup = vi.fn<(m: ModelChoice) => void>();
+    const many = Array.from({ length: SETUP_MATCHES + 1 }, (_, i) => M(`openai/gpt-${i}`, `GPT ${i}`, 'OpenAI', 'needs_key'));
+    render(<Host connectedAbove={['openai']} onSetup={onSetup} models={[...CAT.slice(1), ...many, M('mimo2/flash', 'Flash Two', 'Xiaomi MiMo', 'needs_key')]} />);
+    await search('gpt');
+    expect(screen.getByText(/1 more match needs setup first/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up Xiaomi MiMo' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
+    expect(onSetup.mock.calls[0]?.[0]).toMatchObject({ providerId: 'openai' });
   });
 
   it('without a setup step a found row is disabled and says where to connect', async () => {

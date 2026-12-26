@@ -6,7 +6,7 @@
  Email               3 │    It may be in another realm, or no longer on this
  Domains               │    account. Choose its realm, or look for it in
  Board                 │    Computers.
- Demo                  │    [↻ Refresh]  Open Computers
+ Demo                  │    [↻ Refresh]  [Open Computers]
  Vault                 │
                        │
 On atlas ▾             │

@@ -1,26 +1,67 @@
-// An agent's overview: its model, tools, skills and MCP tools in words; its name, place and
-// description are the detail page's header (AgentsView). The model is a setting row with Change model (Model.tsx);
-// the reasoning effort a setting row with its levels inline (Effort.tsx); the rest are
-// read-only facts. Product-owned agents say they are read-only except their model: their effort stays a fact.
-import { Facts, Icon, SettingGroup, SubSection, useStrings, type Fact } from '@kit';
+// An agent's page under its header, as one article: which of the person's Bots may use it (Bots.tsx), or who starts it when
+// Hoody owns it, then its model (Model.tsx) and how much it thinks (Effort.tsx), then what the host adds (its tools, More
+// settings). Its name, what it is good for, its Default mark and New chat are the detail page's header (AgentsView).
+// AgentFacts is the rest of what the agent's file says (limits, how its tool list counts, skills, MCP tools, labels, the
+// file), read only: the page keeps it in its More settings fold. Product-owned agents are read-only except their model: their
+// effort stays a fact.
+import type { ReactNode } from 'react';
+import { Facts, RowNote, SettingGroup, Stack, SubSection, useStrings, type Fact } from '@kit';
+import type { Target } from '@core';
 import type { AgentRow, NameList } from './logic';
+import { AgentBots } from './Bots';
 import { AgentEffortRow } from './Effort';
 import { AgentModel } from './Model';
-import { toolsLong } from './words';
 import s from './agents.module.css';
 import strings from './strings.en.json';
 
 export interface AgentOverviewProps {
   agent: AgentRow;
+  /** The computer and the realm the agent is read in: whose Bots are named here. Without them no Bots are read or named. */
+  target?: Target;
+  realm?: string;
   /** A model change was read back as saved: the host reads the agents list again. */
   onModelSaved?: () => void;
   /** An effort change was read back as saved: the host reads the agents list again. */
   onEffortSaved?: () => void;
+  /** The rest of the agent's page, after its settings: its tools and More settings. */
+  children?: ReactNode;
 }
 
-export function AgentOverview({ agent, onModelSaved, onEffortSaved }: AgentOverviewProps) {
+const join = (l: readonly string[]) => l.join(', ');
+
+export function AgentOverview({ agent, target, realm, onModelSaved, onEffortSaved, children }: AgentOverviewProps) {
   const t = useStrings(strings);
-  const join = (l: readonly string[]) => l.join(', ');
+  const advisories = [
+    ...(agent.unknownTools.length ? [t('ov.unknownTools', { list: join(agent.unknownTools) })] : []),
+    ...(agent.unknownSkills.length ? [t('ov.unknownSkills', { list: join(agent.unknownSkills) })] : []),
+    ...(agent.missingVsDefault.length ? [t('ov.missing', { name: agent.name, list: join(agent.missingVsDefault) })] : []),
+  ];
+  return (
+    <article className={s.overview} aria-label={agent.name}>
+      {agent.productOwned ? (
+        <RowNote>{t(agent.name === 'bot' ? 'ov.ownedBot' : 'ov.ownedOther')}</RowNote>
+      ) : target && realm ? (
+        <AgentBots agent={agent} target={target} realm={realm} />
+      ) : null}
+      <SettingGroup title={agent.productOwned ? undefined : t('ov.how')} label={agent.productOwned ? t('ov.model') : undefined}>
+        <AgentModel agent={agent} onSaved={onModelSaved} />
+        <AgentEffortRow agent={agent} onSaved={onEffortSaved ?? onModelSaved} />
+      </SettingGroup>
+      {advisories.length > 0 && (
+        <SubSection title={t('ov.advisory')} state={{ kind: 'ready' }}>
+          <Stack gap={1}>
+            {advisories.map((a) => <RowNote key={a}>{a}</RowNote>)}
+          </Stack>
+        </SubSection>
+      )}
+      {children}
+    </article>
+  );
+}
+
+/** What the agent's file says beside the settings above, read only. */
+export function AgentFacts({ agent }: { agent: AgentRow }) {
+  const t = useStrings(strings);
   const nameList = (l: NameList, every: string, none: string) => (l === null ? every : l.length ? join(l) : none);
   // Without an mcp_tools key a strict agent gets no MCP tools and any other agent every connected one.
   const mcp = agent.mcpTools === null && agent.strict ? t('ov.mcpNone') : nameList(agent.mcpTools, t('ov.mcpEvery'), t('ov.mcpNone'));
@@ -32,46 +73,11 @@ export function AgentOverview({ agent, onModelSaved, onEffortSaved }: AgentOverv
   const facts: Fact[] = [
     ...(agent.productOwned ? [{ label: t('ov.effort'), value: agent.effort || t('ov.effortUnset') }] : []),
     { label: t('ov.turns'), value: agent.maxTurns === null ? t('ov.turnsUnset') : String(agent.maxTurns) },
-    { label: t('ov.tools'), value: toolsLong(t, agent) },
     { label: t('ov.toolsMode'), value: agent.strict ? t('tools.strict') : t('tools.base') },
     { label: t('ov.skills'), value: skills },
     { label: t('ov.mcp'), value: mcp },
     ...(agent.labels.length ? [{ label: t('ov.labels'), value: join(agent.labels) }] : []),
     { label: t('ov.file'), value: agent.path || t('ov.fileNone'), mono: !!agent.path, wide: true, ...(agent.path ? { copy: agent.path } : {}) },
   ];
-  const advisories = [
-    ...(agent.unknownTools.length ? [t('ov.unknownTools', { list: join(agent.unknownTools) })] : []),
-    ...(agent.unknownSkills.length ? [t('ov.unknownSkills', { list: join(agent.unknownSkills) })] : []),
-    ...(agent.missingVsDefault.length ? [t('ov.missing', { name: agent.name, list: join(agent.missingVsDefault) })] : []),
-  ];
-  return (
-    <article className={s.overview} aria-label={agent.name}>
-      {(agent.isDefault || agent.productOwned) && (
-        <header className={s.head}>
-          {agent.isDefault && <p className={s.note}>{t('ov.default')}</p>}
-          {agent.productOwned && (
-            <p className={s.note}>
-              <Icon name="lock" size="sm" /> {t('ov.owned')}
-            </p>
-          )}
-        </header>
-      )}
-      <SettingGroup>
-        <AgentModel agent={agent} onSaved={onModelSaved} />
-        <AgentEffortRow agent={agent} onSaved={onEffortSaved ?? onModelSaved} />
-      </SettingGroup>
-      <SubSection title={t('ov.facts')}>
-        <Facts items={facts} layout="spec" featured={0} label={t('ov.facts')} />
-      </SubSection>
-      {advisories.length > 0 && (
-        <SubSection title={t('ov.advisory')} state={{ kind: 'ready' }}>
-          <ul className={s.advisory}>
-            {advisories.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </SubSection>
-      )}
-    </article>
-  );
+  return <Facts items={facts} layout="spec" featured={0} label={t('ov.facts')} />;
 }

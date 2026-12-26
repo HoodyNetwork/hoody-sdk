@@ -5,19 +5,19 @@
 ─────┌────────────────────────────────────────────────────────────────────┐─────
  │ Ru│ Attach a web page                                            Esc × │
      │ ────────────────────────────────────────────────────────────────── │
- ✦ Ag│                                                                    │
- ▸ 3 │ Attach it                                                          │
-     │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
- This│ │ (•) As Markdown              │ │ ( ) As it is                 │  │
- mode│ │     The page's main text,    │ │     The file exactly as the  │█ │
-     │ │     cleaned up by a hidden   │ │     site sends it: HTML,     │█ │    ▄
- Open│ │     browser on this          │ │     JSON, plain text or an   │█ │    █
-     │ │     computer. Best for       │ │     image. Text up to 24 KB. │█ │    █
- ▸ Or│ │     articles and docs.       │ │                              │█ │    █
-     │ └──────────────────────────────┘ └──────────────────────────────┘█ │    █
- [Cop│                                                                  █ │    █
-     │ ✗ The site answered with error 404, so nothing was attached.     █ │    █
- ┌───│   Check the address.                                             █ │───┐
+ ✦ Ag│ This chat’s computer reads the page, not the Hub. Nothing is sent  │
+ ▸ 3 │ yet.                                                               │
+     │                                                                    │
+ This│ Web address                                                        │
+ mode│ │ https://example.com/missing                                      │
+     │                                                                    │    ▄
+ Open│ Attach it as a file                                                │    █
+     │ (•) As Markdown  ( ) As it is                                      │    █
+ ▸ Or│ The main text, cleaned up by a hidden browser. Best for articles   │    █
+     │ and docs.                                                          │    █
+ [Cop│                                                                    │    █
+     │ ✗ The site answered with error 404, so nothing was attached. Check │    █
+ ┌───│   the address.                                                     │───┐
  │ Me│                                                                    │   │
  └───│                                                 [Cancel]   Attach  │───┘
  [+] └────────────────────────────────────────────────────────────────────┘ [▾]

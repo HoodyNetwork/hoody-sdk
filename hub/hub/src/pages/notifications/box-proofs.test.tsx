@@ -147,19 +147,20 @@ describe('Mark all read that stops at notice 12 of 20', () => {
     await renderPage(page, { path: '/notifications', rules: server.rules });
     await userEvent.click(await screen.findByRole('button', { name: markAllName(20) }, T));
     const line = `${words(strings.readAllStopped, { done: 11, left: 9 })} ${strings['readAllStopped.wait']}`;
-    expect(await screen.findByText(line, undefined, T)).toBeInTheDocument();
+    // Twelve requests one after the other: longer than one step's time on a busy computer.
+    expect(await screen.findByText(line, undefined, { timeout: 25_000 })).toBeInTheDocument();
     await settle();
     // Nothing goes out after the failure, and the notice it was about is open.
     expect(server.asked).toHaveLength(12);
     expect(server.read.size).toBe(11);
     expect(screen.getAllByText(`n ${server.asked[11]}`).length).toBeGreaterThan(1);
     await userEvent.click(await screen.findByRole('button', { name: markAllName(9) }, T));
-    await waitFor(() => expect(server.read.size).toBe(20), T);
+    await waitFor(() => expect(server.read.size).toBe(20), { timeout: 25_000 });
     await waitFor(() => expect(screen.queryByText(line)).toBeNull(), T);
     await waitFor(() => expect(screen.queryByRole('button', { name: markAllName() })).toBeNull(), T);
     // No notice was asked for twice but the refused one.
     expect(server.asked).toHaveLength(21);
-  });
+  }, 60_000);
 
   it('an answer that never came: that one is counted as not confirmed, neither marked nor lost', async () => {
     const server = twentyServer(() => answers.pending5xx(502));

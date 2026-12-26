@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "Hazır",
   "mp.state.needs_key": "Kurulum gerekli",
-  "mp.state.unknown": "Belirlenemedi",
+  "mp.state.unknown": "Kontrol edilmedi, ama deneyebilirsiniz",
   "mp.setup": "Bu modeli kullanmak için {{provider}} kurulumunu yapın",
   "mp.setupNone": "Bu modeli kullanmak için yapay zeka sayfasında {{provider}} bağlantısını kurun",
   "mp.setupNoneOn": "Bu modeli kullanmak için üst çubuktan {{computer}} bilgisayarını seçin ve yapay zeka sayfasında {{provider}} bağlantısını kurun",

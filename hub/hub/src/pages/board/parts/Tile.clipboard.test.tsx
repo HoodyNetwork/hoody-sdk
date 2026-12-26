@@ -6,6 +6,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
 import type * as Core from '@core';
+import { noteRuleRows, resetComputerLogin } from '@core/computer-login';
 import { setProxyDomain } from '@core/hosts';
 import type { Catalog } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
@@ -51,11 +52,14 @@ const frame = () => document.querySelector('iframe');
 
 beforeEach(() => {
   setProxyDomain('cloud.example');
+  // A computer without access rules: its frames are drawn at once (kit/states/ProgramDoor.test.tsx has the others).
+  noteRuleRows([{ id: comp.id, project_id: P1, has_proxy_permissions: false }]);
   m.own = false;
   m.asked = [];
 });
 afterEach(() => {
   cleanup();
+  resetComputerLogin();
   setProxyDomain(null);
 });
 

@@ -1,0 +1,351 @@
+/* The first draft of a new Feed: a sheet beside the question on a wide page, above it on a phone. It is the one thing on this
+   page that moves: each tap writes a line, the line written last stands marked until the next, and whoever asks waits with its
+   mark at the line that comes. */
+
+/* A wide page: the card and the sheet, equally high through all steps and at Start, so nothing moves but the words. */
+.pair {
+  --answer-h: 68px;
+
+  display: flex;
+  flex: 0 1 568px;
+  gap: var(--sp-4);
+  min-block-size: 0;
+  margin-block-start: var(--sp-4);
+}
+
+/* Just high enough for two frames: the answers are as high as on any low page, or the last row would be cut. */
+@container feedpage (height < 620px) {
+  .pair {
+    --answer-h: 48px;
+  }
+}
+
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--sp-6) var(--sp-8) var(--sp-8);
+  overflow-y: auto;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.top {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A whole sentence in a tag that is made for one word: it needs more room at its ends. */
+.example {
+  padding-inline: var(--sp-1);
+}
+
+/* Every line begins at the page's own side, also one in letters that run the other way: each is as wide as its words. */
+.words {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding-block: var(--sp-8);
+}
+
+.title,
+.line {
+  margin: 0;
+  min-block-size: 28px;
+  overflow-wrap: anywhere;
+  font: var(--t-heading);
+  unicode-bidi: plaintext;
+}
+
+.title {
+  padding-block-end: var(--sp-2);
+  font: var(--t-display);
+  letter-spacing: var(--tracking-head);
+}
+
+/* The line just written: a marker goes over it, and stays below it as a thin line until the next one is written. */
+.written[data-fresh] {
+  box-shadow: 0 var(--bw-2) 0 var(--hx-acc-edge); /* the accent that is seen on a light sheet too */
+  box-decoration-break: clone;
+  animation: first-write var(--dur-pulse) var(--ease-out);
+}
+
+/* What the next answers could write. */
+.ahead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.ahead > span:last-child,
+.next[data-faint] {
+  opacity: 0.4;
+}
+
+.title .ahead svg {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.hoody {
+  display: inline-flex;
+  color: var(--hx-ink);
+}
+
+.hoody svg {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+@keyframes first-write {
+  0% { background: var(--hx-acc); color: var(--hx-acc-ink); clip-path: inset(0 100% 0 0); }
+  30% { background: var(--hx-acc); color: var(--hx-acc-ink); clip-path: inset(0); }
+  60% { background: var(--hx-acc); color: var(--hx-acc-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .written[data-fresh] { animation: none; }
+}
+
+.next {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin-block-start: auto;
+}
+
+.nextTitle {
+  padding-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  font: var(--t-section);
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  font: var(--t-body);
+}
+
+.place + .place {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The last line of the sheet: the draft goes into the folder, and only by this press. The words can be read; the button is as
+   faint as all that is still to come. */
+.put {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-block-size: 48px;
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.putIn {
+  flex: none;
+  opacity: 0.4;
+}
+
+/* Little height: the question and its answers come first. */
+[data-low] .put {
+  display: none;
+}
+
+/* The line below the questions: what these names are and what it costs. It ends the card. */
+.under {
+  margin-block-start: auto;
+  padding: var(--sp-2) var(--edge);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* What the Feed starts with, one framed list on the card that asks for Start. */
+.ready {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-block-size: 0;
+  padding: var(--sp-4) var(--edge);
+  overflow-y: auto;
+}
+
+.bot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.rows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin: var(--sp-4) 0 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  padding: var(--sp-1) var(--sp-3);
+  font: var(--t-body);
+}
+
+.row + .row {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.row dt {
+  flex: 0 0 88px;
+  color: var(--hx-muted);
+}
+
+.row dd {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A phone: the sheet, the question and its answers are one column. Where that is higher than the page (the smallest phones) it
+   scrolls as one, and what ends it stays in sight: the line below the answers, or Start. */
+.column {
+  overflow-y: auto;
+}
+
+.flow {
+  flex: 1 0 auto;
+}
+
+.flow .ready {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+
+.flow .stays {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--hx-card);
+}
+
+/* The keyboard of a phone leaves room for the question and the field. */
+[data-typing] :is(.above, .under) {
+  display: none;
+}
+
+/* A phone: the sheet above the question, as high after every tap (.hold), so the answers below it keep their place under the
+   thumb. */
+.above {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: var(--hx-bg);
+}
+
+.above .sheet {
+  flex: none;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+}
+
+.above .top {
+  padding-block-end: var(--sp-2);
+}
+
+/* No room for it beside the tag; the faint lines say it. */
+.above .writes {
+  display: none;
+}
+
+.above .words {
+  gap: var(--sp-1);
+  padding-block: var(--sp-2) 0;
+}
+
+/* The words that show, and all that the answers can write once more unseen, in one place: as high as the longest of it. */
+.above .hold,
+.above .either {
+  display: grid;
+}
+
+.above .hold > *,
+.above .either > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.above .unseen {
+  visibility: hidden;
+}
+
+/* Room for the mark of whoever asks, which stands at the line that comes. */
+.above .unseen p {
+  padding-inline-start: calc(var(--sp-5) + var(--sp-2));
+}
+
+.above .title {
+  min-block-size: 26px;
+  padding-block-end: 0;
+  font: var(--t-heading);
+}
+
+.above .line {
+  min-block-size: 22px;
+  font: var(--t-body);
+}
+
+.above .ahead {
+  gap: var(--sp-2);
+}
+
+.above .ahead svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.above .next {
+  display: none;
+}
+
+.above .put {
+  min-block-size: 44px;
+  margin-block-start: var(--sp-2);
+  font: var(--t-small);
+}

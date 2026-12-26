@@ -1,24 +1,5 @@
  Get a computer                                                       [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ──────────────────────────────────────────────────────────────────────────────
-
- Name                            ┃ plucky-ruby-cobra   [Suggest another name]
- Leave this blank to use the
- suggested name.
-
- Colour                          ( ) ██ Coral  ( ) ██ Turquoise
-                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
-                                 ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
-                                 Hex code
-                                 │ #F7DC6F                      ████
-
- Where it runs                   i You have no server yet
-                                 [+ Get a new server]
-
- Project
- ! Create a project for this computer.                          [+ New project]
-
-
- ▸ More options  Software, startup, SSH key, realms, note and variables
- ──────────────────────────────────────────────────────────────────────────────
- Server needed                                          [Cancel]  Get computer
+ · Get a server to start your first computer
+   Take a shared plan, or rent a whole machine.
+    Get a server   Have an invite code?

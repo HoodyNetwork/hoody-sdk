@@ -16,7 +16,7 @@ export const allow: PageAllow = {
     'parts/CodeSheet.tsx overlay:account-code-sheet': 3,
     'parts/NameSheet.tsx overlay:account-name-sheet': 1,
     'parts/ProfileSection.tsx': 3,
-    'parts/SetupSheet.tsx overlay:account-setup-sheet': 4,
+    'parts/SetupSheet.tsx overlay:account-setup-sheet': 3,
     'parts/WipeSection.tsx overlay:account-wipe-confirm': 2,
   },
   'layout.explainGap': {
@@ -48,7 +48,6 @@ export const allow: PageAllow = {
   },
   'layout.text': {
     'parts/DismissNote.tsx': 1,
-    'parts/WipeSection.tsx': 1,
     'parts/WipeSection.tsx overlay:account-wipe-confirm': 1,
   },
   // layout:end
@@ -57,7 +56,7 @@ export const allow: PageAllow = {
     'parts/KeysSection.tsx': 1,
   },
   'ui.pageLook': {
-    'parts/Wipe.module.css': 3,
+    'parts/Wipe.module.css': 1,
   },
   'ui.rawControl': {
     'parts/CodeSheet.tsx overlay:account-code-sheet': 1,

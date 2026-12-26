@@ -62,6 +62,32 @@ describe('where the store lives', () => {
     for (const f of fs.readdirSync(dir)) expect(modeOf(path.join(dir, f)), f).toBe(0o600);
     expect(fs.readdirSync(dir).sort()).toEqual(['journal.jsonl', 'lock', 'store.json']);
   });
+  test('~/.hoody is a link (a Hoody computer: root\'s /hoody, mode 1770): a folder of its own in the home, just as private', () => {
+    const shared = path.join(home, 'elsewhere');
+    fs.mkdirSync(shared);
+    fs.chmodSync(shared, 0o1770);
+    fs.symlinkSync(shared, path.join(home, '.hoody'));
+    dir = hubStoreDir(home, 'https://api.example.invalid', '64f0ada00000000000000001')!;
+    expect(dir).toBe(path.join(home, '.hoody-hub', storeIdOf('https://api.example.invalid', '64f0ada00000000000000001')));
+    const s = open();
+    expect(s.readOnly).toBeNull();
+    s.journalSet('k', 'v');
+    for (const d of [path.join(home, '.hoody-hub'), dir]) expect(modeOf(d), d).toBe(0o700);
+    // Nothing goes through the link, and what it leads to keeps its rights.
+    expect(fs.readdirSync(shared)).toEqual([]);
+    expect(fs.statSync(shared).mode & 0o7777).toBe(0o1770);
+    s.close();
+    opened.length = 0;
+    expect(open().journalGet('k')).toBe('v');
+    // The folder of its own is held to the same rule: a link there, or one others can write, is refused.
+    opened.splice(0).forEach((o) => { o.close(); });
+    fs.chmodSync(path.join(home, '.hoody-hub'), 0o770);
+    expect(said(() => open())).toBe('TERM_STORE_UNSAFE: an ancestor of the store can be written by others');
+    fs.chmodSync(path.join(home, '.hoody-hub'), 0o700);
+    fs.renameSync(path.join(home, '.hoody-hub'), path.join(home, 'moved'));
+    fs.symlinkSync(path.join(home, 'moved'), path.join(home, '.hoody-hub'));
+    expect(said(() => open())).toBe('TERM_STORE_UNSAFE: an ancestor of the store is not a real directory');
+  });
 });
 
 describe('a store that must not be used', () => {

@@ -55,53 +55,113 @@
   display: none;
 }
 
-/* The ways rail (kit SideTabs) and the panel are one framed block on the plate's fill (a light
-   rail plate). */
+/* The ways and the picked one's panel stand side by side straight in the card, with no frame of their own. */
 .doors {
   display: grid;
   grid-template-columns: var(--plate-rail-w) minmax(0, 1fr);
-  border: var(--bw) solid var(--hx-plate-line);
-  background: var(--hx-plate-bg);
+  row-gap: var(--gap-block);
+  column-gap: var(--sp-5);
+  align-items: start;
 }
 
 .panel {
   min-width: 0;
-  padding: var(--sp-4);
+}
+
+/* Every link: name, address, Copy and Open are columns of the whole list, so each stands under the one above it. */
+.addresses {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .address {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto;
-  justify-content: start;
-  row-gap: var(--sp-1);
-  column-gap: var(--sp-3);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  min-height: var(--row-h);
-  border-block-end: var(--bw) solid var(--hx-line-2);
+  min-block-size: var(--row-h);
+}
+
+/* The name and its address: the list's first two columns (one under the other where the card is narrow). */
+.addressText {
+  display: grid;
+  grid-column: 1 / 3;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-inline-size: 0;
 }
 
 .addressName {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline-end: var(--sp-4);
   font-weight: var(--fw-medium);
   white-space: nowrap;
 }
 
-/* The masked address wraps anywhere, so it is always read whole. */
+/* One line: the shortened ids give way before the program and its host do. */
 .addressValue {
+  display: flex;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  color: var(--hx-muted);
+  white-space: nowrap;
 }
 
-.addressActions {
-  display: inline-flex;
+.addressIds,
+.addressRest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.addressIds {
+  flex: 0 999 auto;
+  min-inline-size: 5ch;
+}
+
+.addressCut {
+  display: none;
+}
+
+.addressRest {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* Short lines with a small mark before each (Every link, Realms, Look). */
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-block);
+  max-inline-size: var(--measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--sp-2);
+  align-items: start;
+}
+
+/* One text line high, so the mark stands on the middle of the text's first line. */
+.pointMark {
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-1);
-  flex-shrink: 0;
+  block-size: 1lh;
 }
 
-.addressSpacer {
-  inline-size: var(--touch-min);
-  flex-shrink: 0;
+/* A line that is a link: one line, its press taller than its words on a touch screen. */
+.pointLink {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 /* Below 1100px the facts fold into one disclosure under the reading flow, so the sections start cleanly at the top. */
@@ -162,7 +222,6 @@
     overflow-x: auto;
     background: var(--hx-bg);
     inset-block-start: 0;
-    mask-image: linear-gradient(to right, transparent 0, var(--hx-ink) 12px, var(--hx-ink) calc(100% - 28px), transparent 100%);
   }
 
   .content {
@@ -198,6 +257,28 @@
     .index {
       max-block-size: none;
       padding: 0;
+      overflow: visible;
+    }
+
+    /* The list is what scrolls here (SectionNav moves it), and its words fade out at its two ends. The strip under it stays
+       opaque from end to end: a fade on the strip itself would fade its ground too, and the card scrolling under it would
+       show through. The fade is wider (28 px) at the end the reading goes to, the left one in Arabic; there the list has
+       18 px more room beside its last word's own 12, so scrolled to that end no word lies in the fade (16 would do, but the
+       browser scrolls in whole pixels and can stop one short). */
+    .index > :first-child {
+      --strip-fade-left: var(--sp-3);
+      --strip-fade-right: calc(var(--sp-6) + var(--sp-1));
+
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      padding-inline-end: calc(var(--sp-4) + var(--sp-half));
+      overflow: auto hidden;
+      mask-image: linear-gradient(to right, transparent 0, var(--hx-ink) var(--strip-fade-left), var(--hx-ink) calc(100% - var(--strip-fade-right)), transparent 100%);
+    }
+
+    .index > :first-child:dir(rtl) {
+      --strip-fade-left: calc(var(--sp-6) + var(--sp-1));
+      --strip-fade-right: var(--sp-3);
     }
   }
 }
@@ -207,22 +288,38 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Two classes: outranks the kit rail's own display whichever stylesheet loads last. */
-  .doors > .doorList {
+  .doorList {
     display: none;
   }
 
   .doorSelect {
     display: block;
-    padding: var(--sp-3) var(--sp-4) 0;
+  }
+
+  /* The address stands under its name; Copy and Open keep their columns beside both. */
+  .addresses {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   .address {
-    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--sp-1);
   }
 
-  .addressName {
-    grid-column: 1 / -1;
+  .addressText {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .addressValue {
+    padding-inline-start: calc(var(--icon-md) + var(--sp-2));
+  }
+
+  .addressIds {
+    display: none;
+  }
+
+  .addressCut {
+    display: inline;
   }
 }
 
@@ -230,6 +327,71 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A tool card's actions over the card's whole width. The row is as high as its Put on Board button (32 px) with or
+   without it, so the links of all cards stand at one height. */
+.toolActions {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-block-size: 32px;
+}
+
+/* Topics: a page's icon and name at the start, its closed questions beside them (under them where the card is narrow). */
+.topicGroup {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  column-gap: var(--sp-4);
+  align-items: start;
+  padding-block: var(--sp-2);
+}
+
+.topicGroup:first-child {
+  padding-block-start: 0;
+}
+
+.topicGroup:last-child {
+  padding-block-end: 0;
+}
+
+.address + .address,
+.topicGroup + .topicGroup {
+  border-block-start: var(--bw) solid var(--hx-line-2);
+}
+
+/* As high as a closed question (a line and its padding), so the page's name stands on the first question's line. */
+.topicPage {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: calc(1lh + 2 * var(--sp-2));
+}
+
+.topic {
+  scroll-margin-block-start: var(--sp-4);
+}
+
+.topicBody {
+  max-inline-size: var(--measure);
+  margin: 0;
+}
+
+@container guide (width < 760px) {
+  .topicGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A heading over its questions, not a row of its own. */
+  .topicPage {
+    min-block-size: 0;
+    padding-block-start: var(--sp-2);
+  }
+
+  .topic {
+    scroll-margin-block-start: calc(44px + var(--sp-4));
+  }
 }
 
 /* Skills and "Build your own": the numbered steps. */

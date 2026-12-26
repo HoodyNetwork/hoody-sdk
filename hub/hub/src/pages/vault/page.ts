@@ -7,7 +7,7 @@ export default definePage({
   path: '/vault',
   title: 'title',
   description: 'Values your tools and agents read by name, per realm or global: shown only on request, encrypted with a password if you want.',
-  nav: { group: 'main', order: 110, icon: 'lock', label: 'nav' },
+  nav: { group: 'main', order: 110, icon: 'page-vault', label: 'nav' },
   layout: 'list-detail',
   screens: [{ id: 'list', path: '' }],
   load: () => import('./view'),

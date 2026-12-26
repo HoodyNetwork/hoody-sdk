@@ -26,6 +26,7 @@ import { ActionMenu, Popover, Tooltip } from '../overlays/Overlays';
 import { GalleryAiConversation } from './aiConversation';
 import { OverlaysTab, useOverlaysStrings } from './overlays';
 import { ToastsTab, useToastsStrings } from './toasts';
+import { RestartFrame, RestartLine, RestartReason } from '../states/RestartComputer';
 import { EmptyState, ErrorState, OutcomeBanner, Skeleton, Spinner } from '../states/States';
 import { useStrings } from '../strings';
 import { createColumnHelper } from '@tanstack/react-table';
@@ -46,7 +47,7 @@ import modelsStrings from './models.strings.en.json';
 import modelPickStrings from './modelPick.strings.en.json';
 import controlsStrings from './controls.strings.en.json';
 import voiceStrings from './voice.strings.en.json';
-import loadScreenStrings from './loadScreen.strings.en.json';
+import designerStrings from '../theme/designer/panel.strings.en.json';
 
 // A computer's colour is API data the gallery shows, not a Hub colour (an exception listed in exceptions.ts).
 const COMPUTER_COLOR = '#4ECDC4';
@@ -65,8 +66,13 @@ const ChooserTab = lazy(() => import('./chooser'));
 const ModelPickTab = lazy(() => import('./modelPick'));
 // The voice tab (kit/voice: Talk button, Talk bar, captions), loaded when it opens.
 const VoiceTab = lazy(() => import('./voice').then((m) => ({ default: m.VoiceTab })));
-// The load screen tab (kit/states/LoadScreen: a wait drawn as a game's loading screen), loaded when it opens.
-const LoadScreenTab = lazy(() => import('./loadScreen').then((m) => ({ default: m.LoadScreenTab })));
+// The AI theme designer (Settings → Theme) with a canned wiring: drawn only while its build flag is on, like the
+// Account page's row.
+const ThemeDesignerTab = lazy(() => import('./themeDesigner'));
+// The tiles of a dashboard (`?layout=tiles|tile-states`) and where they stand (`?layout=tile-board|home-tiles`): pages of
+// their own, loaded when one opens.
+const GalleryTiles = lazy(() => import('./tiles').then((m) => ({ default: m.GalleryTiles })));
+const GalleryBoard = lazy(() => import('./tiles').then((m) => ({ default: m.GalleryBoard })));
 // The controls tab: one specimen per cell of the control spec, measured by controls.matrix.spec.ts.
 const ControlsTab = lazy(() => import('./controls').then((m) => ({ default: m.ControlsTab })));
 
@@ -91,6 +97,8 @@ export default function KitGallery() {
   if (layout === 'rail') return <GalleryRail />;
   if (layout === 'ai-conversation') return <GalleryAiConversation />;
   if (layout === 'sg-pane') return <GallerySettingPane />;
+  if (layout === 'tiles' || layout === 'tile-states') return <Suspense fallback={null}><GalleryTiles what={layout === 'tiles' ? 'ready' : 'states'} /></Suspense>;
+  if (layout === 'tile-board' || layout === 'home-tiles') return <Suspense fallback={null}><GalleryBoard home={layout === 'home-tiles'} /></Suspense>;
   if (layout === 'list-side' || layout === 'list-fill') return <GalleryListDetail mode={layout === 'list-side' ? 'side' : 'fill'} />;
   return (
     <DetailPage
@@ -119,7 +127,7 @@ export default function KitGallery() {
         { id: 'modelpick', label: modelPickStrings.tab, content: <Suspense fallback={<Spinner />}><ModelPickTab /></Suspense> },
         { id: 'voice', label: voiceStrings.tab, content: <Suspense fallback={null}><VoiceTab /></Suspense> },
         { id: 'controls', label: controlsStrings.tab, content: <Suspense fallback={<Skeleton variant="detail" rows={4} />}><ControlsTab /></Suspense> },
-        { id: 'loadscreen', label: loadScreenStrings.tab, content: <Suspense fallback={null}><LoadScreenTab /></Suspense> },
+        ...(__HUB_DESIGNER__ ? [{ id: 'designer', label: designerStrings['panel.title'], content: <Suspense fallback={<Spinner />}><ThemeDesignerTab /></Suspense> }] : []),
       ]}
     />
   );
@@ -873,6 +881,13 @@ function States({ t }: { t: T }) {
             }
           />
           <ErrorState onRetry={() => undefined} />
+          {/* A computer that is too old for a page. Its button asks first; without an address, as here, there is none. */}
+          <RestartFrame computer={{ id: 'sample', name: 'atlas' }} target={null} title={t('restart.title')} body={t('restart.body')} secondary={() => <Button chip={false}>{t('restart.again')}</Button>} />
+          {/* The same in a line, and behind a control that cannot be used yet. */}
+          <Row gap={3}>
+            <RestartLine computer={{ id: 'sample', name: 'atlas' }} target={null}>{t('restart.title')}</RestartLine>
+            <RestartReason computer={{ id: 'sample', name: 'atlas' }} target={null} label={t('restart.again')} reason={t('restart.title')} />
+          </Row>
         </div>
       </Widget>
       {outcomes}

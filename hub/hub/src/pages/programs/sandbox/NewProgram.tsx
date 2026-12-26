@@ -24,7 +24,8 @@ type Key = StringKey<typeof strings>;
 
 export interface NewProgramProps {
   target: Target | null;
-  /** The send made this row (its key; '' when the answer named none): the page reads the list and opens it. */
+  /** The send made this row: the page reads the list and opens it. With '' (the answer named none, or a new program is
+   *  being typed) it only reads the list. */
   onAdded: (key: string) => void | Promise<void>;
   /** The page's answer to when a start counts as done: linked under the start-time field when given. */
   startDone?: FaqItem;
@@ -188,6 +189,17 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     reset();
     await onAdded(key);
   };
+  /** Check again found an earlier send's program. A new program begun in the form meanwhile stays, with the drawer: the
+   *  toast says what was found and the list is read again. An empty form closes and the found program opens. `hold`: the
+   *  earlier send, answered now, so a refusal that named it ("still has no answer") goes. */
+  const dirtyNow = useRef(dirty);
+  dirtyNow.current = dirty;
+  const openEarlier = async (key: string, from: string, hold: string) => {
+    if (partRef.current === from && dirtyNow.current) {
+      setShown((s) => (s?.kind === 'notSent' && s.why === 'held' && s.heldId === hold ? null : s));
+      await onAdded('');
+    } else await opened(key, from);
+  };
 
   const send = async () => {
     setShowErrors(true);
@@ -247,14 +259,14 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
       if (r.start === 'started') showToast({ title: t('np.found.once'), tone: 'ok' });
       else if (r.start === 'notStarted') showToast({ title: t('np.problem.once', { name }), tone: 'warn' /* noDetails: read from the list (status failed); there is no rejection */ });
       else showToast({ title: t('np.found.onceUnknown', { name }), tone: 'info' });
-      await opened(r.key, from);
+      await openEarlier(r.key, from, hold);
       return;
     }
     if (r.kind === 'found') {
       // Not this send's success: the list cannot say who made it (add.ts).
       setChecked(null);
       showToast({ title: t('np.found.keep', { name }), tone: 'info' });
-      await opened(r.key, from);
+      await openEarlier(r.key, from, hold);
       return;
     }
     if (partRef.current === from) setChecked({ hold, r: r.kind, name });

@@ -311,7 +311,7 @@ describe('a name typed without its ending, counted request by request', () => {
     for (const name of under('ada', 0, 10)) {
       const row = screen.getByText(name).closest('tr') as HTMLElement;
       expect(within(row).getByText(strings['check.status.unchecked'])).toBeTruthy();
-      expect(within(row).queryByRole('button', { name: strings['find.seePrice'] })).toBeNull();
+      expect(within(row).queryByRole('button', { name: strings['buy.ctaNoPrice'] })).toBeNull();
     }
   }, 60_000);
 
@@ -346,7 +346,7 @@ describe('a name typed without its ending, counted request by request', () => {
     // Nothing of either refused batch reads Available or offers a price (no answer came back for them), and every row
     // shown before stays, "Not checked yet" (the band stands alone only for a search that never had an answer).
     expect(screen.queryByText(strings['check.status.available'])).toBeNull();
-    expect(screen.queryByRole('button', { name: strings['find.seePrice'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['buy.ctaNoPrice'] })).toBeNull();
     expect(rowNames()).toHaveLength(20);
     expect(screen.getAllByText(strings['check.status.unchecked'])).toHaveLength(20);
   }, 60_000);
@@ -370,7 +370,7 @@ describe('a name typed without its ending, counted request by request', () => {
     for (const name of under('ada', 10, 20)) {
       const row = screen.getByText(name).closest('tr') as HTMLElement;
       expect(within(row).getByText(strings['check.status.unchecked'])).toBeTruthy();
-      expect(within(row).queryByRole('button', { name: strings['find.seePrice'] })).toBeNull();
+      expect(within(row).queryByRole('button', { name: strings['buy.ctaNoPrice'] })).toBeNull();
     }
     expect(screen.getByText('ada.cc')).toBeTruthy();
   }, 60_000);
@@ -408,7 +408,7 @@ describe('a name typed without its ending, counted request by request', () => {
     await user.click(screen.getByRole('button', { name: /Refresh/ }));
     await waitFor(() => expect(releases).toHaveLength(1), { timeout: 10000 });
     const row = screen.getByText('ada.shop').closest('tr') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
+    await user.click(within(row).getByRole('button', { name: strings['buy.ctaNoPrice'] }));
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada.shop' }, { timeout: 20000 });
     const agree = within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.agree'].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }) as HTMLInputElement;
     await user.click(agree);
@@ -431,7 +431,7 @@ describe('a name typed without its ending, counted request by request', () => {
     const user = await typeAndCheck('ada');
     await checkedUnder(10);
     const row = screen.getByText('ada.dev').closest('tr') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
+    await user.click(within(row).getByRole('button', { name: strings['buy.ctaNoPrice'] }));
     await screen.findByRole('dialog', { name: 'Buy ada.dev' }, { timeout: 20000 });
     await act(async () => {
       bump('switch');
@@ -493,7 +493,7 @@ describe('a name typed without its ending, counted request by request', () => {
     await user.click(screen.getByRole('button', { name: /Refresh/ }));
     await waitFor(() => expect(releases).toHaveLength(1), { timeout: 10000 });
     const row = screen.getByText('ada.shop').closest('tr') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
+    await user.click(within(row).getByRole('button', { name: strings['buy.ctaNoPrice'] }));
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada.shop' }, { timeout: 20000 });
     const agree = within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.agree'].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }) as HTMLInputElement;
     await user.click(agree);
@@ -1234,7 +1234,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
   it('Check more endings pressed from the keyboard, then a checkout opened and closed from the keyboard: a refusal later leaves the focus where the checkout returned it', async () => {
     const { user, release } = await keyedMoreHeld();
     const row = screen.getByText('ada.com').closest('tr') as HTMLElement;
-    const price = within(row).getByRole('button', { name: strings['find.seePrice'] });
+    const price = within(row).getByRole('button', { name: strings['buy.ctaNoPrice'] });
     price.focus();
     await user.keyboard('{Enter}');
     await screen.findByRole('dialog', { name: 'Buy ada.com' }, { timeout: 20000 });
@@ -1251,7 +1251,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
   const CO = '3-0-w0-personal-0001';
   const autoRenew = (dialog: HTMLElement) => within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.renewal.auto'].split('{{')[0]}`) }) as HTMLInputElement;
   /** A price return (Add funds) for ada.com refused; Find a domain opened again and byron.dev checked; then Back (the
-   *  return's address, its choices included, over the byron.dev answers) and See the price of byron.dev. */
+   *  return's address, its choices included, over the byron.dev answers) and Buy in the row of byron.dev. */
   async function priceOverRefusedReturn() {
     const c = checks((names) => (names.includes('ada.com') ? broken : undefined));
     const r = await renderPage(page, { path: `/domains/new?quote=ada.com&co=${CO}`, rules: [reply(routes.tlds, () => catalogue), c.rule] as never });
@@ -1264,7 +1264,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
       await r.router.navigate({ href: '/domains/new' } as never);
     });
     const user = await typeAndCheck('byron.dev');
-    const price = () => within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['find.seePrice'] });
+    const price = () => within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['buy.ctaNoPrice'] });
     await waitFor(() => expect(price()).toBeTruthy(), { timeout: 10000 });
     await act(async () => {
       r.router.history.back();
@@ -1305,7 +1305,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
       await r.router.navigate({ href: '/domains/new' } as never);
     });
     await typeAndCheck('byron.dev');
-    await waitFor(() => expect(within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['find.seePrice'] })).toBeTruthy(), { timeout: 10000 });
+    await waitFor(() => expect(within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['buy.ctaNoPrice'] })).toBeTruthy(), { timeout: 10000 });
     await act(async () => {
       await r.router.navigate({ href: `/domains/new?quote=byron.dev&co=${CO}` } as never);
     });

@@ -7,6 +7,7 @@ import type { Api, NotesApi } from './api';
 import { coreApi } from './coreApi';
 import { fixtureApiOf } from './fixtureApiSeam';
 import { MAX_COMPUTERS } from './logic';
+import { presentOf } from './remove';
 import type { Computer, Loaded } from './types';
 
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
@@ -110,6 +111,24 @@ export interface Notes {
 /** What a Notes read of a computer depends on: its state, and where the read is sent (coreApi's targetOf). */
 const readKey = (c: Computer): string => `${c.id}:${c.state}:${c.projectId}:${c.serverName ?? ''}`;
 const keyOf = (list: readonly Computer[]): string => list.map(readKey).join(',');
+
+/** Whether Notes says that a note the list does not hold is not there: its own "not found" for that very note (presentOf). Read
+ *  once for each note opened (`computer` undefined: nothing to ask). No answer, and any other answer, is false: the note's own
+ *  page then shows what it has. */
+export function useNoteGone(api: NotesApi, computer: Computer | undefined, nb: string | undefined, id: string): boolean {
+  const [gone, setGone] = useState<string | null>(null);
+  const key = computer && nb !== undefined ? `${readKey(computer)}|${nb}|${id}` : null;
+  const at = useRef(computer);
+  at.current = computer;
+  useEffect(() => {
+    const c = at.current;
+    if (key === null || !c || nb === undefined) return;
+    let on = true;
+    void api.present(c, nb, id).then((r) => { if (on && presentOf(r, id) === 'gone') setGone(key); });
+    return () => { on = false; };
+  }, [api, key, nb, id]);
+  return key !== null && gone === key;
+}
 
 /** Each running computer's Notes, read once when the list arrives and again on request. */
 export function useNotes(shown: readonly Computer[], api: Api): Notes {

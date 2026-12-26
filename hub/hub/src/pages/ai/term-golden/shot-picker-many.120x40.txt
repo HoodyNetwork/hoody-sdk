@@ -9,32 +9,32 @@
  Demo                  │                                                                                              █
  Vault                 │ (•) Ready 67  ( ) Needs setup 0  ( ) All 67  Provider ▾  Can ▾  Window ▾  List price, input ▾█
                        │                                                                                              █
-On atlas ▾             │ 67 of 67 models                                                                              █
- Programs              │                                                                                              █
- Schedules             │  (•) Hoody Free ▂▄___ Current · Recommended                                                  █
- Scripts               │                                                                                              █
- Logs                  │  O OpenAI Ready · 2 models                                                                   █
- Tunnels               │  ( ) GPT-5                                                                                   █
- Notes                 │  ( ) GPT-5 mini                                                                              █
+On atlas ▾             │ Use your own account                                                                         █
+ Programs              │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐ █
+ Schedules             │ │ ( ) Claude                 │ │ ( ) Google                 │ │ ( ) OpenAI                 │ █
+ Scripts               │ │     Sign in at Claude      │ │     Not set up yet         │ │     Sign in with ChatGPT   │ █
+ Logs                  │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │ █
+ Tunnels               │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘ █
+ Notes                 │ Answers run on your own plan, not on Hoody AI credit.                                        █
 ▌AI    Waiting for you │                                                                                              █
- VMs                   │  A Anthropic Ready · 1 model                                                                 █
-                       │  ( ) Claude Sonnet                                                                           █
+ VMs                   │ 67 of 67 models                                                                              █
                        │                                                                                              █
-                       │  G Google Gemini Ready · 1 model                                                             █
-                       │  ( ) Gemini Pro                                                                              █
+                       │  (•) Hoody Free ▂▄___ Current · Recommended                                                  █
                        │                                                                                              █
-                       │  O OpenRouter Ready · 1 model                                                                █
-Account                │  ( ) OpenRouter Auto
- Plans & Billing       │
- Referrals             │  X Xiaomi MiMo Ready · 1 model
- Keys and tokens       │  ( ) MiMo v2
- API                   │
- Notifications      26 │  A AI21 Labs Ready · 2 models
- Account               │  ( ) snappy-squid
-                       │  ( ) epic-gazelle
- + Rent servers        │
- Guide                 │  A Alibaba Qwen Ready · 2 models
- Support             2 │  ( ) swift-cheetah
-                       │  ( ) zesty-ocelot
+                       │  O OpenAI Ready · 2 models
+                       │  ( ) GPT-5
+                       │  ( ) GPT-5 mini
+Account                │
+ Plans & Billing       │  A Anthropic Ready · 1 model
+ Referrals             │  ( ) Claude Sonnet
+ Keys and tokens       │
+ API                   │  G Google Gemini Ready · 1 model
+ Notifications      26 │  ( ) Gemini Pro
+ Account               │
+                       │  O OpenRouter Ready · 1 model
+ + Rent servers        │  ( ) OpenRouter Auto
+ Guide                 │
+ Support             2 │  X Xiaomi MiMo Ready · 1 model
+                       │  ( ) MiMo v2
 hub.example.test       │
  Typing · page shortcuts paused

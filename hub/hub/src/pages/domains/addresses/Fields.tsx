@@ -1,5 +1,5 @@
 // The fields of an address, shared by Create and Change: which app or script it opens, and its name with "is it free".
-import { computerRuntime, defineQuery, defineRoute, errorInfo, type Listener, type Target } from '@core';
+import { EXEC_DEFAULT, computerRuntime, defineQuery, errorInfo, scriptListRoute, type Listener, type Target } from '@core';
 import { Checkbox, IconButton, Select, SuggestionActions, TextField, useStrings, type Option } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { staticPath } from '../../scripts/links';
@@ -10,9 +10,8 @@ import strings from './strings.en.json';
 import { at, type ComputerRow } from './words';
 
 /** The scripts of the computer's first folder, only to offer their paths: a list that can't be read offers none. */
-const scriptsRoute = defineRoute({ method: 'GET', path: '/api/v1/exec/scripts/list', scope: 'kit', kit: 'exec', index: 1, query: ['recursive'], maxBytes: 4 * 1024 * 1024 });
-const scriptPaths = defineQuery<unknown, readonly string[], Target | null>(scriptsRoute, {
-  input: (target) => ({ query: { recursive: true }, ...(target ? { target } : {}) }),
+const scriptPaths = defineQuery<unknown, readonly string[], Target | null>(scriptListRoute, {
+  input: (target) => ({ index: EXEC_DEFAULT, query: { recursive: true }, ...(target ? { target } : {}) }),
   select: (raw) => {
     const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const list = Array.isArray(raw) ? (raw as unknown[]) : (['scripts', 'entries', 'files', 'items'].map((k) => o[k]).find(Array.isArray) as unknown[] | undefined) ?? [];

@@ -13,25 +13,41 @@
 //   value is still recorded (a Keep choice switches the account to Full for real). Picking Simple ends the reset.
 // - An account ending (any teardown but a realm switch) forgets the value at once, quiet or not.
 // - Nothing here calls a preference setter: the theme never writes the person's own settings.
+// - With __HUB_DESIGNER__ the value can be one of the person's own themes, and the vault's list can hold it
+//   (myThemes.ts withKept). An own theme is drawn once its document was read; until then what is drawn stays.
 import { useSyncExternalStore } from 'react';
-import { onReadyTheme, seenReadyThemeRev, type ReadyTheme, type ReadyThemeEvent } from '@core/hubReadyTheme';
+import { hubThemes } from '@core/hubThemes';
+import { onReadyTheme, ownIdOf, seenReadyThemeRev, themeWordOf, type ReadyThemeEvent, type ThemeWord } from '@core/hubReadyTheme';
 import { onTeardown } from '@core/shell';
+import type { ThemeOn } from '@core/themeApply';
 import { buildSimple } from '@kit/theme/v3/documents';
 import { CURRENT } from '@kit/theme/v3/catalogue';
 import { canonicalText, readReadyMade } from '@kit/theme/v3/read';
+import { followKept, ownTheme, withKept } from './myThemes';
 import { useResetLoad } from './resetLoad';
 import { shellThemeOf, type ShellTheme } from './shellTheme';
 
+/** What the API said last; `latest` is it with the vault's word where that counts. */
+let api: ReadyThemeEvent | null = null;
 let latest: ReadyThemeEvent | null = null;
 let drawn: ReadyThemeEvent | null = null;
-let pageOnly: ReadyTheme | null = null;
+let drawnOwn: ShellTheme | null = null;
+let pageOnly: ThemeWord | null = null;
+let pageOwn: ShellTheme | null = null;
 let off: (() => void) | null = null;
 const listeners = new Set<() => void>();
 const tell = () => {
   for (const l of [...listeners]) l();
 };
 
-const readyOf = (e: ReadyThemeEvent | null): ReadyTheme | null => (e?.read.kind === 'value' ? e.read.ready : null);
+const readyOf = (e: ReadyThemeEvent | null): ThemeWord | null => (e?.read.kind === 'value' ? (themeWordOf(e.read) ?? e.read.ready) : null);
+/** The person's own theme behind a word: null for any other word, or when it cannot be drawn (Full then). */
+function ownOf(word: ThemeWord | null): ShellTheme | null | 'reading' {
+  const id = __HUB_DESIGNER__ ? ownIdOf(word) : null;
+  if (id === null) return null;
+  const t = ownTheme(id);
+  return t.s === 'ready' ? t.theme : t.s === 'reading' ? 'reading' : null;
+}
 
 // ---- quiet ----
 let pointerDown = false;
@@ -67,8 +83,9 @@ function stopWaiting() {
 }
 /** Draws the latest value if it is still the account's (the re-check at apply); `force` for a route change. */
 function applyLatest(force = false) {
-  if (latest === drawn) return stopWaiting();
-  if (!force && !isQuiet()) return;
+  const own = ownOf(readyOf(latest));
+  if (latest === drawn && own === drawnOwn) return stopWaiting();
+  if (own === 'reading' || (!force && !isQuiet())) return;
   stopWaiting();
   const e = latest;
   if (e && e.read.kind === 'value') {
@@ -76,10 +93,12 @@ function applyLatest(force = false) {
     if (seen !== null && e.read.rev < seen) return; // a newer rev was seen since; its own value is (or was) queued
   }
   drawn = e;
+  drawnOwn = own;
   tell();
 }
 function queue() {
-  if (readyOf(latest) === readyOf(drawn) || isQuiet()) return applyLatest(true);
+  const same = readyOf(latest) === readyOf(drawn) && ownOf(readyOf(latest)) === drawnOwn;
+  if (same || isQuiet()) return applyLatest(true);
   if (unwatch !== null || typeof document === 'undefined') return;
   // A check after the event's own handlers ran (a menu closes on the click that picked in it).
   const check = () => {
@@ -109,16 +128,25 @@ const onUp = () => {
 /** Starts recording (app/main.tsx, before the boot that projects the first value). Once; returns the stop. */
 export function recordReadyThemes(): () => void {
   if (!off) {
-    const offValue = onReadyTheme((e) => {
-      latest = e;
+    const take = () => {
+      latest = __HUB_DESIGNER__ ? withKept(api, hubThemes()) : api;
+      readPageOwn();
       tell(); // useRecordedReadyTheme readers (the reset's Keep row) see it now; what is drawn waits for quiet
       queue();
+    };
+    const offValue = onReadyTheme((e) => {
+      api = e;
+      take();
     });
+    const offKept = __HUB_DESIGNER__ ? followKept(take) : null;
     const offTeardown = onTeardown((reason) => {
       pageOnly = null;
+      pageOwn = null;
       if (reason !== 'switch') {
+        api = null;
         latest = null;
         drawn = null;
+        drawnOwn = null;
         stopWaiting();
       }
       tell();
@@ -131,6 +159,7 @@ export function recordReadyThemes(): () => void {
     }
     off = () => {
       offValue();
+      offKept?.();
       offTeardown();
       if (hasDoc) {
         document.removeEventListener('pointerdown', onDown, true);
@@ -143,9 +172,12 @@ export function recordReadyThemes(): () => void {
     off?.();
     off = null;
     stopWaiting();
+    api = null;
     latest = null;
     drawn = null;
+    drawnOwn = null;
     pageOnly = null;
+    pageOwn = null;
     pointerDown = false;
   };
 }
@@ -154,11 +186,17 @@ export function recordReadyThemes(): () => void {
 export const recordedReadyTheme = (): ReadyThemeEvent | null => latest;
 
 /** The page-only choice (memory only; themeSwitch.ts). */
-export const pageOnlyReadyTheme = (): ReadyTheme | null => pageOnly;
-export function setPageOnlyReadyTheme(v: ReadyTheme | null): void {
+export const pageOnlyReadyTheme = (): ThemeWord | null => pageOnly;
+export function setPageOnlyReadyTheme(v: ThemeWord | null): void {
   if (pageOnly === v) return;
   pageOnly = v;
+  readPageOwn();
   tell();
+}
+/** While a page-only own theme is read, the one drawn before it stays. */
+function readPageOwn(): void {
+  const own = ownOf(pageOnly);
+  if (own !== 'reading') pageOwn = own;
 }
 
 const subscribe = (l: () => void) => {
@@ -167,6 +205,17 @@ const subscribe = (l: () => void) => {
     listeners.delete(l);
   };
 };
+
+/** The theme that is on, for the pages (core/themeApply.ts useThemeOn). */
+let on: ThemeOn = { word: null, why: null };
+export function themeOn(): ThemeOn {
+  const word = pageOnly ?? readyOf(latest);
+  const id = __HUB_DESIGNER__ ? ownIdOf(word) : null;
+  const t = id === null ? null : ownTheme(id);
+  const why = t?.s === 'no' ? t.why : null;
+  return on.word === word && on.why === why ? on : (on = Object.freeze({ word, why }));
+}
+export { subscribe as onThemeOn };
 
 /** The account's ready-made theme as drawn on this load: null before any projection and on a reset load. */
 export function useReadyTheme(): ReadyThemeEvent | null {
@@ -181,12 +230,12 @@ export function useRecordedReadyTheme(): ReadyThemeEvent | null {
 }
 
 /** The page-only choice (null: none). */
-export function usePageOnlyReadyTheme(): ReadyTheme | null {
+export function usePageOnlyReadyTheme(): ThemeWord | null {
   return useSyncExternalStore(subscribe, () => pageOnly, () => null);
 }
 
 /** What this page draws: the page-only choice, else the account's value; null on a reset load or with neither. */
-export function useDrawnReadyTheme(): ReadyTheme | null {
+export function useDrawnReadyTheme(): ThemeWord | null {
   const e = useReadyTheme();
   const p = usePageOnlyReadyTheme();
   return useResetLoad() ? null : (p ?? readyOf(e));
@@ -198,12 +247,16 @@ export function simpleShellTheme(): ShellTheme {
   if (simple) return simple;
   const r = readReadyMade(canonicalText(buildSimple(CURRENT)));
   if (!r.ok) throw new Error(`SIMPLE refused by the v3 reader: ${r.code} at ${r.path}`);
-  return (simple = shellThemeOf(r.value, false));
+  // Simple is a layout: the Style stays the person's own, whatever look the document names.
+  return (simple = shellThemeOf({ ...r.value, look: 'account' }, false));
 }
 
-/** What the drawn ready-made theme gives the shell: SIMPLE's theme for "simple"; null for Full, none or a reset load. */
+/** What the drawn theme gives the shell: SIMPLE's theme for "simple", an own theme's; null for Full, none or a reset load. */
 export function useReadyShellTheme(): ShellTheme | null {
-  return useDrawnReadyTheme() === 'simple' ? simpleOrFull() : null;
+  const word = useDrawnReadyTheme();
+  const own = useSyncExternalStore(subscribe, () => (pageOnly === null ? drawnOwn : pageOwn), () => null);
+  if (word === 'simple') return simpleOrFull();
+  return ownIdOf(word) === null ? null : own;
 }
 // The shell asks for the theme above its own boundaries (AppShell), so a Simple that cannot be read draws Full here.
 let refused = false;

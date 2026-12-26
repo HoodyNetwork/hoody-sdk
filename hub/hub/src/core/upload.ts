@@ -31,6 +31,7 @@
 import { routingAllows } from './routing';
 import { alive, capture, loggingOut, onBump, type Target } from './ctx';
 import { admit, errorOf, kindOf, rejection, type KitRejection } from './kit';
+import { COMPUTER_LOGIN, loginAtOf, loginHeaderFor, noteProgramAnswer } from './computer-login';
 import { hostEnv } from './host-env';
 import { holdLeave } from './leave';
 import { liveEarlyRefusal } from './live-gate';
@@ -323,9 +324,15 @@ export async function sendFile(route: Route, input: FileUploadInput): Promise<Fi
     if (c3) return c3;
     // From here on the request may reach the computer: every end without an answer is unknown, never failed, unless the
     // engine says it was refused before it left.
-    const spec: SendSpec = Object.freeze({ url: plan.url, method: plan.method, headers: plan.headers, timeoutMs: plan.timeoutMs, maxBytes: plan.maxBytes });
+    // The worker sends by itself, so a computer's login (computer-login.ts) goes with the job, where the computer asked.
+    const login = loginHeaderFor(plan.url, plan.meta.target);
+    const spec: SendSpec = Object.freeze({ url: plan.url, method: plan.method, headers: login === null ? plan.headers : { ...plan.headers, Authorization: login }, timeoutMs: plan.timeoutMs, maxBytes: plan.maxBytes });
     const r = await eng.send(spec, file, ac.signal, Object.freeze({ ...plan.meta, fileSha256: sha }), keep);
     if (r === 'unposted') return cut(sha) ?? notSent('WORKER_FAILED', sha);
+    // Refused for its login by the computer's address, before the files program saw it: nothing was written.
+    if (r.answered && !r.redirected && noteProgramAnswer(plan.url, plan.meta.target, login, r.status, r.errorCode ?? null)) {
+      return Object.freeze({ outcome: 'refusal', rejection: rejection(kindOf(r.status, COMPUTER_LOGIN), r.status, COMPUTER_LOGIN, { notApplied: true, loginAt: loginAtOf(plan.url, plan.meta.target) }), sha256: sha });
+    }
     return Object.freeze(outcomeOf(r, sha, why));
   } finally {
     live.delete(entry);

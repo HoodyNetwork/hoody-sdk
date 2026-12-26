@@ -968,17 +968,14 @@ export const BRAND_PAIRS: Readonly<Record<string, BrandPair>> = {
   lockLogo: { mark: '--hx-ink', ground: '--hx-bg' },
   signinLogo: { mark: '--hx-ink', ground: '--hx-bg' },
   maintenanceLogo: { mark: '--hx-ink', ground: '--hx-bg' },
-  maintenanceArt: { mark: '--hx-ink', ground: '--card-body' },
-  maintenanceCorner: { mark: '--hx-mark-lit', ground: '--card-body' },
   gridLit: { mark: '--hx-mark-lit', ground: '--hx-bg' },
   gridMark: { mark: '--hx-ink', ground: '--hx-bg' },
-  tally: { mark: '--hx-acc-ink', ground: '--hx-acc' },
-  agentLesson: { mark: '--hx-verdict-good', ground: '--hx-verdict-bg' },
   mapPin: { mark: '--hx-acc-ink', ground: '--hx-acc' },
   workBar: { mark: '--hx-muted', ground: '--hx-card' },
   currentRow: { mark: '--nav-pick-ink', ground: '--nav-pick' },
-  orbit: { mark: '--hx-acc-ink', ground: '--hx-paper' },
   agentSummary: { mark: '--hx-verdict-bg', ground: '--hx-acc' },
+  modelRow: { mark: '--hx-ink', ground: '--hx-card' },
+  modelRowChosen: { mark: '--hx-ink', ground: '--hx-raised' },
   computerInclusion: { mark: '--hx-feature-ink', ground: '--hx-feature-bg' },
   disconnect: { mark: '--hx-danger', ground: '--hx-raised' },
   supportAuthor: { mark: '--hx-ink', ground: '--hx-card' },
@@ -998,6 +995,8 @@ export const BRAND_PAIRS: Readonly<Record<string, BrandPair>> = {
   noticeHead: { mark: '--hx-muted', ground: '--hx-card' },
   noticeHeadOnePane: { mark: '--hx-muted', ground: '--hx-bg' },
   newsCard: { mark: '--hx-ink', ground: '--hx-raised' },
+  agentPick: { mark: '--hx-card', ground: '--hx-ink' },
+  feedAsker: { mark: '--hx-ink', ground: '--hx-card' },
 };
 
 /** Yellow: a light colour whose blue is well below its red and green (the brand's #ef2 and every press of it). */
@@ -1277,6 +1276,9 @@ export const TINTED_GROUNDS: Readonly<Record<string, TintedGround>> = {
   '--hx-acc-press': { under: [], text: false, inks: ['--hx-acc-ink'] },
   // A log mark's selected text.
   'color-mix(in srgb, var(--hx-acc-ink) 30%, var(--hx-acc))': { under: [], text: false, inks: ['--hx-acc-ink'] },
+  // A Feed's row where a new answer just landed (feed.module.css feed-fresh): the question and what was answered, in ink. Its muted
+  // note is not held to this ground: the light is gone in under a second.
+  'color-mix(in srgb, var(--hx-acc) 35%, var(--hx-card))': { under: [], text: false, inks: ['--hx-ink'] },
 };
 
 /** The inks read on a tinted ground. */

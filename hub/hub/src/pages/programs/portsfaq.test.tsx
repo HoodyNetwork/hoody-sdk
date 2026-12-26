@@ -1,25 +1,34 @@
 // Vitest: the Ports & aliases tab's Questions. Under its two tables the tab lists the page's questions, as the Running tab
-// does (the last eight are about ports and aliases); an answer opens in short blocks; the aliases section's "own domain"
-// link opens its question in place, on this tab.
+// does (four of them, one group, are about ports and aliases), closed to one row until pressed; an answer opens in its blocks;
+// the aliases section's "own domain" link opens its question in place, on this tab.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
 const PATH = '/programs?tab=ports';
-const PORTS = ['whichPorts', 'hoodyPorts', 'portOrAlias', 'makeAlias', 'aliasStopped', 'whoCanOpen', 'ownDomain', 'httpsPort'] as const;
-const PROGRAMS = ['whatIsProgram', 'systemPrograms', 'keepOrOnce', 'startDone', 'sandboxLimits', 'sandboxNetwork', 'sandboxApply', 'maybeWentThrough'] as const;
-const q = (id: (typeof PORTS)[number] | (typeof PROGRAMS)[number]) => strings[`faq.${id}.q` as const];
+const PROGRAMS = ['whatIsProgram', 'keepOrOnce', 'startDone', 'systemPrograms'] as const;
+const PORTS = ['whoCanOpen', 'whichPorts', 'portOrAlias', 'ownDomain'] as const;
+const SANDBOX = ['sandboxLimits', 'sandboxApply'] as const;
+const ALL = [...PROGRAMS, ...PORTS, ...SANDBOX] as const;
+const q = (id: (typeof ALL)[number]) => strings[`faq.${id}.q` as const];
 const section = async () => (await screen.findByRole('heading', { name: kitStrings['faq.title'] })).closest('section')!;
+/** The section with its one closed row pressed open. */
+const openSection = async () => {
+  await section();
+  return openQuestions();
+};
+/** The buttons of the questions, without the section's own row. */
+const questions = (faq: HTMLElement) => within(faq).getAllByRole('button').filter((b) => b.textContent !== kitStrings['faq.title']);
 
 describe('Programs: the Ports & aliases tab\'s questions', () => {
-  it('lists the page\'s sixteen questions, each closed, the eight about ports and aliases last and in order', async () => {
+  it('lists the page\'s ten questions, each closed, the four about ports and aliases together and in order', async () => {
     await renderPage(page, { path: PATH });
-    const faq = await section();
-    const asked = within(faq).getAllByRole('button').map((b) => b.textContent);
-    expect(asked).toEqual([...PROGRAMS, ...PORTS].map(q));
-    for (const b of within(faq).getAllByRole('button')) expect(b).toHaveAttribute('aria-expanded', 'false');
+    const faq = await openSection();
+    expect(questions(faq).map((b) => b.textContent)).toEqual(ALL.map(q));
+    for (const b of questions(faq)) expect(b).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('is under the two tables', async () => {
@@ -29,30 +38,20 @@ describe('Programs: the Ports & aliases tab\'s questions', () => {
     expect(aliases.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('an answer opens in short blocks: the kinds of port as a list between two short paragraphs', async () => {
+  it('an answer opens as one short paragraph and its list, word for word', async () => {
     await renderPage(page, { path: PATH });
-    await section();
+    await openSection();
     await userEvent.click(screen.getByRole('button', { name: q('whichPorts') }));
     const item = document.getElementById('faq-whichPorts')!;
-    const kinds = within(item).getAllByRole('listitem').map((li) => li.textContent ?? '');
-    expect(kinds).toHaveLength(2);
-    expect(kinds[0]).toMatch(new RegExp(`^${strings['pa.ports.kind.web']}: `));
-    expect(kinds[1]).toMatch(new RegExp(`^${strings['pa.ports.kind.other']}: `));
-    expect(item.querySelectorAll('p')).toHaveLength(2);
-  });
-
-  it('creating an alias reads as numbered steps', async () => {
-    await renderPage(page, { path: PATH });
-    await section();
-    await userEvent.click(screen.getByRole('button', { name: q('makeAlias') }));
-    const item = document.getElementById('faq-makeAlias')!;
-    expect(item.querySelector('ol')).not.toBeNull();
-    expect(within(item).getAllByRole('listitem')).toHaveLength(3);
+    const [lead, list] = strings['faq.whichPorts.a'].replaceAll('**', '').split('\n\n');
+    expect(within(item).getByText(lead!)).toBeInTheDocument();
+    expect(item.querySelectorAll('p')).toHaveLength(1);
+    expect([...item.querySelectorAll('li')].map((li) => `- ${li.textContent}`)).toEqual(list!.split('\n'));
   });
 
   it('the own-domain question opens in place in the Questions section on this tab', async () => {
     const { router } = await renderPage(page, { path: PATH });
-    await section();
+    await openSection();
     await userEvent.click(screen.getByRole('button', { name: q('ownDomain') }));
     await waitFor(() => expect(screen.getByRole('button', { name: q('ownDomain') })).toHaveAttribute('aria-expanded', 'true'));
     expect(new URLSearchParams(router.state.location.search).get('tab')).toBe('ports');
@@ -61,7 +60,7 @@ describe('Programs: the Ports & aliases tab\'s questions', () => {
 
   it('the questions show with nothing listening and no alias too', async () => {
     await renderPage(page, { state: 'ports-empty', path: PATH });
-    const faq = await section();
-    expect(within(faq).getAllByRole('button')).toHaveLength(PROGRAMS.length + PORTS.length);
+    const faq = await openSection();
+    expect(questions(faq)).toHaveLength(ALL.length);
   });
 });

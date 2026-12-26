@@ -5,17 +5,17 @@
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Board                 │  ── Storage ─────────────────────────────────────────────────────── [+ Make the disk bigger] ─
- Demo                  │  The VM's disk, its disc drives and its shared folder.
- Vault                 │  │ ! The shared folder is over its size limit. The VM will not start until it is under the
-                       │  │   limit or the limit is raised in Settings.
-On atlas ▾             │  Size    20 GB                                   In use  12 GB of 10 GB
- Programs              │  Drive 1 · Empty                                                                           [⋯]
- Schedules             │
+ Board                 │  ── Storage ──────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  │ ! The shared folder is over its size limit. The VM will not start until it is under the
+ Vault                 │  │   limit or the limit is raised in Settings.
+                       │  Disk                                                                 [+ Make the disk bigger]
+On atlas ▾             │    20 GB
+ Programs              │  Shared folder
+ Schedules             │    12 GB of 10 GB
  Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │
+ Logs                  │  Disc drives
+ Tunnels               │  Drive 1                                                                                   [⋯]
+ Notes                 │    Empty
  AI    Waiting for you │
 ▌VMs                   │
                        │

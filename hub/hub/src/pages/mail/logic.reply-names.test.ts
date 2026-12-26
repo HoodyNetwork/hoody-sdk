@@ -2,7 +2,7 @@
 //   - replyKey: an address as the API keys it when it compares two (the ASCII spaces at its ends cut, A-Z lowered and
 //     nothing else), so a look-alike letter of the sender's address is never taken for the sender's;
 //   - localPartProblem: a new address name with two dots, hyphens or underscores in a row says so ('runs'), as the API
-//     refuses such a new name; one sign between letters or digits is still a name.
+//     refuses such a new name; one sign between letters or digits is still a name, one at an end says so ('ends').
 // The module is read as a whole (a namespace), so a rule it lacks fails only the case that uses it.
 import { describe, expect, it } from 'vitest';
 import * as logic from './logic';
@@ -33,9 +33,13 @@ describe('reply keys and new names', () => {
 
   it('localPartProblem still takes one sign between letters or digits', () => {
     for (const name of ['ab.cd', 'ab-cd', 'ab_cd', 'a', 'a1', 'a.b-c_d', '1-2']) expect(logic.localPartProblem(name), name).toBeNull();
-    // The answers it gave before stay: an empty name, a long one, a sign at an end, two dots, a capital.
     expect(logic.localPartProblem('')).toBe('empty');
     expect(logic.localPartProblem('a'.repeat(65))).toBe('long');
-    for (const name of ['.ab', 'ab-', '_ab', 'ab..cd', 'Ab', 'a b']) expect(logic.localPartProblem(name), name).toBe('chars');
+  });
+
+  it('each problem has its own answer: a sign at an end is not "a letter that is not allowed"', () => {
+    for (const name of ['.ab', 'ab-', '_ab', 'ab.', '-']) expect(logic.localPartProblem(name) as string | null, name).toBe('ends');
+    expect(logic.localPartProblem('ab..cd') as string | null).toBe('runs');
+    for (const name of ['Ab', 'a b', 'é', 'a+b']) expect(logic.localPartProblem(name), name).toBe('chars');
   });
 });

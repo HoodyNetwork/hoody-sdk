@@ -7,7 +7,7 @@
   "mp.group": "{{provider}}・{{state}}",
   "mp.state.ready": "準備完了",
   "mp.state.needs_key": "要設定",
-  "mp.state.unknown": "判定できません",
+  "mp.state.unknown": "未確認ですが、試せます",
   "mp.setup": "使うには{{provider}}を設定",
   "mp.setupNone": "使うにはAIページで{{provider}}を接続",
   "mp.setupNoneOn": "使うには上部のバーで{{computer}}を選び、AIページで{{provider}}を接続",

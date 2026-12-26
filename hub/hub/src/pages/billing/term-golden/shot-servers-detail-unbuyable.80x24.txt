@@ -8,9 +8,7 @@
  CPU                Memory      Storage    Bandwidth                          █
  2 / 4              4 GB        80 GB      1 Gbit/s                           █
  cores / threads    DDR4 ECC    SSD        Unlimited traffic                  █
-
-
- Full hardware details
+                                                                              ▀
 
  Processor
  Geekbench multi-core  8,000
@@ -18,6 +16,8 @@
 
  Memory
  Size and type  4 GB DDR4 ECC
+ Speed          3,200 MHz
+
  ──────────────────────────────────────────────────────────────────────────────
  This server isn't for sale right now.
                                                           [See similar servers]

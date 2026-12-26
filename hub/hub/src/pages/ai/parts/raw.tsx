@@ -1,4 +1,4 @@
-// AI display helpers for a bullet list, a code leaf, bidi-isolated text, a labelled group
+// AI display helpers for a bullet list, a code leaf, bidi-isolated text
 // and a plain block. A page part uses these names; the terminal draws its own (raw.term.tsx), so no
 // page part hands the terminal an HTML tag for them. Classes come from the caller's own CSS module.
 import type { ReactNode } from 'react';
@@ -22,11 +22,6 @@ export { Code as CodeLeaf } from '@kit';
 /** Text a person wrote, isolated from the direction of the text around it. */
 export function Bidi({ className, children }: Classed) {
   return <bdi className={className}>{children}</bdi>;
-}
-
-/** A labelled group of controls. */
-export function GroupBox({ label, children }: Kids & { label: string }) {
-  return <div role="group" aria-label={label}>{children}</div>;
 }
 
 /** A plain block. */

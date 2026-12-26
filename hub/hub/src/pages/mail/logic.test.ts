@@ -104,7 +104,7 @@ const TABLES: Record<string, Table> = {
       id: id(10), mailbox_id: MB, kind: 'compose', state: 'deferred', block_reason: null, recipient_count: 1, size_bytes: 4200, created_at: T, updated_at: T,
       recipients: [{ idx: 0, role: 'to', domain: 'example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: T + 600, address: 'bo@example.test' }],
     },
-    wrong: { id: 7, mailbox_id: 7, state: 7, block_reason: 7, created_at: 'x', recipients: 'all' },
+    wrong: { id: 7, mailbox_id: 7, state: 7, block_reason: 7, unconfirmed: 'yes', created_at: 'x', recipients: 'all' },
     always: ['id', 'mailbox_id', 'state'],
     contradictions: [['sent with a recipient still deferred', { state: 'sent' }]],
   },

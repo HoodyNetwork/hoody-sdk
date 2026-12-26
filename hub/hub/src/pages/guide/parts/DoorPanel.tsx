@@ -1,13 +1,14 @@
-// A set of "doors" (ways in): the kit's side tabs on the left (one select on a phone), the selected
+// A set of "doors" (ways in): their list on the left, each with its icon (one select on a phone), the selected
 // door's commands as one block of captioned steps on the right. Arrow keys, Home and End move
-// between doors (SideTabs). Commands come from the verbatim door table with facts filled in; a fact that is
+// between doors (DoorList). Commands come from the verbatim door table with facts filled in; a fact that is
 // not known yet shows as a placeholder inside the real command.
-import { CodeBlock, CodeLine, Link, PageLinkTo, Row, RowNote, Select, SideTabs, Stack, currentPlatformHosts, useStrings, type CodeBlockProps, type CodeLine as CodeBlockLine } from '@kit';
+import { CodeBlock, CodeLine, Link, PageLinkTo, Row, RowNote, Select, Stack, currentPlatformHosts, useStrings, type CodeBlockProps, type CodeLine as CodeBlockLine, type IconName } from '@kit';
 import { links as keys } from '../../keys/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
 import strings from '../strings.en.json';
 import { docsUrl, doorById, maskAddress, resolveDoor, type DoorId, type GuideFacts } from '../logic';
+import { DoorList } from './DoorList';
 import s from './guide.module.css';
 
 interface Props {
@@ -35,6 +36,8 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
     copy: l.text || undefined,
     lang: l.lang,
   }));
+  // One whole line needs no head: its title would only say the picked way again.
+  const headed = lines.length > 1 || needs.size > 0;
   const noSsh = selected === 'ssh' && Boolean(c) && !commands.some((l) => l.cap === 'sshComputer');
   const hasPath = resolved.some((l) => l.kind === 'path');
   const docs = door.docs && facts ? docsUrl(facts.docsBase, door.docs.path) : '';
@@ -57,32 +60,33 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
       <div className={s.doorSelect}>
         <Select
           label={t('door.select')}
-          options={doors.map((id) => ({ value: id, label: t(`door.${id}`) }))}
+          options={doors.map((id) => ({ value: id, label: t(`door.${id}`), icon: DOOR_ICON[id] }))}
           value={selected}
           onChange={onSelect}
         />
       </div>
-      <SideTabs
-        className={s.doorList}
-        label={label}
-        items={doors.map((id) => ({ id, label: t(`door.${id}`) }))}
-        value={selected}
-        onChange={onSelect}
-      />
+      <div className={s.doorList}>
+        <DoorList label={label} items={doors.map((id) => ({ id, label: t(`door.${id}`), icon: DOOR_ICON[id] }))} value={selected} onChange={onSelect} />
+      </div>
       <div className={s.panel} role="region" aria-label={t(`door.${selected}`)}>
         <Stack gap={3}>
           {noteKey(selected) && <RowNote>{t(noteKey(selected) as 'door.ai.note')}</RowNote>}
           {lines.length > 0 && (
             <CodeBlock // reason: the AI, MCP, bot and browser doors show addresses and prompts; http and models hold addresses, their commands name their own lang
-              label={t(`door.${selected}`)} lines={lines} lang={LANG[selected]} placeholderReason={t(needs.has('computer') ? 'door.reasonComputer' : 'door.reasonBot')} footer={footer} />
+              label={headed ? t(`door.${selected}`) : undefined} lines={lines} lang={LANG[selected]} placeholderReason={t(needs.has('computer') ? 'door.reasonComputer' : 'door.reasonBot')} footer={footer} />
           )}
           {noSsh && <RowNote>{t('door.ssh.noAddress')}</RowNote>}
-          {hasPath && <CodeLine>{t('door.chat.path')}</CodeLine>}
+          {hasPath && <CodeLine pageWords>{t('door.chat.path')}</CodeLine>}
         </Stack>
       </div>
     </div>
   );
 }
+
+const DOOR_ICON: Readonly<Record<DoorId, IconName>> = {
+  ai: 'message', coding: 'scripts', cli: 'terminal', sdk: 'file-code', http: 'server', ssh: 'key', browser: 'browser',
+  boturl: 'link', models: 'apps', mcp: 'sliders', chat: 'message',
+};
 
 /** Colour by door. A line of another language names its own (logic.ts DOORS): the SDK door's npm line, the commands in
  * the http and models doors. Addresses and prompts have no language, so they stay plain. */

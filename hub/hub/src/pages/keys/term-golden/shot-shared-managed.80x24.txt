@@ -4,21 +4,21 @@
  any time.
   API keys 9 keys   SSH keys   Shared access 4 shares
  ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────
- / Search                                4 shares  [↻ Refresh]  View options ▾█
-   Shared with ↓                 Ends                State          Actions   █
-     Access link                 Nov 14, 2026        ● Active       [⋯]       █
-     Created today                                                            █
-     Access link                 Tomorrow 05:00 AM   ● Ending soon  [⋯]       █
-     Created yesterday                                                        █
-   R Robin                       Nov 14, 2026        ● Active       [⋯]       █
-     Start and stop · Created                                                 █
-     yesterday                                                                █
-   S Sam                         Nov 12, 2026        ● Paused       [⋯]       █
-     Start and stop · Created                                                 █
-     yesterday                                                                █
-                                                                              █
- Questions
- ▸ Can I see a key's secret again?
- ▸ What is an API key for?
- ▸ Which realms does a key work in?
+ / Search                                 4 shares  [↻ Refresh]  View options ▾
+   Shared with ↓                  Ends                State          Actions
+     Access link                  Nov 14, 2026        ● Active       [⋯]
+     Created today
+     Access link                  Tomorrow 05:00 AM   ● Ending soon  [⋯]
+     Created yesterday
+   R Robin                        Nov 14, 2026        ● Active       [⋯]
+     Start and stop · Created
+     yesterday
+   S Sam                          Nov 12, 2026        ● Paused       [⋯]
+     Start and stop · Created
+     yesterday
+
+ ▸ Questions  7
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

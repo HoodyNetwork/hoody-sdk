@@ -6,7 +6,7 @@ import { familyDomains, hostUnderFamily } from './index';
 describe('familyDomains', () => {
   it('gives both families for a domain whose first label is a family label', () => {
     expect(familyDomains('computers.example.test')).toEqual(['computers.example.test', 'containers.example.test']);
-    expect(familyDomains(' Containers.Hdyn.Network. ')).toEqual(['computers.hdyn.network', 'containers.hdyn.network']);
+    expect(familyDomains(' Containers.Example.Test. ')).toEqual(['computers.example.test', 'containers.example.test']);
   });
   it('gives the domain itself otherwise, and nothing for an empty one', () => {
     expect(familyDomains('proxy.example')).toEqual(['proxy.example']);

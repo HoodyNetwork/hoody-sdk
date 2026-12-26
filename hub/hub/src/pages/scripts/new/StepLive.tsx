@@ -19,7 +19,7 @@ import { AnatomySection, Band, ComputerLink, ConfirmDialog, CopyField, Facts, In
 import { alive, buildPortUrl, capture, keepsChanges, onBump, type Ctx } from '@core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { compIdOf, HELD_CODES, useAliasCreate, useBoundSends, type Binding, type NoAnswer } from '../data';
-import { addressOk, execOf, expectRoute, instantiateBody, newKey, pathFor, routeOf, template } from '../logic';
+import { addressOk, execOf, expectRoute, instantiateBody, newKey, pathFor, routeOf, template, withSchedule } from '../logic';
 import strings from '../strings.en.json';
 import { LOGIN_REFUSALS, confirmDeployed, deployInstantiate, deployWrite, type DeployAnswer } from './deploy';
 import { ScriptAddress } from '../parts/ScriptAddress';
@@ -27,16 +27,26 @@ import { liveError, type LiveAction, type LiveError } from './liveErrors';
 import { ensureRecord, useDraftRecord } from './record';
 import { DEPLOY_BEAT_STALE_MS, deployStale, discardDraft, readDraftRecord } from './records';
 import type { Snapshot, SnapshotVerdict } from './snapshot';
+import { wroteSomething } from './StepWrite.pure';
 import type { Alias } from '../types';
 import f from './Flow.module.css';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 /** A first send whose draft another tab has moved past the attempt this tab's code came from: nothing is sent. */
 const STALE_DRAFT: LiveError = { tone: 'not_sent', title: { key: 'live.notMade' }, body: { key: 'flow.built.refused.stale' }, actions: [] };
-/** A write with no checked code in this tab (a Try again after a reload: the record holds no code): Check fixes it. */
 /** Try again of a reservation at an address no script can answer: nothing is sent; Discard is the way out. */
 const resvRefused = (route: string): LiveError => ({ tone: 'not_sent', title: { key: 'live.unroutable.title' }, body: { key: 'flow.live.resvRefused.body', vars: { route } }, actions: [] });
+/** Code this tab has not checked: Check fixes it. */
 const NOT_CHECKED: LiveError = { tone: 'not_sent', title: { key: 'live.notMade' }, body: { key: 'review.checkFirst' }, actions: ['checkCode'] };
+/** No code in this tab (a Try again after a reload: the record holds none), which no check can fix. Written by hand: write it
+ *  again. The assistant's: its work went with the reload, and Discard is the way out. */
+const NO_CODE: LiveError = { tone: 'not_sent', title: { key: 'live.notMade' }, body: { key: 'flow.write.missing' }, actions: ['writeCode'] };
+const BUILD_GONE: LiveError = { tone: 'not_sent', title: { key: 'live.notMade' }, body: { key: 'build.discardBody' }, actions: [] };
+/** Whether the snapshot holds code of its own: its bytes also carry the schedule line the Hub puts in (snapshotOf). */
+const holdsCode = (bytes: string): boolean => {
+  const bare = withSchedule(bytes, null);
+  return wroteSomething('text' in bare ? bare.text : bytes);
+};
 
 /** `url` of a made link: the link's own web address as the create answer gave it (madeLinkUrl), or null when it gave none. */
 export type Link = { k: 'none' } | { k: 'sending' } | { k: 'made'; url: string | null } | { k: 'refused'; code: string } | { k: 'unknown' };
@@ -322,6 +332,8 @@ export function useLive(o: LiveIn) {
         answered(a);
         return;
       }
+      // The code lives in the page only: after a reload it is empty, and an empty file is never put live.
+      if (o.snap && !holdsCode(o.snap.bytes)) { refuse(o.way === 'write' ? NO_CODE : BUILD_GONE); return; }
       if (!o.snap || !o.verdict) { refuse(NOT_CHECKED); return; }
       // The route guard names the address the write goes to: on Try again, the reservation's own, never the draft's current one.
       // hoody-exec checks it against the tree the write leaves, where the new file answers its
@@ -500,7 +512,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
     actions: e.actions.filter((a) => a !== 'makeLive' && a !== 'tryAgain' && a !== 'checkAgain'),
   });
   /** A refusal's own action (the first of them is the band's primary). */
-  const liveAct = (a: LiveAction): AnyAction => ({ id: a, label: t(`flow.live.act.${a}` as never), onPress: () => p.onAction(a) });
+  const liveAct = (a: LiveAction): AnyAction => ({ id: a, label: a === 'writeCode' ? t('flow.write.title') : t(`flow.live.act.${a}` as never), onPress: () => p.onAction(a) });
   let band: React.ReactNode = null;
   if (live.k === 'refused') {
     const e = refusalOf(live.e);

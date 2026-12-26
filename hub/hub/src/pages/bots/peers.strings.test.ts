@@ -57,6 +57,12 @@ describe('Other Bots strings', () => {
     }
   });
 
+  // Measured on 24 Dec 2026: 172 to 296 seconds from the press until the address opened.
+  it.each(LANGS)('%s names one time for a link that is being made ready, on the Link tab and after linking two Bots: 3 to 5 minutes', (lang) => {
+    for (const text of [linkFiles[`./strings.${lang}.json`]!.default['link.address.pending'], files[`./parts/Peers.strings.${lang}.json`]!.default['peers.end.linkWaiting']])
+      expect(text!.match(/\p{Nd}+/gu), text).toEqual(['3', '5']);
+  });
+
   it.each([
     ['ar', 'peers.msg.botChanged', 'تغيّر هذا الـ Bot.'],
     ['ko', 'peers.msg.botChanged', '이 Bot이 바뀌었어요.'],

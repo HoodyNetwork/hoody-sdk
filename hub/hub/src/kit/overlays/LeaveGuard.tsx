@@ -1,34 +1,112 @@
-// LeaveGuard: a leave guard for a page that holds something running (a live broadcast). While `active`, every
-// navigation that changes the path (a link, Back or Forward to another page) is held and calls
-// `onBlock(proceed, reset)`, so the page asks in its own dialog, ends what runs, then calls proceed() (or reset()
-// to stay); a reload gets the browser's own prompt, except once the core leaves the page (its lifecycle 'leaving'
+// LeaveGuard: a leave guard for a page that holds something a way out would lose: typed text not saved yet, or something
+// running (a live broadcast). While `active`, every navigation that changes the path (a link, Back or Forward to another
+// page) is held. A page with its own dialog gives `onBlock(proceed, reset)`: it asks, ends what runs, then calls
+// proceed() (or reset() to stay). Without `onBlock` the kit asks "Discard changes?" itself, the side panel's question: the
+// guard for a form that stands in the page (a Drawer and a Dialog have their own, `dirty`). A reload gets the browser's
+// own prompt, except once the core leaves the page (its lifecycle 'leaving'
 // event: another tab's sign-out or account switch, a 401, a finished logout), as the Drawer's guard does: a leave-site
 // question there would hold a tab whose account is already torn down. A navigation that keeps the path (a search change, a Drawer's
-// own close stepping Back over its entry) passes. Unlike the Drawer's guard it never reads the deliberate-close
-// token (allowNextNavigation): that token is single use and belongs to the Drawer's guard.
+// own close stepping Back over its entry) passes, except a change of one of `params`: the search values that take the form
+// away on the same page (its tab, the list's open item), as the Drawer's `guardParams`. Unlike the Drawer's guard it never
+// reads the deliberate-close token (allowNextNavigation): that token is single use and belongs to the Drawer's guard.
 // Without a router (unit tests of a part) it renders nothing.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useRouter } from '@tanstack/react-router';
 import { onLifecycle } from '@core/shell';
+import { useStrings } from '../strings';
+import { ConfirmDialog } from './Dialog';
+import { paramsMoved } from './Drawer.shared';
+import strings from './strings.en.json';
 
 export interface LeaveGuardProps {
-  /** Intercept navigation while edits are at risk. */
+  /** Intercept navigation while edits are at risk. Two guards that leave the question to the kit ask it once; a guard with
+   *  its own `onBlock` always asks its own question, so at most one of those per page. */
   active: boolean;
-  /** Handle an action that cannot proceed. */
-  onBlock: (proceed: () => void, reset: () => void) => void;
+  /** The page's own handling of a held way out. Without it the kit asks "Discard changes?". */
+  onBlock?: (proceed: () => void, reset: () => void) => void;
+  /** Without `onBlock`: the changes are being saved. A way out waits for the answer: saved (`active` ends), it goes on;
+   *  refused, the question comes. */
+  saving?: boolean;
+  /** The search values whose change takes the form away without leaving the path: its tab, the list's open item. */
+  params?: readonly string[];
+  /** The part of the address that keeps what is at risk ("/scripts" keeps its typed code on "/scripts/new" too): only a
+   *  path outside it is held. Without it every change of the path is. */
+  within?: string;
+}
+
+/** What takes the form away: a path that leaves it, or one of its search values. */
+interface Edges {
+  params: readonly string[] | undefined;
+  within: string | undefined;
 }
 
 /** Confirm navigation when the current draft has unsaved changes. */
-export function LeaveGuard({ active, onBlock }: LeaveGuardProps) {
+export function LeaveGuard({ active, onBlock, saving = false, params, within }: LeaveGuardProps) {
   const hasRouter = Boolean(useRouter({ warn: false }));
-  return hasRouter && active ? <Blocker onBlock={onBlock} /> : null;
+  if (!hasRouter) return null;
+  if (!onBlock) return <AskDiscard active={active} saving={saving} params={params} within={within} />;
+  return active ? <Blocker onBlock={onBlock} params={params} within={within} /> : null;
 }
 
-function Blocker({ onBlock }: Pick<LeaveGuardProps, 'onBlock'>) {
+// "Discard" answers for everything on the page: another guard with the kit's question that the same step meets lets it
+// pass. For that step only: the router asks its guards one after the other with no pause between them.
+let agreed = false;
+const agree = () => {
+  agreed = true;
+  setTimeout(() => { agreed = false; }, 0);
+};
+
+/** The kit's own question over a held way out. */
+function AskDiscard({ active, saving, params, within }: { active: boolean; saving: boolean } & Edges) {
+  const t = useStrings(strings);
+  const [held, setHeld] = useState<{ go: () => void; stay: () => void } | null>(null);
+  const answer = (go: boolean) => {
+    if (go) {
+      agree();
+      held?.go();
+    } else held?.stay();
+    setHeld(null);
+  };
+  // Saved, or taken back elsewhere, while a way out was held: nothing is left to lose, so it goes on.
+  useEffect(() => {
+    if (!held || active) return;
+    held.go();
+    setHeld(null);
+  }, [held, active]);
+  // A page that goes with the question unanswered lets go of the step it held: left untold, that step never settles and
+  // the app stops following the browser's address (as Dialog.shared.ts does).
+  const heldRef = useRef(held);
+  heldRef.current = held;
+  useEffect(() => () => heldRef.current?.stay(), []);
+  return (
+    <>
+      {active && <Blocker onBlock={(go, stay) => setHeld({ go, stay })} params={params} within={within} kitAsks />}
+      <ConfirmDialog
+        overlayId="leave-unsaved"
+        isOpen={held !== null && active && !saving}
+        onOpenChange={(open) => { if (!open) answer(false); }}
+        tone="danger"
+        title={t('discardAsk')}
+        confirmLabel={t('discard')}
+        cancelLabel={t('keepEditing')}
+        onConfirm={() => answer(true)}
+      />
+    </>
+  );
+}
+
+/** The path goes elsewhere: outside `within` when the guard names it, else any other path. */
+const leaves = (from: string, to: string, within: string | undefined): boolean =>
+  within === undefined ? from !== to : to !== within && !to.startsWith(`${within}/`);
+
+function Blocker({ onBlock, params, within, kitAsks = false }: { onBlock: (proceed: () => void, reset: () => void) => void; kitAsks?: boolean } & Edges) {
   const leaving = useRef(false);
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
+  const edges = useRef<Edges>({ params, within });
+  edges.current = { params, within };
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    shouldBlockFn: ({ current, next }) => !(kitAsks && agreed)
+      && (leaves(current.pathname, next.pathname, edges.current.within) || paramsMoved(edges.current.params, current.search, next.search)),
     enableBeforeUnload: () => !leaving.current,
     withResolver: true,
   });

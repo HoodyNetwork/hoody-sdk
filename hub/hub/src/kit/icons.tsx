@@ -1,65 +1,62 @@
-// The Hub icon set: 24 × 24 stroke icons drawn on a square grid (the brand is square) for actions, the
-// filled Hub mark and Host (16 grid), and the Hoody brand icons (`hoody-*`) for pages. Icons are decorative by default
-// (aria-hidden); give the control around them a label, or pass `label` for a standalone meaningful icon.
+// The Hub icon set: 24 × 24 stroke icons for things and actions, the filled Hub mark and Host (16 grid), the official
+// marks of Hoody's own programs (PROGRAM), and the Hoody brand icons (`hoody-*`) for pages. The stroke icons are one hand:
+// lines 2 wide (icons.module.css) with square ends, straight, their corners cut at 45 degrees like the Hoody logo's, never
+// a round shape. At 16 px a line is 1.33 px: keep two lines about 4 units apart (centre to centre) and look at the icon at
+// that size, or they close into one. Icons are decorative by default (aria-hidden); give the control around them a label, or pass `label` for a standalone meaningful icon.
 import type { ReactElement } from 'react';
 import { HUB_MARK_VIEW_BOX, HUB_MARK_PATH } from './hubMark.pure';
 import s from './icons.module.css';
 
-const GLOBE = <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />;
-
 const STROKE = {
   home: <path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" />,
-  board: <path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" />,
+  board: <path d="M3 3h18v18H3zM12 3v18M3 14h9M12 9h9" />,
   computer: <path d="M3 4h18v12H3zM8 20h8M12 16v4" />,
   server: <path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01" />,
-  // A cylinder: a database program (the Board's SQLite).
-  database: <path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />,
+  // A stack of plates: data that is kept (memory, storage). The program SQLite has its own mark (`kit-sqlite`).
+  database: <path d="M7 3h10l2 2v14l-2 2H7l-2-2V5zM5 9h14M5 15h14" />,
   bot: <path d="M4 7h16v13H4zM12 3v4M9 12v2M15 12v2M9 17h6" />,
-  agent: <path d="M4 4h16v16H4zM8 8v6M16 8v6M8 17h8" />,
   /** A speech bubble: a conversation (the agent's chat), not a chat platform's mark. */
   message: <path d="M4 5h16v11h-9l-4 3.5V16H4z" />,
-  terminal: <path d="m5 7 5 5-5 5M12 18h7" />,
   // A forward slash: the composer's "/" commands.
   slash: <path d="M15 4 9 20" />,
-  display: <path d="M3 4h18v13H3zM9 21h6l-3-4z" />,
-  camera: <path d="M3 8h4l2-3h6l2 3h4v11H3zM12 10.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />,
+  camera: <path d="M3 8h4l2-3h6l2 3h4v11H3zM11 10h2l2 2v2l-2 2h-2l-2-2v-2z" />,
+  // A folder. The program Files has its own mark (`kit-files`).
   files: <path d="M3 5h7l2 2h9v12H3z" />,
-  browser: GLOBE,
-  key: <path d="M14 10a4 4 0 1 0-1 2.7L21 21M17 17l2-2M15 19l2-2" />,
-  wallet: <path d="M3 6h16v14H3zM3 6l13-3v3M15 12h6v4h-6z" />,
+  key: <path d="M5 8h4l2 2v4l-2 2H5l-2-2v-4zM11 12h10v4M17 12v3" />,
+  wallet: <path d="M19 10V6H3v14h16v-4M3 6l13-3v3M14 10h7v6h-7z" />,
   market: <path d="M3 9h18l-1.5-5h-15zM5 9v11h14V9M9 20v-6h6v6" />,
-  account: <path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6" />,
-  bell: <path d="M6 17v-7a6 6 0 0 1 12 0v7l2 2H4zM10 21h4" />,
+  account: <path d="M10 3h4l2 2v4l-2 2h-4L8 9V5zM4 21v-3l3-3h10l3 3v3" />,
+  bell: <path d="M6 17V9l4-5h4l4 5v8l2 2H4zM10 22h4" />,
   mail: <path d="M3 5h18v14H3zM3 5l9 8 9-8" />,
   // Mail's own marks: a tray (the inbox), a paper plane (send), the reply, reply-all and forward arrows (each bends
   // back from its point, so it mirrors right to left), and a paperclip (an attachment).
   inbox: <path d="M3 4h18v16H3zM3 13h5l1 3h6l1-3h5" />,
   send: <path d="M21 3 3 10l7 3 3 8zM21 3 10 13" />,
-  reply: <path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v3" />,
-  'reply-all': <path d="M8 6l-5 5 5 5M13 6l-5 5 5 5M8 11h7a5 5 0 0 1 5 5v4" />,
-  forward: <path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0-6 6v3" />,
-  paperclip: <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />,
+  reply: <path d="M9 6 4 11l5 5M4 11h12l4 4v4" />,
+  'reply-all': <path d="M8 6l-5 5 5 5M13 6l-5 5 5 5M8 11h9l3 3v5" />,
+  forward: <path d="m15 6 5 5-5 5M20 11H8l-4 4v4" />,
+  paperclip: <path d="M18 7v10l-4 4h-2l-4-4V5l2-2h2l2 2v11" />,
   scripts: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
-  logs: <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />,
-  ai: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2M10 10h4v4h-4z" />,
+  // The AI sign: the same star as `sparkle`, so AI has one sign everywhere.
+  ai: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
   apps: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
-  notes: <path d="M5 3h10l4 4v14H5zM15 3v4h4M8 11h8M8 15h8M8 19h5" />,
+  notes: <path d="M5 3h10l4 4v14H5zM15 3v4h4M9 12h6M9 16h4" />,
   // Files' kinds (the Icons view): a page with a folded corner, plain or marked.
   file: <path d="M6 3h8l4 4v14H6zM14 3v4h4" />,
-  'file-image': <path d="M6 3h8l4 4v14H6zM14 3v4h4M8 18l3-4 2 2 1.5-1.5L17 18zM10 10h.01" />,
+  'file-image': <path d="M6 3h8l4 4v14H6zM14 3v4h4M9.5 17l2.5-3 2.5 3zM10 9h.01" />,
   'file-code': <path d="M6 3h8l4 4v14H6zM14 3v4h4M10 12l-2 2.5 2 2.5M14 12l2 2.5-2 2.5" />,
-  'file-archive': <path d="M6 3h8l4 4v14H6zM14 3v4h4M10 3v2M10 7v2M10 11v2M9 15h2v3H9z" />,
-  schedules: <path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3v3H8z" />,
+  'file-archive': <path d="M6 3h8l4 4v14H6zM14 3v4h4M10.5 7h.01M10.5 11h.01M10.5 15v2" />,
+  schedules: <path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15h2" />,
   programs: <path d="M4 4h16v16H4zM4 9h16M8 13l2 2-2 2M12 17h4" />,
-  guide: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" />,
-  settings: <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />,
-  qr: <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h1M20 14h1" />,
+  guide: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9.5 10V8h5v3L12 13v1M12 17h.01" />,
+  settings: <path d="M9 3h6v3h3v3h3v6h-3v3h-3v3H9v-3H6v-3H3V9h3V6h3zM10 10h4v4h-4z" />,
+  qr: <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h.01M21 14h.01M17.5 17.5h.01M14 21h.01M21 21h.01" />,
   // A video camera: a body and its lens (the Board's Broadcast).
   video: <path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" />,
-  share: <path d="M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />,
-  globe: GLOBE,
+  share: <path d="M16 3h5v5h-5zM3 9.5h5v5H3zM16 16h5v5h-5zM8 11l8-4.5M8 13l8 4.5" />,
+  globe: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM3 12h18M12 3 8 8v8l4 5M12 3l4 5v8l-4 5" />,
   realm: <path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5" />,
-  search: <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21" />,
+  search: <path d="M8 4h5l4 4v5l-4 4H8l-4-4V8zM15.5 15.5 21 21" />,
   plus: <path d="M12 4v16M4 12h16" />,
   minus: <path d="M4 12h16" />,
   maximize: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
@@ -77,47 +74,75 @@ const STROKE = {
   'arrow-left': <path d="M20 12H4M11 5l-7 7 7 7" />,
   'arrow-right': <path d="M4 12h16M13 5l7 7-7 7" />,
   pen: <path d="M4 20h4L19 9l-4-4L4 16z" />,
-  dots: <path strokeWidth="3" d="M4.5 12h.01M12 12h.01M19.5 12h.01" />,
+  dots: <path strokeWidth="3.5" d="M4.5 12h.01M12 12h.01M19.5 12h.01" />,
   'dots-vertical': <path d="M12 5h.01M12 12h.01M12 19h.01" />,
   copy: <path d="M9 9h12v12H9zM5 15H3V3h12v2" />,
-  reload: <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />,
+  reload: <path d="M20 9l-5-5H9L4 9v6l5 5h6l5-5M20 3v6h-6" />,
   filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
   sliders: <path d="M3 7h18M3 17h18M14 4v6M8 14v6" />,
   columns: <path d="M3 4h18v16H3zM9 4v16M15 4v16" />,
   warn: <path d="M12 3 22 21H2zM12 10v5M12 18h.01" />,
-  info: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01" />,
-  help: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.33c-.55.22-.9.74-.9 1.32v.6M12 16.5h.01" />,
-  error: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16.5h.01" />,
-  'check-circle': <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6" />,
-  clock: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" />,
+  info: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 11v6M12 7.5h.01" />,
+  help: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9.5 10V8h5v3L12 13v1M12 17h.01" />,
+  error: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6M12 16.5h.01" />,
+  'check-circle': <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12l3 3 5-6" />,
+  clock: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v5l3 2" />,
   calendar: <path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4" />,
-  eye: <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />,
-  'eye-off': <path d="M3 3l18 18M10.6 5.1C11 5 11.5 5 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7c1.8 0 3.4-.6 4.8-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2" />,
-  lock: <path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" />,
-  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />,
-  sun: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />,
-  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
+  eye: <path d="M2 12l6-6h8l6 6-6 6H8zM10 10h4v4h-4z" />,
+  'eye-off': <path d="M2 12l6-6h8l6 6-6 6H8zM4 3l17 18" />,
+  lock: <path d="M5 11h14v10H5zM8 11V6l2-2h4l2 2v5M12 15v2" />,
+  trash: <path d="M4 7h16M12 11.5v5M6 7l1 14h10l1-14M9 7V4h6v3" />,
+  sun: <path d="M10 8h4l2 2v4l-2 2h-4l-2-2v-4zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1" />,
+  moon: <path d="M11 3v6l4 4h6l-3 6-4 2H9l-6-6v-5l2-4z" />,
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   'sidebar-left': <path d="M3 4h18v16H3zM9 4v16" />,
   'panel-right': <path d="M3 4h18v16H3zM15 4v16" />,
   // A window with one pane, and the same window split into two side by side (a view of one or two panes).
   'pane-single': <path d="M3 4h18v16H3zM3 8h18" />,
   'pane-split': <path d="M3 4h18v16H3zM3 8h18M12 8v12" />,
-  command: <path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z" />,
+  command: <path d="M9 9V4H4v5h16V4h-5v16h5v-5H4v5h5z" />,
   logout: <path d="M15 4h5v16h-5M10 16l-4-4 4-4M6 12h11" />,
   play: <path d="M7 4v16l13-8z" />,
   stop: <path d="M6 6h12v12H6z" />,
-  pause: <path d="M7 5h3v14H7zM14 5h3v14h-3z" />,
+  pause: <path d="M5 5h5v14H5zM14 5h5v14h-5z" />,
   download: <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />,
   upload: <path d="M12 20V8M6 14l6-6 6 6M4 4h16" />,
-  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
-  ip: <path d="M12 3a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7zM10 8v4M13 12V8h1.5a1.5 1.5 0 0 1 0 3H13" />,
+  link: <path d="M10 8H6l-3 3v2l3 3h4M14 8h4l3 3v2l-3 3h-4M8.5 12h7" />,
+  ip: <path d="M9 3h6l4 4v6l-7 8-7-8V7zM9.5 7.5v5M12.5 12.5v-5h3v3h-3" />,
   flag: <path d="M5 21V4M5 4h12l-2 4 2 4H5" />,
   dock: <path d="M3 4h18v16H3zM14 4v16M16.5 8h2M16.5 11h2" />,
+  star: <path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3-5.6-3.2-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z" />,
   sparkle: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
   // A seedling: a stem in the ground with two leaves, the upper one larger. The Free plan's mark.
   sprout: <path d="M12 21v-9M12 12V8l3-3h4v4l-3 3zM12 16H9l-3-3v-3h3l3 3M8 21h8" />,
   grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
+  // One meaning, one icon. A socket (a network port), a signpost (DNS records; `globe` is a domain name, `link` a web
+  // address), a pin (where a server stands), a shield (the firewall and its rules), a list of steps that runs (a
+  // workflow), a magnifier with a cross (a thing that is not here any more: never a warning), an hourglass (a wait: starting,
+  // reading, not confirmed yet; `clock` is a time), a clock turned back (recent things, older versions, bringing one back),
+  // a graduation cap (skills), an open book (what the AI knows), a puzzle piece (an extension), a window with room for one
+  // more beside it or below it (split a tile), a bug, a present (referrals), an at sign (email addresses), a dial (how much
+  // of an allowance is used), a bolt (speed: Performance mode), a laptop and a phone (the devices you signed in on;
+  // `computer` is a Hoody computer).
+  port: <path d="M4 20V10h4V5h8v5h4v10zM9 16v4M15 16v4" />,
+  dns: <path d="M12 3v2M5 5h11l4 3.5-4 3.5H5zM12 12v9M8 21h8" />,
+  place: <path d="M9 3h6l4 4v6l-7 8-7-8V7zM10 8h4v4h-4z" />,
+  shield: <path d="M12 3l8 3v7l-8 8-8-8V6z" />,
+  workflow: <path d="M4 6h16M4 12h5M4 18h5M13 11v9l8-4.5z" />,
+  'not-found': <path d="M7.5 3h6L18 7.5v6L13.5 18h-6L3 13.5v-6zM16 16l5 5M8.5 8.5l4 4M12.5 8.5l-4 4" />,
+  hourglass: <path d="M5 3h14M5 21h14M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4" />,
+  history: <path d="M4 9l5-5h6l5 5v6l-5 5H9l-5-5M4 3v6h6M12 8v4l3 2" />,
+  skill: <path d="M12 4 2 9l10 5 10-5zM6 11.5V17l6 2.5 6-2.5v-5.5M22 9v6" />,
+  book: <path d="M12 6 3 4v14l9 2 9-2V4zM12 6v14" />,
+  extension: <path d="M4 8h5V4h5v4h5v5h2v4h-2v4H4v-4h3v-4H4z" />,
+  'split-right': <path d="M3 4h8v16H3zM15 12h6M18 9v6" />,
+  'split-down': <path d="M3 3h18v8H3zM9 18h6M12 15v6" />,
+  bug: <path d="M8 9h8v8l-2 3h-4l-2-3zM9 9V6l1-1h4l1 1v3M8 13H4M20 13h-4M8 17l-3 3M16 17l3 3M8 10 5 7M16 10l3-3" />,
+  gift: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8 9 3 6 5l1 3M12 8l3-5 3 2-1 3" />,
+  at: <path d="M9 9h6v6H9zM15 9v6h5V8l-5-5H9L3 9v6l6 6h8" />,
+  gauge: <path d="M4 19v-6l5-7h6l5 7v6M12 15l4-5" />,
+  bolt: <path d="M13 3 5 14h6l-1 7 9-11h-6z" />,
+  devices: <path d="M20 6V4H3v11h8M2 20h9M15 10h7v11h-7zM18 18h1" />,
 } satisfies Record<string, ReactElement>;
 
 // The website's two Hub icons (brand/icons/hoody-icon-hub.svg, hoody-icon-host.svg), filled on a 16 grid with their
@@ -126,6 +151,16 @@ const STROKE = {
 const FILLED = {
   logo: <path fillRule="evenodd" d={HUB_MARK_PATH} />,
   host: <path fillRule="evenodd" d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z" />,
+  // The pages the brand set has no icon for, drawn to stand beside it in the side bar: solid shapes on the same 16 grid,
+  // whole pixels where the shape allows. A house, a letter, a name on a signpost, a padlock, a present, a speech sign with a question mark, the
+  // feed sign. The Files page takes the official mark of the program Files (`page-files`, below with the programs).
+  'page-home': <path d="M8 0 0 7v9h6v-5h4v5h6V7z" />,
+  'page-mail': <path d="M0 2h16v1.8L8 9.6 0 3.8zM0 6.2l8 5.8 8-5.8V14H0z" />,
+  'page-domains': <path fillRule="evenodd" d="M0 0h11l5 5-5 5h-1v4h4v2H2v-2h4v-4H0zM2 4v2h2V4zM6 4v2h6V4z" />,
+  'page-vault': <path fillRule="evenodd" d="M3 6V5a5 5 0 0 1 10 0v1h2v10H1V6zM5 6h6V5a3 3 0 0 0-6 0zM7 9v4h2V9z" />,
+  'page-referrals': <path d="M0 4h7v4H0zM9 4h7v4H9zM1 9h6v7H1zM9 9h6v7H9zM8 3 5 0H3v3zM8 3l3-3h2v3z" />,
+  'page-support': <path fillRule="evenodd" d="M0 0h16v13H8l-4 3v-3H0zM5 2v2h4v1H7v3h2V7h2V2zM7 9v2h2V9z" />,
+  'page-feed': <path d="M0 12h4v4H0zM0 0a16 16 0 0 1 16 16h-3A13 13 0 0 0 0 3zM0 6a10 10 0 0 1 10 10H7A7 7 0 0 0 0 9z" />,
 } satisfies Record<string, ReactElement>;
 
 // The Hoody brand icons for pages (sidebar, palette, bottom bar), from the website's 16 px set
@@ -150,6 +185,8 @@ const BRAND = {
   'hoody-notifications': <path fillRule="evenodd" d="M2.52 5.53C2.52 4.06 3.1 2.66 4.12 1.62C5.15 0.58 6.55 0 8 0C9.45 0 10.85 0.58 11.88 1.62C12.9 2.66 13.48 4.06 13.48 5.53V8.5L14.91 11.38C14.97 11.51 15.01 11.66 15 11.8C14.99 11.95 14.95 12.1 14.87 12.22C14.79 12.35 14.69 12.45 14.56 12.52C14.43 12.6 14.29 12.63 14.14 12.63H11.03C10.86 13.31 10.47 13.91 9.92 14.34C9.37 14.77 8.69 15 8 15C7.31 15 6.63 14.77 6.08 14.34C5.53 13.91 5.14 13.31 4.97 12.63H1.86C1.71 12.63 1.57 12.6 1.44 12.52C1.31 12.45 1.21 12.35 1.13 12.22C1.05 12.1 1.01 11.95 1 11.8C0.99 11.66 1.03 11.51 1.09 11.38L2.52 8.5V5.53ZM6.64 12.63C6.78 12.87 6.98 13.07 7.22 13.21C7.45 13.35 7.73 13.42 8 13.42C8.27 13.42 8.55 13.35 8.78 13.21C9.02 13.07 9.22 12.87 9.36 12.63H6.64ZM8 1.58C6.96 1.58 5.97 2 5.23 2.74C4.5 3.48 4.08 4.48 4.08 5.53V8.5C4.08 8.74 4.03 8.99 3.92 9.2L3 11.05H13L12.08 9.2C11.97 8.99 11.92 8.74 11.92 8.5V5.53C11.92 4.48 11.5 3.48 10.77 2.74C10.03 2 9.04 1.58 8 1.58Z" />,  // notifications-16px.svg
   'hoody-marketplace': <path d="M0.89 2.75V1H15.11V2.75H0.89ZM0.89 15V9.75H0V8L0.89 3.62H15.11L16 8V9.75H15.11V15H13.33V9.75H9.78V15H0.89ZM2.67 13.25H8V9.75H2.67V13.25ZM1.82 8H14.18L13.64 5.38H2.36L1.82 8Z" />,  // marketplace-16px.svg
   'hoody-kit': <path d="M14.6 3.68L8.33 0L2.07 3.68L8.33 7.35L14.6 3.68ZM1.33 4.97V12.32L7.6 16V8.65L1.33 4.97ZM9.07 16L15.33 12.32V4.97L9.07 8.65V16Z" />,  // kit-16px.svg
+  'hoody-api': <path d="M8 4L9.41 5.41L11.08 3.75L8 0.67L4.92 3.75L6.59 5.41L8 4ZM4 8L5.41 6.59L3.75 4.92L0.67 8L3.75 11.08L5.41 9.41L4 8ZM12 8L10.59 9.41L12.25 11.08L15.33 8L12.25 4.92L10.59 6.59L12 8ZM8 12L6.59 10.59L4.92 12.25L8 15.33L11.08 12.25L9.41 10.59L8 12Z" />,  // api-16px.svg
+  'hoody-network': <path d="M2.96 16C2.14 16 1.44 15.71 0.87 15.13C0.29 14.55 0 13.85 0 13.03C0 12.21 0.29 11.51 0.87 10.93C1.45 10.36 2.15 10.07 2.97 10.07C3.17 10.07 3.36 10.09 3.55 10.13C3.75 10.17 3.93 10.22 4.1 10.3L6.87 7.51V5.7C6.32 5.47 5.87 5.11 5.54 4.62C5.2 4.14 5.03 3.58 5.03 2.97C5.03 2.14 5.32 1.44 5.9 0.87C6.48 0.29 7.18 0 8 0C8.82 0 9.52 0.29 10.1 0.87C10.68 1.45 10.97 2.14 10.97 2.96C10.97 3.58 10.8 4.13 10.46 4.62C10.12 5.11 9.68 5.47 9.13 5.7V7.51L11.9 10.3C12.07 10.22 12.26 10.17 12.45 10.13C12.64 10.09 12.83 10.07 13.03 10.07C13.85 10.07 14.55 10.36 15.13 10.94C15.71 11.52 16 12.22 16 13.04C16 13.86 15.71 14.56 15.13 15.13C14.55 15.71 13.85 16 13.03 16C12.21 16 11.51 15.71 10.93 15.13C10.36 14.55 10.07 13.85 10.07 13.03C10.07 12.83 10.09 12.64 10.13 12.45C10.17 12.25 10.22 12.07 10.3 11.9L8 9.61L5.7 11.9C5.78 12.07 5.83 12.25 5.87 12.44C5.91 12.63 5.93 12.83 5.93 13.03C5.93 13.86 5.64 14.56 5.06 15.13C4.48 15.71 3.78 16 2.96 16ZM2.66 13.74C2.86 13.74 3.02 13.67 3.16 13.54C3.3 13.4 3.37 13.23 3.37 13.03C3.37 12.84 3.3 12.67 3.16 12.53C3.02 12.39 2.86 12.33 2.66 12.33C2.46 12.33 2.3 12.39 2.16 12.53C2.02 12.67 1.95 12.84 1.95 13.03C1.95 13.23 2.02 13.4 2.16 13.54C2.3 13.67 2.46 13.74 2.66 13.74ZM13.19 14.05C13.38 14.05 13.55 13.98 13.69 13.84C13.83 13.7 13.89 13.54 13.89 13.34C13.89 13.14 13.83 12.98 13.69 12.84C13.55 12.7 13.38 12.63 13.19 12.63C12.99 12.63 12.82 12.7 12.69 12.84C12.55 12.98 12.48 13.14 12.48 13.34C12.48 13.54 12.55 13.7 12.69 13.84C12.82 13.98 12.99 14.05 13.19 14.05ZM8.15 3.37C8.35 3.37 8.52 3.3 8.65 3.16C8.79 3.02 8.86 2.86 8.86 2.66C8.86 2.46 8.79 2.3 8.65 2.16C8.52 2.02 8.35 1.95 8.15 1.95C7.96 1.95 7.79 2.02 7.65 2.16C7.51 2.3 7.44 2.46 7.44 2.66C7.44 2.86 7.51 3.02 7.65 3.16C7.79 3.3 7.96 3.37 8.15 3.37Z" />,  // network-16px.svg
   // The GitHub mark for the SDK link: GitHub's own 16 px mark (Primer Octicons 19.42.0, mark-github-16.svg, MIT), unchanged.
   github: <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />,
 } satisfies Record<string, ReactElement>;
@@ -241,9 +278,40 @@ const AGENT = {
   },
 } satisfies Record<string, { box: string; body: ReactElement }>;
 
-export type IconName = keyof typeof STROKE | keyof typeof FILLED | keyof typeof BRAND | keyof typeof BRAND_24 | keyof typeof CHAT | keyof typeof DISTRO | keyof typeof AGENT;
+// The official marks of Hoody's own programs, for every place that names one of them: the website's kit marks
+// (moons/kit/<name>.svg), each with its source's own view box and numbers (a few with their paths or rectangles written as one path), in
+// currentColor; Tunnel and Egress are the outlines of the source's lines, 2.4 wide there. Never a drawn lookalike, and never for a thing
+// that is not the program: a folder is `files`, a document `notes`, a clock time `clock`. The five that no thing shares a
+// word with keep their plain name.
+const FILES_MARK = <path d="M32 0H18L15 3H3L0 5V9V11L2 9H15L18.98 4.98H32V0ZM32 8V29L29 32H3L0 29V14L3 11H17L20 8H32ZM19 16H7L5 18V26L7 28H25L27 26V13H22L19 16Z" />;
+const PROGRAM = {
+  agent: { box: '2 2 24 24', body: <path d="M4.375 4.375h3.5v10.5h-3.5zM4.375 18.375h3.5v5.25h-3.5zM20.125 4.375h3.5v10.5h-3.5zM7.875 14.875h12.25v3.5h-12.25zM20.125 18.375h3.5v5.25h-3.5z" /> },
+  terminal: { box: '0 0 32 32', body: <path d="M11.5 29.11L18.57 22.04L22.11 18.5L18.57 14.96L11.5 7.89L7.96 11.43L15.04 18.5L7.96 25.57L11.5 29.11ZM32 24H22V29H32V24ZM0 0H32V5H5V32H0Z" /> },
+  display: { box: '0 0 32 32', body: <path d="M16 24L7 32H24.51L16 24ZM0 0V24H10.38L16 19H5V5H27V19H16L21.32 24H32V0H0Z" /> },
+  browser: { box: '0 0 32 32', body: <path d="M16 6.63C17.55 6.63 19.08 6.76 20.57 7.01C19.43 4.76 17.86 2.84 16 1.41C14.14 2.84 12.57 4.76 11.43 7.01C12.92 6.76 14.45 6.63 16 6.63ZM16 24.91C14.45 24.91 12.92 24.78 11.43 24.53C12.57 26.78 14.14 28.7 16 30.13C17.86 28.7 19.43 26.78 20.57 24.53C19.08 24.78 17.55 24.91 16 24.91ZM18.49 0.21C20.7 2.17 22.48 4.74 23.64 7.71C26.42 8.53 28.98 9.79 31.16 11.46C29.5 5.63 24.58 1.18 18.49 0.21ZM31.75 15.38C29.92 13.39 27.44 11.77 24.56 10.68C24.94 12.31 25.14 14.01 25.14 15.77C25.14 17.53 24.94 19.24 24.56 20.86C27.45 19.77 29.92 18.14 31.75 16.16C31.75 16.03 31.75 15.9 31.75 15.77C31.75 15.64 31.75 15.51 31.75 15.38ZM22.62 15.77C22.62 13.67 22.3 11.67 21.71 9.81C19.91 9.38 17.99 9.15 16 9.15C14.01 9.15 12.09 9.38 10.29 9.81C9.7 11.67 9.38 13.68 9.38 15.77C9.38 17.86 9.7 19.87 10.29 21.73C12.09 22.16 14.01 22.39 16 22.39C17.99 22.39 19.91 22.16 21.71 21.73C22.3 19.87 22.62 17.86 22.62 15.77ZM31.16 20.08C28.98 21.75 26.42 23.01 23.64 23.83C22.48 26.79 20.7 29.36 18.49 31.33C24.58 30.36 29.5 25.91 31.16 20.08ZM13.51 31.33C11.3 29.37 9.52 26.79 8.36 23.83C5.58 23.01 3.02 21.75 0.84 20.08C2.5 25.91 7.42 30.36 13.51 31.33ZM0.84 11.46C3.02 9.79 5.58 8.53 8.36 7.71C9.52 4.75 11.3 2.18 13.51 0.21C7.42 1.18 2.5 5.63 0.84 11.46ZM0.25 15.38C0.25 15.51 0.25 15.64 0.25 15.77C0.25 15.9 0.25 16.03 0.25 16.16C2.08 18.15 4.56 19.77 7.44 20.86C7.06 19.23 6.86 17.53 6.86 15.77C6.86 14.01 7.06 12.3 7.44 10.68C4.55 11.77 2.08 13.4 0.25 15.38Z" /> },
+  logs: { box: '0 0 32 32', body: <path d="M2 5h4v4H2zM9 5h21v4H9zM2 14h4v4H2zM9 14h15v4H9zM2 23h4v4H2zM9 23h19v4H9z" /> },
+  // The page Files in the menus: the program's mark at the full size of the page marks around it (MARGIN below).
+  'page-files': { box: '0 0 32 32', body: FILES_MARK },
+  'kit-files': { box: '0 0 32 32', body: FILES_MARK },
+  'kit-code': { box: '0 0 32 32', body: <><path d="M15 0H5H0V5V15H5V5H15V0Z" /><path d="M17 32H27H32V27V17H27V27H17V32Z" /><path d="M30.1223 6.1185L25.8797 1.87585L2.56639 25.1892L6.80903 29.4318L30.1223 6.1185Z" /></> },
+  'kit-notes': { box: '0 0 32 32', body: <path d="M24.6109 18.1519C24.3674 18.4105 24.0345 18.5665 23.68 18.5883L14.5455 19.0828C14.3259 19.1057 14.104 19.0792 13.896 19.0054C13.688 18.9316 13.499 18.8123 13.343 18.6562C13.1869 18.5002 13.0676 18.3112 12.9938 18.1032C12.92 17.8952 12.8935 17.6733 12.9164 17.4537L13.4109 8.23193C13.4327 7.87742 13.5887 7.54454 13.8473 7.30102L18.2982 2.9083H1.45455C1.06878 2.9083 0.698807 3.06154 0.426026 3.33432C0.153246 3.6071 0 3.97707 0 4.36284V30.5447C0 30.9304 0.153246 31.3004 0.426026 31.5732C0.698807 31.846 1.06878 31.9992 1.45455 31.9992H27.6364C28.0221 31.9992 28.3921 31.846 28.6649 31.5732C28.9377 31.3004 29.0909 30.9304 29.0909 30.5447V13.701L24.6109 18.1519ZM21.5855 15.7665L17.4545 15.9992C17.2613 16.0074 17.0685 15.9754 16.8883 15.9053C16.7081 15.8351 16.5445 15.7282 16.4077 15.5915C16.271 15.4547 16.1641 15.2911 16.0939 15.1109C16.0238 14.9307 15.9918 14.7379 16 14.5447L16.2327 10.4137C16.2389 10.0673 16.3737 9.73547 16.6109 9.48284L25.7164 0.406477C25.8415 0.273514 25.9925 0.16756 26.1601 0.0951364C26.3277 0.0227129 26.5083 -0.0146484 26.6909 -0.0146484C26.8735 -0.0146484 27.0541 0.0227129 27.2217 0.0951364C27.3893 0.16756 27.5403 0.273514 27.6655 0.406477L31.5927 4.33375C31.7257 4.45887 31.8316 4.60988 31.9041 4.77747C31.9765 4.94507 32.0139 5.12572 32.0139 5.3083C32.0139 5.49087 31.9765 5.67152 31.9041 5.83912C31.8316 6.00671 31.7257 6.15772 31.5927 6.28284L22.5164 15.3883C22.2637 15.6255 21.9319 15.7603 21.5855 15.7665Z" /> },
+  'kit-sqlite': { box: '0 0 32 32', body: <path d="M16.2 22.58C15.49 22.58 14.92 22.83 14.48 23.32C14.04 23.81 13.82 24.55 13.82 25.54C13.82 26.53 14.04 27.29 14.48 27.79C14.92 28.29 15.48 28.54 16.15 28.54C16.4 28.54 16.64 28.5 16.86 28.42C16.51 28.19 16.15 28.01 15.79 27.88L16.28 26.89C16.85 27.09 17.4 27.38 17.91 27.77C18.13 27.51 18.3 27.19 18.41 26.82C18.52 26.45 18.58 26.02 18.58 25.54C18.58 24.55 18.36 23.81 17.92 23.32C17.48 22.83 16.91 22.58 16.2 22.58ZM0 18V32H32V18H0ZM10.01 28.71C9.74 29.14 9.35 29.46 8.85 29.67C8.35 29.88 7.73 29.98 6.98 29.98C5.89 29.98 5.06 29.73 4.48 29.23C3.9 28.73 3.55 28 3.44 27.04L5.13 26.88C5.23 27.45 5.44 27.86 5.75 28.13C6.06 28.4 6.48 28.53 7.01 28.53C7.57 28.53 7.99 28.41 8.27 28.18C8.55 27.95 8.69 27.67 8.69 27.35C8.69 27.15 8.63 26.97 8.51 26.83C8.39 26.69 8.18 26.56 7.89 26.46C7.69 26.39 7.22 26.26 6.5 26.08C5.57 25.85 4.92 25.57 4.54 25.23C4.01 24.76 3.75 24.18 3.75 23.5C3.75 23.06 3.87 22.65 4.12 22.27C4.37 21.89 4.73 21.6 5.19 21.4C5.65 21.2 6.22 21.1 6.88 21.1C7.96 21.1 8.77 21.34 9.31 21.81C9.85 22.28 10.14 22.91 10.17 23.7L8.44 23.78C8.37 23.34 8.21 23.02 7.96 22.83C7.71 22.64 7.35 22.54 6.86 22.54C6.37 22.54 5.96 22.64 5.68 22.85C5.5 22.98 5.4 23.16 5.4 23.38C5.4 23.58 5.49 23.76 5.66 23.9C5.88 24.08 6.41 24.28 7.25 24.47C8.09 24.66 8.72 24.88 9.12 25.09C9.52 25.3 9.84 25.59 10.07 25.96C10.3 26.33 10.41 26.79 10.41 27.33C10.41 27.82 10.27 28.28 10 28.71H10.01ZM20.04 30.69C19.78 30.61 19.52 30.5 19.27 30.37C19.22 30.34 18.83 30.09 18.12 29.61C17.56 29.86 16.93 29.98 16.25 29.98C14.93 29.98 13.9 29.59 13.15 28.81C12.4 28.03 12.03 26.94 12.03 25.53C12.03 24.12 12.41 23.04 13.15 22.26C13.89 21.48 14.92 21.09 16.2 21.09C17.48 21.09 18.48 21.48 19.23 22.26C19.98 23.04 20.35 24.13 20.35 25.53C20.35 26.27 20.25 26.92 20.04 27.49C19.88 27.92 19.63 28.34 19.29 28.74C19.72 29.04 20.18 29.29 20.68 29.47L20.04 30.69ZM28.31 29.83H22.26V21.31H23.99V28.38H28.3V29.83H28.31ZM0 0V7H32V0H0ZM5 5H3V3H5V5ZM9 5H7V3H9V5ZM0 9V16H32V9H0ZM5 14H3V12H5V14ZM9 14H7V12H9V14Z" /> },
+  'kit-exec': { box: '0 0 32 32', body: <><path d="M27 0H5V5H27V0Z" /><path d="M5 5H0V10H5V5Z" /><path d="M32 5H27V10H32V5Z" /><path d="M27 27H5V32H27V27Z" /><path d="M32 22H27V27H32V22Z" /><path d="M5 22H0V27H5V22Z" /><path d="M21.84 9H10.17V23H21.84V9Z" /></> },
+  'kit-cron': { box: '0 0 32 32', body: <path d="M13.7463 0.0332031H22.8892V3.08082H13.7463V0.0332031ZM29.0134 9.76882L31.1985 7.58368L29.0438 5.42901L26.8602 7.61263C24.4676 5.69565 21.5011 4.63668 18.4354 4.60518C15.3697 4.57369 12.382 5.57149 9.9505 7.43892L12.1143 9.6332C13.9222 8.34936 16.0836 7.65731 18.301 7.65225L18.3162 7.65377V18.29L25.8636 25.845C24.3736 27.342 22.4728 28.363 20.402 28.7786C18.3312 29.1943 16.1836 28.986 14.2314 28.1799C12.2791 27.3739 10.61 26.0066 9.43561 24.2511C8.26118 22.4956 7.63427 20.431 7.63431 18.3189H12.2057L6.1105 12.2237L0.0152588 18.3189H4.58669C4.58461 20.5104 5.10775 22.6705 6.11226 24.6182C7.11678 26.5659 8.57343 28.2445 10.3602 29.5134C12.1469 30.7823 14.2118 31.6045 16.3817 31.9112C18.5516 32.2179 20.7634 32.0001 22.8318 31.2761C24.9003 30.5521 26.7651 29.3429 28.27 27.7499C29.775 26.1569 30.8763 24.2264 31.4816 22.1202C32.087 20.014 32.1788 17.7934 31.7493 15.6444C31.3199 13.4954 30.3817 11.4806 29.0134 9.76882Z" /> },
+  'kit-curl': { box: '0 0 32 32', body: <path d="M20.5445 7.22215C21.4899 7.01402 22.2774 6.21215 22.3359 5.09765C22.4303 3.29865 20.5557 2.02377 18.9697 2.8084C17.8615 3.35665 17.4708 4.62552 17.8442 5.68646L6.72406 24.7495C5.734 24.9551 4.89794 25.787 4.83606 26.9326C4.73831 28.743 6.64575 29.9895 8.26119 29.1708C9.38706 28.6003 9.78694 27.3226 9.41281 26.2646L20.5445 7.22215ZM20.6896 3.80402C21.5326 4.31402 21.536 5.55227 20.6957 6.02752C19.8554 6.50283 18.7959 5.8619 18.7932 4.87665C18.7905 3.8914 19.8466 3.29408 20.6896 3.80402ZM6.5475 28.1336C5.6895 27.639 5.6895 26.3957 6.5475 25.9011C7.4055 25.4065 8.48375 26.0281 8.48375 27.0173C8.48375 28.0066 7.40544 28.6282 6.5475 28.1336ZM1.178 13.55C2.74869 14.4555 4.72275 13.3175 4.72275 11.5064C4.72275 9.69533 2.74869 8.55733 1.178 9.46283C-0.392626 10.3683 -0.392626 12.6445 1.178 13.55ZM1.715 10.3901C2.57294 9.89552 3.65125 10.5171 3.65125 11.5064C3.65125 12.4956 2.57294 13.1173 1.715 12.6226C0.857062 12.128 0.856999 10.8848 1.715 10.3901ZM10.0646 8.78827C11.6353 9.69383 13.6093 8.55577 13.6093 6.74471C13.6093 4.93365 11.6353 3.79565 10.0646 4.70115C8.494 5.60671 8.494 7.88277 10.0646 8.78827ZM10.6016 5.62846C11.4596 5.13383 12.5378 5.75546 12.5378 6.74471C12.5378 7.73396 11.4596 8.35565 10.6016 7.86096C9.74362 7.3664 9.74362 6.12308 10.6016 5.62846ZM1.17812 17.7138C-0.392501 18.6194 -0.392501 20.8955 1.17812 21.801C2.74881 22.7065 4.72287 21.5685 4.72287 19.7574C4.72287 17.9463 2.74881 16.8083 1.17812 17.7138ZM1.71512 20.8737C0.857124 20.3791 0.857124 19.1358 1.71512 18.6412C2.57312 18.1466 3.65137 18.7681 3.65137 19.7575C3.65137 20.7468 2.57306 21.3683 1.71512 20.8737ZM31.9644 4.58102C31.6577 2.80583 29.5473 1.97815 28.1746 3.09477C27.3561 3.76052 27.163 4.82246 27.4963 5.71108L16.4181 24.6958C15.3949 24.8941 14.5316 25.7617 14.4956 26.9417C14.4404 28.7536 16.3767 29.9541 17.9727 29.0973C19.0552 28.5163 19.4344 27.282 19.0863 26.2496L30.2019 7.21433C31.3322 6.96958 32.1878 5.87452 31.9644 4.58102ZM30.0174 3.73177C30.9607 4.03346 31.2265 5.2494 30.4948 5.91515C29.7631 6.5809 28.5776 6.20165 28.3661 5.23421C28.1546 4.26671 29.0742 3.43008 30.0174 3.73177ZM17.4659 28.1533C16.5944 28.6212 15.5368 27.9655 15.567 26.976C15.5971 25.9864 16.6926 25.3983 17.534 25.92C18.3754 26.4417 18.3376 27.6854 17.4659 28.1533Z" /> },
+  'kit-daemon': { box: '0 0 32 32', body: <path d="M12.688 13.8995L16.128 22.4487C16.235 22.715 16.404 22.9478 16.619 23.1252C16.8341 23.3027 17.088 23.4188 17.3569 23.4626C17.6258 23.5064 17.9007 23.4765 18.1558 23.3757C18.4108 23.2749 18.6375 23.1066 18.8144 22.8865L18.9312 22.723L21.656 18.37H31.1071C28.0431 26.4422 18.0432 31.9997 16 31.9997C14 31.9997 4.36808 26.6722 1.0945 18.8709L0.892902 18.37H9.60004C9.86339 18.37 10.1227 18.3009 10.3549 18.1686C10.5871 18.0364 10.7851 17.8451 10.9312 17.6118L11.0304 17.4278L12.688 13.8995ZM16 3.61417C19.3152 0.74172 23.2543 0.751943 26.3903 2.69758C29.7423 4.77781 32.1007 9.0013 31.9967 13.9284L31.9743 14.4481L31.9311 14.9626H20.8C20.5702 14.9625 20.343 15.015 20.134 15.1168C19.925 15.2185 19.7391 15.367 19.5888 15.5521L19.4688 15.7224L17.9072 18.215L14.2704 9.18019C14.1571 8.89863 13.9745 8.65481 13.742 8.47441C13.5095 8.29401 13.2356 8.18371 12.9492 8.15511C12.6628 8.12651 12.3744 8.18068 12.1144 8.3119C11.8545 8.44313 11.6325 8.64656 11.472 8.90078L11.3696 9.08819L8.61125 14.9626H0.0673078C0.0319115 14.619 0.0105583 14.274 0.00330829 13.9284C-0.100691 9.0013 2.25769 4.77951 5.60967 2.69758C8.74565 0.753646 12.6848 0.740017 16 3.61417Z" /> },
+  'kit-tunnel': { box: '0 0 24 24', body: <path d="M.8 5.8H9.2V18.2H.8zM3.2 8.2V15.8H6.8V8.2zM14.8 5.8H23.2V18.2H14.8zM17.2 8.2V15.8H20.8V8.2zM6.8 10.8H17.2V13.2H6.8z" /> },
+  'kit-pipe': { box: '0 0 32 32', body: <path d="M2 8h8v16H2zM22 8h8v16h-8zM10 14h12v4H10z" /> },
+  'kit-vm': { box: '0 0 32 32', body: <path fillRule="evenodd" d="M2 4h28v20H2zM6 8v12h20V8zM10 12h12v4H10zM8 26h16v3H8z" /> },
+  'kit-notifications': { box: '0 0 32 32', body: <path fillRule="evenodd" d="M4.25262 11.4223C4.25262 8.39291 5.49029 5.48761 7.69335 3.34551C9.89641 1.20342 12.8844 0 16 0C19.1156 0 22.1036 1.20342 24.3067 3.34551C26.5097 5.48761 27.7474 8.39291 27.7474 11.4223V17.5642L30.8051 23.5103C30.9458 23.784 31.0123 24.0881 30.9981 24.3938C30.984 24.6995 30.8897 24.9966 30.7243 25.2569C30.5588 25.5172 30.3277 25.732 30.0528 25.881C29.7779 26.03 29.4684 26.1081 29.1537 26.1081H22.5013C22.128 27.5085 21.287 28.7488 20.1103 29.6342C18.9337 30.5196 17.4879 31 16 31C14.5121 31 13.0663 30.5196 11.8897 29.6342C10.713 28.7488 9.87196 27.5085 9.49866 26.1081H2.84629C2.53159 26.1081 2.2221 26.03 1.94722 25.881C1.67234 25.732 1.4412 25.5172 1.27574 25.2569C1.11028 24.9966 1.01601 24.6995 1.00186 24.3938C0.987724 24.0881 1.05419 23.784 1.19494 23.5103L4.25262 17.5642V11.4223ZM13.0934 26.1081C13.388 26.6042 13.8117 27.0161 14.3219 27.3025C14.8321 27.5889 15.4109 27.7397 16 27.7397C16.5891 27.7397 17.1679 27.5889 17.6781 27.3025C18.1883 27.0161 18.612 26.6042 18.9066 26.1081H13.0934ZM16 3.26351C13.7746 3.26351 11.6403 4.12309 10.0667 5.65316C8.49306 7.18323 7.60901 9.25845 7.60901 11.4223V17.5642C7.60898 18.0706 7.48775 18.57 7.25491 19.023L5.29142 22.8446H26.7103L24.7468 19.023C24.5133 18.5702 24.3915 18.0707 24.391 17.5642V11.4223C24.391 9.25845 23.5069 7.18323 21.9333 5.65316C20.3597 4.12309 18.2254 3.26351 16 3.26351Z" /> },
+  'kit-run': { box: '0 0 32 32', body: <path d="M8 4h4v2h4v2h4v2h4v4h2v4h-2v4h-4v2h-4v2h-4v2H8z" /> },
+  'kit-watch': { box: '0 0 32 32', body: <path fillRule="evenodd" d="M8 8h16v2h4v4h2v4h-2v4h-4v2H8v-2H4v-4H2v-4h2v-4h4zM10 12v8h12v-8zM13 13h6v6h-6z" /> },
+  'kit-egress': { box: '0 0 24 24', body: <path d="M1.8 1.8H11.2V4.2H4.2V19.8H19.8V12.8H22.2V22.2H1.8zM12.8 1.8H22.2V11.2H19.8V4.2H12.8zM21 1.303L22.697 3 12 13.697 10.303 12z" /> },
+} satisfies Record<string, { box: string; body: ReactElement }>;
 
-export const ICON_NAMES = [...Object.keys(STROKE), ...Object.keys(FILLED), ...Object.keys(BRAND), ...Object.keys(BRAND_24), ...Object.keys(CHAT), ...Object.keys(DISTRO), ...Object.keys(AGENT)] as IconName[];
+export type IconName = keyof typeof STROKE | keyof typeof FILLED | keyof typeof BRAND | keyof typeof BRAND_24 | keyof typeof CHAT | keyof typeof DISTRO | keyof typeof AGENT | keyof typeof PROGRAM;
+
+export const ICON_NAMES = [...Object.keys(STROKE), ...Object.keys(FILLED), ...Object.keys(BRAND), ...Object.keys(BRAND_24), ...Object.keys(CHAT), ...Object.keys(DISTRO), ...Object.keys(AGENT), ...Object.keys(PROGRAM)] as IconName[];
 
 export interface IconProps {
   /** Name from the kit icon set. */
@@ -273,16 +341,21 @@ const TONE_CLASS: Record<IconTone, string | undefined> = {
   warnQuiet: s.toneWarnQuiet,
 };
 
+/** The programs' marks that fill their whole box. The line icons leave a margin inside theirs, so beside one of them such a
+ *  mark looks a size larger: it gets a margin of one pixel. The page marks (`hoody-*`, `page-*`) stand in menus among
+ *  themselves, all at the full size. */
+const MARGIN: ReadonlySet<string> = new Set(['terminal', 'display', 'browser', 'kit-files', 'kit-code', 'kit-notes', 'kit-sqlite', 'kit-exec', 'kit-cron', 'kit-curl', 'kit-daemon', 'kit-notifications']);
+
 /** Icons that point along the reading direction: they point the other way in a right-to-left language. */
-const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward']);
+const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward', 'workflow']);
 
 /** Draw a named kit icon at the requested size and tone. */
 export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
-  const chat = (CHAT as Record<string, { box: string; body: ReactElement }>)[name] ?? (BRAND_24 as Record<string, { box: string; body: ReactElement }>)[name] ?? (DISTRO as Record<string, { box: string; body: ReactElement }>)[name] ?? (AGENT as Record<string, { box: string; body: ReactElement }>)[name];
+  const chat = (CHAT as Record<string, { box: string; body: ReactElement }>)[name] ?? (BRAND_24 as Record<string, { box: string; body: ReactElement }>)[name] ?? (DISTRO as Record<string, { box: string; body: ReactElement }>)[name] ?? (AGENT as Record<string, { box: string; body: ReactElement }>)[name] ?? (PROGRAM as Record<string, { box: string; body: ReactElement }>)[name];
   const brand = chat?.body ?? (BRAND as Record<string, ReactElement>)[name];
   const filled = brand ?? (FILLED as Record<string, ReactElement>)[name];
   const body = filled ?? (STROKE as Record<string, ReactElement>)[name];
-  const cls = [s.icon, s[size], filled ? s.filled : s.stroke, tone && TONE_CLASS[tone], className].filter(Boolean).join(' ');
+  const cls = [s.icon, s[size], filled ? s.filled : s.stroke, MARGIN.has(name) && s.margin, tone && TONE_CLASS[tone], className].filter(Boolean).join(' ');
   return (
     <svg
       viewBox={chat?.box ?? (brand ? '0 0 16 16' : filled ? HUB_MARK_VIEW_BOX : '0 0 24 24')}

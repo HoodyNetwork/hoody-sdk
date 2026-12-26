@@ -7,9 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const TABLE = /strings\.([A-Za-z]+(?:-[A-Za-z0-9]+)*)\.json$/;
-// kit/theme/designer/: the AI theme designer, off in every build (__HUB_DESIGNER__); its text stays out of the
-// language chunks until it ships (its {} translation files keep the on-disk check whole).
-const SKIP = [/^term\//, /^kit\/gallery\//, /^kit\/theme\/designer\//];
+const SKIP = [/^term\//, /^kit\/gallery\//];
+// The AI theme designer, the list of the person's own themes, and their dashboards with their tiles. Their text joins the language chunks
+// exactly when their flag is on (__HUB_DESIGNER__, vite.modes.ts hubDesignerFor); with it off (every build today) not one of its words ships.
+const DESIGNER = /^(?:kit\/theme\/designer\/|pages\/account\/parts\/myThemes\.|pages\/dashboards\/|kit\/tiles\/|core\/dashboardSources\.|kit\/widgets\/(?:Chart|WebFrame)\.)/;
+
+/** Which optional parts are in this build. */
+export interface Parts { designer?: boolean }
 
 /** The tags that have a translation: one readdir of src/kit. */
 export function languageTags(src: string): string[] {
@@ -39,15 +43,20 @@ export function tableFiles(src: string, tag: string): string[] {
 /** The English file a translated file belongs to ('pages/home/strings.fr.json' → 'pages/home/strings.en.json'). */
 export const englishOf = (file: string, tag: string): string => file.slice(0, -`strings.${tag}.json`.length) + 'strings.en.json';
 
-/** Whether an English strings file (relative to src) is translated at all. */
-export const translated = (enFile: string): boolean => !SKIP.some((re) => re.test(enFile));
+/** Whether an English strings file (relative to src) is translated in a build with these parts. */
+export const translatedIn = (enFile: string, parts: Parts): boolean =>
+  !SKIP.some((re) => re.test(enFile)) && (parts.designer === true || !DESIGNER.test(enFile));
+
+/** Whether an English strings file (relative to src) is translated in a build with no optional part (every build
+ *  today). One argument, so it can be passed to `filter` as it is. */
+export const translated = (enFile: string): boolean => translatedIn(enFile, {});
 
 /** One language's tables, keyed by the English file's path: what the page loads as that language's chunk. */
-export function languageTables(src: string, tag: string): Record<string, Record<string, string>> {
+export function languageTables(src: string, tag: string, parts: Parts = {}): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   for (const file of tableFiles(src, tag)) {
     const en = englishOf(file, tag);
-    if (!translated(en) || !fs.existsSync(path.join(src, en))) continue;
+    if (!translatedIn(en, parts) || !fs.existsSync(path.join(src, en))) continue;
     out[en] = JSON.parse(fs.readFileSync(path.join(src, file), 'utf8')) as Record<string, string>;
   }
   return out;

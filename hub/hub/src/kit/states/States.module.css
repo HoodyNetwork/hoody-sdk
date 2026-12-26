@@ -228,6 +228,11 @@
   height: 40px;
 }
 
+/* A drawing in the tile's place (EmptyState `picture`), at its own size. */
+.emptyPicture {
+  margin-block-end: var(--sp-3);
+}
+
 /* EmptyState `waiting`: the corner slowly dims and comes back, one round in four pulses. Nothing moves, and the corner
    never goes out: at its faintest it is still there. A round begins and ends at full strength, which is also how it
    stands still, so a still picture always shows the same corner. A window nobody sees draws none of it (the browser's
@@ -313,6 +318,11 @@
   margin-block-start: var(--sp-3);
 }
 
+/* A row of buttons inside the actions is centred like them when it wraps (a phone). */
+.emptyActions > [data-hub-inline-actions] {
+  justify-content: center;
+}
+
 .emptyHint {
   overflow-wrap: anywhere;
   margin: var(--sp-1) 0 0;
@@ -358,12 +368,21 @@
   line-height: var(--lh-box-body);
 }
 
+/* A table with nothing in it (DataTable) has room below, so the sentence wraps at a narrow width. As one line it kept
+   its whole width as the row's smallest, and the card cut its end off without an ellipsis. */
+[data-dataview-empty] > .compact {
+  --compact-empty-overflow: visible;
+  --compact-empty-white-space: normal;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-wrap: anywhere;
+}
+
 .compactIcon {
   flex: none;
   color: var(--hx-faint);
 }
 
-/* One line, cut with an ellipsis; a container may let it wrap instead (a blank ticket in DataTable sets the four). */
+/* One line, cut with an ellipsis; a container may let it wrap instead (an empty table above, a blank ticket in DataTable). */
 .compactText {
   min-width: 0;
   overflow: var(--compact-empty-overflow, hidden);

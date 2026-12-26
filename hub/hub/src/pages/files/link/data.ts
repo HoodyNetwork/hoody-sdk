@@ -22,10 +22,14 @@
 //   - Following: each accepted download of this tab is read by id every 2 s while the page shows it, every 10 s after
 //     a minute (reads pause in a hidden tab). An end status settles it: completed is done only when a
 //     fresh listing of its folder holds the file; failed and cancelled say so in fixed words,
-//     never the program's text. cancel(c, id) asks the computer to stop it; the record decides what happened (a
-//     completed record means the cancel lost the race).
+//     never the program's text. A 404 for its id is an end too ('gone': the computer has no record of it any more, as
+//     after it was set back to an older snapshot). cancel(c, id) asks the computer to stop it; the record decides what
+//     happened (a completed record means the cancel lost the race); a refused one is kept on its line (stopFailed).
+//   - While a 429 wait is out, the hold carries when the same id is sent again (`next`), so another tab says it waits
+//     instead of "not sent" (waitsUntil). Past that moment and WAIT_GRACE_MS, the tab that had the link is gone.
+//   - A sign-out forgets all of it: nothing of one account's downloads is shown to, or sent under, the next one.
 //   - useKitReady(c, enabled): GET /api/v1/version lists download_client_id (older Hoody Kits get the action off).
-import { api, attemptFor, can, coreSource, heldAttempts, holdAttempt, useAttemptsVersion, type AttemptHold, type HeldAttempt } from '@core';
+import { api, attemptFor, can, coreSource, heldAttempts, holdAttempt, onAuthPurge, useAttemptsVersion, type AttemptHold, type HeldAttempt } from '@core';
 import { useSyncExternalStore } from 'react';
 import { freshListing, refreshFolders, type FilesComputer } from '../data';
 import { partsOf } from '../logic';
@@ -51,6 +55,8 @@ export interface LinkMeta {
   readonly lost: boolean;
   /** When the first send began (this client's clock). */
   readonly at: number;
+  /** phase 'waiting': when the tab that has the link sends it again (that client's clock). */
+  readonly next?: number;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export function metaOf(raw: unknown): LinkMeta | null {
@@ -58,8 +64,18 @@ export function metaOf(raw: unknown): LinkMeta | null {
   const m = raw as Record<string, unknown>;
   const ok = m.v === 1 && typeof m.computer === 'string' && !!m.computer && typeof m.name === 'string' && typeof m.folder === 'string' && m.folder.startsWith('/')
     && typeof m.filename === 'string' && typeof m.id === 'string' && UUID.test(m.id) && (m.phase === 'sending' || m.phase === 'waiting' || m.phase === 'unknown')
-    && typeof m.lost === 'boolean' && typeof m.at === 'number' && Number.isFinite(m.at);
+    && typeof m.lost === 'boolean' && typeof m.at === 'number' && Number.isFinite(m.at)
+    && (m.next === undefined || (typeof m.next === 'number' && Number.isFinite(m.next)));
   return ok ? (m as unknown as LinkMeta) : null;
+}
+/** How late the waiting tab may still send: a hidden tab's timers fire about once a minute. */
+export const WAIT_GRACE_MS = 60_000;
+/** Until when another tab may still send this held download again after a 429, or null: it is not waiting, or that
+ *  moment is past (its tab was closed). A `next` further ahead than any wait is not one this client's clock can judge. */
+export function waitsUntil(m: LinkMeta | null, now: number): number | null {
+  if (!m || m.phase !== 'waiting' || m.lost || m.next === undefined) return null;
+  const until = m.next + WAIT_GRACE_MS;
+  return until > now && m.next - now <= Math.max(...(busyWaits ?? BUSY_WAITS_MS)) ? until : null;
 }
 
 /** A link download held on a computer: its hold and its meta (null when the meta does not read back whole). */
@@ -81,6 +97,7 @@ export type LinkState =
   | 'sending' | 'waiting' | 'unknown' // a hold is kept
   | 'accepted' // recorded on the computer: followed by its id
   | 'done' | 'missing' | 'unchecked' | 'failed' | 'cancelled' // ended (completed: in the folder / not there / folder unread)
+  | 'gone' // ended as far as can be known: the computer has no record of it any more
   | 'refused' | 'busy' | 'notSent'; // nothing was started
 export interface LinkEntry {
   readonly id: string;
@@ -93,6 +110,8 @@ export interface LinkEntry {
   readonly code?: string;
   /** done / missing / unchecked: the name the computer saved it as (it adds -N when the name is taken). */
   readonly savedAs?: string;
+  /** accepted: the last Cancel was refused or got no answer. */
+  readonly stopFailed?: boolean;
   /** When this tab first knew it (ordering). */
   readonly at: number;
 }
@@ -134,10 +153,14 @@ const wait = (ms: number) => new Promise<void>((r) => {
   const done = () => { waiting.delete(done); r(); };
   waiting.set(done, setTimeout(done, ms));
 });
+const endWaits = (): void => { for (const [done, id] of [...waiting]) { clearTimeout(id); done(); } };
 /** Tests: every 429 wait that is out ends now, as if its time had passed. */
-export function endBusyWaitsForTest(): void {
-  for (const [done, id] of [...waiting]) { clearTimeout(id); done(); }
-}
+export const endBusyWaitsForTest = endWaits;
+/** Counts the sign-outs: an answer to something asked before one adds no line after it. */
+let era = 0;
+// The account is gone: so are its downloads here and the links they were sent with. A send still waiting for its turn
+// wakes, finds its link gone (attempt) and is never sent; one that is out settles nothing here.
+onAuthPurge(() => { era += 1; mem.clear(); entries.clear(); endWaits(); bump(); });
 /** Tests: the waits between 429 resends (null: BUSY_WAITS_MS). */
 let busyWaits: readonly number[] | null = null;
 export function setBusyWaitsForTest(w: readonly number[] | null): void { busyWaits = w; }
@@ -157,8 +180,10 @@ export async function send(c: FilesComputer, folder: string, link: string, filen
   if (!can('computers.actions.exec')) return { id: null, state: 'refused', code: 'CHANGES_OFF' };
   const id = crypto.randomUUID();
   const meta: LinkMeta = { v: 1, computer: c.id, name: c.name, folder, filename, id, phase: 'sending', lost: false, at: Date.now() };
+  const asked = era;
   const held = await holdAttempt(linkLock(id), { by: LINK_BY, meta, identity: { kind: 'link', computer: c.id, name: c.name, folder, filename } });
   if (!held.ok) return { id: null, state: 'notSent', code: held.code };
+  if (asked !== era) return { id: null, state: 'notSent' };
   mem.set(id, { link, hold: held.hold, meta, version: 0, lost: false });
   put({ id, computer: c.id, computerName: c.name, folder, filename, state: 'sending', at: meta.at });
   // The press answers at the first answer: a 429's waits and resends go on in the background, its line says so.
@@ -179,6 +204,8 @@ async function attempt(c: FilesComputer, id: string): Promise<SendResult> {
   const m = mem.get(id)!;
   const waits = busyWaits ?? BUSY_WAITS_MS;
   for (let tries = 0; ; tries++) {
+    // Forgotten while it waited (a sign-out, Stop tracking): never sent.
+    if (mem.get(id) !== m) return { id, state: 'unknown' };
     // Checked again at each send: the session's capabilities may have changed since the press.
     const resent = m.lost || m.meta.lost;
     if (!can('computers.actions.exec')) return resent ? stayUnknown(m) : settleUnsent(m, 'refused', 'CHANGES_OFF');
@@ -205,9 +232,10 @@ async function attempt(c: FilesComputer, id: string): Promise<SendResult> {
     if (verdict === 'busy' && !resent) {
       if (tries >= waits.length) return settleUnsent(m, 'busy', 'JOB_COUNT_LIMIT');
       // Nothing was recorded: say so in the hold before waiting, then stamp it sending again before the resend.
-      if (!(await rewrite(m, { phase: 'waiting' }))) return lostTrack(m);
+      if (!(await rewrite(m, { phase: 'waiting', next: Date.now() + waits[tries]! }))) return lostTrack(m);
       patch(id, { state: 'waiting' });
       await wait(waits[tries]!);
+      if (mem.get(id) !== m) continue; // the check above ends it
       if (!(await rewrite(m, { phase: 'sending' }, true))) return lostTrack(m);
       patch(id, { state: 'sending' });
       continue;
@@ -243,7 +271,9 @@ async function settleUnsent(m: Mem, state: 'refused' | 'busy', code: string): Pr
 }
 
 function accepted(c: FilesComputer, m: Mem): SendResult {
+  const ours = mem.get(m.meta.id) === m;
   m.hold.release();
+  if (!ours) return { id: m.meta.id, state: 'accepted' };
   mem.delete(m.meta.id);
   follow(c, m.meta);
   return { id: m.meta.id, state: 'accepted' };
@@ -318,18 +348,36 @@ export async function stopTracking(held: HeldLink): Promise<boolean> {
   return true;
 }
 
-/** Ask the computer to stop a running download. The record decides what happened. */
+/** Ask the computer to stop a running download. The record decides what happened; a followed one's line says when the
+ *  computer did not take it. */
 export async function cancel(c: FilesComputer, id: string): Promise<boolean> {
+  patch(id, { stopFailed: false });
+  let ok = false;
   // A cancel is a change: read live at the press, so nothing is sent once changes are off.
-  if (!can('computers.actions.exec')) return false;
-  try { await api(cancelRoute as never, { target: targetOf(c), params: { id } }); return true; } catch (e) { return errOf(e).status === 404; }
+  if (can('computers.actions.exec')) {
+    try { await api(cancelRoute as never, { target: targetOf(c), params: { id } }); ok = true; } catch (e) { ok = errOf(e).status === 404; }
+  }
+  patch(id, { stopFailed: !ok });
+  return ok;
 }
 
-/** Follow a download this tab did not send (Transfers' Cancel): its record now decides its line here (running,
- *  then done / missing / unchecked / failed / cancelled), as for one this tab sent. Memory only, like every entry. */
-export function followRunning(c: FilesComputer, rec: LinkRecord): void {
+/** Cancel a download this tab did not send (Transfers), and follow it from here whatever the answer (an accepted Cancel
+ *  can lose it): its record now decides its line (running, then done / missing / unchecked / failed / cancelled), as
+ *  for one this tab sent, and a Cancel the computer did not take is said on it. Memory only, like every entry. */
+export async function cancelRunning(c: FilesComputer, rec: LinkRecord): Promise<void> {
+  const asked = era;
+  const ok = await cancel(c, rec.id);
+  if (asked !== era) return;
   if (!entries.has(rec.id)) follow(c, { id: rec.id, folder: rec.directory || '/', filename: rec.filename || 'download', at: Date.now() });
+  patch(rec.id, { stopFailed: !ok });
 }
+
+/** A followed download's id answers 404: the computer has no record of it any more, so nothing more can be learnt. */
+export function settleGone(id: string): void {
+  if (entries.get(id)?.state === 'accepted') patch(id, { state: 'gone' });
+}
+/** Whether a failed read of a followed download's record says there is none. */
+export const noRecord = (e: unknown): boolean => errOf(e).status === 404;
 
 /** A followed download's record ended: settle its entry. Completed is done only when its folder lists the file. */
 const settling = new Set<string>();

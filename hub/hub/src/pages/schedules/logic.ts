@@ -4,7 +4,7 @@
 import { stringOrEmpty as str } from '@core';
 import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
-import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, hubLocale, type CronKit as Kit, type CronPreset as Preset } from '@kit/pure';
+import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, hubLocale, onceTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState } from '@kit/pure';
 import { routeName, toHandoff } from '../scripts/links';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
@@ -14,6 +14,9 @@ export interface RawCronEntry {
   id: string;
   name?: string | null;
   command?: string;
+  /** What the entry's maker wrote beside it: a one-time timer's own time (kit/onceTimer.ts). */
+  comment?: string | null;
+  expires_at?: string | null;
   schedule: string;
   schedule_human?: string;
   enabled?: boolean;
@@ -24,6 +27,8 @@ export interface RawCronEntry {
   run_reports?: boolean;
   revision?: string;
   last_run?: RawCronRun | null;
+  /** How a one-time timer stands, by its own file (live.ts onceStates); null when it could not be read, absent while it has not answered. */
+  once?: OnceState | null;
 }
 export interface RawCronRun {
   run_id: string;
@@ -74,14 +79,17 @@ export interface RawLoop {
   last_fire?: { outcome: string; started_at?: string; ended_at?: string } | null;
 }
 
-/** How a source answered. `ok` is the only state that lists rows. */
-export type SourceState = 'ok' | 'private' | 'old' | 'failed' | 'down' | 'off' | 'stopped' | 'signed_out' | 'not_checked' | 'absent';
+/** How a source answered. `ok` is the only state that lists rows. `sign_in_unsure`: the agent refused for its own sign-in, and an
+ *  older one does not say whether it is signed out (kit agentLogin). */
+export type SourceState = 'ok' | 'private' | 'old' | 'failed' | 'down' | 'off' | 'stopped' | 'signed_out' | 'sign_in_unsure' | 'not_checked' | 'absent';
 
 export interface Source<T> {
   state: SourceState;
   /** Every row was read (not cut by a page limit or a missing user). */
   complete: boolean;
   items: T[];
+  /** Schedules saved in a program that stands still (web requests): known by number only, and none of them runs now. */
+  saved?: number;
 }
 export interface RawSchedules {
   /** Fetch time, epoch ms. */
@@ -209,7 +217,7 @@ export function curlTarget(req: RawCurl['request'] | undefined): { method: strin
 export type SrcKind = 'timer' | 'cron' | 'raw' | 'exec' | 'curl' | 'loop';
 export type KindFilter = 'commands' | 'scripts' | 'web' | 'loops';
 
-export type Next = { at: number } | { k: 'paused' | 'expired' | 'reboot' | 'tz' | 'never' | 'needs' | 'none' | 'invalid' | 'off' | 'unknown' | 'scheduled' | 'running' | 'error' | 'ended' | 'stopped' };
+export type Next = { at: number } | { k: 'paused' | 'expired' | 'reboot' | 'tz' | 'never' | 'needs' | 'none' | 'invalid' | 'off' | 'unknown' | 'scheduled' | 'running' | 'error' | 'ended' | 'stopped' | 'due' | 'over' };
 export interface Last {
   k: string;
   at?: number | null;
@@ -231,13 +239,17 @@ export interface SchedRow {
   key: string;
   label: Label;
   /** Expression kept for the tooltip and Advanced; words come from preset. */
-  sched: { expr?: string; human?: string; zone?: 'system' | 'utc'; preset?: Preset; every?: number };
+  sched: { expr?: string; human?: string; zone?: 'system' | 'utc' | 'mine'; preset?: Preset; every?: number; once?: number };
   next: Next;
   /** The kit's next runs (up to five); empty when it gives none. */
   upcoming: number[];
   last: Last;
   paused: boolean;
+  /** Whether its entry is switched off, where `paused` does not say so: a one-time timer that is over is never "paused". */
+  off?: boolean;
   attention: boolean;
+  /** When its entry goes by itself: only for a one-time timer that is over, and only while that is still to come. */
+  goes?: number;
   can: Can;
   /** Why Run now is missing, as a words key suffix. */
   runWhy?: string;
@@ -291,7 +303,7 @@ export function needsSignIn(row: Pick<SchedRow, 'ref'>, exit: unknown): boolean 
  *  Its exit code 0 ('chat') says only that it ran: a check that found nothing new, a skipped or ended timer and, depending
  *  on the agent's version, one that could not reach the agent (it leaves a notification) end with 0 too, and a run report carries
  *  nothing else. So the words never say that a result is in the chat, nor that there was nothing to tell. */
-function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
+function cronRow(e: RawCronEntry, c: CronCtx, now: number): SchedRow {
   const timer = timerName(e.name) !== null;
   const runs = e.last_run && !c.runs.some((x) => x.run_id === e.last_run?.run_id) ? [...c.runs, e.last_run] : c.runs;
   const caps = c.caps;
@@ -327,6 +339,39 @@ function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
   r.attention = ['failed', 'lost'].includes(r.last.k) || ('k' in r.next && r.next.k === 'invalid');
   r.can = { pause: true, del: true, history: true, edit: !timer, run: !timer && !!caps.run_now && e.enabled !== false && !e.expired };
   if (!timer && !caps.run_now) r.runWhy = 'needs_cron';
+  const once = onceTimer(e);
+  return once ? onceRow(r, once.due, e, now) : r;
+}
+
+/** How long after its time a one-time timer can still be "due now": timer.sh makes a run up for up to an hour (LATE), at its next ring. */
+const DUE_FOR = 75 * 60_000;
+
+/** A timer that runs once, told by its own time and never by its entry's schedule: that rings every 15 minutes for some days, to make up
+ *  for a computer that was off (kit/onceTimer.ts). For the same reason a reported run that ended well is no news: most of them found
+ *  nothing to do. One that failed or was lost is, until its file says how the timer ended: only that file does. Once it is over, or its
+ *  entry is past its end, nothing of it runs any more, so there is nothing left to pause; `off` keeps the entry's own switch, which a
+ *  press sent before is proven by. */
+function onceRow(r: SchedRow, due: number, e: RawCronEntry, now: number): SchedRow {
+  const s = e.once ?? null;
+  const over = s !== null && s.k !== 'waiting';
+  const gone = !over && !!e.expired;
+  // Its file is read only when its time has come, on the reader's clock or on the computer's (live.ts onceStates).
+  const early = !over && !gone && now < due && e.once === undefined;
+  r.sched = { once: due, zone: 'mine' };
+  r.next = over ? { k: 'over' } : gone ? { k: 'expired' } : r.paused ? { k: 'paused' } : early ? { at: due } : s && now - due < DUE_FOR ? { k: 'due' } : { k: 'unknown' };
+  r.upcoming = 'at' in r.next ? [due] : [];
+  // Missed: the time that was missed, not the one at which that was found.
+  if (over) r.last = { k: `once_${s.k}`, at: s.k === 'missed' ? due : s.at };
+  else if (early) r.last = { k: 'not_yet' };
+  // Its file has not answered yet: until then a failed look is no news.
+  else if (e.once === undefined && !gone) r.last = { k: 'unknown', why: 'reading' };
+  else if (r.last.k !== 'failed' && r.last.k !== 'lost') r.last = { k: s && !gone ? 'once_open' : 'unknown' };
+  r.attention = r.last.k === 'failed' || r.last.k === 'lost';
+  r.off = r.paused;
+  r.paused = r.paused && !over && !gone;
+  r.can = { pause: !over && !gone, del: true };
+  const goes = ms(e.expires_at);
+  if (over && goes !== null && goes > now) r.goes = goes;
   return r;
 }
 
@@ -426,9 +471,12 @@ export function loopRow(l: RawLoop, c: { caps: Caps; now: number }): SchedRow {
 
 const nameOf = (r: SchedRow): string => ('name' in r.label ? r.label.name : 'host' in r.label ? r.label.host : '');
 
+/** When a row runs next, or the time that has just come for one that is due now; null when there is none. */
+const timeOf = (r: SchedRow): number | null => ('at' in r.next ? r.next.at : r.next.k === 'due' ? (r.sched.once ?? null) : null);
+
 /** One list sorted by next run (rows with a time first), then name, then key. */
 export function merge(rows: readonly SchedRow[]): SchedRow[] {
-  const at = (r: SchedRow): number | null => ('at' in r.next ? r.next.at : null);
+  const at = timeOf;
   return [...rows].sort((a, b) => {
     const x = at(a);
     const y = at(b);
@@ -447,7 +495,7 @@ export const SOURCE_KEYS: readonly SourceKey[] = ['cron', 'exec', 'curl', 'loop'
 export interface Model {
   rows: SchedRow[];
   /** Per source: how it answered. */
-  sources: Record<SourceKey, { state: SourceState; complete: boolean; count: number }>;
+  sources: Record<SourceKey, { state: SourceState; complete: boolean; count: number; saved?: number }>;
   total: number;
   /** Some source did not answer completely: every count is "at least". */
   atLeast: boolean;
@@ -465,7 +513,7 @@ export interface Model {
 export function model(raw: RawSchedules, mine = 'utc'): Model {
   const { now } = raw;
   const rows: SchedRow[] = [];
-  const cronRows = raw.cron.items.map((e) => cronRow(e, { runs: [], caps: raw.cron.caps }));
+  const cronRows = raw.cron.items.map((e) => cronRow(e, { runs: [], caps: raw.cron.caps }, now));
   rows.push(...cronRows, ...raw.cron.hand.map(rawRow));
   rows.push(...raw.exec.items.map(execRow));
   rows.push(...raw.curl.items.map(curlRow));
@@ -477,27 +525,27 @@ export function model(raw: RawSchedules, mine = 'utc'): Model {
   const unchecked: SourceKey[] = [];
   for (const k of SOURCE_KEYS) {
     const s = raw[k];
-    sources[k] = { state: s.state, complete: s.complete, count: s.items.length + (k === 'cron' ? raw.cron.hand.length : 0) };
+    sources[k] = { state: s.state, complete: s.complete, count: s.items.length + (k === 'cron' ? raw.cron.hand.length : 0), ...(s.saved ? { saved: s.saved } : {}) };
     if (!s.complete) unchecked.push(k);
   }
   const zone = raw.utcOffset ?? mine;
   // A line that can never run needs a look, but it did not fail today: only a row whose last run went wrong counts.
-  // "Today" is the day on the clock the row's History is written in (UTC for scripts and web requests, else the
-  // computer's), so the count and the History rows beside it always agree.
+  // "Today" is the day on the clock the row's History is written in (UTC for scripts and web requests, the
+  // reader's own for a one-time timer, else the computer's), so the count and the History rows beside it always agree.
   const failedToday = merged.filter((r) => {
     if (!r.attention || (isInvalid(r) && !['failed', 'lost'].includes(r.last.k)) || r.last.at == null) return false;
-    const z = r.sched.zone === 'utc' ? 'utc' : zone;
+    const z = r.sched.zone === 'utc' ? 'utc' : r.sched.zone === 'mine' ? mine : zone;
     const today = dayIndex(now, z);
     return today !== null && dayIndex(r.last.at, z) === today;
   }).length;
-  const first = merged[0];
   return {
     rows: merged,
     sources,
     total: merged.length,
     atLeast: unchecked.length > 0,
     unchecked,
-    next: first && 'at' in first.next ? first : null,
+    // Not simply the first row: one that is due now stands before it, and has no time still to come.
+    next: merged.find((r) => 'at' in r.next) ?? null,
     failedToday,
     programsRunning: raw.programsRunning,
     empty: unchecked.length === 0 && merged.length === 0,
@@ -512,7 +560,7 @@ export const SHOW_FILTERS = ['paused', 'attention'] as const;
 export const statusOf = (r: SchedRow): ('paused' | 'attention')[] => [...(r.paused ? (['paused'] as const) : []), ...(r.attention ? (['attention'] as const) : [])];
 
 /** When a row runs next, for sorting: soonest first, rows without a time last. */
-export const nextAt = (r: SchedRow): number => ('at' in r.next ? r.next.at : Number.MAX_SAFE_INTEGER);
+export const nextAt = (r: SchedRow): number => timeOf(r) ?? Number.MAX_SAFE_INTEGER;
 
 /** Failing rows sort first, then the paused ones, then the rest. */
 export const attentionRank = (r: SchedRow): number => (r.attention ? 0 : r.paused ? 2 : 1);
@@ -675,7 +723,7 @@ export function proofOf(fresh: Model, row: SchedRow, op: { act: Act; enabled?: b
   if (!src || src.state !== 'ok' || !src.complete) return 'unreadable';
   const after = fresh.rows.find((r) => r.key === row.key);
   if (op.act === 'del' || op.act === 'curl.del' || op.act === 'loop.del') return after ? 'unproven' : 'proven';
-  if (op.enabled !== undefined && after) return after.paused === !op.enabled ? 'proven' : 'unproven';
+  if (op.enabled !== undefined && after) return (after.off ?? after.paused) === !op.enabled ? 'proven' : 'unproven';
   if (op.expr !== undefined && after) return after.sched.expr === op.expr ? 'proven' : 'unproven';
   return 'unproven';
 }

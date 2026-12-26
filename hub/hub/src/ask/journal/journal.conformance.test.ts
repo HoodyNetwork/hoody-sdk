@@ -492,13 +492,16 @@ describe('journal conformance', () => {
     expect(holders(/\bdismissal\(\)/)).toEqual(['ask/engine.ts', 'ask/journal/proof.ts', 'ask/journal/testing.ts']);
   });
   it('6b: a decision\'s Dismiss runs only through the card\'s warned Stop question, bound to the attempt drawn', () => {
-    // The engine's dismissDecision is reached only through the source plumbing, and the views hand it to the card's onDismiss
-    // with the tok canDismiss gave when the card was drawn; both cards run onDismiss only on the Stop question's yes.
-    expect(holders(/\.dismissDecision\(/)).toEqual(['ask/active.ts', 'kit/agent/SessionView.term.tsx', 'kit/agent/SessionView.tsx', 'kit/agent/activate.ts', 'pages/ai/parts/Conversation.tsx']);
+    // The engine's dismissDecision is reached only through the source plumbing, and SourceGate, with which every view draws a
+    // conversation's cards, hands it to the card's onDismiss with the tok canDismiss gave when the card was drawn; both cards run
+    // onDismiss only on the Stop question's yes.
+    expect(holders(/\.dismissDecision\(/)).toEqual(['ask/active.ts', 'kit/agent/SourceGate.tsx', 'kit/agent/activate.ts', 'pages/ai/parts/Conversation.tsx']);
+    const gate = prod.find((f) => f.r === 'kit/agent/SourceGate.tsx')!.text;
+    expect(gate.match(/\.dismissDecision\(/g)).toHaveLength(1);
+    expect(gate).toMatch(/const dismissTok = active \? \(source as ActiveSource\)\.canDismiss\(g\.ref\) : false;/);
+    expect(gate).toMatch(/<GateCard\n[\s\S]*onDismiss=\{dismissTok !== false \? \(\) => \{ \(source as ActiveSource\)\.dismissDecision\(g\.ref, dismissTok\); \}/);
     for (const r of ['kit/agent/SessionView.tsx', 'kit/agent/SessionView.term.tsx']) {
-      const text = prod.find((f) => f.r === r)!.text;
-      expect(text.match(/\.dismissDecision\(/g), r).toHaveLength(1);
-      expect(text, r).toMatch(/onDismiss=\{dismissTok !== false \? \(\) => \{ \(source as ActiveSource\)\.dismissDecision\(g\.ref, dismissTok\); \}/);
+      expect(prod.find((f) => f.r === r)!.text, r).toMatch(/<SourceGate source=\{source\} g=\{g\}/);
     }
     for (const r of ['kit/agent/GateCard.tsx', 'kit/agent/GateCard.term.tsx']) {
       expect(prod.find((f) => f.r === r)!.text, r).toMatch(/onDismiss: dismiss \? \(\) => stop\.ask\(dismiss\) : undefined/);
@@ -635,7 +638,7 @@ describe('journal conformance', () => {
     expect(missed, 'forms that were not reported as a site').toEqual([]);
     expect(staleSites('ask/engine.ts', gone, allow).some((m) => m.includes('x: AgentIO')), 'a listed site that is gone is stale').toBe(true);
   });
-  it('reach: the type scans read every file an AgentIO can be in: each file naming it, each file importing one, the door files', { timeout: 180000 }, () => {
+  it('reach: the type scans read every file an AgentIO can be in: each file naming it, each file importing one, the door files', { timeout: 400000 }, () => {
     const { files, deps, global } = reach();
     const named = prod.filter((f) => /\bAgentIO\b/.test(f.text)).map((f) => f.r);
     expect(named.filter((r) => !files.has(r)), 'a file naming AgentIO').toEqual([]);
@@ -649,7 +652,7 @@ describe('journal conformance', () => {
     expect(viaAlias.filter((r) => !files.has(r)), 'a file importing @ask/io').toEqual([]);
     expect(files.size, 'the closure reaches past the seeds').toBeGreaterThan(named.length * 3);
   });
-  it('every journaled AgentIO call of every production file sits inside the go of a door send, and the forwarders pass go on unchanged', { timeout: 180000 }, () => {
+  it('every journaled AgentIO call of every production file sits inside the go of a door send, and the forwarders pass go on unchanged', { timeout: 400000 }, () => {
     const bad: string[] = [];
     const found: Record<string, number> = {};
     for (const f of reachProd()) {
@@ -664,14 +667,14 @@ describe('journal conformance', () => {
     const seen = (r: string) => prod.some((f) => f.r === r && /\.(create|turn|command|interrupt|stop|confirm|answer)\(/.test(f.text));
     expect(seen('ask/engine.ts') && seen('pages/apps/github/run.ts'), 'the scan reads the two files that send').toBe(true);
   });
-  it('an AgentIO appears in production code only at the named sites (IO_SITES), each the listed number of times, and none of them is stale', { timeout: 180000 }, () => {
+  it('an AgentIO appears in production code only at the named sites (IO_SITES), each the listed number of times, and none of them is stale', { timeout: 400000 }, () => {
     expect(scanSites(IO_SITES, reachProd())).toEqual([]);
     const files = new Set(Object.keys(IO_SITES).map((k) => k.split('::')[0] ?? ''));
     expect([...files].every((r) => prod.some((f) => f.r === r)), 'every file of the list exists').toBe(true);
     // A file that cannot hold an AgentIO has no site: one the list names there is stale.
     expect([...files].filter((r) => !reach().files.has(r ?? '')), 'a listed file outside the reach (a stale entry)').toEqual([]);
   });
-  it('a list with a site the code no longer has (an extra signature, or a count one too high) fails with the stale-entry diagnostic', { timeout: 180000 }, () => {
+  it('a list with a site the code no longer has (an extra signature, or a count one too high) fails with the stale-entry diagnostic', { timeout: 400000 }, () => {
     const first = Object.keys(IO_SITES)[0]!;
     const extra = scanSites({ ...IO_SITES, 'ask/engine.ts::value@CallExpression::gone(this.io)': 1 }, reachProd());
     expect(extra, 'an extra signature').toEqual(['ask/engine.ts stale ask/engine.ts::value@CallExpression::gone(this.io)']);

@@ -1,0 +1,71 @@
+/* StateRow: icon, name, state with its facts, and what waits on the person. */
+
+/* The icon stands in the middle of the row's height, level with the actions at the row's end, however many lines the words
+   have. */
+.row {
+  display: grid;
+  grid-template-columns: var(--icon-lg) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: center;
+  color: var(--hx-ink);
+}
+
+/* The name, and everything else under it. */
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-half);
+  align-items: start;
+}
+
+/* The row and its one action, level with each other. */
+.withAction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.name {
+  min-inline-size: 0;
+  font: var(--t-group);
+  overflow-wrap: anywhere;
+}
+
+.row[data-still] {
+  color: var(--hx-muted);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+  align-items: center;
+  overflow: clip;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Separators live in the gaps. A fact that wraps to the start of a line loses its dot. */
+.line > span {
+  position: relative;
+  min-inline-size: 0;
+  unicode-bidi: plaintext;
+}
+
+.line > span + span::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--sp-2) - var(--bw));
+  inset-block-start: calc(var(--lh-box-small) / 2 - var(--bw));
+  inline-size: var(--sp-half);
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: var(--hx-muted-fill);
+}
+
+.why {
+  color: var(--hx-ink);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}

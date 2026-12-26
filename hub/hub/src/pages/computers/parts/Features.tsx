@@ -2,7 +2,8 @@
 // on or off, with one line that says what it does.
 //   - The Hoody Kit and the developer kit are chosen when the computer is made: a row with On or Off, never a switch.
 //   - Hoody AI, the RAM disk and Autostart are switches (features.ts): one change each, held when its
-//     outcome is unknown; turning the RAM disk off is confirmed first.
+//     outcome is unknown; turning the RAM disk off is confirmed first. A rented server (bare metal) has no RAM disk: the
+//     switch is off there and says so, whatever the row says; a server whose kind is not known keeps the row's own value.
 //   - KVM is the VMs page's flow (its links: the same lock, proof and words as its "This computer" section). The row is
 //     always shown. On a server that is not bare metal the switch still takes a press, and the press opens a dialog
 //     that says why KVM is not offered there; nothing is sent. A server whose kind is not known is never called shared:
@@ -64,7 +65,7 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
         <FeatureSwitch c={c} feature="ai" block={block} flow={flow} t={t} />
       </SettingGroup>
       <SettingGroup title={t('create.g.machine')}>
-        <FeatureSwitch c={c} feature="ramdisk" block={block} flow={flow} t={t} />
+        <FeatureSwitch c={c} feature="ramdisk" block={block} flow={flow} t={t} none={kvm.rented ? t('ramdisk.rented') : undefined} />
         <FeatureSwitch c={c} feature="autostart" block={block} flow={flow} t={t} />
         <KvmRow c={c} k={kvm} block={kvmBlock} t={t} />
       </SettingGroup>
@@ -95,21 +96,25 @@ function StateValue({ value, t }: { value: boolean | null; t: T }) {
   return <StatusPill plain dot tone={value ? 'ok' : 'neutral'}>{t(value ? 'feat.on' : 'feat.off')}</StatusPill>;
 }
 
-/** A feature chosen when the computer is made: the section's own line says so, once for both rows. */
+/** A feature chosen when the computer is made: the section's own line says so, once for both rows. Its state is a fact, not
+ *  a control, so it stands beside the name and never alone under the help. */
 function MadeWith({ c, id, t }: { c: Computer; id: 'hoody_kit' | 'dev_kit'; t: T }) {
+  const value = featureValue(c, id);
   return (
-    <SettingRow label={t(`feat.${id}`)} help={t(`feat.${id}.help`)}>
-      <StateValue value={featureValue(c, id)} t={t} />
-    </SettingRow>
+    <SettingRow
+      label={<>{t(`feat.${id}`)}{'\u2002'}<StatusPill plain dot tone={value ? 'ok' : 'neutral'}>{value === null ? t('feat.unknown') : value ? t('feat.on') : t('feat.off')}</StatusPill></>}
+      help={t(`feat.${id}.help`)}
+    />
   );
 }
 
 const helpWith = (help: string, block: ToggleBlock | null, t: T) => (block ? `${help} ${t(`feat.why.${block}`)}` : help);
 
-function FeatureSwitch({ c, feature, block, flow, t }: { c: Computer; feature: Toggle; block: ToggleBlock | null; flow: FeatureFlow; t: T }) {
-  const value = featureValue(c, feature);
+/** `none`: why this computer's server has no such feature. The switch is then off and takes no press. */
+function FeatureSwitch({ c, feature, block, flow, t, none }: { c: Computer; feature: Toggle; block: ToggleBlock | null; flow: FeatureFlow; t: T; none?: string | undefined }) {
+  const value = none === undefined ? featureValue(c, feature) : false;
   const label = t(`feat.${feature}`);
-  const help = helpWith(t(`feat.${feature}.help`), block, t);
+  const help = none ?? helpWith(t(`feat.${feature}.help`), block, t);
   // Hoody AI: a `?` beside the label explains how programs use it (base URL, the computer- key, an example).
   const info = feature === 'ai' ? <HoodyAiHelp /> : undefined;
   if (value === null) {
@@ -127,7 +132,7 @@ function FeatureSwitch({ c, feature, block, flow, t }: { c: Computer; feature: T
       help={help}
       info={info}
       isSelected={value}
-      isDisabled={block !== null || held !== null || flow.sending(c.id, feature)}
+      isDisabled={none !== undefined || block !== null || held !== null || flow.sending(c.id, feature)}
       onChange={(on) => flow.press({ id: c.id, name: c.name }, feature, on)}
       outcome={result?.outcome}
       error={result?.error}
@@ -154,10 +159,12 @@ function FeatureHeld({ c, feature, flow, t, overlayId }: { c: Computer; feature:
 
 /** The KVM flow of the VMs page for this computer, read by its row and by what follows the group. The facts come from
  *  core's computers list (the list its confirm reads again); null when the list does not show this computer, or not
- *  whether KVM is on. `why`: the computer the "needs a bare-metal server" dialog is open for. */
+ *  whether KVM is on. `why`: the computer the "needs a bare-metal server" dialog is open for. `rented`: the list proves
+ *  that this computer is on a rented bare-metal server. */
 interface KvmParts {
   flow: KvmFlow;
   view: KvmView | null;
+  rented: boolean;
   why: string | null;
   setWhy: (id: string | null) => void;
 }
@@ -185,7 +192,7 @@ function useKvm(c: Computer, reread: () => void): KvmParts {
     refused: action.kind === 'blocked' && action.reason !== 'shared' ? action.reason : null,
     waiting: action.kind === 'turn' && action.step === 'wait',
   };
-  return { flow, view, why, setWhy };
+  return { flow, view, rented: facts?.kind === 'bare_metal', why, setWhy };
 }
 
 /** The KVM row of the group. On shared hardware the switch takes the press and opens the dialog; nothing is sent. */

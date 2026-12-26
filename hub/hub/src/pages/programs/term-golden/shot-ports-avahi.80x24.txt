@@ -11,13 +11,13 @@
  4 ports Hoody uses itself are not shown.                                     █
  ── Aliases and domains ───────────────────────────────────── [Create alias] ─█
  Short addresses that point to a web port or a program. Each one can also     █
- open at a domain you own.                                                    ▀
-   shop-front                                                      Port 3000 ⋯
-   shop-front.custom-domain.example.test
-   term-desk                                                   Terminal 3000 ⋯
-   term-desk.custom-domain.example.test
-   api-two                                                         Port 8001 ⋯
-   api-two.custom-domain.example.test
+ open at a domain you own.                                                    █
+   shop-front                                                      Port 3000 ⋯█
+   shop-front.custom-domain.example.test                                      █
+   term-desk                                                   Terminal 3000 ⋯█
+   term-desk.custom-domain.example.test                                       █
+   api-two                                                         Port 8001 ⋯█
+   api-two.custom-domain.example.test                                         █
    api-four                                                        Port 8003 ⋯
    api-four.custom-domain.example.test
    agent-door                                                     Port 15000 ⋯

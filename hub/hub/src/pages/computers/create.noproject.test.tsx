@@ -170,6 +170,8 @@ describe('Get a computer: the project sent is the one shown', () => {
     expect(projectButton(d)).toHaveTextContent('Alpha');
     await answer('bc');
     await waitFor(() => expect(projectButton(d)).toHaveTextContent('Beta'));
+    // The form holds a press for a moment after the project moved by itself (create.checkProject), as it does for a server.
+    await waitFor(() => expect(go(d)).not.toHaveAttribute('aria-disabled', 'true'), { timeout: 8000 });
     await userEvent.click(go(d));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
     expect(rec.calls[0]!.project).toBe('pB');

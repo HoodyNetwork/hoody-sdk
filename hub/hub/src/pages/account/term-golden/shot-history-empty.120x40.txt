@@ -21,20 +21,20 @@ On atlas ▾             │
                        │    atlas             ED25519 …AcctKey1
                        │                      ada@laptop
                        │    borealis          · No key
-                       │    cedar             RSA …lyCedar9                                                        █
+                       │    cedar             RSA …lyCedar9
                        │    fjord             · No key                                                             █
                        │    granite           ED25519 …Granite7                                                    █
 Account                │                      ci-deploy@build-runner-07.acme.example (rotated 2026-11-01, owner    █
  Plans & Billing       │                      platform team, read-only)                                            █
  Referrals             │                                                                                           █
- Keys and tokens       │                                                                                           ▀
- API                   │  ── Emails ───────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │                                                                                           █
+ API                   │  ── Emails ───────────────────────────────────────────────────────────────────────────────█
  Notifications      26 │  What Hoody also sends to your email address.
 ▌Account               │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
  + Rent servers        │  Support replies                                                                  [■ on ]
- Guide                 │  Email me when support replies to one of my tickets. The email names no ticket
- Support             2 │  and shows none of its text.
-                       │
-hub.example.test       │  Product updates                                                                  [■ on ]
+ Guide                 │  When support answers. The email names no ticket and shows no text.
+ Support             2 │
+                       │  Product updates                                                                  [■ on ]
+hub.example.test       │  News from Hoody. Sign-in, security and service emails always arrive.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

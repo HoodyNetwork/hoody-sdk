@@ -7,13 +7,15 @@
 //     chords (Mod K), a text field (then only a page chord marked whileTyping), Alt chords (Alt R / Alt C), other page
 //     chords;
 //   bubble (after the focused control declined the key, keymap.bubble): Esc cancelling a realm switch, the `g` jump,
-//     the single shell keys (/ ? [), `q` (terminal: quit), then the page's single keys. A focused text field takes
-//     every printable key, so none of these runs while typing (q types a q in a search field), as on the web.
+//     the single shell keys (/ ? [), `q` (terminal: quit), then the page's single keys (no printed one while the keyboard
+//     is in a card that waits for an answer; Esc, Page Up and Page Down still run). A focused text field takes every
+//     printable key, so none of these runs while typing (q types a q in a search field), as on the web.
 // An open overlay (prim/Overlay.ts Layer) has every key before this keymap sees any.
 // `Mod` is Ctrl. The keys a terminal cannot deliver as pressed are listed in TERMINAL_ROWS (shown by the `?` sheet).
 import type { PageManifest } from '@kit/page';
+import { answerJumpWait } from '@kit/jumpWait';
 import { JUMP_MS, JUMPS } from '../../shell/keys.pure';
-import { findPageShortcut, type KeyLike } from '../../shell/pageShortcuts.pure';
+import { cardKeeps, findPageShortcut, type KeyLike } from '../../shell/pageShortcuts.pure';
 import { TABLE, type Label } from '../../shell/shortcuts.pure';
 import type { HubKey } from './hubKey';
 import type { KeyGuard } from '../prim/focus';
@@ -184,6 +186,12 @@ export function createShellKeymap(o: { now?: () => number; /** The guard's clock
   const stay = (): void => { if (leaving) { clearTimeout(leaving); leaving = null; } };
   const mono = o.mono ?? (() => performance.now());
   let strayAt = Number.NEGATIVE_INFINITY;
+  // The last letter of a word that began with a jump or `q`. Until STRAY_MS after it the focused control acts on no letter
+  // either (jumpTakes). Other stray keys leave this alone: a control's own letter works right after them.
+  let wordAt = Number.NEGATIVE_INFINITY;
+  const wordOn = (): boolean => mono() - wordAt < STRAY_MS;
+  const wordKey = (): void => { strayAt = wordAt = mono(); };
+  const wordOver = (): void => { wordAt = Number.NEGATIVE_INFINITY; };
   let strayNote = o.strayNote ?? 'Nothing here takes typing. Tab moves to a field.';
   const printable = (k: { ctrl?: boolean; meta?: boolean; option?: boolean; sequence?: string; name?: string }): boolean =>
     !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && [...k.sequence].length === 1 && k.sequence >= ' ' && k.sequence !== '\x7f';
@@ -223,7 +231,7 @@ export function createShellKeymap(o: { now?: () => number; /** The guard's clock
     }
   };
   const pageChord = (k: HubKey, typing: boolean): boolean => {
-    const hit = findPageShortcut(k, { typing, frame: false, controlKeeps: false });
+    const hit = findPageShortcut(k, { typing, frame: false, controlKeeps: cardKeeps(k.key) });
     if (!hit) return false;
     hit.run();
     return true;
@@ -238,11 +246,17 @@ export function createShellKeymap(o: { now?: () => number; /** The guard's clock
   const km: ShellKeymap = {
     setActions(a) {
       actions = a;
-      return () => { if (actions === a) { actions = null; stay(); } };
+      // Also while a finished jump (or q) waits out its settle time: a letter then means a word is being typed. The guard
+      // cancels the leave, and the focused control acts neither on that letter nor on the rest of the word.
+      const silent = answerJumpWait(() => km.pending() !== null || leaving !== null || wordOn());
+      return () => { silent(); if (actions === a) { actions = null; stay(); wordOver(); } };
     },
     capture(k, typing) {
       // A printable key is judged by the guard (the first letter of a word); any other key ends a pending leave.
-      if (k.ctrlKey || k.altKey || k.metaKey || k.key.length !== 1) stay();
+      if (k.ctrlKey || k.altKey || k.metaKey || k.key.length !== 1) { stay(); wordOver(); }
+      // Space is both: the focused button takes it as a press and the guard never hears it, so the leave ends here. What is
+      // typed after it still counts as the word.
+      else if (k.key === ' ' && (leaving || wordOn())) { stay(); wordKey(); }
       const a = actions;
       if (!a) return false;
       // The terminal's own: Ctrl-C (quit, twice = without asking) and Ctrl-Z (suspend), in every state.
@@ -262,15 +276,21 @@ export function createShellKeymap(o: { now?: () => number; /** The guard's clock
       if (!a || a.locked() || typing) return false;
       if (k.ctrlKey || k.altKey || k.metaKey) return false;
       if (k.key === 'Escape' && !k.shiftKey && a.cancelSwitch?.()) { setPrefix(null); return true; }
-      if (prefix && now() - prefix.at < JUMP_MS) {
+      const waits = prefix !== null && now() - prefix.at < JUMP_MS;
+      // As on the web (shell/keys.ts): only a character is the jump's second key. An arrow, Enter or Tab keeps its own work and the
+      // jump waits on; Esc ends it. `?` is no jump: it always shows the key list.
+      if (waits && k.key.length > 1 && k.key !== 'Escape') return pageChord(k, false);
+      if (prefix && waits && k.key !== '?') {
         const first = prefix.key;
         setPrefix(null);
-        // The key after the prefix is always the jump's, even when it names no page. A letter counts in lower case
+        // The character after the prefix is always the jump's, even when it names no page. A letter counts in lower case
         // (Shift or Caps Lock held), as on the web.
         const second = k.key.length === 1 ? { ...k, key: k.key.toLowerCase() } : k;
         const row = seqRows.find((r) => r.keys[0]!.key === first && chordMatches(r.keys[1]!, second));
         const page = row?.jump ? a.pages().find((p) => p.id === row.jump) : undefined;
         if (page) leave(() => a.go(page.path));
+        // A letter that names no page: a word is being typed, and the guard holds back the rest of it.
+        else if (second.key.length === 1 && second.key !== ' ') wordKey();
         return true;
       }
       setPrefix(null);
@@ -289,19 +309,20 @@ export function createShellKeymap(o: { now?: () => number; /** The guard's clock
       block(k) {
         if (leaving && printable(k)) {
           // `q` or a jump was the first letter of a word: nothing leaves, and the rest of the word is held back.
-          clearTimeout(leaving); leaving = null;
-          strayAt = mono();
+          stay();
+          wordKey();
           say(strayNote);
           return true;
         }
-        if (!printable(k)) { stay(); strayAt = Number.NEGATIVE_INFINITY; return false; }
+        if (!printable(k)) { stay(); wordOver(); strayAt = Number.NEGATIVE_INFINITY; return false; }
         if (mono() - strayAt >= STRAY_MS) return false;
-        strayAt = mono();
+        if (wordOn()) wordKey();
+        else strayAt = mono();
         say(strayNote);
         return true;
       },
       declined(k) { if (printable(k) && k.name !== 'space') strayAt = mono(); },
-      clear() { stay(); strayAt = Number.NEGATIVE_INFINITY; },
+      clear() { stay(); wordOver(); strayAt = Number.NEGATIVE_INFINITY; },
     },
     stray() { strayAt = mono(); },
     texts(t) { strayNote = t.stray; },

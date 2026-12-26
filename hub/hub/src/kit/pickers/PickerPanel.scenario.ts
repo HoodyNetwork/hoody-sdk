@@ -15,7 +15,7 @@ const MANY = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, label: `compute
 const WEB_ONLY_CSS = 'no CSS classes in a terminal';
 
 export default scenarios('PickerPanel', loose(PickerPanel), {
-  ignored: { className: WEB_ONLY_CSS },
+  ignored: { className: WEB_ONLY_CSS, searchFirst: 'a terminal popover always gives the focus to its first control, which is this search box (Popover.term initialFocus)' },
   unsupported: {
     renderCreate: 'the create slot draws what the caller gives (pinned in the terminal test: ↓ from the last row reaches it)',
     footer: 'two buttons outside the list; the footer row is drawn and pressable on both, pinned in the web PickerPanel.test.tsx',
@@ -62,6 +62,13 @@ export default scenarios('PickerPanel', loose(PickerPanel), {
       covers: ['collapsible'],
       steps: [{ expect: { nodes: [{ target: { role: 'radio', name: /^computer-8/ }, absent: true }] } }, { press: { role: 'button', name: 'Old (2)' } }],
       expect: { nodes: [{ target: { role: 'radio', name: /^computer-8/ } }, { target: { role: 'button', name: 'Old (2)' }, states: { expanded: true } }] },
+    },
+    {
+      name: 'only the first part of the list is there: it says that the rest is loading, and a search without a match says "so far"',
+      props: (s) => ({ label: 'Computer', items: MANY, mode: 'single', value: [], onChange: s.fn('onChange'), searchLabel: 'Find a computer', more: { state: 'loading' } }),
+      covers: ['more'],
+      steps: [{ expect: { nodes: [{ target: { text: /Still loading the rest/ } }] } }, { type: [{ role: 'searchbox', name: 'Find a computer' }, 'zzz'] }],
+      expect: { nodes: [{ target: { text: /No match for "zzz" so far/ } }] },
     },
     {
       name: 'disabled: no row reports',

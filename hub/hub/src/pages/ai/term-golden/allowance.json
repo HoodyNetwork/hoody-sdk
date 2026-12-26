@@ -12,6 +12,8 @@
     "autoMany",
     "catalogue7k",
     "claude",
+    "claudeDefault",
+    "claudeDefaultOut",
     "claudeLate",
     "claudeNoLink",
     "claudeSignedOut",
@@ -33,9 +35,11 @@
     "pending",
     "readyLost",
     "realms",
+    "skillsEmpty",
     "skillsLost",
     "skillsMany",
-    "skillsTrust"
+    "skillsTrust",
+    "skillsWriter"
   ],
   "untranslatable": 0
 }

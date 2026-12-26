@@ -50,6 +50,7 @@
   "zip.title": "Télécharger des dossiers",
   "zip.lede": "Chaque dossier se télécharge dans votre navigateur sous la forme d’un seul fichier .zip, directement depuis {{name}}. Le navigateur affiche la progression.",
   "zip.notRunning": "Démarrez l’ordinateur pour télécharger ses fichiers.",
+  "zip.noKit": "Cet ordinateur a été créé sans le Hoody Kit, il n’a donc pas le programme Fichiers nécessaire au téléchargement.",
   "zip.noAddress": "Le programme Fichiers de cet ordinateur n’a pas encore d’adresse.",
   "zip.field": "Dossier",
   "zip.fieldHelp": "Un chemin complet, comme /home/me/project.",

@@ -12,7 +12,7 @@ import { installStyleTable } from '../../../scripts/term/style-table';
 import { MarkdownViewer } from './MarkdownViewer';
 
 // The class styles a page has, so the same test judges the compat drawing fairly when the sibling is taken away.
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 const SHORT = '# Deploy skill\n\nUse this skill to deploy a service.\n\n1. Build the image\n2. Push it\n';

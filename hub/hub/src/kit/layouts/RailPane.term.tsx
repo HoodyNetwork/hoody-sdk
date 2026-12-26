@@ -136,7 +136,8 @@ export const RailNav: typeof Web.RailNav = ({ label, items }) => {
   );
 };
 
-/** Terminal RailSubnav — provide secondary navigation for the selected rail item. */
+/** Terminal RailSubnav — provide secondary navigation for the selected rail item. One line per screen: the web's icon and
+ *  summary line stay out, so the list under the nav keeps its rows. */
 export const RailSubnav: typeof Web.RailSubnav = ({ label, items, strip }) => {
   const entries = items.map((k) => (
     <SectionMenuItem key={k.id} href={k.href} current={k.current === true} {...(k.current ? { 'aria-current': 'page' as const } : {})}>{k.label}</SectionMenuItem>

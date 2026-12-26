@@ -2,6 +2,8 @@
   "needs.label": "Menunggu Anda",
   "needs.more": "{{n}} lagi",
   "needs.show": "Tampilkan",
+  "needs.whoWaits": "{{who}} menunggu persetujuan Anda:",
+  "needs.whoAsks": "{{who}} bertanya:",
   "needs.approve": "Izinkan {{what}}?",
   "needs.approveTool": "Izinkan tindakan ini?",
   "needs.askQuestion": "Ada pertanyaan yang menunggu jawaban.",

@@ -1,0 +1,5 @@
+{
+  "frame": "Page web : {{name}}",
+  "slow": "Chargement en cours. Certains sites n’acceptent pas d’être affichés dans d’autres pages.",
+  "terminal": "Cette page ne peut pas être affichée ici."
+}

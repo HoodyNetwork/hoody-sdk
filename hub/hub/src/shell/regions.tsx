@@ -13,7 +13,7 @@ import { BandLight } from './BandLight';
 import { BottomNav } from './BottomNav';
 import type { ShellController } from './controller';
 import { placesRegion, type RegionId } from './grid/shellGrid';
-import type { ShellNav } from './navDoc';
+import { homeForBar, type ShellNav } from './navDoc';
 import { NoticeRow } from './notices';
 import { saveData } from './preload';
 import { Sidebar } from './Sidebar';
@@ -93,11 +93,15 @@ export function ScrimPart({ ctl }: { ctl: ShellController }) {
   return <div className={s.scrim} onClick={ctl.dismissMore} aria-hidden="true" />;
 }
 
-/** top: the top bar. Under a phone's Ask sheet (full screen) or its open More drawer the chrome and the page are inert:
- *  Tab stays in the sheet or the drawer. */
-export function TopRegion({ ctl, onOpenPalette, onOpenShortcuts }: { ctl: ShellController; onOpenPalette: () => void; onOpenShortcuts: () => void }) {
+/** top: the top bar, with the parts the tier names. Under a phone's Ask sheet (full screen) or its open More drawer the chrome and the page are inert:
+ *  Tab stays in the sheet or the drawer. Where neither a menu nor a tab bar leads Home, the bar does (navDoc.ts homeForBar). */
+export function TopRegion({ ctl, pages, nav, onOpenPalette, onOpenShortcuts }: { ctl: ShellController; pages: readonly PageManifest[]; nav: ShellNav; onOpenPalette: () => void; onOpenShortcuts: () => void }) {
+  const side = !ctl.phone && ctl.navDrawn && placed(ctl, 'side');
+  const bar = ctl.phone && ctl.grid.def.tabbar !== 'none';
+  const drawer = ctl.navDrawn;
+  const home = useMemo(() => homeForBar(nav, pages, { side, bar, drawer }), [nav, pages, side, bar, drawer]);
   if (!placed(ctl, 'top')) return null;
-  return <StillTopBar className={s.topbar} inert={ctl.inert} onOpenPalette={onOpenPalette} onOpenShortcuts={onOpenShortcuts} />;
+  return <StillTopBar className={s.topbar} home={home} zones={ctl.grid.def.topbar} inert={ctl.inert} onOpenPalette={onOpenPalette} onOpenShortcuts={onOpenShortcuts} />;
 }
 
 export interface SwitchLine {

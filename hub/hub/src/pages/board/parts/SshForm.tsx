@@ -38,6 +38,7 @@ import { findByHandle, type BoardComputer } from '../computers';
 import { NAME_MAX, type Tile } from '../model/boards';
 import { sshLabel, sshOf, sshProblems, type Ssh } from '../sshRules';
 import { checkSsh, connectSsh, retrySsh, type SshResult } from './sshConnect';
+import { useReportDirty, type OnDirty } from './formDirty';
 import { useFormFocus } from './formFocus';
 import { useT } from './text';
 import s from './board.module.css';
@@ -62,6 +63,8 @@ export interface SshFormProps {
   onBack: () => void;
   /** When the form may take the focus as it mounts (the Picker's opening()). Absent: always. */
   mayFocus?: () => boolean;
+  /** Told while the fields hold more than they opened with (PickerProps.onDirty). */
+  onDirty?: OnDirty;
 }
 
 const nameOf = (label: string) => (label.length <= NAME_MAX ? label : label.slice(0, NAME_MAX - 1) + '…');
@@ -79,7 +82,7 @@ const attemptKey = (c: BoardComputer, ssh: Ssh) => c.id + '\n' + ssh.host + '\n'
 /** Tests: forget every kept attempt. */
 export function resetSshAttempts(): void { attempts.clear(); inflight.clear(); }
 
-export function SshForm({ computers, failed, complete = true, onRetry, prefill, fromId, taken, onPick, onBack, mayFocus }: SshFormProps) {
+export function SshForm({ computers, failed, complete = true, onRetry, prefill, fromId, taken, onPick, onBack, mayFocus, onDirty }: SshFormProps) {
   const t = useT();
   // The first control takes the focus when the form opens (as `mayFocus` allows), and again when the control holding it
   // goes away (formFocus.ts).
@@ -90,6 +93,9 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   const [host, setHost] = useState(prefill?.host ?? '');
   const [user, setUser] = useState(prefill?.user ?? '');
   const [port, setPort] = useState(prefill?.port ?? '22');
+  // What it opened with: the link may be let go of while the form shows.
+  const [first] = useState({ host, user, port });
+  useReportDirty(host !== first.host || user !== first.user || port !== first.port, onDirty);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<OutcomeLike | undefined>(undefined);

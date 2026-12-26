@@ -1432,8 +1432,6 @@ export function normalizeAmount(raw: unknown): string | null {
   return p[0] + '.' + (p[1] + '00').slice(0, 2);
 }
 
-export const REFETCH_AFTER: Record<string, 1> = { granted: 1, already_claimed: 1, not_linked: 1, retry: 1 };
-
 export const CARD_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//i;
 
 export const CRYPTO_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*nowpayments\.io\//i;
@@ -1846,7 +1844,7 @@ export function topUpCents(m: { min: number; max: number }): { min: number; max:
 }
 
 export const wallet = {
-  normalizeAmount, CARD_HOST_RE, CRYPTO_HOST_RE, REFETCH_AFTER, RETURN_POLL_MAX, RETURN_POLL_MS, returnProviderPrefix,
+  normalizeAmount, CARD_HOST_RE, CRYPTO_HOST_RE, RETURN_POLL_MAX, RETURN_POLL_MS, returnProviderPrefix,
 };
 
 export const subs = { planIndex, infoFor, cardView, stateView, sortSubs, hostLabel, validSub };

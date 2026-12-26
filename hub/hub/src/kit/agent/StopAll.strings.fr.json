@@ -1,7 +1,7 @@
 {
   "stop.open": "Tout arrêter dans cet espace…",
   "stop.title": "Tout arrêter dans l’espace {{realm}} ?",
-  "stop.body": "Arrête les activités en cours dans l’espace {{realm}} sur {{computer}} : échanges en cours, tâches en arrière-plan et tâches shell lancées par les agents. Les messages déjà en file d’attente restent en place et peuvent être traités ensuite. Les boucles sont mises en pause, sans être supprimées. Les autres espaces restent intacts.",
+  "stop.body": "Arrête les activités en cours dans l’espace {{realm}} sur {{computer}} : tours en cours, tâches en arrière-plan et tâches shell lancées par les agents. Les messages déjà en file d’attente restent en place et peuvent être traités ensuite. Les boucles sont mises en pause, sans être supprimées. Les autres espaces restent intacts.",
   "stop.estimate_one": "Environ {{count}} activité semble en cours. Le nombre exact ne sera connu qu’après l’exécution de l’arrêt.",
   "stop.estimate_many": "Environ {{count}} d’activités semblent en cours. Le nombre exact ne sera connu qu’après l’exécution de l’arrêt.",
   "stop.estimate_other": "Environ {{count}} activités semblent en cours. Le nombre exact ne sera connu qu’après l’exécution de l’arrêt.",

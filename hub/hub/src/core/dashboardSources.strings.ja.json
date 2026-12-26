@@ -1,0 +1,13 @@
+{
+  "bot.waits": "あなたの返答待ち",
+  "program.running": "実行中",
+  "program.starting": "起動中",
+  "program.stopping": "停止処理中",
+  "program.stopped": "停止中",
+  "program.fault": "動作していません",
+  "program.unknown": "状態不明",
+  "computers.fine_other": "コンピューター{{count}}台、異常なし",
+  "computers.fault_other": "コンピューター{{count}}台に異常があります",
+  "bots.fine": "返答待ちのBotはありません",
+  "bots.waits_other": "{{count}}件のBotが返答を待っています"
+}

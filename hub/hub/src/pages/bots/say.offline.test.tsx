@@ -11,7 +11,7 @@ const setOnline = (on: boolean) => {
   Object.defineProperty(navigator, 'onLine', { value: on, configurable: true });
   window.dispatchEvent(new Event(on ? 'online' : 'offline'));
 };
-const lineWords = () => (document.querySelector('[data-say-dock] [data-activity-line] [role="status"]')?.textContent ?? '').trim();
+const lineWords = () => (document.querySelector('[data-activity] [data-activity-line] [role="status"]')?.textContent ?? '').trim();
 
 afterEach(() => setOnline(true));
 
@@ -28,7 +28,8 @@ describe('the Bot chat offline', () => {
     await userEvent.click(send);
     await userEvent.keyboard('{Enter}');
     expect(box).toHaveValue('deploy staging');
-    expect(screen.queryByText(S['say.sent'])).toBeNull();
+    // Nothing was taken by the Bot: the line does not say that it works.
+    expect(screen.queryByText(S['line.working'])).toBeNull();
     await screen.findByText(S['line.offline']);
     expect(lineWords()).toBe(S['line.offline']);
     act(() => setOnline(true));

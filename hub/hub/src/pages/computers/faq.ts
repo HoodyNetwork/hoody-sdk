@@ -5,29 +5,26 @@ import type strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
 
-export type FaqId = 'whatYouGet' | 'realmsAndProjects' | 'firstProject' | 'projectAccess' | 'sharedProject' | 'projectRealm' | 'whoCanOpen' | 'firewall' | 'proxyAndExit' | 'ownDomain' | 'sshAndTerminal' | 'snapshotsAndBackups';
+export type FaqId = 'whatYouGet' | 'sshAndTerminal' | 'realmsAndProjects' | 'whoCanOpen' | 'projectAccess' | 'ownDomain' | 'proxyAndExit' | 'firewall' | 'snapshotsAndBackups';
 
 export function pageFaq(t: T): { items: FaqItem[]; byId: Record<FaqId, FaqItem> } {
   const items = [
-    { id: 'whatYouGet', q: t('faq.whatYouGet.q'), a: t('faq.whatYouGet.a') },
-    { id: 'realmsAndProjects', q: t('faq.realmsAndProjects.q'), a: t('faq.realmsAndProjects.a') },
-    { id: 'firstProject', q: t('faq.firstProject.q'), a: t('faq.firstProject.a.default') },
-    { id: 'projectAccess', q: t('faq.projectAccess.q'), a: t('faq.projectAccess.a') },
-    { id: 'sharedProject', q: t('faq.sharedProject.q'), a: t('faq.sharedProject.a') },
-    { id: 'projectRealm', q: t('faq.projectRealm.q'), a: t('faq.projectRealm.a') },
-    { id: 'whoCanOpen', q: t('faq.whoCanOpen.q'), a: t('faq.whoCanOpen.a') },
-    { id: 'firewall', q: t('faq.firewall.q'), a: t('faq.firewall.a') },
-    { id: 'proxyAndExit', q: t('faq.proxyAndExit.q'), a: t('faq.proxyAndExit.a') },
-    { id: 'ownDomain', q: t('faq.ownDomain.q'), a: t('faq.ownDomain.a') },
-    { id: 'sshAndTerminal', q: t('faq.sshAndTerminal.q'), a: t('faq.sshAndTerminal.a') },
-    { id: 'snapshotsAndBackups', q: t('faq.snapshotsAndBackups.q'), a: t('faq.snapshotsAndBackups.a') },
+    { id: 'whatYouGet', q: t('faq.whatYouGet.q'), a: t('faq.whatYouGet.a'), group: t('faq.group.start') },
+    { id: 'sshAndTerminal', q: t('faq.sshAndTerminal.q'), a: t('faq.sshAndTerminal.a'), group: t('faq.group.start') },
+    { id: 'realmsAndProjects', q: t('faq.realmsAndProjects.q'), a: t('faq.realmsAndProjects.a'), group: t('faq.group.start') },
+    { id: 'whoCanOpen', q: t('faq.whoCanOpen.q'), a: t('faq.whoCanOpen.a'), group: t('faq.group.access') },
+    { id: 'projectAccess', q: t('faq.projectAccess.q'), a: t('faq.projectAccess.a'), group: t('faq.group.access') },
+    { id: 'ownDomain', q: t('faq.ownDomain.q'), a: t('faq.ownDomain.a'), group: t('faq.group.access') },
+    { id: 'proxyAndExit', q: t('faq.proxyAndExit.q'), a: t('faq.proxyAndExit.a'), group: t('faq.group.access') },
+    { id: 'firewall', q: t('faq.firewall.q'), a: t('faq.firewall.a'), group: t('faq.group.safety') },
+    { id: 'snapshotsAndBackups', q: t('faq.snapshotsAndBackups.q'), a: t('faq.snapshotsAndBackups.a'), group: t('faq.group.safety') },
   ];
   return {
     items,
     byId: {
-      whatYouGet: items[0]!, realmsAndProjects: items[1]!, firstProject: items[2]!, projectAccess: items[3]!,
-      sharedProject: items[4]!, projectRealm: items[5]!, whoCanOpen: items[6]!, firewall: items[7]!,
-      proxyAndExit: items[8]!, ownDomain: items[9]!, sshAndTerminal: items[10]!, snapshotsAndBackups: items[11]!,
+      whatYouGet: items[0]!, sshAndTerminal: items[1]!, realmsAndProjects: items[2]!, whoCanOpen: items[3]!,
+      projectAccess: items[4]!, ownDomain: items[5]!, proxyAndExit: items[6]!, firewall: items[7]!,
+      snapshotsAndBackups: items[8]!,
     },
   };
 }

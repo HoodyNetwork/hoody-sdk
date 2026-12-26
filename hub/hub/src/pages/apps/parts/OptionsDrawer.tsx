@@ -100,7 +100,7 @@ function useOptionsForm(item: Item, onOpen: OptionsDrawerProps['onOpen']) {
       options={[
         { value: 'screen', icon: 'display', label: t('opt.opensScreen') },
         { value: 'terminal', icon: 'terminal', label: t('opt.opensTerminal') },
-        { value: 'web', icon: 'globe', label: t('opt.opensWeb') },
+        { value: 'web', icon: 'pane-single', label: t('opt.opensWeb') },
       ]}
     />
   );

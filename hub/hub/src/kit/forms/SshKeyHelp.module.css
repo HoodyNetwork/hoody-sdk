@@ -1,0 +1,110 @@
+/* SshKeyHelp: the few lines of its own around the kit's Track, CodeBlock and Disclosure. */
+
+/* A quiet line with its icon in front (why the key is safe, a warning). The icon stands on the first line. */
+.quiet {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.quiet > svg {
+  flex: none;
+  margin-block-start: calc((var(--lh-box-small) - var(--icon-sm)) / 2);
+}
+
+.quiet > span {
+  min-width: 0;
+}
+
+/* A sentence and its info sign. The sentence keeps room for the sign after its last word, and the sign, which takes no
+   width of its own, stands in that room: so it never moves to a line of its own. Its press area reaches past it. */
+.said {
+  padding-inline-end: var(--sp-6);
+}
+
+.tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 0;
+  block-size: 1lh;
+  margin-inline-start: calc(var(--sp-6) / -2);
+  vertical-align: top;
+}
+
+/* The status line is always in the page, so that it is announced; empty, it stands outside the Stack's flow and takes no gap. */
+.now:empty {
+  position: absolute;
+}
+
+/* The key was saved: the line the last steps start with. It takes the focus when they come. */
+.done {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.done > svg {
+  flex: none;
+  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
+}
+
+.done:focus {
+  outline: none;
+}
+
+.done:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* What to do now, in ink: the line above a command. */
+.say {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+/* Small step marks and one distance between the steps, open or closed: no rule and no room of a step's own adds to it. */
+.track {
+  --track-node: var(--sp-6);
+
+  gap: var(--sp-4);
+}
+
+.track > [data-step] {
+  padding-block: 0;
+}
+
+/* A closed step is as tall as its mark. */
+.track > [data-step] > :only-child {
+  min-block-size: var(--track-node);
+  border-block-end: 0;
+}
+
+.track > [data-step] > :last-child > :last-child {
+  padding-block-end: 0;
+}
+
+/* The name of a done step (the first one, closed) steps back, as that of a waiting one does: the open step has the weight. */
+.track > :first-child > :only-child {
+  color: var(--hx-muted);
+}
+
+/* On a phone the fold's press is taller than its line: the room of the press counts as part of the gaps around it. */
+@media (pointer: coarse) {
+  .small {
+    margin-block: calc(-1 * var(--sp-2));
+  }
+}
+
+/* A closed fold inside the open help shows the closed arrow: the kit turns the arrow of every fold inside an open one. */
+.fold:not([data-expanded]) [slot] > svg {
+  transform: none;
+}

@@ -1,0 +1,45 @@
+/* A task's report (TaskReport): the Bot's own prose, folded to a few lines with a soft end. Its face, size and colour are those of
+   the place it stands in (pane.module.css sets a task row's words, `[data-report-words]`; in the task's view it is a fact's value);
+   its buttons, notes and ending are kit parts. Kit tokens only; logical properties. */
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.report[data-reading] {
+  padding-block-start: var(--sp-1);
+}
+
+/* A short report: its words, and Copy at the end of their first line. */
+.report[data-beside] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.report[data-beside][data-ending] > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* As tall as one line of the words: the button, taller than that, stands on the line's middle and adds no height. */
+.report[data-beside] > .foot {
+  display: flex;
+  align-items: center;
+  block-size: 1lh;
+}
+
+/* A report's headings part its text; none is larger than the card's own head. */
+.words [role='heading'] {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Folded: the words stay whole in the page and only the box is cut, with a soft end over its last lines. */
+.fold[data-folded] {
+  max-block-size: calc(var(--report-lines) * 1lh);
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, var(--hx-ink) calc(100% - 2lh), transparent);
+}

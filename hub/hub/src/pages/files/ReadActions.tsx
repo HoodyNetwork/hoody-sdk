@@ -13,7 +13,7 @@ import { stateOf, type FilesComputer } from './data';
 import { ExtractDialog } from './Extract';
 import { Find } from './Find';
 import { LABEL_MAX, safeLabel } from './label';
-import { ALIAS_FIRST, OPEN_KEY, blockedPath, entryOk, joinPath, paneOpenOf, partOk, partsOf, type Entry, type PaneKey, type PaneOpen } from './logic';
+import { ALIAS_FIRST, OPEN_KEY, blockedPath, entryOk, joinPath, paneOpenOf, parentOf, partOk, partsOf, type Entry, type PaneKey, type PaneOpen } from './logic';
 import { Preview, type PreviewFile } from './Preview';
 import { fileLink, openLink, reservedWebdav, type LinkKind } from './ro';
 import strings from './strings.en.json';
@@ -78,7 +78,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
   const owFile = (p: string, name: string, e: Pick<Entry, 'dir' | 'type' | 'exec'>): OwFile => ({ path: p, name, label: safeLabel(name, LABEL_MAX, OW_LABEL_UNITS), type: e.type ?? (e.dir ? 'dir' : 'file'), ...(e.type ? {} : { typeGuessed: true }), ...(e.exec !== undefined ? { exec: e.exec } : {}) });
   const owOpen = (a: Parameters<typeof ow.open>[0]) => { setOpen(null); ow.open(a); };
   const owOff = ow.can ? null : t('ow.off');
-  const owItem = (id: string, label: string, icon: 'terminal' | 'apps' | 'play' | 'external', why: string | null, onAction: () => void): RowActionEntry =>
+  const owItem = (id: string, label: string, icon: 'terminal' | 'apps' | 'play' | 'programs', why: string | null, onAction: () => void): RowActionEntry =>
     ({ id, label, icon, opens: true, isDisabled: !!(why ?? owOff), ...(why ?? owOff ? { disabledReason: (why ?? owOff) as string } : {}), onAction });
   const browserOf = (e: Entry, p: string): OwBrowserAction[] => [
     // Preview from the drawer hands over: the drawer closes so the preview shows.
@@ -91,7 +91,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
       return [
         owItem('ow-here', t('ow.here'), 'terminal', why, () => owOpen({ kind: 'here', dir: f })),
         owItem('ow-apphere', t('ow.appHere'), 'apps', why, () => owOpen({ kind: 'apphere', dir: f })),
-        owItem('ow-with', t('ow.openWith'), 'external', why, () => owOpen({ kind: 'choose', file: f })),
+        owItem('ow-with', t('ow.openWith'), 'programs', why, () => owOpen({ kind: 'choose', file: f })),
       ];
     }
     const last = ow.lastFor(e.name, false);
@@ -100,7 +100,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
     return [
       ...(studio ? [{ id: 'ow-sqlite', label: t('ow.sqlite'), icon: 'external' as const, isDisabled: !!why, ...(why ? { disabledReason: why } : {}), onAction: () => openLink(studio) }] : []),
       ...(last ? [owItem('ow-last', last.kind === 'tpl' ? t('ow.openIn', { p: last.name }) : t('ow.openInCmd'), 'terminal', why, () => owOpen({ kind: 'last', file: f }))] : []),
-      owItem('ow-with', t('ow.openWith'), 'external', why, () => owOpen({ kind: 'choose', file: f, browser: browserOf(e, p) })),
+      owItem('ow-with', t('ow.openWith'), 'programs', why, () => owOpen({ kind: 'choose', file: f, browser: browserOf(e, p) })),
       // A regular file with its execute bit only (a hint; the exec decides). A symlink is never run in v1.
       ...(e.type === 'file' && e.exec === true ? [owItem('ow-run', t('ow.run'), 'play', why, () => owOpen({ kind: 'run', file: f }))] : []),
     ];
@@ -108,12 +108,15 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
 
   // Archives: Look inside and Extract here… for what the files program opens (archive.ts). Whether
   // extract is on at the computer is read only once the drawer or the dialog opens (Archive.tsx, Extract.tsx), never
-  // for every folder shown; here Extract is off only while changes are.
-  const extractOff = !canChange ? ta('extract.changesOff') : null;
+  // for every folder shown; here Extract is off only while changes are, and in the top folder: its listing leaves entries
+  // out, so no name there can be told free, and every extract would be refused before it is sent (data.ts sendExtract).
+  // An archive that Find opened lies in its own folder, not in the one shown: the archive's folder decides.
+  const extractOffIn = (folder: string) => (!canChange ? ta('extract.changesOff') : partsOf(folder).length === 0 ? ta('extract.offTop') : null);
+  const extractOff = extractOffIn(path);
   const archiveFile = (e: Entry): PreviewFile => ({ path: joinPath(path, e.name), name: e.name, size: e.size });
   const archiveRows = (e: Entry, why: string | null): RowActionEntry[] => (!openableArchive(e.name) ? [] : [
     { id: 'look', label: ta('action.look'), icon: 'eye', opens: true, isDisabled: !!why, ...(why ? { disabledReason: why } : {}), onAction: () => setOpen({ kind: 'archive', file: archiveFile(e) }) },
-    { id: 'extract', label: ta('action.extract'), icon: 'download', opens: true, isDisabled: !!(why ?? extractOff), ...(why ?? extractOff ? { disabledReason: (why ?? extractOff) as string } : {}), onAction: () => setOpen({ kind: 'extract', file: archiveFile(e) }) },
+    { id: 'extract', label: ta('action.extract'), icon: 'file-archive', opens: true, isDisabled: !!(why ?? extractOff), ...(why ?? extractOff ? { disabledReason: (why ?? extractOff) as string } : {}), onAction: () => setOpen({ kind: 'extract', file: archiveFile(e) }) },
   ]);
 
   const whyClosed = (e: Entry, p: string): string | null => {
@@ -182,7 +185,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
         canChange={canChange}
         whyNot={(kind) => whyNot(open.file.path, kind)}
         onClose={() => setOpen(null)}
-        {...(openableArchive(open.file.name) ? { archive: { look: () => setOpen({ kind: 'archive', file: open.file }), extract: () => setOpen({ kind: 'extract', file: open.file }), extractOff } } : {})}
+        {...(openableArchive(open.file.name) ? { archive: { look: () => setOpen({ kind: 'archive', file: open.file }), extract: () => setOpen({ kind: 'extract', file: open.file }), extractOff: extractOffIn(parentOf(open.file.path)) } } : {})}
         openWith={(decodedText) => {
           // A preview opened from Find has no listing entry: a file, kind unknown (no Run).
           const f = owFile(open.file.path, open.file.name, { dir: false, ...(open.entry?.type ? { type: open.entry.type } : {}), ...(open.entry?.exec !== undefined ? { exec: open.entry.exec } : {}) });
@@ -203,7 +206,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask }: 
         />
       )
       : open?.kind === 'archive'
-        ? <Archive c={c} path={open.file.path} name={open.file.name} extractOff={extractOff} onExtract={() => setOpen({ kind: 'extract', file: open.file })} onClose={() => setOpen(null)} />
+        ? <Archive c={c} path={open.file.path} name={open.file.name} extractOff={extractOffIn(parentOf(open.file.path))} onExtract={() => setOpen({ kind: 'extract', file: open.file })} onClose={() => setOpen(null)} />
         : open?.kind === 'extract'
           ? <ExtractDialog c={c} path={open.file.path} taken={taken} onClose={() => setOpen(null)} />
           : null);

@@ -92,7 +92,8 @@ export function verdictOf(o: FileUploadOutcome): Verdict {
   if (o.outcome === 'unknown') return { at: 'unknown', why: o.why };
   const s = o.rejection.status;
   if (s === 412) return { at: 'taken' };
-  if (UNCHANGED.has(s)) return { at: 'refused', code: o.rejection.code ?? String(s) };
+  // notApplied: the computer's address refused it for a missing login, before the files program saw it.
+  if (UNCHANGED.has(s) || o.rejection.notApplied) return { at: 'refused', code: o.rejection.code ?? String(s) };
   return { at: 'unknown', why: String(s) };
 }
 

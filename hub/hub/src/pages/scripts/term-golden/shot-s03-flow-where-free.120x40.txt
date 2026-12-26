@@ -22,18 +22,18 @@ On atlas ▾             │  │ /count-last-week                              
                        │          Once the script is live, make a link anyone can open. Off by default.
                        │
                        │
-                       │  Questions
-                       │  ▸ What is a script?
-Account                │  ▸ Do I need to know how to code?
- Plans & Billing       │  ▸ What can a script do?
- Referrals             │  ▸ How does the assistant write a script?
- Keys and tokens       │  ▸ How do I make a script run on a schedule?
- API                   │  ▸ What is a public link, and how is its name chosen?
- Notifications      26 │  ▸ How does a script key work?
- Account               │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
- + Rent servers        │  ▸ Can I undo a change or bring back a deleted script?
- Guide                 │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │  ▸ Questions  8
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The assistant writes the code next. You check it before it goes live.
 hub.example.test       │  [Back]                                                                   [Cancel]   Build it

@@ -1,0 +1,11 @@
+{
+  "login.name": "此设备上的登录信息",
+  "login.wanted": "它的程序要求输入用户名和密码。",
+  "login.own": "{{user}}，已记住",
+  "login.ownPage": "{{user}}，关闭 Hub 前有效",
+  "login.project": "{{user}}，已为整个项目记住",
+  "login.projectPage": "{{user}}，用于整个项目，关闭 Hub 前有效",
+  "login.signIn": "登录",
+  "login.change": "更改",
+  "login.forget": "忘记"
+}

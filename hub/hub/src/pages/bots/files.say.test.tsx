@@ -5,6 +5,8 @@
 import { CoreQueryProvider, heldChanges, queryClient } from '@core';
 import { boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
 import { formatBytes } from '@kit';
+import conv from '@kit/agent/Conversation.strings.en.json';
+import show from '@kit/show/Show.strings.en.json';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +95,18 @@ describe('a conversation started before its lead had file tools', () => {
     mount(undefined, state);
     expect(attach()).toBeInTheDocument();
     expect(screen.queryByText(strings['files.leadOff'])).toBeNull();
+  });
+  it('"Attach files" opens a menu: upload, and a picture of the screen', async () => {
+    mount();
+    await userEvent.click(attach()!);
+    expect((await screen.findAllByRole('menuitem')).map((row) => row.textContent)).toEqual([
+      expect.stringContaining(conv['agent.addUpload']), expect.stringContaining(show['way.picture'])]);
+  });
+  it('a Bot whose owner allows no pictures is not offered one: "Attach files" opens the file window at once', async () => {
+    onFetch(() => ({ status: 404, body: { code: 'not_found' } }));
+    render(<Say bot={botView({ files: { ...policy, allowed_kinds: ['text'] } })} botKey={key} fileCap leadFiles="on" />, { wrapper: CoreQueryProvider });
+    await userEvent.click(attach()!);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 

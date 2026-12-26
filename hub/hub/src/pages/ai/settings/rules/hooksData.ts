@@ -59,15 +59,19 @@ export interface HooksList {
 
 /**
  * The hooks of a place. Entering opens the settings session (once), then lists on it. A list the agent says no session is behind
- * (404/410) replaces the session ONCE for this place and lists again; a second loss shows as an error, never a loop.
+ * (404/410) replaces the session ONCE for this place and lists again; a second loss shows as an error, never a loop. Until the new
+ * session has answered, the last good read stands: an agent that was restarted forgets its sessions, and an editor that is open over
+ * the list must keep what was typed in it.
  */
 export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksList {
   const [sid, setSid] = useState<string | null>(null);
   const [sessionError, setSessionError] = useState<SessionError | null>(null);
-  const replaced = useRef(0);
+  /** The session that was lost and is replaced; null: none yet at this place. */
+  const [lost, setLost] = useState<string | null>(null);
+  const [kept, setKept] = useState<HooksRead | null>(null);
   const placeKey = at ? `${at.target.container.id}\u0000${at.realm}\u0000${at.cwd ?? ''}` : '';
   // A hold is one place: a new place starts over.
-  useEffect(() => { setSid(null); setSessionError(null); replaced.current = 0; }, [placeKey, hold]);
+  useEffect(() => { setSid(null); setSessionError(null); setLost(null); setKept(null); }, [placeKey, hold]);
   useEffect(() => {
     if (!hold) return undefined;
     let live = true;
@@ -79,16 +83,18 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
   }, [hold]);
   const q = source.useQuery<HooksRead | null, ListIn>('hooks', { at: at ?? ({} as SettingsAt), sid: sid ?? '' }, { enabled: at !== null && sid !== null });
   const err = q.error;
+  const good = q.data;
+  useEffect(() => { if (good) setKept(good); }, [good]);
   useEffect(() => {
-    if (!hold || sid === null || !err || !isLostSession(err) || replaced.current >= 1) return;
-    replaced.current += 1;
+    if (!hold || sid === null || !err || !isLostSession(err) || lost !== null) return;
     const dead = sid;
+    setLost(dead);
     // The manager replaces the session it sees the lost error on, once, and hands back the new one.
     settingsSessions().run(hold, async (s) => { if (s === dead) throw err; return s; }).then(
       (s) => setSid(s),
       (e: unknown) => { if (e instanceof SessionError && e.kind !== 'superseded') setSessionError(e); },
     );
-  }, [err, hold, sid]);
+  }, [err, hold, sid, lost]);
   const reload = useCallback(() => { void q.refetch(); }, [q]);
   // Only an answer to a request this call sent counts (core's fetched-success tracking, refreshFresh own): a read that failed, was
   // cancelled (which hands the cached list back) or answered from the cache gives null.
@@ -101,10 +107,13 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
     return (r.answers[0]!.data as HooksRead | null)?.block ?? null;
   }, [at, sid]);
   const have = at !== null && sid !== null;
+  // Between the loss and the new session's first answer.
+  const between = have && (err ? isLostSession(err) && (lost === null || lost === sid) : lost !== null && lost !== sid && q.data === undefined);
+  const last = between ? kept : null;
   return {
-    read: have ? (q.data ?? null) : null,
-    loading: (hold !== null && sid === null && sessionError === null) || (have && q.isLoading),
-    error: have ? q.error : null,
+    read: have ? (q.data ?? last) : null,
+    loading: (hold !== null && sid === null && sessionError === null) || (have && q.isLoading && last === null),
+    error: have && last === null ? q.error : null,
     sessionError,
     reload,
     fresh,

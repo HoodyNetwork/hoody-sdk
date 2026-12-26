@@ -2,12 +2,12 @@
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  Models & keys                                            + Connect an account
-  Default model   Accounts   Claude Code   Antigravity    4 ›
+  Default model   Accounts   Your own plans   Hoody AI allowance    3 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
  The model your AI helper and your Bots use unless told otherwise.            █
  ◷ Loading…                                                                   █
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             ▀
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  ── Accounts ─────────────────────────────────────────────────────────────────
  The AI providers this computer can use, and how each one connects.
@@ -16,9 +16,9 @@
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- ── Claude Code ──────────────────────────────────────────────────────────────
- Use your own Claude plan through Claude Code on this computer.
+ ── Your own plans ───────────────────────────────────────────────────────────
+ Sign in with your own Claude, Google or ChatGPT account. Its models then
+ answer on your own plan, not on Hoody AI credit.
  · Choose a realm
    This computer is in more than one realm. A realm
-   is a separate space with its own computers, keys
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

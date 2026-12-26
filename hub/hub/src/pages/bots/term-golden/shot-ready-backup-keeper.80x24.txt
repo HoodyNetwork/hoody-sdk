@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots › Backup Keeper
+ Backup Keeper   Not tested yet                                          + Add
+ Copies a folder every night and proves that the copy opens again.
+ ── What you get ─────────────────────────────────────────────────────────────█
+                                                                              █
+    Backup Keeper · Example message                                           █
+    The copy of the shop's folder failed tonight: the other computer did not  █
+    answer.                                                                   █
+    The last good copy: 1,204 files, yesterday 03:17, opened again.           █
+    I try again every hour, three times a day.                                ▀
+
+
+
+ What it costs
+  Two things can cost money: the AI, paid through the model you choose, and
+  the computers it needs, which have to stay on.
+  The AI runs when there is news, and for one short line a week.
+ ── How it goes ──────────────────────────────────────────────────────────────
+ YOU ─────────────────────────────────────────────────────────────────────────
+ 01  Press Add and answer 1 question
+     Which folder, on which computer?
+     A model is proposed, and you choose the computer it lives on. You can
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

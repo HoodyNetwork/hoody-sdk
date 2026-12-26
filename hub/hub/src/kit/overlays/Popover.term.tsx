@@ -11,7 +11,7 @@
 // Narrow terminals: no phone sheet or tray. The rule for every overlay is: a Drawer goes full screen when it does not
 // fit (Drawer.term); a Popover, Menu or Tooltip stays anchored and is clamped inside the screen.
 // Not here: `anchor` (a DOM element ref: the terminal places against the trigger), `phone="sheet"` (see the narrow
-// rule), className.
+// rule), `underDialog` (a layer opened later is drawn above), className.
 import { focusInk } from '../../term/prim/FocusInk';
 import { cloneElement, isValidElement, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { BoxRenderable } from '@term/kit';

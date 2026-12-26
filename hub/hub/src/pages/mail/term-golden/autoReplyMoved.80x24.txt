@@ -6,7 +6,7 @@
  ── Name and signature ───────────────────────────────────────────────────────█
  Display name                                                                 █
  │ Ada                                                                        █
- The name people see next to your address.
+ The name people see next to your address.                                    ▀
  Signature
  │ Ada
    Sent from Hoody

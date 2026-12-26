@@ -1,0 +1,12 @@
+{
+  "q": "Workflow, loop or TODO?",
+  "workflow": "Workflow",
+  "workflow.what": "The same steps in the same order. You start it whenever you need it.",
+  "loop": "Loop",
+  "loop.what": "One request, repeated in a chat. It ends when that chat closes or the AI on the computer restarts, and after 50 times unless you change that. At most {{max}} run at once on a computer.",
+  "todo": "TODO",
+  "todo.what": "One task kept for later. An agent does it when you say so.",
+  "schedule": "Schedules",
+  "schedule.what": "For a set time of day, or for something that must go on when everything is closed. You can also ask a Bot to do it at a set time.",
+  "more": "More about these"
+}

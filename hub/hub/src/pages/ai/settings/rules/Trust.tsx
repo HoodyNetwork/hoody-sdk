@@ -29,7 +29,10 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
   const [seen, setSeen] = useState(false);
   // On the web a long list scrolls in a box of its own. A terminal's dialog scrolls its whole body: a second box in it
   // cut a hook's last words ("off") at 24 rows and left blank rows under a short list.
-  const list = hostEnv().browserPage === true ? s.list : undefined;
+  const web = hostEnv().browserPage === true;
+  const list = web ? s.list : undefined;
+  // A command or a path reads from its first sign on, on a right-to-left page too.
+  const written = (text: string) => <span className={s.command} dir={web ? 'ltr' : undefined}>{text}</span>;
   return (
     <Dialog
       isOpen
@@ -50,7 +53,7 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
           <Facts
             columns={1}
             label={t('title')}
-            items={review.hooks.map((h) => ({ label: h.off ? t('off', { when: when(h) }) : when(h), value: <span className={s.command}>{h.command}</span>, mono: true, wide: true }))}
+            items={review.hooks.map((h) => ({ label: h.off ? t('off', { when: when(h) }) : when(h), value: written(h.command), mono: true, wide: true }))}
           />
         </div>
       )}
@@ -64,7 +67,7 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
         <>
           <Band tone="warn" /* noDetails: a caution about the files and addresses listed below, not a failure */>{t('risk')}</Band>
           <div className={list}>
-            <Facts columns={1} label={t('risk')} items={review.targets.map((x) => ({ label: t('target'), value: <span className={s.command}>{x}</span>, mono: true, wide: true }))} />
+            <Facts columns={1} label={t('risk')} items={review.targets.map((x) => ({ label: t('target'), value: written(x), mono: true, wide: true }))} />
           </div>
           <Checkbox label={t('agree')} isSelected={agreed} onChange={setAgreed} />
         </>

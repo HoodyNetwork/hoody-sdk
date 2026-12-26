@@ -175,7 +175,7 @@ if (import.meta.main) {
   const { safeDiagnostic } = (await import(path.join(HUB, 'src/term/prim/safe.ts'))) as typeof SafeMod;
   const arg = (n: string): string | undefined => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : undefined; };
   if (!BUN_TYPE_ROOTS.length) {
-    process.stderr.write(`TERM_TYPECHECK_TYPES: no bun-types found; looked in:\n${BUN_TYPE_CANDIDATES.map((d) => `  ${d}`).join('\n')}\n-> install @types/bun@1.4.4 into one of them (\`bun add @types/bun@1.4.4\` in a types-bun directory beside the api/ checkout), or set HUB_TERM_BUN_TYPES=<that>/node_modules/@types\n`);
+    process.stderr.write(`TERM_TYPECHECK_TYPES: no bun-types found; looked in:\n${BUN_TYPE_CANDIDATES.map((d) => `  ${d}`).join('\n')}\n-> install @types/bun@1.4.4 into one of them (\`bun add @types/bun@1.4.4\` in a types-bun directory inside any directory above hub/), or set HUB_TERM_BUN_TYPES=<that>/node_modules/@types\n`);
     process.exit(2);
   }
   // --roots a,b (hub-relative): check those files and what they import, not every terminal root (check.ts --changed).

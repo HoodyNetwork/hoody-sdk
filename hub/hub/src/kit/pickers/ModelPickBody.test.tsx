@@ -12,6 +12,7 @@ import { evidence7k, FIXTURE_SCOPE } from './fixtures/evidence7k';
 import { ModelChooser } from './ModelChooser';
 import { ModelPickBody, type ModelPickBodyProps, windowText } from './ModelPickBody';
 import { MODEL_PREFS_KEY, NO_MODEL_PREFS, type ModelPrefs } from './modelPickLogic';
+import { providerLogo } from './providerLogos';
 import { MODEL_PREFS } from './useModelPrefs';
 
 const FREE = 'hoody-ai/hoody-free';
@@ -69,6 +70,19 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe('the mark beside "Current"', () => {
+  const google = () => document.querySelector('[data-mp]')!.firstElementChild!.querySelector(`path[d="${providerLogo('google')!.paths[0]!.d}"]`);
+  it('a Google plan\'s model has Google\'s mark also where that plan is signed out', () => {
+    render(<Host value="antigravity/gemini-3-pro" />);
+    expect(google()).not.toBeNull();
+  });
+
+  it('control: a Hoody AI model does not', () => {
+    render(<Host value={FREE} />);
+    expect(google()).toBeNull();
+  });
+});
 
 describe('one list', () => {
   it('opens on Ready (something is ready) and says how many of the whole catalogue show; positions count them all', async () => {

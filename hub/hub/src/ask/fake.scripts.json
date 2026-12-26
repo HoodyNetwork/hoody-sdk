@@ -3,7 +3,17 @@
     "ask": "Save a workflow that runs the nightly check, then run it",
     "said": "It is saved and runs now. I'll tell you when it is done.",
     "found": "Two of the checkout tests fail since the last change of the cart.",
-    "command": "npm run test:checkout"
+    "command": "npm run test:checkout",
+    "refused": "the answer names none of the question's options (Accept, Modify, Reject, Whiteboard)",
+    "choose": {
+      "question": "Review the plan above. What would you like to do?",
+      "rich": [
+        { "title": "Accept", "description": "Approve the plan and proceed to execution" },
+        { "title": "Modify", "description": "Provide feedback to refine the plan", "has_user_input": true },
+        { "title": "Reject", "description": "Reject the plan and stop the workflow" },
+        { "title": "Whiteboard", "description": "Generate and open a visual whiteboard to walk through the plan" }
+      ]
+    }
   },
   "dashboard": [
     {

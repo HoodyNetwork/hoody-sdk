@@ -5,7 +5,6 @@
   min-inline-size: 0;
   gap: var(--sp-3);
   padding: var(--sp-3);
-  margin-block-start: calc(-1 * var(--sp-4));
   border: var(--bw) solid var(--hx-panel-line);
   border-inline-start: var(--section-bar-w) solid var(--hx-selected-bar);
 }

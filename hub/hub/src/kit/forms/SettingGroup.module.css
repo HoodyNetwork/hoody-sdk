@@ -243,8 +243,10 @@
   .wrap:not([data-stack]) > .group:not(.field, :has(.actions > :nth-child(2):not([role=status], [data-more]))) > .row:not(.switchRow) > .action > .actions > :is([data-variant=primary], [data-variant=secondary], [data-variant=danger]) {
     flex: 1;
 
+    /* The label fills the room between; its own margin stays (Button.module.css .label), or the button grows by it. */
     & > [data-btn-label] {
-      margin-inline-end: auto;
+      flex: 1 1 auto;
+      text-align: start;
     }
   }
 }
@@ -412,6 +414,11 @@
     grid-column: 2 / -1;
     justify-self: end;
     inline-size: min(100%, var(--setting-field-w));
+  }
+
+  /* A reading (words, no field) has no frame to end there, so its words do. */
+  .fieldWrap:not([data-stack]) > .field:has(> .switchRow) > .row:not(:has(> .action)) > .value:not(:has(button, input, select, textarea, a[href])) {
+    text-align: end;
   }
 }
 

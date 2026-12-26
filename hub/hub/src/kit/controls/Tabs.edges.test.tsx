@@ -202,6 +202,21 @@ describe('Tabs: a badge past an edge', () => {
     expect(dotted()).toEqual(['end']);
   });
 
+  it('marks that come to need a look once their state is read put the dot there, and take it away again (nothing resized or scrolled)', async () => {
+    content = 600;
+    const bar = (dot?: 'warn') => (
+      <Tabs label="Bot" items={[...VIEWS, { id: 'd', label: 'Chat apps', marks: { says: 'Telegram.', items: [{ id: 'telegram', icon: 'telegram', name: 'Telegram', state: 'Connected', dot }] } }]} value="a" />
+    );
+    const { rerender } = render(bar());
+    await act(async () => resized(screen.getByRole('tablist')));
+    expect(chevrons()).toEqual(['end']);
+    expect(dotted()).toEqual([]);
+    await act(async () => rerender(bar('warn')));
+    expect(dotted()).toEqual(['end']);
+    await act(async () => rerender(bar()));
+    expect(dotted()).toEqual([]);
+  });
+
   it('a strip that fits shows no chevron and so no dot, whatever its badges', async () => {
     content = 290;
     render(<Tabs label="Bot" items={[...VIEWS, { id: 'd', label: 'Chat apps', badge: 2 }]} value="a" />);

@@ -10,15 +10,15 @@
    when you create the VM.
     + Add from a link
 
- Questions
- ▸ What is a VM?
- ▸ Why can't my computer run VMs?
- ▸ How do I see a VM's screen?
- ▸ How do I install Windows?
- ▸ How do I reach a website that runs in a VM?
- ▸ Why did my VM stop or not start?
- ▸ Is the console line a terminal?
 
 
 
+
+
+
+
+
+
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

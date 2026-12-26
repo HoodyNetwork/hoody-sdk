@@ -85,10 +85,11 @@ test('the Scripts link dialog suggests the same name with and without the sideba
 
 test('the New Bot drawer suggests the same name with and without the sidebar', async () => {
   const at = (cols: number, rows: number) => frameOf({ page: 'bots', path: '/bots?drawer=new&initial=c-atlas', cols, rows });
-  // The Name field's value: the first adjective-colour-animal on screen (the drawer shows nothing else of that shape).
-  const NAME = /\b[a-z]+-[a-z]+-[a-z]+\b(?![-.])/;
+  // The Name field's value: the first adjective-colour-animal on screen (the drawer shows nothing else of that shape). At 80
+  // columns the field may end before the animal does ("plucky-ruby-…"): the words it shows are compared.
+  const NAME = /\b([a-z]+-[a-z]+-)(?:[a-z]*…|[a-z]+\b(?![-.]))/;
   const narrow = await at(80, 24);
-  const a = NAME.exec(narrow.split('\n').filter((l) => !/https?:|\.test|\.example/.test(l)).join('\n'))?.[0];
+  const a = NAME.exec(narrow.split('\n').filter((l) => !/https?:|\.test|\.example/.test(l)).join('\n'))?.[0].replace('…', '');
   expect(a).toBeDefined();
   expect((await at(120, 40)).includes(a!)).toBe(true);
 }, 180_000);

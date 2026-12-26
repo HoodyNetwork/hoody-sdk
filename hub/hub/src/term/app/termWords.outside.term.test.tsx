@@ -30,6 +30,10 @@ const LEFT = new Set([
   'kit/data/MailFrame.strings.en.json openFailed',
   'kit/data/MailFrame.strings.en.json blocked',
   'kit/data/MailFrame.strings.en.json fileNote',
+  // the web's icon beside a task report's own page (pages/bots/parts/TaskReport.tsx); a terminal draws TaskReport.term.tsx,
+  // which has "Open" alone
+  'pages/bots/parts/TaskReport.strings.en.json report.newTab',
+  'pages/bots/parts/TaskReport.strings.en.json report.newTabOne',
 ]);
 
 const tables = (): string[] =>
@@ -90,11 +94,10 @@ test('the action has one name: on the buttons, in the link note and in the sente
 });
 
 // A variant changes where the thing opens, never what the sentence says about it.
-test('the two sentences that also named a browser keep every other clause of the web sentence', () => {
+test('the sentence that also named a browser keeps every other clause; the VM screen answer names none on either side', () => {
   const vms = JSON.parse(readFileSync(path.join(SRC, 'pages/vms/strings.en.json'), 'utf8')) as Record<string, string>;
-  expect(TERM_WORDS['pages/vms/strings.en.json']?.['faq.screen.a']).toBe(
-    vms['faq.screen.a']!.replace('in a new tab', 'outside the Hub').replace('your browser', 'this device'),
-  );
+  expect(vms['faq.screen.a']).not.toMatch(/browser|new tab/);
+  expect(TERM_WORDS['pages/vms/strings.en.json']?.['faq.screen.a']).toBeUndefined();
   expect(TERM_WORDS['pages/computers/strings.en.json']?.['desktop.slow.body']).toBe(
     'It may still be starting, or it cannot be shown inside the Hub. Open it outside the Hub to see what it says.',
   );

@@ -148,7 +148,8 @@ describe('Overview: sections', () => {
     // The switch is a row of the body, not in the head.
     const sw = within(status).getByRole('switch', { name: strings['usage.show'] });
     expect(sw.closest('header')).toBeNull();
-    expect(within(status).getByText(strings['usage.off'])).toBeInTheDocument();
+    // The switch says it by its name: no second line under the figures repeats it.
+    expect(within(status).queryByText(strings['usage.off'])).toBeNull();
     expect(within(status).getByText(strings['create.dedicatedHelp'])).toBeVisible();
   }, 40000);
 

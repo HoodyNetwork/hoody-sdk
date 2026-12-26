@@ -112,6 +112,8 @@ for (const state of ['logEmpty', 'logError'] as const) {
       const g = await head.evaluate((h) => {
         let row: Element = h;
         while (row.parentElement && !row.parentElement.hasAttribute('data-reading')) row = row.parentElement;
+        // From the thread's start: with a task that waits it opens at that card, the state scrolled above it under the sticky head.
+        for (let box = row.parentElement; box && !box.hasAttribute('data-activity'); box = box.parentElement) box.scrollTop = 0;
         const next = row.nextElementSibling;
         return { gap: next ? next.getBoundingClientRect().top - row.getBoundingClientRect().bottom : -1 };
       });
@@ -149,8 +151,11 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await expect(bar).toBeVisible();
     await bar.getByRole('button', { name: 'Show' }).click();
     // The space: under the tab strip (stuck at the top on a phone) and above the box. A card taller than that space starts at
-    // its top; any other card is wholly inside it. Either way the bar has done its job and goes.
-    const g = await page.evaluate(() => {
+    // its top; any other card is wholly inside it. Either way the bar has done its job and goes, and its own height is the card's
+    // from then on: read once it has gone and the thread has taken that room.
+    await expect(bar).toHaveCount(0);
+    const g = await page.evaluate(async () => {
+      for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
       const dock = document.querySelector('#hub-main [data-say-dock]')!.getBoundingClientRect();
       const card = document.querySelector('#hub-main [data-card-end]')!.getBoundingClientRect();
       const tabs = document.querySelector('#hub-main [role="tablist"]')!.getBoundingClientRect();
@@ -161,7 +166,6 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(g.top, 'the card starts in the space, under the tab strip').toBeGreaterThanOrEqual(-1);
     if (g.tall) expect(g.top, 'a tall card starts at the top of the space').toBeLessThanOrEqual(12);
     else expect(g.over, 'the card ends above the box').toBeLessThanOrEqual(0);
-    await expect(bar).toHaveCount(0);
   });
 }
 
@@ -249,10 +253,13 @@ for (const [width, height] of [[1440, 480], [390, 844]] as const) {
         let outer = act?.parentElement ?? null;
         while (outer && !/(auto|scroll)/.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
         const dock = act?.querySelector(':scope > [data-say-dock]');
+        const card = act?.querySelector('[data-ask-gate]')?.getBoundingClientRect();
         const bar = [...document.querySelectorAll('nav')].map((n) => n.getBoundingClientRect()).filter((r) => r.top > innerHeight / 2).sort((a, b) => a.top - b.top)[0];
         return {
           top: box?.scrollTop ?? 0,
           end: box ? box.scrollHeight - box.clientHeight : 0,
+          // A waiting card taller than the box stands from its start (kit cardPlace): how far under the box's upper edge.
+          tallCard: box && card && card.height > box.clientHeight ? card.top - box.getBoundingClientRect().top : null,
           outerTop: outer?.scrollTop ?? 0,
           outerEnd: outer ? outer.scrollHeight - outer.clientHeight : 0,
           dockBottom: dock?.getBoundingClientRect().bottom ?? 0,
@@ -288,17 +295,18 @@ for (const [width, height] of [[1440, 480], [390, 844]] as const) {
     await go('c-atlas~a1b2c3d4e5f60718293a4b5c~chief');
     await expect(chiefRow).toBeAttached();
     await expect(supportRow).toHaveCount(0);
-    // Settled: the thread's box has its height (the thread overflows it) and shows its end; on a phone the page is at its
+    // Settled: the thread's box has its height (the thread overflows it) and shows its end, or a waiting card taller than the box
+    // from its start; on a phone the page is at its
     // end too and the chat box above the bottom bar. (Before the tab has its height, an empty box reads as "at the end".)
     const settled = (p: Awaited<ReturnType<typeof place>>) =>
-      p.end > 100 && p.end - p.top <= 24 && (!phone || (p.outerEnd - p.outerTop <= 2 && p.dockBottom <= p.barTop + 1));
+      p.end > 100 && (p.tallCard === null ? p.end - p.top <= 24 : p.tallCard >= 0 && p.tallCard <= 9) && (!phone || (p.outerEnd - p.outerTop <= 2 && p.dockBottom <= p.barTop + 1));
     await expect.poll(async () => settled(await place()), { message: 'Chief opens at its end' }).toBe(true);
     // Still there after the router's own work: its scroll restoration runs once the route has rendered (~0.5 s measured live,
     // up to ~1 s on a loaded dev server) and once moved the thread for good ("Jump to newest" showing).
     await page.waitForTimeout(2000);
     await frames();
     const p = await place();
-    expect(p.end - p.top, 'still at the end of the thread').toBeLessThanOrEqual(24);
+    expect(settled(p), `still at the end of the thread: ${JSON.stringify(p)}`).toBe(true);
     if (phone) {
       expect(p.outerEnd - p.outerTop, 'the page still at its end').toBeLessThanOrEqual(2);
       expect(p.dockBottom, 'the chat box above the bottom bar').toBeLessThanOrEqual(p.barTop + 1);

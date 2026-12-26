@@ -39,6 +39,11 @@ export function panesMode(search: Readonly<Record<string, string>>, remembered: 
   return remembered ?? 'one';
 }
 
+/** How Browse shows pane A, whose computer Storage and Use from your PC follow: alone, on the left of two, or under From
+ *  where two panes show one at a time. The tabs' words name it, so a computer picked in the other pane misleads nobody. */
+export type FirstPane = 'only' | 'left' | 'from';
+export const firstPaneOf = (mode: PanesMode, oneAtATime: boolean): FirstPane => (mode === 'one' ? 'only' : oneAtATime ? 'from' : 'left');
+
 /** The address for `mode`, keeping everything else (pane B's address included). */
 export function panesHref(search: Readonly<Record<string, string>>, mode: PanesMode): string {
   const q = new URLSearchParams(search as Record<string, string>);

@@ -3,6 +3,7 @@
 // An id the table does not know is "More apps", so a starter the run kit adds still shows. The table is
 // pinned to the catalogue's ids (fixtures.ts starterIds, copied from the run kit's starter catalogue) by categories.test.ts, because
 // the run kit has no `category` field. Pure: no DOM, no network.
+import type { IconName } from '@kit';
 import type { Item, Starter } from './logic';
 
 /** The starter groups, in the order the launcher shows them; 'more' (an unknown id) is last. */
@@ -25,6 +26,36 @@ const TABLE: Readonly<Record<string, Exclude<Category, 'more'>>> = {
 /** A starter's category by its catalog_id; an id the table does not know is 'more'. */
 export function categoryOf(catalogId: string): Category {
   return Object.hasOwn(TABLE, catalogId) ? TABLE[catalogId]! : 'more';
+}
+
+/** The kit icon that fits an app, by its catalogue id or its name in lower case. Icons of one drawing style only, so a
+ *  list of apps reads as one set. */
+const ICONS: Readonly<Record<string, IconName>> = {
+  firefox: 'browser',
+  miniserve: 'files',
+  'shared folder': 'files',
+  pcmanfm: 'files',
+  mousepad: 'pen',
+  vscodium: 'file-code',
+  'code-server': 'file-code',
+  'vs code': 'file-code',
+  gimp: 'file-image',
+  htop: 'terminal',
+  ncdu: 'terminal',
+  btop: 'terminal',
+  jupyterlab: 'notes',
+  jupyter: 'notes',
+  'jupyter-notebook': 'notes',
+  'sqlite-web': 'database',
+  'open-webui': 'message',
+  'open webui': 'message',
+  vlc: 'video',
+};
+
+/** An app's icon, the same in every list that shows it; undefined for an app the table does not know. */
+export function appIcon(...keys: (string | undefined)[]): IconName | undefined {
+  const key = keys.map((k) => k?.trim().toLowerCase()).find((k) => k !== undefined && Object.hasOwn(ICONS, k));
+  return key === undefined ? undefined : ICONS[key];
 }
 
 /** The launcher's one Category filter (kit FilterChips, id `category`), in menu order. 'all' is the default. From GitHub

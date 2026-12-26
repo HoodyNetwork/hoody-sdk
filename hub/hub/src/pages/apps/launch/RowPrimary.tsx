@@ -2,7 +2,7 @@
 // (the app, its terminal, its screen or its address) is a real link; every other action runs through useApps' act, so a
 // Files-marked row replans or goes to Files, a held or unknown row offers only Check, and Stop and Remove keep their
 // confirms. The launcher adds no action path of its own.
-import { Button, LinkButton, useButtonLabelsWidth } from '@kit';
+import { Button, LinkButton, useButtonLabelsWidth, useCellPlace } from '@kit';
 import { type ReactElement, useMemo } from 'react';
 import type { Action, LaunchView, OpenApp } from '../logic';
 import { ACTION_KEY, launchOf } from '../parts/words';
@@ -61,18 +61,19 @@ export function RowPrimary({ a, r }: { a: Apps; r: OpenApp }) {
   const { t, rows, snap } = a;
   const v = launchOf(r, rows);
   const act = cellActionOf(r, v);
+  const inList = useCellPlace() === 'list';
   if (!act) return null;
-  if (LINK_ACTIONS.has(act)) {
-    const href = hrefFor(r, act);
-    return href ? (
-      <LinkButton {...LOOK} href={href} iconEnd="external" data-row-primary="">
-        {t(ACTION_KEY[act] as 'act.open')}
-      </LinkButton>
-    ) : null;
-  }
-  const busy = snap.patches.get(r.key)?.busy;
-  return (
-    <Button {...LOOK} busy={busy !== undefined} onPress={() => a.latest.current.act(r, act)} data-row-primary="">
+  const label = t(ACTION_KEY[act] as 'act.open');
+  const href = LINK_ACTIONS.has(act) ? hrefFor(r, act) : undefined;
+  if (LINK_ACTIONS.has(act) && !href) return null;
+  // A list row names the app's place beside this link, so opening the app there is just Open (its name stays whole).
+  const short = inList && act !== 'open' && act === r.opensIn;
+  return href ? (
+    <LinkButton {...LOOK} href={href} iconEnd="external" data-row-primary="" {...(short ? { 'aria-label': label } : {})}>
+      {t(ACTION_KEY[short ? 'open' : act] as 'act.open')}
+    </LinkButton>
+  ) : (
+    <Button {...LOOK} busy={snap.patches.get(r.key)?.busy !== undefined} onPress={() => a.latest.current.act(r, act)} data-row-primary="">
       {t(ACTION_KEY[act] as 'act.open')}
     </Button>
   );

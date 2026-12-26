@@ -20,21 +20,21 @@ On atlas ▾             │    servers.                     │  it.           
  VMs                   │
                        │
                        │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-Account                │  ▸ How do I let somebody else use a computer?
- Plans & Billing       │  ▸ What can I do in a project shared with me?
- Referrals             │  ▸ Why is a project marked “Not in this realm”?
- Keys and tokens       │  ▸ Who can open my computer's programs?
- API                   │  ▸ How does the firewall work, and what does No internet block?
- Notifications      26 │  ▸ How do I use a computer as a proxy, and what is an exit?
- Account               │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
- + Rent servers        │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

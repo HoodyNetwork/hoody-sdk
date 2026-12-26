@@ -2,6 +2,7 @@
 // frees it; refusals read in the view's words; a download being checked cannot be cancelled; a shared server is asked
 // nothing.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { fixtureWorld, heldChanges } from '@core';
 import { setTarget } from '@core/ctx';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,7 @@ const path = '/vms?view=images';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const images = () => screen.findByRole('list', { name: say('images.label', { name: 'atlas' }) }, WAIT);
 const downloads = () => screen.findByRole('list', { name: say('images.dl.label', { name: 'atlas' }) }, WAIT);
-const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
+const dialog = (name: string) => findDialog({ name }, WAIT);
 const sent = (change: string) => imageLog.filter((x) => x.change === change);
 async function openItemMenu(list: HTMLElement, text: string) {
   const item = within(list).getByText(text).closest('li') as HTMLElement;

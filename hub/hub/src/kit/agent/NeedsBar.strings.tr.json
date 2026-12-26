@@ -2,6 +2,8 @@
   "needs.label": "Sizi bekliyor",
   "needs.more": "{{n}} tane daha",
   "needs.show": "Göster",
+  "needs.whoWaits": "{{who}} onayınızı bekliyor:",
+  "needs.whoAsks": "{{who}} soruyor:",
   "needs.approve": "İzin verilsin mi? {{what}}",
   "needs.approveTool": "Bu işleme izin verilsin mi?",
   "needs.askQuestion": "Yanıt bekleyen bir soru var.",

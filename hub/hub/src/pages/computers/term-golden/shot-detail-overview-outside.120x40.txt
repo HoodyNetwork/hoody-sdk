@@ -20,7 +20,7 @@ On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files �
  VMs                   │    SSH address  borealis.ssh.cloud.example [copy] [Add SSH key]                              █
                        │                                                                                              █
                        │    Turn on Show usage to read CPU, memory and disk.                                          █
-                       │    CPU and memory are shared with the other computers on Bright Lynx; none is reserved for   ▀
+                       │    CPU and memory are shared with the other computers on Bright Lynx; none is reserved for   █
                        │    this one. Disk space comes from the same server, and a computer can have its own disk
                        │    limit.
                        │
@@ -31,7 +31,7 @@ Account                │
  API                   │   Programs                                      Access rules apply
  Notifications      26 │   1 of 3 running ›                              Permissions
  Account               │   Addresses                                      SSH key                       Add on Connect
-                       │   None of your own yet ›                         Not set
+                       │   See the list ›                                 Not set
  + Rent servers        │  borealis in the Hub
  Guide                 │   Files   Schedules   Logs   Bots   Board
  Support             2 │   SSH keys                                      ── Where it runs ────────────────────────────

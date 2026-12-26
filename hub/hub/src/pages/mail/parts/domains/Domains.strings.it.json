@@ -37,7 +37,6 @@
   "checks.last": "Ultimo controllo",
   "checks.next": "Prossimo controllo automatico",
   "checks.never": "Non ancora",
-  "purpose.prove": "Dimostra che il dominio è tuo.",
   "purpose.sign": "Permettono a Hoody di firmare le email inviate, necessario per inviare fuori da Hoody.",
   "purpose.receive": "Portano le email per {{domain}} su Hoody. Rimuovi eventuali altri record MX per questo nome.",
   "purpose.send": "Hoody richiede anche questi record.",

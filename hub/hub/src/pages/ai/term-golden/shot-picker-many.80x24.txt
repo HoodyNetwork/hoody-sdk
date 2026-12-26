@@ -7,18 +7,18 @@
                                                                               █
  Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾                █
                                                                               █
- 67 of 67 models                                                              █
-                                                                              █
+ Use your own account                                                         █
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
+ │ ( ) Claude            │ │ ( ) Google            │ │ ( ) OpenAI            │
+ │     Sign in at Claude │ │     Not set up yet    │ │     Sign in with      │
+ │     Claude models     │ │     Gemini models     │ │     ChatGPT           │
+ │                       │ │                       │ │     OpenAI models     │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ Answers run on your own plan, not on Hoody AI credit.
+
+ 67 of 67 models
+
   (•) Hoody Free ▂▄___ Current · Recommended
 
   O OpenAI Ready · 2 models
   ( ) GPT-5
-  ( ) GPT-5 mini
-
-  A Anthropic Ready · 1 model
-  ( ) Claude Sonnet
-
-  G Google Gemini Ready · 1 model
-  ( ) Gemini Pro
-
-  O OpenRouter Ready · 1 model

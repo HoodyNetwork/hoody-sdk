@@ -87,6 +87,9 @@ const keyOfReq = (req: FixtureRequest): string => {
     return last;
   }
 };
+/** A person's own themes (kit/theme/v3/kept.ts): core's rules keep them for the tab, so these rules never answer for them. */
+const isTheme = (req: FixtureRequest): boolean => partitionOfReq(req) === '' && keyOfReq(req).startsWith('hoody.hub-theme');
+const isCores = (req: FixtureRequest): boolean => isTheme(req) || (partitionOfReq(req) === '' && keyOfReq(req) === ALIAS_KEY);
 const row = (p: string, key: string, e: Entry) => ({ key, realm_id: p, metadata: e.metadata, size_bytes: utf8Bytes(e.value), created_at: e.created_at, updated_at: e.updated_at });
 const notFound: FixtureAnswer = { status: 404, body: { error: 'Not Found' } };
 
@@ -161,13 +164,17 @@ export const importScript: {
   listSlowMs: number;
 } = { put: null, list: null, listSlowMs: 0 };
 
-/** Tests: add (or overwrite) an entry in a state's vault behind the page's back, as another tab or tool would. */
-export function fixtureAdd(state: string, partition: string, key: string, value: string): void {
+/** An entry's ETag: of its version and its value, as the API makes it. */
+const etagOf = (e: Entry): string => `"${e.updated_at}-${[...e.value].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1_000_000_007, 7)}"`;
+
+/** Tests: add (or overwrite) an entry in a state's vault behind the page's back, as another tab or tool would. `at`: the
+ *  version it then has. */
+export function fixtureAdd(state: string, partition: string, key: string, value: string, at: string = T1): void {
   const v = vaultsByState.get(state)?.();
   if (!v) return;
   const m = v.get(partition) ?? new Map<string, Entry>();
   v.set(partition, m);
-  m.set(key, { value, metadata: null, created_at: T0, updated_at: T1 });
+  m.set(key, { value, metadata: null, created_at: T0, updated_at: at });
 }
 
 /** Each named state's vault, for tests that change an entry behind the page's back (fixtureEntry). */
@@ -232,9 +239,10 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
         const e = part(partitionOfReq(req)).get(keyOfReq(req));
         if (!e) return notFound;
         const body = { statusCode: 200, data: { ...row(partitionOfReq(req), keyOfReq(req), e), value: e.value } };
-        return o.readSlowMs ? answers.slow(body, o.readSlowMs) : answers.ok(body);
+        // With the entry's ETag, as the API answers (a Replace sends it back as If-Match).
+        return { ...(o.readSlowMs ? answers.slow(body, o.readSlowMs) : answers.ok(body)), headers: { etag: etagOf(e) } };
       },
-      { when: (req) => !(keyOfReq(req) === ALIAS_KEY && partitionOfReq(req) === '') },
+      { when: (req) => !isCores(req) },
     ),
     reply(
       routes.put,
@@ -249,6 +257,8 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
         const prev = m.get(key);
         // If-None-Match: * (New): the entry exists, nothing written, as the API answers.
         if (req.ifNoneMatch === '*' && prev) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
+        // If-Match (Replace): the entry was written or deleted since that ETag, nothing written.
+        if (req.ifMatch !== undefined && (!prev || etagOf(prev) !== req.ifMatch)) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
         const value = typeof body.value === 'string' ? body.value : '';
         if (!value) return { status: 400, body: { error: 'Bad Request' } };
         const t = now();
@@ -262,7 +272,7 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
         if (s?.answer) return s.answer;
         return after({ statusCode: prev ? 200 : 201, data: { ...row(partitionOfReq(req), key, e), value } });
       },
-      { when: (req) => !(keyOfReq(req) === ALIAS_KEY && partitionOfReq(req) === '') },
+      { when: (req) => !isCores(req) },
     ),
     reply(routes.remove, (req) => {
       log(req);
@@ -270,7 +280,7 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
       const m = part(partitionOfReq(req));
       if (!m.delete(keyOfReq(req))) return notFound;
       return after({ statusCode: 200 });
-    }),
+    }, { when: (req) => !isTheme(req) }),
     reply(routes.clear, (req) => {
       log(req);
       if (o.change) return o.change;

@@ -28,6 +28,7 @@ const page = scenarios('ListDetailPage', loose(ListDetailPage), {
   unsupported: {
     onFollow: 'side mode following a row: the page drives it from its own rows (no keyboard of the layout)',
     mode: 'side vs fill: layout only; both modes close on Esc (covered with the default)',
+    detailStays: 'only while both panes stand beside each other, which a scenario cannot ask for: ListDetailPage.stays.test.tsx and .stays.term.test.tsx',
   },
   cases: [
     {

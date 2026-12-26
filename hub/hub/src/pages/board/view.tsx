@@ -21,7 +21,8 @@ function BoardRoute() {
   const t = useStrings(strings);
   const parts = useSubPath('/board');
   const target = parseView(parts);
-  if (target) return <ProgramView target={target} />;
+  // One view per program: options set for one never go on to the next address.
+  if (target) return <ProgramView key={JSON.stringify(target)} target={target} />;
   return (
     <CanvasPage title={t('title')}>
       <BoardView />

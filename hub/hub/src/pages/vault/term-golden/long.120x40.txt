@@ -29,11 +29,11 @@ Account                │    E entry-018           · Not marked     Yours     
  Referrals             │    E entry-020           · Not marked     Yours            16 B                19 days ago  ░█
  Keys and tokens       │    E entry-021           ✓ Encrypted      Yours           251 B                19 days ago  ░█
  API                   │    E entry-022           · Not marked     Yours            16 B                19 days ago  ░█
- Notifications      26 │    E entry-023           · Not marked     Yours            16 B                19 days ago  ░
- Account               │    E entry-024           · Not marked     Yours            16 B                19 days ago  ░
-                       │    E entry-025           ✓ Encrypted      Yours           251 B                19 days ago  ░
- + Rent servers        │    E entry-026           · Not marked     Yours            16 B                19 days ago  ░
- Guide                 │    E entry-027           · Not marked     Yours            16 B                19 days ago  ░
+ Notifications      26 │    E entry-023           · Not marked     Yours            16 B                19 days ago  ░█
+ Account               │    E entry-024           · Not marked     Yours            16 B                19 days ago  ░█
+                       │    E entry-025           ✓ Encrypted      Yours           251 B                19 days ago  ░█
+ + Rent servers        │    E entry-026           · Not marked     Yours            16 B                19 days ago  ░█
+ Guide                 │    E entry-027           · Not marked     Yours            16 B                19 days ago  ░█
  Support             2 │    E entry-028           · Not marked     Yours            16 B                19 days ago  ░
                        │
 hub.example.test       │  1–50 of 140 ‹ ›

@@ -28,6 +28,8 @@
   "facts.accessValue": "Privado: solo tú",
   "facts.notes": "Notas",
   "facts.notesValue": "Un dato de ancho completo ocupa las dos columnas debajo de la cuadrícula.",
+  "star.label": "Dar una estrella",
+  "star.named": "Dar una estrella, {{n}} estrellas",
   "sec.bands": "Barras",
   "sec.bandsDesc": "Una frase sobre toda la página (40 px) o toda la tabla (36 px), con una o dos acciones. Color neutro para información y un tono distintivo solo para advertencias y peligro. Nunca azul.",
   "band.stale": "Se muestran los datos leídos a las 12:03.",

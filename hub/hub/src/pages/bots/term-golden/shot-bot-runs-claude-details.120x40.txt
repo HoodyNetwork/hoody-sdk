@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Bots  Esc
  Computers             │  Chief  ! 1 task needs approval · 1 working                        [Settings] [✓ Details] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Claude Code · haiku · Allow everything · Off
+ Files                 │  SG atlas [Where this Bot lives]  Claude Haiku · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │    2 GB.
- Demo                  │
- Vault                 │    │ i Conversation compacted                                                  19 days ago
-                       │    │ Earlier messages were summarized to make room in this conversation.
-On atlas ▾             │    │ ▸ Advanced details
- Programs              │
- Schedules             │                                                           Direct message 19 days ago [Copy]
- Scripts               │                                            Do that, but ask me before restarting anything.
- Logs                  │
- Tunnels               │    │ ✗ Something failed                                                        19 days ago
- Notes                 │    │ Claude Code is not logged in on the Bot's computer. Log Claude Code in on the Bot's
- AI    Waiting for you │    │ computer (run claude auth login there), then send it again. Anything it did earlier
- VMs                   │    │ in this turn may have gone through: check before repeating it.
-                       │    │ ▸ Advanced details
-                       │
-                       │    │ ✗ Something failed                                                        19 days ago
-                       │    │ Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn    █
-                       │    │ did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, or        █
-                       │    │ switch the Bot to Hoody AI models in Settings, under Model, and restart its             █
-Account                │    │ conversation. Then send it again. Anything it did earlier in this turn may have gone    █
- Plans & Billing       │    │ through: check before repeating it.                                                     █
- Referrals             │    │ ▸ Advanced details                                                                      █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │                                                           Direct message 19 days ago [Copy]
+ Demo                  │                                            Do that, but ask me before restarting anything.
+ Vault                 │
+                       │    │ i Not answered                                                            19 days ago
+On atlas ▾             │    │ Claude was not ready, so this message was not answered.
+ Programs              │    │ ▸ Advanced details
+ Schedules             │
+ Scripts               │    │ ✗ Something failed                                                        19 days ago
+ Logs                  │    │ Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn
+ Tunnels               │    │ did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, then
+ Notes                 │    │ send it again. Or choose another model in the Bot's settings. Anything it did earlier
+ AI    Waiting for you │    │ in this turn may have gone through: check before repeating it.
+ VMs                   │    │ ▸ Advanced details
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+                       │    │  Chief asks for your OK                                                              │
+                       │    │ For the task: Draft reply to a reader                                                │
+                       │    │                                                                                      │
+                       │    │ Run a command that changes files in the shop repository                              │  █
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+Account                │    │ ▸ Why am I asked?                                                                    │  █
+ Plans & Billing       │    │ The live conversation is unavailable                                                 │  █
+ Referrals             │    │ [Open task]                                                                          │  █
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ API                   │    … 1 task needs approval · 1 working                                                       █
+ Notifications      26 │                                                                                              █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

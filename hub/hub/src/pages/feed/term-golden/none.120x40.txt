@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Feed                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Feed  BETA
+ Computers             │
+ Files                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Bots                  │  │ ⇗ Open the web Hub to answer the Feed's questions.                                        │
+ Email               3 │  │ Open the Feed on the web:                                                                 │
+ Domains               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/feed                                  │
+ Board                 │  │ [c Copy link] [r QR code]                                                                 │
+ Demo                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │
+                       │
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

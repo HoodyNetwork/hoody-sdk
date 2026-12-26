@@ -1,10 +1,12 @@
 // Vitest: a reset, forget, purge or Delete confirm acts on the Bot it was opened for. The view refreshes while the confirm is
 // open; a Bot replaced under the same id since then (the view reads a new uid) must not be the one acted on, so the change sends
 // the uid the confirm opened with (expect_uid) and the agent refuses it. The control: with no replacement, that is the view's uid.
-import { act, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { CoreQueryProvider } from '@core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as dataModule from './data';
 import page from './page';
+import { sayDraftHeld, useJoinDraft } from './sayDrafts';
 import strings from './strings.en.json';
 
 // `swap`: a uid the view reads in place of the Bot's own (its replacement), or null. `seen`: each Bot's own uid as read.
@@ -68,8 +70,13 @@ describe('a confirm acts on the Bot it was opened for', () => {
     await screen.findByRole('alertdialog', { name: /Delete Chief/ });
     const own = spy.seen.get(CHIEF);
     expect(own).toBeTruthy();
+    const { result } = renderHook(() => useJoinDraft(CHIEF, own ?? ''), { wrapper: CoreQueryProvider });
+    act(() => result.current('Words nobody sent'));
+    expect(sayDraftHeld()).toBe(true);
     await pressDelete();
     expect(lastSent()?.vars).toMatchObject({ action: 'delete', uid: own });
+    // The Bot is gone, and the words for it with it: no box can show them again.
+    await waitFor(() => expect(sayDraftHeld()).toBe(false));
   }, 30000);
 
   it('Delete sends the uid the confirm opened with, not a replacement the view read since', async () => {

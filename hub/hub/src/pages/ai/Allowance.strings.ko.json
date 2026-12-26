@@ -1,4 +1,6 @@
 {
+  "live.title": "실시간 상태",
+  "live.help": "Bot이 지금 하는 일과 대략 걸리는 시간을 짧은 문구로 보여줘요. 문구를 고르기 위해 작업 제목, 도구 이름, 파일 종류, 개수와 시간을 Hoody의 결정 모델에 보낼 수 있지만 메시지, 파일 내용, 명령어, 주소는 절대 보내지 않아요.",
   "credit.loading": "AI 크레딧을 읽는 중…",
   "credit.separate": "유료 AI는 AI 크레딧을 사용해요. 잔액을 충전하면 이와 별도로 지갑에 추가돼요.",
   "empty.reading": "아직 표시할 서버 제공량이 없어요.",
@@ -18,7 +20,7 @@
   "credit.button": "AI 크레딧 충전",
   "credit.why": "아직 이용할 수 없어요. AI 크레딧은 도입 예정이에요. 지금 AI를 더 많이 쓰려면 더 큰 서버 요금제를 선택하세요.",
   "aiu.lane.chat": "채팅",
-  "aiu.lane.decisions": "빠른 결정",
+  "aiu.lane.decisions": "제목과 간단한 확인",
   "aiu.lane.search": "웹 검색",
   "aiu.lane.speech": "음성",
   "aiu.lane.transcription": "음성 텍스트 변환",

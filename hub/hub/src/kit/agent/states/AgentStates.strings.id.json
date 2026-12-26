@@ -14,7 +14,7 @@
   "st.retryNow": "Coba lagi sekarang",
   "st.keptWaiting": "Tetap terbuka selama Hub terbuka. Dibatalkan sekitar 5 menit setelah terakhir ditahan",
   "st.show": "Tampilkan",
-  "st.sendUnknown": "Tindakan ini mungkin berhasil. Hasilnya diperiksa dan tindakan tidak pernah dikirim ulang",
+  "st.sendUnknown": "Tindakan ini mungkin sudah berhasil. Hasilnya diperiksa dan tindakan tidak pernah dikirim ulang",
   "st.checkAgain": "Periksa lagi",
   "st.dismiss": "Hentikan pelacakan",
   "st.notSentText": "Tidak terkirim. Tidak ada yang dijalankan. Teks Anda masih ada di halaman ini",

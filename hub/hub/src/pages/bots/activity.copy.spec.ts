@@ -71,6 +71,19 @@ for (const [name, url, sel, state] of PLACES) {
     await page.mouse.move(2, 2);
     await messages.first().locator('[data-message-copy] button').focus();
     expect((await measure(page, sel)).rows[0]!.shown, 'with the keyboard on it').toBe(true);
+    // The drawing (not its button) stands on the edge of the words, the same for the person's message and for the answer.
+    const edges = await page.evaluate((q) => {
+      const left = (el: Element) => el.getBoundingClientRect().left;
+      const off = [...document.querySelectorAll(q)].flatMap((el) => {
+        const icon = el.querySelector('[data-message-copy="under"] svg path');
+        return icon ? [left(icon) - left(el)] : [];
+      });
+      const feet = [...document.querySelectorAll('#hub-main button[aria-label="Copy"]:first-child')].filter((b) => !b.closest('[data-message-copy], figure, pre'));
+      return { off: [...off, ...feet.map((b) => left(b.querySelector('svg path')!) - left(b.parentElement!))], under: off.length };
+    }, sel);
+    if (state) expect(edges.under, 'every message has its Copy under it').toBe(rest.rows.length);
+    expect(edges.off.length).toBeGreaterThan(0);
+    for (const px of edges.off) expect(Math.abs(px), 'px from the edge of the words').toBeLessThanOrEqual(1);
   });
 
   test(`${name}, on touch: Copy always shows, is 44 px to press and covers nothing`, async ({ browser }) => {
@@ -103,15 +116,11 @@ for (const [name, url, sel, state] of PLACES) {
     }), sel);
     if (state) expect(gaps.length).toBeGreaterThan(0);
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
-    // One left edge: the icon's lines start where the message does. At the end of a sender line they end where it does, but for
-    // the icon's empty rim (2 px there), which stays inside: past the edge it would let the messages scroll sideways.
+    // One left edge: the icon's lines start where the message does.
     const off = await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].flatMap((el) => {
       const copy = el.querySelector('[data-message-copy="under"]');
       if (!copy) return [];
-      const icon = copy.querySelector('svg path')!.getBoundingClientRect();
-      const row = el.getBoundingClientRect();
-      const atStart = copy.getBoundingClientRect().left - row.left < 1;
-      return [atStart ? Math.abs(icon.left - row.left) : Math.max(0, Math.abs(row.right - icon.right - 1))];
+      return [Math.abs(copy.querySelector('svg path')!.getBoundingClientRect().left - el.getBoundingClientRect().left)];
     }), sel);
     // Under an answer in an AI chat Copy is the first control of the answer's foot.
     if (!state) off.push(...await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#hub-main button[aria-label="Copy"]:first-child')]
@@ -136,16 +145,14 @@ for (const [name, url, sel, state] of PLACES) {
 const fileTaps = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-activity] li[data-copy-host] > [data-message-copy]')].map((box) => {
   const copy = box.querySelector<HTMLElement>('button')!;
   const files = box.previousElementSibling as HTMLElement;
-  const line = box.getBoundingClientRect().top < files.getBoundingClientRect().top; // in the sender line, not under the message
   for (const list of files.querySelectorAll<HTMLElement>('ul')) list.style.display = 'none';
   const buttons = [...files.querySelectorAll<HTMLElement>('button')].filter((b) => b.offsetWidth > 0);
-  for (const b of buttons) b.parentElement!.style.justifyContent = line ? 'flex-end' : 'flex-start';
+  for (const b of buttons) b.parentElement!.style.justifyContent = 'flex-start';
   copy.scrollIntoView({ block: 'center' });
   const c = copy.getBoundingClientRect();
   const at = buttons.map((b) => ({ b, r: b.getBoundingClientRect() }));
   const icon = copy.querySelector('svg')!.getBoundingClientRect();
   return {
-    line,
     meets: at.filter(({ r }) => r.left < c.right - 4 && c.left < r.right - 4 && r.top < c.bottom - 4 && c.top < r.bottom - 4).length,
     lost: at.flatMap(({ b, r }) => [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3], [r.right - 3, r.bottom - 3]]
       .filter(([x, y]) => !b.contains(document.elementFromPoint(x!, y!)))).length,
@@ -153,18 +160,17 @@ const fileTaps = (page: Page) => page.evaluate(() => [...document.querySelectorA
   };
 }));
 
-test('on touch, a file\'s own buttons keep their taps where Copy reaches them, under a message and in its sender line', async ({ browser }) => {
+test('on touch, a file\'s own buttons keep their taps where Copy reaches them', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   const seen: Awaited<ReturnType<typeof fileTaps>> = [];
-  // A person's message with files (Copy under it), then a reply of files only with a row close under it (Copy in its line).
+  // A person's message with files, then a reply of files only with a row close under it.
   for (const state of ['botFiles', 'botFileDeliveryUnknown']) {
     await gotoHub(page, BOT, { state });
     await expect(page.locator('[data-activity] li[data-copy-host] > [data-message-copy]').first()).toBeVisible();
     seen.push(...await fileTaps(page));
   }
-  expect(seen.filter((r) => !r.line && r.meets > 0).length, 'met under a message').toBeGreaterThan(0);
-  expect(seen.filter((r) => r.line && r.meets > 0).length, 'met in a sender line').toBeGreaterThan(0);
+  expect(seen.filter((r) => r.meets > 0).length, 'met under a message').toBeGreaterThan(1);
   expect(seen.map((r) => ({ lost: r.lost, icon: r.icon }))).toEqual(seen.map(() => ({ lost: 0, icon: true })));
   await ctx.close();
 });

@@ -229,7 +229,6 @@
   "why.instant.line": "예약 주문은 더 오래 걸려요",
   "row.computers": "컴퓨터",
   "row.vms.value": "지원되는 머신에서 KVM 사용",
-  "show.specs": "전체 하드웨어 사양",
   "show.track": "예약을 열면 인도 상세 정보와 영수증을 볼 수 있어요.",
   "show.bare": "컴퓨터 수천 대를 물리 서버 한 대에 만드세요",
   "show.vms": "동시에 실행할 수 있는 Hoody 컴퓨터 수는 하드웨어 성능과 작업 부하에 따라 달라져요.",

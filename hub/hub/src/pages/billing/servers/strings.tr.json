@@ -239,7 +239,6 @@
   "why.instant.line": "Ön siparişler daha uzun sürer",
   "row.computers": "Bilgisayarlar",
   "row.vms.value": "Desteklenen makinelerde KVM ile",
-  "show.specs": "Tam donanım ayrıntıları",
   "show.track": "Teslimat ayrıntıları ve makbuz için bir rezervasyon açın.",
   "show.bare": "Tek bir fiziksel sunucuda binlerce bilgisayar oluşturun",
   "show.vms": "Aynı anda kaç Hoody bilgisayarı çalıştırabileceğiniz donanıma ve iş yükünüze bağlıdır.",

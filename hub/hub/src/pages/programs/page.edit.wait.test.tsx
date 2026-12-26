@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { programLock } from '@core';
+import { chooseComputer, fixtureWorld, programLock } from '@core';
 import { CHANGE_STORE_KEY } from '@core/change-store';
 import * as C from '@core/changes';
 import { snapshot } from '@core/ctx';
@@ -18,6 +18,14 @@ import page from './page';
 import { sandboxRoutes } from './sandbox/routes';
 import strings from './strings.en.json';
 
+const world = vi.hoisted(() => ({
+  /** While set, reads of program 1 wait for it. */
+  gate: null as null | Promise<void>,
+  /** The stored command of program 1. */
+  command: 'node server.js',
+  /** The computers an edit of program 1 was sent to. */
+  sends: [] as (string | undefined)[],
+}));
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
   return {
@@ -27,10 +35,22 @@ vi.mock('@core', async (orig) => {
       const overview = real.reply(routes.overview, () => real.answers.ok({ ...many, programs: (many.programs ?? []).map((p) => (String(p.id) === '1' ? { ...p, name: 'web' } : p)) }));
       const program = real.reply(
         sandboxRoutes.program,
-        () => real.answers.ok({ success: true, program: { id: 1, name: 'web', command: 'node server.js', user: 'user', enabled: true, boot: true, hoody_kit: false } }),
+        async () => {
+          if (world.gate) await world.gate;
+          return real.answers.ok({ success: true, program: { id: 1, name: 'web', command: world.command, user: 'user', enabled: true, boot: true, hoody_kit: false } });
+        },
         { when: (req) => /\/programs\/1(?:\?.*)?$/.test(req.path) },
       );
-      return real.bootFixtureCore({ ...o, rules: [overview, program, ...(o.rules ?? [])] });
+      const edit = real.reply(
+        sandboxRoutes.edit,
+        (req) => {
+          world.sends.push(req.target?.container.id);
+          world.command = (req.body as { command?: string }).command ?? world.command;
+          return real.answers.ok({ success: true, program: { id: 1, name: 'web' } });
+        },
+        { when: (req) => /\/programs\/edit\/1(?:\?.*)?$/.test(req.path) },
+      );
+      return real.bootFixtureCore({ ...o, rules: [overview, program, edit, ...(o.rules ?? [])] });
     },
   };
 });
@@ -94,6 +114,9 @@ beforeEach(() => {
   opsStore.reset();
   removeStore.reset();
   editStore.reset();
+  world.gate = null;
+  world.command = 'node server.js';
+  world.sends = [];
 });
 afterEach(async () => { for (const o of outs.splice(0)) o(); for (let i = 0; i < 50; i++) await Promise.resolve(); });
 
@@ -130,5 +153,52 @@ describe('programs: an open Edit drawer when another change of the program start
     await openEdit();
     await stopOutInA();
     await waitFor(() => expect(screen.queryByDisplayValue('node server.js')).toBeNull());
+  }, SLOW);
+
+  it('changed elsewhere and another change running: what is stored now is in sight, above the fields, before anything typed takes it away', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer, command } = await openEdit();
+    await retype(command, 'node app.js');
+    world.command = 'node theirs.js';
+    let open!: () => void;
+    world.gate = new Promise<void>((r) => { open = r; });
+    await userEvent.click(saveOf(drawer));
+    await stopOutInA();
+    world.gate = null;
+    await act(async () => { open(); });
+    const line = await within(drawer).findByText(strings['ed.changed'].replace('{{name}}', 'web').replace('{{now}}', 'node theirs.js'));
+    expect(line.closest('footer')).toBeNull();
+    expect(within(drawer).getAllByText(WAITS).length).toBeGreaterThan(0);
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+});
+
+describe('programs: a Save pressed before the switch to another computer', () => {
+  const [A, B] = fixtureWorld.computers;
+  /** Save is pressed and its read of the program is still out when another computer is shown. Answers once the read ends. */
+  async function saveThenSwitch(between: () => Promise<unknown>) {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    act(() => void chooseComputer(A!));
+    const { drawer, command } = await openEdit();
+    await retype(command, 'node app.js');
+    let open!: () => void;
+    world.gate = new Promise<void>((r) => { open = r; });
+    await userEvent.click(saveOf(drawer));
+    await between();
+    act(() => void chooseComputer(B!));
+    await waitFor(() => expect(screen.queryByDisplayValue('node app.js')).toBeNull());
+    world.gate = null;
+    await act(async () => { open(); });
+    await pause(300);
+  }
+
+  it('goes to the computer it was pressed on, once', async () => {
+    await saveThenSwitch(async () => undefined);
+    expect(world.sends).toEqual([A!.id]);
+  }, SLOW);
+
+  it('is not sent when a Stop of the program began on that computer meanwhile', async () => {
+    await saveThenSwitch(stopOutInA);
+    expect(world.sends).toEqual([]);
   }, SLOW);
 });

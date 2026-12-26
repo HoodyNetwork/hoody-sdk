@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots › Site Guard
+ Site Guard   Good first Bot    Not tested yet                           + Add
+ Tells you when your website is down, and when it is back.
+ What it may touch
+  Reads public web pages
+  Keeps files in its own folder
+ ◷ Runs on a timer, also while you are away
+  No sign-in needed
+ ▷ Runs its programs without asking you each time
+
+ What it is told not to do
+ × Send anything to anyone but you
+ × Sign in or fill in a form on the website                                   █
+ These are instructions, not locks. Nothing checks them unless you set up a   █
+ limits checker.                                                              █
+ ── Details ──────────────────────────────────────────────────────────────────█
+ Everything it is made with, for whoever wants to read it.                    █
+ Its job  Watches one website and speaks up only when something is wrong or   █
+          right again.
+ Version  1.0.0, by Hoody.
+
+ ▾ Instructions
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

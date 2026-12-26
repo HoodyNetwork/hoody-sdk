@@ -80,6 +80,7 @@
   "tile.fill": "破線の枠と背景色が付き、内容が縦に並ぶタイル",
   "tile.plain": "枠だけで中央揃え",
   "problems.title": "コードの確認で見つかった問題",
+  "stateRow.title": "状態のある行",
   "problems.label": "問題",
   "problems.labelPlain": "問題（読み取り専用）",
   "problems.notDefined": "「fetch」が定義されていません",

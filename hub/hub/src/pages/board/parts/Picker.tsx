@@ -97,6 +97,7 @@ import { BrowserForm } from './BrowserForm';
 import { browserUp, startBrowser } from './browserStart';
 import { OUTSIDE_BROWSER, framedHere, openOutside, outsideHost } from './outside';
 import { VmCard, vmRowDesc } from './VmCard';
+import type { OnDirty } from './formDirty';
 import { SshForm, type SshPrefill } from './SshForm';
 import type { Power } from './lifecycle';
 import { HeldCard, type HeldFromLink } from './Tile';
@@ -142,6 +143,9 @@ export interface PickerProps {
   roomy?: boolean;
   /** Removing one Recent entry and clearing them all. Left out: Recent shows picks only. */
   onRecent?: { drop: (t: TileRef) => void; clear: () => void };
+  /** A form of several fields (SSH, a browser with options, a new page) was filled in, or is no longer: what holds the picker open asks
+   *  before it closes. One function for as long as the picker shows. */
+  onDirty?: OnDirty;
 }
 
 /** A pick's view the person did not choose: `startView`, the program's start view, which the picker gives every pick of
@@ -154,15 +158,16 @@ const OFFERED = TILE_PROGRAMS.flatMap((p) => { const view = startView(CATALOG, p
 // A Browser pick uses the full display. Its tile menu opens the kit’s Fit and Viewport controls.
 const viewOf = (p: TileProgram): string | undefined => OFFERED.find((o) => o.program === p)?.view;
 
-const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'files', browser: 'browser', code: 'scripts', sqlite: 'database', notes: 'hoody-notes' };
+const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'kit-files', browser: 'browser', code: 'kit-code', sqlite: 'kit-sqlite', notes: 'kit-notes' };
 
 /** `state` marks a computer's row: the Hub's computer row (its letter in `color`, `desc` where it runs, its state in words). */
 interface Row { id: string; name: string; meta?: string; state?: ComputerShownState; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean }
 /** The kinds a computer's step shows one at a time ('all': every kind's hits while searching). */
 type BrowseTab = 'all' | 'programs' | 'ports' | 'bots' | 'addresses' | 'apps' | 'recent' | 'github';
+const BROWSE_ICON: Record<BrowseTab, IconName> = { all: 'search', programs: 'programs', ports: 'port', bots: 'bot', addresses: 'link', apps: 'apps', recent: 'history', github: 'github' };
 interface Group { title?: string; rows: Row[]; cat?: BrowseTab; key?: string }
 
-export function Picker({ computers, failed, complete = true, error, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, roomy }: PickerProps) {
+export function Picker({ computers, failed, complete = true, error, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, roomy, onDirty }: PickerProps) {
   const t = useT();
   const listId = useId();
   const [step, setStep] = useState<PickerStep>(start?.step ?? 'computer');
@@ -360,7 +365,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       const list = (computers ?? []).filter((c) => matchesSearch([c.name], q));
       const rec = q ? [] : recents.slice(0, 5).filter((r) => computers?.some((c) => c.id === r.computer));
       return [
-        ...(typedUrl ? [{ key: 'typed', title: t('picker.web'), rows: [{ id: 'u:typed', name: outsideTo(typedUrl) ? t('picker.openOutside', { host: outsideTo(typedUrl)!.host, computer: outsideTo(typedUrl)!.pc.name }) : t('picker.openUrl', { url: typedUrl }), icon: 'globe' as IconName, act: () => openWeb(typedUrl) }] }] : []),
+        ...(typedUrl ? [{ key: 'typed', title: t('picker.web'), rows: [{ id: 'u:typed', name: outsideTo(typedUrl) ? t('picker.openOutside', { host: outsideTo(typedUrl)!.host, computer: outsideTo(typedUrl)!.pc.name }) : t('picker.openUrl', { url: typedUrl }), icon: 'link' as IconName, act: () => openWeb(typedUrl) }] }] : []),
         ...(rec.length ? [{ key: 'recent', title: t('picker.recent'), rows: [
           ...rec.map((r): Row => ({ id: 'r:' + r.computer + r.program + r.session, name: t('tile.name', { program: r.program, session: r.session }), desc: t('tile.label', { name: t('program.' + r.program), computer: nameOf(r.computer) }), icon: PROGRAM_ICON[r.program], act: () => onPick(r), ...(onRecent ? { remove: () => onRecent.drop(r) } : {}) })),
           // Clear is an option of the list (a listbox holds options only), after the picks.
@@ -368,7 +373,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         ] }] : []),
         { key: 'computers', title: q ? t('picker.computersOf', { n: list.length, count: computers?.length ?? 0 }) : t('picker.computersCount', { count: computers?.length ?? 0 }), rows: list.map((c) => ({ id: 'c:' + c.id, name: c.name, state: computerShownState(c), meta: stateWord(computerShownState(c)), desc: placeOf(c), ...(c.color ? { color: c.color } : {}), kit: true, act: () => { setComputerId(c.id); go('program'); } })) },
         // With no computer to choose, a web tile (tied to none) is still a pick here; otherwise it is at step 2.
-        ...(!programsOnly && !computers?.length ? [{ key: 'other', title: t('picker.other'), rows: [{ id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'globe' as IconName, act: () => { setExtFrom(null); go('link'); } }] }] : []),
+        ...(!programsOnly && !computers?.length ? [{ key: 'other', title: t('picker.other'), rows: [{ id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'link' as IconName, act: () => { setExtFrom(null); go('link'); } }] }] : []),
       ];
     }
     if (step === 'link' || step === 'name' || step === 'ssh' || step === 'notesLink' || step === 'app' || step === 'browser' || step === 'extensionId' || step === 'vm') return [{ rows: [] }];
@@ -398,7 +403,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       const list = Array.isArray(codeExt.rows) ? codeExt.rows.filter((e) => matchesSearch([e.name, e.publisher, e.id], q)) : [];
       return [{
         rows: [
-          ...list.map((e) => ({ id: 'e:' + e.id, name: e.name, desc: e.publisher, meta: e.note ? t('picker.ext.' + e.note) : undefined, icon: 'scripts' as IconName, act: () => pickExtension(computer, e.id, e.name) })),
+          ...list.map((e) => ({ id: 'e:' + e.id, name: e.name, desc: e.publisher, meta: e.note ? t('picker.ext.' + e.note) : undefined, icon: 'extension' as IconName, act: () => pickExtension(computer, e.id, e.name) })),
           // Typing an id stays possible whatever the list says (still reading, failed, empty, or the one not listed).
           { id: 'e:other', name: t('picker.extensionOther'), desc: t('picker.extensionOtherDesc'), icon: 'pen' as IconName, act: () => go('extensionId') },
         ],
@@ -408,7 +413,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       if (!computer) return [{ rows: [] }];
       return [{
         rows: [
-          { id: 'n:whole', name: t('picker.notes.whole'), desc: t('picker.notes.wholeDesc'), icon: 'hoody-notes' as IconName, act: () => pickTile(computer, 'notes', 1, undefined, null, true) },
+          { id: 'n:whole', name: t('picker.notes.whole'), desc: t('picker.notes.wholeDesc'), icon: 'kit-notes' as IconName, act: () => pickTile(computer, 'notes', 1, undefined, null, true) },
           ...(running ? [{ id: 'n:page', name: t('picker.notes.page'), desc: t('picker.notes.pageDesc'), icon: 'notes' as IconName, act: () => go('notebook') }] : []),
           { id: 'n:link', name: t('picker.notes.link'), desc: t('picker.notes.linkDesc'), icon: 'link' as IconName, act: () => go('notesLink') },
           // A new page created in this computer's Notes, then added as its page tile (NotesNew).
@@ -455,11 +460,11 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       // More: one of the editor's extensions on its own (a running computer); Virtual machine: what this
       // computer's server allows, running or not, nothing launches from it yet. (The chats are under Agent.)
       const more: Row[] = programsOnly ? [] : [
-        ...(isRunning ? [{ id: 'a:extension', name: t('picker.extension'), desc: t('picker.extensionDesc'), icon: 'scripts' as IconName, act: () => { setProgram(undefined); go('extension'); } }] : []),
-        { id: 'a:vm', name: t('picker.vm'), desc: vmRowDesc(computer.vm, t), icon: 'server' as IconName, act: () => { setProgram(undefined); go('vm'); } },
+        ...(isRunning ? [{ id: 'a:extension', name: t('picker.extension'), desc: t('picker.extensionDesc'), icon: 'extension' as IconName, act: () => { setProgram(undefined); go('extension'); } }] : []),
+        { id: 'a:vm', name: t('picker.vm'), desc: vmRowDesc(computer.vm, t), icon: 'hoody-kit' as IconName, act: () => { setProgram(undefined); go('vm'); } },
       ];
       const external: Row[] = programsOnly ? [] : [
-        { id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'globe' as IconName, act: () => { setExtFrom(handleOf(computer)); go('link'); } },
+        { id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'link' as IconName, act: () => { setExtFrom(handleOf(computer)); go('link'); } },
         // ssh runs from a running computer: this one, chosen in the form.
         ...(isRunning ? [{ id: 'o:ssh', name: t('picker.ssh'), desc: t('picker.sshDesc'), icon: 'terminal' as IconName, act: () => { setExtFrom(handleOf(computer)); go('ssh'); } }] : []),
       ];
@@ -467,7 +472,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       const all: Group[] = [
         programsOnly ? progs : { ...progs, title: t('picker.kit'), cat: 'programs', key: 'kit' },
         { title: t('picker.more'), rows: more, cat: 'programs', key: 'more' },
-        { title: t('picker.ports'), cat: 'ports', key: 'ports', rows: ports.map((x) => ({ id: 'h:' + x.port, name: t('tile.port', { port: x.port }), desc: x.name || t('picker.portDesc'), icon: 'link' as IconName, act: () => onPick({ ...at, protocol: 'http' as const, port: x.port }) })) },
+        { title: t('picker.ports'), cat: 'ports', key: 'ports', rows: ports.map((x) => ({ id: 'h:' + x.port, name: t('tile.port', { port: x.port }), desc: x.name || t('picker.portDesc'), icon: 'port' as IconName, act: () => onPick({ ...at, protocol: 'http' as const, port: x.port }) })) },
         { title: t('picker.scripts'), cat: 'ports', key: 'scripts', rows: scripts.map((path) => ({ id: 'x:' + path, name: path, desc: t('picker.scriptDesc'), icon: 'scripts' as IconName, act: () => onPick({ ...at, protocol: 'exec' as const, port: 1, path }) })) },
         { title: t('picker.bots'), rows: botRows, cat: 'bots', key: 'bots' },
         { title: t('picker.external'), rows: external, cat: 'addresses', key: 'external' },
@@ -914,7 +919,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   ) : !complete ? (
     <Notice>{t('picker.partial')}</Notice>
   ) : (
-    <FreePlanAvailability compact title={t('picker.noneAll')}><EmptyState
+    <FreePlanAvailability size="sm" accent={false} title={t('picker.noneAll')}><EmptyState
       size="sm"
       icon="computer"
       title={realmName === null ? t('picker.noneAll') : t('picker.none', { realm: realmName })}
@@ -1013,7 +1018,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     if (railVariant && !phone) {
       return (
           <div className={s.browseRail}>
-            <SideTabs<BrowseTab> label={t('browse.kinds')} items={railKinds.map((k) => ({ id: k.id, label: searching ? t('browse.tabCount', { label: label(k), count: k.count }) : label(k) }))} value={step === 'app' ? 'apps' : cur} onChange={pick} />
+            <SideTabs<BrowseTab> label={t('browse.kinds')} items={railKinds.map((k) => ({ id: k.id, icon: BROWSE_ICON[k.id], label: searching ? t('browse.tabCount', { label: label(k), count: k.count }) : label(k) }))} value={step === 'app' ? 'apps' : cur} onChange={pick} />
             {body}
           </div>
       );
@@ -1055,12 +1060,12 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       {step === 'computer' && !framed1 && unread && <div ref={noticeEl}><ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>}
       {step === 'browser' && computer ? (
         running ? (
-          <BrowserForm computer={computer} taken={[1, ...browsersOn(computer.id)]} max={BOARD_BROWSER_IDS[1]} onPick={onPick} onBack={back} mayFocus={opening} />
+          <BrowserForm computer={computer} taken={[1, ...browsersOn(computer.id)]} max={BOARD_BROWSER_IDS[1]} onPick={onPick} onBack={back} mayFocus={opening} onDirty={onDirty} />
         ) : (
           <TileCard hostRef={noticeEl} icon="computer" title={t('browser.stoppedTitle')} body={t('browser.stopped', { computer: computer.name })} actions={<Button variant="ghost" onPress={back}>{t('picker.backStep')}</Button>} />
         )
       ) : step === 'ssh' ? (
-        <SshForm computers={computers} failed={failed} complete={complete} onRetry={onRetry} prefill={extFrom === null && start?.step === 'ssh' ? start.ssh : undefined} {...(extFrom !== null && computerId !== undefined ? { fromId: computerId } : {})} taken={terminalsOn} onPick={onPick} onBack={back} mayFocus={opening} />
+        <SshForm computers={computers} failed={failed} complete={complete} onRetry={onRetry} prefill={extFrom === null && start?.step === 'ssh' ? start.ssh : undefined} {...(extFrom !== null && computerId !== undefined ? { fromId: computerId } : {})} taken={terminalsOn} onPick={onPick} onBack={back} mayFocus={opening} onDirty={onDirty} />
       ) : step === 'vm' && computer ? (
         <VmCard vm={computer.vm ?? 'unknown'} computer={computer} t={t} onBack={back} />
       ) : step === 'vm' && computers !== null ? (
@@ -1081,7 +1086,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         // (only a whole list that answered knows it is gone) and offer the choice again.
         <GoneCard hostRef={noticeEl} failed={failed} error={error} complete={complete} onRetry={onRetry} text={complete ? t(step === 'browser' ? 'picker.browserGone' : 'picker.extensionGone') : t('picker.appUnknown')} t={t} onAgain={() => { headNext.current = true; go('computer'); }} />
       ) : step === 'notesNew' && computer ? (
-        <NotesNew key={computer.id} computer={computer} onAdd={(userId, nodeId, title) => pickPage(computer, userId, nodeId, title)} onBack={back} formRef={focusForm} />
+        <NotesNew key={computer.id} computer={computer} onAdd={(userId, nodeId, title) => pickPage(computer, userId, nodeId, title)} onBack={back} formRef={focusForm} onDirty={onDirty} />
       ) : form ? (
         <form className={s.pickerForm} onSubmit={submit} noValidate ref={focusForm}>
           {step === 'notesLink' && (
@@ -1157,7 +1162,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
           ) : !complete ? (
             <Notice>{t('picker.partial')}</Notice>
           ) : (
-            <FreePlanAvailability compact title={t('picker.noneAll')}><EmptyState
+            <FreePlanAvailability size="sm" accent={false} title={t('picker.noneAll')}><EmptyState
               size="sm"
               icon="computer"
               title={realmName === null ? t('picker.noneAll') : t('picker.none', { realm: realmName })}

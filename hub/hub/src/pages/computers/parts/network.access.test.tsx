@@ -5,7 +5,7 @@
 import { answers, bootFixtureCore, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react';
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react';
 // eslint-disable-next-line no-restricted-imports -- a router harness: the rules table reads the URL; not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isOff } from '@app/testing';
 import { egressRoutes } from '../data';
-import { firewallRoutes } from '../firewall.data';
+import { firewallRoutes, networkSettingRoute } from '../firewall.data';
 import { routes } from '../routes';
 import type { Computer } from '../types';
 import { accessPill, Firewall } from './Firewall';
@@ -43,8 +43,12 @@ const UDP: Wire = { action: 'drop', protocol: 'udp', description: NO_INTERNET_MA
 const PING: Wire = { action: 'drop', protocol: 'icmp4', description: NO_INTERNET_MARK, state: 'enabled' };
 const MAIL: Wire = { action: 'drop', protocol: 'tcp', description: 'No outbound mail', destination_port: '25', state: 'enabled' };
 
-function boot(o: { egress?: unknown[]; fail?: boolean; failAfter?: number; up?: Record<string, unknown> } = {}): { reads: () => number; sent: FixtureRequest[] } {
+/** The computer's own network setting: one that blocks all outgoing traffic, none, a read that fails, or one that never answers. */
+const SETTING = { block: { configured: true, type: 'block', status: 'running' }, none: { configured: false } };
+type SettingNow = 'block' | 'none' | 'fail' | 'wait';
+function boot(o: { egress?: unknown[]; fail?: boolean; failAfter?: number; up?: Record<string, unknown>; setting?: SettingNow; /** A removed rule is gone from the next read. */ removes?: boolean } = {}): { reads: () => number; sent: FixtureRequest[]; turn: (to: SettingNow) => void } {
   let reads = 0;
+  let setting: SettingNow = o.setting ?? 'none';
   const sent: FixtureRequest[] = [];
   const egress = [...(o.egress ?? [])];
   const rules: FixtureRule[] = [
@@ -52,13 +56,19 @@ function boot(o: { egress?: unknown[]; fail?: boolean; failAfter?: number; up?: 
       reads++;
       return o.fail || (o.failAfter !== undefined && reads > o.failAfter) ? answers.refused(503, 'FIREWALL_HOST_UNAVAILABLE') : answers.ok({ statusCode: 200, data: { ingress: [], egress, rule_count: egress.length, max_rules: 500 } });
     }),
+    reply(networkSettingRoute, () => (setting === 'wait' ? new Promise<never>(() => {}) : setting === 'fail' ? answers.refused(403, 'INSUFFICIENT_PERMISSIONS') : answers.ok({ statusCode: 200, data: { computer_id: C.id, ...SETTING[setting] } }))),
     reply(routes.list, () => answers.ok({ data: { computers: [C] } })),
     reply(egressRoutes.upstream, () => answers.ok({ ...(o.up ?? { enabled: false, state: 'direct' }), config_path: '/x' })),
     reply(firewallRoutes.addOut, (r) => { sent.push(r); return answers.ok({ statusCode: 201, data: {} }); }),
-    reply(firewallRoutes.removeOut, (r) => { sent.push(r); return answers.ok({ statusCode: 200, data: {} }); }),
+    reply(firewallRoutes.removeOut, (r) => {
+      sent.push(r);
+      const gone = egress.findIndex((x) => (x as Wire).description === NO_INTERNET_MARK && (x as Wire).protocol === (r.body as Wire).protocol);
+      if (o.removes && gone >= 0) egress.splice(gone, 1);
+      return answers.ok({ statusCode: 200, data: {} });
+    }),
   ];
   bootFixtureCore({ rules });
-  return { reads: () => reads, sent };
+  return { reads: () => reads, sent, turn: (to) => { setting = to; } };
 }
 const mount = (canWrite = true) =>
   render(<QueryClientProvider client={queryClient}><NetworkSummary c={C} /><Firewall c={C} canWrite={canWrite} /></QueryClientProvider>);
@@ -187,6 +197,102 @@ describe('Internet access: words and tone per state', () => {
     const table = await screen.findByRole('table', { name: strings['fw.title'] });
     const note = `${strings['ni.group'].replace('{{count}}', '3')} (${strings['ni.setBy']})`;
     await waitFor(() => expect((table.closest('section') ?? table).textContent).toContain(note));
+  });
+});
+
+describe('Internet access: the computer\'s own network setting', () => {
+  it('a setting that blocks: Blocked in the section and at a glance, with the sentence and the way on; never "can open connections"', async () => {
+    boot({ egress: [MAIL], setting: 'block' });
+    mount();
+    expect(await screen.findByText(fill(strings['ni.setting']))).toBeInTheDocument();
+    expect((await pillOf(strings['ni.blockedState'])).className).toMatch(/\bdanger\b/);
+    expect(screen.queryByText(fill(strings['ni.now.off']))).toBeNull();
+    const glance = await screen.findByRole('group', { name: net['glance.title'] });
+    expect(within(glance).getByText(strings['ni.blockedState'])).toBeInTheDocument();
+    expect(within(glance).queryByText(strings['ni.allowed'])).toBeNull();
+    // No Block action beside the word Blocked.
+    expect(screen.queryByRole('button', { name: opening(strings['ni.blockGo']) })).toBeNull();
+  });
+
+  it('a block of both, the setting and the rules: the rules can still be taken back', async () => {
+    boot({ egress: [MAIL, TCP, UDP, PING], setting: 'block' });
+    mount();
+    expect(await screen.findByText(fill(strings['ni.setting']))).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: opening(strings['ni.allowGo']) })).toBeInTheDocument();
+  });
+
+  it('the rules taken back while the setting still blocks: the note says the rules are gone, never "allowed again"', async () => {
+    boot({ egress: [MAIL, TCP, UDP, PING], setting: 'block', removes: true });
+    mount();
+    await screen.findByText(fill(strings['ni.setting']));
+    await flip();
+    expect(await screen.findByText(strings['ni.done.offSetting'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['ni.done.off'])).toBeNull();
+    expect((await pillOf(strings['ni.blockedState'])).className).toMatch(/\bdanger\b/);
+  });
+
+  it('the rules taken back and no setting: the note says allowed again', async () => {
+    boot({ egress: [MAIL, TCP, UDP, PING], removes: true });
+    mount();
+    await flip();
+    expect(await screen.findByText(strings['ni.done.off'])).toBeInTheDocument();
+    await pillOf(strings['ni.allowed']);
+  });
+
+  it('a setting that cannot be read, and rules that allow it: can\'t tell, never Allowed; read again, the answer', async () => {
+    const h = boot({ egress: [MAIL], setting: 'fail' });
+    mount();
+    expect(await screen.findByText(fill(strings['ni.unknownSetting']))).toBeInTheDocument();
+    await pillOf(strings['ni.unknownState']);
+    expect(screen.queryByText(strings['ni.allowed'])).toBeNull();
+    expect(screen.queryByText(fill(strings['ni.now.off']))).toBeNull();
+    // Blocking stays possible: it holds whatever the setting is.
+    expect(isOff(await screen.findByRole('button', { name: opening(strings['ni.blockGo']) }))).toBe(false);
+    h.turn('none');
+    fireEvent.click(screen.getByRole('button', { name: strings['ni.check'] }));
+    await pillOf(strings['ni.allowed']);
+    expect(screen.queryByText(fill(strings['ni.unknownSetting']))).toBeNull();
+  });
+
+  it('a setting that blocks and only a part of the rules set: Blocked at a glance, "Partly blocked" nowhere; the section counts the rules and offers to finish or remove them', async () => {
+    boot({ egress: [TCP], setting: 'block' });
+    mount();
+    expect(await screen.findByText(fill(strings['ni.setting']))).toBeInTheDocument();
+    expect(await screen.findByText(strings['ni.rulesSet'].replace('{{have}}', '1').replace('{{total}}', '3'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['ni.finish'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['ni.remove'] })).toBeInTheDocument();
+    const glance = await screen.findByRole('group', { name: net['glance.title'] });
+    expect(await within(glance).findByText(strings['ni.blockedState'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['ni.partlyState'])).toBeNull();
+    expect(screen.queryByText(fill(strings['ni.partial']).replace('{{have}}', '1').replace('{{total}}', '3'))).toBeNull();
+  });
+
+  it('until the setting is read, nothing says Allowed', async () => {
+    const h = boot({ egress: [MAIL], setting: 'wait' });
+    mount();
+    await waitFor(() => expect(h.reads()).toBeGreaterThan(0));
+    const glance = await screen.findByRole('group', { name: net['glance.title'] });
+    await waitFor(() => expect(glance).toHaveTextContent('1 of 500'));
+    expect(within(glance).getByText(net['glance.reading'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['ni.allowed'])).toBeNull();
+    expect(screen.queryByText(fill(strings['ni.now.off']))).toBeNull();
+  });
+
+  it('a block that was lifted somewhere else: Check again reads the setting, and the band goes', async () => {
+    const h = boot({ egress: [MAIL], setting: 'block' });
+    mount();
+    await screen.findByText(fill(strings['ni.setting']));
+    h.turn('none');
+    fireEvent.click(screen.getByRole('button', { name: strings['ni.check'] }));
+    await pillOf(strings['ni.allowed']);
+    expect(screen.queryByText(fill(strings['ni.setting']))).toBeNull();
+  });
+
+  it('a setting that blocks, and rules that could not be read: Blocked, with no Block action beside it', async () => {
+    boot({ fail: true, setting: 'block' });
+    mount();
+    await pillOf(strings['ni.blockedState']);
+    expect(screen.queryByRole('button', { name: opening(strings['ni.blockGo']) })).toBeNull();
   });
 });
 

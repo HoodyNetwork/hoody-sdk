@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats  ▌Agents   Automations   Knowledge   Settings
  Computers             │  Agents
- Files                 │  What each agent does and which tools it may use, on atlas. Pick one to
- Bots                  │  see and change it.
+ Files                 │  An agent is a role: what it is good at and which tools it may use.
+ Bots                  │  How do Bots, helpers and agents work together?
  Email               3 │
  Domains               │
- Board                 │  · No agents are defined here.
- Demo                  │    Create an agent with its own instructions for the tasks you do often.
- Vault                 │
-                       │     + New agent
-On atlas ▾             │
+ Board                 │  · No agents yet
+ Demo                  │    Write a role once: what it does and which tools it may use. Then start a
+ Vault                 │    chat with it, or ask a Bot's helper to work as it.
+                       │
+On atlas ▾             │     + New agent
  Programs              │
  Schedules             │
  Scripts               │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  1
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -22,20 +22,29 @@ const idle = {
 } as never;
 
 /** The form as one line of words: a sentence may wrap anywhere. */
-async function draw(cap: KeyAccessCap): Promise<string> {
+async function draw(cap: KeyAccessCap, { rights = true, cols = 120, rows = 60 }: { rights?: boolean; cols?: number; rows?: number } = {}): Promise<string> {
   const t = await drawTest(
-    <CoreQueryProvider><FocusRoot><Box width={120} height={60}><KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} rights accessCap={cap} mint={idle} edit={idle} /></Box></FocusRoot></CoreQueryProvider>,
-    { width: 120, height: 60 },
+    <CoreQueryProvider><FocusRoot><Box width={cols} height={rows}><KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} rights={rights} accessCap={cap} mint={idle} edit={idle} /></Box></FocusRoot></CoreQueryProvider>,
+    { width: cols, height: rows },
   );
   const frame = await t.settle();
   t.renderer.destroy();
-  return frame.replace(/[│┃▌]/g, ' ').replace(/\s+/g, ' ');
+  return frame.replace(/[│┃▌█▀▄░]/g, ' ').replace(/\s+/g, ' ');
 }
 
 test('an agent known to be too old: the form starts on full access and says why', async () => {
   const f = await draw(false);
   expect(f).toContain(words['full.agentOld']);
   expect(f).not.toContain(words['chat.note']);
+});
+
+test('an API that offers no choice: the form says what the key opens, on a small screen too', async () => {
+  for (const [cols, rows] of [[80, 24], [120, 60]] as const) {
+    const f = await draw(null, { rights: false, cols, rows });
+    expect(f, `${cols}x${rows}`).toContain(words.opens);
+    expect(f, `${cols}x${rows}`).not.toContain(words['full.line']);
+  }
+  expect(await draw(true)).not.toContain(words.opens);
 });
 
 test('an agent that takes such keys, did not answer yet or could not be asked: it starts on chat', async () => {

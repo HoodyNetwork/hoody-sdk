@@ -49,3 +49,6 @@ export function navEntries(pages: readonly PageManifest[]): NavEntry[] {
     })
     .sort((a, b) => a.order - b.order || a.page.id.localeCompare(b.page.id));
 }
+
+/** The entries of the terminal's menu: without the pages that work on the web alone. */
+export const termNavEntries = (pages: readonly PageManifest[]): NavEntry[] => navEntries(pages).filter(({ page }) => !page.nav?.webOnly);

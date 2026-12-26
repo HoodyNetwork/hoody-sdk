@@ -104,9 +104,9 @@ describe('the lock screen', () => {
     await typeAndSubmit('111111');
     expect(screen.getByRole('alert').textContent).toBe('Wrong passcode.');
     await typeAndSubmit('111112');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.');
     await typeAndSubmit('111113');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 1 try left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 1 try left before this browser signs out and clears its saved Hub data.');
   });
 
   it('the counts come only from the stored record: an answer whose own count disagrees shows the record\'s, never its own', async () => {
@@ -116,7 +116,7 @@ describe('the lock screen', () => {
     await typeAndSubmit('111111');
     expect(screen.getByRole('alert').textContent).toBe('Wrong passcode.');
     act(() => { eng.set({ tries: { n: 8, until: 0, out: false } }); });
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out and clears its saved Hub data.');
   });
 
   it('a wrong answer with no stored count (the record unreadable): "Wrong passcode." and no countdown of its own', async () => {
@@ -134,7 +134,7 @@ describe('the lock screen', () => {
     render(<LockScreen />);
     await typeAndSubmit('111113');
     expect(unlock().textContent).toBe('Try again in 60:00');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 1 try left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 1 try left before this browser signs out and clears its saved Hub data.');
   });
 
   it('the warning stays after the wait ends: the field and Unlock come back, the tries-left line does not go', async () => {
@@ -143,11 +143,11 @@ describe('the lock screen', () => {
     render(<LockScreen />);
     await typeAndSubmit('111117');
     expect(unlock().textContent).toBe('Try again in 5:00');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.');
     await act(async () => { vi.advanceTimersByTime(300_000); });
     expect(unlock().textContent).toBe('Unlock');
     expect(field().disabled).toBe(false);
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.');
   });
 
   it('a reload after a wait ended keeps the warning from the stored count', () => {
@@ -155,7 +155,7 @@ describe('the lock screen', () => {
     eng.view.tries = { n: 8, until: 900_000, out: false };
     render(<LockScreen />);
     expect(unlock().textContent).toBe('Unlock');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out and clears its saved Hub data.');
   });
 
   it('a reload during a stored wait: the countdown and the disabled field at once, with no check of its own', () => {
@@ -164,7 +164,7 @@ describe('the lock screen', () => {
     render(<LockScreen />);
     expect(unlock().textContent).toBe('Try again in 15:00');
     expect(field().disabled).toBe(true);
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out and clears its saved Hub data.');
     expect(eng.check).not.toHaveBeenCalled();
   });
 
@@ -184,10 +184,10 @@ describe('the lock screen', () => {
     expect(screen.getByRole('alert').textContent).toBe('');
     await act(async () => { eng.set({ tries: { n: 7, until: 1_000_000 + 300_000, out: false } }); });
     expect(unlock().textContent).toBe('Try again in 5:00');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.');
     await act(async () => { eng.set({ tries: { n: 8, until: 1_000_000 + 900_000, out: false } }); });
     expect(unlock().textContent).toBe('Try again in 15:00');
-    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out.');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong passcode. 2 tries left before this browser signs out and clears its saved Hub data.');
     expect(eng.check).not.toHaveBeenCalled();
   });
 

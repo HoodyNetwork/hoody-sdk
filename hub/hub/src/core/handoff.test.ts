@@ -47,6 +47,26 @@ describe('core/handoff', () => {
     expect(readHandoff(C, ID, NOW)).toBeNull();
   });
 
+  it("New Bot's switch, its helpers' model and whether they follow the Bot's travel along; one out of shape is not stored", () => {
+    boot({ realm: R1 });
+    const draft = { ...trip().draft, yolo: false, helpers: 'hoody-ai/hoody-free', follow: true } as Handoff['draft'];
+    expect(writeHandoff(trip({ draft }))).toBe(true);
+    expect(readHandoff(C, ID, NOW)?.draft).toEqual(draft);
+    for (const bad of [{ yolo: 1 }, { helpers: 1 }, { follow: 'yes' }]) expect(writeHandoff(trip({ draft: { ...draft, ...bad } as unknown as Handoff['draft'] })), JSON.stringify(bad)).toBe(false);
+  });
+
+  it("a ready-made Bot's form comes back as it was,without any field of another kind; one out of shape is not stored", () => {
+    boot({ realm: R1 });
+    const draft = { kind: 'readyBot' as const, bot: 'hoody/site-guard', name: null, model: 'claude-code/claude-haiku-5-5', said: { site: { text: 'shop.example' }, when: { text: '', pick: 'ask.week.mon', computer: 'c2' } } };
+    const dirty = { ...draft, token: 'SECRET', said: { ...draft.said, site: { text: 'shop.example', code: 'SECRET' } } };
+    expect(writeHandoff(trip({ dest: 'claude', draft: dirty as unknown as typeof draft }))).toBe(true);
+    expect(raw()).not.toContain('SECRET');
+    expect(readHandoff(C, ID, NOW)?.draft).toEqual(draft);
+    for (const bad of [{ bot: '' }, { name: 3 }, { said: null }, { said: { site: 'x' } }, { said: { site: { text: 'x'.repeat(20_000) } } }, { said: Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`q${i}`, { text: '' }])) }]) {
+      expect(writeHandoff(trip({ draft: { ...draft, ...bad } as unknown as typeof draft })), JSON.stringify(bad).slice(0, 40)).toBe(false);
+    }
+  });
+
   it('a pipe-delimited or otherwise invalid computer id fails the write (the caller says leaving loses what was typed)', () => {
     boot({ realm: R1 });
     for (const computer of ['p1|c1', '', 'a b', 'x'.repeat(65), '__proto__']) {

@@ -4,21 +4,21 @@
  · Make your first Bot
    A Bot is an assistant that works on one of your computers. Tell it what
    you need in your own words.
-    + New Bot   How to connect  What a Bot can do
+    Ready-made Bots   [+ New Bot]  How to connect  What a Bot can do
    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
    or program that speaks HTTP, including OpenAI, Anthropic and MCP
    clients.
+ ── Good first Bots ───────────────────────────────────────────────────────────
+ ┌─────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │  Site Guard                         │ │  Morning Brief                     │
+ │ Tells you when your website is dow… │ │ Your dates, the weather and at mo… │
+ │ Uses AI when there is news, and for │ │ AI once a day                      │
+ │ one short line a week               │ └────────────────────────────────────┘
+ └─────────────────────────────────────┘
 
- Questions
- ▸ What is a Bot, and where does it run?
- ▸ What is the default Bot of a realm?
- ▸ What is a link, and what do keys do?
- ▸ What do Other websites (CORS) and the call limits mean?
- ▸ What does Allow everything do, and what does mixed mean?
- ▸ Who becomes the owner of a chat app, and how do others join?
- ▸ What does the warning that privacy is on mean?
- ▸ What does the Bot read in a group?
- ▸ Which model answers me, and which do the Bot's helpers use?
- ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- ▸ What is the file that Save as HTML makes?
+
+
+
+
+ ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

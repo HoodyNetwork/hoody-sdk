@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents  ▌Automations   Knowledge   Settings
+ Computers             │   Workflows  ▌Loops   TODOs
+ Files                 │  ‹ Loops  Esc
+ Bots                  │  Check CI on main and fix a red build  ● On                              [Run now] [Pause] [⋯]
+ Email               3 │
+ Domains               │
+ Board                 │
+ Demo                  │  In the chat        Keep main green              How far            7 of 50 runs
+ Vault                 │  How often          Every 30 minutes             Spent              $0.04
+                       │  Next run           in 18 minutes                Started            10 hours ago
+On atlas ▾             │  Last run           12 minutes ago
+ Programs              │
+ Schedules             │  How long it lasts  Until its chat closes or the AI on atlas restarts. It is not kept after
+ Scripts               │                     that.
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

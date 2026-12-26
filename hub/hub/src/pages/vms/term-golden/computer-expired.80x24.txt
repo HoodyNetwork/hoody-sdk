@@ -3,22 +3,22 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ━━━━━─────────────────────────────────────────────────────────────────────────
- ── VMs ──────────────────────────────────────────────────────────────────────█
- · atlas has expired.                                                         █
-   Nothing runs on it any more. Pick another                                  █
-   computer in the top bar.                                                   █
-    Open Computers                                                            █
- ── This computer ────────────────────────────────────────────────────────────█
- VMs need a bare-metal server, with KVM on for the computer.                  █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Run VMs on this computer                                             [■ on ] █
- Bare metal · KVM is on for this computer.                                    █
-                                                                              █
-                                                                              █
- Questions                                                                    █
- ▸ What is a VM?                                                              █
- ▸ Why can't my computer run VMs?
- ▸ How do I see a VM's screen?
- ▸ How do I install Windows?
+ ── VMs ───────────────────────────────────────────────────────────────────────
+ · atlas has expired.
+   Nothing runs on it any more. Pick another
+   computer in the top bar.
+    Open Computers
+ ── This computer ─────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer                                              [■ on ]
+ Bare metal · KVM is on for this computer.
+
+
+
+
+
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

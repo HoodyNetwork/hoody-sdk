@@ -3,14 +3,14 @@
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Email                 │
- Domains               │ · A Bot runs on a computer.
- Board                 │   We couldn’t check Free plan availability.
- Demo                  │   Choose a shared plan to get started, or rent a whole server with bare
- Vault                 │   metal.
+ Email                 │ · Get a server for your first Bot
+ Domains               │   We couldn’t check Free plan availability.
+ Board                 │    Get a server   Try again
+ Demo                  │
+ Vault                 │
                        │
-On this computer       │    View shared plans   Bare metal  Add funds  Try again
- Programs              │   Adding funds tops up your wallet. Choose a server separately.
+On this computer       │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │

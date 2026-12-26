@@ -9,6 +9,8 @@ import { renderPage, screen, userEvent, waitFor, type RenderedPage } from '@app/
 import { fixtureWorld } from '@core';
 import kitStates from '@kit/states/strings.en.json';
 import kitStrings from '@kit/strings.en.json';
+// eslint-disable-next-line no-restricted-imports -- the shell's own words, to find its state, not page code
+import shellStrings from '@shell/strings.en.json';
 import page from './page';
 import agentStrings from './agents/strings.en.json';
 import todoStrings from './auto/todos/List.strings.en.json';
@@ -106,16 +108,16 @@ describe('under All realms the one-realm AI lists follow the computer\'s own rea
     expect(screen.getByText(wfStrings['wf.desc'])).toBeInTheDocument();
   });
 
-  it('Workflows with no current computer: the page does not ask for a realm, and its list read is made, never left waiting disabled', async () => {
-    // The realm question needs a current computer; without one the page is as before, so the list read must not be
-    // switched off (a switched-off read with no answer is a skeleton that never ends).
-    const { queryClient } = await renderPage(page, { path: '/ai/auto/workflows', realm: 'all', computer: false });
-    await waitFor(() => expect(queryClient.getQueryCache().getAll().some((q) => q.queryKey.includes('workflows'))).toBe(true), SLOW);
-    await waitFor(() => expect(readsInFlight(queryClient)).toBe(0), SLOW);
-    const parked = queryClient.getQueryCache().getAll().filter((q) => q.queryKey.includes('workflows') && q.state.status === 'pending' && q.state.fetchStatus === 'idle');
-    expect(parked.map((q) => JSON.stringify(q.queryKey))).toEqual([]);
-    expect(screen.queryByText(wfStrings['wf.allRealms.title'])).toBeNull();
-  });
+  for (const c of CASES) {
+    it(`${c.name} with no current computer: the page says so under its own title, asks for no realm, and never shows a list that loads without end`, async () => {
+      const { queryClient } = await renderPage(page, { path: c.path, realm: 'all', computer: false });
+      expect(await screen.findByText(shellStrings['cr.none.title'], {}, SLOW)).toBeInTheDocument();
+      await waitFor(() => expect(readsInFlight(queryClient)).toBe(0), SLOW);
+      expect(screen.queryByText(c.title)).toBeNull();
+      expect(screen.queryByRole('table', { name: c.table })).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  }
 
   for (const c of CASES) {
     it(`${c.name}: with one realm the list reads and shows its rows (no realm question)`, async () => {

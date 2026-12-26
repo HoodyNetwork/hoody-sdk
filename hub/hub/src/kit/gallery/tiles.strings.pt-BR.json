@@ -1,0 +1,8 @@
+{
+  "title": "Blocos do dashboard",
+  "subtitle": "Todos os tipos de bloco, com valores de exemplo",
+  "states": "Blocos sem valor",
+  "statesSubtitle": "Carregando, vazio, não conectado e todo tipo de problema",
+  "boardSubtitle": "Em um dashboard próprio",
+  "homeSubtitle": "No Início, entre os cartões do Hub"
+}

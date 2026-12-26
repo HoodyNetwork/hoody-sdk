@@ -18,7 +18,7 @@
  Sites see the exit, not you. A change applies to everyone who uses
  atlas's proxy.
                                   Exit
-                                    atlas's   (no
-   Your app  →  atlas's proxy  →    own       w)    →  The internet
+                                    atlas's
+   Your app  →  atlas's proxy  →    own      (now)  →  The internet
                                     address            websites and services
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

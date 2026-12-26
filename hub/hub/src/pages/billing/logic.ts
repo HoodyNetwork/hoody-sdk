@@ -4,7 +4,7 @@
 import { serverDisplay, serverDisplays, serverFragment, savedServerName, subscriptionPresentation, type ServerPresentation, commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
 import { formatDate, formatDateTime, formatMemory, formatStorage } from '@kit/format';
 import { type PaidPlace, placeName } from './plans-regions';
-import type { AiTier, BillingTerm, BonusResult, Key, PlanTerms, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
+import type { AiTier, BillingTerm, Key, PlanTerms, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
 import { hubDir, hubLocale } from '@kit/pure';
 import type { T } from './parts/Bits.pure';
 
@@ -87,111 +87,6 @@ function utcDate(iso: unknown): string | null {
 
 // The AI lane rules live in core (core/ai-usage.ts): Billing's usage table and the Servers cards read one rule.
 export { LANES, clock, laneLevel, laneWords, type Lane, type LaneReading } from '@core';
-
-// ── GitHub bonus ────────────────────────────────────────────────────────────────────
-
-const BONUS_END = new Set(['granted', 'already_claimed', 'identity_claimed_elsewhere', 'offer_ended', 'not_linked']);
-const BONUS_MSG: Record<string, Key> = {
-  granted: 'bonus.ghBonusGranted',
-  already_claimed: 'bonus.ghBonusDup',
-  identity_claimed_elsewhere: 'bonus.ghBonusOtherAccount',
-  not_linked: 'bonus.ghBonusNotLinkedShort',
-  offer_ended: 'bonus.ghBonusEnded',
-  retry: 'bonus.ghBonusRetry',
-  rate_limited: 'bonus.ghBonusRateLimited',
-};
-
-function bonusMsg(res: BonusResult): Word {
-  const k = BONUS_MSG[res.result] ?? 'bonus.ghBonusError';
-  if (res.result !== 'granted') return word(k);
-  // A grant whose amount is missing or malformed (usd would draw a dash) is the amountless sentence, as a claimed offer's.
-  return centsFromUsd(res.amount_usd) === null ? word('bonus.ghBonusAddedNoAmount') : word(k, { amount: usd(res.amount_usd) });
-}
-
-export interface BonusView {
-  badge: { tone: Tone; word: Word } | null;
-  lines: Word[];
-  note?: Word | null;
-  user?: string;
-  claim?: boolean;
-  retry?: boolean;
-  cooling?: boolean;
-  /** The claim may have gone through: the one action is a read-back, never a second claim. */
-  unknown?: boolean;
-}
-
-/** The GitHub bonus card. null: draw nothing, an offer that can only be refused is noise. */
-export function bonusView(st: RawBonus | null | undefined, res?: BonusResult | null): BonusView | null {
-  if (!st || typeof st !== 'object') return null;
-  const user = str(st.github_username, 39);
-  const r = res?.result;
-  if (st.claimed === true) {
-    const c = st.claim ?? {};
-    // A malformed amount is no amount (usd would draw a dash): the amountless sentence, never "— added".
-    const amt = centsFromUsd(c.amount_usd) === null ? null : usd(c.amount_usd);
-    const when = day(c.at);
-    return {
-      badge: {
-        tone: 'ok',
-        word: word(r === 'granted' ? 'bonus.ghBonusBadgeAdded' : 'bonus.ghBonusBadgeClaimed'),
-      },
-      lines: [
-        amt && when
-          ? word('bonus.ghBonusClaimedOn', { amount: amt, date: when })
-          : amt
-            ? word('bonus.ghBonusGranted', { amount: amt })
-            : word('bonus.ghBonusClaimed'),
-      ],
-    };
-  }
-  if (!st.enabled) return null;
-  if (st.identity_claimed_elsewhere) {
-    return {
-      badge: { tone: 'neutral', word: word('bonus.ghBonusBadgeUnavailable') },
-      lines: [user ? word('bonus.ghBonusOtherAccountNamed', { user }) : word('bonus.ghBonusOtherAccount')],
-    };
-  }
-  if (r && BONUS_END.has(r)) {
-    const won = r === 'granted' || r === 'already_claimed';
-    const badge: Key =
-      r === 'granted'
-        ? 'bonus.ghBonusBadgeAdded'
-        : r === 'already_claimed'
-          ? 'bonus.ghBonusBadgeClaimed'
-          : r === 'offer_ended'
-            ? 'bonus.ghBonusBadgeEnded'
-            : 'bonus.ghBonusBadgeUnavailable';
-    return {
-      badge: { tone: won ? 'ok' : 'neutral', word: word(badge) },
-      lines: [bonusMsg(res as BonusResult)],
-    };
-  }
-  if (!st.github_linked) return null;
-  const failed = r === 'retry' || r === 'rate_limited' || r === 'error';
-  return {
-    badge: null,
-    lines: [word('bonus.ghBonusOffer', { amount: usd(st.amount_usd) })],
-    note: failed ? bonusMsg(res as BonusResult) : null,
-    user,
-    claim: true,
-    retry: failed,
-    cooling: r === 'rate_limited',
-    unknown: r === 'retry',
-  };
-}
-
-/** How long a rate-limited claim keeps the Claim button off: the answer's own wait, whole, when it named one (at least
- *  1 s), else a minute. Past it the card offers the claim again (and reads the offer again). */
-export const BONUS_COOL_MS = 60_000;
-export function bonusCoolMs(res: BonusResult | null | undefined): number {
-  const s = res?.retry_after_seconds;
-  return typeof s === 'number' && Number.isFinite(s) && s >= 0 ? Math.max(1, Math.ceil(s)) * 1000 : BONUS_COOL_MS;
-}
-
-/** The amount of an open bonus offer, for the wallet card's headline. */
-export function bonusAmount(st: RawBonus | null | undefined): string {
-  return usd(st?.amount_usd);
-}
 
 // ── Payment return ──────────────────────────────────────────────────────────────────
 
@@ -828,9 +723,9 @@ export function planRows(p: RawPlan): SpecRow[] {
       case 'disk':
         return { id: f.id, label, value: formatStorage(f.value), gb: f.value };
       case 'io':
-        return { id: f.id, label, value: f.write === undefined ? `${f.value} MiB/s` : word('buy.resDiskIoSplit', { r: f.value, w: f.write }) };
+        return { id: f.id, label, value: f.write === undefined ? isolate(`${f.value} MiB/s`) : word('buy.resDiskIoSplit', { r: f.value, w: f.write }) };
       case 'net':
-        return { id: f.id, label, value: `${f.value} Mbps` };
+        return { id: f.id, label, value: isolate(`${f.value} Mbps`) };
       // The multiple in the cards' own words ("4×"), translated, never a hard-coded sign.
       case 'ai':
         return { id: f.id, label, value: word('plans.aiMultStandard', { n: f.value }) };
@@ -1620,4 +1515,6 @@ export function refusedHere(error: unknown): boolean {
 }
 
 /** The Plans view's reading order, independent of the wallet's question order. */
-export const planQuestions = ['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData'] as const;
+export const planQuestions = ['planShared', 'planRun', 'planFree', 'freeServer', 'upgrade', 'planPay', 'autoRenew', 'aiAllowance', 'planData'] as const;
+/** Wallet & usage: paying first; choosing a plan (planShared, planRun) is asked on Plans. */
+export const walletQuestions = ['planPay', 'addFunds', 'autoRenew', 'retrySafe', 'walletCredit', 'planFree', 'freeServer', 'upgrade', 'aiAllowance', 'planData'] as const;

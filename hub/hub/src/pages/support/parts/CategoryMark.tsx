@@ -13,9 +13,9 @@ export const CATEGORY_ICON: Record<Category, IconName> = {
   networking: 'globe',
   ai: 'sparkle',
   bots: 'bot',
-  affiliates: 'board',
+  affiliates: 'gift',
   security: 'key',
-  bug: 'warn',
+  bug: 'bug',
   other: 'message',
 };
 

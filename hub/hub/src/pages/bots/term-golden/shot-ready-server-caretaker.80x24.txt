@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots › Server Caretaker
+ Server Caretaker   Not tested yet                                       + Add
+ Warns you before the disk is full and names what failed.
+ ── What you get ─────────────────────────────────────────────────────────────█
+                                                                              █
+    Server Caretaker · Example message                                        █
+    Your disk is 86 % full and will be full in about 6 days.                  █
+    /var/log/shop grows by 2 GB a day.                                        █
+    I would delete its logs older than 14 days (31 GB).                       █
+    Shall I?                                                                  ▀
+
+
+
+ What it costs
+  Two things can cost money: the AI, paid through the model you choose, and
+  the computer it lives on, which has to stay on.
+  The AI runs when there is news, and for one short line a week.
+ ── How it goes ──────────────────────────────────────────────────────────────
+ YOU ─────────────────────────────────────────────────────────────────────────
+ 01  Press Add. There are no questions
+     A model is proposed, and you choose the computer it lives on. You can
+     delete the Bot at any time.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

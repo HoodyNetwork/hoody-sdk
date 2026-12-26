@@ -93,7 +93,6 @@ export default [
   { name: 'wallet-owed', path: '?view=wallet', state: 'wallet-owed' },
   { name: 'wallet-referral-owed', path: '?view=wallet', state: 'wallet-referral-owed' },
   { name: 'wallet-long-amounts', path: '?view=wallet', state: 'wallet-long-amounts' },
-  { name: 'bonus-claimed', path: '?view=wallet', state: 'bonus-claimed' },
   { name: 'return-received', state: 'return-received' },
   { name: 'return-processing', state: 'return-processing' },
   { name: 'return-failed', state: 'return-failed', act: [{ waitFor: 'text=The payment failed' }] },

@@ -3,33 +3,33 @@
  Computers             │  Chief  ! Paused                                                     [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │                                                           Direct message 19 days ago [Copy]
- Demo                  │                                      Can you check why the last deploy of the shop failed?
- Vault                 │
-                       │    Chief 19 days ago [Copy]
-On atlas ▾             │    I opened a task to read the deploy log. It is working on it now.
- Programs              │
- Schedules             │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
- Scripts               │    │ Task "Read deploy log" started on atlas.
- Logs                  │    │ ▸ Advanced details
- Tunnels               │
- Notes                 │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
- AI    Waiting for you │    │ The deploy failed because the build step ran out of memory. I suggest raising the
- VMs                   │    │ limit to 2 GB.                                                                          █
-                       │                                                                                              █
-                       │                                                           Direct message 19 days ago [Copy]  █
-                       │                                            Do that, but ask me before restarting anything.   █
-                       │                                                                                              █
-                       │    Chief 19 days ago [Copy]                                                                  █
-                       │    Understood. I will change the limit and ask before any restart.                           █
-Account                │                                                                                              █
- Plans & Billing       │    │ i Paused at its limit                                                                   █
- Referrals             │    │   It used 20 of 20 actions on its own. It does nothing more on its own until you send   █
- Keys and tokens       │    │   it a message.                                                                         █
- API                   │                                                                                              █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
+ Demo                  │    │ The deploy failed because the build step ran out of memory. I suggest raising the
+ Vault                 │    │ limit to 2 GB.
+                       │    │ [Open task]  [copy]
+On atlas ▾             │
+ Programs              │                                                           Direct message 19 days ago [Copy]
+ Schedules             │                                            Do that, but ask me before restarting anything.
+ Scripts               │
+ Logs                  │    Chief 19 days ago [Copy]
+ Tunnels               │    Understood. I will change the limit and ask before any restart.
+ Notes                 │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+ AI    Waiting for you │    │  Chief asks for your OK                                                              │
+ VMs                   │    │ For the task: Draft reply to a reader                                                │
+                       │    │                                                                                      │
+                       │    │ Run a command that changes files in the shop repository                              │
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+                       │    │ ▸ Why am I asked?                                                                    │  █
+                       │    │ The live conversation is unavailable                                                 │  █
+                       │    │ [Open task]                                                                          │  █
+Account                │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Plans & Billing       │    … 1 task needs approval · 1 working                                                       █
+ Referrals             │                                                                                              █
+ Keys and tokens       │    │ i Paused at its limit                                                                   █
+ API                   │    │   It used 20 of 20 actions on its own. It does nothing more on its own until you send   █
+ Notifications      26 │    │   it a message.                                                                         █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

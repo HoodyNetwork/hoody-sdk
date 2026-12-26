@@ -19,7 +19,7 @@ On atlas ▾             │  │   again.                                      
  AI    Waiting for you │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
  VMs                   │    CPU          4 dedicated cores                                                            █
                        │    Memory       8 GB                                                                         █
-                       │    Disk         200 GB                                                                       ▀
+                       │    Disk         200 GB                                                                       █
                        │    SSH command  ssh atlas.ssh.cloud.example [copy]
                        │    SSH key      Set [Manage key]
                        │

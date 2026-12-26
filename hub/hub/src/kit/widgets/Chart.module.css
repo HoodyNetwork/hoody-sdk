@@ -1,0 +1,284 @@
+/* Chart (Chart.tsx). The data is the only loud thing: hairlines for the axis, quiet numbers, thin marks.
+   The three series, in fixed order: the ink; the accent's colour at a middle lightness, so that it reads on a light and on a
+   dark card and is never taken for the ink, however dark the accent; a broken grey line (a plain grey bar). A look that
+   changes its accent changes the second one with it. */
+.root {
+  --chart-ring: var(--hx-card);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* Where the design's colour shall lead, the place of the chart changes the two (a dashboard's tile, Tile.module.css). */
+.one {
+  --chart-ink: var(--chart-lead, var(--hx-ink));
+}
+
+.two {
+  --chart-ink: var(--chart-next, var(--hx-chart-acc));
+}
+
+.three {
+  --chart-ink: var(--hx-muted-fill);
+}
+
+/* The names of two or three series, above the plot, one left edge with it. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  font: var(--t-small);
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--hx-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last {
+  flex: none;
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.keyLine {
+  flex: none;
+  inline-size: var(--sp-4);
+  block-size: var(--bw-2);
+  background: var(--chart-ink);
+}
+
+/* The third line is broken in the plot, so its key is broken too. */
+.keyLine.three {
+  background: repeating-linear-gradient(90deg, var(--chart-ink) 0 6px, transparent 6px 10px);
+}
+
+.keyBar {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  background: var(--chart-ink);
+}
+
+/* The numbers of the axis stand at the reading start, in one column as wide as the longest of them. */
+.body {
+  display: flex;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* A chart that fills its place: the plot takes what the names above it and the words under it leave. */
+.fills,
+.fills > .body {
+  flex: 1 1 auto;
+}
+
+.scale {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  color: var(--hx-muted);
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.wide {
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.tick {
+  position: absolute;
+  inset-inline-end: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  box-sizing: content-box;
+  min-inline-size: 0;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.plot:focus-visible {
+  border-radius: var(--r-1);
+  box-shadow: var(--focus-ring);
+}
+
+.draw {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  overflow: visible;
+}
+
+/* The drawing holds no words, so the mirror of a right-to-left page turns marks only. */
+.draw:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.grid {
+  stroke: var(--hx-line);
+  stroke-width: var(--bw);
+  shape-rendering: crispedges;
+}
+
+.base,
+.cross {
+  stroke: var(--hx-line-strong);
+  stroke-width: var(--bw);
+  shape-rendering: crispedges;
+}
+
+.band {
+  fill: var(--hx-ink);
+  opacity: 0.06;
+}
+
+.bar {
+  fill: var(--chart-ink);
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--chart-ink);
+  stroke-width: var(--bw-2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.three .stroke {
+  stroke-dasharray: 6 5;
+  stroke-linecap: butt;
+}
+
+.wash {
+  fill: var(--chart-ink);
+  opacity: 0.08;
+}
+
+.dot {
+  fill: var(--chart-ink);
+  stroke: var(--chart-ring);
+  stroke-width: var(--bw-2);
+}
+
+/* The words under the axis hang below the plot; the plot keeps their line free. */
+.plot:has(> .under) {
+  margin-block-end: calc(var(--lh-box-small) + var(--sp-1));
+}
+
+.under {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  color: var(--hx-muted);
+  font: var(--t-label);
+}
+
+.point {
+  position: absolute;
+  inset-block-start: var(--sp-1);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Only a label longer than a label may be is cut, never one whose measured width was a hair too small. */
+.point.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The read-out of one point: the value first, the name after it. */
+.tip {
+  position: absolute;
+  z-index: var(--z-raised);
+  inset-block-start: var(--sp-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-half);
+  max-inline-size: 70%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  pointer-events: none;
+}
+
+.tipHead {
+  color: var(--hx-muted);
+}
+
+.tipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.tipValue {
+  flex: none;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tipName {
+  overflow: hidden;
+  color: var(--hx-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Forced colours: the system's own inks; the third series keeps its broken line, the bars get their outlines. */
+@media (forced-colors: active) {
+  .one,
+  .two,
+  .three {
+    --chart-ink: CanvasText;
+  }
+
+  .two {
+    --chart-ink: Highlight;
+  }
+
+  .keyLine,
+  .keyBar {
+    forced-color-adjust: none;
+  }
+
+  .bar.three rect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+}

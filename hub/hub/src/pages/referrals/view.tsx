@@ -6,6 +6,7 @@ import {
   Button,
   DetailPage,
   ErrorState,
+  IconButton,
   LinkButton,
   NoAccessState,
   RowNote,
@@ -62,10 +63,15 @@ export default function ReferralsView() {
         title: t('title'),
         subtitle: t(invites(state) || state === 'loading' ? 'subtitle' : 'subtitle.plain'),
         appearance: 'display',
+        // Refresh stands here in every state that shows the program, so it is there before the first earning too. A read
+        // that failed has its own Try again below.
         actions: (
-          <LinkButton href={RULES_URL} variant="ghost" iconEnd="external">
-            {t('rules')}
-          </LinkButton>
+          <>
+            {read.me && state !== 'token' && <IconButton icon="reload" size="toolbar" label={t('refresh')} busy={read.isFetching} onPress={read.refetch} />}
+            <LinkButton href={RULES_URL} variant="ghost" iconEnd="external">
+              {t('rules')}
+            </LinkButton>
+          </>
         ),
       }}
       notice={notice}
@@ -151,7 +157,7 @@ function Body({ t, state, read, writes }: { t: T; state: ReturnType<typeof readS
       ) : undefined;
     return <FirstUse t={t} me={me} state={state} action={action} />;
   }
-  return <Enrolled t={t} me={me} state={state} onRefresh={read.refetch} writes={writes} />;
+  return <Enrolled t={t} me={me} state={state} writes={writes} />;
 }
 
 /** Support, for the bands that say to contact it; nothing when this load does not serve the Support page. */
@@ -174,7 +180,7 @@ function RulesButton({ t }: { t: T }) {
   );
 }
 
-function Enrolled({ t, me, state, onRefresh, writes }: { t: T; me: Me; state: ReturnType<typeof readState>; onRefresh: () => void; writes?: Writes }) {
+function Enrolled({ t, me, state, writes }: { t: T; me: Me; state: ReturnType<typeof readState>; writes?: Writes }) {
   const area = codeArea(state, me);
   const w = writes;
   const [issuanceGone, setIssuanceGone] = useState(false);
@@ -202,7 +208,7 @@ function Enrolled({ t, me, state, onRefresh, writes }: { t: T; me: Me; state: Re
       credit={<CreditCard t={t} me={me} />}
       levels={area.copy ? <Levels t={t} me={me} /> : <LevelTile t={t} me={me} />}
       people={<Counts t={t} me={me} />}
-      monthly={<Monthly t={t} rows={me.monthly} onRefresh={onRefresh} />}
+      monthly={<Monthly t={t} rows={me.monthly} />}
     />
   );
 }

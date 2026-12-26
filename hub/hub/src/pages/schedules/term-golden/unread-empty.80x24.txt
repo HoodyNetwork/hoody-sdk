@@ -5,7 +5,7 @@
  · No schedules found
    Some sources couldn't be read, so schedules may
    be missing here.
-    New schedule
+    + New schedule
 
 
 

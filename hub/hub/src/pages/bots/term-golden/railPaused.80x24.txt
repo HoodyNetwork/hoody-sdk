@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                        [Use with your agent]   + New Bot
+ Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
  Answer requests, follow tasks and choose who can reach your Bots.
  Bots                                     ! Need you
  5                                        3
@@ -13,10 +13,10 @@
     2 more Bots · Paused after a sign-in change                               █
   ‖ DE glad-silver-falcon ! Paused                                   [Resume] █
     1 Bot · Paused after a sign-in change                                     █
- ▌ B bright-crimson-lynx                                              ● Idle ⋯▀
-     Last active 19 days ago
-      · Runs the team day: triage, approvals and summaries
-      · sunny-red-lemur · Acme client · Model Hoody Free ▂▄___
+ ▌ B bright-crimson-lynx                                              ● Idle ⋯█
+     Last active 19 days ago                                                  █
+      · Runs the team day: triage, approvals and summaries                    █
+      · sunny-red-lemur · Acme client · Model Hoody Free ▂▄___                █
      Telegram Slack Discord
       Public link
    C Chief                                                            ● Idle ⋯

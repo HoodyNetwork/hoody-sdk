@@ -28,6 +28,8 @@
   "facts.accessValue": "Private: only you",
   "facts.notes": "Notes",
   "facts.notesValue": "A wide fact spans both columns under the grid.",
+  "star.label": "Give a star",
+  "star.named": "Give a star, {{n}} stars",
   "sec.bands": "Bands",
   "sec.bandsDesc": "One sentence about the whole page (40 px) or the whole table (36 px), one or two actions. Neutral for information, tinted only for warning and danger. Never blue.",
   "band.stale": "Showing what we read at 12:03.",

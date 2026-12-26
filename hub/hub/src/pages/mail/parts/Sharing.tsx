@@ -4,10 +4,10 @@
 // Sharing is set on the base host only: a key limited to one realm sees why the section is off. Each write is proved
 // by reading again, and a write whose outcome is unknown shows its band.
 import { useCan, useCore } from '@core';
-import { ConfirmDialog, Facts, InlineActions, Notice, Row, Select, Stack, StatusPill, SubSection, followPageLink, useGo, usePageLink, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState } from '@kit';
+import { ConfirmDialog, Facts, InlineActions, Notice, ProjectPicker, Row, Stack, StatusPill, SubSection, followPageLink, useGo, usePageLink, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState } from '@kit';
 import { useState } from 'react';
 import { links as computers } from '../../computers/links';
-import { MEMBERS_MAX, source, useWrite, type ShareVars } from '../data';
+import { MEMBERS_MAX, source, useAllProjects, useWrite, type ShareVars } from '../data';
 import { memberName, type Mailbox, type Members, type Project } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
@@ -63,8 +63,12 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
   // The owner reads them to pick one; a member reads them to name the project the mailbox is shared with.
   const projects = source.useQuery<readonly Project[]>('projects', undefined, { enabled: (owner || pid !== null) && !off && projectsRead });
   const members = source.useQuery<Members, string>('members', shown ?? '', { enabled: shown !== null && !off && membersRead });
+  // The later pages of the projects: to pick from, or when the project the mailbox is shared with is not in the first.
+  const every = useAllProjects(projects.data, pid === null ? owner && allowed && !off && projectsRead : !projects.data?.some((p) => p.id === pid));
   // Only the account's own projects can take its mailbox (the list also holds projects others shared with it).
-  const ownProjects = projects.data?.filter((p) => p.userId === account);
+  const ownProjects = every.rows?.filter((p) => p.userId === account);
+  // None of its own among those read so far says nothing about the rest.
+  const noneYet = ownProjects?.length === 0 && every.more?.state === 'loading';
   const share = useWrite<ShareVars, Mailbox | null>('mailboxShare');
 
   const run = async (vars: ShareVars) => {
@@ -96,7 +100,7 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
   // load; their own part shows that.
   const state: SectionState | undefined = off
     ? undefined
-    : pid !== null ? undefined : owner && allowed && projectsRead ? stateOf(projects) : undefined;
+    : pid !== null ? undefined : owner && allowed && projectsRead ? (noneYet ? { kind: 'loading', rows: 3 } : stateOf(projects)) : undefined;
   const confirm = async () => {
     const p = picked;
     setConfirming(false);
@@ -104,7 +108,7 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
   };
   return {
     owner, allowed, off, writeOff, pid, deleting, stopInView, picked, setPicked, confirming, setConfirming, confirm, stopping, setStopping, stopNow, share, shareGo, state, actions,
-    projects: ownProjects, allProjects: projects.data, members, projectsRead, membersRead,
+    projects: ownProjects, projectsMore: every.more, allProjects: every.rows, members, projectsRead, membersRead,
   };
 }
 type Sharing = ReturnType<typeof useSharing>;
@@ -149,11 +153,11 @@ export function SharingBody({ v }: { v: Sharing }) {
     if (!owner) return <Notice level="calm">{t('role.owner')}</Notice>;
     if (!v.projectsRead) return <Notice level="calm">{t('tok.projects')}</Notice>;
     if (!v.allowed) return <Notice level="calm">{t('ent.sharing_allowed.off')}</Notice>;
-    if (v.projects?.length === 0) return <Notice level="calm">{t('share.noProjects')}</Notice>;
+    if (v.projects?.length === 0 && !v.projectsMore) return <Notice level="calm">{t('share.noProjects')}</Notice>;
     const name = v.projects?.find((p) => p.id === v.picked)?.name ?? '';
     return (
       <>
-        <Select aria-label={t('share.pick')} placeholder={t('share.pickFirst')} value={v.picked} onChange={(x: string) => v.setPicked(x)} options={(v.projects ?? []).map((p) => ({ value: p.id, label: p.name }))} isDisabled={v.writeOff !== undefined} />
+        <ProjectPicker label={t('share.pick')} placeholder={t('share.pickFirst')} projects={v.projects} more={v.projectsMore} value={v.picked} onChange={v.setPicked} isDisabled={v.writeOff !== undefined} />
         <InlineActions actions={[]} primary={v.shareGo} />
         <Notice level="calm">{t('share.otp')}</Notice>
         <ConfirmDialog overlayId="mail-share-confirm" confirmIcon="realm"

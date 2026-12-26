@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "رسائل كثيرة دفعة واحدة. انتظر لحظة ثم أعد الإرسال",
   "textResult.service_unavailable": "تعذر على Bot قبول الرسالة الآن. أعد الإرسال",
   "textResult.other": "لم ترسل الرسالة",
-  "textDropped.access_revoked": "لم ترسل الرسالة: ربما لم يعد مسموحا لمرسلها بمراسلة هذا Bot",
+  "textDropped.access_revoked": "لم ترسل الرسالة: لم يعد مسموحا لمرسلها بمراسلة هذا Bot",
   "textDropped.key_conflict": "لم ترسل الرسالة: تعذر على Bot تسليمها. أعد الإرسال",
   "textDropped.file_unavailable": "لم ترسل الرسالة: تعذر على Bot تجهيز ملفاتها. أعد الإرسال",
   "textDropped.file_busy": "لم ترسل الرسالة: أحد ملفاتها مرفق بعدد كبير جدًا من الرسائل أو المهام المنتظرة. أعد الإرسال لاحقًا",

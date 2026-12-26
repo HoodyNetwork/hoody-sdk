@@ -5,7 +5,7 @@
 //   on the closed trigger picks the next option starting with it (typeahead); a required empty Select refuses a submit.
 // Combobox: typing filters (label, description, group); ↓ moves, Enter picks; leaving resets the text to the pick.
 // Both lists on a short screen: windowed to the room the panel can get; the highlighted row is always drawn.
-// RadioGroup: one Tab stop; arrows move and select, skipping disabled; (•) marks the pick (mono).
+// RadioGroup: one Tab stop; arrows move and select, skipping disabled; (•) marks the pick (mono). With arrowsMove they only move.
 // NumberField: ↑/↓ step, bounds clamp, typed text commits on leaving (snapped to the step); [−]/[+] at bounds faint;
 //   in a Form, Enter right after typing submits the typed number (the Form's onSubmit sees it).
 // TimeField: '930' becomes 09:30 on leaving; ↑ steps 15 minutes; a non-time shows the error.
@@ -134,6 +134,84 @@ test('RadioGroup: arrows move and select (skipping disabled), (•) marks', asyn
   expect(got).toEqual(['c']);
   expect(f).toContain('(•) Charlie');
   expect(f).toContain('( ) Bravo (unavailable)');
+  t.renderer.destroy();
+});
+
+test('RadioGroup: a pick the parent answers with a value that is no option can be pressed again with Space, and ↓ goes on from it', async () => {
+  // ModelRows does it for a plan without models: the plan's row is not the chosen one, so that a press on it counts.
+  const got: string[] = [];
+  const rows: Option[] = [{ value: 'free', label: 'Hoody Free' }, { value: 'a', label: 'Plan A' }, { value: 'b', label: 'Plan B' }];
+  function P() {
+    const [v, setV] = useState('free');
+    return <FocusRoot><RadioGroup label="Model" options={rows} value={v} onChange={(x) => { got.push(x); setV(x === 'free' ? x : ''); }} /></FocusRoot>;
+  }
+  const t = await drawTest(<P />, { width: 60, height: 12 });
+  t.mockInput.pressTab();
+  t.mockInput.pressArrow('down');
+  await t.settle();
+  t.mockInput.pressKey(' ');
+  await t.settle();
+  expect(got).toEqual(['a', 'a']);
+  t.mockInput.pressArrow('down');
+  await t.settle();
+  expect(got).toEqual(['a', 'a', 'b']);
+  t.renderer.destroy();
+});
+
+test('RadioGroup with arrowsMove: ↓ only moves; Enter and Space choose the row under the cursor', async () => {
+  const got: string[] = [];
+  const rows: Option[] = [{ value: 'free', label: 'Hoody Free' }, { value: 'a', label: 'Plan A' }, { value: 'b', label: 'Plan B' }];
+  function P() {
+    const [v, setV] = useState('free');
+    return <FocusRoot><RadioGroup arrowsMove label="Model" options={rows} value={v} onChange={(x) => { got.push(x); setV(x); }} /></FocusRoot>;
+  }
+  const t = await drawTest(<P />, { width: 60, height: 12 });
+  t.mockInput.pressTab();
+  t.mockInput.pressArrow('down');
+  t.mockInput.pressArrow('down');
+  expect(await t.settle()).toContain('(•) Hoody Free');
+  expect(got).toEqual([]);
+  t.mockInput.pressEnter();
+  expect(await t.settle()).toContain('(•) Plan B');
+  expect(got).toEqual(['b']);
+  t.mockInput.pressArrow('up');
+  await t.settle();
+  expect(got).toEqual(['b']);
+  t.mockInput.pressKey(' ');
+  await t.settle();
+  expect(got).toEqual(['b', 'a']);
+  t.renderer.destroy();
+});
+
+test('RadioGroup with lineBeside: a line stands beside its name, and a long one goes under it', async () => {
+  const long = 'This computer did not say whether it can use it. Press to check again.';
+  const rows: Option[] = [{ value: 'a', label: 'Plan A', description: 'Your account' }, { value: 'b', label: 'Plan B', description: long }];
+  const t = await drawTest(<FocusRoot><RadioGroup lineBeside label="Model" options={rows} value="a" onChange={() => undefined} /></FocusRoot>, { width: 60, height: 12 });
+  const frame = await t.settle();
+  expect(frame).toContain('(•) Plan A  Your account');
+  expect(frame).toMatch(/\( \) Plan B *\n +This computer did not say/);
+  expect(frame.replace(/\s+/g, ' ')).toContain(long);
+  t.renderer.destroy();
+});
+
+test.each([['up', 'a'], ['down', 'c']] as const)('RadioGroup: the chosen option is unavailable: %s goes to its neighbour', async (key, want) => {
+  const got: string[] = [];
+  const rows: Option[] = [opts[0]!, opts[1]!, opts[2]!, { value: 'd', label: 'Delta' }];
+  const t = await drawTest(<FocusRoot><RadioGroup label="Size" options={rows} value="b" onChange={(x) => got.push(x)} /></FocusRoot>, { width: 60, height: 12 });
+  t.mockInput.pressTab();
+  t.mockInput.pressArrow(key);
+  await t.settle();
+  expect(got).toEqual([want]);
+  t.renderer.destroy();
+});
+
+test('RadioGroup: a value that is no option puts the cursor on the first row: Space picks it', async () => {
+  const got: string[] = [];
+  const t = await drawTest(<FocusRoot><RadioGroup label="Size" options={opts} value="" onChange={(x) => got.push(x)} /></FocusRoot>, { width: 60, height: 12 });
+  t.mockInput.pressTab();
+  t.mockInput.pressKey(' ');
+  await t.settle();
+  expect(got).toEqual(['a']);
   t.renderer.destroy();
 });
 

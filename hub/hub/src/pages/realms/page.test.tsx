@@ -120,6 +120,59 @@ describe('realms: New realm', () => {
     expect([...atlas.realm_ids].sort()).toEqual([...ATLAS.realm_ids, id].sort());
   });
 
+  // The button is found by any of its words, so a wrong set of computers fails on the count and not on a name.
+  const ALL = /^(Select all|Clear)( shown| all shown)?$/;
+  const all = () => screen.getByRole('button', { name: ALL });
+  const search = () => screen.findByPlaceholderText(strings['pick.search'], undefined, { timeout: T });
+  const counted = (n: number) => waitFor(() => {
+    const aside = screen.getByRole('complementary', { name: strings['summary.title'] });
+    expect(within(aside).getByText(n === 0 ? strings['summary.empty'] : strings[n === 1 ? 'summary.count_one' : 'summary.count_other'].replace('{{count}}', String(n)))).toBeInTheDocument();
+  }, { timeout: T });
+  // Until the step lists n computers, one checkbox each.
+  const listed = (n: number) => waitFor(() => {
+    const step = document.getElementById('new-realm-computers')!;
+    expect(within(step).getAllByRole('checkbox')).toHaveLength(n);
+  }, { timeout: T });
+
+  it('Select all under a search takes and clears only the computers shown; one picked before and hidden now stays', async () => {
+    await renderPage(page, { path: '/realms/new', state: 'many' });
+    await named('Studio');
+    await pick(ATLAS.name);
+    await counted(1);
+    await userEvent.type(await search(), 'node-0');
+    await listed(9);
+    await userEvent.click(all());
+    await counted(10);
+    expect(all()).toHaveAccessibleName(strings['pick.clearShown']);
+    await userEvent.click(all());
+    await counted(1);
+    expect(all()).toHaveAccessibleName(strings['pick.selectShown']);
+    // Nothing found: nothing to select or to clear.
+    await userEvent.clear(await search());
+    await userEvent.type(await search(), 'no-such-computer');
+    await waitFor(() => expect(screen.queryByRole('button', { name: ALL })).toBeNull(), { timeout: T });
+    // Without a search the button is about the whole list again.
+    await userEvent.clear(await search());
+    await listed(24);
+    expect(all()).toHaveAccessibleName(strings['pick.selectAll']);
+    await userEvent.click(all());
+    await counted(24);
+    expect(all()).toHaveAccessibleName(strings['pick.clearAll']);
+    await userEvent.click(all());
+    await counted(0);
+  });
+
+  it('Select all under a search that finds one computer: Create writes that one and no other', async () => {
+    const { router } = await renderPage(page, { path: '/realms/new', state: 'many' });
+    await named('Studio');
+    await userEvent.type(await search(), BOREALIS.name);
+    await listed(1);
+    await userEvent.click(all());
+    await create();
+    await wentOn(router);
+    expect(puts('/computers/').map((s) => s.path.includes(BOREALIS.id))).toEqual([true]);
+  });
+
   it('a lost name answer sends nothing more; Check again reads, finds it missing, then Try again sends it', async () => {
     const { router } = await renderPage(page, { path: '/realms/new', state: 'nameLost' });
     await named('Studio');

@@ -14,6 +14,7 @@
 //                the account setup state (useSetupState) when the account has no computer; default is
 //                the free server claimed (setupFixtures 'provisioning', read as 'empty'). Redeem answers 'refresh', retry answers 'queued'.
 import { containersRoute } from './computer';
+import { loginCheckRoutes } from './computer-login';
 import { hostEnv } from './host-env';
 import { PLAN_REALMS, REALM_CAP_FIELD, REALM_CAP_MAX, REALM_CAP_REACHED, REALM_CAP_USED } from './realmLimit';
 import { realm as selectedRealm } from './ctx';
@@ -21,9 +22,9 @@ import { meRoute } from './lifecycle';
 import { computerLifecycleRoute } from './power';
 import { notificationListRoute, notificationSummaryRoute } from './notifications';
 import { barDismissRoute, barSeenRoute } from './announcements';
-import { probeRoute, realmsRoute, vaultKeyPutRoute, vaultKeyRoute } from './realm';
+import { probeRoute, realmsRoute, vaultKeyPutRoute, vaultKeyRemoveRoute, vaultKeyRoute, vaultNamesRoute } from './realm';
 import { redeemRoute, retrySetupRoute, setupFixtures, type SetupKind } from './setup';
-import { answers, defineFixtures, reply, type FixtureRule } from './transport';
+import { answers, defineFixtures, reply, type FixtureRequest, type FixtureRule } from './transport';
 import { fixtureWorld } from './world';
 
 /** fixtureWorld's second realm (Acme client). */
@@ -68,7 +69,37 @@ const realms = reply(realmsRoute, () => {
  *  that may name a vault value route without sending it (realm.vault.guard.test.ts). */
 export const aliasesReply = (aliases: Readonly<Record<string, string>>): FixtureRule =>
   reply(vaultKeyRoute, { ...answers.ok({ data: { value: JSON.stringify(aliases) } }), headers: { etag: '"aliases-1"' } });
-const vault = [aliasesReply(worldAliases()), reply(vaultKeyPutRoute, answers.ok({}))];
+/** The account's own themes in the sample vault (kit/theme/v3/kept.ts LIST_KEY and THEME_KEY). They are kept for the tab, so
+ *  a theme that is kept here is still on after a load (app/e2e-themes.ts). A stored value counts up its version. */
+const THEMES_AT = 'hub_fx_themes';
+const themeKeyOf = (req: FixtureRequest): string => decodeURIComponent(req.path.split('/').pop() ?? '');
+const ofThemes = { when: (req: FixtureRequest) => /^hoody\.hub-theme(s$|\.)/.test(themeKeyOf(req)) };
+type StoredThemes = Record<string, { value: string; n: number }>;
+const storedThemes = (): StoredThemes => JSON.parse((typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(THEMES_AT)) ?? '{}') as StoredThemes;
+const storeThemes = (all: StoredThemes): void => { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(THEMES_AT, JSON.stringify(all)); };
+const themesVault: FixtureRule[] = [
+  reply(vaultKeyRoute, (req) => {
+    const s = storedThemes()[themeKeyOf(req)];
+    const at = s ? new Date(0).toISOString() : null;
+    const headers: Record<string, string> = s ? { etag: `"theme-${s.n}"` } : {};
+    return { ...answers.ok({ data: { value: s?.value ?? null, created_at: at, updated_at: at } }), headers };
+  }, ofThemes),
+  reply(vaultKeyPutRoute, (req) => {
+    const all = storedThemes();
+    const key = themeKeyOf(req);
+    const had = all[key];
+    if (req.ifNoneMatch === '*' && had) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
+    storeThemes({ ...all, [key]: { value: (req.body as { value: string }).value, n: (had?.n ?? 0) + 1 } });
+    return answers.ok({});
+  }, ofThemes),
+  reply(vaultKeyRemoveRoute, (req) => {
+    const { [themeKeyOf(req)]: _out, ...rest } = storedThemes();
+    storeThemes(rest);
+    return answers.ok({});
+  }, ofThemes),
+  reply(vaultNamesRoute, () => answers.ok({ data: Object.keys(storedThemes()).map((key) => ({ key })) })),
+];
+const vault = [...themesVault, aliasesReply(worldAliases()), reply(vaultKeyPutRoute, answers.ok({}))];
 
 // Announcement bars (dev and shots), by the page's `?announce=`: a kind (`incident`, `maintenance`, `good_news`,
 // `notice`), `stack` (an incident nobody may close, a maintenance and a good news: the "+2 more" stack), `all` (every
@@ -135,6 +166,14 @@ export const lifecycleFixtures = Object.freeze({
   ok: [reply(computerLifecycleRoute, answers.ok({ data: {} }))],
   refused: [reply(computerLifecycleRoute, answers.refused(409, 'INVALID_STATE'))],
   unknown: [reply(computerLifecycleRoute, answers.pending5xx())],
+});
+
+/** A computer that asks for a user name and password (core/computer-login.ts), for a page's own fixture states: the answer its
+ *  address gives in place of a program's, and the Hub's check of a typed login (every login typed there is a wrong one). */
+const asksForLogin = Object.freeze({ ...answers.refused(401, 'AUTH_REQUIRED'), headers: { 'x-hoody-error-code': 'AUTH_REQUIRED' } });
+export const loginFixtures = Object.freeze({
+  answer: asksForLogin,
+  check: () => [reply(loginCheckRoutes().agent, asksForLogin), reply(loginCheckRoutes().kit, asksForLogin)],
 });
 
 export const coreFixtures = defineFixtures({

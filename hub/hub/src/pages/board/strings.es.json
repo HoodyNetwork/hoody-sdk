@@ -284,6 +284,8 @@
   "tile.unknownBody": "Es posible que siga en ejecución. Reintenta para comprobarlo.",
   "tile.tryAgain": "Reintentar",
   "tile.openAnyway": "Abrir de todos modos",
+  "tile.highTitle": "{{name}} ya no se puede abrir",
+  "tile.highBody": "Los números superiores a {{max}} ya no se abren. Elige otra sesión. Lo que siga en ejecución en esta termina cuando se reinicie {{computer}}.",
   "tile.noAddress": "El Hub no puede generar aquí la dirección de este programa.",
   "tile.refused": "{{name}} no se puede abrir con esta configuración.",
   "tile.botUnavailableTitle": "{{name}}: la página Bots no está disponible",

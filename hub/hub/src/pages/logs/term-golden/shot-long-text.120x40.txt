@@ -9,7 +9,7 @@
  Demo                  │  Agent: 4 problems ! Problem                                                               [⋯]
  Vault                 │  Browser: 3 problems ! Problem                                                             [⋯]
                        │  Terminal: 3 problems ! Problem                                                            [⋯]
-On atlas ▾             │  10 more kinds
+On atlas ▾             │  [10 more kinds]
  Programs              │
  Schedules             │    Time     Result              From    What happened                                    Took
  Scripts               │    ── Today ──                                                                               █

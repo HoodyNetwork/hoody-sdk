@@ -29,6 +29,9 @@ describe('computers: Overview layout', () => {
   it('opens desktop 1 from the Desktop tile', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const desktop = await screen.findByRole('button', { name: /^Desktop New tab/ });
+    // What it opens is said to a screen reader; no tooltip that only a mouse would show.
+    expect(desktop).toHaveAccessibleDescription(strings['use.screen.body']);
+    expect(desktop).not.toHaveAttribute('title');
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     try {
       await userEvent.click(desktop);
@@ -46,7 +49,9 @@ describe('computers: Overview layout', () => {
     const status = screen.getByRole('group', { name: strings['ov.status'] });
     expect(status).toHaveAttribute('id', 'status');
     expect(within(status).getByText(strings['ov.state'], { selector: 'dt' })).toBeInTheDocument();
-    expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent('4 dedicated cores');
+    // A whole machine: the number large, "dedicated cores" the quiet line under it.
+    expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent(/^4$/);
+    expect(valueOf(status, strings['ov.cpu']).nextElementSibling).toHaveTextContent(strings['card.dedicated_other']);
     // The disk limit is the server's specs.disk_gb (n12: 200 GB), shown as stored, never a guess.
     expect(valueOf(status, strings['ov.disk'])).toHaveTextContent('200 GB');
     expect(valueOf(status, strings['ov.sshCommand'])).toHaveTextContent('ssh atlas.ssh.cloud.example');

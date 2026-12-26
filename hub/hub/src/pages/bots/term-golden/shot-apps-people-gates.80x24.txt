@@ -1,0 +1,24 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Chat ap┌──────────────────────────────────────────────────────────┐ople ▾  █
+          │ Let this person decide approvals?                  Esc × │        █
+          │ ──────────────────────────────────────────────────────── │        █
+   ── Peop│ The Bot works for them as for you, with your sign-ins,   │son  ─  █
+   People │ files and memory. The setting "Who may approve" doesn't  │in a    █
+   private│ change that.                                             │        █
+     Ana  │                                                          │     ⋯  █
+     Langu│                              [Cancel]   Let them decide  │Decide  █
+     appro└──────────────────────────────────────────────────────────┘        █
+     Ben                                                                   ⋯  █
+     Talk to the Bot, Stop and steer work                                     █
+     Unnamed person                                                        ⋯  █
+     Language French · Talk to the Bot · User ID 5151003                      █
+                                                                              █
+                                                                              █
+   ── Invite someone ───────────────────────────────────────────────────────  █
+   · Invite codes are off                                                     █
+     Invite codes work only while direct messages are                         █
+     set to "Anyone with an invite code from me".
+     Change that in Settings first.

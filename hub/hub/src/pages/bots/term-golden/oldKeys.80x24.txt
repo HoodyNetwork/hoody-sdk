@@ -2,23 +2,23 @@
  ‹ Bots  Esc
  Chief  ● Waiting for you                                         [■ Stop] [⋯]█
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off   █
- ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐█
- │  Allow this action?  Use a tool                                           │█
- │                                                                           │█
- │ Run a command that changes files in the shop repository: npm install &&   │█
- │ npm run build                                                             │▀
- │ Applies to this call only.                                                │
- │ [Deny n]  [Allow once y]  Add a reason                                    │
- └───────────────────────────────────────────────────────────────────────────┘
+  Messages 2 waiting   Tasks · 2   Chat apps !!‖   Link and keys              █
+ ─────────────────────────────────────────────────━━━━━━━━━━━━━━━─────────────█
+ │ ◆ Chief waits for your OK: npm install && npm run build      1 more [Show] █
+                                                                              █
+ ── Access by link ───────────────────────────────────────────────────────────█
+ Anyone with a key can use this Bot.                                          █
+                                                                              █
+   https://chief-shop-bot.hoody.bot ● Link on                 [Copy address]
 
-  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━─
+ ── Keys ───────────────────────────────────────────────────  + New key  [⋯] ─
+ 3 of 20 keys
+ ! 2 keys have full access, and nobody has chosen that yet.  Limit all  Choose
+   The work they start can run commands and change files on
+   your computer, often without asking you.
+   website widget ● Active Full access Any IP Never expires                  ⋯
+   ci checks ● Paused Full access Any IP Never expires                       ⋯
+   team chat ● Active Full access Any IP Never expires                       ⋯
 
- ── Access by link ───────────────────────────────────────────────────────────
-
-   Bot address ● Link on                                      [Copy address]
-   https://chief-shop-bot.hoody.bot
-
-   1  Turn the link on
-      ✓ Done
+ ── Addresses ──────────────────────────────────── [Limits and websites] [⋯] ─
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -237,7 +237,7 @@ async function dropAccounts(rows: CacheAddr[], uid: string): Promise<void> {
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const optStr = (v: unknown): boolean => v === undefined || typeof v === 'string';
 type DecidedKind = Extract<ConvBlock, { k: 'decided' }>['d']['kind'];
-const DECIDED = new Set<string>(['once', 'session', 'deny', 'answered', 'declined', 'elsewhere', 'ended'] satisfies DecidedKind[]);
+const DECIDED = new Set<string>(['once', 'session', 'deny', 'answered', 'declined', 'elsewhere', 'notUsed', 'ended'] satisfies DecidedKind[]);
 const STEP = new Set<string>(['ok', 'failed', 'unknown']);
 /** A stored step row (never one still running), or null. What it says (the step's words, why it failed) is shown with its keys
  *  hidden, as the source hides them, whatever the stored copy holds. */

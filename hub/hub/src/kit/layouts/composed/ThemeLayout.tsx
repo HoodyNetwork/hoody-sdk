@@ -2,6 +2,8 @@
 // (kit/theme/v3/read.ts resolve) and provides its pages, its `layout.density` and whether a preview draws. Without a
 // provider every composed page draws FULL's arrangement, so a page that adopts <Composed> draws what it drew before.
 import { createContext, useContext, useMemo } from 'react';
+import type { OwnConnections } from '../../theme/v3/connections';
+import type { OwnEntry, Tile } from '../../theme/v3/tiles';
 import type { Json } from '../../theme/v3/walk';
 import { themeView } from './arrangement';
 
@@ -14,6 +16,14 @@ export interface ThemeLayout {
   density: string;
   /** A preview of a theme draws: tables write nothing (DataTable `preview`). */
   preview: boolean;
+  /** resolve(...).tiles and .own: the theme's tiles, placed in the arrangements as `<page>.<tile id>`, and the own data
+   *  they read (absent: none). */
+  tiles?: readonly Tile[];
+  own?: readonly OwnEntry[];
+  /** A preview's own data and what stands behind it (a kept theme's comes from its store). */
+  connections?: OwnConnections;
+  /** The theme's bar names neither the realm nor the computer: a page's head leaves them out too. */
+  quiet?: boolean;
 }
 
 export const FULL_LAYOUT: ThemeLayout = { pages: null, density: 'default', preview: false };

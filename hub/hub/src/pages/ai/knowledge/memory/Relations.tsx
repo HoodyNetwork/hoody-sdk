@@ -9,11 +9,12 @@
 // again, in its own sentence (the kit's says the server could not be reached, and it was), and the banner names it,
 // never "no relations".
 import {
-  AnatomySection, Band, DataTable, DetailBody, DetailHeader, Facts, ItemList, ListDetailPage, Tag, TextButton, createColumnHelper,
-  formatDateTime, formatNumber, formatRelative, useDataView, useSearch, useStrings, type Fact, type ItemProps,
+  AnatomySection, Band, DataTable, DetailBody, DetailHeader, Facts, ItemList, ListDetailPage, Stack, Tag, TextButton, createColumnHelper,
+  formatDateTime, formatNumber, formatRelative, useDataView, useIsPhone, useSearch, useStrings, type Fact, type ItemProps,
 } from '@kit';
 import { useMemo, useState, type ReactNode } from 'react';
 import { GRAPH_CHUNK, GRAPH_MAX, PAGE_SIZE, type GraphAt, type MemoryAt, useGraph } from './data';
+import { KindNote, NothingHere } from './Library';
 import { relationsOf, type GraphNodeRow, type GraphPage } from './logic';
 import strings from './Memory.strings.en.json';
 
@@ -30,10 +31,12 @@ function whole(g: GraphPage, type: string): number {
 export interface RelationsProps {
   at: MemoryAt;
   project: string;
-  header: { title: string; subtitle: string; actions?: ReactNode };
+  header: { title: string; subtitle: string; context?: ReactNode; actions?: ReactNode };
   band: ReactNode;
+  /** The page's Details, folded under the list. */
+  fold: ReactNode;
   /** The store choice the records table shows too (the same URL key), with Relations among its options. */
-  kindFilter: { label: string; options: readonly { value: string; label: string }[]; defaultValue: string };
+  kindFilter: { label: string; options: readonly { value: string; label: string; count?: number }[]; defaultValue: string };
 }
 
 /** What a read says beyond its rows: could not be read, may be incomplete, or an older saved copy. A read with no
@@ -45,7 +48,7 @@ export function graphNote(g: GraphPage | undefined, type = ''): 'unread' | 'part
   return g.dirty ? 'dirty' : null;
 }
 
-export function Relations({ at, project, header, band, kindFilter }: RelationsProps) {
+export function Relations({ at, project, header, band, fold, kindFilter }: RelationsProps) {
   const t = useStrings(strings);
   // The type is read from the URL in the same render (the filter's own key), as Records reads its store: the read and the
   // table's context follow it from the first render, so another type's rows are never handed to the table.
@@ -65,7 +68,7 @@ export function Relations({ at, project, header, band, kindFilter }: RelationsPr
   const total = g ? whole(g, type) : undefined;
   const unread = useMemo(() => (note === 'unread' ? new GraphUnread() : null), [note]);
   const columns = useMemo(() => [
-    col.accessor('name', { enableSorting: false, header: t('col.entity'), meta: { pinned: true }, cell: (c) => c.getValue() || t('unknown') }),
+    col.accessor('name', { enableSorting: false, header: t('col.entity'), meta: { pinned: true, tip: t('kind.tip.relation') }, cell: (c) => c.getValue() || t('unknown') }),
     col.accessor('type', { enableSorting: false, header: t('col.type'), meta: { width: '140px', priority: 2 }, cell: (c) => (c.getValue() ? <Tag>{c.getValue()}</Tag> : t('unknown')) }),
     col.accessor('degree', { enableSorting: false, header: t('col.links'), meta: { width: '96px', align: 'end', priority: 1, listLabel: true }, cell: (c) => formatNumber(c.getValue()) }),
     col.accessor('lastSeen', { enableSorting: false, header: t('col.lastSeen'), meta: { width: '130px', priority: 3 }, cell: (c) => (c.getValue() ? formatRelative(c.getValue()) : t('unknown')) }),
@@ -86,6 +89,7 @@ export function Relations({ at, project, header, band, kindFilter }: RelationsPr
     // A type is a context of its own for the kit. An entity named in the URL stays open if the new type holds it too.
     context: scope,
   });
+  const phone = useIsPhone();
   const open = view.activeId;
   // The open entity, if the read holds it: an entity the type or a refresh took away closes the pane.
   const node = open !== undefined && g && !unread ? g.nodes.find((n) => n.id === open) : undefined;
@@ -103,7 +107,7 @@ export function Relations({ at, project, header, band, kindFilter }: RelationsPr
         <>
           {note === 'unread' && <Band tone="warn" size="table" /* noDetails: the agent answered without the relations */>{t('rel.unread')}</Band>}
           {note === 'partial' && <Band tone="warn" size="table" /* noDetails: the agent answered; its page may be short */>{t('rel.partial')}</Band>}
-          {g && !unread && g.truncated && (
+          {g !== undefined && !unread && g.truncated ? (
             <Band
               tone="neutral"
               size="table" /* noDetails: a fact of the read, not a failure */
@@ -111,24 +115,29 @@ export function Relations({ at, project, header, band, kindFilter }: RelationsPr
             >
               {t('rel.readSoFar', { shown: formatNumber(g.nodes.length), count: formatNumber(total ?? 0) })}
             </Band>
-          )}
+          ) : null}
           {note === 'dirty' && <Band tone="neutral" size="table" /* noDetails: a fact of the read, not a failure */>{t('rel.dirty')}</Band>}
         </>
       }
       list={
-        <DataTable
-          label={t('kind.relation')}
-          view={view}
-          columns={columns}
-          search={false}
-          onRetry={retry}
-          onRefresh={retry}
-          onRowAction={(r) => view.open(r.id)}
-          noViewMenu
-          errorBody={unread && !graph.error ? t('rel.unreadBody') : undefined}
-          countLabel={(n) => t('count.entities', { count: n, n: formatNumber(n) })}
-          noMatch={t('noMatch')}
-        />
+        <Stack gap={4}>
+          <DataTable
+            label={t('kind.relation')}
+            view={view}
+            columns={columns}
+            search={false}
+            toolbarNote={phone ? <KindNote kind="relation" /> : undefined}
+            onRetry={retry}
+            onRefresh={retry}
+            onRowAction={(r) => view.open(r.id)}
+            noViewMenu
+            errorBody={unread && !graph.error ? t('rel.unreadBody') : undefined}
+            countLabel={(n) => t('count.entities', { count: n, n: formatNumber(n) })}
+            noMatch={t('noMatch')}
+            empty={<NothingHere title={t('empty.relation')} body={t('kind.tip.relation')} />}
+          />
+          {fold}
+        </Stack>
       }
       detail={node && g ? <EntityDetail key={node.id} page={g} node={node} onOpen={(id) => view.open(id)} /> : null}
     />

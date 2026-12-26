@@ -107,7 +107,7 @@ describe('New script flow: Check it', () => {
   it('problems are counted, listed and focused; Continue stays locked', async () => {
     await toCheck();
     await answer(0, PROBLEMS);
-    expect(await screen.findByText(strings['flow.check.problems'].replace('{{n}}', '2'), undefined, SLOW)).toBeTruthy();
+    expect(await screen.findByText(strings['flow.check.problems_other'].replace('{{count}}', '2'), undefined, SLOW)).toBeTruthy();
     const first = screen.getByText(/Cannot find name x\./).closest('li');
     await waitFor(() => expect(document.activeElement).toBe(first));
     expect(screen.getByText(/Missing return\./)).toBeTruthy();
@@ -135,6 +135,23 @@ describe('New script flow: Check it', () => {
     expect(off(cont())).toBe(true);
   });
 
+  it('Edit the code puts the cursor in the editor, from the problems and from the code\'s own fold', async () => {
+    const { user } = await toCheck();
+    await answer(0, PROBLEMS);
+    await user.click(await screen.findByRole('button', { name: strings['flow.check.edit'] }, SLOW));
+    await waitFor(() => expect(document.activeElement).toBe(codeBox()));
+    // Pressed again with the editor already open: the cursor goes back into it.
+    codeBox().blur();
+    await user.click(screen.getByRole('button', { name: strings['flow.check.edit'] }));
+    await waitFor(() => expect(document.activeElement).toBe(codeBox()));
+  });
+
+  it('one problem is one problem', async () => {
+    await toCheck();
+    await answer(0, { outcome: 'done', data: { publishable: false, results: { typecheck: { errors: [{ line: 1, message: 'Cannot find name x.' }] } } } });
+    expect(await screen.findByText('1 problem to fix', undefined, SLOW)).toBeTruthy();
+  });
+
   it('Edit the code: an edit drops the verdict at once and re-checks the new bytes; focus stays in the editor', async () => {
     const { user } = await toCheck();
     await answer(0, READY);
@@ -147,7 +164,7 @@ describe('New script flow: Check it', () => {
     await waitFor(() => expect(io.sent.length).toBe(2), SLOW);
     expect(io.sent[1]?.code).toBe(`${CODE} `);
     await answer(1, PROBLEMS);
-    await screen.findByText(strings['flow.check.problems'].replace('{{n}}', '2'), undefined, SLOW);
+    await screen.findByText(strings['flow.check.problems_other'].replace('{{count}}', '2'), undefined, SLOW);
     expect(document.activeElement).toBe(codeBox());
   });
 
@@ -158,7 +175,7 @@ describe('New script flow: Check it', () => {
     await user.type(codeBox(), ' ');
     await waitFor(() => expect(io.sent.length).toBe(2), SLOW);
     await answer(1, PROBLEMS);
-    await screen.findByText(strings['flow.check.problems'].replace('{{n}}', '2'), undefined, SLOW);
+    await screen.findByText(strings['flow.check.problems_other'].replace('{{count}}', '2'), undefined, SLOW);
     // The first check (of the code before the edit) answers Ready late: it is not this code's verdict.
     await answer(0, READY);
     expect(screen.queryByText(strings['flow.check.ready'])).toBeNull();

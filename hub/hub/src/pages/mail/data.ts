@@ -12,7 +12,7 @@
 //   - message edits (read, folder, trash, restore): the message read showing the asked state;
 //   - mailbox delete, subdomain change: the list or account read showing it;
 //   - other edits: no read can tell, so Check again keeps them unknown and Stop tracking is the way out.
-import { api, apiOrigin, capture, coreSource, errorInfo, hostEnv, mailSummaryRoute, refreshFresh, useChangesVersion, type HeldRow, type SourceResult, type SourceTable } from '@core';
+import { api, apiOrigin, capture, coreSource, defineWholeList, errorInfo, hostEnv, mailSummaryRoute, refreshFresh, useChangesVersion, type HeldRow, type SourceResult, type SourceTable } from '@core';
 import { hash53 } from '@core/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -22,7 +22,7 @@ import {
   BATCH_MAX, parseBatchResult, parseSendFound, sendUnknown, type BatchAction, type BatchItemResult, type MessageDetail, type MessageRow, type SendState,
   hookDecides, isoOrNull, parseAiTest, type AiFilter, type AutoReply, type Destination, type FwdMode, type Hook, type HookKind, type HookOnTimeout, type PgpKey,
   type Address, type Domain, type MailAccount, type Mailbox, type Paged,
-  parseMembers, parseProjects,
+  parseMembers, parseProjects, type Project,
   hookFields, patchCanon, type FwdRule, type SenderRule,
 } from './logic';
 import { routes } from './routes';
@@ -102,6 +102,15 @@ const sendProves = (_identity: unknown, _answers: readonly (readonly unknown[])[
 const rowsOf = <T>(answers: readonly unknown[] | undefined): T[] => ((answers ?? []) as Paged<T>[]).flatMap((p) => (p && Array.isArray(p.items) ? p.items : []));
 /** The most projects and members one read asks for (the API's page cap). */
 export const MEMBERS_MAX = 100;
+/** Every project of the account, for Sharing's choice and for the name of the project a mailbox is shared with: `first` is the
+ *  `projects` read's answer, which shows at once; the later pages are read only while `enabled`. */
+const projectsWhole = defineWholeList<Project>({
+  name: 'mail.projects',
+  route: routes.projects,
+  input: (page) => ({ query: { page: String(page), limit: String(MEMBERS_MAX) } }),
+  rows: sel(parseProjects, 'projects'),
+});
+export const useAllProjects = (first: readonly Project[] | undefined, enabled: boolean) => projectsWhole.use({ first, enabled });
 export interface ShareVars {
   readonly id: string;
   /** The project to share with, or null to stop sharing. */
@@ -436,9 +445,9 @@ export const mailTable: SourceTable = {
       select: (raw: unknown) => parseMailbox(dataOf(raw)), reads: ['mailbox', 'mailboxes'],
       lock: 'mail-mailbox-share', lockKey: (v: ShareVars) => ({ id: v.id }), identity: (v: ShareVars) => ({ id: v.id, project: v.project }), proves: shareProves,
     },
-    mailboxRemove: { route: routes.mailboxRemove, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['mailboxes', 'usage'], lock: 'mail-mailbox-remove', lockKey: (v: { id: string }) => ({ id: v.id }), proves: deleteProves },
+    mailboxRemove: { route: routes.mailboxRemove, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['mailboxes', 'mailbox', 'usage'], lock: 'mail-mailbox-remove', lockKey: (v: { id: string }) => ({ id: v.id }), proves: deleteProves },
     mailboxRestore: {
-      route: routes.mailboxRestore, input: (v: { id: string }) => ({ params: { id: v.id }, body: {} }), reads: ['mailboxes', 'usage'],
+      route: routes.mailboxRestore, input: (v: { id: string }) => ({ params: { id: v.id }, body: {} }), reads: ['mailboxes', 'mailbox', 'usage'],
       lock: 'mail-mailbox-restore', lockKey: (v: { id: string }) => ({ id: v.id }), proves: restoreProves,
     },
     addressAdd: {

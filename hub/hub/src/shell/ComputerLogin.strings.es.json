@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} pide un nombre de usuario y una contraseña.",
+  "line.lapsed": "El acceso guardado para {{name}} ya no funciona.",
+  "line.signIn": "Iniciar sesión",
+  "line.notNow": "Ahora no",
+  "form.title": "Iniciar sesión en {{name}}",
+  "form.titleUnnamed": "Iniciar sesión en esta computadora",
+  "form.body": "La configuración de acceso de esta computadora pide un nombre de usuario y una contraseña. El Hub los usa para todos sus programas.",
+  "form.again": "El acceso guardado ya no funciona. Introduce el nuevo.",
+  "form.user": "Nombre de usuario",
+  "form.password": "Contraseña",
+  "form.remember": "Recordar en este dispositivo",
+  "form.rememberHelp": "Se guarda cifrado en este navegador hasta que cierres sesión en el Hub.",
+  "form.project": "Usarlo también para las demás computadoras de este proyecto",
+  "form.projectHelp": "Solo donde una computadora pida un acceso.",
+  "form.ownerUnread": "El Hub no pudo comprobar de quién es este proyecto. Si vuelve a fallar cuando inicies sesión, este acceso valdrá solo para esta computadora.",
+  "form.signIn": "Iniciar sesión",
+  "form.missing": "Introduce el nombre de usuario y la contraseña.",
+  "try.wrong": "Nombre de usuario o contraseña incorrectos.",
+  "try.closed": "Este acceso es correcto, pero no abre este programa.",
+  "try.busy": "Demasiados accesos incorrectos. Espera 10 minutos y vuelve a intentarlo.",
+  "try.unreachable": "La computadora no respondió, así que el Hub no pudo comprobar el acceso. Vuelve a intentarlo."
+}

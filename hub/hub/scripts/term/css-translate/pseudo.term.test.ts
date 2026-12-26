@@ -95,7 +95,7 @@ describe('the tree', () => {
     const first = (cid: string) => table.classes[cid]?.pseudo?.[0];
     expect(first('kit/data/Ids.module.css#prompt')).toMatchObject({ side: 'before', content: ['$ '] });
     expect(first('kit/data/DataTable.module.css#listItem')).toMatchObject({ side: 'before', content: ['·'] });
-    expect(first('pages/computers/parts/parts.module.css#headItem')).toMatchObject({ side: 'before', content: ['·'], style: { position: 'absolute' } });
+    expect(first('kit/pickers/PickCard.module.css#metaPart')).toMatchObject({ side: 'before', content: ['·'], style: { position: 'absolute' } });
     // Secret's line numbers are a counter: dropped with its reason, never half-drawn.
     expect(table.classes['kit/forms/Secret.module.css#lineItem']?.pseudo).toBeUndefined();
     // No class is partial only because of its generated box any more.

@@ -1,0 +1,17 @@
+{
+  "report.done": "Selesai",
+  "report.failed": "Gagal",
+  "report.stopped": "Berhenti",
+  "report.showAll": "Tampilkan semua",
+  "report.showAllOne": "Tampilkan semua: {{title}}",
+  "report.showLess": "Lebih sedikit",
+  "report.showLessOne": "Lebih sedikit: {{title}}",
+  "report.open": "Buka tugas",
+  "report.openOne": "Buka tugas: {{title}}",
+  "report.newTab": "Buka di tab baru",
+  "report.newTabOne": "Buka di tab baru: {{title}}",
+  "report.copy": "Salin laporan",
+  "report.cut": "Laporan terpotong di sini.",
+  "report.cutOpen": "Laporan terpotong di sini. Buka tugas untuk membaca sisanya.",
+  "report.key": "Tampilkan semua atau ringkas laporan terbaru"
+}

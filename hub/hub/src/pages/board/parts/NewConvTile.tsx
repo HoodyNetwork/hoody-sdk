@@ -12,16 +12,19 @@
 //     conversation tile (onOpened: same tile, same place), named after the first message. A start this tile did not send
 //     (another tile of the same computer and realm, or a mount before a reload) is taken only while this tile holds no words.
 //     A conversation link that cannot be built keeps the tile and says the chat shows in AI.
+//   - The words are the tile's, not the box's (newConvKeep.ts): another Board, another page or a computer that stops brings them back. What was
+//     written after Send goes into the box of the chat that opened.
 //   - The body owns its keys (ChatTileRoot, as a conversation tile's); it is the tile's FrameHandle (focus() puts focus in the
 //     box). Text only: no files. The box's placeholder names the computer.
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { providers } from '@core';
-import { CONV_MAX, Composer, TextButton, composerCount, composerPlain, useStarter, type ComposerNote, type StartAt } from '@kit';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { providers, useCore } from '@core';
+import { CONV_MAX, Composer, TextButton, attemptTarget, composerCount, composerPlain, takeBackToDraft, useStarter, type ComposerNote, type StartAt } from '@kit';
 import { idTail } from '../../ai/links';
 import type { BoardComputer } from '../computers';
 import { NAME_MAX, type ConvRef } from '../model/boards';
 import { ChatTileRoot } from './ConvTile';
 import type { FrameHandle } from './Frame';
+import { keepWords, typedElsewhere, wordsOf, wordsSince } from './newConvKeep';
 import { useT } from './text';
 import s from './ConvTile.module.css';
 
@@ -48,11 +51,11 @@ export interface NewConvTileProps {
   realm: string;
   /** The chat was made: the tile becomes its conversation tile. False: the tile is gone or could not be changed. */
   onOpened: (ref: ConvRef, name: string) => boolean;
-  /** The tile's own note of text in the box that was not sent: read as the box appears (the text went with the one before), then kept. */
-  typed?: { current: boolean };
+  /** The tile's id, which its words are kept by (newConvKeep.ts); '' keeps nothing. */
+  tile: string;
 }
 
-export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ computer, realm, onOpened, typed }, ref) {
+export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ computer, realm, onOpened, tile }, ref) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -60,29 +63,46 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   const at = useMemo<StartAt>(() => ({ computer: { project: computer.project_id, id: computer.id, name: computer.name, ...(server ? { server } : {}) }, realm }), [computer.project_id, computer.id, computer.name, server, realm]);
   const { starter, state } = useStarter(at, 'board');
   const phase = state.phase;
-  const [draft, setDraft] = useState('');
+  const account = useCore().account ?? '';
+  // What this tile's box held before (newConvKeep.ts): the words, and the ones a start of its own took.
+  const [draft, setText] = useState(() => wordsOf(tile, computer.id).draft);
   // The words a start of this tile carried (its name once opened); null: no start of this tile's own is on its way.
-  const sent = useRef<string | null>(null);
+  const sent = useRef<string | null>(wordsOf(tile, computer.id).sent);
+  // The words as they are now, for a start that ends in the same moment as a key is pressed.
+  const now = useRef(draft);
+  const keep = useCallback((text: string, took: string | null) => {
+    sent.current = took;
+    now.current = text;
+    keepWords(tile, computer.id, { draft: text, sent: took });
+    setText(text);
+  }, [tile, computer.id]);
+  const setDraft = useCallback((text: string) => keep(text, sent.current), [keep]);
   const [note, setNote] = useState<'none' | 'refused' | 'untracked' | 'unlinked'>('none');
-  // The box before this one held text that was not sent: said until something is typed here.
-  const [lost, setLost] = useState(() => typed?.current === true);
-  useEffect(() => { if (phase.k === 'notSent') sent.current = null; }, [phase]);
+  // This tile's words were typed for another computer: said until something is typed here.
+  const [lost, setLost] = useState(() => typedElsewhere(tile, computer.id));
+  useEffect(() => { if (draft !== '') setLost(false); }, [draft]);
+  // A start from before this box showed again that has ended meanwhile (its chat was taken elsewhere): nothing of it is on its way.
+  const before = useRef(sent.current !== null);
   useEffect(() => {
-    if (typed) typed.current = draft.trim() !== '' && (phase.k === 'none' || phase.k === 'notSent');
-    if (draft !== '') setLost(false);
-  }, [typed, draft, phase.k]);
+    if (!starter) return;
+    if (phase.k === 'notSent' || (before.current && phase.k === 'none')) keep(now.current, null);
+    before.current = false;
+  }, [starter, phase, keep]);
   useEffect(() => {
     if (!starter || phase.k !== 'opened') return;
-    const mine = sent.current !== null;
+    const mine = sent.current;
     // Another tile's start (or one made before a reload) is taken only by a tile that holds no words.
-    if (!mine && draft.trim() !== '') return;
+    if (mine === null && draft.trim() !== '') return;
     if (!starter.settle(phase)) return;
-    const name = chatName(sent.current ?? '') || t('picker.convUntitled');
-    sent.current = null;
+    const name = chatName(mine ?? '') || t('picker.convUntitled');
+    // What was written after Send was not sent: it goes on in the chat's own box, or stays here when no tile could be made of the chat.
+    const more = mine === null ? '' : wordsSince(mine, composerPlain(now.current));
+    keep(more, null);
     // The chat's tile names this computer for certain (idEnd), so it never opens on a second one with its handle.
-    if (onOpened({ ...phase.ref, idEnd: idTail(computer.id) }, name)) return;
-    setNote('unlinked');
-  }, [starter, phase, draft, onOpened, t, computer.id]);
+    if (!onOpened({ ...phase.ref, idEnd: idTail(computer.id) }, name)) { setNote('unlinked'); return; }
+    if (more) takeBackToDraft(attemptTarget(account, computer.id, phase.ref.realm, phase.ref.sid), more);
+    keepWords(tile, computer.id, { draft: '', sent: null });
+  }, [starter, phase, draft, onOpened, t, computer.id, tile, account, keep]);
   useImperativeHandle(ref, () => ({
     focus: () => {
       const r = root.current;
@@ -101,7 +121,7 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   const send = () => {
     if (!starter || !canSend) return;
     setNote('none');
-    if (starter.start(plain, BOARD_START)) sent.current = plain;
+    if (starter.start(plain, BOARD_START)) keep(draft, plain);
     else setNote('refused');
   };
   const vars = { computer: computer.name };
@@ -109,7 +129,7 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   if (phase.k === 'waiting') notes.push({ key: 'start', text: t('newConv.waiting', vars), status: true, busy: true });
   if (phase.k === 'starting') notes.push({ key: 'start', text: t('newConv.starting', vars), status: true, busy: true });
   if (phase.k === 'notSent') {
-    notes.push({ key: 'start', text: phase.why ? t('newConv.notSentWhy', { why: phase.why }) : t('newConv.notSent'), warn: true, status: true, sends: { label: t('newConv.again'), onPress: send, isDisabled: !canSend } });
+    notes.push({ key: 'start', text: phase.why ? t('newConv.notSentWhy', { why: phase.why }) : t('newConv.notSent'), warn: true, status: true, ...(phase.pick ? { pick: computer.id } : {}), sends: { label: t('newConv.again'), onPress: send, isDisabled: !canSend } });
   }
   if (phase.k === 'unknown') {
     notes.push({
@@ -120,7 +140,7 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
       end: (
         <>
           <TextButton onPress={() => starter?.check()}>{t('newConv.check')}</TextButton>
-          <TextButton onPress={() => { if (starter?.settle(phase)) { sent.current = null; setNote('untracked'); } }}>{t('newConv.untrack')}</TextButton>
+          <TextButton onPress={() => { if (starter?.settle(phase)) { keep(now.current, null); setNote('untracked'); } }}>{t('newConv.untrack')}</TextButton>
         </>
       ),
     });

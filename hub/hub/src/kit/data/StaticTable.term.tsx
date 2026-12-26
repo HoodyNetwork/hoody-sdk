@@ -27,7 +27,8 @@ export const StaticTable: typeof Web.StaticTable = ({ label, columns, rows }) =>
             <Box dir="row" shrink={0} sem={{ role: 'rowheader', ...(columns[0] ? { description: columns[0].label } : {}) }}>
               {head !== null ? <Text bold>{head}</Text> : <Flow>{r.cells[0]}</Flow>}
             </Box>
-            {rest.map((c, i) => {
+            {r.rest !== undefined && <Box dir="row" shrink={0} sem={{ role: 'cell' }}><Flow colour="muted">{r.rest}</Flow></Box>}
+            {r.rest === undefined && rest.map((c, i) => {
               const l = cleanText(c.label);
               return (
                 <Box key={c.id} dir="row" shrink={0} sem={{ role: 'cell', description: c.label }}>

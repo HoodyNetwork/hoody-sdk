@@ -101,13 +101,21 @@
   user-select: all;
 }
 
-/* A web address (the value the kit shows as its ExtLink) is shown whole: it wraps anywhere inside the field instead of
-   being cut. A code, a command or an address shown plain keeps its one line with an ellipsis. */
+/* A web address (the value the kit shows as its ExtLink) and a published value (a DNS record: compared or typed by hand)
+   are shown whole: they wrap anywhere inside the field instead of being cut. A code, a command or an address shown
+   plain keeps its one line with an ellipsis. */
+.fieldWhole,
 .fieldValue:has(> a) {
   overflow: visible;
   overflow-wrap: anywhere;
   text-overflow: clip;
   white-space: normal;
+}
+
+/* A published value fills its lines (no early break at a hyphen: "hoody-verify=…" reads on) and keeps off the edges. */
+.fieldWhole {
+  padding-block: var(--sp-2);
+  word-break: break-all;
 }
 
 .fieldDesc {
@@ -282,11 +290,12 @@ button.codeCopy {
   margin-inline-end: var(--sp-2);
 }
 
-/* It sits on the code's fill, so at rest it has a fill of its own, set through the button's plate (a `background` here would
-   erase the plate). Load-bearing weight: the `:not()` lifts this over the kit's frameless icon rule (three classes),
-   and leaves hover and pressed to that rule's own steps. */
+/* It stands in its own column, never over the code, so at rest it is the bare icon, as a step line's copy cell is: no tile
+   of another colour in the box. Set through the button's plate (a `background` here would erase the plate). Load-bearing
+   weight: the `:not()` lifts this over the kit's frameless icon rule (three classes), and leaves hover and pressed to
+   that rule's own steps. */
 .code > button.codeCopy:not([data-hovered], [data-pressed]) {
-  --plate: var(--hx-raised);
+  --plate: transparent;
 }
 
 .codeFooter {
@@ -306,6 +315,9 @@ button.codeCopy {
   align-items: center;
   gap: var(--sp-2);
   min-height: var(--sp-8);
+
+  /* Its button keeps this much air above and below, also at the touch height: never as tall as the header or taller. */
+  padding-block: var(--sp-1);
   padding-inline: var(--sp-3) var(--sp-1);
   border-block-end: var(--bw) solid var(--hx-line);
 }
@@ -475,6 +487,12 @@ button.codeCopy {
   font: var(--t-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* One word of a command: moved to the next line whole, broken only when it is wider than the line itself. */
+.codeWord {
+  display: inline-block;
+  max-inline-size: 100%;
 }
 
 .codeInline > .codeInlineText {

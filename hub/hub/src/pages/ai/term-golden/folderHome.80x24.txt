@@ -1,19 +1,19 @@
  New TODO                                                             [× Close]
- Add a TODO to a folder on atlas.
+ One task kept for later on atlas.
  ──────────────────────────────────────────────────────────────────────────────
- (•) Write it  ( ) Ask the agent
+ (•) Write it myself  ( ) Ask an agent
 
  Title * (required)
- │ ____________________________________________________________________________
+ │ For example: update the holiday banner
 
  Details
- │
-
+ │ What an agent has to know to do it: where to look, what to change, how to
+   check it.
 
 
 
  Priority
- │ P2, normal ▾
+ │ Normal ▾
 
  Folder
  │ Home folder (/home/ada) ▾

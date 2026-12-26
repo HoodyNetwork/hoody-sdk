@@ -1,6 +1,7 @@
 // upload.ts / upload-core.ts / kit.ts file routes: admission, the streamed hash, the one send,
 // the record before the send, 3 per computer, change outcomes, the leave guard and the worker's message protocol.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loginWanted } from './computer-login';
 import { bump, capture } from './ctx';
 import { admit, fileHeaders } from './kit';
 import { upload } from './kit-io';
@@ -201,6 +202,16 @@ describe('sendFile: order, record before send, outcomes', () => {
     const o2 = await sendFile(put, input());
     expect(o2).toMatchObject({ outcome: 'refusal', rejection: { kind: 'unavailable', code: 'SERVICE_STOPPING', retryAfterMs: 5000 } });
     expect(reqs).toHaveLength(1);
+  });
+
+  it('a computer that asks for a login refused the file before the program saw it: a refusal, nothing written, the Hub knows where to ask', async () => {
+    auto = () => ({ status: 401, body: '{"error":"Authentication required."}', headers: { 'x-hoody-error-code': 'AUTH_REQUIRED' } });
+    const o = await sendFile(put, input());
+    expect(o).toMatchObject({ outcome: 'refusal', sha256: ABC_SHA, rejection: { status: 401, code: 'COMPUTER_LOGIN', notApplied: true, loginAt: 'c1/files-1' } });
+    expect(loginWanted()).toMatchObject({ program: 'files-1' });
+    // The program's own 401 stays the program's.
+    auto = () => ({ status: 401, body: '{"error":"unauthorized"}' });
+    expect(await sendFile(put, input())).toMatchObject({ outcome: 'refusal', rejection: { code: 'unauthorized' } });
   });
 
   it('a redirect, a network failure, an abort or a dead context after the send started is unknown, never failed', async () => {

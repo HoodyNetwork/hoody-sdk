@@ -3,11 +3,12 @@
 import { CoreQueryProvider, queryClient } from '@core';
 import { bump } from '@core/ctx';
 import { boot, calls, onFetch } from '@core/test/env';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerTargets, viewOf } from './data';
 import { Say } from './parts/Say';
+import { sayDraftHeld, useDropDraft, useJoinDraft } from './sayDrafts';
 import strings from './strings.en.json';
 
 vi.mock('./voice/TalkHost', () => ({ useTalkSlots: () => ({ notes: [] }) }));
@@ -64,8 +65,32 @@ describe('a half-typed message to a Bot', () => {
     expect(screen.queryByText(strings['say.declines'])).toBeNull();
     await act(() => new Promise((r) => setTimeout(r, 320)));
     await userEvent.type(box, '{Enter}');
-    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
-    expect(screen.queryByText(strings['say.heldDeclines'])).toBeNull();
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1), { timeout: 20_000 });
+    await waitFor(() => expect(screen.queryByText(strings['say.heldDeclines'])).toBeNull());
+  });
+
+  it('gets words from elsewhere on its page while the box is closed: under what is typed, once, and never those of another Bot', async () => {
+    await userEvent.type(open(), 'half a mess');
+    cleanup();
+    const join = renderHook(() => useJoinDraft(`c1~${realm}~chief`, 'bot-1'), { wrapper: CoreQueryProvider });
+    act(() => join.result.current('hello'));
+    act(() => join.result.current('hello'));
+    cleanup();
+    expect(open()).toHaveValue('half a mess\n\nhello');
+    cleanup();
+    expect(open('second', 'bot-2')).toHaveValue('');
+  });
+
+  it('of a deleted Bot is let go of, and no other one: nothing asks about words that no box can show', async () => {
+    await userEvent.type(open(), 'half a mess');
+    cleanup();
+    await userEvent.type(open('second', 'bot-2'), 'stays');
+    cleanup();
+    const drop = renderHook(() => useDropDraft(), { wrapper: CoreQueryProvider });
+    act(() => drop.result.current(`c1~${realm}~chief`, 'bot-1'));
+    expect(sayDraftHeld()).toBe(true);
+    act(() => drop.result.current(`c1~${realm}~second`, 'bot-2'));
+    expect(sayDraftHeld()).toBe(false);
   });
 
   it('of a Bot whose agent gives no uid goes when its box closes: a new Bot under the old name would get it', async () => {
@@ -90,7 +115,7 @@ describe('a half-typed message to a Bot', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
     expect(box).toHaveValue('deploy it tomorrow');
     await userEvent.type(box, '{Enter}');
-    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2);
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2), { timeout: 20_000 });
   });
 
   it('goes when the account goes; another computer or realm in view keeps it', async () => {

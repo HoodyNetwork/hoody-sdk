@@ -58,7 +58,7 @@
   "mcp.title": "MCPでBotに接続",
   "mcp.desc": "Botごとに専用のアドレスとキーがあります。",
   "mcp.bot": "Botの「リンクとキー」タブを開く",
-  "mcp.open": "ボットを開く",
+  "mcp.open": "「Bot」を開く",
   "mcp.key": "このクライアント用のリンクキーを作成",
   "mcp.access": "ここではBotのキーを使ってください。アカウントのキーは他人に見せないでください。",
   "mcp.address": "BotのMCPアドレスをクライアントに追加",

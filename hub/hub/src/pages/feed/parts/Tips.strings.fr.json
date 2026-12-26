@@ -1,0 +1,13 @@
+{
+  "feed": "Un Fil, c’est une chose que vous voulez améliorer, avec ses questions et ses brouillons. Vous pouvez en avoir plusieurs.",
+  "views": "Plan, Réalisé et Appris",
+  "answers": "Je ne sais pas et Passer",
+  "unsure": "Vous recevez une réponse suggérée, s’il y en a une. Vous décidez.",
+  "skip": "La question reste ouverte, et la suivante arrive.",
+  "putIn": "«\u202fDéposer\u202f» enregistre ce brouillon comme fichier dans votre dossier. Vous pouvez ensuite le retirer.",
+  "improve": "Dites ce qui doit changer",
+  "things": "Tout ce qui vient de vos réponses",
+  "tone": "La façon dont vos Bots formulent leurs questions.",
+  "workOf": "travail confié à vos Bots",
+  "work": "Cette règle prend fin avec votre dernier Fil. Les Bots hors d’un Fil continuent de répondre aux autres personnes, avec ce qu’ils savent."
+}

@@ -171,8 +171,10 @@ export function retryDelay(e: unknown): number | null {
   return typeof ms === 'number' && ms >= 0 && ms <= 5000 ? Math.max(ms, 250) : null;
 }
 
+/** A note's Markdown file: its title in letters, marks and digits of any script and . _ - and a space, the set every saved
+ *  name keeps (core safeName); a title with none of them is note.md. */
 export function fileName(title: string): string {
-  const base = clean(title || '', 80).replace(/[^A-Za-z0-9._ -]/g, '').replace(/^[ .]+|[ .]+$/g, '');
+  const base = clean(title || '', 80).replace(/[^\p{L}\p{M}\p{N}._ -]/gu, '').replace(/^[ .]+|[ .]+$/g, '');
   return (base || 'note') + '.md';
 }
 

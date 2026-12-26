@@ -1,0 +1,11 @@
+{
+  "login.name": "このデバイスのログイン情報",
+  "login.wanted": "プログラムがユーザー名とパスワードを求めています。",
+  "login.own": "{{user}}（記憶済み）",
+  "login.ownPage": "{{user}}（Hubを閉じるまで）",
+  "login.project": "{{user}}（プロジェクト全体で記憶済み）",
+  "login.projectPage": "{{user}}（プロジェクト全体、Hubを閉じるまで）",
+  "login.signIn": "ログイン",
+  "login.change": "変更",
+  "login.forget": "削除"
+}

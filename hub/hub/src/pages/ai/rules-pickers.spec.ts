@@ -42,6 +42,7 @@ for (const theme of ['light', 'dark'] as const) {
       }
       const dlg = page.getByRole('dialog', { name: strings['dlg.addTitle'] });
       await expect(dlg).toBeVisible();
+      await dlg.getByRole('button', { name: strings['dlg.some'], exact: true }).click();
       // A section: the innermost block holding its heading and its field.
       const section = (title: string) => dlg.locator('*').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).filter({ has: page.getByRole('combobox') }).last();
       const tools = section(strings['dlg.tools']);

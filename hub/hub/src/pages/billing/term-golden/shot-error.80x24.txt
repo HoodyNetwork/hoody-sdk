@@ -3,22 +3,22 @@
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │  GitHub bonus                     │█
- │    Available balance               │  │ Claim $10.00 in wallet credit.    │█
- │                                    │  │ [Claim bonus]                     │█
- │                                    │  │ GitHub account: @octocat          │█
- │   ✗ Couldn't read your balances.   │  │ One bonus per Hoody account and   │█
- │     No answer from the server.     │  │ per GitHub account.               │
- │     Check your connection, then    │  │                                   │
- │     try again.                     │  │                                   │
- │     [Try again]                    │  │                                   │
- │     ▸ Details                      │  │                                   │
- │   Review AI usage                  │  │                                   │
- │                                    │  │                                   │
- │   Your reservations                │  │                                   │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │                                                                           │█
+ │    Available balance                                                      │█
+ │                                                                           │█
+ │   ✗ Couldn't read your balances.                                          │█
+ │     No answer from the server. Check your connection, then try again.     │█
+ │     [Try again]                                                           │█
+ │     ▸ Details                                                             │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘▀
 
 
  Your servers
+
+ / Search               Filters ▾                                  [↻ Refresh]
+
+ ✗ Your servers
+   Couldn’t refresh paid plans.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

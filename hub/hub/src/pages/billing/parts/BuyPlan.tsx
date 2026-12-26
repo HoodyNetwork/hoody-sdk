@@ -51,7 +51,7 @@ export function BuyItem({ plan, adds, freeServer }: { plan: string; adds: Word |
   const t = useStrings(strings);
   const tp = useStringParts(strings);
   return (
-    <PurchaseItem icon="hoody-virtual-server" name={plan}>
+    <PurchaseItem icon="server" name={plan}>
       {adds || freeServer ? <>{adds && say(t, adds)}{adds && freeServer && ' '}{freeServer && tp('keepsFree', { server: <b>{freeServer}</b> })}</> : null}
     </PurchaseItem>
   );

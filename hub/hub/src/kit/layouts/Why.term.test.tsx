@@ -92,7 +92,7 @@ test('the link with the question not on the page: Enter unfolds its answer here,
 // opens that item and moves the focus to it): the answer shows once, in the page's questions, never also as a peek.
 test('the link with the question on the page: Enter lands there; that question opens and takes the focus', async () => {
   let f = await draw(true);
-  expect(f).toContain(`▸ ${ITEM.q}`);
+  expect(f).toContain('▸ Questions  1');
   expect(f).not.toContain(ITEM.a);
   await step(() => t!.mockInput.pressTab());
   await step(() => t!.mockInput.pressEnter());

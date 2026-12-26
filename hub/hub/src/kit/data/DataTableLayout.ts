@@ -226,6 +226,17 @@ function atEdge(c: ColumnSpec, at: number, count: number, edges: Edges): ColumnS
   };
 }
 
+/** A sheet's columns (DataTable `sheet`): the first takes a third of the table, the others share the rest equally. A third
+ *  is a third of what two hairlines leave: the first tile of a three-column grid with hairline gaps, so a sheet and the
+ *  tiles above it meet on one edge. Exact, never rounded: the browser snaps both to the same pixel. */
+export function sheetWidths(ids: readonly string[], room: number): Record<string, number> {
+  const [first, ...rest] = ids;
+  if (first === undefined || !Number.isFinite(room)) return {};
+  if (rest.length === 0) return { [first]: room };
+  const lead = (room - 2) / 3;
+  return Object.fromEntries([[first, lead], ...rest.map((id) => [id, (room - lead) / rest.length])]);
+}
+
 /**
  * Which columns fit `room` px and how wide each is.
  *

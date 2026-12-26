@@ -3,33 +3,33 @@
  Computers             │  Chief  ● 3 messages waiting                                         [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │    │ i Task ended ·  Read deploy log  · on atlas                              2 months ago
- Vault                 │    │ Task "Read deploy log" finished.
+ Demo                  │    Chief 2 months ago [Copy]
+ Vault                 │    [response interrupted: the agent restarted]
                        │
-On atlas ▾             │                                                          Direct message 2 months ago [Copy]
- Programs              │                       Start the three inventory tasks on atlas. Tell me once they are all
- Schedules             │                       running.
+On atlas ▾             │    │ i Task ended · Inventory /home/user/blog and /home/user                  2 months ago
+ Programs              │    │ "Inventory /home/user/blog and /home/user" closed: could not be re-attached
+ Schedules             │    │ (unavailable)
  Scripts               │
- Logs                  │    Chief 2 months ago [Copy]
- Tunnels               │    [response interrupted: the agent restarted]
+ Logs                  │    │ i Task ended · Count posts and check disk                                2 months ago
+ Tunnels               │    │ "Count posts and check disk" closed: could not be re-attached (unavailable)
  Notes                 │
- AI    Waiting for you │    │ i Task ended · Inventory /home/user/blog and /home/user                  2 months ago
- VMs                   │    │ [gone] 66b482dc-751a-4e05-aa89-0b6bdf8a204d "Inventory /home/user/blog and /home/
-                       │    │ user" closed: could not be re-attached (unavailable)
-                       │
-                       │    │ i Task ended · Count posts and check disk                                2 months ago
-                       │    │ [gone] 8f02134e-f007-409d-afd9-faf958c7cba7 "Count posts and check disk" closed:
-                       │    │ could not be re-attached (unavailable)
-                       │
-Account                │    │ i Task ended · Processes, ports, and services                            2 months ago
- Plans & Billing       │    │ [gone] ebad576c-7734-4108-aae7-1b8e0d53f728 "Processes, ports, and services" closed:
- Referrals             │    │ could not be re-attached (unavailable)
- Keys and tokens       │
- API                   │    ◷ 3 messages queued                                                                       █
- Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ AI    Waiting for you │    │ i Task ended · Processes, ports, and services                            2 months ago
+ VMs                   │    │ "Processes, ports, and services" closed: could not be re-attached (unavailable)
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+                       │    │  Chief asks for your OK                                                              │
+                       │    │ For the task: Draft reply to a reader                                                │
+                       │    │                                                                                      │
+                       │    │ Run a command that changes files in the shop repository                              │
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                               │
+Account                │    │ ▸ Why am I asked?                                                                    │
+ Plans & Billing       │    │ The live conversation is unavailable                                                 │
+ Referrals             │    │ [Open task]                                                                          │
+ Keys and tokens       │    └──────────────────────────────────────────────────────────────────────────────────────┘
+ API                   │    … 1 task needs approval · 1 working · 3 queued                                            ▄
+ Notifications      26 │                                                                                              █
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

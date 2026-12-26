@@ -1,7 +1,7 @@
-// Behaviour contract of the Bot's tasks at work in the background (web and terminal): both say the same words, from the
-// open tasks once read (waiting and working only, each once), else from the Bot's own count; nothing at work draws no words.
-// The web line is also a button that opens the panel of open tasks (its links, its stale and unread notes), proved by
-// background.work.test.tsx and background.work.spec.ts; the terminal draws the words only, with nothing to press, so it
+// Behaviour contract of what the conversation's line says of the Bot's tasks beside its words (web and terminal): the host's
+// label, while tasks work or wait (the open tasks once read, else the Bot's own count); nothing at work draws no words.
+// The web's is also a button that opens the panel of open tasks (its links, its stale and unread notes), proved by
+// background.work.test.tsx and background.work.spec.ts; the terminal draws the label only, with nothing to press, so it
 // reads none of the panel's props (BackgroundWork.term.tsx).
 import { scenarios } from '../../../kit/scenario-types';
 import type { Delegate } from '../data';
@@ -9,7 +9,7 @@ import strings from '../strings.en.json';
 import { BackgroundWork } from './BackgroundWork';
 
 const count = (s: string, n: number) => s.replace('{{count}}', String(n));
-// "1 task needs approval · 1 working" and "2 active tasks", from the words the line says.
+// "1 task needs approval · 1 working" and "2 active tasks", the words the page gives it.
 const BOTH = strings['bg.both_one'].replace('{{waiting}}', count(strings['bg.approval_one'], 1)).replace('{{count}}', '1');
 const ACTIVE = count(strings['bg.active_other'], 2);
 const PANEL = 'the terminal draws the words only: no panel, no link, no note (BackgroundWork.term.tsx)';
@@ -23,24 +23,24 @@ const IDLE = task('s-idle', 'Plan the backup job', 'idle');
 const links = { taskHref: (sid: string) => `#/bots?wsel=${sid}`, aiHref: () => '', tasksHref: '#/bots?tab=work' };
 
 export default scenarios('BackgroundWork', BackgroundWork, {
-  ignored: { stale: PANEL, readAt: PANEL, unreadFailed: PANEL, taskHref: PANEL, onOpenTask: PANEL, aiHref: PANEL, tasksHref: PANEL },
+  ignored: { lineSays: 'spoken only: whether the end of the work is said here too; a terminal has no such region', stale: PANEL, readAt: PANEL, unreadFailed: PANEL, taskHref: PANEL, onOpenTask: PANEL, aiHref: PANEL, tasksHref: PANEL },
   cases: [
     {
-      name: 'a task waiting on an approval and one working say both; the idle one is not counted',
+      name: 'the label is drawn while tasks work or wait',
       steps: [],
-      props: { tasks: [WAITING, WORKING, IDLE], busyCount: 0, ...links },
+      props: { label: BOTH, tasks: [WAITING, WORKING, IDLE], busyCount: 0, ...links },
       expect: { nodes: [{ target: { text: BOTH } }] },
     },
     {
-      name: 'while the list is unread the Bot\'s own count says how many are active',
+      name: 'while the list is unread the Bot\'s own count is enough',
       steps: [],
-      props: { tasks: undefined, busyCount: 2, ...links },
+      props: { label: ACTIVE, tasks: undefined, busyCount: 2, ...links },
       expect: { nodes: [{ target: { text: ACTIVE } }] },
     },
     {
       name: 'nothing at work draws no words',
       steps: [],
-      props: { tasks: [IDLE], busyCount: 0, ...links },
+      props: { label: BOTH, tasks: [IDLE], busyCount: 0, ...links },
       expect: { nodes: [{ target: { text: /task/ }, absent: true }] },
     },
   ],

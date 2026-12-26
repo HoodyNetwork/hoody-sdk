@@ -1,21 +1,21 @@
  ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- btop  ✗ Error                                                 + Launch an app
+ btop  ✗ Error                                                              [⋯]
+ Terminal ·  yesterday
  │ ! The app exited with code 1.                                   [Try again]
 
- Opens in  Terminal
- Where     Terminal 15008
- Started   yesterday
- Source    Installed
- Handle    f6a7…f6a7  [copy]
-
-                                                                        [copy]
-  $ /usr/bin/btop
+ ▸ Details
 
  ──────────────────────────────────────────────────────────────────────────────
 
  Remove from this list                                                [Remove]
  Only this row goes. Nothing on the computer changes.
+
+
+
+
+
+
 
 
 

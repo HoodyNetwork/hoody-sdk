@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
- Computers             │ Connect an account
+ Computers             │ Connect Google Gemini
  Files                 │ On atlas
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │ Google Gemini API key * (required, unavailable)
- Board                 │ ┃
- Demo                  │ Stored on atlas only. It is never shown again.
- Vault                 │
-                       │ The key is not kept if you close this. To retry, stop tracking this save and type the key
-On atlas ▾             │ again.
- Programs              │ Stop tracking this save
- Schedules             │
- Scripts               │ ◷ May have gone through
- Logs                  │ This may have gone through. Check again before trying a second       [Close]  Check again
- Tunnels               │ time.
- Notes                 │
-▌AI    Waiting for you │
- VMs                   │
+ Domains               │
+ Board                 │ How to connect Google Gemini
+ Demo                  │ ( ) Use your Google account
+ Vault                 │     Gemini models on atlas
+                       │ (•) Use an API key
+On atlas ▾             │     Pay as you go on your own key
+ Programs              │
+ Schedules             │ Google Gemini API key * (required, unavailable)
+ Scripts               │ ┃
+ Logs                  │ Stored on atlas only. It is never shown again.
+ Tunnels               │
+ Notes                 │ The key is not kept if you close this. To retry, stop tracking this save and type the key
+▌AI    Waiting for you │ again.
+ VMs                   │ Stop tracking this save
                        │
-                       │
-                       │
-                       │
+                       │ ◷ May have gone through
+                       │ This may have gone through. Check again before trying a second       [Close]  Check again
+                       │ time.
                        │
                        │
 Account                │

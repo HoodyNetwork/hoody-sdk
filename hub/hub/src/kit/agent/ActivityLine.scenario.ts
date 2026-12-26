@@ -28,6 +28,18 @@ export default scenarios<ActivityLineProps>('ActivityLine', ActivityLine, {
       expect: { calls: { stop: 1 } },
     },
     {
+      name: 'a name in the words is said with them, the control that belongs to them after them',
+      props: (s) => ({ words: 'Working on: Check the logs', name: 'Check the logs', more: h(Button, { size: 'sm', onPress: s.fn('open') }, '2 tasks') }),
+      steps: [{ press: { role: 'button', name: '2 tasks' } }],
+      expect: { nodes: [{ target: { role: 'status' } }], calls: { open: 1 } },
+    },
+    {
+      name: 'the time since it began is drawn after the words',
+      props: () => ({ words: 'Working…', since: Date.now() - 3 * 3_600_000 }),
+      steps: [],
+      expect: { nodes: [{ target: { text: 'Working…' } }, { target: { text: '3 h 0 m' } }] },
+    },
+    {
       name: 'a wait and a warning are drawn with their words',
       props: () => ({ words: '1 task needs approval', tone: 'wait' }),
       steps: [],

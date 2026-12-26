@@ -46,6 +46,7 @@
   "loading": "Wird geladen …",
   "notFound": "Unter dieser Adresse gibt es keine Seite.",
   "leave.intro": "Hub jetzt verlassen?",
+  "leave.botDraft": "Was du im Nachrichtenfeld eines Bots geschrieben hast, bleibt nicht erhalten.",
   "leave.confirm": "Trotzdem verlassen",
   "leave.body_one": "In diesem Hub läuft noch {{count}} Vorgang (Upload oder Änderung). Wenn du den Hub verlässt, stoppt er. Er kann trotzdem bereits ausgeführt worden sein. Prüfe ihn danach erneut.",
   "leave.body_other": "In diesem Hub laufen noch {{count}} Vorgänge (Uploads oder Änderungen). Wenn du den Hub verlässt, stoppen sie. Jeder davon kann trotzdem bereits ausgeführt worden sein. Prüfe sie danach erneut.",

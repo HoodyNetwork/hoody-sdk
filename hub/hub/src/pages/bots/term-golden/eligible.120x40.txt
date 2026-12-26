@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
+ Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
  Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
 ▌Bots                  │
- Email                 │
- Domains               │  · Bots run on a computer
- Board                 │    Get a computer, then come back here to give your first Bot a name and a
- Demo                  │    job.
+ Email                 │  ── Get a server for your first Bot ──────────────────────────────────────────────────────────
+ Domains               │  Pick a shared plan, or a whole machine for you alone.
+ Board                 │
+ Demo                  │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
  Vault                 │
-                       │     Get a computer
-On this computer       │
- Programs              │
- Schedules             │  Questions
- Scripts               │  ▸ What is a Bot, and where does it run?
- Logs                  │  ▸ What is the default Bot of a realm?
- Tunnels               │  ▸ What is a link, and what do keys do?
- Notes                 │  ▸ What do Other websites (CORS) and the call limits mean?
- AI                    │  ▸ What does Allow everything do, and what does mixed mean?
- VMs                   │  ▸ Who becomes the owner of a chat app, and how do others join?
-                       │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
-                       │  ▸ What is the file that Save as HTML makes?
+                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
+On this computer       │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
+ Programs              │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
+ Schedules             │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
+ Scripts               │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
+ Logs                  │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
+ Tunnels               │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
+ Notes                 │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
+ AI                    │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
+ VMs                   │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
+                       │  ┃ Computers                         Up to 12 ┃  │                                           │
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
                        │
-Account                │
+                       │  ── or ──
+                       │
+                       │  Have an invite code?
+Account                │  Use it to request the Free plan. No payment needed.
  Plans & Billing       │
- Referrals             │
+ Referrals             │  [Enter code on Home]
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -25,6 +25,7 @@
   "bad.noKeepName": "Kein freier Name für „Beide behalten“",
   "bad.name": "Dieser Name ist auf dem Computer unzulässig",
   "bad.deep": "Der Ordner liegt für den Upload zu tief",
+  "bad.folders": "Ordner können nicht hochgeladen werden. Ziehe stattdessen die Dateien aus dem Ordner hierher.",
   "row.queued": "Wartet",
   "row.hashing": "Datei wird geprüft …",
   "row.sending": "Wird gesendet …",

@@ -10,9 +10,11 @@ import { Button, cx } from '../controls/Button';
 import { chipGlyph } from '../controls/chipGlyph';
 import { Icon, type IconName, type PxIconName } from '../icons';
 import { useAskDock } from '../ask';
+import { latinDir } from '../data/latinDir';
 import { rowContentSig, titledRowNeed, useMedia, useRowFit } from '../media';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import { InfoTip, type InfoTipRow } from '../overlays/InfoTip';
 import { Tooltip } from '../overlays/Popover';
 import { InClampedSubtitle } from './subtitleScope';
 import s from './PageHeader.module.css';
@@ -71,9 +73,20 @@ export interface PrimaryAction {
   busy?: boolean;
 }
 
+/** What a name says about its object: a small card with the name as its heading, the object's mark before it and its state
+ * after it, and a short list of facts. */
+export interface TitleFacts {
+  mark?: ReactNode;
+  status?: ReactNode;
+  rows: readonly InfoTipRow[];
+}
+
 export interface PageHeaderProps {
   /** Title shown above the content. */
   title: ReactNode;
+  /** A title that is a name says more about its object on hover, keyboard focus and a tap: a short list of facts (kit
+   * InfoTip). Only with a title that is plain text; the terminal's header leaves them out. */
+  titleFacts?: TitleFacts;
   /** Text of up to two lines; a longer one is clamped, which clips anything grown past its line box, so it holds no
    * ContextLine (a dev build throws when it does). */
   subtitle?: ReactNode;
@@ -94,7 +107,8 @@ export interface PageHeaderProps {
   menu?: ReactNode;
   /** The page's one primary action: last in the header, the floating button on phone width. */
   primary?: PrimaryAction;
-  /** A leading element: an avatar or an icon tile. */
+  /** A leading mark: an avatar, an icon tile or a drawing. The header sets its size and place (one square box for every
+   *  page), so a drawing fills its viewBox to the edge and brings no margin of its own. */
   leading?: ReactNode;
   /** 'lg' = the dashboard greeting (28 px); 'sm' = compact 56 px header (ListDetail with a selection). */
   size?: 'lg' | 'md' | 'sm';
@@ -153,9 +167,20 @@ function useCarriedFocus<T extends HTMLElement>(): (el: T | null) => void {
   }, []);
 }
 
+/** The words of a header's title, with the facts they open when there are some. */
+export function TitleText({ title, facts }: { title: ReactNode; facts?: TitleFacts }) {
+  if (typeof title !== 'string' || !facts || facts.rows.length === 0) return <>{title}</>;
+  return (
+    <span className={s.factsName}>
+      <InfoTip subject={title} title={title} titleMark={facts.mark} titleStatus={facts.status} text={facts.rows}>{title}</InfoTip>
+    </span>
+  );
+}
+
 /** Place the page title, navigation and primary action together. */
 export function PageHeader({
   title,
+  titleFacts,
   subtitle,
   context,
   meta,
@@ -191,11 +216,11 @@ export function PageHeader({
     <header ref={ref} className={cx(s.header, s[size], tabsFollow && s.tabsFollow, appearance === 'display' && s.display, className)}>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
       <div ref={rowRef} className={cx(s.row, stacked && s.stacked)}>
-        {leading && <div className={s.leading}>{leading}</div>}
+        {leading && <div className={s.leading}><span className={s.mark} data-head-mark="">{leading}</span></div>}
         <div className={s.titles} style={typeof title === 'string' ? ({ '--title-chars': title.length } as CSSProperties) : undefined}>
           <div className={s.titleLine}>
-            <h1 className={s.title} tabIndex={-1} data-hub-title="">
-              {title}
+            <h1 className={s.title} dir={latinDir(title)} tabIndex={-1} data-hub-title="">
+              <TitleText title={title} facts={titleFacts} />
             </h1>
             {meta && <div className={s.meta}>{meta}</div>}
           </div>
@@ -254,7 +279,7 @@ const usePhoneSheet = (): boolean => useMedia('(width < 768px)');
  * arrow), so the float may shrink to it; an arrow alone would be an unlabelled button on touch, where the name's tooltip
  * never opens. */
 function glyphNamesAction(action: PrimaryAction): boolean {
-  return action.marks == null && chipGlyph(action.glyph, undefined, action.label) !== 'arrow';
+  return action.marks == null && chipGlyph(action.glyph, action.icon, undefined) !== 'arrow';
 }
 
 /** The floating action button: --fab-h high, at the bottom end above the tab bar; while the content scrolls down it
@@ -272,6 +297,9 @@ export function Fab({ action, quiet = false, ref }: { action: PrimaryAction; qui
     const onScroll = () => {
       const y = main.scrollTop;
       if (Math.abs(y - last) < 8) return;
+      // Shrinking lets the list run on under the button, so its end comes sooner and the browser may move the page back to it:
+      // at the very end the button stays as it is.
+      if (y < last && y > 48 && y >= main.scrollHeight - main.clientHeight - 1) { last = y; return; }
       setSmall(collapsible && y > last && y > 48);
       last = y;
     };
@@ -283,9 +311,10 @@ export function Fab({ action, quiet = false, ref }: { action: PrimaryAction; qui
   // at once, without waiting for the next scroll.
   const shrunk = small && collapsible;
   return createPortal(
-    // data-hub-fab: the shell keeps the button's room under the content only while one is drawn (shell/AppShell.module.css).
-    <div className={cx(s.fab, shrunk && s.fabSmall)} data-hub-fab="">
-      {/* The end glyph is the header button's own (the action's glyph, else the plus for a "New …" create, else the
+    // data-hub-fab: the shell keeps the button's room under the content only while one is drawn; "small" lets the list run
+    // on under the shrunk one, with the room after its last row (shell/AppShell.module.css).
+    <div className={cx(s.fab, shrunk && s.fabSmall)} data-hub-fab={shrunk ? 'small' : ''}>
+      {/* The end glyph is the header button's own (the action's glyph, else the plus for `icon: 'plus'`, else the
           arrow). The label stays mounted (collapsed to 0 by CSS), so the width can animate, focus never moves and the name
           is the same in both states; collapsed, the name also shows as a tooltip. */}
       <Tooltip content={action.label} isDisabled={!shrunk} data-hub-fab-tip="">

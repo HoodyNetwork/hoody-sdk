@@ -211,7 +211,7 @@ function Aside({ c, underRealm, columns }: { c: Web.ComputerChoice; underRealm?:
 }
 
 /** Terminal ComputerPicker — pick a computer without changing the shell selection. */
-export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, value, onChange, placeholder, status, isDisabled: disabledProp }) => {
+export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, value, onChange, placeholder, status, more, isDisabled: disabledProp }) => {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -264,6 +264,7 @@ export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, va
           collapsible={[PARKED]}
           keepOrder
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
+          more={more}
           onChange={(ids) => {
             const id = ids[0];
             if (isDisabled) return;

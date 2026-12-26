@@ -206,6 +206,10 @@
   line-clamp: 2;
 }
 
+/* A command in a right-to-left Hub: its own direction, still at the column's start edge. */
+:dir(rtl) > .stepSum:dir(ltr),
+:dir(ltr) > .stepSum:dir(rtl) { text-align: end; }
+
 /* Said under a command that was started in the background. */
 .stepHint { color: var(--hx-muted); }
 

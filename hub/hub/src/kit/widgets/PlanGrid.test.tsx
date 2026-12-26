@@ -108,6 +108,15 @@ describe('PlanGrid', () => {
     expect(fixed).toMatch(/\.grid\[data-cols\] > \.card > \.inner\s*\{\s*display:\s*flex;\s*flex-direction:\s*column;/);
     // Where cards sit side by side the empty line keeps its pill height, so prices of a row line up.
     expect(rule('.marks')).toMatch(/min-block-size:\s*var\(--tag-h\)/);
+    // Two on halves also go by the grid's own box: a narrow place on a wide page (a list beside an open item) stacks them.
+    const narrow = block('@container plan-grid-box (width < 520px)');
+    expect(narrow).toMatch(/\.grid\[data-cols=two\]\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+    expect(narrow).toMatch(/\.grid\[data-cols=two\] > \.card > \.inner\s*\{\s*display:\s*flex;\s*flex-direction:\s*column;/);
+    expect(rule('.gridBox')).toMatch(/container:\s*plan-grid-box \/ inline-size/);
+  });
+
+  it('the CSS: a price breaks between its words, never inside a figure', () => {
+    expect(rule('.offerPrice')).toMatch(/overflow-wrap:\s*normal/);
   });
 });
 

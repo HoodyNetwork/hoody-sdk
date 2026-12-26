@@ -3,6 +3,7 @@
 // Each row is a toggle. Arrow keys, Home and End select and focus a row. Horizontal keys follow text direction.
 import { type KeyboardEvent, useRef } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
+import { Icon, type IconName } from '../icons';
 import { cx } from './Button';
 import s from './SideTabs.module.css';
 
@@ -10,6 +11,8 @@ export interface SideTabItem<K extends string = string> {
   id: K;
   /** A resolved string. */
   label: string;
+  /** A sign before the words (decoration: the words name the row). All rows of a list have one, or none has. */
+  icon?: IconName;
 }
 
 export interface SideTabsProps<K extends string = string> {
@@ -59,6 +62,7 @@ export function SideTabs<K extends string>({ items, value, onChange, label, clas
           onKeyDown={onKeyDown}
           onPress={() => onChange(it.id)}
         >
+          {it.icon && <Icon name={it.icon} />}
           {it.label}
         </AriaButton>
       ))}

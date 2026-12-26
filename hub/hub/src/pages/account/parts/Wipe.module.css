@@ -1,16 +1,27 @@
+/* The waiting changes of the confirm close its list: their icon stands in the list's icon column (the inset the dialog
+   gives its consequences) and hangs on its first line as theirs do. */
+.icon {
+  display: inline-flex;
+  flex: none;
+  padding-block-start: var(--sp-half);
+  padding-inline-start: var(--sp-5);
+}
+
+/* Beside the icon: the rest of the width, so long lines wrap in it. */
+.items {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The changes read at the size of the list's other lines, one step above their quiet heading. */
 .list {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
   margin: 0;
-  padding-block-end: var(--sp-3);
-  padding-inline-start: var(--sp-5);
-  font-size: var(--fs-sm);
-}
-
-.faint {
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
+  padding: 0;
+  font: var(--t-body);
+  list-style: none;
 }
 
 .banner {

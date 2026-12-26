@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Referrals                                                      [Program rules]
+ Referrals                                           [Refresh]  [Program rules]
  Invite people to Hoody. When they pay for servers by card or crypto, you
  earn Referral credit.
  │ ◷ Creating fresh-one may have gone through                                 █
  │   The server didn't confirm the result. Don't send it again: check the     █
- │   current state first.
+ │   current state first.                                                     ▀
  │   [Check again]  [Stop tracking]
 
  Available $12.40   On hold $8.00   Level Referrer · 5%

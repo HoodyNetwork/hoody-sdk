@@ -6,9 +6,9 @@
  Email               3 │
  Domains               │  !  Update this computer                                                How to update  Details
  Board                 │     atlas runs an older version that can't list its programs here.
- Demo                  │     Update the computer to manage them.
- Vault                 │
-                       │
+ Demo                  │     Update the computer to manage them. A restart brings the latest
+ Vault                 │     version.
+                       │     Restart atlas
 On atlas ▾             │
 ▌Programs              │
  Schedules             │

@@ -36,6 +36,15 @@ describe('realmProject', () => {
     expect(realmProject(undefined, undefined, false, 'a', 'r1', 'a').state).toBe('loading');
     expect(realmProject([A], undefined, true, 'a', 'r1', 'a').state).toBe('loading');
   });
+  it('with only the first part of the list, a project not found is waited for, and never said to be outside the realm', () => {
+    const loading = { state: 'loading' } as const;
+    // Found already: nothing to wait for.
+    expect(realmProject([A], undefined, false, 'a', 'r1', 'a', loading)).toMatchObject({ dest: 'a', state: 'ok' });
+    expect(realmProject([A], undefined, false, 'z', 'r1', 'z', loading)).toMatchObject({ listed: [A], dest: '', state: 'loading', outside: false });
+    expect(realmProject([A], undefined, false, 'b', 'all', 'z', loading)).toMatchObject({ dest: '', state: 'loading', own: 'z' });
+    // The rest will not come: a pick is owed, with no word about the realm.
+    expect(realmProject([A], undefined, false, 'z', 'r1', 'z', { state: 'missing' })).toMatchObject({ dest: '', state: 'pick', outside: false });
+  });
 });
 
 describe('realmRefused', () => {

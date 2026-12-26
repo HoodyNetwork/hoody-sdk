@@ -39,6 +39,8 @@ export type SendResult =
   | {
     readonly answered: true; readonly redirected?: false; readonly status: number;
     readonly contentType: string | null; readonly retryAfter: string | null; readonly traceId: string | null;
+    /** X-Hoody-Error-Code, when the answer had one: the computer's address refused the request itself. */
+    readonly errorCode?: string;
     readonly bytes?: Uint8Array; readonly over?: boolean;
   };
 
@@ -142,7 +144,8 @@ export async function sendBlob(fetchFn: FetchFn, spec: SendSpec, blob: Blob, sig
       res.body?.cancel().then(null, () => { /* never read */ });
       return { answered: true, redirected: true, status: s };
     }
-    const head = { answered: true as const, status: s, contentType: res.headers.get('content-type'), retryAfter: res.headers.get('retry-after'), traceId: res.headers.get('x-trace-id') };
+    const refusal = res.headers.get('x-hoody-error-code');
+    const head = { answered: true as const, status: s, contentType: res.headers.get('content-type'), retryAfter: res.headers.get('retry-after'), traceId: res.headers.get('x-trace-id'), ...(refusal ? { errorCode: refusal } : {}) };
     let b: { bytes?: Uint8Array; over?: boolean };
     try {
       b = await readAnswer(res, spec.maxBytes, ac.signal);

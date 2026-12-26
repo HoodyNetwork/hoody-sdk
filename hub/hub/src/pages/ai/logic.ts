@@ -9,12 +9,11 @@
 //   - Hoody AI is named by the Hub (core providers): its provider line reads as the Hub's own words, and a model
 //     or spend line under it shows a name or id only in Hoody's own form, else the generic word; every other
 //     provider is named as the agent names it.
-import { agent, providers } from '@core';
+import { plan, providers } from '@core';
 import { makeT, rollupOf } from '@kit/pure';
 import type { StringVars } from '@kit';
-import { AGY, delegatedOf, parseAcpAgents } from './acp';
 import strings from './strings.en.json';
-import type { Antigravity, Catalogue, Checker, ClaudeCode, ClaudeState, Defaults, Model, Obj, Pay, Settled } from './types';
+import type { Catalogue, Checker, ClaudeCode, ClaudeState, Defaults, Model, Obj, Pay, Settled } from './types';
 
 export const t = makeT(strings);
 /** The same lookup for a key held in a variable (words and card tables choose keys at run time). */
@@ -186,97 +185,8 @@ export function checkerChoices(body: unknown): Array<{ spec: string; label: stri
 
 // ── Claude Code ──────────────────────────────────────────────────────────────────────────
 
-/** acp: the settled /acp/agents read; def: the settled /acp/default read, or null when the agent has none. */
-export function claudeOf(
-  acp: Settled<unknown> | null,
-  def: Settled<unknown> | null,
-): ClaudeCode {
-  const out: ClaudeCode = {
-    state: UNKNOWN,
-    enabled: false,
-    selected: null,
-    startable: false,
-    inUse: false,
-    loginVerified: false,
-    setupUser: null,
-    installHint: null,
-    loginHint: null,
-  };
-  // GET /acp/default, parsed (acp.ts delegatedOf): an answer that is not its shape is unknown, never Hoody's own agent.
-  const sel = def && def.ok ? delegatedOf(def.body) : null;
-  out.selected = def === null ? false : sel === null ? null : sel === 'claude';
-  if (!acp || !acp.ok) {
-    if (acp && !acp.ok && agent.noClaudeCode(acp.err)) out.state = 'unavailable';
-    return out;
-  }
-  // GET /acp/agents, parsed (acp.ts parseAcpAgents): an answer that is not its shape is unknown; only a readable list
-  // without Claude Code reads unavailable.
-  const parsed = parseAcpAgents(acp.body);
-  if (!parsed) return out;
-  const row = parsed.claude;
-  if (!row) {
-    out.state = 'unavailable';
-    return out;
-  }
-  const is = row.installState;
-  let s: ClaudeState;
-  if (row.missingLauncher || is === 'missing_launcher') s = 'agent_update';
-  else if (is === 'probe_failure') s = 'check_failed';
-  else if (!row.installed || is === 'missing_binary') s = 'not_installed';
-  else if (is === 'unsupported_version') s = 'outdated';
-  else if (row.loggedIn === 'logged_out') s = 'signed_out';
-  else if (row.loggedIn === 'logged_in') s = 'signed_in';
-  else s = 'sign_in_unknown';
-  out.state = s;
-  out.enabled = row.enabled;
-  out.startable = row.startable;
-  out.loginVerified = row.loginVerified;
-  out.setupUser = strOr(row.setupUser);
-  out.installHint = strOr(row.installHint);
-  out.loginHint = strOr(row.loginHint);
-  out.inUse = s === 'signed_in' && out.enabled && out.selected === true && out.startable;
-  return out;
-}
-
-/** Antigravity's reading, by Claude Code's rules (one status row shape): acp is the settled /acp/agents read, def the settled
- *  /acp/default read or null when the agent has none. Its own `selected` is the realm default naming 'antigravity'. An
- *  unreadable Antigravity row is unknown, never "not set up"; a readable list without it is unavailable. */
-export function agyOf(acp: Settled<unknown> | null, def: Settled<unknown> | null): Antigravity {
-  const out: Antigravity = { state: UNKNOWN, enabled: false, selected: null, startable: false, inUse: false, loginVerified: false, setupUser: null, installHint: null, loginHint: null, info: null };
-  const sel = def && def.ok ? delegatedOf(def.body) : null;
-  out.selected = def === null ? false : sel === null ? null : sel === AGY;
-  if (!acp || !acp.ok) {
-    if (acp && !acp.ok && agent.noClaudeCode(acp.err)) out.state = 'unavailable';
-    return out;
-  }
-  const parsed = parseAcpAgents(acp.body);
-  if (!parsed) return out;
-  if (!parsed.antigravity) {
-    out.state = 'unavailable';
-    return out;
-  }
-  if (parsed.antigravity.kind === 'unreadable') return out;
-  const { row, info } = parsed.antigravity;
-  const is = row.installState;
-  let s: ClaudeState;
-  if (row.missingLauncher || is === 'missing_launcher') s = 'agent_update';
-  else if (is === 'probe_failure') s = 'check_failed';
-  else if (!row.installed || is === 'missing_binary') s = 'not_installed';
-  else if (is === 'unsupported_version') s = 'outdated';
-  else if (row.loggedIn === 'logged_out') s = 'signed_out';
-  else if (row.loggedIn === 'logged_in') s = 'signed_in';
-  else s = 'sign_in_unknown';
-  out.state = s;
-  out.enabled = row.enabled;
-  out.startable = row.startable;
-  out.loginVerified = row.loginVerified;
-  out.setupUser = strOr(row.setupUser);
-  out.installHint = strOr(row.installHint);
-  out.loginHint = strOr(row.loginHint);
-  out.info = info;
-  out.inUse = s === 'signed_in' && out.enabled && out.selected === true && out.startable;
-  return out;
-}
+/** The two plans' readings and the fixed commands: core's (core/plan/read.ts), the Bots page's and the sign-in's too. */
+export const { agyOf, claudeOf, COMMANDS } = plan;
 
 /** What the headline may say of Claude Code: 'ready' (chosen and in use), 'unready' (chosen, not in use), null (not chosen,
  *  or the choice is unknown). */
@@ -294,9 +204,6 @@ export function helperBackend(c: ClaudeCode, agy: ClaudeCode | null = null): 'ho
   if (c.inUse) return 'claude_code';
   return c.state === UNKNOWN ? UNKNOWN : 'hoody';
 }
-
-/** The fixed commands the Hub ever types into a terminal, offered only when the agent's own hint equals it. */
-export const COMMANDS = { install: 'sudo npm install -g @anthropic-ai/claude-code', login: 'claude auth login' } as const;
 
 export interface ClaudeCard {
   /** String key of the state line. */
@@ -400,6 +307,8 @@ export interface Account {
   custom: boolean;
   via: string | null;
   status: string | null;
+  /** A person's own plan signed in on this computer (planAccounts): which one, and how it stands. */
+  plan?: { member: 'claude' | 'antigravity'; state: 'ready' | 'setup' | 'outdated' | 'unknown' };
 }
 
 /**
@@ -446,6 +355,29 @@ export function accountsOf(models: readonly Model[] | null, providers: unknown):
   return out;
 }
 
+/** The plan's row of the accounts table; null while nobody is signed in to it here, or while that is not known at all. */
+function planAccount(member: 'claude' | 'antigravity', c: ClaudeCode | null | undefined): Account | null {
+  if (!c) return null;
+  const state = c.state === 'signed_in' ? (c.enabled && c.startable ? 'ready' : 'setup') : c.state === 'outdated' ? 'outdated' : c.state === 'sign_in_unknown' ? 'unknown' : null;
+  if (!state) return null;
+  const names = member === 'claude' ? { id: 'claude', prefix: 'claude-code', label: t('sec.claude') } : { id: 'antigravity', prefix: 'antigravity', label: t('now.agy') };
+  return { ...names, ready: state === 'ready', pay: 'plan', custom: false, via: 'signin', status: null, plan: { member, state } };
+}
+
+/** The accounts table's rows: Hoody AI, the person's own plans signed in on this computer, then the other providers. The plans
+ *  are not in the agent's provider list (accountsOf): they come from its own answer about them. */
+export function withPlans(accounts: readonly Account[] | null, claude: ClaudeCode | null, agy: ClaudeCode | null | undefined): Account[] | null {
+  if (!accounts) return null;
+  const plans = [planAccount('claude', claude), planAccount('antigravity', agy)].filter((a): a is Account => a !== null);
+  return [...accounts.filter((a) => a.id === HOODY), ...plans, ...accounts.filter((a) => a.id !== HOODY)];
+}
+
+const NO_PLAN: readonly ClaudeCode['state'][] = ['unavailable', 'not_installed', 'signed_out'];
+/** Nothing but Hoody AI is connected: said only when the computer answered for both plans too. */
+export function onlyHoody(rows: readonly Account[] | null, claude: ClaudeCode | null, agy: ClaudeCode | null | undefined): boolean {
+  return !!rows && rows.every((a) => a.id === HOODY) && [claude, agy].every((c) => !!c && NO_PLAN.includes(c.state));
+}
+
 const PAY_VIA: Record<string, string> = { included: 'included', own_key: 'stored_key', plan: 'signin' };
 
 /** How the account connects, in words (key of strings). */
@@ -459,16 +391,22 @@ export function usedBy(a: Account, d: Defaults | null, bots: readonly unknown[] 
   let n = 0;
   for (const b of bots ?? []) {
     if (!obj(b) || b.owned_elsewhere === true) continue;
+    // A Bot that runs on a person's own plan counts there, never on the default model's account.
+    if (b.backend === 'acp') {
+      if (a.plan && a.plan.member === (b.delegated_agent === 'antigravity' ? 'antigravity' : 'claude')) n++;
+      continue;
+    }
     const spec = str(b.model) ? b.model : d ? d.bots.effective : '';
     if (prefixOf(spec) === a.prefix) n++;
   }
   return n;
 }
 
-export type AccountAction = 'replace' | 'test' | 'disconnect' | 'edit';
+export type AccountAction = 'open' | 'replace' | 'test' | 'disconnect' | 'edit';
 /** What a row's ⋯ menu offers: built-in accounts and sign-ins only what they can do. */
 export function actionsFor(a: Account): AccountAction[] {
   const via = a.via ?? PAY_VIA[a.pay];
+  if (a.plan) return ['open'];
   if (a.id === HOODY || via === 'included') return [];
   if (a.custom) return ['edit', 'replace', 'test', 'disconnect'];
   if (via === 'signin') return ['disconnect'];

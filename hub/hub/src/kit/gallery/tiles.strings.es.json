@@ -1,0 +1,8 @@
+{
+  "title": "Mosaicos del panel",
+  "subtitle": "Todos los tipos de mosaico, con valores de ejemplo",
+  "states": "Mosaicos sin valor",
+  "statesSubtitle": "Cargando, vacío, sin conectar y todo tipo de problemas",
+  "boardSubtitle": "En su propio panel",
+  "homeSubtitle": "En Inicio, entre las tarjetas del Hub"
+}

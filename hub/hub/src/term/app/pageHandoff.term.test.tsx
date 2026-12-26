@@ -47,6 +47,15 @@ test('a hand-off page never loads its view: the shell draws the title and the Ha
   expect(f.replace(/[│\s]/g, '')).toContain('https://hub.example.com/auth/home#/boardx');
 });
 
+test('the short word of the page in the menu stands after its title here too', async () => {
+  host = beginTermSession({ webOrigin: 'https://hub.example.com' });
+  const page = definePage({ ...base, strings: { ...STRINGS, 'nav.tag': 'BETA' }, nav: { group: 'main', order: 1, icon: 'apps', label: 'page.title', tag: 'nav.tag' }, handoff: { reason: 'page.handoff' } } as never) as PageManifest; // contract-any: test manifest
+  const View = (await withPageHandoff(page).load()).default;
+  const { element } = routed(() => createElement(FocusRoot, null, createElement(View)), '/boardx');
+  t = await drawTest(element, { width: 70, height: 14 });
+  expect(await t.settle()).toMatch(/^ *Board +\(?BETA\)? *$/m);
+});
+
 test('a page without handoff is mounted unchanged', () => {
   const page = definePage(base as never) as PageManifest; // contract-any: test manifest
   expect(withPageHandoff(page)).toBe(page);

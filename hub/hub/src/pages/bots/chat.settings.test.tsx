@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ROUTES, channelChangeCall, channelOf, registerTargets, type Change, type Channel, type ChannelChange, type ChannelSettings, type ChannelVars, type ChatRow } from './data';
 import { ChatsSection as ChatsBody } from './parts/ChatChats';
 import { emptyDraft as noDraft } from './parts/ChatSettings';
+import openWords from './parts/ChatOpen.strings.en.json';
 import { AllAppsSettings, ChangeFailed, ChannelSettingsSection, draftDirty, emptyDraft, refusalDetail, useSettingsSave } from './parts/ChatSettings';
 import page from './page';
 import { mount } from './routed';
@@ -187,6 +188,32 @@ describe('what the form shows', () => {
     const dm = screen.getByText(strings['set.n.dm_policy']).closest('[data-sg-row]') as HTMLElement;
     expect(within(dm).getByText(strings['set.from.default'])).toBeInTheDocument();
     expect(within(dm).queryByRole('button', { name: strings['set.reset'] })).toBeNull();
+  });
+
+  it('direct messages open to anyone: the row says what a stranger can do, as soon as it is picked and while it is in force', async () => {
+    const { calls, change } = stub();
+    const { unmount } = render(<Section ch={channel} change={change} />);
+    const row = () => screen.getByText(strings['set.n.dm_policy']).closest('[data-sg-row]') as HTMLElement;
+    const pick = async (value: 'owner' | 'allowlist' | 'pairing' | 'open') => {
+      await userEvent.click(within(row()).getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) }));
+      await userEvent.click(await screen.findByRole('option', { name: strings[`set.v.dm_policy.${value}`] }));
+    };
+    expect(screen.queryByText(openWords.warn)).toBeNull();
+    for (const other of ['allowlist', 'pairing'] as const) {
+      await pick(other);
+      expect(screen.queryByText(openWords.warn)).toBeNull();
+    }
+    await pick('open');
+    expect(within(row()).getByText(openWords.warn)).toBeInTheDocument();
+    expect(screen.getAllByText(openWords.warn)).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+    await pick('owner');
+    expect(screen.queryByText(openWords.warn)).toBeNull();
+    unmount();
+
+    const inForce: Channel = { ...channel, view: { ...channel.view, effective: { ...channel.view.effective, dm_policy: { value: 'open', source: 'channel' } } } };
+    render(<Section ch={inForce} change={change} />);
+    expect(within(row()).getByText(openWords.warn)).toBeInTheDocument();
   });
 
   it('All settings lists the rest by group, with read-only rows marked and the agent notes beside their setting', async () => {

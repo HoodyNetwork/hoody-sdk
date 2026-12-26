@@ -229,6 +229,8 @@ describe('sizes', () => {
     expect(declaring(all, (p) => /^(min-|max-)?height$/.test(p))).toEqual([]);
     expect(declaring(all, (p) => p === 'block-size')).toEqual([
       '.button | block-size: var(--plate-h)',
+      // `wrap`: as tall as its words need, never under the height of its size (its min-block-size).
+      '.button.wrapped | block-size: auto',
       '.glyph | block-size: var(--btn-glyph)',
       '.button.bubble | block-size: auto',
       '.iconOnly | block-size: max(var(--plate-h), var(--icon-hit))',

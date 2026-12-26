@@ -1,0 +1,16 @@
+{
+  "bots_one": "Tu Bot {{bots}} pregunta, tú tocas una respuesta y aparecen borradores. Nada sale sin tu sí.",
+  "bots_many": "Tus Bots {{bots}} preguntan, tú tocas una respuesta y aparecen borradores. Nada sale sin tu sí.",
+  "bots_other": "Tus Bots {{bots}} preguntan, tú tocas una respuesta y aparecen borradores. Nada sale sin tu sí.",
+  "nobody": "Llegan preguntas pequeñas, tú tocas una respuesta y aparecen borradores. Nada sale sin tu sí.",
+  "short_one": "Tu Bot {{bots}} pregunta, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "short_many": "Tus Bots {{bots}} preguntan, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "short_other": "Tus Bots {{bots}} preguntan, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "many_one": "Tu Bot pregunta, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "many_many": "Tus {{count}} Bots preguntan, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "many_other": "Tus {{count}} Bots preguntan, tú tocas y aparecen borradores. Nada sale sin tu sí.",
+  "shortNobody": "Tú tocas una respuesta y aparecen borradores. Nada sale sin tu sí.",
+  "more_one": "{{count}} más",
+  "more_many": "{{count}} más",
+  "more_other": "{{count}} más"
+}

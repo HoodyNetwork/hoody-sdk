@@ -8,12 +8,12 @@
  Board                 │                                                                                              █
  Demo                  │                                                                                              █
  Vault                 │ ── About this server ────────────────────────────────────────────────────────────────────────█
-                       │ Technical name                                                                   fra-7 [copy]█
-On atlas ▾             │ Server ID       5e00…0007 [copy]                                                             █
- Programs              │ Plan            Paid                                                                         █
- Schedules             │ Place           DE Frankfurt                                                                 █
- Scripts               │ Status          ✗ Payment overdue                                                            █
- Logs                  │ Kind            Shared hardware                                                              █
+                       │ Plan            Paid                                                                         █
+On atlas ▾             │ Place           DE Frankfurt                                                                 █
+ Programs              │ Status          ✗ Payment overdue                                                            █
+ Schedules             │ Kind            Shared hardware                                                              █
+ Scripts               │ Technical name                                                                   fra-7 [copy]█
+ Logs                  │ Server ID       5e00…0007 [copy]                                                             █
  Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
  AI    Waiting for you │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

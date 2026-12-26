@@ -29,7 +29,7 @@ import strings from '../strings.en.json';
 import { ClaudePlanStep } from './Claude';
 import { useAi } from './ctx';
 import { EndpointCreate, EndpointEdit } from './EndpointStep';
-import { membershipState } from './modelAccounts';
+import { membershipState, noStateOf } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
 import { sectionEl } from './sectionEl';
 import { GptStep } from './GptStep';
@@ -43,6 +43,8 @@ const UNREAD: providers.Evidence = { seq: 0, scope: { account: '', realm: '', co
 /** Anthropic's own page about Claude Code in other products: linked, never paraphrased. */
 const CLAUDE_TERMS = 'https://code.claude.com/docs/en/legal-and-compliance';
 const ANTHROPIC = 'anthropic';
+/** The three accounts' own names, for a computer whose list of models could not be read. */
+const NAMES = new Map([[ANTHROPIC, 'Anthropic'], ['google', 'Google Gemini'], ['openai', 'OpenAI']]);
 
 type Step =
   | { s: 'pick' }
@@ -93,7 +95,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   const device = cap(m.caps, CAPS.device);
   // The catalogue's own row for an id; never an inherited property (an id such as `constructor` is not a row).
   const rowOf = (id: string) => (m.cat && Object.hasOwn(m.cat.byId, id) ? m.cat.byId[id] : undefined);
-  const labelOf = (id: string) => rowOf(id)?.label ?? tk('name.provider');
+  const labelOf = (id: string) => rowOf(id)?.label ?? NAMES.get(id) ?? tk('name.provider');
   // A key goes the built-in way only for a provider the catalogue lists as built-in. One it does not list (no
   // catalogue, a failed read, a deep link to an id it lacks) takes the endpoint way: the revision is read on open and
   // sent with the key (every provider answers one), so a custom endpoint's key never goes without it.
@@ -111,11 +113,21 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     else setStep({ s: 'pick' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
-  // "Use your Claude plan" is Anthropic's second way wherever the catalogue lists Anthropic and the computer's agent
-  // answers for Claude Code there (a read that failed or has not come still offers it: the step shows what the read
-  // says). Without a realm nothing is read (no Claude Code state at all): Anthropic is the key alone.
+  // "Use your Claude plan" is Anthropic's second way wherever the catalogue lists Anthropic (or could not be read: the plan
+  // needs nothing of it) and the computer's agent answers for Claude Code there (a read that failed or has not come still
+  // offers it: the step shows what the read says). Without a realm nothing is read (no Claude Code state at all): Anthropic is the key alone.
   const googleOffered = !!membershipState(m.antigravity) && !rowOf('google')?.custom;
-  const planOffered = !!rowOf(ANTHROPIC) && !rowOf(ANTHROPIC)?.custom && claudePlanOf(m);
+  const planOffered = (rowOf(ANTHROPIC) ? !rowOf(ANTHROPIC)?.custom : !m.cat && m.loads.catalogue === 'error') && claudePlanOf(m);
+  /** The card of Claude or Google is always there: while the computer is read it says so, unread (or without a realm) that it could
+   *  not be checked, and an agent without the account leads to the provider's API key. None only where the catalogue was read and
+   *  has no such provider, or a person's own endpoint has its name. */
+  const cardOf = (id: string, state: ReturnType<typeof membershipState>): ReturnType<typeof membershipState> => {
+    const provider = rowOf(id);
+    if (provider?.custom || (m.cat && !provider)) return undefined;
+    return state ?? noStateOf(id === ANTHROPIC ? m.claude : m.antigravity, m.realm === null && m.loads.claude !== 'loading' ? 'error' : m.loads.claude);
+  };
+  /** The provider answers with the person's own key now: its card says so. */
+  const keyed = (id: string) => m.accounts?.some((a) => a.id === id && a.ready && a.pay === 'own_key') ?? false;
   // If this computer stops listing the Google account while its setup step is open, return to the provider list.
   useEffect(() => {
     if (step.s === 'google' && !googleOffered && m.loads.claude !== 'loading') setStep({ s: 'pick' });
@@ -228,12 +240,19 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
             computer={here}
             accounts={{
               mode: 'setup',
-              claude: planOffered ? membershipState(m.claude) : undefined,
-              antigravity: googleOffered ? membershipState(m.antigravity) : undefined,
+              keys: { claude: keyed(ANTHROPIC), antigravity: keyed('google'), chatgpt: keyed('openai') },
+              claude: cardOf(ANTHROPIC, planOffered ? membershipState(m.claude, true) ?? 'unknown' : undefined),
+              antigravity: cardOf('google', googleOffered ? membershipState(m.antigravity) : undefined),
+              onKey: (id) => {
+                const pid = id === 'claude' ? ANTHROPIC : 'google';
+                setStep({ s: 'key', id: pid, label: labelOf(pid), endpoint: strict(pid) });
+              },
               onSetup: (id) => setUp(id === 'claude' ? ANTHROPIC : 'google'),
               chatgpt: rowOf('openai')?.custom ? undefined : {
-                // Nothing is said about the agent before its version is read. An agent without the ChatGPT sign-in gets the API key.
-                api, device: m.loads.version === 'loading' ? 'checking' : device,
+                // Nothing is said about the agent before its version is read, nor when it cannot be read (a press reads it
+                // again). An agent without the ChatGPT sign-in gets the API key.
+                api, device: m.loads.version === 'loading' ? 'checking' : m.loads.version === 'error' ? 'unknown' : device,
+                retryDevice: reload,
                 onSignIn: () => (device ? setStep({ s: 'gpt' }) : setUp('openai')), onManage: () => setUp('openai'),
               },
             }}

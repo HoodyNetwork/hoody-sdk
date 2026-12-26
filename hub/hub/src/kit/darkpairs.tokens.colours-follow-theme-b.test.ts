@@ -407,15 +407,18 @@ const follows = (name: string) => {
  */
 const SAME_IN_BOTH: Record<string, string> = {
   '--hx-acc': 'the highlight accent stays in both themes, always with dark text on it',
-  '--hx-brand-yellow': 'the plate behind the ink Hoody mark (ink on yellow), the brand colour in both themes',
-  '--hx-tour-run-alt': 'the second colour of the running stripes on a step under way, a step darker than the brand yellow in both themes',
   '--hx-acc-edge': 'the line around a highlight accent fill, which is the same fill in both themes',
+  '--hx-chart-acc': "a chart's marks in the highlight accent at one middle lightness (62%), chosen to read on the light card and on the dark one alike",
   '--hx-acc-ink': 'dark text on the highlight accent fill',
   '--hx-acc-text-on': 'dark text on the highlight accent fill (the selected nav row and accent chips)',
   '--hx-acc-hover': 'the primary plate under the pointer, one step darker than the highlight accent, which is the same fill in both themes',
   '--hx-acc-press': 'the pressed primary plate, one step darker than its hover, on the highlight accent fill that is the same in both themes',
   '--hx-tag-mark-edge': "the 'mark' Tag sits on the highlight accent in both themes, so its frame stays ink-dark",
   '--hx-verdict-good': 'Verdict state plate tint (the highlight accent); the plate is dark in both themes',
+  '--hx-verdict-seg': "the Bot's case in a drawing: the Bot is one dark machine in both themes, as on its own page",
+  '--hx-verdict-hatch': "the light on the edges of the Bot's case in a drawing, which is dark in both themes",
+  '--hx-verdict-next': "the Bot's pale gloves and what it holds in a drawing, on its case, which is dark in both themes",
+  '--hx-verdict-danger': "the coral of a ready-made Bot's clothes and tools in a drawing, the colour of its mark, which stays in both themes as the Bot does",
   '--hx-on-warn': 'dark text on the warn fill, a light olive in light and the brand yellow in dark, both light enough for it',
   '--hx-tag-ok-dot': 'a status dot, the same saturated green on light and dark tags',
   '--hx-tag-bad-dot': 'a status dot, the same saturated red on light and dark tags',
@@ -430,6 +433,7 @@ const SAME_IN_BOTH: Record<string, string> = {
   '--hx-danger-fill': 'the saturated danger red fill (bars, dots, buttons), the same in both themes, with dark text on it (--hx-on-danger)',
   '--hx-r-red': 'a realm colour, the one the person picked for it, the same swatch in both themes',
   '--hx-r-orange': 'a realm colour, the one the person picked for it, the same swatch in both themes',
+  '--hx-r-yellow': 'a realm colour, the one the person picked for it, the same swatch in both themes',
   '--hx-r-green': 'a realm colour, the one the person picked for it, the same swatch in both themes',
   '--hx-r-teal': 'a realm colour, the one the person picked for it, the same swatch in both themes',
   '--hx-r-blue': 'a realm colour, the one the person picked for it, the same swatch in both themes',
@@ -473,8 +477,6 @@ const SECTION_21B: Record<string, [string, string, string, 'mark'?][]> = {
     ['pages/computers/parts/ComputerCard.module.css', '.inner', 'background'],
   ],
   'Guide Connect rail and code lines': [
-    ['pages/guide/parts/guide.module.css', '.doors', 'background'],
-    // The rail itself is the kit's SideTabs on the plate ground of .doors; it paints no ground of its own.
     ['kit/data/Ids.module.css', '.codeInlineText', 'color'],
     ['kit/data/Ids.module.css', '.steps', 'background'],
     ['kit/data/Ids.module.css', '.code', 'background'],

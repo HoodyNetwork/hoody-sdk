@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Computers  Esc
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ ACCESS                                                                    │█
+ │ On its way: this takes effect in a few seconds.                           │█
+ │ Until then, the rules from before still apply.                            │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+ ── Who can open its programs ──────────────────────────── [✦ Ask the Agent] ─▀
+ This covers the computer's programs opened through their web addresses:
+ terminal, files, display and the others.
+ ( ) Anyone with the address
+     No sign-in. Anyone who has a program's address, or is sent it, can open
+     that program. · Open to anyone
+ (•) Only my IP
+     Only connections from the address you are using now. Anyone else with the
+     link is turned away.
+     SG 203.0.113.7 · Singapore [copy] (i)
+     IPv4 only. If your IP changes, you lose access to the programs.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

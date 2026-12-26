@@ -231,7 +231,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     const restoreOff = !s.restorable ? (s.blockedReason ? t('snap.why.blocked', { reason: s.blockedReason }) : t('snap.why.blockedNoReason')) : whyOff(true);
     const removeOff = whyOff(false);
     const menu: MenuList = [
-      { id: 'restore', label: t('snap.row.restoreName', { label: s.label }), icon: 'clock', opens: true, onAction: () => setAskRestore(ask), ...(restoreOff ? { isDisabled: true, disabledReason: restoreOff } : {}) },
+      { id: 'restore', label: t('snap.row.restoreName', { label: s.label }), icon: 'history', opens: true, onAction: () => setAskRestore(ask), ...(restoreOff ? { isDisabled: true, disabledReason: restoreOff } : {}) },
       '-',
       { id: 'delete', label: t('snap.row.deleteName', { label: s.label }), icon: 'trash', opens: true, tone: 'danger', onAction: () => setAskRemove(ask), ...(removeOff ? { isDisabled: true, disabledReason: removeOff } : {}) },
     ];
@@ -251,7 +251,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
       ? list.isError
         ? { kind: 'stale', shown: rows.length, error: list.error, onRetry: retry, busy: list.isFetching }
         : rows.length === 0
-          ? { kind: 'notHere', icon: 'clock', title: t('snap.empty.title'), body: t('snap.empty.body') }
+          ? { kind: 'notHere', icon: 'camera', title: t('snap.empty.title'), body: t('snap.empty.body') }
           : { kind: 'ready' }
       : list.isError ? { kind: 'failed', error: list.error, onRetry: retry, busy: list.isFetching } : { kind: 'loading', rows: 3, variant: 'rows' };
 
@@ -314,7 +314,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         onOpenChange={(o) => !o && setAskRestore(null)}
         title={t('snap.restore.title', { label: askRestore?.label ?? '' })}
         body={t('snap.restore.body', { vm: name })}
-        confirmIcon="clock"
+        confirmIcon="history"
         confirmLabel={t('snap.restore.go')}
         tone="danger"
         onConfirm={() => { if (askRestore) void restoreNow(askRestore); }}

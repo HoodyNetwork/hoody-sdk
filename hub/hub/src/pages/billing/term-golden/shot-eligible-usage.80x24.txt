@@ -8,17 +8,17 @@
  │    Available balance                                                      │█
  │   $0.00                                                                   │█
  │                                                                           │█
- │                                                                           │█
  │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │▀
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+                                                                              █
+ Your servers                                                                 ▀
 
+ · No servers to manage
+   Take a shared plan, or rent a whole machine.
+   [Get a server]  Have an invite code?
+ Your reservations
 
- Your servers
-
- No servers to manage
- Choose a shared plan to get started, or rent a whole server with bare metal.
- [View shared plans]  Bare metal  Add funds
- Adding funds tops up your wallet. Choose a server separately.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

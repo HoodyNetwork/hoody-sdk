@@ -16,9 +16,10 @@
 //   - Layout is in flow with exact fixed heights: an undrawn run is one aria-hidden spacer of its exact height, so
 //     a group's box spans its real extent and its heading sticks only while its own rows pass.
 //   - Focus that was in the list stays in it across a view change: the focused option moved to another
-//     section is refocused where it now is; one that left the view hands focus to the nearest survivor. A move still
-//     waiting for its target to be drawn is dropped when the target leaves the view or focus leaves the list. An asked
-//     focus (focusToken) wins over both.
+//     section is refocused where it now is; one that left the view hands focus to the nearest survivor, but not when
+//     the rows come from another answer (`read` changed): then the caller moves the focus. A move still waiting for its
+//     target to be drawn is dropped when the target leaves the view or focus leaves the list. An asked focus
+//     (focusToken) wins over both.
 //   - No interactive element inside an option or a heading (stars and Set up live outside the list).
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -40,6 +41,9 @@ export interface ModelPickListProps {
   describedBy?: string;
   /** Filtered model groups in display order. */
   view: PickView;
+  /** Which answer the view comes from. When it changes, no neighbour takes the focus of an option that left: Enter would
+   *  choose a row the person never went to. */
+  read?: string;
   /** The caller's value (aria-selected: '' is the inherit row; null nothing). Selection never follows focus. */
   value: string | null;
   /** The option's words and state for one item (the inherit row's spec is ''). */
@@ -67,6 +71,9 @@ export interface ModelPickListProps {
   focusSpec?: string | null;
   /** Change this token to repeat a focus request. */
   focusToken?: number;
+  /** The asked focus was served: the caller drops it, so a list drawn afresh (a search without a match, then one with some)
+   *  does not take the focus again. */
+  onFocusServed?: () => void;
   /** Extra class for the component root. */
   className?: string;
   /** Test probe: called each time an option renders. */
@@ -77,7 +84,7 @@ const PAGE_STEP = 10;
 const specOf = (it: OptionItem): string => (it.kind === 'inherit' ? '' : it.row.spec);
 
 export function ModelPickList(p: ModelPickListProps) {
-  const { id, labelledBy, describedBy, view, rowHeight, headingHeight, locked, focusSpec, focusToken, renderProbe } = p;
+  const { id, labelledBy, describedBy, view, read, rowHeight, headingHeight, locked, focusSpec, focusToken, renderProbe } = p;
   const items = view.items;
   const boxRef = useRef<HTMLDivElement>(null);
   // The list takes the wheel while the pointer is on it, also mid-run of the host's scroll.
@@ -199,9 +206,13 @@ export function ModelPickList(p: ModelPickListProps) {
     }
   });
 
-  // Nearest survivor: the focused option left the view while focus was inside the list. A focused option the view
-  // kept but moved (another section: Current, Favourites) was unmounted and mounted again: focus goes back to it.
+  // Nearest survivor: the focused option left the view while focus was inside the list, and the view is still one of the
+  // same answer. A focused option the view kept but moved (another section: Current, Favourites) was unmounted and mounted
+  // again: focus goes back to it.
+  const lastRead = useRef(read);
   useLayoutEffect(() => {
+    const same = lastRead.current === read;
+    lastRead.current = read;
     if (active === null || askPending() || pending.current !== null) return;
     const lost = document.activeElement === document.body || document.activeElement === null;
     if (idxOfSpec.has(active)) {
@@ -210,14 +221,15 @@ export function ModelPickList(p: ModelPickListProps) {
     }
     const was = hadFocus.current && (lost || boxRef.current?.contains(document.activeElement));
     setActive(null);
-    if (was && specs.length) focusSpecNow(specs[Math.min(lastPos.current, specs.length - 1)]);
-  }, [specs, active, idxOfSpec, focusSpecNow]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (was && same && specs.length) focusSpecNow(specs[Math.min(lastPos.current, specs.length - 1)]);
+  }, [specs, active, idxOfSpec, focusSpecNow, read]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // An asked focus, served once per token.
   useLayoutEffect(() => {
     if (!askPending()) return;
     servedToken.current = focusToken!;
     focusSpecNow(idxOfSpec.has(focusSpec!) ? focusSpec! : specs[0]);
+    p.onFocusServed?.();
   }, [focusToken, focusSpec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const latest = useRef({ specs, locked, p, focusSpecNow });

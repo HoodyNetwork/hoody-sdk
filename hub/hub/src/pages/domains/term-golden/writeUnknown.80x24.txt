@@ -5,18 +5,18 @@
   Overview   DNS   Point at a computer   Orders   Transfer
  ───────────━━━━━──────────────────────────────────────────────────────────────
  ── Records ⓘ ────────────────────── [✎ Edit as text] [Export]  + Add record  ─
- Published 2 days ago · TTL set per record, 1 hour unless you choose
- another. Changes can take a bit of time to reach everyone.
+ Published 2 days ago · TTL 1 hour by default. Changes can take a bit of
+ time to reach everyone.
  / Search               Filters ▾        8 records  [↻ Refresh]  View options ▾
-   Name ↑                  Type   Value                        Cache time
-   _dmarc                  TXT    v=DMARC1; p=quarantine       1 day          ⋯
-   _sip._tcp               SRV    10 5 5060 sip.example.net    1 hour         ⋯
-   @ (the domain itself)   MX     10 mx1.example.net           1 hour         ⋯
-   @ (the domain itself)   MX     20 mx2.example.net           1 hour         ⋯
-   @ (the domain itself)   TXT    v=spf1 include:example.net…  1 hour         ⋯
-   api                     A      192.0.2.10                   1 hour         ⋯
-   api                     AAAA   2001:db8::10                 1 hour         ⋯
-   www                     CNAME  p-7f3c2a.example.net         1 hour         ⋯
+   Name ↑                   Type        Value
+   _dmarc                   TXT         v=DMARC1; p=quarantine                ⋯
+   _sip._tcp                SRV         10 5 5060 sip.example.net             ⋯
+   @ (the domain itself)    MX          10 mx1.example.net                    ⋯
+   @ (the domain itself)    MX          20 mx2.example.net                    ⋯
+   @ (the domain itself)    TXT         v=spf1 include:example.net -all       ⋯
+   api                      A           192.0.2.10                            ⋯
+   api                      AAAA        2001:db8::10                          ⋯
+   www                      CNAME       p-7f3c2a.example.net                  ⋯
    Added by Point · locked
 
 

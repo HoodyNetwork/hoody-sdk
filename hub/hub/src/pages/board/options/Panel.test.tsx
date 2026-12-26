@@ -648,8 +648,18 @@ describe('links and defaults', () => {
     expect(row('vrefresh').querySelector('input[aria-label="Refresh rate"]')).toHaveAttribute('placeholder', 'Automatic');
   });
 
-  it('files themes show three swatch colours each; Default shows none', async () => {
-    render(<Host program="files" view="root" params={{ theme: 'nord' }} onSave={() => undefined} />);
+  it('Files and Notes, which have one colour theme, offer no theme', () => {
+    for (const program of ['files', 'notes'] as const) {
+      // A changed option opens its section, the one the theme was in.
+      render(<Host program={program} params={{ colorScheme: 'dark' }} onSave={() => undefined} />);
+      expect(dialog().querySelector('[data-opt="colorScheme"]')).not.toBeNull();
+      expect(dialog().querySelector('[data-opt="theme"]')).toBeNull();
+      unmountAll();
+    }
+  });
+
+  it('display themes show three swatch colours each; Default shows none', async () => {
+    render(<Host program="display" params={{ theme: 'nord' }} onSave={() => undefined} />);
     await press(row('theme').querySelector('button[aria-haspopup]') as Element);
     expect(screen.getByRole('option', { name: 'Nord' }).querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
     expect(screen.getByRole('option', { name: /^Default/ }).querySelector('[aria-hidden="true"] > span')).toBeNull();
@@ -700,6 +710,21 @@ describe('Open in Computers with unsaved options', () => {
     await wait(50);
     expect(router.state.location.pathname).toBe('/computers');
     expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
+  });
+});
+
+describe('a theme pasted with a mistake in it', () => {
+  it('Escape asks before the pasted text goes, as for every other change', async () => {
+    render(<Host program="terminal" params={{ theme: { foreground: '#AAAAAA', background: '#111111' } }} onSave={vi.fn()} />);
+    if (!row('theme')) await press(section('Colours'));
+    const editor = within(dialog()).getByRole('textbox', { name: 'Theme JSON' });
+    const pasted = '{"foreground":"#101010","background":"#FAFAFA",}';
+    await act(async () => { editor.focus(); fireEvent.change(editor, { target: { value: pasted } }); });
+    await act(async () => { fireEvent.keyDown(editor, { key: 'Escape' }); fireEvent.keyUp(editor, { key: 'Escape' }); });
+    await wait(600);
+    expect(within(dialog()).getByText('Discard changes?')).toBeInTheDocument();
+    await press(within(dialog()).getByRole('button', { name: 'Keep editing' }));
+    expect(within(dialog()).getByRole('textbox', { name: 'Theme JSON' })).toHaveValue(pasted);
   });
 });
 

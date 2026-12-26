@@ -1,6 +1,6 @@
 // What a shared plan's offer says, worked out once for the web card (PlanOffer.tsx) and the terminal's lines
 // (PlanOffer.term.tsx): every figure, limit and name comes from the plan the API sent, so the two never differ.
-import type { IconName, PlanCardProps } from '@kit';
+import { unisolateShown, type IconName, type PlanCardProps } from '@kit';
 import { hubLocale } from '@kit/pure';
 import type { ReactNode } from 'react';
 import type { PlanCard } from '../logic';
@@ -90,7 +90,8 @@ export function offerFacts(t: T, plan: PlanCard, { pick, owned }: Pick<PlanOffer
     figures: FIGURES.flatMap(([id, label]) => {
       const r = plan.rows.find((v) => v.id === id);
       if (!r) return [];
-      const text = typeof r.value === 'string' ? r.value : say(t, r.value);
+      // Number and unit are drawn apart, so the marks that hold them in order inside a right-to-left sentence go first.
+      const text = unisolateShown(typeof r.value === 'string' ? r.value : say(t, r.value));
       const m = /^([\d.,]+)\s*(.*)$/.exec(text);
       return [{ id, label: t(label), prefix: id === 'net' ? t('spec.upToPrefix') : '', figure: m ? m[1]! : text, unit: m ? m[2]! : '' }];
     }),

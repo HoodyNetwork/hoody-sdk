@@ -134,9 +134,14 @@
   min-inline-size: max-content;
 }
 
+/* The label clips its overflow (one ellipsis), and a letter may reach past the words' own box: the tails and marks of
+   Arabic letters do. So the clip stands one pixel off the words on every side: padding, taken back as margin, so nothing
+   moves. A width set on the label is that of its words (content-box). */
 .label {
   overflow: hidden;
-  padding-block: var(--label-pad);
+  box-sizing: content-box;
+  margin: calc(-1 * var(--sp-px));
+  padding: calc(var(--label-pad) + var(--sp-px)) var(--sp-px);
   text-overflow: ellipsis;
   text-box: var(--label-box);
 }
@@ -147,6 +152,16 @@
 .shrink {
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+
+/* `wrap`: the plate is as tall as its words need, at least one line of its size. */
+.button.wrapped {
+  block-size: auto;
+  white-space: normal;
+}
+
+:where(.button.wrapped) {
+  min-block-size: var(--plate-h);
 }
 
 .shrink > :not(.label) {
@@ -430,14 +445,14 @@
 }
 
 .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-hovered] {
-  --plate: var(--hx-btn-plate);
+  --plate: var(--words-plate-hover, var(--hx-btn-plate));
   --plate-line: transparent;
 
   color: var(--ghost-text, var(--hx-ink));
 }
 
 .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-pressed] {
-  --plate: var(--hx-btn-plate-hover);
+  --plate: var(--words-plate-press, var(--hx-btn-plate-hover));
   --plate-line: transparent;
 
   color: var(--ghost-text, var(--hx-ink));
@@ -644,6 +659,9 @@
   align-items: center;
   gap: var(--sp-2);
   max-width: 280px;
+
+  /* A long name without a space or hyphen breaks instead of leaving the box. */
+  overflow-wrap: anywhere;
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-1);
   background: var(--hx-ink);

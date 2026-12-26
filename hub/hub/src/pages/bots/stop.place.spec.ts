@@ -19,16 +19,28 @@ const phone = async (browser: Browser, url: string, state?: string) => {
 /** Where Stop can be pressed, and every other button of the page it touches. */
 const press = (stop: Locator) => stop.evaluate((el) => {
   const a = el.getBoundingClientRect();
+  // What of a button is there to be pressed: a tall card's last buttons lie past the edge of the box it scrolls in, and that box cuts them off.
+  const drawn = (b: HTMLElement) => {
+    const { left, right, top, bottom, width } = b.getBoundingClientRect();
+    const r = { left, right, top, bottom, width };
+    for (let p = b.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (!/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowY)) continue;
+      const box = p.getBoundingClientRect();
+      r.top = Math.max(r.top, box.top);
+      r.bottom = Math.min(r.bottom, box.bottom);
+    }
+    return r;
+  };
   const near = [...document.querySelectorAll<HTMLElement>('#hub-main button, #hub-main a[href], #hub-main textarea')].filter((b) => {
-    const r = b.getBoundingClientRect();
-    return b !== el && r.width > 0 && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom;
+    const r = drawn(b);
+    return b !== el && r.width > 0 && r.top < r.bottom && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom;
   });
   return { w: Math.round(a.width), h: Math.round(a.height), right: Math.round(a.right), touches: near.map((b) => b.getAttribute('aria-label') ?? b.textContent) };
 });
 /** How a kit button is drawn: its fill and its frame are the plate's two colours (Button.module.css), never its own background or border. */
 const plateOf = (el: Locator) => el.evaluate((b) => { const s = getComputedStyle(b); return [s.getPropertyValue('--plate').trim(), s.getPropertyValue('--plate-line').trim(), s.boxShadow]; });
 const lookOf = async (el: Locator) => [...await plateOf(el), await el.evaluate((b) => { const s = getComputedStyle(b); return `${s.opacity} ${s.color}`; })];
-const botStop = (page: Page) => page.locator('#hub-main [data-say-dock] [data-activity-line]').getByRole('button', { name: 'Stop Chief', exact: true });
+const botStop = (page: Page) => page.locator('#hub-main [data-line-slot] [data-activity-line]').getByRole('button', { name: 'Stop Chief', exact: true });
 const send = (page: Page) => page.locator('#hub-main').getByRole('button', { name: strings['say.send'], exact: true });
 
 test('the Bot chat on a phone: the same Stop at work and while it waits, a finger wide, clear of every other button', async ({ browser }) => {
@@ -38,6 +50,8 @@ test('the Bot chat on a phone: the same Stop at work and while it waits, a finge
     const stop = botStop(page);
     await expect(stop).toBeVisible();
     if (state === 'waitingApprove') await expect(page.getByRole('button', { name: /^Allow once/ })).toBeVisible();
+    // Two waiting requests make a tall card: the line under it may lie past the thread's edge.
+    await stop.scrollIntoViewIfNeeded();
     const p = await press(stop);
     expect(p.w, `${state}: width`).toBeGreaterThanOrEqual(FINGER);
     expect(p.h, `${state}: height`).toBeGreaterThanOrEqual(FINGER);

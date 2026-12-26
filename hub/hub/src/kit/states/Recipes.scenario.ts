@@ -6,7 +6,7 @@ import { scenarios } from '../scenario-types';
 import { FirstUseState, NoAccessState, NoMatchState, OfflineState } from './Recipes';
 
 const firstUse = scenarios('FirstUseState', loose(FirstUseState), {
-  ignored: {},
+  ignored: { picture: 'decorative: a drawing in the icon\'s place repeats the words; the terminal draws no picture' },
   unsupported: {},
   cases: [
     {

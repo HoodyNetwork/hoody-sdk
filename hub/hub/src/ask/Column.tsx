@@ -20,6 +20,7 @@ import * as C from './conv';
 import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { hideSecrets } from './md';
+import { PlanRow, waitsForPlan } from './ModelChoice';
 import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords } from './rowActions';
 import { flowLine, runLine, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
@@ -113,6 +114,8 @@ export function UserState({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
         </p>
       );
     case 'notSent':
+      // The person must sign in first: the sentence, and the sign-in right under it; Send again comes once that is done.
+      if (waitsForPlan(msg)) return <PlanRow msg={msg} eng={eng} member={waitsForPlan(msg)!} onEdit={onEdit} />;
       return (
         <p className={cx(s.userState, s.bad)}>
           <span>{t('ask.notSent')}</span>
@@ -154,8 +157,8 @@ export function NewConversation({ eng, size, t }: { eng: AskEngine; size?: 'sm';
     if (had.current && (on === null || on === document.body)) document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
   }, [waits, sel]);
   return waits
-    ? <ReasonButton reason={t('ask.newWait')} size={size} actionId={id}>{t('ask.new')}</ReasonButton>
-    : <Button variant="secondary" size={size} data-action-id={id} onPress={() => eng.newConversation()}>{t('ask.new')}</Button>;
+    ? <ReasonButton reason={t('ask.newWait')} size={size} actionId={id} chipIcon="plus">{t('ask.new')}</ReasonButton>
+    : <Button variant="secondary" icon="plus" size={size} data-action-id={id} onPress={() => eng.newConversation()}>{t('ask.new')}</Button>;
 }
 /** The ways on after a failure no Retry helps: a new conversation when this one ran out of room, the models page when there is no model. */
 export function FailureExtras({ kind, ended, eng, t }: { kind: string; ended: boolean; eng: AskEngine; t: T }) {
@@ -230,7 +233,7 @@ function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }
     case 'outcome':
       if (b.state === 'completed') return null;
       if (b.state === 'failed') return <Failure code={b.code} retryAt={b.retryAt} retry={retryFor(b, last)} checking={!!checking && checking === b.retry} ended eng={eng} t={t} />;
-      return <p className={s.outcome}>{t(b.state === 'cancelled' ? 'ask.o.cancelled' : 'ask.o.interrupted')}</p>;
+      return <p className={s.outcome}>{t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted')}</p>;
     case 'error': return <Failure code={b.code} retryAt={b.retryAt} retry={null} ended={false} eng={eng} t={t} />;
     case 'unsure':
       return (

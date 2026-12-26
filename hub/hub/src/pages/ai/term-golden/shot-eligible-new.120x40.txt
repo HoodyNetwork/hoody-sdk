@@ -6,11 +6,11 @@
  Email                 │
  Domains               │
  Board                 │
- Demo                  │  · No computers yet
- Vault                 │    Everything on this page runs on one of your computers, and this account
-                       │    has none yet.
-On this computer       │
- Programs              │     Get a computer
+ Demo                  │  · AI chats run on a computer.
+ Vault                 │    Take a shared plan, or rent a whole machine.
+                       │
+On this computer       │     Get a server   Have an invite code?
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -6,13 +6,13 @@
  Email               3 │   Connect   Endpoints
  Domains               │  ──────────━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search endpoints         Filters ▾                              1537 endpoints  [↻ Refresh]
+ Demo                  │  / Search endpoints         Filters ▾                              1578 endpoints  [↻ Refresh]
  Vault                 │
-                       │  ▸ Agent · 26 resources · 393 endpoints Agent · Agents · Audio                               █
+                       │  ▸ Agent · 27 resources · 426 endpoints Agent · Agents · Audio                               █
 On atlas ▾             │                                                                                              █
- Programs              │  ▸ Account API · 42 resources · 463 endpoints Abuse Notices · Activity Logs · Addresses      █
+ Programs              │  ▸ Account API · 42 resources · 461 endpoints Abuse Notices · Activity Logs · Addresses      █
  Schedules             │                                                                                              █
- Scripts               │  ▸ Brows… · 8 resources · 70 endpoints Browser Interaction · Browser State · Browsing History█
+ Scripts               │  ▸ Brows… · 8 resources · 80 endpoints Browser Interaction · Browser State · Browsing History█
  Logs                  │                                                                                              █
  Tunnels               │  ▸ Code · 4 resources · 11 endpoints extensions · health · static                            █
  Notes                 │                                                                                              █

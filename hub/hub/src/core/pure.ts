@@ -6,4 +6,5 @@ export { isRealmId, isRealmOrGlobal } from './realm-id';
 export { OTHER_PUBLIC_KEY_TYPES, SSH_KEY_TEXT_MAX, checkSshKey, isBlankSshKeyText, secretLike, startsLikePublicKey, type SshCheck } from './ssh-paste';
 export { utf8Bytes } from './utf8';
 export { hash53 } from './hash53';
+export { loginCauseOf, type LoginCause } from './loginCause';
 export { TOKEN_ID, tokenListOf } from './token-list';

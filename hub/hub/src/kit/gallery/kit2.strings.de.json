@@ -28,6 +28,8 @@
   "facts.accessValue": "Privat: nur du",
   "facts.notes": "Notizen",
   "facts.notesValue": "Eine breite Angabe belegt beide Spalten unter dem Raster.",
+  "star.label": "Stern geben",
+  "star.named": "Stern geben, {{n}} Sterne",
   "sec.bands": "Hinweisleisten",
   "sec.bandsDesc": "Ein Satz zur ganzen Seite (40 px) oder Tabelle (36 px) und eine oder zwei Aktionen. Infos bleiben neutral, nur Warnungen und Gefahrenhinweise erhalten eine Akzentfarbe. Blau kommt nie zum Einsatz.",
   "band.stale": "Zeigt den Stand von 12:03 Uhr.",

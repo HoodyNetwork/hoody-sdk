@@ -28,6 +28,8 @@
   "facts.accessValue": "Özel: yalnızca size açık",
   "facts.notes": "Notlar",
   "facts.notesValue": "Uzun bir bilgi, ızgaranın altında iki sütuna yayılır.",
+  "star.label": "Yıldız ver",
+  "star.named": "Yıldız ver, {{n}} yıldız",
   "sec.bands": "Şeritler",
   "sec.bandsDesc": "Tüm sayfa için 40 px, tüm tablo için 36 px yüksekliğinde şerit. Bir cümle ve bir veya iki işlem içerir. Bilgi için nötr renk kullanılır. Yalnızca uyarı ve tehlike durumlarında renk vurgusu uygulanır. Mavi kullanılmaz.",
   "band.stale": "12.03'te okunan bilgiler gösteriliyor.",

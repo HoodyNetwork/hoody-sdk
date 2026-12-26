@@ -28,6 +28,7 @@
 //     answer the browser renders) has a transparent canvas and default black text, so over the dark program ground it
 //     would be dark on dark. Program frames keep the program ground.
 import { noteComputerOpened } from '@core';
+import { ProgramDoor } from '@kit';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import s from './board.module.css';
 
@@ -64,7 +65,16 @@ const originOf = (u: string): string => {
   try { return new URL(u).origin; } catch { return ''; }
 };
 
-export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame({ src, title, inTabOrder, onState, register, foreign = false, page = false, clipboardRead = false }, ref) {
+/** The frame, once the browser can open its address (kit ProgramDoor). */
+export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame(p, ref) {
+  return (
+    <ProgramDoor href={p.src} onAsks={(asks) => p.onState(asks ? 'loaded' : 'loading')}>
+      <FrameBody {...p} ref={ref} />
+    </ProgramDoor>
+  );
+});
+
+const FrameBody = forwardRef<FrameHandle, FrameProps>(function FrameBody({ src, title, inTabOrder, onState, register, foreign = false, page = false, clipboardRead = false }, ref) {
   const el = useRef<HTMLIFrameElement>(null);
   const cb = useRef({ onState, register });
   cb.current = { onState, register };

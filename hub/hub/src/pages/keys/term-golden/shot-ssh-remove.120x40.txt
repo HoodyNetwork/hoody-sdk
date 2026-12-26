@@ -1,34 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Keys and tokens                                                         [Use with your agent]
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
- Files                 │  own key, with an end date.
+ Computers             │  Each computer holds one key. Pick another computer in the top bar to
+ Files                 │  change its own.
  Bots                  │
  Email               3 │   API keys 5 keys   SSH keys   Shared access 0 shares
  Domains               │  ──────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  Each┌──────────────────────────────────────────────────────────┐r to change its own.
+ Demo                  │  ────┌──────────────────────────────────────────────────────────┐─────────────────────────────
  Vault                 │      │ ! Remove the SSH key from atlas?                   Esc × │
-                       │  ────│ ──────────────────────────────────────────────────────── │────────────────────────────
+                       │  Comp│ ──────────────────────────────────────────────────────── │
 On atlas ▾             │      │ Whoever holds the matching private key can no longer log │
- Programs              │  Comp│ in to atlas with ssh.                                    │
+ Programs              │  Curr│ in to atlas with ssh.                                    │9 ⓘ                [Replace]
  Schedules             │      │                                                          │
- Scripts               │  Curr│                                   [Cancel]  [Remove key] │9 ⓘ               [Replace]
+ Scripts               │  Conn│                                   [Cancel]  [Remove key] │.example  [copy]
  Logs                  │      └──────────────────────────────────────────────────────────┘
- Tunnels               │  Connect                                      ssh atlas.ssh.cloud.example  [copy]
+ Tunnels               │  Take this key off atlas                                                            [Remove…]
  Notes                 │
- AI    Waiting for you │  Take this key off atlas                                                           [Remove…]
+ AI    Waiting for you │
  VMs                   │
+                       │  ▸ Questions  7
                        │
                        │
-                       │  Questions
-                       │  ▸ Can I see a key's secret again?
-                       │  ▸ What is an API key for?
-                       │  ▸ Which realms does a key work in?
-Account                │  ▸ What can a key do, and what does Full mean?
- Plans & Billing       │  ▸ When does a key stop working, and can I limit where it works from?
- Referrals             │  ▸ How does the SSH key work?
-▌Keys and tokens       │  ▸ What does sharing a realm give someone?
- API                   │  ▸ What do I send to the person I share with?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+▌Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │

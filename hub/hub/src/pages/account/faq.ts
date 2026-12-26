@@ -4,24 +4,22 @@ import type { FaqItem, Translate } from '@kit';
 import type strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
-type Id = 'lockProtects' | 'lockScope' | 'removeLocal' | 'emailChange' | 'endSession' | 'twoStep' | 'checkAgain' | 'agentDays';
+type Id = 'lockProtects' | 'lockScope' | 'removeLocal' | 'emailChange' | 'endSession' | 'twoStep';
 
 export function pageFaq(t: T): { items: FaqItem[]; byId: Record<Id, FaqItem> } {
   const items = [
-    { id: 'lockProtects', q: t('faq.lockProtects.q'), a: t('faq.lockProtects.a') },
-    { id: 'lockScope', q: t('faq.lockScope.q'), a: t('faq.lockScope.a') },
-    { id: 'removeLocal', q: t('faq.removeLocal.q'), a: t('faq.removeLocal.a') },
-    { id: 'emailChange', q: t('faq.emailChange.q'), a: t('faq.emailChange.a') },
-    { id: 'endSession', q: t('faq.endSession.q'), a: t('faq.endSession.a') },
-    { id: 'twoStep', q: t('faq.twoStep.q'), a: t('faq.twoStep.a') },
-    { id: 'checkAgain', q: t('faq.checkAgain.q'), a: t('faq.checkAgain.a') },
-    { id: 'agentDays', q: t('faq.agentDays.q'), a: t('faq.agentDays.a') },
+    { id: 'twoStep', q: t('faq.twoStep.q'), a: t('faq.twoStep.a'), group: t('faq.group.signin') },
+    { id: 'endSession', q: t('faq.endSession.q'), a: t('faq.endSession.a'), group: t('faq.group.signin') },
+    { id: 'emailChange', q: t('faq.emailChange.q'), a: t('faq.emailChange.a'), group: t('faq.group.signin') },
+    { id: 'lockProtects', q: t('faq.lockProtects.q'), a: t('faq.lockProtects.a'), group: t('faq.group.local') },
+    { id: 'lockScope', q: t('faq.lockScope.q'), a: t('faq.lockScope.a'), group: t('faq.group.local') },
+    { id: 'removeLocal', q: t('faq.removeLocal.q'), a: t('faq.removeLocal.a'), group: t('faq.group.local') },
   ];
   return {
     items,
     byId: {
-      lockProtects: items[0]!, lockScope: items[1]!, removeLocal: items[2]!, emailChange: items[3]!,
-      endSession: items[4]!, twoStep: items[5]!, checkAgain: items[6]!, agentDays: items[7]!,
+      twoStep: items[0]!, endSession: items[1]!, emailChange: items[2]!, lockProtects: items[3]!,
+      lockScope: items[4]!, removeLocal: items[5]!,
     },
   };
 }

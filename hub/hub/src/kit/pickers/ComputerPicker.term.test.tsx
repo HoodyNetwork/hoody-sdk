@@ -106,6 +106,42 @@ test('typing on a row starts the search; the fold opens on its toggle; Esc close
   expect(seen).toEqual([]);
 });
 
+test('Enter in the search picks the only row left and closes; with several rows left, or only one that is off, it picks nothing', async () => {
+  const seen: string[] = [];
+  await draw(<Host seen={seen} />);
+  await open();
+  await key('d'); // birch, cedar, dune
+  let f = await key('enter');
+  expect(f).toContain('3 of 5 shown');
+  expect(seen).toEqual([]);
+  await key('escape'); // clears the search
+  for (const k of 'ember') await key(k);
+  f = await key('enter');
+  expect(f).toContain('1 of 5 shown');
+  expect(seen).toEqual([]);
+  await key('escape');
+  for (const k of 'cedar') await key(k);
+  f = await key('enter');
+  expect(seen).toEqual(['c']);
+  expect(f).not.toContain('of 5 shown');
+});
+
+test('Enter in an empty search picks nothing, also in a list of one', async () => {
+  const seen: string[] = [];
+  await draw(
+    <ShellDataProvider value={{ realms: [{ id: 'r1', name: 'Personal' } as never], realmId: 'r1', computers: [] }}>
+      <ComputerPicker label="Computer" computers={COMPUTERS.slice(0, 1)} value={undefined} onChange={(id) => { seen.push(id); }} />
+    </ShellDataProvider>,
+  );
+  const f = await open();
+  expect(f).toContain('atlas');
+  await key('enter');
+  expect(seen).toEqual([]);
+  await key('a');
+  await key('enter');
+  expect(seen).toEqual(['a']);
+});
+
 test('picking the row already picked changes nothing and closes', async () => {
   const seen: string[] = [];
   await draw(<Host seen={seen} />);

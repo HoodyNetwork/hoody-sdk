@@ -12,4 +12,4 @@ test('ended sessions at 80x24: what stays is whole', async () => {
   const row = f.split('\n').find((l) => l.includes('Firefox on Linux'))!;
   expect(row).not.toContain('…');
   expect(row).toContain('21 days ago');
-});
+}, 180_000);

@@ -19,7 +19,8 @@ export type Build =
   | { k: 'no_script'; n: number; why: ExtractError | 'none' | 'map_lost' | 'unknown_placeholder' }
   | { k: 'failed'; n: number; code: string }
   | { k: 'stopped'; n: number }
-  | { k: 'unknown'; n: number; stop?: boolean }
+  // reading: it is being asked now how the build stands.
+  | { k: 'unknown'; n: number; stop?: boolean; reading?: boolean }
   | { k: 'refused'; why: RefusedWhy }
   | { k: 'not_sent'; n: number };
 

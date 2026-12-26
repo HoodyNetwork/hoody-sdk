@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots › Ready-made Bots › Site Guard
+ Site Guard   Good first Bot    Not tested yet                           + Add
+ Tells you when your website is down, and when it is back.
+ ── What you get ─────────────────────────────────────────────────────────────█
+                                                                              █
+    Site Guard · Example message                                              █
+    shop.example is down since 03:10: the server does not answer.             █
+    I look again every 15 minutes and tell you when it is back.               █
+                                                                              █
+                                                                              ▀
+
+ What it costs
+  Two things can cost money: the AI, paid through the model you choose, and
+  the computer it lives on, which has to stay on.
+  The AI runs when there is news, and for one short line a week.
+ ── How it goes ──────────────────────────────────────────────────────────────
+ YOU ─────────────────────────────────────────────────────────────────────────
+ 01  Press Add and answer 1 question
+     Which website should I watch?
+     A model is proposed, and you choose the computer it lives on. You can
+     delete the Bot at any time.
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

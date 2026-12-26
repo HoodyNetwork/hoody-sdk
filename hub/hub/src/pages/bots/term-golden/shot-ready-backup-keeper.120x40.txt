@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots › Backup Keeper
+ Computers             │  Backup Keeper   Not tested yet                                                         + Add
+ Files                 │  Copies a folder every night and proves that the copy opens again.
+▌Bots                  │
+ Email               3 │  ── What you get ────────────────────────────────────────────────────────────────────────────█
+ Domains               │                                                                                              █
+ Board                 │     Backup Keeper · Example message                                                          █
+ Demo                  │     The copy of the shop's folder failed tonight: the other computer did not answer.         █
+ Vault                 │     The last good copy: 1,204 files, yesterday 03:17, opened again.                          █
+                       │     I try again every hour, three times a day.                                               █
+On atlas ▾             │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │  What it costs                                                                               █
+ Logs                  │   Two things can cost money: the AI, paid through the model you choose, and the computers it █
+ Tunnels               │   needs, which have to stay on.                                                              █
+ Notes                 │   The AI runs when there is news, and for one short line a week.                             █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── How it goes ─────────────────────────────────────────────────────────────────────────────█
+                       │  YOU ────────────────────────────────────────────────────────────────────────────────────────█
+                       │  01  Press Add and answer 1 question                                                         █
+                       │      Which folder, on which computer?                                                        █
+                       │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
+                       │      any time.                                                                               █
+                       │                                                                                              █
+Account                │  BACKUP KEEPER ──────────────────────────────────────────────────────────────────────────────▀
+ Plans & Billing       │  02  Looks every hour
+ Referrals             │      Its own program does this, without AI.
+ Keys and tokens       │  03  Writes to you when something is wrong or new
+ API                   │      In its chat on your Bots page, and in Telegram, Slack or Discord if you connect them.
+ Notifications      26 │      Writes to you by itself, usually at most 2 messages a day. Urgent news comes in
+ Account               │      addition.
+                       │
+ + Rent servers        │  ── Good to know ────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support             2 │  What it may touch                               What it is told not to do
+                       │   Reads one folder on another computer of        × Write on the other computer
+hub.example.test       │   yours                                          × Send anything to anyone but you
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

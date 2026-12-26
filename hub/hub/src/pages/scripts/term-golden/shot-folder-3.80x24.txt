@@ -3,22 +3,22 @@
  Small programs on your computers that answer an address or run on a
  schedule.
  Folder 3 Back to folder 1
- / Search               Filters ▾                                             █
- 2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾               █
- ▾ atlas · 2                                                                  █
- ▌   Inventory count…                                    ● Working…          ⋯█
-     /inventory · 57 calls today · Open                                       █
-     Weekly report…                                      ● Working…          ⋯█
-     /reports/weekly · 4 calls today · Open                                   █
-   borealis Runs an older Scripts program. You can read and test its scripts.…█
-   cedar Turned off. Start it to see its scripts.                             █
-   harbor Keeps its scripts private from the Hub. Allow access in the compute…█
-                                                                              █
- ▸ Advanced                                                                   █
-                                                                              █
- Questions                                                                    ▀
- ▸ What is a script?
- ▸ Do I need to know how to code?
- ▸ What can a script do?
- ▸ How does the assistant write a script?
+ / Search               Filters ▾
+ 2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
+     Script ↑                         Status              Address
+ ▾ atlas · 2
+ ▌   Inventory count                  ● Working           /inventory          ⋯
+     Counts what is left in the shop. Last run succeeded
+     Weekly report                    ● Working           /reports/weekly     ⋯
+     A short report every Monday.     Last run succeeded
+   borealis Runs an older Scripts program. You can read and test its scripts.…
+   cedar Turned off. Start it to see its scripts.
+   harbor Keeps its scripts private from the Hub. Allow access in the computer…
+
+ ▸ Advanced
+
+
+
+
+ ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

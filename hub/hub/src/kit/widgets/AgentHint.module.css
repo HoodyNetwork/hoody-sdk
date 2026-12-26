@@ -1,4 +1,5 @@
-/* "Use with your agent": a quiet ghost control, and its side drawer (the whole screen on a phone). Kit tokens only. */
+/* "Use with your agent": a quiet ghost control, and its side drawer (the whole screen on a phone). Kit tokens only. The
+   Prompts tab has its own file (AgentHintPrompts.module.css). */
 .trigger {
   color: var(--hx-muted);
 }
@@ -17,130 +18,20 @@
   padding-block-start: var(--sp-4);
 }
 
+.panel:lang(ko) {
+  word-break: keep-all;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
 }
 
-/* The two destinations share a row when their explanations fit side by side. */
-@container agent-panel (width >= 330px) {
-  .stack > [role=radiogroup] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* The explanation in an unavailable choice needs full contrast. */
-.stack > [role=radiogroup] [data-disabled] > label {
-  opacity: 1;
-}
-
-.panel:lang(ko) {
-  word-break: keep-all;
-}
-
-.actsOn {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-3);
-  align-items: center;
-}
-
-.actsOnLabel {
-  padding-inline-end: var(--sp-3);
-  border-inline-end: var(--bw) solid var(--hx-line-strong);
-  font: var(--t-body-strong);
-}
-
 .why {
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
-}
-
-.named {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-2);
-  align-items: center;
-  min-inline-size: 0;
-}
-
-.name {
-  overflow-wrap: anywhere;
-}
-
-.tasks > [data-hub-heading] {
-  margin: 0;
-  margin-block-end: var(--sp-2);
-  color: var(--hx-ink);
-  font: var(--t-section);
-}
-
-/* Leave the sticky strip clear when revealing a task or a group. */
-.task,
-.tasks > [data-expanded],
-.groups > [data-expanded] {
-  scroll-margin-block-start: var(--tabs-h);
-}
-
-/* Task actions share an axis. The open preview spans both columns. */
-.prompts {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-block-start: var(--bw) solid var(--hx-line);
-}
-
-.task {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(54%);
-  column-gap: var(--sp-4);
-  align-items: center;
-  padding-block: var(--sp-3);
-  border-block-end: var(--bw) solid var(--hx-line);
-}
-
-.taskText {
-  display: grid;
-  gap: var(--sp-half);
-  min-inline-size: 0;
-  padding-block-end: var(--sp-1);
-  overflow-wrap: anywhere;
-}
-
-.taskTitle {
-  color: var(--hx-ink);
-  font: var(--t-group);
-}
-
-.actions {
-  display: flex;
-  grid-column: 2;
-  grid-row: 1 / 3;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
-  align-items: center;
-  justify-content: end;
-}
-
-/* The kit's row fold keeps the trigger and the panel in the task grid. */
-.fold {
-  display: contents;
-}
-
-.fold > button {
-  grid-column: 1;
-  grid-row: 2;
-  align-items: center;
-  text-wrap: balance;
-  line-height: var(--lh-box-small);
-  color: var(--hx-muted);
-}
-
-.fold > [data-disclosure-panel] {
-  grid-column: 1 / -1;
-  padding-inline-start: 0;
 }
 
 .links {
@@ -150,13 +41,9 @@
   align-items: center;
 }
 
-/* The realm's colour square beside its name (the colour is the person's, set per realm in this browser). */
-.realmMark {
-  flex: none;
-  inline-size: 10px;
-  block-size: 10px;
-  border: var(--bw) solid var(--hx-line);
-  background: var(--hx-card);
+/* Leave the sticky strip clear when revealing a group. */
+.groups > [data-expanded] {
+  scroll-margin-block-start: var(--tabs-h);
 }
 
 .groups > * {
@@ -165,62 +52,8 @@
   background: var(--hx-table-head-bg);
 }
 
-.tasks .accessNote {
-  display: none;
-}
-
 @container agent-panel (width < 480px) {
   .stack {
     gap: var(--sp-2);
-  }
-
-  .stack > [role=radiogroup] [data-choice] > label {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'text dot';
-    gap: var(--sp-1);
-    padding: var(--sp-2);
-    padding-inline-start: var(--sp-3);
-  }
-
-  /* Offset the selected bar so choosing an agent never rewraps its label. */
-  .stack > [role=radiogroup] [data-selected] > label {
-    padding-inline-start: calc(var(--sp-3) - var(--sp-1) + var(--bw));
-  }
-
-  .stack > [role=radiogroup] [data-choice] input {
-    align-self: start;
-    margin-block-start: var(--sp-half);
-  }
-
-  .stack > [role=radiogroup] [data-choice] [aria-hidden=true] {
-    display: none;
-  }
-
-  .task {
-    grid-template-columns: minmax(min-content, 1fr) auto;
-    column-gap: var(--sp-2);
-    padding-block: calc(var(--sp-1) + var(--sp-half));
-  }
-
-  .taskText {
-    grid-column: 1 / -1;
-  }
-
-  .actions {
-    grid-row: 2;
-  }
-
-  .tasks .accessNote {
-    display: flex;
-  }
-}
-
-@media (forced-colors: active) {
-  .task {
-    border-color: CanvasText;
-  }
-
-  .realmMark {
-    forced-color-adjust: none;
   }
 }

@@ -6,7 +6,7 @@
  Email               3 │ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail:
  Domains               │ │   try again.
  Board                 │
- Demo                  │ Protocol of po… Port 1 on the computer         Port 1 in the VM
+ Demo                  │ Protocol        Port 1 on the computer         Port 1 in the VM
  Vault                 │ │ TCP ▾         │ [−] 8000                 [+] │ [−] 8000                  [+] [Remove port 1]
                        │
 On atlas ▾             │ [+ Add a port]

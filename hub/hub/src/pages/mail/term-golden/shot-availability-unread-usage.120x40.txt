@@ -3,38 +3,38 @@
  Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
-▌Email                 │     Forwarding          │ │ i Receive only. Sending email needs a server. We couldn’t check  █
- Domains               │     Webhooks            │ │   Free plan availability. Adding funds tops up your wallet.      █
- Board                 │     Senders             │ │   Choose a server separately.                                    █
- Demo                  │  ▌  Usage               │ │   View shared plans  Bare metal  Add funds  Try again            █
- Vault                 │                         │                                                                    █
-                       │                         │ ── Storage ────────────────────────────────────────────────────────█
-On this computer       │                         │ Account storage     unknown of 10 GB                               █
- Programs              │                         │ Fast-reading space                      500 MB of 500 MB ███████████
- Schedules             │                         │                                                                    █
- Scripts               │                         │ Recent mail kept ready to open. Being full is normal.              █
- Logs                  │                         │                                                                    █
- Tunnels               │                         │ ── Addresses ──────────────────────────────────────────────────────█
- Notes                 │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░█
- AI                    │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░█
- VMs                   │                         │ Aliases                                                     Custom █
-                       │                         │                                                 4 of 100 █░░░░░░░░░█
+▌Email                 │     Forwarding          │ │ i Receive only. Sending email needs a  [Get a server]  Try again █
+ Domains               │     Webhooks            │ │   server. We couldn’t check Free plan                            █
+ Board                 │     Senders             │ │   availability.                                                  █
+ Demo                  │  ▌  Usage               │                                                                    █
+ Vault                 │                         │ ── Storage ────────────────────────────────────────────────────────█
+                       │                         │ Account storage     unknown of 10 GB                               █
+On this computer       │                         │ Fast-reading space                      500 MB of 500 MB ███████████
+ Programs              │                         │                                                                    █
+ Schedules             │                         │ Recent mail kept ready to open. Being full is normal.              █
+ Scripts               │                         │                                                                    █
+ Logs                  │                         │ ── Addresses ──────────────────────────────────────────────────────█
+ Tunnels               │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░█
+ Notes                 │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░█
+ AI                    │                         │ Aliases                                                     Custom █
+ VMs                   │                         │                                                 4 of 100 █░░░░░░░░░█
                        │                         │ Throwaways                                     61 of 300 ██░░░░░░░░█
                        │                         │ Throwaways today                                2 of 100 █░░░░░░░░░█
                        │                         │ Custom domains          Not included                               █
                        │                         │                                                                    █
                        │                         │ ── Automation ─────────────────────────────────────────────────────█
-Account                │                         │ Webhooks                                         2 of 20 █░░░░░░░░░█
- Plans & Billing       │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░█
- Referrals             │                         │ AI filter runs today                          5 of 1,000 █░░░░░░░░░█
- Keys and tokens       │                         │
- API                   │                         │ The AI filter uses your AI credit.
- Notifications      26 │                         │
- Account               │                         │ ── Forwarding ─────────────────────────────────────────────────────
-                       │                         │ Forwarding addresses  Not included
- + Rent servers        │                         │ Forwards today        Not included
- Guide                 │                         │
- Support             2 │                         │ ── Plan rules ─────────────────────────────────────────────────────
-                       │                         │ Largest email         25 MB
-hub.example.test       │                         │ Recipients per email  0
+                       │                         │ Webhooks                                         2 of 20 █░░░░░░░░░█
+Account                │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░█
+ Plans & Billing       │                         │ AI filter runs today                          5 of 1,000 █░░░░░░░░░█
+ Referrals             │                         │                                                                    █
+ Keys and tokens       │                         │ The AI filter uses your AI credit.                                 ▀
+ API                   │                         │
+ Notifications      26 │                         │ ── Forwarding ─────────────────────────────────────────────────────
+ Account               │                         │ Forwarding addresses  Not included
+                       │                         │ Forwards today        Not included
+ + Rent servers        │                         │
+ Guide                 │                         │ ── Plan rules ─────────────────────────────────────────────────────
+ Support             2 │                         │ Largest email         25 MB
+                       │                         │ Recipients per email  0
+hub.example.test       │                         │ Email kept            No limit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

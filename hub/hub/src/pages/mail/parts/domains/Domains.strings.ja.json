@@ -35,7 +35,6 @@
   "checks.last": "前回の確認",
   "checks.next": "次回の自動確認",
   "checks.never": "未実施",
-  "purpose.prove": "ドメインの所有権を証明します。",
   "purpose.sign": "送信メールへのHoodyの署名に使います。Hoody外への送信に必要です。",
   "purpose.receive": "{{domain}} 宛てのメールをHoodyへ届けます。同じ名前の他のMXレコードは削除してください。",
   "purpose.send": "Hoodyではこれらのレコードも必要です。",

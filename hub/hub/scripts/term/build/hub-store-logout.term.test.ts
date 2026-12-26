@@ -9,6 +9,8 @@
 // | 4 | Another Hub holds the store: nothing sent | 'another Hub' |
 // | 5 | A mint record still open: its key may exist, so 'kept' | 'a mint still open' |
 // | 6 | A store that cannot be read: nothing sent, nothing set aside | 'a store that cannot be read' |
+// | 7 | `~/.hoody` is a link: the kept keys are found where the Hub keeps them then | 'is a link' |
+// | 8 | A store in both places: the keys of both are revoked, the worse result is said; one behind a link is 'unreadable' | 'a store in both places' |
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -82,6 +84,42 @@ describe('hoody logout revokes the kept boot keys', () => {
     const r = run();
     expect(await r.result).toEqual({ state: 'done', revoked: 3, left: 0, open: 0 });
     expect(r.asked).toEqual(['tok1', 'tok2', 'tok3']);
+    expect(keptIds()).toEqual([]);
+  });
+
+  test('~/.hoody is a link, as on a Hoody computer: the keys the Hub kept in its own folder are found and revoked', async () => {
+    fs.mkdirSync(path.join(home, 'elsewhere'));
+    fs.symlinkSync(path.join(home, 'elsewhere'), path.join(home, '.hoody'));
+    expect((await run().result).state).toBe('none');
+    expect(fs.existsSync(path.join(home, '.hoody-hub'))).toBe(false);
+    dir = hubStoreDir(home, API, UID)!;
+    seed([key(1), key(2)]);
+    const r = run();
+    expect(await r.result).toEqual({ state: 'done', revoked: 2, left: 0, open: 0 });
+    expect(r.asked).toEqual(['tok1', 'tok2']);
+    expect(keptIds()).toEqual([]);
+  });
+
+  test('a store in both places: the keys of both are revoked, and the result is the worse of the two', async () => {
+    const usual = dir;
+    seed([key(3)]);
+    fs.renameSync(path.join(home, '.hoody'), path.join(home, 'moved'));
+    fs.symlinkSync(path.join(home, 'moved'), path.join(home, '.hoody'));
+    // The kept key lies behind the link, where nothing is read: never "done", never without a word.
+    const behind = run();
+    expect(await behind.result).toEqual({ state: 'unreadable', revoked: 0, left: 0, open: 0 });
+    expect(behind.asked).toEqual([]);
+    dir = hubStoreDir(home, API, UID)!;
+    expect(dir).not.toBe(usual);
+    seed([key(1), key(2)]);
+    fs.unlinkSync(path.join(home, '.hoody'));
+    fs.renameSync(path.join(home, 'moved'), path.join(home, '.hoody'));
+    const refused = run({ tok3: 'failed' });
+    expect(await refused.result).toEqual({ state: 'kept', revoked: 2, left: 1, open: 0 });
+    expect(refused.asked).toEqual(['tok1', 'tok2', 'tok3']);
+    expect(await run().result).toEqual({ state: 'done', revoked: 1, left: 0, open: 0 });
+    expect(keptIds()).toEqual([]);
+    dir = usual;
     expect(keptIds()).toEqual([]);
   });
 

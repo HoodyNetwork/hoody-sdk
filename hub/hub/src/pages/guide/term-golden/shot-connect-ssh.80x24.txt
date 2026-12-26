@@ -3,22 +3,22 @@
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools    ▄
-  Try this  Realms  Topics  Keyboard  Look
+  Try this  Realms  Topics  Keyboard  Look                                    ▀
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
  terminals, desktops, browsers and files.
-  AI chats
-  Coding agents   Opens the Hoody CLI and Agent without a local
-  CLI             installation.
-  SDK
-  HTTP API        SSH                                             [Copy all]
- ▌SSH             1. Connect through Hoody
-  Browser          ssh hoody.com                                     [copy]
-                  2. Connect to this computer
-                   ssh 6a00…0001-c0a7…00a1-                          [copy]
-                   ssh.n12.computers.hoody.com
-
+  AI chats       Opens the Hoody CLI and Agent without a local installation.
+  Coding agents
+  CLI            SSH                                                [Copy all]
+  SDK            1. Connect through Hoody
+  HTTP API        ssh hoody.com                                        [copy]
+ ▌SSH            2. Connect to this computer
+  Browser         ssh 6a00…0001-c0a7…00a1-ssh.n12.computers.hoody.com  [copy]
 
  ── Skills ───────────────────────────────────────────────────────────────────
  A skill is a file that teaches a coding agent how Hoody's HTTP API
+ works: which calls exist and how to make them. It gives no access by
+ itself; a key or a sign-in does that.
+
+ Install the skill
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

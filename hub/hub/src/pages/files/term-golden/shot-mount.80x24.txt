@@ -13,12 +13,12 @@
   │ Your device                                                              │
   │ (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone                               │
  ─│ Finder opens the files as a read-only drive.                             │
- T│ 01  In Finder, choose Go > Connect to Server (Command-K).                │▄
+ T│ 01  In Finder, choose Go > Connect to Server (Command-K).                │
  C│ 02  Paste the address in the Server Address field.                       │█
  A│ 03  Click Connect.                                                       │█
  T│ 04  Open the drive under Locations in the Finder sidebar.                │█
   │                                                                          │█
- ─│                                                                  [Close] │
-  └──────────────────────────────────────────────────────────────────────────┘
+ ─│                                                                  [Close] │█
+  └──────────────────────────────────────────────────────────────────────────┘█
  Files address                       https://••••         [copy] [QR] [Mount]
  Page shortcuts paused

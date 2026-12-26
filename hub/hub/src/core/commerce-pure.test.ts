@@ -11,7 +11,7 @@ import {
   sortSubs, stateView, subs, tierValidity, validEnvelope, validPlan, validResumeMarker, validSub, wallet,
   writeResumeMarker, clearResumeMarker, hasResume, fmtUtcDate, dropIntent, withPendingLock, findPending,
   pendingBody, writePendingAll, PENDING_KEY, INTENT_KEY, INTENT_TTL_MS, MONEY_DEFINITIVE, PM_TERMINALS,
-  RENTAL_DAYS_MAX, REFETCH_AFTER, RETURN_POLL_MAX, RETURN_POLL_MS, CARD_HOST_RE, CRYPTO_HOST_RE,
+  RENTAL_DAYS_MAX, RETURN_POLL_MAX, RETURN_POLL_MS, CARD_HOST_RE, CRYPTO_HOST_RE,
   type MarketRow, type Maps, type PendingEntry,
 } from './commerce-pure';
 
@@ -892,7 +892,7 @@ describe('section objects', () => {
       'writeResumeMarker',
     ].sort());
     expect(Object.keys(subs).sort()).toEqual(['cardView', 'hostLabel', 'infoFor', 'planIndex', 'sortSubs', 'stateView', 'validSub']);
-    expect(Object.keys(wallet).sort()).toEqual(['CARD_HOST_RE', 'CRYPTO_HOST_RE', 'REFETCH_AFTER', 'RETURN_POLL_MAX', 'RETURN_POLL_MS', 'normalizeAmount', 'returnProviderPrefix']);
+    expect(Object.keys(wallet).sort()).toEqual(['CARD_HOST_RE', 'CRYPTO_HOST_RE', 'RETURN_POLL_MAX', 'RETURN_POLL_MS', 'normalizeAmount', 'returnProviderPrefix']);
     expect(market.tierValidity).toBe(tierValidity);
   });
 });
@@ -988,7 +988,7 @@ describe('buy: parseResume', () => {
     expect(parseResume(JSON.stringify({ ...base, sub: undefined }), now)).toBeNull();
     expect(parseResume(JSON.stringify({ ...base, name: 5, paid_through: 5, hold_days: -1 }), now))
       .toMatchObject({ name: 'T', paid_through: null, holdDays: null });
-    expect(parseResume(JSON.stringify({ ...base, name: 'paid-2e0a34ab83ef451127a91b0c' }), now))
+    expect(parseResume(JSON.stringify({ ...base, name: 'paid-aabbccddeeff001122334455' }), now))
       .toMatchObject({ name: 'T', pay: 'sub_1-x' });
   });
 });
@@ -1310,7 +1310,6 @@ describe('wallet', () => {
   it('constants and the return provider prefix', () => {
     expect(RETURN_POLL_MAX).toBe(10);
     expect(RETURN_POLL_MS).toBe(2000);
-    expect(Object.keys(REFETCH_AFTER).sort()).toEqual(['already_claimed', 'granted', 'not_linked', 'retry']);
     expect(returnProviderPrefix('crypto')).toBe('crypto');
     expect(returnProviderPrefix('card')).toBe('card');
     expect(returnProviderPrefix(undefined)).toBe('card');

@@ -200,6 +200,9 @@ describe('a held buy is proved only by a row made with its choices', () => {
 });
 
 describe('a renewal quote priced from another expiry', () => {
+  /** The notices drawn in the drawer (kit Band). */
+  const notices = (dialog: HTMLElement) => [...dialog.querySelectorAll<HTMLElement>('[data-acts][role]')];
+
   it('the drawer takes that expiry and says that it moved, and Renew sends it', async () => {
     const bodies: Record<string, unknown>[] = [];
     const quote = {
@@ -230,6 +233,70 @@ describe('a renewal quote priced from another expiry', () => {
     // The wallet's refusal was about the year before: it gives way, and the moved date is said before Renew is on again.
     await waitFor(() => expect(within(dialog).queryByText(strings['refusal.INSUFFICIENT_BALANCE'])).toBeNull(), { timeout: 20000 });
     expect(await within(dialog).findByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'], undefined, { timeout: 20000 })).toBeVisible();
+  });
+
+  it('says it in one notice that stays while the price is read again and after, so it is read out once, and can be closed', async () => {
+    // The first price says the date moved; the price of another term takes its time.
+    let reads = 0;
+    const rules = [
+      reply(routes.domain, () => ok(viewOf({ expires_at: reads === 0 ? '2027-03-01T00:00:00.000Z' : '2028-03-01T00:00:00.000Z' }))),
+      reply(routes.quote, ({ query }) => {
+        reads += 1;
+        const years = Number(query?.years ?? 1);
+        return {
+          ...ok({
+            name: 'brook-lane.dev', action: 'renew', years, total_cents: 1699 * years, renewal_charge_cents: 1699, currency: 'USD',
+            base_expires_at: '2028-03-01T00:00:00.000Z', new_expires_at: `${2028 + years}-03-01T00:00:00.000Z`, grace: false, https_only: true, first_year_discount: null, wallet_coverage: 'covers_term',
+          }),
+          ...(years > 1 ? { delayMs: 1500 } : {}),
+        };
+      }),
+    ];
+    await renderPage(page, { path: '/domains/brook-lane.dev?renewal=now', rules });
+    const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'brook-lane.dev' }) }, { timeout: 20000 });
+    const notice = () => within(dialog).queryByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'])?.closest<HTMLElement>('[role="alert"]') ?? null;
+    await waitFor(() => expect(notice()).not.toBeNull(), { timeout: 20000 });
+    const first = notice()!;
+    // Another term, its price is out: the notice says only what changed, and the price's own line says it is being read.
+    await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['quote.term']) }));
+    await userEvent.click(await screen.findByRole('option', { name: say('quote.years_other', { count: 2 }) }));
+    // (The foot says it too: why Renew is off.)
+    expect((await within(dialog).findAllByText(strings['quote.reading'], undefined, { timeout: 5000 }))[0]).toBeVisible();
+    expect(notice()).toBe(first);
+    expect(notices(dialog)).toEqual([first]);
+    expect(first).not.toHaveTextContent(strings['quote.reading']);
+    expect(within(first).getByRole('button', { name: 'Close' })).toBeVisible();
+    await waitFor(() => expect(within(dialog).queryAllByText(strings['quote.reading'])).toEqual([]), { timeout: 20000 });
+    expect(within(dialog).getByText(strings['renew.expiresAfter'])).toBeVisible();
+    expect(notice()).toBe(first);
+    await userEvent.click(within(first).getByRole('button', { name: 'Close' }));
+    expect(notice()).toBeNull();
+  });
+
+  it('says it with the price that could not be read, in that one notice, which has the way to read it again', async () => {
+    const rules = [
+      reply(routes.domain, () => ok(viewOf({ expires_at: '2027-03-01T00:00:00.000Z' }))),
+      reply(routes.quote, ({ query }) => (Number(query?.years ?? 1) > 1 ? refused(503, 'SERVICE_UNAVAILABLE') : ok({
+        name: 'brook-lane.dev', action: 'renew', years: 1, total_cents: 1699, renewal_charge_cents: 1699, currency: 'USD',
+        base_expires_at: '2028-03-01T00:00:00.000Z', new_expires_at: '2029-03-01T00:00:00.000Z', grace: false, https_only: true, first_year_discount: null, wallet_coverage: 'covers_term',
+      }))),
+    ];
+    await renderPage(page, { path: '/domains/brook-lane.dev?renewal=now', rules });
+    const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'brook-lane.dev' }) }, { timeout: 20000 });
+    await within(dialog).findByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'], undefined, { timeout: 20000 });
+    await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['quote.term']) }));
+    await userEvent.click(await screen.findByRole('option', { name: say('quote.years_other', { count: 2 }) }));
+    const again = await within(dialog).findByRole('button', { name: strings['tryAgain'] }, { timeout: 20000 });
+    expect(notices(dialog)).toHaveLength(1);
+    expect(notices(dialog)[0]).toContainElement(again);
+    expect(notices(dialog)[0]).toHaveTextContent(strings['refusal.DOMAIN_EXPIRY_CHANGED']);
+    expect(within(notices(dialog)[0]!).getByRole('button', { name: 'Details' })).toBeVisible();
+    // Closing it takes away what was read: the moved date. The price that is still missing keeps its words and its button.
+    await userEvent.click(within(notices(dialog)[0]!).getByRole('button', { name: 'Close' }));
+    expect(notices(dialog)).toHaveLength(1);
+    expect(notices(dialog)[0]).not.toHaveTextContent(strings['refusal.DOMAIN_EXPIRY_CHANGED']);
+    expect(within(notices(dialog)[0]!).getByRole('button', { name: strings['tryAgain'] })).toBeVisible();
+    expect(within(notices(dialog)[0]!).queryByRole('button', { name: 'Close' })).toBeNull();
   });
 });
 

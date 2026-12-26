@@ -1,22 +1,28 @@
 // Playwright, wide and at 390 px: the Bot chat's activity line, measured in a browser. Measured live before this:
 // three "working" signals stood at once (the thread's working row, the header's live pill and Stop). Here:
 //   - the activity line keeps one height whatever it says (empty, or the Bot at work), so the chat box keeps its place;
-//   - at work, the line says so with its Stop, the thread draws no second working row, and the header has no Stop.
+//   - at work, the line says so with its Stop, the thread draws no second working row, and the header has no Stop;
+//   - on a phone, with a task that waits and a queue beside the work, every part keeps its room and none reaches under Stop.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHub, noSideScroll } from '@app/e2e';
+import { gotoHub, hubUrl, noSideScroll } from '@app/e2e';
+import ar from './strings.ar.json';
+import de from './strings.de.json';
 import strings from './strings.en.json';
 
+const WORKING = { en: strings['line.working'], de: de['line.working'], ar: ar['line.working'] };
 const URL = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const SIZES = [[1440, 900], [390, 844]] as const;
 
 const dock = (page: Page) => page.locator('#hub-main [data-say-dock]');
-const line = (page: Page) => dock(page).locator('[data-activity-line]');
+/** At the end of the conversation, where the answer will stand; none in the dock. */
+const line = (page: Page) => page.locator('#hub-main [data-activity] [data-line-slot] [data-activity-line]');
+const said = (page: Page) => line(page).getByRole('status').first(); // reason: the line's words; the second region, the tasks' own, is spoken only
 const box = (page: Page) => page.getByRole('textbox', { name: strings['say.label'] });
 
 const geometry = (page: Page) =>
   page.evaluate(() => {
     const d = document.querySelector('#hub-main [data-say-dock]')!.getBoundingClientRect();
-    const l = document.querySelector('#hub-main [data-say-dock] [data-activity-line]')!.getBoundingClientRect();
+    const l = document.querySelector('#hub-main [data-line-slot] [data-activity-line]')!.getBoundingClientRect();
     const t = document.querySelector('#hub-main [data-say-dock] textarea')!.getBoundingClientRect();
     return { dockH: d.height, lineH: l.height, boxTop: t.top - d.top };
   });
@@ -30,7 +36,7 @@ for (const [width, height] of SIZES) {
     await gotoHub(page, URL, { state: 'quietNoTasks' });
     await expect(box(page)).toBeVisible();
     await expect(line(page)).toHaveCount(1);
-    await expect(line(page).getByRole('status')).toHaveText('');
+    await expect(said(page)).toHaveText('');
     seen[`quiet${width}`] = await geometry(page);
     expect(seen[`quiet${width}`]!.lineH, 'the empty line keeps its height').toBeGreaterThanOrEqual(32);
   });
@@ -58,7 +64,7 @@ for (const [width, height] of SIZES) {
   test(`at work the line says so with Stop, in the same height, and the chat box keeps its place at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await gotoHub(page, URL, { state: 'workingNoTasks' });
-    await expect(line(page).getByRole('status')).toHaveText(strings['line.working']);
+    await expect(said(page)).toHaveText(strings['line.working']);
     await expect(line(page).getByRole('button', { name: 'Stop Chief' })).toBeVisible();
     // No second working row in the thread, and no Stop on the header.
     await expect(page.locator('#hub-main [data-working-slot]')).toHaveCount(0);
@@ -72,24 +78,62 @@ for (const [width, height] of SIZES) {
   });
 }
 
-// The task's name after the words, on a phone too narrow for all of it. In an Arabic line the cut of the whole line is on its
-// left, where a Latin name starts ("…eploy log"): each fact is cut at its own end instead.
+// On a phone, all four together: the task it works on, one that waits on the person, a queued message and the time. Seen before
+// this: the words were gone and the time ran under Stop. The queue goes first (the message that waits says so itself), then the
+// button's words are cut (its name is whole), the words keep room for "Working…", and nothing reaches the next part.
+for (const lang of ['en', 'de', 'ar'] as const) test.describe(`all four in ${lang}`, () => {
+ test.use({ storageState: { cookies: [], origins: [{ origin: new globalThis.URL(hubUrl('/')).origin, localStorage: [{ name: 'hub.v3.lang', value: lang }] }] } });
+ for (const [width, height] of [[390, 844], [320, 700]] as const) for (const theme of ['light', 'dark'] as const) test(`work, an approval, a queue and the time in one line: ${lang}, ${width} px, ${theme}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await gotoHub(page, URL, { state: 'working', theme });
+  await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${lang}`));
+  await expect(line(page).locator('[data-line-end]')).toBeVisible();
+  await expect(line(page).locator('button[data-bg-work]')).toBeVisible();
+  const got = await line(page).evaluate((el, alone) => {
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    const span = (of: Element) => { const r = of.getBoundingClientRect(); return rtl ? [-r.right, -r.left] : [r.left, r.right]; };
+    const words = el.querySelector('[role="status"]')!;
+    const button = el.querySelector('button[data-bg-work]')!;
+    const label = button.querySelector('[data-btn-label]')!;
+    const time = el.querySelector('[data-line-time]')!;
+    // How wide "Working…" is by itself, in the same letters.
+    const probe = words.cloneNode(false) as HTMLElement;
+    probe.style.cssText = 'position:absolute;visibility:hidden;flex:none;max-inline-size:none;inline-size:max-content';
+    probe.textContent = alone;
+    el.append(probe);
+    const least = probe.getBoundingClientRect().width;
+    probe.remove();
+    const queue = [...el.querySelectorAll('bdi')].filter((b) => !words.contains(b)).map((b) => b.getBoundingClientRect().width);
+    return { parts: [words, button, time, el.querySelector('[data-line-end]')!].map(span), least, queue, name: button.getAttribute('aria-label') ?? '', label: { all: label.textContent, cut: label.scrollWidth > label.clientWidth }, time: time.textContent ?? '' };
+  }, WORKING[lang]);
+  for (let i = 1; i < got.parts.length; i += 1) expect(got.parts[i]![0]!, `part ${i} starts after the one before it: ${JSON.stringify(got.parts)}`).toBeGreaterThanOrEqual(got.parts[i - 1]![1]! - 0.5);
+  expect(got.parts[0]![1]! - got.parts[0]![0]!, 'room for "Working…"').toBeGreaterThanOrEqual(got.least);
+  expect(got.queue, 'the queue gives way').toEqual([0]);
+  expect(got.name, 'the name of the button is whole').toContain(got.label.all!);
+  expect(got.label.cut, 'its words are cut').toBe(true);
+  // Arabic keeps the time together with invisible direction marks (kit/strings.ts); they are no part of its words.
+  expect(got.time.replace(/[\u2066\u2069]/g, ''), 'months are said in days').toMatch(/^\d{1,3}\s\D{1,5}$/);
+  await noSideScroll(page);
+  // Nor can the thread's own box be scrolled sideways: Stop reached 8 px out of it, and an Arabic thread opened shifted.
+  const over = await page.locator('[data-line-slot]').evaluate((el) => {
+    let box: HTMLElement | null = el.parentElement;
+    while (box && getComputedStyle(box).overflowY !== 'auto') box = box.parentElement;
+    return box ? { by: box.scrollWidth - box.clientWidth, at: box.scrollLeft } : null;
+  });
+  expect(over, 'the thread has no room to the side').toEqual({ by: 0, at: 0 });
+ });
+});
+
+// The task's name after the words, on a line too narrow for all of it. In an Arabic line the cut of the whole line is on its
+// left, where a Latin name starts ("…eploy log"): the name is cut at its own end instead.
 for (const dir of ['ltr', 'rtl'] as const) test(`a long task name keeps its start and loses its end, ${dir}`, async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 812 }); // narrower, the count of queued messages gives way
+  await page.setViewportSize({ width: 1440, height: 900 }); // on a phone the queue gives way, and the name after it
   await gotoHub(page, URL, { state: 'working' });
-  const name = line(page).locator('bdi').last();
+  const name = line(page).locator('bdi').first();
   await expect(name).toBeVisible();
   // The fixture's name fits here: a longer one.
-  await name.evaluate((el) => { (document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text).data += ' of the whole last night'; });
-  await page.evaluate(([d, word]) => {
-    document.documentElement.dir = d!;
-    if (d !== 'rtl') return;
-    // The word before the name as an Arabic Hub writes it: a name in one fact with it would take its direction.
-    for (const el of document.querySelectorAll('#hub-main [data-activity-line] bdi')) {
-      const text = el.firstChild as Text;
-      text.data = text.data.replace(word!, 'المهمة');
-    }
-  }, [dir, strings['work.col.task']]);
+  await name.evaluate((el) => { (document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text).data += ' of the whole last night and of every night before it since the start'; });
+  await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
   const seenOf = () => name.evaluate((el) => {
     const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
     const at = (from: number) => { const r = document.createRange(); r.setStart(text, from); r.setEnd(text, from + 1); return r.getBoundingClientRect(); };
@@ -101,14 +145,13 @@ for (const dir of ['ltr', 'rtl'] as const) test(`a long task name keeps its star
     return { start: inside(at(0)), end: inside(at(text.textContent!.length - 1)) };
   });
   await expect.poll(seenOf).toEqual({ start: true, end: false });
-  // The facts before it (the count, the word "Task") keep every letter. A box narrower than its words by a hundredth of a pixel
-  // already draws "1 que…".
-  const missing = await line(page).locator('bdi').evaluateAll((all) => all.slice(0, -1).map((el) => {
+  // The count after it keeps every letter. A box narrower than its words by a hundredth of a pixel already draws "1 que…".
+  const missing = await line(page).locator('bdi').evaluateAll((all) => all.slice(1).map((el) => {
     const words = document.createRange();
     words.selectNodeContents(el);
     return words.getBoundingClientRect().width - el.getBoundingClientRect().width;
   }));
-  expect(missing, 'the count and the word').toHaveLength(2);
+  expect(missing, 'the count').toHaveLength(1);
   expect(Math.max(...missing)).toBeLessThan(0.005);
   await noSideScroll(page);
 });
@@ -147,11 +190,11 @@ for (const [width, height] of SIZES) test(`a waiting approval stands still while
   await expect.poll(async () => { const now = await at(); const same = now.dock === before.dock && now.deny === before.deny; before = now; return same; }, { intervals: [500] }).toBe(true);
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
-  await expect(line(page).getByRole('status')).not.toHaveText('');
+  await expect(said(page)).not.toHaveText('');
   await page.waitForTimeout(500);
   const gone = await at();
   await context.setOffline(false);
-  await expect(line(page).getByRole('status')).toHaveText(strings['status.waiting']);
+  await expect(said(page)).toHaveText(strings['status.waiting']);
   await page.waitForTimeout(500);
   const back = await at();
   test.info().annotations.push({ type: 'moved', description: JSON.stringify({ width, before, gone, back }) });
@@ -178,13 +221,15 @@ const arrives = (page: Page, what: 'message' | 'approval' | 'no approval') => pa
     const rows = o['rows'];
     const last = Array.isArray(rows) ? (rows[rows.length - 1] as { seq?: number; text?: string } | undefined) : undefined;
     if (kind === 'message' && Array.isArray(rows) && last?.seq === 113 && typeof last.text === 'string') return { ...o, rows: [...(rows as unknown[]), { ...last, seq: 114, text: 'One more message.' }] };
+    // The sample's session has the call of the first approval only; the next one brings its whole text, without which nothing is allowed.
+    const nextOf = (g: { id?: string; summary?: string }) => ({ ...g, id: `${g.id}-next`, text: String(g.summary).replace(/^bash: /, '') });
     const gate = o['gate'] as { id?: string; summary?: string } | null | undefined;
     if (kind !== 'message' && typeof gate?.id === 'string' && typeof gate.summary === 'string') {
       kept.set(String(o['uid']), gate);
-      return { ...o, gate: kind === 'approval' ? { ...gate, id: `${gate.id}-next` } : null };
+      return { ...o, gate: kind === 'approval' ? nextOf(gate) : null };
     }
     const gone = kept.get(String(o['uid']));
-    if (kind === 'approval' && gate === null && gone) return { ...o, gate: { ...gone, id: `${gone.id}-next` } };
+    if (kind === 'approval' && gate === null && gone) return { ...o, gate: nextOf(gone) };
     let out = o;
     for (const [k, x] of Object.entries(o)) {
       const n = put(x, deep + 1);
@@ -217,9 +262,9 @@ const arrives = (page: Page, what: 'message' | 'approval' | 'no approval') => pa
 }, what);
 
 /** Opens the waiting Bot and lets its card stand; every button of it can be seen. */
-const waits = async (page: Page, width: number, height: number) => {
+const waits = async (page: Page, width: number, height: number, state = 'waitingApprove') => {
   await page.setViewportSize({ width, height });
-  await gotoHub(page, URL, { state: 'waitingApprove' });
+  await gotoHub(page, URL, { state });
   const allow = page.locator('#hub-main [data-card-end]').getByRole('button', { name: /^Allow once/ });
   await expect(allow).toBeVisible();
   await stands(allow);
@@ -321,7 +366,7 @@ for (const [width, height] of SIZES) test(`a double click or a double Enter deci
 });
 
 // The browser goes offline and comes back: the choices open again in the moment the card comes down by the line it said, so a press
-// aimed at Deny can land on Allow once. That press allows nothing (kit useStandingPress, 500 ms); a later one does.
+// aimed at Deny can land on Allow once. That press allows nothing (kit useStandingPress); a later one does.
 for (const [width, height] of SIZES) test(`back online, a press on Allow once in the moment the choices open again allows nothing at ${width} px`, async ({ page, context }) => {
   const allow = await waits(page, width, height);
   // The page's later parts (its drawers) are loaded: one that cannot be fetched while offline takes the whole page down.
@@ -372,7 +417,8 @@ for (const [width, height] of SIZES) test(`a message that arrives does not hold 
 
 // An approval that comes where there was none, under a finger on its way to something else.
 for (const [width, height] of SIZES) test(`an approval that comes to an empty place is not allowed by a press in that moment at ${width} px`, async ({ page }) => {
-  const allow = await waits(page, width, height);
+  // No task asks either: its request would take the empty place.
+  const allow = await waits(page, width, height, 'waitingApproveOnly');
   await arrives(page, 'no approval');
   await expect(allow).toHaveCount(0);
   // Longer than the wait after an approval that went (useGateArm): that guard has no part in this.
@@ -387,32 +433,47 @@ for (const [width, height] of SIZES) test(`an approval that comes to an empty pl
   await expect.poll(() => decided(allow), 'a press after that moment counts').toBe(true);
 });
 
-// The bar counted 9 px more than come free when it goes beside Jump to newest (that row gets its hairline back), so for a reader
-// 55 to 63 px above the end it went and came without end.
-test('beside Jump to newest the bar settles wherever the reader stops near the end', async ({ page }) => {
+// Where the bar's room is counted 9 px too large beside Jump to newest (that row gets its hairline back as the bar goes), the bar
+// goes and comes without end for a reader who stops where the card's first line is just hidden.
+test('beside Jump to newest the bar settles wherever the reader stops near the card', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, URL, { state: 'waitingApprove' });
   await expect(page.locator('#hub-main [data-card-end]')).toBeVisible();
   await page.waitForTimeout(1500);
-  const stop = (up: number) => page.evaluate((by) => {
-    let p = document.querySelector('#hub-main [data-card-end]')!.parentElement!;
+  // The reader stops with the card's start `under` px below the thread's lower edge.
+  const stop = (under: number) => page.evaluate((px) => {
+    const c = document.querySelector('#hub-main [data-card-end]')!;
+    let p = c.parentElement!;
     while (!/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement!;
-    p.scrollTop = p.scrollHeight - p.clientHeight - by;
-  }, up);
+    p.scrollTop += c.getBoundingClientRect().top - p.getBoundingClientRect().bottom - px;
+  }, under);
   const bar = dock(page).locator('[data-needs-bar]');
-  await stop(260);
+  await stop(150);
   await expect(bar).toHaveCount(1);
   // A new message while the reader is up.
   await arrives(page, 'message');
   const jump = dock(page).getByRole('button', { name: /Jump to newest/ });
   await expect(jump).toBeVisible();
+  // What the thread gets as the bar goes: its lower edge with the bar, and with the card's first lines in sight.
+  const edge = () => page.evaluate(() => {
+    let p = document.querySelector('#hub-main [data-card-end]')!.parentElement!;
+    while (!/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement!;
+    return p.getBoundingClientRect().bottom;
+  });
+  const withBar = await edge();
+  await stop(-60);
+  await expect(bar).toHaveCount(0);
+  await expect(jump).toBeVisible();
+  const free = Math.round(await edge() - withBar);
+  expect(free, 'the bar takes room of the thread').toBeGreaterThan(24);
   const turns: Record<number, number> = {};
-  for (let up = 50; up <= 66; up += 1) {
-    await stop(260);
+  // 24 px of the card count as in sight: the bar turns there.
+  for (let under = free - 24 - 4; under <= free - 24 + 12; under += 1) {
+    await stop(150);
     await expect(bar).toHaveCount(1);
     await expect(jump).toBeVisible();
     // How often the bar comes or goes in the time after the reader stops there.
-    turns[up] = await page.evaluate(async (by) => {
+    turns[under] = await page.evaluate(async (px) => {
       const d = document.querySelector('#hub-main [data-say-dock]')!;
       let was = d.querySelector('[data-needs-bar]') !== null;
       let n = 0;
@@ -422,16 +483,18 @@ test('beside Jump to newest the bar settles wherever the reader stops near the e
         was = now;
       });
       seen.observe(d, { childList: true });
-      let p = document.querySelector('#hub-main [data-card-end]')!.parentElement!;
+      const c = document.querySelector('#hub-main [data-card-end]')!;
+      let p = c.parentElement!;
       while (!/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement!;
-      p.scrollTop = p.scrollHeight - p.clientHeight - by;
+      p.scrollTop += c.getBoundingClientRect().top - p.getBoundingClientRect().bottom - px;
       await new Promise((r) => setTimeout(r, 1000));
       seen.disconnect();
       return n;
-    }, up);
+    }, under);
   }
-  console.error('turns', JSON.stringify(turns));
-  expect(Object.entries(turns).filter(([, n]) => n > 1), 'px above the end: changes of the bar in a second').toEqual([]);
+  console.error('turns', free, JSON.stringify(turns));
+  expect(Object.entries(turns).filter(([, n]) => n > 1), 'px the card starts under the edge: changes of the bar in a second').toEqual([]);
+  expect(new Set(Object.values(turns)).size, 'the places cover both: the bar stays, the bar goes').toBe(2);
 });
 
 // "Waiting for you" counted its own room, so it stayed beside a card that stands whole without it, and cut the card's question
@@ -453,20 +516,21 @@ test("at 390 px the Bot's approval stands whole above the chat box, without the 
   await expect(dock(page).locator('[data-needs-bar]')).toHaveCount(0);
 });
 
-// Stop at the line's end, its word on the message box's edge, and what a narrow phone still has room for: on a phone the pane has no inset of its own, so a 360 px
-// screen shows the count whole; at 320 px the line is under the 300 px where the facts give way (kit ActivityLine).
-for (const [width, facts] of [[1440, true], [360, true], [320, false]] as const) test(`at work, Stop's word ends where the line does, clear of what it says, at ${width} px; the count of queued messages ${facts ? 'shows' : 'gives way'}`, async ({ page }) => {
+// Stop at the line's end, its word on the message box's edge. The count shows whole on a wide line; on a phone it gives way to the
+// tasks' button (kit ActivityLine).
+for (const [width, facts] of [[1440, true], [360, false], [320, false]] as const) test(`at work, Stop's word ends where the line does, clear of what it says, at ${width} px; the count of queued messages ${facts ? 'shows' : 'gives way'}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   await gotoHub(page, URL, { state: 'working' });
-  await expect(line(page).getByRole('status')).toHaveText(strings['line.working']);
+  await expect(said(page)).toHaveText('Working on: Read deploy log');
   await expect(line(page).getByText('1 queued')).toBeVisible({ visible: facts });
   const g = await line(page).evaluate((l) => {
     const r = (el: Element) => el.getBoundingClientRect();
     const stop = r(l.querySelector('[data-line-end]')!);
-    const said = [...l.querySelectorAll('[role="status"], bdi')].map(r).filter((b) => b.width > 0);
-    const body = r(l.querySelector('[role="status"]')!.parentElement!);
+    const words = l.querySelector('[role="status"]')!;
+    const body = r(words.parentElement!);
     // How much of the count is cut off: its letters against the box they stand in.
-    const count = l.querySelector('bdi');
+    const count = [...l.querySelectorAll('bdi')].find((b) => !words.contains(b));
+    const said = [words, ...(count ? [count] : [])].map(r).filter((b) => b.width > 0);
     const letters = document.createRange();
     if (count) letters.selectNodeContents(count);
     const cut = said[1] ? Math.max(0, letters.getBoundingClientRect().width - said[1].width) : 0;

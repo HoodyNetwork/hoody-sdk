@@ -3,22 +3,22 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ───────────────━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────
- ── KVM on each computer ─────────────────────────────────────────────────────█
- / Search                             8 computers  [↻ Refresh]  View options ▾█
-   Computer ↑                   Server              KVM                       █
-   atlas                        Bare metal          ● On                     ⋯█
-   borealis                     Shared              —                         █
-   cedar                        Bare metal          ● Off                    ⋯█
-   dune                         Shared              —                         █
-   ember                        Shared              —                         █
-   fjord                        Shared              —                         █
-   granite                      Bare metal          ● On                     ⋯█
-   harbor                       Shared              —                         █
-                                                                              █
- Questions                                                                    █
- ▸ What is a VM?                                                              █
- ▸ Why can't my computer run VMs?                                             █
- ▸ How do I see a VM's screen?                                                █
- ▸ How do I install Windows?
- ▸ How do I reach a website that runs in a VM?
+ ── KVM on each computer ──────────────────────────────────────────────────────
+ / Search                              8 computers  [↻ Refresh]  View options ▾
+   Computer ↑                    Server              KVM
+   atlas                         Bare metal          ● On                     ⋯
+   borealis                      Shared              —
+   cedar                         Bare metal          ● Off                    ⋯
+   dune                          Shared              —
+   ember                         Shared              —
+   fjord                         Shared              —
+   granite                       Bare metal          ● On                     ⋯
+   harbor                        Shared              —
+
+
+
+
+
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,22 +3,22 @@
  Projects group your computers. Each computer is in one project.
   Computers   Servers   Projects
  ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
- ▸ How projects work  Group work by client and choose who has access.         █
- / Search projects                                 [↻ Refresh]  More actions ▾█
-                                                                              █
- ✗ Projects                                                                   █
-   The server had a problem. Try again in a moment.                           █
-   [Try again]                                                                █
-   ▸ Details                                                                  █
-                                                                              █
-                                                                              █
- Questions                                                                    █
- ▸ What does a new computer come with?                                        █
- ▸ What are realms and projects?                                              █
- ▸ What does First project mean?                                              █
- ▸ How do I let somebody else use a computer?                                 █
- ▸ What can I do in a project shared with me?                                 ▀
- ▸ Why is a project marked “Not in this realm”?
- ▸ Who can open my computer's programs?
- ▸ How does the firewall work, and what does No internet block?
+ ▸ How projects work  Group work by client and choose who has access.
+ / Search projects                                  [↻ Refresh]  More actions ▾
+
+ ✗ Projects
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
+
+
+
+
+
+
+
+
+
+
+ ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,7 +5,7 @@
 // The frame may read this device's clipboard only when the platform says the note's computer's project (`projectId`,
 // the one `base` is built on) is the signed-in account's own (core useOwnProject); until that read answers no frame is drawn.
 import { useOwnProject } from '@core';
-import { Button, Icon, DetailHeader, EmptyState, ErrorState, TextButton, formatRelative, useStrings, type MenuEntry } from '@kit';
+import { Button, Icon, DetailHeader, EmptyState, StateBody, formatRelative, useStrings, type MenuEntry } from '@kit';
 import { noteUrl } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Loaded, Row } from '../types';
@@ -42,15 +42,18 @@ export function NoteDetail({ row, base, projectId, onOpenTab, menu, unlisted = f
       {embed && tab ? (
         <NoteFrame src={embed} title={title} tabUrl={tab} focus={focusFrame} own={own} />
       ) : (
-        // Unframed inside the detail pane (`size="sm" place="center"`): short title without a period, sentence in body.
-        <EmptyState
-          size="sm"
-          place="center"
-          icon="notes"
-          title={t(base ? 'note.cantShowTitle' : 'note.noAddressTitle')}
-          body={t(base ? 'note.cantShow' : 'note.noAddressBody')}
-          {...(!base && onRefresh ? { action: <Button icon="reload" onPress={onRefresh}>{t('action.refresh')}</Button> } : {})}
-          {...(!base && onComputers ? { secondary: <TextButton onPress={onComputers}>{t('action.openComputers')}</TextButton> } : {})}
+        // Unframed inside the detail pane: short title without a period, sentence in body.
+        <StateBody
+          state={{
+            kind: 'notHere',
+            icon: 'notes',
+            title: t(base ? 'note.cantShowTitle' : 'note.noAddressTitle'),
+            body: t(base ? 'note.cantShow' : 'note.noAddressBody'),
+            // New note, in the page's header, is the decisive one.
+            quiet: true,
+            action: !base && onRefresh ? { id: 'note-refresh', label: t('action.refresh'), icon: 'reload', onPress: onRefresh } : undefined,
+            second: !base && onComputers ? { id: 'note-computers', label: t('action.openComputers'), onPress: onComputers } : undefined,
+          }}
         />
       )}
     </>
@@ -65,6 +68,8 @@ export function NoteMissing({
   onRetryList,
   onRetry,
   onComputers = null,
+  gone = false,
+  onBack,
 }: {
   list: { pending: boolean; failed: boolean; error: unknown };
   computer: Computer | undefined;
@@ -73,28 +78,36 @@ export function NoteMissing({
   onRetry: () => void;
   /** Opens Computers, where the card says to look (null: no Computers page here). */
   onComputers?: (() => void) | null;
+  /** Notes said "not found" for this very note (data.ts useNoteGone). */
+  gone?: boolean;
+  /** Closes the detail: back to the list. */
+  onBack: () => void;
 }) {
   const t = useStrings(strings);
   const body = (() => {
-    if (list.failed) return <ErrorState size="sm" place="center" error={list.error} onRetry={onRetryList} />;
-    if (list.pending) return <EmptyState size="sm" place="center" icon="notes" title={t('note.reading')} />;
+    if (list.failed) return <StateBody state={{ kind: 'failed', error: list.error, onRetry: onRetryList }} />;
+    if (list.pending) return <StateBody state={{ kind: 'notHere', icon: 'notes', title: t('note.reading') }} />;
     if (!computer) {
       return (
-        <EmptyState
-          size="sm"
-          place="center"
-          icon="notes"
-          title={t('note.noComputerTitle')}
-          body={t('note.noComputerBody')}
-          action={<Button icon="reload" onPress={onRetryList}>{t('action.refresh')}</Button>}
-          {...(onComputers ? { secondary: <TextButton onPress={onComputers}>{t('action.openComputers')}</TextButton> } : {})}
+        <StateBody
+          state={{
+            kind: 'notHere',
+            icon: 'kit-notes',
+            title: t('note.noComputerTitle'),
+            body: t('note.noComputerBody'),
+            quiet: true,
+            action: { id: 'note-refresh', label: t('action.refresh'), icon: 'reload', onPress: onRetryList },
+            second: onComputers ? { id: 'note-computers', label: t('action.openComputers'), onPress: onComputers } : undefined,
+          }}
         />
       );
     }
     if (computer.state !== 'running' || !load || load.state !== 'ok') {
-      return <EmptyState size="sm" place="center" icon="notes" title={computer.name} action={<GroupNote computer={computer} load={load} count={0} onRetry={onRetry} onNew={null} />} />;
+      return <EmptyState size="sm" place="center" icon="kit-notes" title={computer.name} action={<GroupNote computer={computer} load={load} count={0} onRetry={onRetry} onNew={null} />} />;
     }
-    return <EmptyState size="sm" place="center" icon="notes" title={t('note.gone')} />;
+    const back = { id: 'note-back', label: t('note.back'), icon: 'arrow-left', dismiss: true, onPress: onBack } as const;
+    if (gone) return <StateBody state={{ kind: 'notHere', icon: 'notes', title: t('note.goneTitle'), body: t('note.goneBody'), quiet: true, action: back }} />;
+    return <StateBody state={{ kind: 'notHere', icon: 'notes', title: t('note.gone'), quiet: true, action: back }} />;
   })();
   return (
     <>

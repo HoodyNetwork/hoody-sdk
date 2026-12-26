@@ -23,18 +23,18 @@ On atlas ▾             │  ▌   Inventory count                           �
                        │  ▸ Advanced
                        │
                        │
-                       │  Questions
-Account                │  ▸ What is a script?
- Plans & Billing       │  ▸ Do I need to know how to code?
- Referrals             │  ▸ What can a script do?
- Keys and tokens       │  ▸ How does the assistant write a script?
- API                   │  ▸ How do I make a script run on a schedule?
- Notifications      26 │  ▸ What is a public link, and how is its name chosen?
- Account               │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
- + Rent servers        │  ▸ What are magic comments, and what do the settings do?
- Guide                 │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,6 +3,7 @@
 // are listed for it; any other host falls back to its hoody.com value, which always answers. The pure half (no
 // location, no storage) is platformText.ts, re-exported here.
 
+import type { IconName } from '../icons';
 import type { Translate } from '../strings';
 import type hintStrings from './AgentHint.strings.en.json';
 import { hostEnv } from '../../core/host-env';
@@ -31,7 +32,7 @@ export function currentPlatformHosts(): PlatformHosts {
 /** How the agent reaches what the page shows: the account API with a key, or a program on the computer. */
 export type AgentHintReach = 'account' | 'computer';
 
-export const AGENT_HINT_PAGES = ['notes', 'computers', 'scripts', 'bots', 'vault', 'keys', 'logs', 'programs', 'vms', 'api', 'schedules', 'tunnels', 'files'] as const;
+export const AGENT_HINT_PAGES = ['notes', 'computers', 'scripts', 'bots', 'vault', 'keys', 'logs', 'programs', 'vms', 'api', 'schedules', 'tunnels', 'files', 'domains', 'mail'] as const;
 export type AgentHintPage = (typeof AGENT_HINT_PAGES)[number];
 
 export const AGENT_HINT_REACH: Readonly<Record<AgentHintPage, AgentHintReach>> = {
@@ -48,6 +49,8 @@ export const AGENT_HINT_REACH: Readonly<Record<AgentHintPage, AgentHintReach>> =
   schedules: 'computer',
   tunnels: 'computer',
   files: 'computer',
+  domains: 'account',
+  mail: 'account',
 };
 
 // ── Scope ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -82,6 +85,8 @@ export interface AgentHintFacts {
 /** What a prompt names, decided by agentHintScope. */
 export type AgentHintScope =
   | { readonly kind: 'keys'; readonly realm: AgentHintRealm | null }
+  | { readonly kind: 'domains'; readonly realm: AgentHintRealm | null }
+  | { readonly kind: 'mail'; readonly realm: AgentHintRealm | null }
   | { readonly kind: 'realm'; readonly realm: AgentHintRealm }
   | { readonly kind: 'allRealms' }
   | { readonly kind: 'vault'; readonly realm: AgentHintRealm }
@@ -94,8 +99,9 @@ export type AgentHintScope =
  *  prompt takes only the keys that can act there (pages/keys logic worksIn: realm_ids names the realm, or is empty);
  *  the computers list and the vault are the selected realm's (the vault's All realms is the Global vault); Bots are on
  *  the realm's computers, or one computer when the page filters to it; the API page lists every operation, so its
- *  prompt takes the selected realm like the computers list; the others act on one computer. */
-export const AGENT_HINT_SCOPE: Readonly<Record<AgentHintPage, 'keys' | 'realm' | 'vault' | 'computers' | 'computer'>> = {
+ *  prompt takes the selected realm like the computers list; domains are the account's in every realm (the API refuses
+ *  them to a key limited to realms), and mailboxes are the selected realm's; the others act on one computer. */
+export const AGENT_HINT_SCOPE: Readonly<Record<AgentHintPage, 'keys' | 'domains' | 'mail' | 'realm' | 'vault' | 'computers' | 'computer'>> = {
   notes: 'computer',
   computers: 'realm',
   scripts: 'computer',
@@ -109,6 +115,8 @@ export const AGENT_HINT_SCOPE: Readonly<Record<AgentHintPage, 'keys' | 'realm' |
   schedules: 'computer',
   tunnels: 'computer',
   files: 'computer',
+  domains: 'domains',
+  mail: 'mail',
 };
 
 /** The scope a page's prompt names, from the page's facts. */
@@ -117,6 +125,10 @@ export function agentHintScope(page: AgentHintPage, facts: AgentHintFacts): Agen
   switch (AGENT_HINT_SCOPE[page]) {
     case 'keys':
       return { kind: 'keys', realm };
+    case 'domains':
+      return { kind: 'domains', realm };
+    case 'mail':
+      return { kind: 'mail', realm };
     case 'realm':
       return realm ? { kind: 'realm', realm } : { kind: 'allRealms' };
     case 'vault':
@@ -133,14 +145,14 @@ export function agentHintScope(page: AgentHintPage, facts: AgentHintFacts): Agen
 /** One line of a prompt's target block: what it is (hint.tgt.label.<k>, hint.tgt.word.<k> in the one-line form) and
  *  the thing itself, by name and full id or in words. */
 export interface TargetPart {
-  readonly k: 'computer' | 'realm' | 'computers' | 'vault' | 'keys';
+  readonly k: 'computer' | 'realm' | 'computers' | 'vault' | 'keys' | 'domains' | 'mail';
   readonly v: string;
   /** The words in the one-line form when they read better without the label ("in all realms"). */
   readonly inline?: string;
 }
 
 /** A scope as a prompt carries it: the target lines, the stop-and-ask line (null when nothing can be missing), the
- *  keys rule in a realm (null elsewhere), and the one line the surface shows on why the prompt names it. */
+ *  keys or domains rule in a realm (null elsewhere), and the one line the surface shows on why the prompt names it. */
 export interface AgentHintTarget {
   readonly parts: readonly TargetPart[];
   readonly stop: string | null;
@@ -158,6 +170,12 @@ export function agentHintTarget(t: Translate<typeof hintStrings>, scope: AgentHi
       return scope.realm
         ? { parts: [realm(scope.realm), { k: 'keys', v: t('hint.tgt.keysRealm') }], stop: t('hint.stop.realm'), note: t('hint.tgt.keysRule', { id: scope.realm.id }), why: t('hint.why.keysRealm') }
         : { parts: [allRealms, { k: 'keys', v: t('hint.tgt.keysAll') }], stop: null, note: null, why: t('hint.why.keysAll') };
+    case 'domains':
+      return { parts: [scope.realm ? realm(scope.realm) : allRealms, { k: 'domains', v: t('hint.tgt.domainsAll') }], stop: null, note: scope.realm ? t('hint.tgt.domainsRule') : null, why: t('hint.why.domains') };
+    case 'mail':
+      return scope.realm
+        ? { parts: [realm(scope.realm), { k: 'mail', v: t('hint.tgt.mailRealm') }], stop: t('hint.stop.realm'), note: null, why: t('hint.why.mailRealm') }
+        : { parts: [allRealms, { k: 'mail', v: t('hint.tgt.mailAll') }], stop: null, note: null, why: t('hint.why.mailAll') };
     case 'realm':
       return { parts: [realm(scope.realm), { k: 'computers', v: t('hint.tgt.realmComputers') }], stop: t('hint.stop.realm'), note: null, why: t('hint.why.realm') };
     case 'allRealms':
@@ -197,7 +215,8 @@ export const COMPUTERS_HREF = '/computers';
 // or a can-do row names is in the Hoody skill (notes: pages, databases and records, Markdown export, collaborators;
 // exec: scripts as HTTP endpoints, dependencies, @schedule, logs and stats; daemon: programs add/start/stop/restart/boot,
 // logs and their stream, stats; api: computers list/operations/stats/snapshots, vault keys with If-None-Match, auth
-// tokens with permissions, realms and expiry, bot-urls with keys and panic; agent: Bots, messages, gates waiting for a
+// tokens with permissions, realms and expiry, bot-urls with keys and panic, domains check/quote/register/dns/point,
+// mail messages/send; agent: Bots, messages, gates waiting for a
 // person; cron: entries and their runs; curl: scheduled requests; tunnel: sessions, bindings, the expose and pull
 // commands; files: read, write, glob, grep, history, chmod, chown, downloads, archives). The Computers page also has one row for work inside a computer (terminal, files, browser, display kits).
 
@@ -207,7 +226,7 @@ export const AGENT_HINT_STARTERS: Readonly<Record<AgentHintPage, readonly string
   scripts: ['webhook', 'schedule', 'failing'],
   bots: ['waiting', 'answer', 'urls'],
   vault: ['names', 'add'],
-  keys: ['unused', 'noExpiry'],
+  keys: ['expiring', 'noExpiry'],
   logs: ['errors', 'watch'],
   programs: ['failed', 'usage'],
   vms: ['failed', 'make'],
@@ -215,7 +234,29 @@ export const AGENT_HINT_STARTERS: Readonly<Record<AgentHintPage, readonly string
   schedules: ['list', 'failed'],
   tunnels: ['shared', 'alias'],
   files: ['find', 'changed'],
+  domains: ['buy', 'connect', 'ending'],
+  mail: ['own', 'unread', 'answer'],
 };
+
+/** The picture of each task: `main` is the page's own, then its starters. */
+export const AGENT_TASK_ICONS: Readonly<Record<AgentHintPage, Readonly<Record<string, IconName>>>> = {
+  notes: { main: 'kit-notes', tasks: 'check', export: 'download' },
+  computers: { main: 'computer', usage: 'sliders', stopped: 'play', snapshot: 'camera' },
+  scripts: { main: 'scripts', webhook: 'link', schedule: 'clock', failing: 'warn' },
+  bots: { main: 'bot', waiting: 'bell', answer: 'reply', urls: 'link' },
+  vault: { main: 'lock', names: 'key', add: 'plus' },
+  keys: { main: 'key', expiring: 'calendar', noExpiry: 'clock' },
+  logs: { main: 'logs', errors: 'warn', watch: 'eye' },
+  programs: { main: 'programs', failed: 'warn', usage: 'sliders' },
+  vms: { main: 'server', failed: 'warn', make: 'plus' },
+  api: { main: 'hoody-api', find: 'search', example: 'file-code' },
+  schedules: { main: 'schedules', list: 'calendar', failed: 'warn' },
+  tunnels: { main: 'share', shared: 'eye', alias: 'link' },
+  files: { main: 'kit-files', find: 'search', changed: 'clock' },
+  domains: { main: 'globe', buy: 'search', connect: 'link', ending: 'calendar' },
+  mail: { main: 'mail', own: 'globe', unread: 'inbox', answer: 'reply' },
+};
+export const taskIcon = (page: AgentHintPage, id: string): IconName => AGENT_TASK_ICONS[page][id] ?? 'agent';
 
 /** Who the prompt is for: a remote agent (it starts with the skill line) or the Hub's own Hoody Agent (it does not). */
 export type PromptFor = 'remote' | 'hoody';
@@ -224,8 +265,22 @@ type T = Translate<typeof hintStrings>;
 type K = keyof typeof hintStrings;
 const key = (k: string) => k as K;
 
+/** The Domains words that name a purchase. Each has a second wording without one (<key>.off), used unless the server says
+ *  that this account can buy domains now. */
+const BUYING_WORDS: readonly string[] = ['hint.domains.what', 'hint.domains.do', 'hint.domains.report', 'hint.domains.task.buy'];
+/** The Email words that send. Hoody Agent cannot send, so its prompts leave that to the person (<key>.hoody). */
+const SENDING_WORDS: readonly string[] = ['hint.mail.do', 'hint.mail.report', 'hint.mail.task.answer'];
+
+/** The string key of a page's words, for whom they are and whether this account can buy domains (false: it cannot, or
+ *  that is not known yet). */
+export function wordsKey(base: string, { to = 'remote', buying }: { to?: PromptFor; buying: boolean }): K {
+  if (!buying && BUYING_WORDS.includes(base)) return key(`${base}.off`);
+  if (to === 'hoody' && SENDING_WORDS.includes(base)) return key(`${base}.hoody`);
+  return key(base);
+}
+
 /** A page's main prompt: the hand-off where the agent asks the person what they want first. */
-export function mainPrompt(t: T, page: AgentHintPage, target: AgentHintTarget, to: PromptFor): string {
+export function mainPrompt(t: T, page: AgentHintPage, target: AgentHintTarget, to: PromptFor, buying = false): string {
   const lines: string[] = [];
   if (to === 'remote') lines.push(t('hint.p.skill'), '');
   lines.push(t('hint.p.target'));
@@ -233,17 +288,17 @@ export function mainPrompt(t: T, page: AgentHintPage, target: AgentHintTarget, t
   if (target.note) lines.push(target.note);
   if (target.stop) lines.push(target.stop);
   lines.push('', t('hint.p.steps'));
-  const steps = [t(key(`hint.${page}.ask`)), t('hint.p.plan'), t(key(`hint.${page}.do`)), t(key(`hint.${page}.report`))];
+  const steps = [t(key(`hint.${page}.ask`)), t('hint.p.plan'), t(wordsKey(`hint.${page}.do`, { to, buying })), t(wordsKey(`hint.${page}.report`, { to, buying }))];
   steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
   lines.push('', t('hint.p.rules'), `- ${t('hint.rule.secrets')}`, `- ${t('hint.rule.scope')}`, `- ${t('hint.rule.ask')}`);
   return lines.join('\n');
 }
 
 /** A starter: one task on the same target, the target in one line. */
-export function starterPrompt(t: T, page: AgentHintPage, id: string, target: AgentHintTarget, to: PromptFor): string {
+export function starterPrompt(t: T, page: AgentHintPage, id: string, target: AgentHintTarget, to: PromptFor, buying = false): string {
   const parts = target.parts.map((p) => p.inline ?? t('hint.p.inline', { label: t(key(`hint.tgt.word.${p.k}`)), value: p.v })).join(', ');
   const where = [t('hint.p.targetLine', { parts }), target.note, target.stop].filter(Boolean).join(' ');
-  const lines = [where, t('hint.p.task', { task: t(key(`hint.${page}.task.${id}`)) }), t('hint.p.firstLine'), t('hint.p.rulesLine')];
+  const lines = [where, t('hint.p.task', { task: t(wordsKey(`hint.${page}.task.${id}`, { to, buying })) }), t('hint.p.firstLine'), t('hint.p.rulesLine')];
   if (to === 'remote') lines.unshift(t('hint.p.skill'));
   return lines.join('\n');
 }
@@ -263,6 +318,33 @@ export const AGENT_HINT_CAN: Readonly<Record<AgentHintPage, number>> = {
   schedules: 5,
   tunnels: 4,
   files: 5,
+  domains: 4,
+  mail: 4,
+};
+/** The rows of a page's Can do list as string keys. Buying and renewing a domain (can.domains.2) shows only while this
+ *  account can buy. */
+export const canKeys = (page: AgentHintPage, buying = false): K[] =>
+  Array.from({ length: AGENT_HINT_CAN[page] }, (_, i) => key(`can.${page}.${i + 1}`)).filter((row) => buying || row !== 'can.domains.2');
+
+/** Pages whose Access tab says what an agent's sign-in must allow there (hint.access.<page>): buying a domain and
+ *  sending email each need a right that not every sign-in has. */
+export const AGENT_HINT_LIMITS = ['domains', 'mail'] as const satisfies readonly AgentHintPage[];
+/** The limits sentence of a page, or null. */
+export const limitsKey = (page: AgentHintPage): K | null => ((AGENT_HINT_LIMITS as readonly AgentHintPage[]).includes(page) ? key(`hint.access.${page}`) : null);
+
+/** The short facts behind the "i" beside the control, on the pages whose line promises work with money or email:
+ *  hint.tip.<page> names the button, hint.tip.title heads the card, and each statement is hint.tip.<page>.<id> with its
+ *  quiet line hint.tip.<page>.<id>.note. */
+export const AGENT_HINT_TIPS: Readonly<Partial<Record<AgentHintPage, readonly { id: string; icon: IconName }[]>>> = {
+  domains: [{ id: 'buy', icon: 'search' }, { id: 'pay', icon: 'wallet' }, { id: 'who', icon: 'agent' }],
+  mail: [{ id: 'own', icon: 'globe' }, { id: 'read', icon: 'inbox' }, { id: 'send', icon: 'send' }],
+};
+/** The Domains tip for an account that cannot buy now, or is not known to. */
+const DOMAINS_TIP_OFF: readonly { id: string; icon: IconName }[] = [{ id: 'find', icon: 'search' }, { id: 'site', icon: 'link' }, { id: 'who', icon: 'agent' }];
+/** The tip of a page: its subject and its statements as string keys, or null. */
+export const tipKeys = (page: AgentHintPage, buying = false): { subject: K; points: readonly { icon: IconName; value: K; note: K }[] } | null => {
+  const tip = page === 'domains' && !buying ? DOMAINS_TIP_OFF : AGENT_HINT_TIPS[page];
+  return tip ? { subject: key(`hint.tip.${page}`), points: tip.map(({ id, icon }) => ({ icon, value: key(`hint.tip.${page}.${id}`), note: key(`hint.tip.${page}.${id}.note`) })) } : null;
 };
 
 /** What the same agent can do everywhere in Hoody, in a few groups: the title all.<group>.title and the rows

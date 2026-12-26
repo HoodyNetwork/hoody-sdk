@@ -14,7 +14,7 @@ On atlas ▾             │
  Schedules             │
  Scripts               │
  Logs                  │  Session
-▌Tunnels               │  Streams   0 streams
+▌Tunnels               │  Streams   0
  Notes                 │  Protocol  v2
  AI    Waiting for you │
  VMs                   │  Connection address                           192.0.2.x [copy]                           Show

@@ -11,6 +11,7 @@ import { useFocusControl, useKeys, type FocusControl } from '../term/prim';
 import { hubKey } from '../term/shell/hubKey';
 import {
   addPageShortcutList,
+  cardKeeps,
   findPageShortcut,
   pageShortcutGroups as groupsOf,
   pageShortcutId as idOf,
@@ -89,7 +90,8 @@ export const usePageShortcuts: typeof Web.usePageShortcuts = (list) => {
   // Outside a shell: the page's keys still work (a single key the focused control declined, or a chord).
   useKeys((k) => {
     if (shellHandlers > 0) return false;
-    const hit = findPageShortcut(hubKey(k), { typing: false, frame: false, controlKeeps: false });
+    const key = hubKey(k);
+    const hit = findPageShortcut(key, { typing: false, frame: false, controlKeeps: cardKeeps(key.key) });
     if (!hit) return false;
     hit.run();
     return true;

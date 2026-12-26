@@ -1,5 +1,6 @@
-// "Use your own account": three equal cards, always in the order Claude, OpenAI, Google. Claude and Google use delegated
-// agents (Claude Code, Antigravity). OpenAI is an ordinary provider that the person signs in to with ChatGPT.
+// "Use your own account": three equal cards, always in the order Claude, Google, OpenAI, as the rows of every short list (planRows:
+// Claude, Gemini, ChatGPT). Claude and Google use delegated agents (Claude Code, Antigravity). OpenAI is an ordinary provider that the
+// person signs in to with ChatGPT.
 //
 // A card's second line is its sign-in, its third what runs the answers. A card never comes and goes with a read: while
 // its state is read it says so ('checking'), and where the computer's agent is too old for the sign-in ('unavailable') it
@@ -36,11 +37,20 @@ export interface Memberships {
   selected?: Member;
   onChoose?: (member: Member) => void;
   onSetup?: (member: Member) => void;
+  /** Whether this computer's agent can run Claude and Google at all could not be read: both cards say "Check again", and a
+   *  press asks again. No sign-in read elsewhere stands in for that answer. */
+  recheck?: () => void;
   /** The provider's API key, for a member whose sign-in this computer's agent cannot run. */
   onKey?: (member: Member) => void;
   inheritOnly?: boolean;
   mode?: 'chat' | 'setup';
   detail?: ReactNode;
+  /** An account this list itself takes the models of: what a press on its card does (sign in right here, show its models; `away`: leave
+   *  for the AI page, which the card then says). It has no second button below. */
+  own?: Partial<Record<Member, { press: () => void; away?: boolean }>>;
+  /** Each card is its provider's one place, for the account and for the API key (the heading says so); true: a key is there, which the
+   *  card says while nobody is signed in. */
+  keys?: Partial<Record<Account, boolean>>;
 }
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -52,19 +62,20 @@ export const memberOf = (provider: string): Member | undefined =>
 export const offered = (state: State | undefined): boolean => state !== undefined && state !== 'unavailable';
 
 /** A card's second line: the sign-in, or what stands in its way. */
-function signLine(t: T, id: Account, state: State): string {
+function signLine(t: T, id: Account, state: State, keyed = false): string {
   if (state === 'signedIn') return t(`mc.account.in.${id}`);
+  if (keyed && state !== 'checking' && state !== 'ready') return t('mc.via.own_key');
   if (id === 'chatgpt') return state === 'signedOut' || state === 'setup' ? t('mc.account.chatSign') : t(`mc.account.${state}`);
   return state === 'signedOut' ? t(`mc.account.sign.${id}`) : t(`mc.account.${state}`);
 }
 
 export function accountOption(t: T, value: Member, accounts: Memberships) {
   const state = accounts[value];
-  const tail = state !== 'unavailable' ? t(`mc.via.${value}`) : accounts.onKey ? t('mc.account.keyInstead') : '';
+  const tail = accounts.recheck ? t('mc.account.retry') : state !== 'unavailable' ? t(accounts.own?.[value]?.away && state !== 'signedIn' ? 'dir.how.ai' : `mc.via.${value}`) : accounts.onKey ? t('mc.account.keyInstead') : '';
   const icon = value === 'claude' ? 'claude' : 'google';
   return {
     value, icon, label: t(`mc.account.${value}`),
-    description: [state ? signLine(t, value, state) : '', tail].filter(Boolean).join('\n'),
+    description: [state ? signLine(t, value, state, accounts.keys?.[value]) : '', tail].filter(Boolean).join('\n'),
     isDisabled: state === 'checking' || (state === 'unavailable' && !accounts.onKey),
   } as const;
 }
@@ -126,25 +137,33 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
     .filter((member) => accounts[member])
     .map((member) => accountOption(t, member, accounts))
     .filter((o) => matches([o.label, o.description, o.value === 'claude' ? 'Claude Code Anthropic' : 'Antigravity Gemini'].join(' ')));
-  const gptLines = [signLine(t, 'chatgpt', state), t(state === 'unavailable' ? 'mc.account.keyInstead' : state === 'unknown' ? 'mc.account.retry' : 'mc.via.chatgpt')];
+  // A key in use: the card leads to both ways, with no sign-in started, also where the sign-in could not be read.
+  const gptKeyed = accounts.keys?.chatgpt === true && gpt?.onManage !== undefined && state !== 'signedIn';
+  // The agent has the sign-in and could not say whether anybody is signed in: where the card is the provider's one place (`keys`) it
+  // leads to both ways too, else a read that keeps failing would leave no way to the key.
+  const gptUntold = !gptKeyed && accounts.keys !== undefined && device === true && state === 'unknown' && gpt?.onManage !== undefined;
+  const gptLines = [signLine(t, 'chatgpt', state, gptKeyed), t(gptUntold ? 'mc.account.connect' : gptKeyed ? 'mc.via.chatgpt' : state === 'unavailable' ? 'mc.account.keyInstead' : state === 'unknown' ? 'mc.account.retry' : 'mc.via.chatgpt')];
   const showGpt = gpt && matches([t('mc.account.openai'), ...gptLines, 'OpenAI ChatGPT GPT'].join(' '));
   const ordered = [
-    ...agents.filter((o) => o.value === 'claude'),
+    ...agents,
     ...(showGpt ? [{
       value: 'chatgpt' as const, icon: 'openai' as const, label: t('mc.account.openai'),
       description: gptLines.join('\n'),
       isDisabled: state === 'checking',
     }] : []),
-    ...agents.filter((o) => o.value === 'antigravity'),
   ];
   if (!ordered.length) return null;
   const selected = agents.find((o) => o.value === accounts.selected)?.value;
-  const setup = agents.filter(({ value }) => accounts[value] === 'setup' || accounts[value] === 'signedOut' || accounts[value] === 'unknown');
-  const showSetup = !accounts.mode && accounts.onSetup && setup.length > 0;
+  const setup = agents.filter(({ value }) => !accounts.own?.[value] && (accounts[value] === 'setup' || accounts[value] === 'signedOut' || accounts[value] === 'unknown'));
+  const showSetup = !accounts.mode && !accounts.recheck && accounts.onSetup && setup.length > 0;
   const choose = (account: Account) => {
     setSwitching(undefined);
+    const own = account !== 'chatgpt' ? accounts.own?.[account] : undefined;
+    if (own) return own.press();
+    if (account !== 'chatgpt' && accounts.recheck) return accounts.recheck();
     if (account !== 'chatgpt') return accounts[account] === 'unavailable' ? accounts.onKey?.(account) : (accounts.onChoose ?? accounts.onSetup)?.(account);
     if (!gpt || state === 'checking') return;
+    if (gptKeyed || gptUntold) return gpt.onManage?.();
     if (state === 'unavailable') return gpt.onSignIn();
     if (device === 'unknown' && gpt.retryDevice) return gpt.retryDevice();
     if (state === 'unknown') return setRetry((n) => n + 1);
@@ -158,7 +177,7 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
       <AccountCards<Account>
         id={id}
         label={t('mc.accounts')}
-        help={t('mc.accountsHelp')}
+        help={t(accounts.keys ? 'mc.accountsKeys' : 'mc.accountsHelp')}
         options={ordered.map((o) => ({ ...o, title: t(`mc.account.title.${o.value}`) }))}
         value={switching && showGpt ? 'chatgpt' : selected}
         isDisabled={locked || switching === 'saving'}
@@ -194,7 +213,8 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
           }}
         />
       )}
-      {accounts.mode === 'chat' && <p className={s.note}>{t(showGpt && (device === true || device === 'checking') ? agents.length ? 'mc.account.agentPlans' : 'mc.account.agentOpenAI' : setup.length === agents.length ? 'mc.account.where' : 'mc.account.agent')}</p>}
+      {/* The OpenAI card saves a model for the agent, whichever way it is signed in (an older agent's by its key). */}
+      {accounts.mode === 'chat' && <p className={s.note}>{t(showGpt ? agents.length ? 'mc.account.agentPlans' : 'mc.account.agentOpenAI' : setup.length === agents.length ? 'mc.account.where' : 'mc.account.agent')}</p>}
       {showSetup && <p className={s.note}>{t('mc.account.where')}</p>}
       {showSetup && (
         <div className={s.actions}>
@@ -210,14 +230,17 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
   );
 }
 
+/** The button under a chosen account (`accountOption`): it says and does what the choice's own line says. While the state is
+ *  read it is busy, not off: it keeps the keyboard and takes no press, so "Check again" pressed twice starts nothing else. */
 export function MembershipAction({ member, accounts, locked }: { member: Member; accounts: Memberships; locked?: boolean }) {
   const t = useStrings(strings);
   const state = accounts[member];
+  if (state === 'checking') return <span><Button variant="secondary" busy>{t('mc.account.checking')}</Button></span>;
   const setup = !accounts.onChoose || state !== 'ready' && state !== 'signedIn';
-  const action = setup ? accounts.onSetup ?? accounts.onChoose : accounts.onChoose;
+  const action = accounts.recheck ?? (setup ? accounts.onSetup ?? accounts.onChoose : accounts.onChoose);
   return (
     <span><Button variant="secondary" isDisabled={locked || !action} onPress={() => action?.(member)}>
-      {t(setup ? state === 'signedOut' ? 'mc.account.sign' : 'mc.account.connect' : 'mc.account.choose')}
+      {t(accounts.recheck ? 'mc.account.retry' : setup ? state === 'signedOut' ? 'mc.account.sign' : 'mc.account.connect' : 'mc.account.choose')}
     </Button></span>
   );
 }

@@ -32,7 +32,7 @@ describe('computers: AI use on each Servers card', () => {
     await renderPage(page, { path: '/computers/servers' });
     await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
     await openLanes('Vivid Hawk');
-    expect(lanesOf('Vivid Hawk')).toEqual(['Chat40%', 'Quick decisions0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
+    expect(lanesOf('Vivid Hawk')).toEqual(['Chat40%', 'Titles and quick checks0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
     // The bar carries the full sentence, drop-back time included.
     const chat = within(footOf('Vivid Hawk')).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
     expect(chat.getAttribute('aria-valuenow')).toBe('40');

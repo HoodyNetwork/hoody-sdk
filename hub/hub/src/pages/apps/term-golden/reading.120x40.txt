@@ -8,23 +8,23 @@
  Board                 │  9 apps  [↻ Refresh]
  Demo                  │
  Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌ J JupyterLab                     ● Ready               Web             [Open]             ⋯
+                       │  ▌   JupyterLab                     ● Ready               Web             [Open]             ⋯
 On atlas ▾             │      Registry
-▌Programs              │    H htop                           ● Ready               Terminal        [Open]             ⋯
+▌Programs              │      htop                           ● Ready               Terminal        [Open]             ⋯
  Schedules             │      Installed
- Scripts               │    F Firefox                        ● Warming up          Display         [Open display]     ⋯
+ Scripts               │      Firefox                        ● Warming up          Display         [Open]             ⋯
  Logs                  │      Installed
- Tunnels               │    V VS Code                        ● Starting            Web                                ⋯
+ Tunnels               │      VS Code                        ● Starting            Web                                ⋯
  Notes                 │      Registry
- AI    Waiting for you │    S Shared folder                  ● Stopped             Web             [Open again]       ⋯
+ AI    Waiting for you │      Shared folder                  ● Stopped             Web             [Open again]       ⋯
  VMs                   │      Registry
-                       │    B btop                           ✗ Error               Terminal        [Open again]       ⋯
+                       │      btop                           ✗ Error               Terminal        [Open again]       ⋯
                        │      Installed
-                       │    S sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+                       │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
                        │      pkgx
-                       │    O Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+                       │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
                        │      Registry
-Account                │    G Gitea                          ● Checking            Web                                ⋯
+Account                │      Gitea                          ● Checking            Web                                ⋯
  Plans & Billing       │      Registry
  Referrals             │
  Keys and tokens       │

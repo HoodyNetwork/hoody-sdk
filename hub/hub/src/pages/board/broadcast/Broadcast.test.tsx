@@ -291,10 +291,10 @@ describe('Broadcast: leaving while a broadcast runs', () => {
     await startLive(user, r);
     await user.keyboard('{Escape}');
     const p1 = vi.fn(), r1 = vi.fn(), p2 = vi.fn(), r2 = vi.fn();
-    act(() => g!.onBlock(p1, r1));
+    act(() => g!.onBlock!(p1, r1));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
     await user.click(within(ask).getByRole('button', { name: 'Stop and leave' }));
-    act(() => g!.onBlock(p2, r2));
+    act(() => g!.onBlock!(p2, r2));
     expect(r2).toHaveBeenCalledTimes(1);
     await act(async () => { r.uploads[0]!.answer({ status: 200, text: '' }); await flush(); });
     await act(async () => { r.creates[0]!.d.resolve({ outcome: 'failed' }); await flush(); });
@@ -315,7 +315,7 @@ describe('Broadcast: leaving the Board', () => {
     expect(g!.active).toBe(true);
     const proceed = vi.fn(), reset = vi.fn();
     await user.keyboard('{Escape}');
-    act(() => g!.onBlock(proceed, reset));
+    act(() => g!.onBlock!(proceed, reset));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
     await user.click(within(ask).getByRole('button', { name: 'Stop and leave' }));
     await act(() => flush());
@@ -335,7 +335,7 @@ describe('Broadcast: leaving the Board', () => {
     await startLive(user, r);
     await user.keyboard('{Escape}');
     const proceed = vi.fn(), reset = vi.fn();
-    act(() => g!.onBlock(proceed, reset));
+    act(() => g!.onBlock!(proceed, reset));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
     await user.click(within(ask).getByRole('button', { name: 'Stay' }));
     expect(reset).toHaveBeenCalledTimes(1);
@@ -360,7 +360,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     // Hidden, the leave ask still guards; Stay keeps the broadcast.
     expect(g!.active).toBe(true);
     const proceed = vi.fn(), reset = vi.fn();
-    act(() => g!.onBlock(proceed, reset));
+    act(() => g!.onBlock!(proceed, reset));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
     await user.click(within(ask).getByRole('button', { name: 'Stay' }));
     expect(reset).toHaveBeenCalledTimes(1);
@@ -831,7 +831,7 @@ describe('Broadcast: the strip hides', () => {
     const page = (shown: boolean) => <Harness b={r.b} guard={(x) => { g = x; }} useRemove={idleRemove} shown={shown} restoreFocus={restoreFocus} />;
     const { rerender } = render(page(true));
     await startLive(user, r);
-    act(() => g!.onBlock(vi.fn(), vi.fn()));
+    act(() => g!.onBlock!(vi.fn(), vi.fn()));
     const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
     await waitFor(() => expect(ask.contains(document.activeElement)).toBe(true));
     const inAsk = document.activeElement;

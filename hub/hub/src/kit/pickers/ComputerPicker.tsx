@@ -21,6 +21,8 @@
 //   - A value not among the rows (not listed yet, or gone) shows `placeholder` on the trigger, never a stale name.
 //   - Loading (no rows, no error) disables the trigger; a failed read never does: the trigger says so and opens the
 //     panel's error with Try again. Disabled (or a saving kit form's lock) also stops a pick from a panel already open.
+//   - `more`: `computers` is only the first part of the caller's list; the panel says what is known about the rest, and
+//     never "no match" for a computer it may not have read yet (PickerPanel).
 import { useId, type ReactElement, type ReactNode, type Ref } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { cx } from '../controls/Button';
@@ -38,7 +40,7 @@ import { useMedia } from '../media';
 import { Popover, type PopoverWidth } from '../overlays/Popover';
 import { useShellData } from '../../shell/context';
 import { useStrings } from '../strings';
-import { PickerPanel, type PickerItem } from './PickerPanel';
+import { PickerPanel, type ListMore, type PickerItem } from './PickerPanel';
 import { arrangeComputers, kindOf, PARKED } from './ComputerPicker.pure';
 import { usePickerField } from './PickerField';
 import strings from './ComputerPicker.strings.en.json';
@@ -89,6 +91,8 @@ export interface ComputerPickerProps {
   placeholder?: string;
   /** The list could not be read: the panel shows it with Try again; rows already read stay. */
   status?: { error?: unknown; onRetry?: () => void };
+  /** What `computers` leaves out of the caller's list. */
+  more?: ListMore | undefined;
   /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Extra class for the component root. */
@@ -221,7 +225,7 @@ function Aside({ c, underRealm, states }: { c: ComputerChoice; underRealm?: bool
 }
 
 /** Pick a computer by name, location, state or realm without changing the shell selection. */
-export function ComputerPicker({ label, computers, value, onChange, placeholder, status, isDisabled: disabledProp, className, size = 'md', givesWay }: ComputerPickerProps) {
+export function ComputerPicker({ label, computers, value, onChange, placeholder, status, more, isDisabled: disabledProp, className, size = 'md', givesWay }: ComputerPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);
   const failed = !!status?.error;
@@ -233,6 +237,8 @@ export function ComputerPicker({ label, computers, value, onChange, placeholder,
   // The top bar names the chosen realm in words from this width on (shell/Switchers); a computer of another realm, or
   // one picked under All realms, keeps its realm in the trigger.
   const topBarNames = useMedia(`(width >= ${FRAME_FIXED.realmNamedFrom}px)`);
+  // With a mouse the list opens ready to type in. On a touch screen the keyboard would cover it: a tap on the box asks for that.
+  const mouse = useMedia('(pointer: fine)');
   const repeats = size === 'toolbar' && topBarNames && realm !== undefined && realm.name === current && realm.color === shownRealm?.color;
   const words = { notRunning: t('notRunning'), noRealm: t('noRealm') };
   const word = useComputerStateWord();
@@ -274,11 +280,13 @@ export function ComputerPicker({ label, computers, value, onChange, placeholder,
           isDisabled={isDisabled}
           value={picked ? [picked.id] : []}
           searchable
+          searchFirst={mouse}
           searchLabel={t('search')}
           emptyText={t('empty')}
           collapsible={[PARKED]}
           keepOrder
           status={status?.error ? { error: status.error, onRetry: status.onRetry, title: t('failed') } : undefined}
+          more={more}
           onChange={(ids) => {
             const id = ids[0];
             if (isDisabled) return;

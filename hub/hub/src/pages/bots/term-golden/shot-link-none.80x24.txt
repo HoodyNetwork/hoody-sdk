@@ -2,13 +2,14 @@
  ‹ Bots  Esc
  Chief  ! 1 task needs approval · 1 working                      [Settings] [⋯]
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
-  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──
+  Messages 1 waiting   Tasks · 2   Chat apps !!‖   Link and keys
+ ─────────────────────────────────────────────────━━━━━━━━━━━━━━━──────────────
+ │ ◆ Chief waits for your OK: Run a command that changes files in the…  [Show]
 
  ── Access by link ────────────────────────────────────────────────────────────
 
-   Suggested address · No link yet
-   https://quiet-amber-heron-bot.hoody.bot
+   Suggested address ● No link yet
+     https://quiet-amber-heron-bot.hoody.bot
 
    1  Turn the link on
        + Give it a link
@@ -19,6 +20,5 @@
 
  ── Other Bots ────────────────────────────────────────────────────────────────
  Messaging isn't available for this Bot.
-
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

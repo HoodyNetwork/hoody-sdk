@@ -99,7 +99,8 @@ describe('agent features: the read', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(1);
     for (const k of ['read_agents_md', 'read_claude_md']) {
       const r = rowOf(k);
-      expect(within(r).getByText(strings['perRealm.pill'])).toBeInTheDocument();
+      // At the row's end, where the other rows have their switch.
+      expect(within(r).getByText(strings['perRealm.pill']).closest('[data-sg-actions]')).not.toBeNull();
       expect(within(r).getByText(new RegExp(`Chats in ${work.name} use ${work.name}'s own setting`))).toBeInTheDocument();
       expect(within(r).queryByText(strings.on)).toBeNull();
       expect(within(r).queryByText(strings.off)).toBeNull();

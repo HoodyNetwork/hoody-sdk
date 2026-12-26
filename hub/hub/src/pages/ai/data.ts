@@ -3,7 +3,7 @@
 // fixtures.ts. A read is a fresh refetch (never a cached answer), a change is one mutateAsync and never retried.
 // Fixtures reach this live module only through the core fixture seam (never the app fixture module: the terminal ship build
 // refuses a fixture module as an input, and the web build folds the seam away).
-import { savedServerName, serverDisplays, type ServerPresentation, commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, providers, readLanes, realmsView, useCurrentComputer, useAllowanceNamesStale, type LaneReading, type Target } from '@core';
+import { savedServerName, serverDisplays, type ServerPresentation, commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, noteDecisionsUsed, providers, readLanes, realmsView, useCurrentComputer, useAllowanceNamesStale, type LaneReading, type Target } from '@core';
 import { useShellData } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GONE, type Api } from './api';
@@ -66,7 +66,8 @@ const source = coreSource('ai', {
     allowance: {
       route: aiUsage,
       staleTime: ALLOWANCE_FRESH_MS,
-      select: allowanceOf,
+      // The live status asks nothing while less than half of the decisions may be left: it learns that from reads like this one.
+      select: (r) => (noteDecisionsUsed(r), allowanceOf(r)),
     },
     container: {
       route: container,
@@ -173,6 +174,7 @@ function useFixtureAiApi(): Api {
     acpEnabled: source.useMutation<unknown, unknown>('acpEnabled'),
     acpAgyEnabled: source.useMutation<unknown, unknown>('acpAgyEnabled'),
     acpDefaultPut: source.useMutation<unknown, unknown>('acpDefaultPut'),
+    acpModelPut: source.useMutation<unknown, unknown>('acpModelPut'),
     jevPut: source.useMutation<unknown, unknown>('jevPut'),
     termCaps: source.useMutation<unknown, unknown>('termCaps'),
     termSessions: source.useMutation<unknown, unknown>('termSessions'),
@@ -223,7 +225,7 @@ function useFixtureAiApi(): Api {
       // The fixture never sees the pasted code: only that one was sent.
       pkceCode: (pid, job, body) => write(M().pkceCode as never, { pid, job, sent: body.code !== '' }).finally(() => void (body.code = '')),
       pkceCancel: (pid, job) => write(M().pkceCancel as never, { pid, job }),
-      signOut: () => write(M().signOut as never),
+      signOut: (pid) => write(M().signOut as never, pid),
       customCreate: (body, idem) => write(M().customCreate as never, { body, idem }),
       customPatch: (pid, body) => write(M().customPatch as never, { pid, body }),
       customDelete: (pid) => write(M().customDelete as never, pid),
@@ -231,6 +233,7 @@ function useFixtureAiApi(): Api {
       acpEnabled: (realm, enabled) => write(M().acpEnabled as never, { realm, enabled }),
       acpAgyEnabled: (realm, enabled) => write(M().acpAgyEnabled as never, { realm, enabled }),
       acpDefaultPut: (realm, agent) => write(M().acpDefaultPut as never, { realm, agent }),
+      acpModelPut: (realm, agent, model, effort) => write(M().acpModelPut as never, { realm, agent, model, effort }),
       jevPut: (realm, guard, body) => write(M().jevPut as never, { realm, guard, body }),
       termCaps: w('termCaps') as Api['termCaps'],
       // The fixture plays the kit: a terminal this fixture made is listed with a screen attached (flows-claude attachedOf),

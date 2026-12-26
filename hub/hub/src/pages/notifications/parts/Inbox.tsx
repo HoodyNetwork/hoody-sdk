@@ -46,6 +46,8 @@ import {
   type PageLink,
   type RowActionEntry,
   type TableGroup,
+  Drawing,
+  artBell,
 } from '@kit';
 import { alive, capture, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -153,6 +155,8 @@ type AckKind = 'done' | 'pending' | 'failed';
 type Seen = Readonly<Record<string, 'done' | 'failed'>>;
 const PENDING = { kind: 'pending' } as const;
 const NO_FOLDS: ReadonlySet<string> = new Set();
+/** The notices opened since the Hub was loaded, of the account shown; in memory only, and it outlives this page. */
+const openedHere = { account: '', rows: new Map<string, Notice>() };
 /** The fold's button in a notice's detail. Where the detail covers the list (one pane), showing each one also closes
  *  the detail: the rows it asked for are the list behind it. */
 function FoldSwitch({ each, onPress }: { each: boolean; onPress: () => void }) {
@@ -288,9 +292,20 @@ export function Inbox() {
   const start = (): { ctx: Ctx; gen: number; epoch: number } => ({ ctx: capture(), gen: shownGen.current, epoch: identityEpoch() });
   const still = (at: { ctx: Ctx; gen: number; epoch: number }): boolean => alive(at.ctx) && at.gen === shownGen.current && at.epoch === identityEpoch();
 
-  const current = selected
+  const listed = selected
     ? [...(rows ?? []), ...(unread.data?.rows ?? []), ...(archive.data?.rows ?? [])].find((n) => n.id === selected)
     : undefined;
+  // Opening it marked it read, and a read one older than the newest the list brings is in no list any more: its address
+  // (Back) still opens it, from what was shown.
+  const current = listed ?? (selected && openedHere.account === account ? openedHere.rows.get(selected) : undefined);
+  useEffect(() => {
+    if (!listed) return;
+    if (openedHere.account !== account) {
+      openedHere.account = account;
+      openedHere.rows.clear();
+    }
+    openedHere.rows.set(listed.id, { ...listed, read: true });
+  }, [listed, account]);
   const unreadTotal = unread.data?.total;
   // The Inbox tab's count: the list's own total, and the shell's count (the one beside Notifications in the sidebar)
   // while the list has none (loading, or it did not load), so the two never disagree.
@@ -811,8 +826,10 @@ export function Inbox() {
   // is a match but no longer unread, and one the filters leave out is no match at all. A fold counts each of its notices.
   const unreadMatched = view.matchedRows.reduce((k, n) => k + membersOf(n).reduce((u, m) => u + (m.read ? 0 : 1), 0), 0);
   const matchedAll = view.matchedRows.reduce((k, n) => k + membersOf(n).length, 0);
-  // More notices than the two reads brought (each its newest ones): the count then says of how many.
-  const cappedAll = total !== undefined && all !== undefined && total > all.length && matchedAll === all.length;
+  // More notices than the reads brought (each its newest ones): the count then says of how many. Under a filter or a search
+  // too: the older ones were never looked at, so "0 notices" alone would say more than the page knows.
+  const [lookedAt, ofAll] = box === 'archive' ? [archive.data?.rows.length, archive.data?.total] : [all?.length, total];
+  const cappedAll = ofAll !== undefined && lookedAt !== undefined && ofAll > lookedAt;
   const cappedUnread = unread.data !== undefined && unread.data.total > unread.data.rows.length;
   // Mark all read marks every unread notice the account has, the ones out of sight too (a search, a filter, or the
   // newest-only cap). While some are out of sight the button says so in words, "Mark the whole Inbox read", and asks
@@ -852,7 +869,7 @@ export function Inbox() {
       ? [
           {
             id: 'unread',
-            icon: 'bell' as const,
+            icon: 'inbox' as const,
             title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadNow ?? 0 }),
             body: ((kinds: string) => (partial ? t('cards.inNewest', { n: unreadRows?.length ?? 0, kinds }) : kinds))(
               byKind.map((x) => t('cards.kindCount', { n: x.count, kind: t(`kind.${x.kind}`) })).join(t('cards.join')),
@@ -886,7 +903,7 @@ export function Inbox() {
       : []),
     {
       id: 'where',
-      icon: 'mail',
+      icon: 'bell',
       title: t('cards.where'),
       body: t('cards.whereBody'),
       actions: (
@@ -1046,7 +1063,7 @@ export function Inbox() {
                     ? t('count.unreadOf', { n: unreadMatched, total: unreadNow ?? 0 })
                     : t('count.unread', { count: unreadMatched })
                 : cappedAll
-                  ? t('count.shownNewest', { n: matchedAll, total: total ?? 0 })
+                  ? t('count.shownNewest', { n: matchedAll, total: ofAll ?? 0 })
                   : t('count.archive', { count: matchedAll })
             }
             onRetry={() => {
@@ -1074,6 +1091,7 @@ export function Inbox() {
             empty={
               <EmptyState
                 icon="bell"
+                picture={<Drawing art={artBell} />}
                 title={t('noneAtAll')}
                 body={t('noneAtAllHint')}
                 secondary={<FaqLink item={byId.kinds}>{t('noneAtAllMore')}</FaqLink>}

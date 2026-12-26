@@ -50,6 +50,7 @@
   "zip.title": "Download folders",
   "zip.lede": "Each folder comes as one .zip, straight from {{name}} to your browser, which shows the progress.",
   "zip.notRunning": "Start the computer to download its files.",
+  "zip.noKit": "This computer was made without the Hoody Kit, so it has no files program to download from.",
   "zip.noAddress": "This computer's files program has no address yet.",
   "zip.field": "Folder",
   "zip.fieldHelp": "A full path, such as /home/me/project.",

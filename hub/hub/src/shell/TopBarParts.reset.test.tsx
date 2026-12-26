@@ -92,6 +92,26 @@ describe('a failed top-bar part gets another try when something changed', () => 
     expect(screen.getByRole('button', { name: 'Free servers' }).getAttribute('aria-expanded')).toBe('false');
   });
 
+  it("a design without Hoody's own links keeps the other parts, and the other way round", async () => {
+    const guide = definePage({ id: 'guide', path: '/guide', title: 'title', layout: 'settings', load: async () => ({ default: Home }), status: 'ready', sensitive: false, strings: { title: 'Guide' }, topBar: { id: 'links', zone: 'brand', load: as(() => <button type="button">Skills / SDK</button>) } });
+    // The same manifests for every design, as in the shell: a new one would be a replacement, and its part load again.
+    const pages = [page({ id: 'free', load: as(Badge) }), guide];
+    const drawn = (parts: { actions: boolean; brand: boolean }) => (
+      <ContributionsProvider pages={pages}>
+        <TopBarParts {...parts} />
+      </ContributionsProvider>
+    );
+    const names = () => screen.queryAllByRole('button').map((b) => b.textContent);
+    const view = render(drawn({ actions: true, brand: true }));
+    await settle();
+    expect(names()).toEqual(['Free servers', 'Skills / SDK']);
+    view.rerender(drawn({ actions: true, brand: false }));
+    expect(names()).toEqual(['Free servers']);
+    view.rerender(drawn({ actions: false, brand: true }));
+    await settle();
+    expect(names()).toEqual(['Skills / SDK']);
+  });
+
   it('top-bar parts and Home widgets never share a lazy component, whatever the ids', () => {
     const billing = page({ id: 'free', load: as(Badge) });
     const first = topBarOf([billing])[0]?.Component;

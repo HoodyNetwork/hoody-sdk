@@ -106,7 +106,9 @@ export function NewKeyDrawer({
   // Compact one-line summary in the footer (works · access · ends), keeping the body free of a sticky summary plate.
   const draft = draftBody(form, cat, Date.now());
   const summaryFacts = keyFacts(t, draft.body, { cat, realms, ends: form.ends, errors: draft.errors });
+  // No right ticked yet is the footer's reason, never one of its facts.
   const footerMeta = (["works", "access", "ends"] as const)
+    .filter((id) => !(id === "access" && draft.errors.rights))
     .map((id) => summaryFacts.find((f) => f.id === id)?.value)
     .filter(Boolean)
     .join(" · ");

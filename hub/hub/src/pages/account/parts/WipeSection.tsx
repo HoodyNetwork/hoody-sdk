@@ -7,9 +7,9 @@
 // warning shown to core's removeLocalData; every answer but 'started' removed nothing and says why: other tabs open,
 // a payment not settled, the stores it could not check (named), or a warning that changed. 'started' signs out and
 // wipes (the page then leaves); the dialog never says the data was removed.
-import { Button, Checkbox, ConfirmDialog, HeldFromLink, OutcomeBanner, RowNote, SettingRow, StatusLine, followPageLink, useGo, usePageLink, useStrings } from '@kit';
+import { Button, Checkbox, ConfirmDialog, HeldFromLink, Icon, OutcomeBanner, Row, RowNote, SettingRow, SR_ONLY, Stack, StatusLine, followPageLink, useGo, usePageLink, useStrings } from '@kit';
 import { pageFaq } from '../faq';
-import type { LocalWipe, LocalWipeWarning, WipeCheck } from '@core';
+import { hostEnv, type LocalWipe, type LocalWipeWarning, type WipeCheck } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalWipe } from '../data';
 import strings from '../strings.en.json';
@@ -30,7 +30,7 @@ export function WipeRow({ onOpen }: { onOpen: () => void }) {
       help={t('w.help')}
       tone="danger"
       actions={
-        <Button size="sm" tone="danger" onPress={onOpen}>
+        <Button tone="danger" onPress={onOpen}>
           {t('w.open')}
         </Button>
       }
@@ -56,6 +56,7 @@ type Note = Exclude<LocalWipe, { kind: 'started' }>;
 /** Fail-closed confirmation dialog to remove all local Hub data from this browser. */
 export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   const go = useGo();
   const billingLink = usePageLink('billing');
   const wipe = useLocalWipe(open);
@@ -126,7 +127,7 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
       default: return t('w.failed');
     }
   };
-  const sending = <span className={s.faint}> {t('w.sending')}</span>;
+  const sending = <RowNote> {t('w.sending')}</RowNote>;
   const reason = wipeReason(w, paymentsOpen, count, ticked);
   // The line mounts empty and gets its reason on the next render: a live page reads the warning synchronously, and text
   // mounted together with its live region may never be announced.
@@ -146,14 +147,18 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
       onConfirm={() => void confirm()}
       busy={busy}
       confirmDisabled={!w || paymentsOpen || (count > 0 && !ticked)}
+      // The greyed button says why itself on the web (the kit's line beside it, its description on focus); in a terminal
+      // the line above the buttons does.
+      confirmDisabledReason={web && reason === 'w.reason.tick' ? t('w.reason.tick') : undefined}
+      // What stays is said with what goes, never in the list under it: the kit draws that list's icons in the danger tone.
       body={t('w.bodyShort')}
-      // What the person must know before confirming stays in the dialog; the full answer is the page FAQ's (the
-      // dialog's own faq link, which the kit puts right after the body, before the consequences).
-      consequenceIcons={w && (w.running ?? 0) > 0 ? ['computer', 'clock', 'logout'] : ['computer', 'logout']}
+      // What the person must know before confirming stays in the dialog, one fact a line; the full answer is the page
+      // FAQ's (the dialog's own faq link, which the kit puts right after the body, before the consequences).
+      consequenceIcons={['account', 'pane-single', ...(w && (w.running ?? 0) > 0 ? (['upload'] as const) : [])]}
       consequences={[
+        t('w.otherAccounts'),
         t('w.oneTab'),
         ...(w && (w.running ?? 0) > 0 ? [t('w.running', { count: w.running ?? 0 })] : []),
-        t('w.otherAccounts'),
       ]}
       faq={{ item: pageFaq(t).byId.removeLocal, label: t('w.more') }}
     >
@@ -184,29 +189,42 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
       )}
       {count > 0 && w && (
         <>
-          <RowNote>{t('w.itemsTitle')}</RowNote>
-          <ul className={s.list} aria-label={t('w.itemsTitle')}>
-            {groups.map((g) => {
-              const page = g.page ? t(`w.page.${g.page}`) : t('w.page.other');
-              const text = t('w.held', { count: g.count, page });
-              return (
-                <li key={g.page ?? ''}>
-                  <HeldFromLink page={g.page ?? ''} fallback={text}>
-                    {text}
-                  </HeldFromLink>
-                  {g.sending > 0 && sending}
-                </li>
-              );
-            })}
-            {w.asks.length > 0 && <li>{t('w.asks', { count: w.asks.length })}</li>}
-          </ul>
+          {/* The last line of the list above: its icon and its words stand in the same two columns. */}
+          <Row gap={2} align="start">
+            <span className={s.icon}>
+              <Icon name="clock" tone="danger" />
+            </span>
+            {/* It takes the room the icon leaves: in a terminal a stack in a row keeps its words' own width, and they were cut. */}
+            <div className={s.items}>
+              <Stack gap={1}>
+                <RowNote>{t('w.itemsTitle')}</RowNote>
+                <ul className={s.list} aria-label={t('w.itemsTitle')}>
+                  {groups.map((g) => {
+                    const page = g.page ? t(`w.page.${g.page}`) : t('w.page.other');
+                    const text = t('w.held', { count: g.count, page });
+                    return (
+                      <li key={g.page ?? ''}>
+                        <HeldFromLink page={g.page ?? ''} fallback={text}>
+                          {text}
+                        </HeldFromLink>
+                        {g.sending > 0 && sending}
+                      </li>
+                    );
+                  })}
+                  {w.asks.length > 0 && <li>{t('w.asks', { count: w.asks.length })}</li>}
+                </ul>
+              </Stack>
+            </div>
+          </Row>
           <Checkbox label={t('w.tick')} isSelected={ticked} onChange={setTicked} isDisabled={busy || paymentsOpen} />
         </>
       )}
-      {/* A disabled confirm says why, as visible text (touch has no hover), in the gate's order: the warning not read
-          yet, then the tick. Payments that are not settled already say so in their own banner above. One StatusLine that
-          stays mounted, so a reason that changes is heard. */}
-      <StatusLine>{heard && reason === 'w.reason.reading' ? t('w.reason.reading') : heard && reason === 'w.reason.tick' ? t('w.reason.tick') : null}</StatusLine>
+      {/* A disabled confirm says why, in the gate's order: the warning not read yet, then the tick. Payments that are not
+          settled already say so in their own banner above. The line stays mounted, so a reason that changes is heard.
+          The tick's is only read out here on the web: on the screen it stands beside the button. */}
+      <div className={web && reason === 'w.reason.tick' ? SR_ONLY : undefined}>
+        <StatusLine>{heard && reason === 'w.reason.reading' ? t('w.reason.reading') : heard && reason === 'w.reason.tick' ? t('w.reason.tick') : null}</StatusLine>
+      </div>
     </ConfirmDialog>
   );
 }

@@ -10,6 +10,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { type ProjectRulesWrite, useSetProjectRules } from './data';
 import { myIpServer, projectListQueries, projectListReads, projectListServer, projectPutNext, projectRulesElsewhere, projectRulesFails, projectRulesSends, projectRulesSwap, resetAccess } from './fixtures';
 import page from './page';
@@ -42,7 +43,7 @@ async function pickAndSave(d: HTMLElement, label: keyof typeof strings) {
   if (label === 'pp.rules.c.myIp') await within(d).findByText(/Singapore/, undefined, SLOW);
   await userEvent.click(within(d).getByRole('button', { name: strings['pp.rules.save'] }));
 }
-const confirm = () => screen.findByRole('alertdialog', { name: fill('pp.rules.confirm.title', { name: first.name }) }, SLOW).catch(() => screen.findByRole('dialog', { name: fill('pp.rules.confirm.title', { name: first.name }) }, SLOW));
+const confirm = () => findDialog({ name: fill('pp.rules.confirm.title', { name: first.name }) }, SLOW);
 const confirmShown = () => screen.queryByRole('alertdialog', { name: fill('pp.rules.confirm.title', { name: first.name }) }) ?? screen.queryByRole('dialog', { name: fill('pp.rules.confirm.title', { name: first.name }) });
 const lines = (c: HTMLElement) => [...c.querySelectorAll('p')].map((p) => p.textContent).filter((x) => x);
 const go = (c: HTMLElement) => userEvent.click(within(c).getByRole('button', { name: strings['pp.rules.go'] }));

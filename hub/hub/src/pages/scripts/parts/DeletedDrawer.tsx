@@ -2,9 +2,9 @@
 // script back as a new file; it is off while the address is taken now, and the row says so beside its date (the button
 // keeps its verb and is described by the reason).
 import { useEffect, useRef } from 'react';
-import { Button, ComputerLink, Drawer, EmptyState, Row, RowNote, When, formatRelative, showToast, useStrings } from '@kit';
+import { Button, ComputerLink, Drawer, EmptyState, ErrorState, Row, RowNote, When, formatRelative, showToast, useStrings } from '@kit';
 import { useRestore } from '../data';
-import { addressText, friendlyName, newOpId, restoreBlock } from '../logic';
+import { addressText, deletedUnread, friendlyName, newOpId, restoreBlock } from '../logic';
 import strings from '../strings.en.json';
 import type { CompScripts } from '../types';
 import { ChangeBanner } from './Bits';
@@ -23,6 +23,8 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
   // Check again of a restore: the computer's own answer for its op first, then a fresh read of the deleted list.
   const op = useOpCheck();
   const rows = comps.flatMap((c) => (c.deleted ?? []).map((d) => ({ c, d })));
+  // The last read failed: said with Try again, above what an earlier read gave, and never as "Nothing deleted lately".
+  const unread = comps.find(deletedUnread);
   // The drawer shows these deleted scripts (each on its computer): only a restore hold of one of them, sent on that computer, shows here.
   // The banner and the holds it shows belong to the computers listed (the change's scope): a drawer shown another computer drops them,
   // so its warned close frees only what its own banner shows, and a hold still held shows again when its computer returns.
@@ -46,7 +48,8 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
   return (
     <Drawer height="fit" resizeKey="scripts-deleted-drawer" overlayId="scripts-deleted" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} title={t('deleted.title')} subtitle={t('deleted.body')} size="md">
       <ChangeBanner out={change.out} what="restore" onDismiss={change.settle} onCheck={() => op.checkWith(scope, change.settle, () => readBackOf(change.settle, mine), () => { onRestored(); showToast({ title: t('code.restored'), tone: 'ok' }); })} onForce={change.force} />
-      {rows.length === 0 ? (
+      {unread ? <ErrorState size="sm" error={unread.deletedError} onRetry={() => void onRestored()} /> : null}
+      {rows.length === 0 && unread ? null : rows.length === 0 ? (
         <div ref={empty} tabIndex={-1}>
           <EmptyState size="sm" icon="trash" title={t('deleted.empty')} />
         </div>

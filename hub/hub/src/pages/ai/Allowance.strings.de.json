@@ -1,4 +1,6 @@
 {
+  "live.title": "Live-Status",
+  "live.help": "Kurze Sätze dazu, was deine Bots gerade tun und wie lange es etwa dauert. Um die Worte zu wählen, sendet der Hub dem Entscheidungsmodell von Hoody höchstens den Titel einer Aufgabe, die Namen ihrer Tools, die Arten der Dateien, Anzahlen und Zeiten, nie deine Nachrichten, Dateiinhalte, Befehle oder Adressen.",
   "credit.loading": "KI-Guthaben wird gelesen …",
   "credit.separate": "Kostenpflichtige KI nutzt dein KI-Guthaben. Wenn du Guthaben auflädst, wird separat dein Wallet aufgeladen.",
   "empty.reading": "Noch kein Serverkontingent anzuzeigen.",
@@ -19,7 +21,7 @@
   "credit.button": "KI-Guthaben aufladen",
   "credit.why": "Noch nicht verfügbar. KI-Guthaben ist geplant. Wenn du schon jetzt mehr KI nutzen willst, wähle einen größeren Servertarif.",
   "aiu.lane.chat": "Chat",
-  "aiu.lane.decisions": "Schnelle Entscheidungen",
+  "aiu.lane.decisions": "Titel und kurze Prüfungen",
   "aiu.lane.search": "Websuche",
   "aiu.lane.speech": "Sprache",
   "aiu.lane.transcription": "Transkription",

@@ -81,11 +81,22 @@ function ensure(): Prefs {
 let pinned = false;
 const listeners = new Set<() => void>();
 
+// The name a theme's own look is drawn under (kit/theme/look/sheet.ts), over the person's Style while it draws.
+let ownLook: string | null = null;
+
 /** The look on <html>: data-hx-look names it; the base look (hoody: kit/tokens.css alone) sets none. */
 function drawLook(): void {
   const root = document.documentElement;
-  if (prefs.look === BASE_LOOK) root.removeAttribute('data-hx-look');
-  else root.setAttribute('data-hx-look', prefs.look);
+  const look = ownLook ?? prefs.look;
+  if (look === BASE_LOOK) root.removeAttribute('data-hx-look');
+  else root.setAttribute('data-hx-look', look);
+}
+/** Draws a theme's own look over the person's Style, or the Style again (null). Nothing is saved, and a Style picked
+ *  meanwhile is kept for later (shell/ownLook.ts). */
+export function setOwnLook(name: string | null): void {
+  ensure();
+  ownLook = name;
+  drawLook();
 }
 
 function draw(): void {

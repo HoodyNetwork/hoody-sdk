@@ -1,14 +1,14 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, hostEnv, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, defineWholeList, heldChanges, hostEnv, nobodysHeld, noteDecisionsUsed, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
-import { createdKey } from './create-logic';
+import { createdWith } from './create-logic';
 import { desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, type DesktopEnv, type DesktopShell } from './desktop';
 import { bucket, classifyRuntime, paidPlaceIds, placeServers, serverFull, type Caps, type PlaceFacts } from './logic';
-import { clearVerdict, ownStateOf, plainOpen, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OwnState, type ProjectRules } from './parts/access.logic';
+import { clearVerdict, onWayAfter, ownRulesFrom, ownStateOf, plainOpen, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OnWay, type OwnState, type ProjectRules } from './parts/access.logic';
 import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/access.picked';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { candidatesOf, makeDefaultProves, type Candidates } from './parts/defaultSwitch.logic';
@@ -271,6 +271,19 @@ export const computersTable: SourceTable = {
       // every-realm list itself (core reads a key no page holds once, off-page), and a computer moved out of the realm
       // in view could never be proved. Same route and answer; read only while the drawer is open.
       importComputers: { route: routes.accountList, input: () => ({ query: { page: 1, limit: 100 } }), select: computersPageOf },
+      // One page of the every-realm list, for a whole count (useEveryComputer). `last`: its answer names no later page, by
+      // core's rule for any page: a page count that is no whole number never ends the list.
+      everyComputer: {
+        route: routes.accountList, input: (p: { page: number }) => ({ query: { page: p.page, limit: LIST_ROWS } }),
+        select: (raw, p: { page: number }) => {
+          const { rows } = computersPageOf(raw);
+          const pages = obj(obj(obj(raw)?.data)?.pagination)?.totalPages;
+          const last = pages === undefined || pages === null
+            ? rows.length < LIST_ROWS
+            : typeof pages === 'number' && Number.isInteger(pages) && pages >= 0 && p.page >= pages && !(pages === 0 && rows.length > 0);
+          return { rows, last };
+        },
+      },
       projects: { route: routes.projects, input: () => ({ query: { limit: 100 } }), select: projectRows },
       // The account's default computer and which of its own computers may take its place (parts/defaultSwitch.logic.ts):
       // read only in a sign-in session under All realms (the API refuses it elsewhere). An answer the parser can't read
@@ -363,6 +376,8 @@ export const computersTable: SourceTable = {
       aiUsage: {
         route: routes.aiUsage,
         select: (raw) => {
+          // The live status asks nothing while less than half of the decisions may be left: it learns that from reads like this one.
+          noteDecisionsUsed(raw);
           const d = obj(obj(raw)?.data);
           const byId: Record<string, ServerAi> = {};
           for (const r of arr(d?.servers)) {
@@ -455,7 +470,7 @@ export const computersTable: SourceTable = {
       accessRules: {
         route: routes.accessRules,
         input: (p: { id: string }) => ({ params: { id: p.id } }),
-        select: (raw, p: { id: string }) => ({ [p.id]: rulesFrom(raw) }),
+        select: (raw, p: { id: string }) => ({ [p.id]: ownRulesFrom(raw) }),
       },
       myIp: { route: routes.myIp, select: (raw) => ipDetailsFrom(raw) },
       // Whether the computer's project has rules too, read fresh with the rules (the list row may be older).
@@ -589,9 +604,9 @@ export const computersTable: SourceTable = {
       create: {
         route: routes.create,
         input: (v: { project: string; body: Record<string, unknown> }) => ({ params: { pid: v.project }, body: v.body, scrub: scrubEnv }),
-        // Only whether the answer names an SSH key ('none' | 'set'): a create that sent a key and is answered with
-        // none made the computer without it (create-logic.ts keyNotInstalled). Nothing else of the answer is kept.
-        select: (raw: unknown) => createdKey(raw),
+        // Only what the drawer says about a computer made without something that was asked for: whether the answer names
+        // an SSH key, and whether virtual machines are on (create-logic.ts Created). Nothing else of the answer is kept.
+        select: (raw: unknown) => createdWith(raw),
         reads: ['computers'],
         coreReads: TOP_BAR,
         // The identity names the sent computer (never the environment), `before` (every id the page's list showed at
@@ -703,12 +718,15 @@ export const computersTable: SourceTable = {
           const inRealm = (p: Project) => realm === 'all' || !!realmSetOf(p.realm_ids)?.includes(realm ?? '');
           return realm && i.name && projectsOf(answers).some((p) => p.name === i.name && madeSince(i.before, p) && inRealm(p)) ? 'applied' : undefined;
         } },
-      projectUpdate: { route: routes.projectUpdate, input: (v: { id: string; name: string; color: string }) => ({ params: { pid: v.id }, body: { alias: v.name, color: v.color } }), reads: ['projects'],
-        // The identity names what was sent: only a list showing that name and colour on that project proves it.
-        lock: 'project.update', lockKey: (v: { id: string; name: string; color: string }) => ({ project: v.id, name: v.name, color: hex(v.color) }), acrossRealms: true,
+      // Only what the person changed is sent (ProjectEdit): a name read earlier, sent along with a new colour, would
+      // undo a rename made meanwhile in another window.
+      projectUpdate: { route: routes.projectUpdate, input: (v: ProjectEdit) => ({ params: { pid: v.id }, body: { ...(v.name !== undefined ? { alias: v.name } : {}), ...(v.color !== undefined ? { color: v.color } : {}) } }), reads: ['projects'],
+        // The identity names what was sent: only a list showing just that (the name, the colour or both) on that project proves it.
+        lock: 'project.update', lockKey: (v: ProjectEdit) => ({ project: v.id, ...(v.name !== undefined ? { name: v.name } : {}), ...(v.color !== undefined ? { color: hex(v.color) } : {}) }), acrossRealms: true,
         proves: (identity: unknown, answers: readonly (readonly unknown[])[]) => {
           const i = (identity ?? {}) as { project?: string; name?: string; color?: string };
-          return i.project && projectsOf(answers).some((p) => p.id === i.project && p.name === i.name && hex(p.color) === i.color) ? 'applied' : undefined;
+          if (!i.project || (i.name === undefined && i.color === undefined)) return undefined;
+          return projectsOf(answers).some((p) => p.id === i.project && (i.name === undefined || p.name === i.name) && (i.color === undefined || hex(p.color) === i.color)) ? 'applied' : undefined;
         } },
       // A project's people changed: ONE held write per project. The three
       // writes share the lock project.member under the key {project}, so a lost answer of any of them holds every
@@ -770,6 +788,43 @@ export function useAccessSeen(id: string | undefined): { ruled: boolean } {
 export function useAccountComputers(enabled: boolean) {
   return source.useQuery<{ rows: Computer[]; complete: boolean }>('importComputers', undefined, { enabled });
 }
+/** Every one of them (core whole-list.ts): `page` is useAccountComputers' answer, `opening` counts the picker's openings (a
+ *  computer moved into the realm since is not offered from an earlier answer). */
+const accountComputersWhole = defineWholeList<Computer>({
+  name: 'computers.account',
+  route: routes.accountList,
+  input: (page) => ({ query: { page, limit: 100 } }),
+  rows: (raw) => computersPageOf(raw).rows as unknown as Computer[],
+});
+export const useAllAccountComputers = (page: { rows: Computer[]; complete: boolean } | undefined, enabled: boolean, opening: number) =>
+  accountComputersWhole.use({ first: page?.rows, firstIsAll: page?.complete, enabled, opening });
+
+/** The most pages read for a whole count: 1,000 computers, as many as core's walk of a realm (useComputersAll). */
+const EVERY_PAGES_MAX = 10;
+/** Every computer of the account, in every realm and in none, read page by page on the base host while `enabled`: for a
+ *  sentence that says how many are on a server. undefined while that is not known: a page is still out, one failed, or the
+ *  list goes on past EVERY_PAGES_MAX pages. Part of the list would give a number that is too low, right beside a button that
+ *  restarts the whole machine. `sure`: the list fit one page. Pages read one after the other can lack a computer (core/power.ts),
+ *  so a number from several is only a least there. */
+export function useEveryComputer(enabled: boolean): { rows: readonly Computer[] | undefined; sure: boolean; retry: () => void } {
+  const [pages, setPages] = useState(1);
+  const params = useMemo(() => Array.from({ length: pages }, (_, i) => ({ page: i + 1 })), [pages]);
+  const reads = source.useQueries<{ rows: Computer[]; last: boolean }, { page: number }>('everyComputer', params, { enabled });
+  const tail = reads[pages - 1]?.data;
+  useEffect(() => {
+    if (enabled && tail && !tail.last && pages < EVERY_PAGES_MAX) setPages(pages + 1);
+  }, [enabled, tail, pages]);
+  const end = reads.findIndex((q) => q.data?.last);
+  const read = enabled && end >= 0 && reads.slice(0, end + 1).every((q) => q.data !== undefined && !q.isError);
+  // One key for every page's answer: the rows are new only when an answer is.
+  const answers = read ? reads.slice(0, end + 1).map((q) => q.dataUpdatedAt).join() : '';
+  const rows = useMemo(
+    () => (read ? [...new Map(reads.slice(0, end + 1).flatMap((q) => q.data?.rows ?? []).map((c) => [c.id, c])).values()] : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [read, end, answers],
+  );
+  return { rows, sure: read && end === 0, retry: () => { if (enabled) void source.invalidate(['everyComputer']); } };
+}
 
 /** The default candidates (parts/defaultSwitch.logic.ts), read only while `enabled`: a sign-in session under All realms. */
 export function useDefaultCandidates(enabled: boolean) {
@@ -793,6 +848,19 @@ export const refreshDefaults = () => source.invalidate(['computers', 'defaultCan
 export function useProjects(enabled = true) {
   return source.useQuery<Project[], void>('projects', undefined, { enabled });
 }
+
+/** Every project the shown realm lists (core whole-list.ts), for a chooser: `first` is useProjects' answer, which shows at
+ *  once and stays the proof of a change; the later pages are read only while `enabled` (the chooser is open). */
+const projectsWhole = defineWholeList<Project>({
+  name: 'computers.projects',
+  route: routes.projects,
+  input: (page) => ({ query: { page, limit: 100 } }),
+  rows: (raw) => {
+    if (!Array.isArray(obj(obj(raw)?.data)?.projects)) throw new Error('projects: no rows list');
+    return projectRows(raw);
+  },
+});
+export const useAllProjects = (first: Project[] | undefined, enabled: boolean) => projectsWhole.use({ first, enabled });
 
 /** The projects these ids name, one read each on the base host (at most MISSING_READS ids). */
 export const MISSING_READS = 50;
@@ -1036,6 +1104,9 @@ export function usePlaceServers() {
 
 /** How long a read that placement waits for may take before it counts as failed (usePlaceServers falls back). */
 const PLACE_READ_MS = 15_000;
+/** How long a drawer that opens waits for the servers read again before it shows the ones already known: longer than the
+ *  bounded subscriptions read above with core's slack, so a slow plan read is still waited for. Tests shorten it. */
+export const placeWait = { ms: 21_000 };
 /** No servers (one value, so a failed list read keeps its identity between renders). */
 const NO_SERVERS: Server[] = [];
 /** How often a plan being set up is read again while the page shows. */
@@ -1099,9 +1170,10 @@ interface SubsBuilt { items: Subscription[]; more: boolean; failed: boolean }
  * with, read side by side. Until every page has answered once, the list is not known (undefined); after that, while a
  * new page is out, the last whole list stays (settling). A page whose read failed counts as not read (its older rows are
  * not shown as current), and leaves the list cut. `isError`: the first page failed (a failed refresh keeps the rows read
- * before). `refetch`: reads the first page again and every page that failed.
+ * before). `error`: what a failed page answered, the first page's before a later one's. `refetch`: reads the first page again
+ * and every page that failed.
  */
-export function useSubscriptions(): { data: SubsList | undefined; isError: boolean; refetch: (o?: { join?: boolean }) => Promise<unknown> } {
+export function useSubscriptions(): { data: SubsList | undefined; isError: boolean; error: unknown; refetch: (o?: { join?: boolean }) => Promise<unknown> } {
   const first = source.useQuery<SubsPage, { offset: number }>('subscriptions', { offset: 0 });
   const page1 = first.data;
   // The API's page size (it may give fewer than asked), else as many as page 1 held.
@@ -1142,7 +1214,7 @@ export function useSubscriptions(): { data: SubsList | undefined; isError: boole
   // `join`: a read already under way is waited for, not cancelled and sent again (the timed read of a plan being set
   // up must never cut off a read the person is waiting on).
   const refetch = (o?: { join?: boolean }) => { const how = o?.join ? { cancelRefetch: false } : undefined; return Promise.all([first.refetch(how), ...rest.map((r) => r.refetch(how))]); };
-  return { data, isError: first.isError, refetch };
+  return { data, isError: first.isError, error: first.error ?? rest.find((r) => r.isError)?.error ?? null, refetch };
 }
 
 /** What this session may do: core's live token check (an account session may do everything). */
@@ -1295,10 +1367,23 @@ export function sendingDesktopSend(lock: 'computer.desktopStop' | 'computer.desk
 export const useDisplayStop = () => source.useMutation<unknown, Subject & { n: number }>('displayStop');
 export const useDesktopEnd = () => source.useMutation<unknown, Subject & { n: number; incarnation: string }>('desktopEnd');
 
-/** The computer's access rules, read only while the access drawer is open; null when the answer is not a document. */
+/** How often rules on their way are read again: at first, and once they are late. */
+const ON_WAY_POLL_MS = 2_000;
+const ON_WAY_LATE_POLL_MS = 10_000;
+
+/** The computer's access rules, read only while the access drawer is open; null when the answer is not a document. Saved
+ *  rules take some seconds to hold at the computer's addresses: until then they are read again by themselves, and `onWay`
+ *  says so ('late' after a minute); null: they hold. */
 export function useAccessRules(id: string | undefined, enabled: boolean) {
-  const q = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', { id: id ?? '' }, { enabled: enabled && !!id });
-  return { ...q, data: enabled && id && q.data ? (q.data[id] ?? null) : undefined };
+  const [way, setWay] = useState<OnWay | null>(null);
+  const q = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', { id: id ?? '' }, {
+    enabled: enabled && !!id, refetchInterval: way ? (way.late ? ON_WAY_LATE_POLL_MS : ON_WAY_POLL_MS) : false,
+  });
+  const data = enabled && id && q.data ? (q.data[id] ?? null) : undefined;
+  const at = q.dataUpdatedAt;
+  useEffect(() => { setWay((was) => onWayAfter(was, data, at)); }, [data, at]);
+  const onWay: 'soon' | 'late' | null = !data?.onWay ? null : way?.version === data.version && way.late ? 'late' : 'soon';
+  return { ...q, data, onWay };
 }
 
 /** A project's access rules, read only while enabled (never on a key session: projectPerms.logic.ts). `data` is
@@ -1412,10 +1497,10 @@ export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead
  *  recent email change; 'checkWaiting' … 'checkRefused': the free-server check (its states as Home names them; Home
  *  starts the check). Home holds what each can do. 'paidSetup': a paid plan was bought and is still being set up (core
  *  reads it again by itself, and so does this page's placement read: usePlaceServers), never a free-server reason. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
- *  it offers). `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
+ *  it offers). `reserved`: a new machine is reserved and not there yet; `reservedUnread`: the reservations could not be read, so one may be. `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
  *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. `releaseAt`
  *  ('held' only): when the hold ends, when the answer says. `error` ('unknown' only): the failed setup read (its Details). */
-export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolean; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
+export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolean; reserved?: boolean; reservedUnread?: boolean; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
   const setup = useSetupState();
   const account = useCan('account');
   const realm = useShownRealm();
@@ -1434,7 +1519,7 @@ export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolea
     : d.kind === 'held' && d.claim ? 'heldClaim'
     : d.kind === 'checkRequired' && d.ahead ? 'checkAhead'
     : d.kind;
-  return { kind, preparing: d?.preparing, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' || d?.kind === 'owned' ? (d.room ?? null) : null,
+  return { kind, preparing: d?.preparing, reserved: d?.reserved, reservedUnread: d?.reservedUnread, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' || d?.kind === 'owned' ? (d.room ?? null) : null,
     releaseAt: kind === 'held' ? (d?.releaseAt ?? null) : null, error: kind === 'unknown' && setup.isError ? setup.error : null, refetch: setup.refetch, isFetching: setup.isFetching };
 }
 
@@ -1466,7 +1551,9 @@ export async function readRealmIds(id: string, o: { own?: boolean } = {}): Promi
 }
 export const useSetSshKey = () => source.useMutation<unknown, { id: string; key: string | null }>('sshKey');
 export const useCreateProject = () => source.useMutation<unknown, { name: string; color: string; before?: readonly string[]; realm?: string }>('projectCreate');
-export const useUpdateProject = () => source.useMutation<unknown, { id: string; name: string; color: string }>('projectUpdate');
+/** A project's new name, its new colour, or both: one left out is not sent and stays as it is. */
+export interface ProjectEdit { id: string; name?: string; color?: string }
+export const useUpdateProject = () => source.useMutation<unknown, ProjectEdit>('projectUpdate');
 export const useRemoveProject = () => source.useMutation<unknown, { id: string }>('projectRemove');
 
 // Both delete reads (count and check) are bounded: they run one after another, so one that never answers must

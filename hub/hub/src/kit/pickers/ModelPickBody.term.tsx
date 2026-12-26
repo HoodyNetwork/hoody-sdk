@@ -13,6 +13,9 @@
 // - A printable key in the list goes to the search, Escape there clears it, as on the web.
 // - The star acts on the held value (the list does not report its focused option here).
 // - The consent bar takes the focus when it opens; Escape or Choose another gives it back to the option pressed.
+// - The focused row is not in the rows of a new read: the heading takes the focus, never a row beside it.
+// - While the models are read, the default row (Agent's default, Automatic) is offered, as the web's ModelBrowser does.
+import { focusInk, mergeRefs, useFocusable, useSem, type BoxRenderable } from '@term/kit';
 import { providers } from '@core';
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './ModelPickBody';
@@ -26,6 +29,7 @@ import { Band } from '../states/Band';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import type { SetupRequest } from './ModelBrowser';
+import { MembershipOptions } from './Memberships';
 import { ModelListbox, ModelPager, optionId, type ListGroup, type ListOption } from './ModelListbox';
 import {
   clearFilters,
@@ -47,13 +51,19 @@ import {
   type WindowBand,
 } from './modelPickLogic';
 import { pager } from './modelPaging';
-import { activationOf, fallbackRows, heldRow, inUseOf, midSentence, modelLabel, pickBaseOf, providerLabel, type ViewOptions } from './modelViews';
+import { activationOf, fallbackRows, heldRow, inUseOf, isPlanSpec, midSentence, modelLabel, pickBaseOf, providerLabel, type ViewOptions } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
+import { useBodyFocusKeeper } from './pickerFocus.web.term';
 import { ProviderMark } from './ProviderMark';
+import { useTurn } from './useTurn';
 import strings from './ModelPick.strings.en.json';
 import mcStrings from './ModelChooser.strings.en.json';
 
 export type { PickExtras, ModelPickBodyProps } from './ModelPickBody';
+
+/** The mark of a group. A person's own plan is listed under its agent's id: 'claude-code' has Claude's mark, 'antigravity'
+ *  Google's (as in the accounts table). */
+const markOf = (id: string): string => (id === 'claude-code' ? 'claude' : id === 'antigravity' ? 'google' : id);
 
 type OptionItem = Extract<PickItem, { kind: 'row' | 'inherit' }>;
 type HeadingItem = Extract<PickItem, { kind: 'heading' }>;
@@ -73,6 +83,21 @@ export const windowText: typeof Web.windowText = (n) => {
 const money = (n: number): string => (n >= 10 ? String(Math.round(n)) : String(+n.toFixed(2)));
 /** The id of an ensemble member's set-up button in the bar. */
 const barMemberId = (base: string, mid: string): string => `${base}-bar-m-${mid.replace(/[^\w-]/g, '_')}`;
+
+/** The body's heading: a move of the focus can end on it, Tab never stops there and it takes no press (the web's
+ *  tabIndex -1). `opening`: it takes the focus of a panel that opens, where the default row would be the first control and
+ *  a quick Enter would give up the model in use. Read once, as it mounts. */
+function Heading({ id, opening, children }: { id: string; opening: boolean; children: string }) {
+  const [auto] = useState(opening);
+  const f = useFocusable({ tabStop: false, domId: id, auto });
+  const semRef = useSem({ role: 'heading', level: 3, id }, { focus: f });
+  const ref = useMemo(() => mergeRefs<BoxRenderable>(f.ref, semRef), [f.ref, semRef]);
+  return (
+    <Box boxRef={ref} dir="row" shrink={0}>
+      <Text bold {...focusInk(f.focused)}>{children}</Text>
+    </Box>
+  );
+}
 
 export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   const t = useStrings(strings);
@@ -94,17 +119,18 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     () => ({ rules: p.rules, purpose: p.purpose, value: p.value, defaultSpec: p.defaultSpec, offer: p.offer, providerWord: word, modelWord, fallback: p.fallback }),
     [p.rules, p.purpose, p.value, p.defaultSpec, p.offer, word, modelWord, p.fallback],
   );
-  const words = useMemo(() => ({ ensembles: kt('mc.ensembles'), claude: kt('mc.claude'), claudeDefault: kt('mc.claudeDefault') }), [kt]);
+  const words = useMemo(() => ({ ensembles: kt('mc.ensembles'), claude: t('mp.claude'), claudeDefault: t('mp.claudeDefault'), google: kt('mc.account.title.antigravity') }), [kt, t]);
 
   // Rows and their index: once per evidence. After a settled failure the caller's fallback rows stand in (can't tell,
   // usable with consent).
   const claudeEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
+  const googleEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.google?.efforts : undefined;
   // A good read's rows take only the rules and the words (pickBaseOf), as on the web: the caller's value, offer, default
   // and fallback never rebuild them.
   const rowOptions: ViewOptions = useMemo(() => ({ rules: p.rules, purpose: p.purpose, value: '', providerWord: word, modelWord }), [p.rules, p.purpose, word, modelWord]);
   const okIx = useMemo(
-    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts }), fold) : null),
-    [ev, cat, rowOptions, words, claudeEfforts, fold],
+    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts, googleEfforts }), fold) : null),
+    [ev, cat, rowOptions, words, claudeEfforts, googleEfforts, fold],
   );
   const failedIx = useMemo(
     () =>
@@ -120,6 +146,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     [failed, o, fold, word],
   );
   const ix = okIx ?? failedIx;
+  const turn = useTurn(ix);
 
   const [filters, setFiltersState] = useState<PickFilters | null>(null);
   // The search typed while a read is failed (null: none): only the search applies then; the person's filters come back
@@ -169,11 +196,13 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
 
   const recent = useMemo(() => recentList(prefs.recent, p.pick.inUse), [p.pick.inUse, prefs.recent]);
   const inheritLabel = p.pick.inherit?.label ?? kt('mc.inherit');
+  // Picking a plan's model signs in right here, so its rows stand among those that can be used (as on the web).
+  const plans = p.onPlan !== undefined;
   const view = useMemo(
-    () => (ix ? pickView(ix, { ...f, query: deferredQuery }, { current: p.value, favourites: prefs.fav, recent, inherit: p.rules.inherit ? { label: inheritLabel } : null, fold }) : null),
+    () => (ix ? pickView(ix, { ...f, query: deferredQuery }, { current: p.value, favourites: prefs.fav, recent, inherit: p.rules.inherit ? { label: inheritLabel } : null, plans, fold }) : null),
     // f is rebuilt each render from stable parts; its fields are the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ix, deferredQuery, f.readiness, f.providers, f.thinking, f.images, f.tools, f.window, f.price, f.favourites, f.recent, p.value, prefs.fav, recent, p.rules.inherit, inheritLabel, fold],
+    [ix, deferredQuery, f.readiness, f.providers, f.thinking, f.images, f.tools, f.window, f.price, f.favourites, f.recent, p.value, prefs.fav, recent, p.rules.inherit, inheritLabel, plans, fold],
   );
 
   // ── a press ───────────────────────────────────────────────────────────────────────────
@@ -193,6 +222,10 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   const activate = (spec: string, from: string) => {
     if (p.locked) return;
     const a = activationOf(ev, spec, p.rules);
+    if (p.onPlan && isPlanSpec(spec) && (a.do === 'claude' || a.do === 'consent')) {
+      setBar(null);
+      return p.onPlan(spec);
+    }
     switch (a.do) {
       case 'inherit':
         setBar(null);
@@ -216,6 +249,17 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
         return;
     }
   };
+  const listId = `${base}-list`;
+  const headingId = `${base}-h`;
+  const countId = `${base}-count`;
+  const bodyRef = useRef<BoxRenderable | null>(null);
+  const chipsRef = useRef<BoxRenderable | null>(null);
+  const setupRef = useRef<BoxRenderable | null>(null);
+  useBodyFocusKeeper(bodyRef, [chipsRef, setupRef], headingId);
+  /** The bar gives the focus back to the control that opened it, or to the heading when a new read took it away. */
+  const giveBack = (from: string) => {
+    if (!focus.toId(from)) focus.toId(headingId);
+  };
   /** Use it anyway: judged again on the newest evidence, rules and lock. */
   const confirmConsent = (spec: string, from: string) => {
     if (p.locked || !ev) return;
@@ -223,7 +267,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     if (v.ok && v.readiness === 'unknown') return choose(spec, true, 'unknown');
     setBar(null);
     if (v.ok || v.why === 'needs_setup') return activate(spec, from);
-    focus.toId(from);
+    giveBack(from);
   };
   // The bar takes the focus as it opens, as on the web (ConsentButtons on mount; the ensemble bar on each bar). In the
   // terminal a Button's autoFocus lands only where nothing has the focus, and the row just pressed still has it. Asked
@@ -238,26 +282,23 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     if (first !== undefined) focus.toId(barMemberId(base, first));
   }, [bar, base, focus]);
 
-  // Back from the setup step: the list, on the held value when it shows.
+  // Back from the setup step: the list, on the held value when this page shows it. On another page the list would take its
+  // first row instead, a model the person never went to: the heading then.
   const hadSetup = useRef(false);
   useEffect(() => {
     if (p.setup) hadSetup.current = true;
     else if (hadSetup.current) {
       hadSetup.current = false;
-      if (view && p.value !== '' && view.items.some((i) => i.kind === 'row' && i.row.spec === p.value)) setFocusAsk((a) => ({ token: a.token + 1, spec: p.value }));
+      if (view && p.value !== '' && view.items.some((i) => i.kind === 'row' && i.row.spec === p.value)) {
+        if (groups.some((g) => g.options.some((x) => x.spec === p.value))) setFocusAsk((a) => ({ token: a.token + 1, spec: p.value }));
+        else focus.toId(headingId);
+      }
     }
   }, [p.setup]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the setup step opens or closes
 
   // ── drawing ───────────────────────────────────────────────────────────────────────────
 
-  const listId = `${base}-list`;
-  const headingId = `${base}-h`;
-  const countId = `${base}-count`;
-  const heading = (
-    <Text bold sem={{ role: 'heading', level: 3, id: headingId }}>
-      {loading && !p.noComputer ? kt('read.wait') : t('mp.title')}
-    </Text>
-  );
+  const heading = <Heading id={headingId} opening={loading && !p.noComputer && p.rules.inherit === true}>{loading && !p.noComputer ? kt('read.wait') : t('mp.title')}</Heading>;
 
   if (p.noComputer)
     return (
@@ -274,6 +315,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     if (own) return own;
     const out: string[] = [];
     if (r.source === 'claude_code') out.push(t('mp.claudePlan'));
+    if (r.source === 'google_plan') out.push(t('row.antigravity'));
     if (r.members !== null) out.push(t('mp.members', { count: r.members }));
     if (r.window !== null) out.push(windowText(r.window));
     if (r.priceIn !== null && r.source === 'provider') out.push(r.priceIn === 0 && r.priceOut === 0 ? t('mp.free') : r.priceOut !== null ? t('mp.price', { in: money(r.priceIn), out: money(r.priceOut) }) : t('mp.priceIn', { in: money(r.priceIn) }));
@@ -282,12 +324,13 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     return out.join(' · ');
   };
 
+  const inheritOption = (): ListOption => {
+    const inh = p.pick.inherit;
+    const detail = [inh?.detail ?? kt('mc.inheritDesc'), inh?.resolved].filter(Boolean).join(' · ');
+    return { spec: '', label: inheritLabel, state: detail, selected: p.value === '' };
+  };
   const option = (it: OptionItem): ListOption => {
-    if (it.kind === 'inherit') {
-      const inh = p.pick.inherit;
-      const detail = [inh?.detail ?? kt('mc.inheritDesc'), inh?.resolved].filter(Boolean).join(' · ');
-      return { spec: '', label: inheritLabel, state: detail, selected: p.value === '' };
-    }
+    if (it.kind === 'inherit') return inheritOption();
     const r = it.row;
     const tags: string[] = [];
     if (it.current) tags.push(t('mp.current'));
@@ -296,7 +339,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     let state: string | undefined;
     let hint: string | undefined;
     if (r.ready === 'needs_key') {
-      state = t('mp.setupState', { provider: r.providerLabel });
+      state = t(p.onPlan && isPlanSpec(r.spec) ? 'mp.signState' : 'mp.setupState', { provider: r.providerLabel });
       if (r.source === 'provider') hint = t('mp.setupHint', { provider: r.providerLabel });
     } else if (r.ready === 'unknown') state = t('mp.cantTell');
     return { spec: r.spec, label: r.label, tags, state, hint, facts: factsOf(r) || undefined, selected: r.spec === p.value, tone: r.ready === 'needs_key' ? 'warn' : undefined };
@@ -307,7 +350,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     const g = it.group;
     return (
       <>
-        {g.id !== 'fusion' && g.id !== 'claude-code' && <ProviderMark id={g.id} name={g.label} />}
+        {g.id !== 'fusion' && <ProviderMark id={markOf(g.id)} name={g.label} />}
         <Text bold>{g.label}</Text>
         <Text colour="muted">{[readyWord(g.ready), t('mp.groupCount', { count: g.count })].join(' · ')}</Text>
       </>
@@ -317,7 +360,9 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   // One page of the view's options, each under the heading in force.
   const pg = pager(view?.total ?? 0, ROWS, page);
   const groups: ListGroup[] = [];
-  if (view) {
+  // The default is real whatever the read answers: the one row while the models are read.
+  if (loading && p.rules.inherit) groups.push({ id: 'top', header: null, label: t('mp.title'), options: [inheritOption()] });
+  else if (view) {
     let at = 0;
     let heldHead: HeadingItem | null = null;
     let open: { key: string; options: ListOption[] } | null = null;
@@ -437,7 +482,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   const barBack = () => {
     const from = bar?.from;
     setBar(null);
-    if (from) focus.toId(from);
+    if (from) giveBack(from);
   };
   // Escape on any of the bar's buttons: back to the option, nothing chosen.
   const barKeys = (e: { key: string; preventDefault: () => void; stopPropagation: () => void }) => {
@@ -521,11 +566,11 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   );
 
   // The held value the list cannot show: one this computer does not list (it may still run: Use it anyway) or no
-  // longer offers.
+  // longer offers, or a Claude model while the person is signed out of Claude.
   const inUse = ev && !loading ? inUseOf(ev, o) : null;
-  const inUseCard = inUse && (inUse.why === 'unlisted' || inUse.why === 'gone') && (
+  const inUseCard = inUse && (inUse.why === 'unlisted' || inUse.why === 'gone' || inUse.signIn) && (
     <Box dir="column" shrink={0} border padX={1}>
-      <Text>{kt(inUse.why === 'gone' ? 'mc.gone' : 'mc.unlisted', { model: inUse.label })}</Text>
+      <Text>{kt(inUse.signIn === 'antigravity' ? 'mc.inUseSign.antigravity' : inUse.signIn ? 'mc.inUseSign' :inUse.why === 'gone' ? 'mc.gone' : 'mc.unlisted', { model: inUse.label })}</Text>
       {inUse.why === 'unlisted' && (
         <Box dir="row" shrink={0}>
           <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => activate(inUse.spec, `${base}-inuse`)}>
@@ -533,11 +578,52 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
           </Button>
         </Box>
       )}
+      {inUse.signIn && (
+        <Box dir="row" shrink={0}>
+          <Button variant="secondary" size="sm" id={`${base}-inuse`} isDisabled={p.locked} onPress={() => activate(inUse.spec, `${base}-inuse`)}>
+            {kt(p.onPlan ? `mc.account.sign.${inUse.signIn}` : 'setup.onAiGo')}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 
+  // The same element while the models are read and after (the second child of both bodies): the default row stays the same
+  // row, with its focus. Search is off during the read, so a key typed in the list does nothing then.
+  const list = (
+    <ModelListbox
+      id={listId}
+      labelledBy={headingId}
+      describedBy={loading ? undefined : countId}
+      groups={groups}
+      // As the web: the model in use is part of it, since a row can be there only because it is in use.
+      // So are the rules: rows go when a computer turns out to be too old for a plan.
+      read={loading ? 'loading' : `${ev.catalogue.state} ${ev.seq} ${turn} ${p.value}`}
+      locked={p.locked}
+      onActivate={(spec) => activate(spec, optionId(listId, spec))}
+      onType={loading ? undefined : (ch) => {
+        setQuery(query + ch);
+        searchRef.current?.focus();
+      }}
+      onEscape={() => {
+        if (!query || loading) return false;
+        setQuery('');
+        searchRef.current?.focus();
+        return true;
+      }}
+      focusSpec={focusAsk.spec}
+      focusToken={focusAsk.token}
+      onFocusServed={() => setFocusAsk((a) => ({ ...a, spec: null }))}
+      renderProbe={p.renderProbe}
+    />
+  );
   let body: ReactNode;
-  if (p.setup) body = p.setup;
+  if (p.setup)
+    body = (
+      <Box dir="column" gap={1} shrink={0} boxRef={setupRef}>
+        {p.setup}
+      </Box>
+    );
   else if (loading) {
     const held = heldRow(o, cat);
     body = (
@@ -547,6 +633,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
             {kt('mc.current')}: {held.label || kt('mc.claudeDefault')}
           </Text>
         )}
+        {groups.length > 0 && list}
         <Skeleton rows={3} />
       </>
     );
@@ -577,27 +664,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
         <Text colour="muted" sem={{ id: countId, role: 'text', name: count }}>
           {count}
         </Text>
-        <ModelListbox
-          id={listId}
-          labelledBy={headingId}
-          describedBy={countId}
-          groups={groups}
-          locked={p.locked}
-          onActivate={(spec) => activate(spec, optionId(listId, spec))}
-          onType={(ch) => {
-            setQuery(query + ch);
-            searchRef.current?.focus();
-          }}
-          onEscape={() => {
-            if (!query) return false;
-            setQuery('');
-            searchRef.current?.focus();
-            return true;
-          }}
-          focusSpec={focusAsk.spec}
-          focusToken={focusAsk.token}
-          renderProbe={p.renderProbe}
-        />
+        {list}
         {pg.pages > 1 && (
           <ModelPager
             pg={pg}
@@ -614,14 +681,20 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   }
 
   return (
-    <Box dir="column" gap={1} shrink={0}>
+    <Box dir="column" gap={1} shrink={0} boxRef={bodyRef}>
       {heading}
       {bands}
       {failedBand}
       <SearchField label={t('mp.search')} placeholder={t('mp.search')} value={query} onChange={setQuery} isDisabled={setupHeld || loading} inputRef={searchRef} />
-      {chips.length > 0 && <FilterChips filters={chips} onClearAll={() => setFilters(clearFilters(f))} />}
+      {chips.length > 0 && (
+        <Box dir="column" shrink={0} boxRef={chipsRef}>
+          <FilterChips filters={chips} onClearAll={() => setFilters(clearFilters(f))} />
+        </Box>
+      )}
       {!p.setup && inUseCard}
       {consentBar}
+      {/* As on the web: the accounts of all three stand above the list, also for a computer nobody has signed in on. */}
+      {!p.setup && p.accounts && <MembershipOptions accounts={p.accounts} computer={p.computerName} locked={p.locked} query={query} />}
       {body}
       {!p.setup && starBar}
     </Box>

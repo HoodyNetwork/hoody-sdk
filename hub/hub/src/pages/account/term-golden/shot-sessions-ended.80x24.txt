@@ -9,16 +9,16 @@
 
  This device's address ⓘ             PT 203.0.113.7 · Lisbon [copy] (i)
  / Search by device…    Filters ▾                      6 sessions  [↻ Refresh]
-    Device                                 Ended ↓      IP / country          █
+    Device                                 Ended ↓      IP / country          ▄
     Safari on iPhone                       19 days ago  192.0.2.88 · US       █
-    build-server  Hoody CLI                20 days ago  203.0.113.90 · SG
+    build-server  Hoody CLI                20 days ago  203.0.113.90 · SG     ▀
     Edge on Windows                        20 days ago  198.51.100.130 · GB
     Chrome on Android                      20 days ago  192.0.2.12 · IN
     Chrome on macOS                        20 days ago  203.0.113.24 · SG
     Firefox on Linux                       21 days ago  198.51.100.7 · DE
  ── Agent sign-in ────────────────────────────────────────────────────────────
 
- Days signed in                      │ 90
- How long an agent stays signed in   A whole number from 1 to 365. It applies
- from this device.                   the next time the agent's sign-in is
+ Agents stay signed in for           │ 90
+ How long an agent stays signed in   1 to 365 days. Applies the next time the
+ from this device.                   sign-in is renewed.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

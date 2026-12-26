@@ -8,7 +8,7 @@ import { AnatomySection, Band, Button, ComputerMark, ComputerRequired, Facts, Mo
 import { useEffect } from 'react';
 import strings from '../strings.en.json';
 import type * as Web from './Ready';
-import { BlockActions, readyFacts } from './readyParts';
+import { BlockActions, BlockWords, readyFacts } from './readyParts';
 
 export type { ReadyBlock, ReadyProps } from './Ready';
 
@@ -60,7 +60,7 @@ export const Ready: typeof Web.Ready = ({ repo, program, tint, computer, compute
             <>
               {block ? (
                 <Band tone="warn" actions={<BlockActions b={block.act} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
-                  {block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}
+                  <BlockWords key={block.act.key} b={block.act} on={block.on}>{block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}</BlockWords>
                 </Band>
               ) : (
                 /* The one caution before Start: a pasted repository gets the stronger one. */

@@ -61,6 +61,79 @@ describe('fitThread opens the page at its end until the reader or the layout mov
     expect(box.scrollTop).toBe(214);
   });
 
+  it('a tab wholly on screen opens at the end again when the window gets too low for it, input or not', () => {
+    window.dispatchEvent(new Event('wheel'));
+    box.scrollTop = 0;
+    sizeOf(box, 844, 844); // the pane beside the list: exactly as tall as its box
+    resizeTo(390, 843);
+    expect(box.scrollTop, 'nothing to scroll').toBe(0);
+    sizeOf(box, 640, 480);
+    resizeTo(390, 480);
+    expect(box.scrollTop, 'the chat box stays on screen').toBe(160);
+    // Open again until the reader moves it: then their place is theirs.
+    box.scrollTop = 20;
+    scrollEvent();
+    sizeOf(box, 640, 440);
+    resizeTo(390, 440);
+    expect(box.scrollTop).toBe(20);
+  });
+
+  describe('in a low pane (the tab has a height of its own)', () => {
+    beforeEach(() => {
+      root.dataset.activity = '';
+      root.style.minHeight = '180px';
+    });
+
+    it('opens at its end, and with a waiting card at the tab\'s top', () => {
+      sizeOf(box, 640, 240);
+      resizeTo(390, 240);
+      expect(box.scrollTop).toBe(400);
+      const card = document.createElement('div');
+      card.dataset.cardEnd = '';
+      root.append(card);
+      resizeTo(390, 241);
+      expect(box.scrollTop, 'the tab starts at 300').toBe(300);
+    });
+
+    it('at its end it stays there when the chat box grows; a reader who moved up stays where they are', () => {
+      window.dispatchEvent(new Event('wheel'));
+      const grow = (height: number) => {
+        sizeOf(box, height, 844);
+        window.dispatchEvent(new Event('resize'));
+      };
+      grow(1100);
+      expect(box.scrollTop).toBe(256);
+      box.scrollTop = 200;
+      scrollEvent();
+      grow(1200);
+      expect(box.scrollTop).toBe(200);
+    });
+  });
+
+  it('a page at its end opens at the end of the box that scrolls it next (a phone turned); one scrolled up does not', () => {
+    const turn = (top: number) => {
+      const outer = document.createElement('div');
+      box.replaceWith(outer);
+      outer.append(box);
+      box.scrollTop = top;
+      window.dispatchEvent(new Event('wheel'));
+      scrollEvent();
+      box.style.overflowY = 'visible';
+      outer.style.overflowY = 'auto';
+      sizeOf(outer, 500, 300);
+      resizeTo(844, 390);
+      return outer;
+    };
+    const at = turn(214);
+    expect(at.scrollTop).toBe(200);
+    at.replaceWith(box);
+    box.style.overflowY = 'auto';
+    resizeTo(390, 844);
+    const up = turn(40);
+    expect(up.scrollTop).toBe(0);
+    up.replaceWith(box);
+  });
+
   it('the reader\'s input ends it too', () => {
     window.dispatchEvent(new Event('wheel'));
     sizeOf(box, 1200, 844);

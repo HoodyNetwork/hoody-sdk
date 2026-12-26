@@ -58,7 +58,7 @@
   "mcp.title": "MCP로 Bot에 연결하기",
   "mcp.desc": "Bot마다 고유한 주소와 키가 있어요.",
   "mcp.bot": "Bot의 “링크 및 키” 탭 열기",
-  "mcp.open": "봇 열기",
+  "mcp.open": "Bot 열기",
   "mcp.key": "이 클라이언트용 링크 키 만들기",
   "mcp.access": "여기에는 Bot 키를 사용하세요. 계정 키는 공개하지 마세요.",
   "mcp.address": "Bot의 MCP 주소를 클라이언트에 추가",

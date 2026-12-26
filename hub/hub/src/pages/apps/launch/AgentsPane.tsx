@@ -263,7 +263,7 @@ function AgentPicks({ a, rows, pick, open }: { a: Apps; rows: readonly AgentRow[
           return (
             <LaunchEnd name={v.x.name} items={actions(v)}>
               {b ? (
-                <StatusPill tone="neutral" plain dot {...(b === 'unchecked' ? { tip: t('agents.badge.uncheckedTip') } : {})}>
+                <StatusPill tone="neutral" plain {...(b === 'unchecked' ? { tip: t('agents.badge.uncheckedTip') } : {})}>
                   {t(`agents.badge.${b}`)}
                 </StatusPill>
               ) : null}

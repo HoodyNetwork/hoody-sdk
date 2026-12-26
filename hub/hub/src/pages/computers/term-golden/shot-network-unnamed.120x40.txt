@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  An exit it can't read      
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether atlas can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
                        │                                   Exit                                                       █
                        │    Your app  →  atlas's proxy  →  An exit atlas can't read    ×  502  The internet           █
                        │                                   (current exit)                      websites and services  █
-Account                │
- Plans & Billing       │  atlas has an exit set that it cannot read. Requests through the proxy are refused (502)
- Referrals             │  until you set another exit or clear it; they are never sent from atlas's own address
- Keys and tokens       │  instead.
- API                   │  Requests are refused (502) until you set another exit or clear it. They're never sent from
- Notifications      26 │  atlas's own address.
- Account               │  Exit addresses in the docs  VPN inside a computer
+                       │                                                                                              █
+Account                │  atlas has an exit set that it cannot read. Requests through the proxy are refused (502)     ▀
+ Plans & Billing       │  until you set another exit or clear it; they are never sent from atlas's own address
+ Referrals             │  instead.
+ Keys and tokens       │  Requests are refused (502) until you set another exit or clear it. They're never sent from
+ API                   │  atlas's own address.
+ Notifications      26 │  Exit addresses in the docs  VPN inside a computer
+ Account               │
                        │
- + Rent servers        │
- Guide                 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Support             2 │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-hub.example.test       │  ▾ Inbound · 3
+ + Rent servers        │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Guide                 │  Anything not blocked is allowed. A block always wins over an allow,
+ Support             2 │  whatever the order.
+                       │  ▾ Inbound · 3
+hub.example.test       │          Block TCP port 3306                                                         [Edit] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

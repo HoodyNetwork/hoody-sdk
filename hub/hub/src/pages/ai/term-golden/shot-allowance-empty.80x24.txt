@@ -2,8 +2,8 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
- ───────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────
+ ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+ ──────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────
  ── Hoody AI allowance ───────────────────────────────────────────────────────
  Each server you own has its own Hoody AI allowance, shared by every
  computer on it.
@@ -11,14 +11,14 @@
  Your servers
  · No server allowance to show yet.
    AI allowance is shown for each server you own.
- [See server plans]
- ─────────────────────────────────────────────────────────────────────────────▄
-                                                                              █
- AI credit                           Credit unavailable                       █
- Paid AI uses your AI credit.                                                 ▀
- Adding funds tops up your wallet
- separately.
+   [See server plans]
+ ─────────────────────────────────────────────────────────────────────────────
 
- ── Spending ─────────────────────────────────────────────────────────────────
- What each model has cost, as this computer recorded it.
+ AI credit                           Credit unavailable
+ Paid AI uses your AI credit.                                                 █
+ Adding funds tops up your wallet                                             █
+ separately.                                                                  █
+
+ ─────────────────────────────────────────────────────────────────────────────
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

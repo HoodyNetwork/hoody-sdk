@@ -1,0 +1,12 @@
+{
+  "add": "Tambah skill",
+  "way.hub": "Cari di Skill Hub",
+  "way.hub.line": "Skill yang diterbitkan orang lain. Anda membacanya sebelum menginstal.",
+  "way.import": "Ambil dari Claude atau Codex",
+  "way.import.line": "Menyalin skill yang sudah mereka simpan di komputer ini.",
+  "way.write": "Minta dibuatkan",
+  "way.write.line": "Memulai chat baru dengan agen yang menulis skill bersama Anda.",
+  "empty.title": "Belum ada skill di sini",
+  "empty.body": "Skill mengajari agen satu tugas, misalnya mengisi PDF.",
+  "empty.hint": "Atau taruh folder berisi SKILL.md di dalam ~/.hoody/skills pada komputer."
+}

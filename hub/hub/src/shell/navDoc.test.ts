@@ -123,6 +123,18 @@ describe('a theme\'s nav', () => {
       ['home', 'default', 'apps'],
     ]);
   });
+  it('tabs: a design with its own menu and no tabs shows the first places of that menu, with their names', () => {
+    const entries = ['home', 'billing.funds', 'mail', 'files', 'ai', 'domains'].map((id) => ({ id, label: id === 'mail' ? { text: { en: 'Post' } } : ('default' as const), icon: 'default' }));
+    const of = (n: ShellNav) => drawnTabs(n, CATALOGUE_PAGES).map((t) => t.page.id);
+    const own = nav({ groups: [{ label: 'default', entries }] });
+    expect(own.tabs).toEqual(TODAY_TABS);
+    expect(of(own)).toEqual(['home', 'mail', 'files', 'ai']);
+    expect(drawnTabs(own, CATALOGUE_PAGES)[1]!.label).toEqual({ text: { en: 'Post' } });
+    // The menu lists all four of today's: they stay. Tabs the design names itself always stay.
+    expect(of(navDocOf(SIMPLE))).toEqual([...navDocOf(SIMPLE).tabs]);
+    expect(of(nav({ groups: own.groups, tabs: ['computers', 'home'] }))).toEqual(['computers', 'home']);
+    expect(of(fullShellNav())).toEqual(TODAY_TABS);
+  });
 });
 
 describe('labels', () => {

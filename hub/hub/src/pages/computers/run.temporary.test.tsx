@@ -2,7 +2,7 @@
 // only ?ephemeral=true (a new session the terminal kit closes after its window does), never terminal-1, where the
 // proxy's forced terminal_id=1 would make the shared terminal 1 temporary; its question says how long it lasts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { computers } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -41,8 +41,9 @@ describe('computers: Run tab, a temporary terminal', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['run.terminalMore'] }));
     expect(screen.getByText(strings['run.terminalWhy'])).toBeVisible();
     await userEvent.click(screen.getByRole('link', { name: strings['run.terminalFaq'] }));
-    const answer = within(await screen.findByRole('dialog')).getByText(strings['faq.sshAndTerminal.a'], { exact: false });
-    expect(answer.textContent).toContain('A temporary terminal closes about a minute after you close its window');
+    const peek = await screen.findByRole('dialog');
+    for (const p of strings['faq.sshAndTerminal.a'].split('\n\n')) expect(peek).toHaveTextContent(p.replace(/\*\*/g, ''));
+    expect(peek).toHaveTextContent('A temporary terminal closes about a minute after you close its window');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await userEvent.click(btn);

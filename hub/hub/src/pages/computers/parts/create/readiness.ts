@@ -30,7 +30,8 @@ function projectReason(t: Translate, issue: ProjectState | 'gone', held?: boolea
 // One reason, in decision order. The inline project editor owns the footer until it finishes.
 export function createReason(t: Translate, o: {
   serverIssue: ServerIssue | null;
-  moved: boolean;
+  /** The default that moved to another one a moment ago. */
+  moved: 'server' | 'project' | undefined;
   projectState: ProjectState | 'gone';
   projBusy: boolean;
   newDraft: boolean;
@@ -45,7 +46,7 @@ export function createReason(t: Translate, o: {
   if (o.errors.name) return jumpReason(t('create.checkName'), 'name');
   if (o.errors.color) return jumpReason(t('create.checkColour'), 'color');
   if (o.serverIssue) return serverReason(t, o.serverIssue);
-  if (o.moved) return jumpReason(t('create.checkServer'), 'server');
+  if (o.moved) return jumpReason(t(o.moved === 'server' ? 'create.checkServer' : 'create.checkProject'), o.moved);
   if (o.projectState !== 'ok') return projectReason(t, o.projectState, o.projHeld);
   if (o.errors.kvm) return jumpReason(t('create.checkKvm'), 'kvm', o.expand);
   if (o.errors.ssh) return jumpReason(t('create.checkSsh'), 'ssh', o.expand);

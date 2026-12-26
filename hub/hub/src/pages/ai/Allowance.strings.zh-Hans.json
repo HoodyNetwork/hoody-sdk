@@ -1,4 +1,6 @@
 {
+  "live.title": "实时状态",
+  "live.help": "用短语说明你的 Bot 正在做什么，以及大约需要多久。为了选择措辞，Hub 可能会把任务标题、工具名称、文件类型、数量和时间发送给 Hoody 的决策模型，但绝不会发送你的消息、文件内容、命令或地址。",
   "credit.loading": "正在读取 AI 额度……",
   "credit.separate": "付费 AI 使用你的 AI 额度。充值则会另外增加你的钱包余额。",
   "empty.reading": "暂无可显示的服务器额度。",
@@ -18,7 +20,7 @@
   "credit.button": "添加 AI 额度",
   "credit.why": "暂不可用。后续计划支持单独购买 AI 额度。现在如需更多 AI 用量，可选择更高档的服务器方案。",
   "aiu.lane.chat": "聊天",
-  "aiu.lane.decisions": "快速决策",
+  "aiu.lane.decisions": "标题和快速检查",
   "aiu.lane.search": "网页搜索",
   "aiu.lane.speech": "语音",
   "aiu.lane.transcription": "转写",

@@ -1,5 +1,6 @@
 // Bot-to-Bot permissions as the Bots page shows them: pure functions over what the SDK helper (peers.sdk.ts) reads, and
 // the peer mark of a log row. No React, no I/O. The words live in parts/Peers.strings.en.json; this file names keys.
+import type { AgentLogin } from '@core';
 import type { BotPeerErrorCode, BotPeerStep, BotPeerView } from './peers.sdk';
 
 /** Which way a permission goes, seen from the Bot whose page is open: `out` this Bot may ask the other, `in` the other may
@@ -63,6 +64,8 @@ export interface PeerRow {
   sessions?: BotPeerView['sessions'];
   /** A half-finished pair: the step it stopped at. */
   step: BotPeerStep | null;
+  /** Switched on, and the answering Bot's link does not work yet (rowsWithLinkWaits). */
+  link?: LinkWait;
   actions: readonly PeerAction[];
 }
 
@@ -297,6 +300,49 @@ export function unavailableReason(reason: string | undefined): 'fusion' | 'noCom
       return 'other';
   }
 }
+
+/** The refusal reason the page gives a pairing whose agent answered `owner_unknown` and whose own status says it is not
+ *  signed in: waiting changes nothing there, a sign-in does (`peers.err.unavailableSignedOut`). */
+export const SIGNED_OUT_REASON = 'agent_signed_out';
+
+/** Messaging as an agent answers it that does not know its owner: refused so, or read as off with that reason. */
+export const ownerUnknown = (m: { unavailable: string | null } | null, f: PeerFailure | null): boolean =>
+  m?.unavailable === 'owner_unknown' || (f?.code === 'MESSAGING_UNAVAILABLE' && f.reason === 'owner_unknown');
+
+/**
+ * What stands between a Bot and messaging while its agent does not know its owner, from the agent's own sign-in status:
+ * `signIn` it is not signed in, and this session can sign it in; `shared` it is not, and this session (an access key)
+ * cannot; `account` it is signed in to another account; `getting` it is signed in and still looks its owner up, which
+ * ends by itself; `unread` its status could not be read, so nothing more is claimed.
+ */
+export type OwnerGate = 'signIn' | 'shared' | 'account' | 'getting' | 'unread';
+export function ownerGate(login: AgentLogin | null, offered: boolean): OwnerGate {
+  switch (login) {
+    case 'login':
+      return offered ? 'signIn' : 'shared';
+    case 'account':
+      return 'account';
+    case 'ready':
+    case 'identity':
+      return 'getting';
+    default:
+      return 'unread';
+  }
+}
+
+/** A step of a pairing as the page shows it: the helper's own, then the page's `wait_address` (the answering Bot's link,
+ *  made during pairing when it had none, answers only once its address works everywhere). */
+export type PeerStep = BotPeerStep | 'wait_address';
+
+/** How far that address is: still being made ready, still not after the page's time limit, or it could not be set up. */
+export type LinkWait = 'pending' | 'late' | 'failed';
+
+/** The rows with the pairs that wait for their link (`waits`, by pair id): on, but not working yet. */
+export const rowsWithLinkWaits = (rows: readonly PeerRow[], waits: ReadonlyMap<string, LinkWait>): PeerRow[] =>
+  rows.map((r) => {
+    const link = r.state === 'active' ? waits.get(r.id) : undefined;
+    return link === undefined ? r : { ...r, state: link === 'failed' ? 'unusable' : 'waiting_hosts', link };
+  });
 
 /** The steps a pairing shows, in order. Finish checks both Bots first, then makes a fresh key (reissue_key) in place of
  *  create_pair. */

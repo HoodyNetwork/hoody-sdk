@@ -1,9 +1,10 @@
-// The inspector: what happened (a verdict line), a script run's recent output and the technical details in two
-// blocks (the request, then the rest), always open (that is what the inspector is for), each a spec sheet of facts.
-// The actions are the pane's: Explain (the one primary, last), "Around this moment" and "This computer" beside it in
-// the sticky footer (InspectorFooter, ListDetailPage `detailFooter`), and the other places plus "Copy for support" in
-// the header's ⋯.
-import { Band, Button, CodeBlock, DetailBody, DetailFooter, DetailHeader, ErrorState, Facts, Skeleton, Stack, StatusPill, SubSection, PanelSummary, formatNumber, maskId, webAddress, type Fact } from '@kit';
+// The inspector: what happened (the title, with when, how long and where from as one quiet line under it), a script run's
+// recent output and the technical details in two blocks (the request, then the rest), always open (that is what the
+// inspector is for), each a spec sheet of facts.
+// The actions are the pane's: Explain (the one primary, last) with "Around this moment" beside it in the sticky footer
+// (InspectorFooter, ListDetailPage `detailFooter`), and the places ("This computer" first) plus "Copy for support" in
+// the header's ⋯: three buttons did not fit the pane's width and broke into two rows.
+import { Band, Button, CodeBlock, DetailBody, DetailFooter, DetailHeader, ErrorState, Facts, RowNote, Skeleton, Stack, StatusPill, SubSection, formatNumber, maskId, webAddress, type Fact } from '@kit';
 import type { OutState } from '../controller';
 import { durationOf, outcomeOf, sourceOf, supportLine, techGroups, titleOf, toneOf, type BotRow, type DataItem } from '../logic';
 import s from './Logs.module.css';
@@ -28,12 +29,13 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
   const tx = asTx(t);
   const o = outcomeOf(item);
   const d = durationOf(item);
-  // The header names the outcome. The summary gives the time, duration and source.
+  // The header names the outcome; its quiet line gives the time, duration and source.
   const src = t(`src.${sourceOf(item)}`);
   const rest = d !== null ? t('ins.restTook', { time: shortClock(item.t), took: formatDuration(d, t), source: src }) : t('ins.rest', { time: shortClock(item.t), source: src });
   const tone = toneOf(o) === 'danger' ? 'danger' : toneOf(o) === 'ok' ? 'ok' : 'warn';
-  // The places other than this computer (which is the footer's), in rowLinks' order, then the copy: the header's ⋯.
+  // The places, in rowLinks' order, then the copy: the header's ⋯.
   const place = (id: string) => links?.find((l) => l.id === id);
+  const computer = place('computer');
   const bots = place('bots');
   const programs = place('programs');
   const script = place('script');
@@ -42,19 +44,19 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
       <DetailHeader
         title={titleOf(item, tx)}
         {...(o === 'neutral' ? {} : { status: <StatusPill tone={tone} dot>{t(`out.${o}`)}</StatusPill> })}
+        meta={rest}
         menu={[
+          ...(computer ? [{ id: 'computer', label: computer.label, onAction: computer.onPress }] : []),
           ...(bots ? [{ id: 'bots', label: bots.label, onAction: bots.onPress }] : []),
           ...(programs ? [{ id: 'programs', label: programs.label, onAction: programs.onPress }] : []),
           ...(script ? [{ id: 'script', label: script.label, onAction: script.onPress }] : []),
-          ...(bots || programs || script ? ['-' as const] : []),
+          ...(computer || bots || programs || script ? ['-' as const] : []),
           { id: 'copy', label: t('act.copy'), icon: 'copy' as const, copy: supportLine(item, tx), onAction: () => undefined },
         ]}
       />
       <DetailBody>
         <Stack gap={4}>
-          <PanelSummary label={t('ins.what')} icon="logs" value={rest}>
-            {kinds ? t('kinds', { count: kinds, n: formatNumber(kinds) }) : null}
-          </PanelSummary>
+          {kinds ? <RowNote>{t('kinds', { count: kinds, n: formatNumber(kinds) })}</RowNote> : null}
           {item.row.truncated === true && <Band size="table" tone="warn" /* noDetails: says the row was cut short, not a failed request */>{t('row.bigWhy')}</Band>}
           {item.kind === 'script' && <RunOutput t={t} out={out} onRetry={onRetryOut} />}
           {techGroups(item)
@@ -71,23 +73,17 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
   );
 }
 
-export type InspectorFooterProps = Pick<InspectorProps, 't' | 'item' | 'onAround' | 'onExplain' | 'links'>;
+export type InspectorFooterProps = Pick<InspectorProps, 't' | 'item' | 'onAround' | 'onExplain'>;
 
-/** The pane's sticky footer: "Around this moment" (not for an AI helper line) and "This computer" (when the row has
- *  one), then Explain, the one primary, last. Each button keeps its own key, so a row change never carries focus over. */
-export function InspectorFooter({ t, item, onAround, onExplain, links }: InspectorFooterProps) {
-  const computer = links?.find((l) => l.id === 'computer');
+/** The pane's sticky footer: "Around this moment" (not for an AI helper line), then Explain, the one primary, last. Each
+ *  button keeps its own key, so a row change never carries focus over. */
+export function InspectorFooter({ t, item, onAround, onExplain }: InspectorFooterProps) {
   return (
     <div className={s.footerGroup} role="group" aria-label={t('act.group')}>
       <DetailFooter>
         {item.kind !== 'helper' && (
           <Button key="around" variant="secondary" onPress={() => onAround(item.t)}>
             {t('act.around')}
-          </Button>
-        )}
-        {computer && (
-          <Button key="computer" variant="secondary" onPress={computer.onPress}>
-            {t('lk.computer')}
           </Button>
         )}
         <Button key="explain" variant="primary" icon="sparkle" onPress={() => onExplain(item)}>

@@ -7,7 +7,7 @@
  │ Ask production-build-runner-singapore-01 to…                           Ask █
  [Install the popular coding agents] [↻ Keep my app running after restarts]   █
  [What is running on production-build-…?] [◷ Back up my files daily]          █
- [Create a bot that…]                                                         █
+ [Create a Bot that…]                                                         █
  ── Your computer ─────────────────────────────────────────────── View all › ─█
  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h
 

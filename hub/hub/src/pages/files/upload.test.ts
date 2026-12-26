@@ -73,6 +73,9 @@ describe('verdictOf', () => {
     for (const s of [400, 403, 404, 409, 413]) expect(verdictOf(refusal(s, 'K'))).toEqual({ at: 'refused', code: 'K' });
     expect(verdictOf(refusal(403, null))).toEqual({ at: 'refused', code: '403' });
   });
+  it('a missing login: the computer refused it before the files program saw it', () => {
+    expect(verdictOf({ outcome: 'refusal', rejection: { status: 401, code: 'COMPUTER_LOGIN', notApplied: true } } as unknown as FileUploadOutcome)).toEqual({ at: 'refused', code: 'COMPUTER_LOGIN' });
+  });
   it('every other answer, and no answer, is unknown (it may have gone through)', () => {
     for (const s of [401, 408, 422, 429, 500, 502, 503, 507]) expect(verdictOf(refusal(s)).at).toBe('unknown');
     for (const why of ['network', 'timeout', 'aborted', 'redirected', 'stale']) expect(verdictOf({ outcome: 'unknown', why } as unknown as FileUploadOutcome)).toEqual({ at: 'unknown', why });

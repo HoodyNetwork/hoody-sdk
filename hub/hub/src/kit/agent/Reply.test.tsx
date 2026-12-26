@@ -13,6 +13,22 @@ describe('Prose', () => {
     expect(container.querySelector('code')?.textContent).toBe('code');
     expect(container.querySelectorAll('li')).toHaveLength(2);
   });
+  // The marker stands outside the item, in the list's own indent; the box around a reply cuts what sticks out. A list
+  // that reaches 157 with the room of one digit read "57." (thread.layout.spec.ts measures the drawn room).
+  it('a numbered list keeps room for its widest number: the digits of its last item', () => {
+    const digits = (text: string) => {
+      const { container, unmount } = render(<Prose text={text} />);
+      const ol = container.querySelector('ol') as HTMLElement;
+      const out = [ol.getAttribute('start'), ol.style.getPropertyValue('--olist-digits')];
+      unmount();
+      return out;
+    };
+    expect(digits('1. one\n2. two')).toEqual(['1', '1']);
+    expect(digits(Array.from({ length: 10 }, (_, i) => `${i + 1}. item`).join('\n'))).toEqual(['1', '2']);
+    expect(digits('57. a\n58. b')).toEqual(['57', '2']);
+    expect(digits('99. a\n100. b')).toEqual(['99', '3']);
+    expect(digits('157. a')).toEqual(['157', '3']);
+  });
   it('never makes HTML of model text', () => {
     const { container } = render(<Prose text={'<img src=x onerror=alert(1)> <b>x</b>'} />);
     expect(container.querySelector('img')).toBeNull();

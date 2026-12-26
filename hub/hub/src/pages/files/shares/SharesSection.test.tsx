@@ -17,6 +17,7 @@ import storageStrings from '../storage/strings.en.json';
 import { ATLAS_ID, CEDAR_ID, GRANITE_ID, listAnswer, shareRules, shareStates, shareWire, sharedWithAtlas } from './fixtures';
 import { shareRoutes } from './routes';
 import { SharesSection } from './SharesSection';
+import { SHARE_SENTENCES } from './state';
 import strings from './strings.en.json';
 import { answers, containersRoute, fixtureWorld, reply } from '@core';
 
@@ -126,6 +127,36 @@ describe('SharesSection: this computer', () => {
     expect(within(given).getByText(/Recent changes made on cedar may have been lost\./)).toBeInTheDocument();
     // The API's own instruction text never shows.
     expect(within(given).queryByText(/set enabled to true/)).toBeNull();
+  }, 40000);
+
+  it('a receiver not connected, a source not answering or being restored, an access not yet taken away: each in its own words', async () => {
+    const PROJECT = { target_type: 'project', target_computer_id: null, target_project_id: 'p1' };
+    const say = (id: string, path: string, message: string, over: Record<string, unknown> = {}) =>
+      ({ ...toCedar(shareWire({ id, source_path: path, status_message: message })), ...over });
+    show(<SharesSection computer={ATLAS} />, [
+      reply(shareRoutes.list, () => answers.ok(listAnswer(
+        say('sh_1', '/a/none', SHARE_SENTENCES.NONE_CONNECTED),
+        say('sh_2', '/a/partly', SHARE_SENTENCES.PARTLY_CONNECTED, PROJECT),
+        say('sh_3', '/a/busy', SHARE_SENTENCES.SOURCE_NO_ANSWER),
+        say('sh_4', '/a/restore', SHARE_SENTENCES.SOURCE_RESTORING),
+        say('sh_5', '/a/off', SHARE_SENTENCES.SWITCHED_OFF_DRAINING, { enabled: false }),
+      ))),
+      reply(shareRoutes.incoming, () => answers.ok(listAnswer(say('sh_6', '/b/here', SHARE_SENTENCES.OWN_NOT_CONNECTED, { source_computer_id: CEDAR_ID, ...PROJECT })))),
+    ]);
+    const given = strings['given.title'];
+    const words = (k: keyof typeof strings) => strings[k].replace('{{to}}', 'cedar').replace('{{from}}', 'atlas');
+    const has = async (side: string, path: string, pill: keyof typeof strings, line: keyof typeof strings) => {
+      const row = await rowOf(side, path);
+      expect(within(row).getByText(strings[pill]), path).toBeInTheDocument();
+      expect(within(row).getByText(words(line)), path).toBeInTheDocument();
+    };
+    await has(given, '/a/none', 'pill.unclear', 'line.unconfirmed');
+    await has(given, '/a/partly', 'pill.unclear', 'line.unconfirmedSome');
+    await has(given, '/a/busy', 'pill.interrupted', 'line.noAnswer');
+    await has(given, '/a/restore', 'pill.waiting', 'line.restoring');
+    await has(given, '/a/off', 'pill.off', 'line.stillOpen');
+    await has(strings['received.title'], '/b/here', 'pill.unclear', 'line.unconfirmedHere');
+    expect(screen.queryByText(words('line.off'))).toBeNull();
   }, 40000);
 
   it('a share whose answer leaves out where it appears is "not clear", never "on"', async () => {

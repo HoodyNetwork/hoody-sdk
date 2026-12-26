@@ -3,38 +3,38 @@
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can read and write these
  Files                 │ notes. They live in the notes program of the Hoody Kit on your computer.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │                                                                                              █
- Domains               │  Prompts   Set up   Access   Can do                                                          █
- Board                 │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
- Demo                  │                                                                                              █
- Vault                 │                                                                                              █
-                       │ (•) Hoody Agent                                                                              █
-On atlas ▾             │     Opens a draft in chat. Press Send when ready.                                            █
- Programs              │ ( ) Your own agent                                                                           █
- Schedules             │     Connect once in Set up, then copy and paste.                                             █
- Scripts               │                                                                                              █
- Logs                  │ Acts on                                                                                      █
- Tunnels               │ Computer  None chosen yet                       Realm     ■ Personal f1f1…f1f1 [copy]        █
-▌Notes                 │                                                                                              █
- AI    Waiting for you │ i No computer is chosen on this page yet, so each prompt asks your agent to ask you which one█
- VMs                   │   first. Choose a computer to name it in the prompts.                                        █
-                       │   Open Computers                                                                             █
-                       │                                                                                              █
-                       │ Choose a task                                                                                █
-                       │                                                                                              █
-                       │ Work on my notes                                                                             █
-                       │ Your agent asks you what you want before it does anything.                                   █
-Account                │  ✦ Ask Hoody Agent   [Copy]                                                                  █
- Plans & Billing       │ ▸ Show prompt                                                                                █
- Referrals             │                                                                                              █
- Keys and tokens       │ Make a task database                                                                         █
- API                   │ Collect open tasks with their status and due dates.                                          █
- Notifications      26 │ [✦ Ask Hoody Agent]  [Copy]                                                                  █
- Account               │ ▸ Show prompt                                                                                █
-                       │                                                                                              █
- + Rent servers        │ Export a page
- Guide                 │ Choose a page to see it in Markdown.
- Support             2 │ [✦ Ask Hoody Agent]  [Copy]
+ Email               3 │
+ Domains               │  Prompts   Set up   Access   Can do
+ Board                 │ ━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │
+                       │ (•) Hoody Agent
+On atlas ▾             │     Works in the chat of this Hub.
+ Programs              │ ( ) Your own agent
+ Schedules             │     Claude Code, Codex or any other.
+ Scripts               │
+ Logs                  │ It asks you which computer to use.
+ Tunnels               │ Open Computers
+▌Notes                 │
+ AI    Waiting for you │ Choose a task
+ VMs                   │
+                       │ Work on my notes
+                       │ It asks you what you want first.
+                       │  ✦ Ask Hoody Agent   [Copy]
+                       │ ▸ Show prompt
+                       │
+                       │ Make a task database
+Account                │ Open tasks with status and due dates.
+ Plans & Billing       │ [✦ Ask Hoody Agent]  [Copy]
+ Referrals             │ ▸ Show prompt
+ Keys and tokens       │
+ API                   │ Export a page
+ Notifications      26 │ Choose a page to see it in Markdown.
+ Account               │ [✦ Ask Hoody Agent]  [Copy]
+                       │ ▸ Show prompt
+ + Rent servers        │
+ Guide                 │ ▸ What every prompt includes
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Page shortcuts paused

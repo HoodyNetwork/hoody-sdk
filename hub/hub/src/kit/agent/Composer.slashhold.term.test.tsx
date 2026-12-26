@@ -7,8 +7,10 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { useRef, useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
-import { getByRole, semanticsOf } from '../../term/prim/semantics';
-import { Composer, SLASH_HOLD_MS } from './Composer';
+import { OverlayHost } from '../../term/prim/Overlay';
+import { act, getByRole, semanticsOf } from '../../term/prim/semantics';
+import type { MenuAction } from '../overlays/Menu';
+import { Composer, SLASH_HOLD_MS, type ComposerNote } from './Composer';
 import type { ComposerSlash } from './slash';
 import strings from './Conversation.strings.en.json';
 
@@ -31,8 +33,11 @@ let t: TestTerm | null = null;
 afterEach(() => { t?.renderer.destroy(); t = null; holds.clear(); Object.assign(globalThis, real); setSlash = null; });
 
 let setSlash: ((s: ComposerSlash) => void) | null = null;
-function Host({ log, first }: { log: Log; first: ComposerSlash }) {
+interface Ways { notes?: readonly ComposerNote[]; sendMenu?: readonly MenuAction[] }
+let draftNow = '';
+function Host({ log, first, ways = {} }: { log: Log; first: ComposerSlash; ways?: Ways }) {
   const [draft, setDraft] = useState('');
+  draftNow = draft;
   const [slash, set] = useState(first);
   setSlash = set;
   const ref = useRef<HTMLTextAreaElement | null>(null);
@@ -41,20 +46,22 @@ function Host({ log, first }: { log: Log; first: ComposerSlash }) {
       <Composer
         draft={draft} setDraft={setDraft} inputRef={ref} placeholder="Message your agent" max={8000}
         canSend={draft.trim() !== ''} onSend={() => { log.sent.push(draft); setDraft(''); }}
-        notes={[]} attachments={[]} onRemoveAttachment={() => {}} flash={false} onTyping={() => {}} slash={slash}
+        notes={ways.notes ?? []} sendMenu={ways.sendMenu ?? null} attachments={[]} onRemoveAttachment={() => {}} flash={false} onTyping={() => {}} slash={slash}
       />
     </Box>
   );
 }
 const reading = (over: Partial<ComposerSlash> = {}): ComposerSlash => ({ items: [], reading: true, open: () => {}, ...over });
-async function draw(first: ComposerSlash, typed: string): Promise<Log> {
+async function draw(first: ComposerSlash, typed: string, ways: Ways = {}): Promise<Log> {
   const log: Log = { sent: [] };
-  t = await drawTest(<FocusRoot><Host log={log} first={first} /></FocusRoot>, { width: 80, height: 20 });
+  t = await drawTest(<FocusRoot><OverlayHost><Host log={log} first={first} ways={ways} /></OverlayHost></FocusRoot>, { width: 80, height: 20 });
   await t.settle();
-  t.mockInput.pressTab(); // to the box (first Tab stop)
+  // By its role: a note's button is drawn above the box and would be the first Tab stop.
+  act(getByRole(semanticsOf(t.renderer as never), 'textbox'), 'focus');
   await t.settle();
   await t.mockInput.typeText(typed);
   await t.settle();
+  expect(draftNow).toBe(typed);
   return log;
 }
 const send = () => getByRole(semanticsOf(t!.renderer as never), 'button', { name: /^Send/ });
@@ -93,6 +100,36 @@ test('a command the host carries out itself still runs while the list is read; i
   await t!.settle();
   expect(ran).toEqual(['']);
   expect(log.sent).toEqual([]);
+});
+
+// "/clear" asks its own question first: neither other way to send may hand it to the agent as text (ranHost).
+const pressOn = async (role: 'button' | 'menuitem', name: string | RegExp): Promise<void> => {
+  act(getByRole(semanticsOf(t!.renderer as never), role, { name }), 'press');
+  await t!.settle();
+};
+const clearing = (ran: string[], answer?: false): ComposerSlash => ({ items: [{ name: 'clear', description: '', hidden: true, run: (a) => { ran.push(a); return answer; } }], reading: false });
+test('a command the host carries out itself runs from the Send menu too, and its item does nothing else', async () => {
+  const ran: string[] = [];
+  const did: string[] = [];
+  const log = await draw(clearing(ran), '/clear', { sendMenu: [{ id: 'aat', label: 'Auto-approve this reply', onAction: () => { did.push('aat'); } }] });
+  await pressOn('button', strings['agent.sendMenu']);
+  await pressOn('menuitem', /Auto-approve this reply/);
+  expect(ran).toEqual(['']);
+  expect(did).toEqual([]);
+  expect(log.sent).toEqual([]);
+  expect(draftNow).toBe('');
+});
+test.each([
+  ['runs, and nothing is sent', undefined, []],
+  ['the host declines is sent as typed', false, ['again']],
+] as const)('a command from a note\'s Send it now: one %s', async (_what, answer, want) => {
+  const ran: string[] = [];
+  const did: string[] = [];
+  await draw(clearing(ran, answer), '/clear', { notes: [{ key: 'send', text: 'Not sent.', warn: true, sends: { label: 'Send it now', onPress: () => { did.push('again'); } } }] });
+  await pressOn('button', /^Send it now/);
+  expect(ran).toEqual(['']);
+  expect(did).toEqual([...want]);
+  expect(draftNow).toBe(answer === false ? '/clear' : '');
 });
 
 // Catches `startsWith('/')` (line 229): only a leading "/" holds.

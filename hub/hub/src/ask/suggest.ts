@@ -8,9 +8,9 @@ const SUGGEST: Record<string, readonly SKey[]> = {
   schedules: ['schFail', 'schNext'],
   notes: ['notesRecent', 'notesFind'],
 };
-const S_ICON: Record<string, 'computer' | 'apps' | 'scripts' | 'logs' | 'schedules' | 'notes'> = { home: 'computer', apps: 'apps', scripts: 'scripts', logs: 'logs', schedules: 'schedules', notes: 'notes' };
+const S_ICON: Record<string, 'computer' | 'apps' | 'scripts' | 'logs' | 'schedules' | 'kit-notes'> = { home: 'computer', apps: 'apps', scripts: 'scripts', logs: 'logs', schedules: 'schedules', notes: 'kit-notes' };
 /** Chooses starter prompts and an icon for the current page. */
-export function suggestionsFor(path: string): { list: readonly SKey[]; icon: 'computer' | 'apps' | 'scripts' | 'logs' | 'schedules' | 'notes' } {
+export function suggestionsFor(path: string): { list: readonly SKey[]; icon: 'computer' | 'apps' | 'scripts' | 'logs' | 'schedules' | 'kit-notes' } {
   const seg = path.split('/').filter(Boolean)[0] ?? 'home';
   // Own entries only: a path like #/constructor names an inherited Object member, never a page.
   const k = Object.hasOwn(SUGGEST, seg) ? seg : 'home';

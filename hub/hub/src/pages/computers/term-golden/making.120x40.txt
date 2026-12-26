@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                           [Use with your agent]   + Get a computer
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  i borealis is still being made. Its server is being prepared, which can take several        █
+ Board                 │    minutes. There is nothing you need to do.                                                 █
+ Demo                  │  Computers 8 · 2 running · 2 stopped · 1 failed · 3 starting    Servers 3                    █
+ Vault                 │                                                                                              █
+                       │  / Search computers         Filters ▾                                                        █
+On atlas ▾             │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
+ Programs              │                                                                                              █
+ Schedules             │  ▌ █ atlas · Home base  Current                                                  ● Starting ⋯█
+ Scripts               │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                  █
+ Logs                  │                                                                                              █
+ Tunnels               │    █ borealis · Acme storefront                                                  ● Starting ⋯█
+ Notes                 │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │    █ cedar · Home base                                                           ● Stopped  ⋯█
+                       │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
+                       │                                                                                              █
+                       │    █ dune · Experiments                                                          ● Starting ⋯█
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                     █
+                       │                                                                                              █
+                       │    █ ember · Acme storefront                                                     ✗ Failed   ⋯█
+Account                │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
+ Plans & Billing       │                                                                                              █
+ Referrals             │    █ fjord · Home base                                                           ● Paused   ⋯█
+ Keys and tokens       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                █
+ API                   │                                                                                              █
+ Notifications      26 │    █ granite · Acme storefront                                                   ● Running  ⋯█
+ Account               │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM              █
+                       │                                                                                              █
+ + Rent servers        │    █ harbor · Experiments                                                        ● Running  ⋯█
+ Guide                 │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                     █
+ Support             2 │                                                                                              █
+                       │                                                                                              █
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

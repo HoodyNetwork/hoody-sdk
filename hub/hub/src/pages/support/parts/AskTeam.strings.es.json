@@ -1,0 +1,7 @@
+{
+  "open": "Preguntar al equipo",
+  "label": "¿Con qué necesitas ayuda?",
+  "withPage": "Se envía también: esta página ({{page}}). Nunca pegues contraseñas, claves ni tokens.",
+  "withComputer": "Se envía también: esta página ({{page}}) y el nombre de tu computadora ({{computer}}). Nunca pegues contraseñas, claves ni tokens.",
+  "sent": "Enviado. Respondemos en Soporte."
+}

@@ -7,20 +7,22 @@ import s from '../concept/Showroom.module.css';
 import { Section, type T } from './Bits';
 
 export function PlansMore({ t }: { t: T }) {
+  // The solid marks of the side bar, one weight for all six, each the mark its name has everywhere else: the pages
+  // Computers, Bots and Domains, the Hoody Kit, the program Terminal, the Vault's padlock.
   const tiles: { icon: IconName; head: string; body: string }[] = [
-    { icon: 'computer', head: t('inc.computers'), body: t('inc.computersBody') },
+    { icon: 'hoody-virtual-server', head: t('inc.computers'), body: t('inc.computersBody') },
     { icon: 'hoody-kit', head: t('plans.more.infra.kit'), body: t('inc.kitBody') },
-    { icon: 'bot', head: t('inc.bots'), body: t('inc.botsBody') },
+    { icon: 'hoody-bots', head: t('inc.bots'), body: t('inc.botsBody') },
     { icon: 'terminal', head: t('plans.more.ssh.title'), body: t('inc.sshBody') },
-    { icon: 'globe', head: t('plans.more.infra.sites'), body: t('plans.more.infra.sitesBody') },
-    { icon: 'lock', head: t('plans.more.trust.encryption'), body: t('inc.encryptionBody') },
+    { icon: 'page-domains', head: t('plans.more.infra.sites'), body: t('plans.more.infra.sitesBody') },
+    { icon: 'page-vault', head: t('plans.more.trust.encryption'), body: t('inc.encryptionBody') },
   ];
   return (
     <Section id="plans-included" title={t('plans.more.all.title')}>
       <div className={s.tiles}>
         {tiles.map((x) => (
           <div key={x.icon} className={s.tile}>
-            <Row gap={2}><Icon name={x.icon} size="sm" /><bdi className={s.use}>{x.head}</bdi></Row>
+            <Row gap={2}><Icon name={x.icon} size="md" /><bdi className={s.use}>{x.head}</bdi></Row>
             <bdi className={s.per}>{x.body}</bdi>
           </div>
         ))}

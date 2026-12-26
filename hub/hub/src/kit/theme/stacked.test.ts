@@ -9,7 +9,7 @@
 // taken to hold anything the caller passes; a react-aria portal starts on its own ground). Every wash it finds outside
 // another must be in STACK_OUTER, or in OUTER_NOT_JUDGED below with the bindings that lay it and why; every one inside
 // another in STACK_INNER. A deeper stack (three washes) is judged two layers at a time: each two of its layers are
-// in STACK_OUTER x STACK_INNER, but no test reads all three over one ground (a three-layer judge is owed).
+// in STACK_OUTER x STACK_INNER. Not covered here: the text's contrast over all three layers at once.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import postcss, { type AtRule, type Container, type Declaration, type Rule } from 'postcss';
@@ -18,10 +18,10 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT, HIGHLIGHTS, LOOK_NAMES, tokenMap, type Mode } from '../../app/conformance/lookTokens';
 import { frameCss, FULL_FRAME, type FrameValues } from '../geometry/frame';
-import { colour, type RGBA } from './colour';
+import { colour, colourOf, over, ratio, type RGBA } from './colour';
 import { colourText } from './css-colour-text';
 import { HOODY_SEEDS, derive } from './derive';
-import { familyOf, madeProblems, OPAQUE, pairOf, PRESS_GROUNDS, PRESS_INKS, PRESS_WASH_GROUNDS, STACK_GROUNDS, STACK_INKS, STACK_INNER, STACK_OUTER, stackedProblems, stackRatio, TEXT } from './rules';
+import { familyOf, madeProblems, navGround, OPAQUE,pairOf, PRESS_GROUNDS, PRESS_INKS, PRESS_WASH_GROUNDS, STACK_GROUNDS, STACK_INKS, STACK_INNER, STACK_OUTER, stackedProblems, stackRatio, TEXT } from './rules';
 import type { ThemeSeeds } from './schema';
 import GEN from './tokens.gen.json';
 
@@ -305,8 +305,16 @@ const GLOBALS = new Set([
   'encodeURIComponent', 'decodeURIComponent', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'fetch',
 ]);
 
-/** A module specifier to a source file under src, or null for a package. */
+/** A module specifier to a source file under src, or null for a package. Asked once per folder and specifier: the census
+ *  asks for every identifier it reads, and the files on disk do not change under it. */
 function resolveSpec(spec: string, from: string): string | null {
+  const k = `${dirname(from)}\n${spec}`;
+  let to = RESOLVED.get(k);
+  if (to === undefined) RESOLVED.set(k, (to = resolveOnDisk(spec, from)));
+  return to;
+}
+const RESOLVED = new Map<string, string | null>();
+function resolveOnDisk(spec: string, from: string): string | null {
   if (spec.endsWith('.css')) {
     if (spec.startsWith('.')) return resolve(dirname(from), spec);
     for (const [a, to] of ALIASES) if (spec.startsWith(a)) return join(SRC, to, spec.slice(a.length));
@@ -315,6 +323,42 @@ function resolveSpec(spec: string, from: string): string | null {
   const r = ts.resolveModuleName(spec, from, OPTIONS, ts.sys).resolvedModule;
   if (!r || r.isExternalLibraryImport || !r.resolvedFileName.startsWith(SRC)) return null;
   return r.resolvedFileName;
+}
+
+/** What a function's parameters or a block's or file's own statements declare, by name, the first of each name: read
+ *  once per scope, not once per identifier. `plain`: a parameter, a function or a variable under its own name;
+ *  `parts`: a variable declared by a pattern that holds the name. */
+interface Scope {
+  readonly plain: ReadonlyMap<string, ts.Node>;
+  readonly parts: ReadonlyMap<string, ts.VariableDeclaration>;
+}
+const SCOPES = new WeakMap<ts.Node, Scope>();
+function scopeOf(n: ts.Node): Scope {
+  const have = SCOPES.get(n);
+  if (have) return have;
+  const own = new Map<string, ts.Node>();
+  const parts = new Map<string, ts.VariableDeclaration>();
+  const first = <T,>(m: Map<string, T>, name: string, d: T) => void (m.has(name) || m.set(name, d));
+  const inPattern = (p: ts.BindingPattern, d: ts.VariableDeclaration): void => {
+    for (const e of p.elements) {
+      if (ts.isOmittedExpression(e)) continue;
+      if (ts.isIdentifier(e.name)) first(parts, e.name.text, d);
+      else inPattern(e.name, d);
+    }
+  };
+  if (ts.isFunctionLike(n)) for (const q of n.parameters) if (ts.isIdentifier(q.name)) first(own, q.name.text, q);
+  if (ts.isBlock(n) || ts.isSourceFile(n) || ts.isModuleBlock(n))
+    for (const s of n.statements) {
+      if (ts.isFunctionDeclaration(s) && s.name) first(own, s.name.text, s);
+      if (ts.isVariableStatement(s))
+        for (const d of s.declarationList.declarations) {
+          if (ts.isIdentifier(d.name)) first(own, d.name.text, d);
+          else inPattern(d.name, d);
+        }
+    }
+  const s = { plain: own, parts };
+  SCOPES.set(n, s);
+  return s;
 }
 
 type Bind = string; // `<file>#<name>`
@@ -402,7 +446,24 @@ interface Summary {
 const SEP = ' >> ';
 /** A component's attributes that are never rendered as content: event handlers, classes, style, key and ref. */
 const NOT_CONTENT = /^(?:on[A-Z]\w*|className|\w+ClassName|style|key|ref)$/;
-const join2 = (p: string, c: string) => (p === '' ? c : c === '' ? p : `${p}${SEP}${c}`);
+/** `<p> >> <c>`. The same few thousand pairs are joined millions of times, so each pair is joined once. */
+const JOINED = new Map<string, Map<string, string>>();
+const join2 = (p: string, c: string): string => {
+  if (p === '') return c;
+  if (c === '') return p;
+  let of = JOINED.get(p);
+  if (!of) JOINED.set(p, (of = new Map()));
+  let chain = of.get(c);
+  if (chain === undefined) of.set(c, (chain = `${p}${SEP}${c}`));
+  return chain;
+};
+/** How many layers a chain has, counted once for each chain. */
+const DEPTHS = new Map<string, number>();
+const depthOf = (chain: string): number => {
+  let n = DEPTHS.get(chain);
+  if (n === undefined) DEPTHS.set(chain, (n = chain.split(SEP).length));
+  return n;
+};
 /** An expression without its parentheses, casts and non-null marks. */
 const plain = (e: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e) || ts.isSatisfiesExpression(e) ? plain(e.expression) : e);
 const ARG = /^#arg(\d+)$/;
@@ -420,6 +481,8 @@ export class StackCensus {
   readonly recursive = new Set<string>();
   /** Content handed in under maxDepth layers already: not followed further (the judge reads two layers at a time). */
   readonly deep = new Set<string>();
+  /** What `deep` holds already, by prop: its sentence is built once. */
+  private readonly deepUnder = new Map<string, Set<string>>();
   /** JSX tags that name no binding, package or namespace member the census can read (`<file>:<line> <tag>`). */
   readonly untraced = new Set<string>();
   /** The layers an untraced tag sits under (`<layers> >> ?<file>:<line> <tag>`): what it draws may stack on them. */
@@ -437,6 +500,10 @@ export class StackCensus {
   private readonly busy = new Set<Bind>();
   private readonly looseBusy = new Set<Bind>();
   private readonly roots = new Map<Bind, Item[]>();
+  /** What `named` and `cssOf` found for a name of a file. Emptied when a file's text is handed in (info), since a name
+   *  can lead to that file. */
+  private readonly names = new Map<FileInfo, Map<string, Bind | null>>();
+  private readonly noCss = new Map<FileInfo, Set<string>>();
 
   constructor(
     readonly layers: LayerClasses,
@@ -460,6 +527,10 @@ export class StackCensus {
   info(path: string, text?: string): FileInfo {
     const have = this.files.get(path);
     if (have && text === undefined) return have;
+    if (text !== undefined) {
+      this.names.clear();
+      this.noCss.clear();
+    }
     const body = text ?? (existsSync(path) ? readFileSync(path, 'utf8') : '');
     const kind = path.endsWith('.tsx') ? ts.ScriptKind.TSX : path.endsWith('.jsx') ? ts.ScriptKind.JSX : path.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS;
     const sf = ts.createSourceFile(path, body, ts.ScriptTarget.Latest, true, kind);
@@ -532,12 +603,21 @@ export class StackCensus {
   }
 
   /** What a name in a file is: a binding of the file, an imported binding, or null (a parameter, a global, a package). */
-  named(fi: FileInfo, name: string, seen = new Set<string>()): Bind | null {
+  named(fi: FileInfo, name: string, seen?: Set<string>): Bind | null {
     if (fi.locals.has(name)) return `${fi.path}#${name}`;
     const im = fi.imports.get(name);
     if (!im) return null;
+    // kept only when asked from the start: inside a chain of re-exports the answer depends on what the chain has seen
+    let kept = seen ? undefined : this.names.get(fi);
+    const have = kept?.get(name);
+    if (have !== undefined) return have;
     const to = resolveSpec(im.spec, fi.path);
-    return to ? this.exported(to, im.name, seen) : null;
+    const b = to ? this.exported(to, im.name, seen ?? new Set()) : null;
+    if (!seen) {
+      if (!kept) this.names.set(fi, (kept = new Map()));
+      kept.set(name, b);
+    }
+    return b;
   }
 
   private packageOf(fi: FileInfo, name: string): { spec: string; name: string } | null {
@@ -557,9 +637,15 @@ export class StackCensus {
     const have = fi.css.get(name);
     if (have !== undefined) return have;
     const im = fi.imports.get(name);
-    const to = im ? resolveSpec(im.spec, fi.path) : null;
-    const hit = im && to ? this.cssExport(to, im.name, new Set()) : undefined;
+    if (!im || this.noCss.get(fi)?.has(name)) return undefined;
+    const to = resolveSpec(im.spec, fi.path);
+    const hit = to ? this.cssExport(to, im.name, new Set()) : undefined;
     if (hit !== undefined) fi.css.set(name, hit);
+    else {
+      const none = this.noCss.get(fi) ?? new Set<string>();
+      none.add(name);
+      this.noCss.set(fi, none);
+    }
     return hit;
   }
   private cssExport(path: string, name: string, seen: Set<string>): string | undefined {
@@ -659,24 +745,21 @@ export class StackCensus {
         }
       }
       if (ts.isBlock(p) || ts.isSourceFile(p)) {
-        for (const st of p.statements) {
-          if (!ts.isVariableStatement(st)) continue;
-          for (const d of st.declarationList.declarations) {
-            if (ts.isIdentifier(d.name) || !StackCensus.declares(d.name, id.text)) continue;
-            // destructured: what its initializer reads (`const { title } = props` reads the prop title)
-            const init = d.initializer;
-            if (!init) return '*';
-            if (ts.isIdentifier(init)) {
-              const el = StackCensus.declares(d.name, id.text);
-              const base = this.leafProp(init, depth + 1);
-              if (base === '*' && el && el !== true && !el.dotDotDotToken && ts.isObjectBindingPattern(d.name)) return (el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName : (el.name as ts.Identifier)).text;
-              return base ?? '*';
-            }
-            const props = new Set<string>();
-            this.leaves(init, (x) => props.add(x));
-            if (!props.size) return null;
-            return props.size === 1 ? [...props][0]! : '*';
+        const d = scopeOf(p).parts.get(id.text);
+        if (d) {
+          // destructured: what its initializer reads (`const { title } = props` reads the prop title)
+          const init = d.initializer;
+          if (!init) return '*';
+          if (ts.isIdentifier(init)) {
+            const el = StackCensus.declares(d.name, id.text);
+            const base = this.leafProp(init, depth + 1);
+            if (base === '*' && el && el !== true && !el.dotDotDotToken && ts.isObjectBindingPattern(d.name)) return (el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName : (el.name as ts.Identifier)).text;
+            return base ?? '*';
           }
+          const props = new Set<string>();
+          this.leaves(init, (x) => props.add(x));
+          if (!props.size) return null;
+          return props.size === 1 ? [...props][0]! : '*';
         }
       }
     }
@@ -988,8 +1071,16 @@ export class StackCensus {
       };
       walk(fi.sf);
     }
+    // the calls of each function, in the order found (every call is known here)
+    const byFn = new Map<ts.Node, typeof calls>();
+    for (const c of calls) {
+      const cs = byFn.get(c.fn);
+      if (cs) cs.push(c);
+      else byFn.set(c.fn, [c]);
+    }
+    const callsOf = (fn: ts.Node): typeof calls => byFn.get(fn) ?? [];
     for (const x of named) {
-      const args = calls.filter((c) => c.fn === x.fn).map((c) => c.call.arguments[x.index]);
+      const args = callsOf(x.fn).map((c) => c.call.arguments[x.index]);
       if (args.length && args.every((a) => a && ts.isStringLiteralLike(a))) land(x.fi, x.on, x.at, new Set(args.flatMap((a) => [...attrKeys((a as ts.StringLiteralLike).text)])));
       else out.untraced.add(`${where(x.fi, x.at)} setAttribute(${x.text})`);
     }
@@ -1004,7 +1095,7 @@ export class StackCensus {
       const keys = new Set<string>();
       if (seen.has(fn)) return { keys, lost: false };
       seen.add(fn);
-      const cs = calls.filter((c) => c.fn === fn);
+      const cs = callsOf(fn);
       let lost = cs.length === 0;
       for (const c of cs) {
         const arg = c.call.arguments[index];
@@ -1019,7 +1110,7 @@ export class StackCensus {
       return { keys, lost };
     };
     for (const x of namedCls) {
-      const args = calls.filter((c) => c.fn === x.fn).map((c) => ({ c, a: c.call.arguments[x.index] }));
+      const args = callsOf(x.fn).map((c) => ({ c, a: c.call.arguments[x.index] }));
       let lost = !args.length || args.some(({ a }) => !a);
       const keys = new Set<string>();
       for (const { c, a } of args) {
@@ -1034,14 +1125,14 @@ export class StackCensus {
     while (queue.length) {
       const [fn, index] = queue.shift()!;
       const ks = params.get(fn)!.get(index)!;
-      for (const c of calls) if (c.fn === fn && c.call.arguments[index]) land(c.fi, c.call.arguments[index], c.call, ks);
+      for (const c of callsOf(fn)) if (c.call.arguments[index]) land(c.fi, c.call.arguments[index], c.call, ks);
     }
     // an element handed to a function no call reaches: a callback ref (ref={(el) => …}) is that JSX element; any other
     // (a callback handed on, a function never called) is untraced
     for (const [fn, byIndex] of params) {
       // a callback ref's element gets its keys whether or not code also calls the function
       if (refFns.has(fn) && byIndex.has(0)) put(out.refFns, fn, byIndex.get(0)!);
-      if (calls.some((c) => c.fn === fn)) continue;
+      if (byFn.has(fn)) continue;
       for (const [index] of byIndex) {
         if (refFns.has(fn) && index === 0) continue;
         else {
@@ -1120,12 +1211,9 @@ export class StackCensus {
   /** The declaration `name` refers to at `at`: a parameter or a declaration of an enclosing block or function. */
   private declIn(name: string, at: ts.Node): ts.Node | null {
     for (let p: ts.Node | undefined = at.parent; p; p = p.parent) {
-      if (ts.isFunctionLike(p)) for (const q of p.parameters) if (ts.isIdentifier(q.name) && q.name.text === name) return q;
-      const stmts = ts.isBlock(p) || ts.isSourceFile(p) || ts.isModuleBlock(p) ? p.statements : null;
-      for (const s of stmts ?? []) {
-        if (ts.isFunctionDeclaration(s) && s.name?.text === name) return s;
-        if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.name.text === name) return d;
-      }
+      if (!(ts.isFunctionLike(p) || ts.isBlock(p) || ts.isSourceFile(p) || ts.isModuleBlock(p))) continue;
+      const d = scopeOf(p).plain.get(name);
+      if (d) return d;
     }
     return null;
   }
@@ -1795,7 +1883,7 @@ export class StackCensus {
    *  a caller can still lay layers over). */
   private keepChain(set: Set<string>, chain: string): void {
     if (chain === '') return;
-    const n = chain.split(SEP).length;
+    const n = depthOf(chain);
     if (n >= 2) {
       this.found.add(chain);
       const w = this.where.get(chain) ?? new Set<string>();
@@ -1805,7 +1893,11 @@ export class StackCensus {
     if (n < this.maxDepth) set.add(chain);
   }
   private keepSlot(map: Map<string, Set<string>>, prop: string, chain: string): void {
-    if (chain !== '' && chain.split(SEP).length >= this.maxDepth) {
+    if (chain !== '' && depthOf(chain) >= this.maxDepth) {
+      let under = this.deepUnder.get(prop);
+      if (!under) this.deepUnder.set(prop, (under = new Set()));
+      if (under.has(chain)) return;
+      under.add(chain);
       this.deep.add(`slot ${prop} under ${chain}`);
       return;
     }
@@ -2279,7 +2371,49 @@ describe('the stacked-wash census', () => {
       const laidBy = new Set([...stacks].filter((c) => layersOf(lc, c)[0]!.includes(token)).flatMap((c) => [...hubCensus().census.where.get(c)!].map(relOf)));
       expect([...laidBy].sort(), token).toEqual([...binds].sort());
     }
+    // under the menu's hover, whatever the shell frame does not hand in is the one stack a page's tag brings
+    const own = [...stacks].filter((c) => layersOf(lc, c)[0]!.includes('--nav-hover') && [...hubCensus().census.where.get(c)!].some((b) => relOf(b) !== 'app/router.tsx#shellFrame'));
+    expect(own).toEqual([MENU_TAG_STACK]);
   }, 600000);
+
+  it("a page's tag in the menu brings only the remove button it never draws: without the tag no wash is left in a row", () => {
+    const path = join(SRC, 'shell/Sidebar.tsx');
+    const text = readFileSync(path, 'utf8');
+    const { lc } = hubCensus();
+    const under = (source: string) => {
+      const census = new StackCensus(lc, []);
+      census.info(path, source);
+      return [...census.stacks()].filter((c) => layersOf(lc, c)[0]!.includes('--nav-hover'));
+    };
+    // the menu's one Tag, with nothing handed to it: no onRemove, so no button
+    expect(text.match(/<Tag\b[^>]*>/g)).toEqual(['<Tag>']);
+    expect(under(text)).toEqual([MENU_TAG_STACK]);
+    expect(under(text.replace('<Tag>{tag}</Tag>', '{tag}'))).toEqual([]);
+  }, 600000);
+
+  it("the word of a page's tag in the menu reads at 4.5:1 on its row at rest, hovered, pressed, current and focused, in every look", () => {
+    const css = readFileSync(join(SRC, 'shell/Sidebar.module.css'), 'utf8');
+    const root = postcss.parse(css);
+    // one rule colours it, and the focus ring changes neither the row's ink nor its ground
+    const colouring: string[] = [];
+    root.walkDecls(/^(?:color|background.*|opacity|filter)$/, (d) => {
+      const r = d.parent as Container;
+      if (r.type === 'rule' && (r as Rule).selector.includes('itemTag')) colouring.push((r as Rule).selector);
+    });
+    expect([...new Set(colouring)]).toEqual([MENU_TAG]);
+    expect(saidOf(root, '.item[data-focus-visible]', 'box-shadow')).not.toBeNull();
+    for (const prop of ['color', 'background']) expect(saidOf(root, '.item[data-focus-visible]', prop), prop).toBeNull();
+    expect(menuTagReadings(css).length).toBeGreaterThan(LOOK_NAMES.length * MODES.length * MENU_ROW.length);
+    expect(menuTagUnder(css)).toEqual([]);
+    // a word too pale, and a ground too near its ink, are found
+    const planted = (from: string, to: string) => {
+      const at = css.indexOf(from, css.indexOf(`${MENU_TAG} {`));
+      return css.slice(0, at) + to + css.slice(at + from.length);
+    };
+    const pale = menuTagUnder(planted('color: inherit', 'color: var(--nav-rule)'));
+    for (const state of MENU_ROW.map(([s]) => s)) expect(pale.some((p) => p.startsWith(`hoody light, sidebar, ${state}: `)), state).toBe(true);
+    expect(menuTagUnder(planted('background: transparent', 'background: var(--nav-text)'))).not.toEqual([]);
+  });
 
   it('a planted wash on a :has() subject over a hovered child is found', () => {
     const css = ".box:has(button[aria-pressed='true']) { background: var(--hx-selected); }\n.item:hover { background: var(--hx-hover); }\n";
@@ -2370,8 +2504,17 @@ describe('the stacked-wash census', () => {
     // (its ref), inside the settings page's FAQ section (data-section={FAQ_SECTION}), over the FAQ's title bar
     const viaQuery = `[data-hub-here]${SEP}[data-hub-here]${SEP}kit/layouts/Faq.module.css .title`;
     expect(stacks.has(viaQuery), viaQuery).toBe(true);
-    expect([...census.where.get(viaQuery)!].map(relOf)).toContain('kit/layouts/Layouts.tsx#faqSection');
+    expect([...census.where.get(viaQuery)!].map(relOf)).toContain('kit/layouts/Layouts.tsx#SettingsPage');
     expect([...im.untraced].filter((u) => !IMPERATIVE_UNTRACED.some(([re]) => re.test(u))).sort()).toEqual([]);
+    // the AI page's reason (IMPERATIVE_UNTRACED) holds for the function as it is: a card, else a part of one (`inner` is
+    // for focus and marks nothing). Changed? Read the reason again before you change it here.
+    const sf = ts.createSourceFile('sectionEl.ts', readFileSync(join(SRC, 'pages/ai/parts/sectionEl.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+    const body = sf.statements.find(ts.isFunctionDeclaration)!.body!;
+    expect(ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, body, sf).replace(/\s+/g, ' ')).toBe([
+      '{ const name = CSS.escape(id);',
+      'const el = document.querySelector<HTMLElement>(`[data-section="${name}"]`) ?? document.querySelector<HTMLElement>(`[data-section] [data-place="${name}"]`);',
+      "return inner ? el?.querySelector<HTMLElement>(inner) ?? el?.closest('[data-section]')?.querySelector<HTMLElement>(inner) ?? null : el; }",
+    ].join(' '));
   }, 600000);
 
   it('no tag the census cannot read (a component handed in or held in a variable) sits under a wash, but those named here', () => {
@@ -2509,8 +2652,10 @@ describe('the stacked-wash census', () => {
   it('no inline style the census cannot read as naming no wash, and no portal target, but those named here', () => {
     const { census, lc } = hubCensus();
     const washes = [...WASH_TOKENS, ...Object.keys(EDGE_TOKENS)];
-    expect(census.inlineStyles(washes, lc.bgVars).filter((u) => !INLINE_STYLES.some(([re]) => re.test(u)))).toEqual([]);
-    for (const [re, why] of INLINE_STYLES) expect(census.inlineStyles(washes, lc.bgVars).some((u) => re.test(u)), why).toBe(true);
+    // read once: each reading walks every source file of the Hub
+    const unread = census.inlineStyles(washes, lc.bgVars);
+    expect(unread.filter((u) => !INLINE_STYLES.some(([re]) => re.test(u)))).toEqual([]);
+    for (const [re, why] of INLINE_STYLES) expect(unread.some((u) => re.test(u)), why).toBe(true);
     // the shell frame's reason: every property frameCss writes, with every token off FULL's, is a length in px, and the
     // shell hands setProperty nothing else
     const moved = Object.fromEntries(Object.entries(FULL_FRAME).map(([k, v]) => [k, v + 1])) as unknown as FrameValues;
@@ -2573,10 +2718,73 @@ describe('the stacked-wash census', () => {
  *  stack, and why. */
 const OUTER_NOT_JUDGED: Readonly<Record<string, readonly [readonly string[], string]>> = {
   '--nav-hover': [
-    ['app/router.tsx#shellFrame'],
-    "the sidebar's and the bottom bar's hover: found outside another only through the shell frame, which hands the routed page and the dock into AppShell, whose content the census lays under the navigation's rows too (an over-read); a navigation row holds an icon, a label and a count, no washed control, and its ink on the hover is navProblems' (4.5:1, the sidebar on its own map)",
+    [
+      'app/router.tsx#shellFrame',
+      'shell/AppShell.tsx#AppShell',
+      'shell/AppShell.tsx#ShellFrame',
+      'shell/Sidebar.tsx#NavItem',
+      'shell/Sidebar.tsx#ServerItem',
+      'shell/Sidebar.tsx#Sidebar',
+      'shell/Sidebar.tsx#item',
+      'shell/Sidebar.tsx#link',
+      'shell/Sidebar.tsx#panelItem',
+      'shell/regions.tsx#SideRegion',
+    ],
+    "the sidebar's and the bottom bar's hover, found outside another in two ways, both an over-read. Through the shell frame, which hands the routed page and the dock into AppShell, whose content the census lays under the navigation's rows too. And through a page's tag in its row (NavItem's nav.tag, and all that draw NavItem): the kit's Tag can carry a remove button, whose hover, press and selected washes the census lays under the row, and the menu's tag never has one (MENU_TAG_STACK, pinned in the census test). A navigation row holds an icon, a label, a tag and a count, no washed control; its ink on the hover is navProblems' (4.5:1, the sidebar on its own map), and the tag's word is measured on every ground of its row (menuTagUnder)",
   ],
 };
+/** The one stack a page's tag brings under a menu row's hover: the remove button of the kit's Tag, never drawn there. */
+const MENU_TAG_STACK = `shell/Sidebar.module.css .item${SEP}${BUTTON_KEYS}`;
+
+/** What the last top-level rule naming `selector` says of `prop`, or null. */
+const saidOf = (root: Container, selector: string, prop: string): string | null => {
+  const out: string[] = [];
+  root.each((n) => {
+    if (n.type === 'rule' && n.selectors.includes(selector)) n.walkDecls(prop, (d) => void out.push(d.value));
+  });
+  return out.at(-1) ?? null;
+};
+/** The rule that gives a page's tag in the menu its colours (shell/Sidebar.module.css). */
+const MENU_TAG = '.item .itemTag > *';
+/** A menu row's states: the rule its ink is said in, and the rule its ground is painted in. The focus ring changes
+ *  neither (pinned in the test), so a focused row reads as the row it is. */
+const MENU_ROW: readonly (readonly [string, string, string])[] = [
+  ['at rest', '.item', '.item'],
+  ['hovered', '.item[data-hovered]', '.item:not(.current, .upgrade)[data-hovered]::after'],
+  ['pressed', '.item[data-pressed]', '.item:not(.current, .upgrade)[data-pressed]::after'],
+  ['current', '.current', '.current'],
+];
+/** Every reading of the word of a page's tag in the menu, from the stylesheet as given: each look, mode and highlight,
+ *  the charcoal sidebar in light, and Hoody's seeds made into a theme, on the sidebar and on its computer group. */
+function menuTagReadings(css: string): { where: string; ratio: number }[] {
+  const root = postcss.parse(css);
+  const said = (selector: string, prop: string) => {
+    const v = saidOf(root, selector, prop);
+    if (v === null) throw new Error(`shell/Sidebar.module.css ${selector}: no ${prop}`);
+    return v;
+  };
+  const maps: [string, ReadonlyMap<string, string>][] = [];
+  const add = (name: string, mode: Mode, t: ReadonlyMap<string, string>) => {
+    maps.push([`${name} ${mode}`, t]);
+    if (mode === 'light') maps.push([`${name} light, charcoal sidebar`, new Map([...t, ...Object.entries(GEN.charcoal as Record<string, string>)])]);
+  };
+  for (const mode of MODES) {
+    for (const look of LOOK_NAMES) for (const hl of ['', ...HIGHLIGHTS]) add(hl ? `${look} ${hl}` : look, mode, tokenMap(look, mode, hl));
+    add('made', mode, new Map([...tokenMap(DEFAULT, mode), ...derive(HOODY_SEEDS, mode)]));
+  }
+  const own = said(MENU_TAG, 'color');
+  return maps.flatMap(([name, t]) =>
+    (['sidebar', 'computer'] as const).flatMap((g) =>
+      MENU_ROW.map(([state, ink, ground]) => {
+        const row = over(colourOf(t, said(ground, 'background'), ground), navGround(t, g));
+        const at = over(colourOf(t, said(MENU_TAG, 'background'), MENU_TAG), row);
+        return { where: `${name}, ${g}, ${state}`, ratio: ratio(over(colourOf(t, own === 'inherit' ? said(ink, 'color') : own, MENU_TAG), at), at) };
+      }),
+    ),
+  );
+}
+/** The readings under 4.5:1. */
+const menuTagUnder = (css: string): string[] => menuTagReadings(css).filter((r) => r.ratio < 4.5).map((r) => `${r.where}: ${r.ratio.toFixed(2)}:1`);
 /** The dock head's parts AskPanel draws (H = termHead). */
 const TERM_HEAD_TAGS = ['HeadRow', 'HeadText', 'CountWrap', 'HeadEnd'] as const;
 /** The JSX tags the census reads no binding for, and why that hides no wash. */
@@ -2588,13 +2796,17 @@ const UNTRACED_TAGS: readonly (readonly [RegExp, string])[] = [
     /\?pages\/board\/parts\/Tile\.tsx:\d+ <view\.Component>$/,
     "the Bots page's tile view (const View = view.Component, contributed at run time: pages/bots/tile.tsx), read from its own root; every wash it can draw is in STACK_INNER, so the judge reads it under each outer wash (the two STACK_INNER leaves out are painted by the shell's navigation and the dev toolbar only: pinned in the test)",
   ],
+  [
+    /\?pages\/home\/parts\/contributions\.tsx:\d+ <w\.Component>$/,
+    "Home's quiet rows (QuietRows), a page's widget contributed at run time: only those named in ROWS beside it, the Feed's (pages/feed/widget.tsx), a line of text and a TextButton on a row that paints no ground (feed.module.css .homeRow)",
+  ],
 ];
 /** Every react-dom portal, by file and target, and what the target sits on. */
 const PORTAL_TARGETS: Readonly<Record<string, string>> = {
   'kit/data/drag.tsx document.body': "a drag's drop hint, on the page's body: its own plate",
   'kit/layouts/PageHeader.tsx document.body': "the phone's floating action button, on the page's body",
   'kit/layouts/anatomy/ReasonButton.tsx document.body': "a disabled button's reason tip, on the page's body: its own plate",
-  'kit/theme/designer/Panel.tsx host': "the designer's Keep / Discard bar, into its own box on the page's body (panel .bar, on the opaque --hx-raised)",
+  'kit/theme/designer/PreviewBar.tsx host': "the designer's Keep / Discard bar, into its own box on the page's body (panel .bar, on the opaque --hx-raised)",
   'pages/board/broadcast/Broadcast.tsx overlay ?? document.body': "the broadcast's away bar: an open sheet's or dialog's root (useOverlayRoot), else the body; its own bar",
   'pages/board/parts/BoardView.tsx castNode': "the broadcast, into its own span (board.module.css .portalNode) that the board's header end slot holds (castSlot)",
   'shell/AppShell.tsx hintRow': "a bot's hint, into the shell's switch line (AppShell.module.css .switchLine)",
@@ -2623,7 +2835,9 @@ const MULTI_LAYER: Readonly<Record<string, string>> = {
     "a button's fill (--plate) over its frame (--plate-line), one control's two layers: every state whose fill is a wash lays it on a transparent frame (.ghost hovered and pressed, .iconOnly.ghost.pressed), and the see-through --hx-line frame is laid under an opaque fill only (Dialog.module.css, a disabled primary: --hx-fill)",
 };
 /** The attribute sets from code whose name or element the census cannot trace, and why none is a layer key. */
-const IMPERATIVE_UNTRACED: readonly (readonly [RegExp, string])[] = [];
+const IMPERATIVE_UNTRACED: readonly (readonly [RegExp, string])[] = [
+  [/^pages\/ai\/view\.tsx:\d+ sectionEl\((?:sectionParam|id)\)$/, "a settings card ([data-section]) or a part of one ([data-place], drawn by the SettingsPage's `more` as [data-hub-section=\"sub\"]): the two elements the SettingsPage's own landing marks, and its queries are traced (kit/layouts/Layouts.tsx)"],
+];
 /** The files that may name a wash in a string, and why: none paints with it. */
 const WASH_IN_CODE: Readonly<Record<string, string>> = {
   'kit/tokenLayers.ts': 'the token layer table (tokens.css names by layer, tokenLayers.test.ts): names, nothing painted',

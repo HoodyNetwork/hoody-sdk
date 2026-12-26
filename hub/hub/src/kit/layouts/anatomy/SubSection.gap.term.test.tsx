@@ -33,10 +33,16 @@ const draw = async (height: number, node: ReactNode): Promise<string[]> => {
 test('120x80: Guide: one blank row between "Make the same call yourself"\'s description and its code', async () => {
   s = await renderPage({ page: 'guide', cols: 120, rows: 80, path: '/guide#build' });
   const lines = (await s.settle()).split('\n');
-  const at = lines.findIndex((l) => l.includes('never the session token.'));
-  expect(at).toBeGreaterThan(0);
-  const col = lines[at]!.indexOf('never the session token.');
-  expect(lines[at + 1]!.slice(col, col + 40).trim()).toBe('');
+  const head = lines.findIndex((l) => l.includes('Make the same call yourself'));
+  expect(head).toBeGreaterThan(0);
+  const col = lines[head]!.indexOf('Make the same call yourself');
+  // The start of the sub-section's own column (its right end holds the page's scroll bar), from the row under its heading.
+  // Counted up from the code, so it does not matter on how many rows the description stands, or where it breaks.
+  const under = lines.slice(head + 1).map((l) => l.slice(col, col + 40).trim());
+  const code = under.findIndex((l) => l.startsWith('curl · CLI · SDK'));
+  expect(code).toBeGreaterThan(1);
+  expect(under[code - 1]).toBe('');
+  expect(under[code - 2]).toMatch(/\S/);
 }, 240_000);
 
 test('40 rows: a description and a body are one blank row apart', async () => {

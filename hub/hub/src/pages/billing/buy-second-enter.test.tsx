@@ -45,7 +45,8 @@ const ticked = async (): Promise<HTMLElement> => {
 describe('Enter on a plan\'s own button', () => {
   it('a second Enter, and a held one, do nothing in the checkout that opened', async () => {
     const sends = await open('/billing');
-    (await screen.findByRole('button', { name: 'Choose Plus' }, { timeout: 20000 })).focus();
+    // The one on the plan's card: the head of its column in Compare plans holds the same button again.
+    within(await screen.findByRole('group', { name: 'Plus' }, { timeout: 20000 })).getByRole('button', { name: 'Choose Plus' }).focus();
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Enter}');
     const dialog = await checkout();

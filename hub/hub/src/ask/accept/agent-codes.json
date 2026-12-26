@@ -1,5 +1,5 @@
 {
- "_about": "The error codes the agent documents for each journaled POST, scanned by hub/scripts/openapi-codes-gen.ts from the agent's openapi.json (sha256 5901e32b2a150237098ccecee791acd6da4e82b1df14055bb7258f1e37c396c6): every snake_case token of the operation. Regenerate with that script when the spec is bumped.",
+ "_about": "The error codes the agent documents for each journaled POST, scanned by hub/scripts/openapi-codes-gen.ts from the agent's openapi.json (sha256 a892b574740f72e2e8962cfded26c36562d4a67097d33666e504a4998d9ace9e): every snake_case token of the operation. Regenerate with that script when the spec is bumped.",
  "ops": {
   "create": {
    "operationId": "createSession",
@@ -62,9 +62,14 @@
     "hoody_exec",
     "hoody_exec_monitor",
     "hoody_exec_routes",
+    "hoody_exec_run",
+    "hoody_exec_scripts",
     "hoody_exec_validate",
+    "hoody_hub_theme",
+    "hoody_list_computers",
     "hoody_platform",
     "hook_context",
+    "hub_designer",
     "idempotency_key_reused",
     "internal_error",
     "invalid_dir_scope",
@@ -390,6 +395,7 @@
     "invalid_realm",
     "next_steps",
     "no_pending_gate",
+    "not_a_choice",
     "not_found",
     "payload_too_large",
     "pending_gate",

@@ -47,6 +47,13 @@
 //     platform_unavailable), so it may be tried again. After a replace went out with any other 5xx or no answer, a
 //     status read still showing the other account proves nothing (the replace may land after it): unknown, held.
 //     One call per computer at a time and the same hold as signInAgent (a sign-in and a replace share both).
+//   - renewAgentLogin(ctx, target): a person's press on an agent that is signed in as this account already: a key with the
+//     rights a new sign-in gets now (agentBootToken current) takes the place of the stored one. agentRenewOffer says whether
+//     a place may show it: only a stored sign-in of this account with no realm limit, on the account's own computer. The key
+//     is not limited to a realm, so a limited sign-in is never renewed: the status is read again after the key came and
+//     before it is sent. Whatever the agent refuses leaves the old sign-in working (it checks the new key before it
+//     touches the old one). 'renewed' comes only from the agent's own 2xx, never from a status read: before and after a
+//     renewal the status looks the same. No answer is 'unknown', without a hold: a second press sends the same key again.
 //   - checkAgentLogin(ctx, target, o?): one status read only (Check again): the projection, 'unread' when no answer came,
 //     'stale' as above (from the call's own start). The status route keeps the agent transport's own timeout; the proof bounds each of its reads
 //     to PROOF_READ_MS with its own signal (a read cut there is 'unread').
@@ -205,6 +212,67 @@ export async function agentReplaceOffer(ctx: Ctx, target: Target): Promise<boole
   } finally { p.drop(); }
 }
 
+/** This account's own stored sign-in, with no realm limit: the only one a renewal may replace. */
+const renewable = (status: unknown, account: unknown): boolean => {
+  const a = parseAgentStatus(status, account);
+  return a.login === 'ready' && !a.restricted && isRecord(status) && status.source === 'stored';
+};
+
+/** May a place offer renewAgentLogin for this computer now (see the contract). Reads only; any read that does not answer,
+ *  or a dead context, is false. */
+export async function agentRenewOffer(ctx: Ctx, target: Target): Promise<boolean> {
+  if (!signInOffered(ctx)) return false;
+  const p = pin(target);
+  try {
+    if (!live(ctx, p)) return false;
+    const st = await api(agentSignInRoutes.status, { ctx, target: p.t, still: () => holds(p) });
+    if (!live(ctx, p) || !renewable(st, ctx.account)) return false;
+    return (await ownerPinned(ctx, p)) === 'mine';
+  } catch {
+    return false;
+  } finally { p.drop(); }
+}
+
+/** What a renewal came to. 'changed': the agent's sign-in is no longer one a renewal may replace; nothing was sent. */
+export type RenewResult =
+  | { kind: 'renewed' }
+  | { kind: 'unknown' }
+  | { kind: 'refused'; reason: Extract<SignInResult, { kind: 'refused' }>['reason'] | 'changed' }
+  | Extract<SignInResult, { kind: 'notAllowed' | 'stale' }>;
+
+const renewing = new Map<string, Promise<RenewResult>>();
+/** Renews the sign-in of the selected computer's agent (see the contract). Two presses share one renewal. */
+export function renewAgentLogin(ctx: Ctx, target: Target): Promise<RenewResult> {
+  const k = targetKey(ctx, target);
+  const was = renewing.get(k);
+  if (was) return was;
+  // A sign-in of the same computer is under way, or may have landed: that one is settled first.
+  if (running.has(k) || unsure.has(k)) return Promise.resolve<RenewResult>({ kind: 'refused', reason: 'busy' });
+  const pinned = pin(target);
+  const p = renewPinned(ctx, pinned).finally(() => { pinned.drop(); if (renewing.get(k) === p) renewing.delete(k); });
+  renewing.set(k, p);
+  return p;
+}
+
+async function renewPinned(ctx: Ctx, p: Pin): Promise<RenewResult> {
+  const key = await keyFor(ctx, p, true);
+  if (typeof key !== 'string') return key;
+  let token = key;
+  try {
+    let st: unknown;
+    try { st = await api(agentSignInRoutes.status, { ctx, target: p.t, still: () => holds(p) }); } catch { st = null; }
+    if (!live(ctx, p)) return { kind: 'stale' };
+    if (!renewable(st, ctx.account)) return { kind: 'refused', reason: 'changed' };
+    await sendKey(ctx, p, { token });
+    return live(ctx, p) ? { kind: 'renewed' } : { kind: 'stale' };
+  } catch (e) {
+    const o = outcomeOf(e, true);
+    if (o === 'stale' || !live(ctx, p)) return { kind: 'stale' };
+    if (o === 'pending') return { kind: 'unknown' };
+    return o === 'not_sent' ? { kind: 'refused', reason: 'refused' } : refusalOf(e as HubError);
+  } finally { token = ''; }
+}
+
 /** One status read (Check again): the projection for ctx's account, 'unread' when no answer came, 'stale' when the
  *  context died. */
 export async function checkAgentLogin(ctx: Ctx, target: Target): Promise<AgentLogin | 'unread' | 'stale'> {
@@ -322,8 +390,9 @@ async function signIn(ctx: Ctx, target: Target, sent: Sent, replace: boolean): P
   try { return await signInPinned(ctx, p, sent, replace); } finally { p.drop(); }
 }
 
-async function signInPinned(ctx: Ctx, p: Pin, sent: Sent, replace: boolean): Promise<SignInResult> {
-  const target = p.t;
+/** The key for one send to p's computer, or why there is none (nothing was sent). `current`: only one with the rights a new
+ *  sign-in gets now (a renewal). */
+async function keyFor(ctx: Ctx, p: Pin, current: boolean): Promise<string | Extract<SignInResult, { kind: 'refused' | 'notAllowed' | 'stale' }>> {
   if (!live(ctx, p) || !ctx.account) return { kind: 'stale' };
   if (tokenSession()) return { kind: 'notAllowed', reason: 'shared' };
   // A sign-in key goes only to a computer the platform says is this account's, for a plain sign-in and a replace alike:
@@ -333,20 +402,31 @@ async function signInPinned(ctx: Ctx, p: Pin, sent: Sent, replace: boolean): Pro
   if (own === 'stale') return { kind: 'stale' };
   if (own === 'other') return { kind: 'notAllowed', reason: 'notOwner' };
   if (own === 'unread') return { kind: 'refused', reason: 'ownerUnread' };
-  let token: string;
   try {
-    token = await agentBootToken(ctx, { codePrompt: true, still: () => holds(p) });
+    const token = await agentBootToken(ctx, { codePrompt: true, still: () => holds(p), ...(current ? { current } : {}) });
+    // The key came back for a computer the Hub no longer shows: dropped unsent.
+    return live(ctx, p) ? token : { kind: 'stale' };
   } catch (e) {
     const c = codeOf(e);
     if (c === 'STALE' || !live(ctx, p)) return { kind: 'stale' };
     if (c === 'NOT_ALLOWED') return { kind: 'notAllowed', reason: 'shared' };
     return { kind: 'refused', reason: c === 'CANCELLED' ? 'cancelled' : c === 'BUSY' ? 'busy' : 'key' };
   }
-  // The key came back for a computer the Hub no longer shows: dropped unsent.
-  if (!live(ctx, p)) { token = ''; return { kind: 'stale' }; }
+}
+
+/** Hands the key to p's agent, once. */
+function sendKey(ctx: Ctx, p: Pin, body: { token: string; replace_dead_login?: true }): Promise<unknown> {
+  const target = p.t;
+  return directChange('agent-bootstrap', { project: target.project.id, computer: target.container.id }, (bind) => api(agentSignInRoutes.bootstrap, { ctx, target, body, recovers: true, still: () => holds(p), ...(bind ? { bind } : {}) }));
+}
+
+async function signInPinned(ctx: Ctx, p: Pin, sent: Sent, replace: boolean): Promise<SignInResult> {
+  const key = await keyFor(ctx, p, false);
+  if (typeof key !== 'string') return key;
+  let token = key;
   try {
     // Answered (installed or renewed) or under way: either way only the status says whether it took.
-    await directChange('agent-bootstrap', { project: target.project.id, computer: target.container.id }, (bind) => api(agentSignInRoutes.bootstrap, { ctx, target, body: replace ? { token, replace_dead_login: true } : { token }, recovers: true, still: () => holds(p), ...(bind ? { bind } : {}) }));
+    await sendKey(ctx, p, replace ? { token, replace_dead_login: true } : { token });
     sent.v = true;
   } catch (e) {
     const o = outcomeOf(e, true);
@@ -362,7 +442,7 @@ async function signInPinned(ctx: Ctx, p: Pin, sent: Sent, replace: boolean): Pro
   return prove(ctx, p, replace);
 }
 
-function refusalOf(e: HubError): SignInResult {
+function refusalOf(e: HubError): Extract<SignInResult, { kind: 'refused' | 'notAllowed' }> {
   if (e && e.status === 404) return { kind: 'refused', reason: 'disabled' };
   switch (codeOf(e)) {
     case 'agent_login_conflict': return { kind: 'notAllowed', reason: 'otherAccount' };
@@ -398,6 +478,7 @@ async function prove(ctx: Ctx, p: Pin, replace = false): Promise<SignInResult> {
 /** The sign-in proofs and holds forgotten and the proof timings set (session disposal, dispose.ts; tests). */
 export function resetAgentSignIn(gapMs = PROOF_GAP_MS, readMs = PROOF_READ_MS): void {
   running.clear();
+  renewing.clear();
   if (unsure.size > 0) { unsure.clear(); unsureChanged(); }
   proofGap = gapMs; proofRead = readMs;
 }

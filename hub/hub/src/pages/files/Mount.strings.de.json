@@ -48,7 +48,7 @@
   "mount.davfs.label": "Mit davfs2 einbinden",
   "mount.davfs.mkdir": "Ordner erstellen",
   "mount.davfs.mount": "Einbinden",
-  "mount.key": "Die Adresse ist der Schlüssel. Wer sie kennt, kann diese Dateien öffnen und ändern. Den Zugriff verwaltest du unter „Schlüssel und Zugriffstoken“.",
-  "mount.keys": "Schlüssel und Zugriffstoken öffnen",
+  "mount.key": "Die Adresse ist der Schlüssel. Wer sie kennt, kann diese Dateien öffnen und ändern. Den Zugriff verwaltest du unter „Schlüssel und Token“.",
+  "mount.keys": "Schlüssel und Token öffnen",
   "mount.close": "Schließen"
 }

@@ -10,6 +10,8 @@ describe('github-installer is a product agent', () => {
   it('is never a chat\'s agent and never a remembered pick', () => {
     expect(agent.PRODUCT_AGENTS).toContain('github-installer');
     expect(parseRemembered({ agent: { kind: 'other', name: 'github-installer' }, approvals: 'default', runsWith: 'hoody' }).agent).toBeNull(); // no pick: the computer's default agent
+    // So is the Themes' hub-designer (kit/theme/designer/agentDrafts.ts starts it).
+    expect(agent.PRODUCT_AGENTS).toContain('hub-designer');
     // Another agent's name still is.
     expect(parseRemembered({ agent: { kind: 'other', name: 'reviewer' }, approvals: 'default', runsWith: 'hoody' }).agent).toEqual({ kind: 'other', name: 'reviewer' });
   });

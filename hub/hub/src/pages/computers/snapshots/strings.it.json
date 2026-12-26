@@ -50,6 +50,7 @@
   "zip.title": "Scarica cartelle",
   "zip.lede": "Ogni cartella arriva in un singolo file .zip direttamente da {{name}} al browser, che mostra l'avanzamento.",
   "zip.notRunning": "Avvia il computer per scaricarne i file.",
+  "zip.noKit": "Questo computer è stato creato senza Hoody Kit, quindi non ha il programma File necessario per il download.",
   "zip.noAddress": "Il programma File di questo computer non ha ancora un indirizzo.",
   "zip.field": "Cartella",
   "zip.fieldHelp": "Un percorso completo, come /home/me/project.",

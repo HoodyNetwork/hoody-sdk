@@ -1,6 +1,6 @@
 // Mailbox settings changed somewhere else (another tab, another person, a key) while this page shows them:
 //   - a save sends only the fields the person changed, and a field they left alone shows the newer value;
-//   - what is typed during a save stays, and is not saved with it;
+//   - what is typed during a save stays, and is not saved with it; leaving the page asks about it first;
 //   - a name save answered after a newer mailbox was is never laid over that one;
 //   - the AI filter's Test is off while a save of the filter is out or may have gone through;
 //   - realms, Keep email for and Trash name the revision they were chosen on: a mailbox changed since is refused, shown
@@ -882,9 +882,10 @@ describe('auto-reply', () => {
     await renderPage(page, { path: PATH, rules: [lostFirst(s), off, ...rules] });
     const sec = await section(strings['ar.title']);
     const on = () => within(sec).getByRole('switch', { name: strings['ar.on'] });
+    // Off with nothing written, the form opens with the switch.
+    await userEvent.click(await within(sec).findByRole('switch', { name: strings['ar.on'] }, WAIT));
     await userEvent.type(await field(sec, strings['compose.subject']), 'Away');
     await userEvent.type(await field(sec, strings['ar.message']), 'Back soon');
-    await userEvent.click(on());
     await userEvent.click(save(sec));
     await checkAgain(sec);
     // Off again, which is also what the page's old read says: only a new read tells that it differs.
@@ -990,6 +991,34 @@ describe('leaving the screen during a save', () => {
     expect(screen.queryByText(strings['held.setting'])).toBeNull();
     expect(log.errors).toEqual([]);
   };
+
+  it.each([
+    ['more text', '{End} and more', 'Ada L and more'],
+    ['the old name typed back', '{Backspace}{Backspace}', 'Ada'],
+  ])('%s since the save went out: asked about first, and kept', T, async (_what, typed, shown) => {
+    const { s, rules } = server();
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    s.gate = gate;
+    const { router } = await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity`, rules });
+    const sec = await identity();
+    const name = await field(sec, strings['box.displayName']);
+    await userEvent.type(name, ' L');
+    await userEvent.click(save(sec));
+    await waitFor(() => expect(s.bodies).toHaveLength(1), WAIT);
+    await userEvent.type(name, typed);
+    // Held by the question, this step only ends with its answer.
+    await act(async () => { void router.navigate({ to: '/mail/addresses' as never }); });
+    const ask = await screen.findByRole('alertdialog', { name: kit['drawer.discardAsk'] }, WAIT);
+    await userEvent.click(within(ask).getByRole('button', { name: kit['drawer.keepEditing'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    await act(async () => { open(); await gate; });
+    // The save is done, and what was typed since is still there to save.
+    await waitFor(() => expect(save(sec)).not.toHaveAttribute('aria-disabled', 'true'), WAIT);
+    expect(name).toHaveValue(shown);
+    expect(s.bodies).toEqual([{ display_name: 'Ada L' }]);
+    settled();
+  });
 
   it('the name: saved once, and shown when the settings are opened again', T, async () => {
     const { s, rules } = server();

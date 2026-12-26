@@ -19,22 +19,22 @@ On atlas ▾             │  Connect from your own SSH client. The terminal in 
  AI    Waiting for you │                                                                                              █
  VMs                   │    With the command line                                                                     █
                        │    Install it, sign in, then open a shell on atlas.                                          █
-                       │    01  Install it: curl -fsSL https://install.hoody.com | sh [copy]                          █
+                       │    01  Install it:                                                                           █
+                       │        curl -fsSL https://install.hoody.com | sh [copy]                                      █
                        │        The installer: install.hoody.com                                                      █
-                       │    02  Sign in: hoody login [copy]                                                           █
-                       │        Libraries for your own code: sdk.hoody.com                                            █
-                       │    03  Open a shell on atlas: hoody shell c0a7…00a1 [copy]                                   █
-Account                │                                                                                              █
- Plans & Billing       │
- Referrals             │    Through hoody.com
- Keys and tokens       │    Opens the Hoody CLI in a hosted session. Nothing to install on your device.
- API                   │    01  Open a hosted session: ssh hoody.com [copy]
- Notifications      26 │        ssh.hoody.com
- Account               │
+                       │    02  Sign in:                                                                              █
+                       │        hoody login [copy]                                                                    ▀
+Account                │        Libraries for your own code: sdk.hoody.com
+ Plans & Billing       │    03  Open a shell on atlas:
+ Referrals             │        hoody shell c0a7…00a1 [copy]
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │    Through hoody.com
+ Account               │    Opens the Hoody CLI in a hosted session. Nothing to install on your device.
+                       │    01  Open a hosted session:
+ + Rent servers        │        ssh hoody.com [copy]
+ Guide                 │        ssh.hoody.com
+ Support             2 │
                        │
- + Rent servers        │
- Guide                 │  ── Program links ───────────────────────────────────────────────────────────────────────────
- Support             2 │  Each program has its own address. Copy it or open it.
-                       │          Terminal                                       Desktop
-hub.example.test       │          Outside the Hub ⇗ https://6a00…0001…           Outside the Hub ⇗ https://6a00…000…
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

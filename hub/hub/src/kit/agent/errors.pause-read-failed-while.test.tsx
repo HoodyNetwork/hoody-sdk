@@ -43,6 +43,20 @@ describe('Pause: a read that failed while the state is unknown', () => {
     expect(screen.getByText(strings['pause.readFailedStrip'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['pause.tryAgain'] })).toBeInTheDocument();
   });
+  it("the pane's foot says nothing about a computer that does not run: the page says how it stands", async () => {
+    getA = refused(503, 'computer_stopped'); // as the settled calls name it (core providers/call.ts)
+    render(<PauseControl store={store} computer="atlas" quiet />);
+    await flush();
+    expect(gets).toBeGreaterThan(0);
+    expect(screen.queryByText(strings['pause.readFailedStrip'])).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('the same foot still says it when the agent of a running computer does not answer', async () => {
+    getA = refused(503, 'backend_unreachable');
+    render(<PauseControl store={store} computer="atlas" quiet />);
+    await flush();
+    expect(screen.getByText(strings['pause.readFailedStrip'])).toBeInTheDocument();
+  });
   it('a refused change shows Details beside its words', async () => {
     getA = ok({ paused: false, since_ms: 0, gen: 1 }); setA = refused(409, 'pause_conflict');
     render(<><PauseControl store={store} computer="atlas" /><PauseBand store={store} computer="atlas" /></>);

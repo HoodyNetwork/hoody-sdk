@@ -14,11 +14,11 @@ On atlas ▾             │    2 computers ›                                 
  Schedules             │    ● Payment overdue                                                                        ██
  Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ██
  Logs                  │    AI USE                                                                                   ██
- Tunnels               │    Chat            ██████████ ✗ 100%                                                        ██
- Notes                 │    Quick decisions ████████░░ ! 80%                                                         ██
- AI    Waiting for you │    Web search      ██░░░░░░░░ 20%                                                           ██
- VMs                   │    Speech          ░░░░░░░░░░ 0%                                                            ██
-                       │    Transcription   Not on this server                                                       ██
+ Tunnels               │    Chat                    ██████████ ✗ 100%                                                ██
+ Notes                 │    Titles and quick checks ████████░░ ! 80%                                                 ██
+ AI    Waiting for you │    Web search              ██░░░░░░░░ 20%                                                   ██
+ VMs                   │    Speech                  ░░░░░░░░░░ 0%                                                    ██
+                       │    Transcription           Not on this server                                               ██
                        │    [ Full: Get more AI]                                                                     ██
                        │                                                                                             ██
                        │    S Swift Otter › · Large · Bare metal                                                     ██
@@ -27,14 +27,14 @@ On atlas ▾             │    2 computers ›                                 
 Account                │    3 computers ›                                                                            ██
  Plans & Billing       │    ● Active                                                                                 ██
  Referrals             │    Renews Dec 10, 2026                                                                      ██
- Keys and tokens       │    AI USE                                                                                   █
- API                   │    AI use can't be read for this server right now.                                          █
- Notifications      26 │                                                                                             ░
- Account               │    V Vivid Hawk › · Free                                                                    ░
-                       │    US Ashburn                                                                               ░
- + Rent servers        │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░
- Guide                 │    3 computers ›                                                                            ░
- Support             2 │    Get more room                                                                            ░
+ Keys and tokens       │    AI USE                                                                                   ██
+ API                   │    AI use can't be read for this server right now.                                          ██
+ Notifications      26 │                                                                                             ░█
+ Account               │    V Vivid Hawk › · Free                                                                    ░█
+                       │    US Ashburn                                                                               ░█
+ + Rent servers        │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
+ Guide                 │    3 computers ›                                                                            ░█
+ Support             2 │    Get more room                                                                            ░█
                        │    ● Active                                                                                 ░
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

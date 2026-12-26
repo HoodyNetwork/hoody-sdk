@@ -3,22 +3,22 @@
  ──────────────────────────────────────────────────────────────────────────────
  ┃ /  Search apps, programs and coding agen…     [All categories ▾]           █
                                                                               █
- ── Opened recently on atlas ───────────────────────────────────── [See all] ─█
-   ( ) V VS Code                                              ● Starting     ⋯█
-         Web                                                                  █
-   ( ) F Firefox                                              ● Warming up   ⋯█
-         Display                                                              █
-   ( ) S sqlite-web                                           ● Check needed ⋯█
-         Web                                                                  ▀
-   ( ) J JupyterLab                                           ● Ready        ⋯
-         Web
-   ( ) O Open WebUI                                           ✗ Port in use  ⋯
-         Web
+ ── Opened recently on atlas ─────────────────────────────────────────────────█
+   ( )  VS Code                                               · Starting     ⋯█
+        Web                                                                   █
+   ( )  Firefox                                               · Warming up   ⋯█
+        Display                                                               █
+   ( )  sqlite-web                                            ● Check needed ⋯█
+        Web                                                                   ▀
+   ( )  JupyterLab                                            · Ready        ⋯
+        Web
+   ( )  Open WebUI                                            ✗ Port in use  ⋯
+        Web
+ See all
  ── Coding agents ⓘ ──────────────────────────────────────────────────────────
-   ( )  Claude Code                                         ● Installed      ⋯
+   ( )  Claude Code                                         · Installed      ⋯
         By Anthropic
-   ( )  Codex CLI                                           ● Not installed  ⋯
+   ( )  Codex CLI                                           · Not installed  ⋯
         By OpenAI
-   ( )  Gemini CLI                                          ● Couldn't check ⋯
+   ( )  Gemini CLI                                          · Couldn't check ⋯
         By Google
-   ( )  OpenCode                                            ● Couldn't check ⋯

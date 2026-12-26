@@ -59,15 +59,18 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
   // The gate as it is now, for the check after the read (the press's render may be older).
   const gateNow = useRef(wait);
   gateNow.current = wait;
-  // Each opening starts from the folder it was opened for; nothing typed for another folder is kept.
+  // Each opening starts from the folder it was opened for; nothing typed for another folder is kept, and neither is how
+  // the last share ended (a held one still shows: its hold does not go with this).
+  const { reset } = create;
   useEffect(() => {
     if (!isOpen) return;
+    reset();
     setPath(rel(given0));
     setTarget(undefined);
     setMode('readonly');
     setTouched(false);
     setUnread(null);
-  }, [isOpen, given0]);
+  }, [isOpen, given0, reset]);
 
   const others = useMemo(() => computers.filter((c) => c.id !== source.id), [computers, source.id]);
   // The kit's one mapping of a computer to a picker row (its state in words, its place). A stopped computer can be

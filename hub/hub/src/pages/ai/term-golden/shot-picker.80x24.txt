@@ -1,18 +1,24 @@
  Default model                                                        [× Close]
  For your AI helper and tasks. Review the effect before saving.
  ──────────────────────────────────────────────────────────────────────────────
- Choose a model
-
- ┃ /  Search models and providers
-
- Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
-
- 3 of 7 models
-
-  (•) Hoody Free ▂▄___ Current · Recommended
+ Choose a model                                                               █
+                                                                              █
+ ┃ /  Search models and providers                                             █
+                                                                              █
+ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾                █
+                                                                              █
+ Use your own account                                                         █
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
+ │ ( ) Claude            │ │ ( ) Google            │ │ ( ) OpenAI            │█
+ │     Sign in at Claude │ │     Not set up yet    │ │     Sign in with      │█
+ │     Claude models     │ │     Gemini models     │ │     ChatGPT           │█
+ │                       │ │                       │ │     OpenAI models     │█
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘█
+ Answers run on your own plan, not on Hoody AI credit.                        █
+                                                                              █
+ 3 of 7 models                                                                █
+                                                                              █
+  (•) Hoody Free ▂▄___ Current · Recommended                                  █
 
   O OpenAI Ready · 2 models
   ( ) GPT-5
-  ( ) GPT-5 mini
-
- [Add to favourites]  [Your own endpoint]

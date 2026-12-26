@@ -9,7 +9,7 @@ import {
   AnatomySection, Band, Button, Drawer, FormFooter, HeldBand, IconButton, ItemList, NumberField,
   openOutside, Outcome, Row, Select, Stack, useStrings, type ItemProps, type MenuList, type Option,
 } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Host } from '../data';
 import type { VmReady } from '../logic';
 import { vmCode } from '../logic';
@@ -153,8 +153,20 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
     const p = checked.rows.find((x) => x.index === i && x.field === field);
     return p ? t(`ports.err.${p.problem}` as Key, { floor: floor.floor }) : undefined;
   };
+  // A refused Save takes the person to the first field with a problem: the field reads out its own words there.
+  const [refused, setRefused] = useState(0);
+  const inputs = useRef(new Map<string, { focus: () => void }>());
+  const inputOf = (i: number, field: 'guest' | 'host') => (el: { focus: () => void } | null) => {
+    if (el) inputs.current.set(`${i}.${field}`, el); else inputs.current.delete(`${i}.${field}`);
+  };
+  const firstFault = useRef('');
+  firstFault.current = rows.flatMap((_, i) => (['host', 'guest'] as const).filter((f) => errOf(i, f)).map((f) => `${i}.${f}`))[0] ?? '';
+  useEffect(() => { if (refused > 0) inputs.current.get(firstFault.current)?.focus(); }, [refused]);
+  // The answer that another VM holds a port does the same, once, when it arrives: never again while that port is corrected.
+  useEffect(() => { if (result?.outcome === 'failed') inputs.current.get(firstFault.current)?.focus(); }, [result]);
   const submit = () => {
     setTried(true);
+    if (!toSend) setRefused((n) => n + 1);
     // Asked at the press: the VM's screen may have lost the name since the editor opened. Nothing is sent.
     if (!toSend || isVmUnsure(vm.name)) return;
     if (ch.update('ports', portsUpdate(toSend))) setTried(false);
@@ -196,19 +208,21 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
         <Band tone="neutral" /* noDetails: facts about the computer, not a rejection */>
           {rows.length === 0 ? t('ports.none') : t(floor.confirmed ? 'ports.floor' : 'ports.floor.unconfirmed', { floor: floor.floor })}
         </Band>
+        {/* Locked while a Save is out: its answer may take the cursor to a refused port, never out of a field being typed in. */}
         <div className={css.ports}>
           {rows.map((r, i) => {
             const hostErr = errOf(i, 'host');
             const guestErr = errOf(i, 'guest');
-            const rowErr = hostErr && guestErr && hostErr !== guestErr ? `${hostErr} ${guestErr}` : hostErr ?? guestErr;
             return (
-              <div key={i} className={css.mappingRow}>
-                <div className={css.mapping}>
+              // The row's group says which port it is, so the short name "Protocol" stands on one line.
+              <div key={i} className={css.mappingRow} role="group" aria-label={t('ports.row.group', { n: i + 1 })}>
+                <div className={css.mapping} data-fault={hostErr || guestErr ? '' : undefined}>
                   <Select<'tcp' | 'udp'>
-                    label={t('ports.row.proto', { n: i + 1 })}
+                    label={t('ports.col.proto')}
                     options={protoOpts}
                     value={r.proto}
                     onChange={(v) => set(i, { proto: v })}
+                    isDisabled={sending}
                   />
                   {/* The computer's port first, then the VM's: the order of the list. */}
                   <NumberField
@@ -217,7 +231,9 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
                     value={r.host}
                     onChange={(v) => set(i, { host: v })}
                     formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }}
-                    isInvalid={Boolean(hostErr)}
+                    errorMessage={hostErr}
+                    isDisabled={sending}
+                    inputRef={inputOf(i, 'host')}
                   />
                   <NumberField
                     label={t('ports.row.guest', { n: i + 1 })}
@@ -225,13 +241,16 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
                     value={r.guest}
                     onChange={(v) => set(i, { guest: v, ...(Number.isFinite(r.host) ? {} : { host: suggestedHost(v, floor.floor) }) })}
                     formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }}
-                    isInvalid={Boolean(guestErr)}
+                    errorMessage={guestErr}
+                    isDisabled={sending}
+                    inputRef={inputOf(i, 'guest')}
                   />
-                  <Row justify="end">
-                    <IconButton size="toolbar" icon="trash" label={t('ports.row.remove', { n: i + 1 })} onPress={() => setRows((cur) => cur.filter((_, j) => j !== i))} />
-                  </Row>
+                  <div className={hostErr || guestErr ? css.faultEnd : undefined}>
+                    <Row justify="end">
+                      <IconButton size="toolbar" icon="trash" label={t('ports.row.remove', { n: i + 1 })} isDisabled={sending} onPress={() => setRows((cur) => cur.filter((_, j) => j !== i))} />
+                    </Row>
+                  </div>
                 </div>
-                {rowErr ? <Band tone="danger" size="table" /* noDetails: row validation or port conflict; the footer holds refusal details */>{rowErr}</Band> : null}
               </div>
             );
           })}
@@ -240,7 +259,7 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
           variant="secondary"
           icon="plus"
           onPress={() => setRows((cur) => [...cur, { proto: 'tcp', guest: Number.NaN, host: Number.NaN }])}
-          isDisabled={rows.length >= PORTS_MAX}
+          isDisabled={sending || rows.length >= PORTS_MAX}
         >
           {t('ports.add')}
         </Button>

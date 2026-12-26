@@ -1,0 +1,11 @@
+{
+  "login.name": "بيانات الدخول على هذا الجهاز",
+  "login.wanted": "تطلب برامجه اسم مستخدم وكلمة مرور.",
+  "login.own": "{{user}}، محفوظة",
+  "login.ownPage": "{{user}}، حتى تغلق Hub",
+  "login.project": "{{user}}، محفوظة للمشروع كله",
+  "login.projectPage": "{{user}}، للمشروع كله حتى تغلق Hub",
+  "login.signIn": "تسجيل الدخول",
+  "login.change": "تغيير",
+  "login.forget": "نسيان"
+}

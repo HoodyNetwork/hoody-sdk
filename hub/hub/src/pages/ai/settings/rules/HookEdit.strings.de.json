@@ -2,12 +2,13 @@
   "title.add": "Hook hinzufügen",
   "title.edit": "Hook bearbeiten",
   "title.done": "Hook gespeichert",
-  "field.event": "Auslöser",
+  "danger": "Er läuft auf {{computer}} mit deinen Benutzerrechten, jedes Mal, und kann Dateien ändern oder löschen.",
+  "field.event": "Wann er läuft",
   "field.matcher": "Nur für dieses Tool",
   "field.matcher.hint": "Leer: beliebiges Tool.",
   "field.command": "Befehl",
   "field.timeout": "Zeitlimit (Sekunden)",
-  "field.timeout.hint": "Leer: Agentenstandard.",
+  "field.timeout.hint": "Leer: das übliche Limit.",
   "field.name": "Name",
   "field.description": "Funktion",
   "field.savedIn": "Gespeichert in",
@@ -93,6 +94,6 @@
   "remove.unread": "Nicht gesendet. Beim Auslösen der Aktion ließ sich die Liste nicht erneut lesen. Es wurde nichts entfernt. Versuche es erneut.",
   "remove.unsafe": "Der alte Hook lässt sich von hier aus gerade nicht entfernen. Es wurde nichts entfernt. Prüfe die Liste.",
   "refuse.when": "Dieser Hook hat eine Bedingung, die diese Seite nicht anzeigen kann. Ein Ersatz könnte die Bedingung daher nicht übernehmen. Es wird nichts gesendet.",
-  "refuse.when_event": "Dieser Hook läuft nur, wenn eine Bedingung erfüllt ist. Nur „Wenn der Agent eine Runde beendet“ und „Wenn ein Hilfsagent fertig ist“ unterstützen Bedingungen. Behalte eines dieser Ereignisse bei. Es wird nichts gesendet.",
+  "refuse.when_event": "Dieser Hook läuft nur, wenn eine Bedingung erfüllt ist. Nur „Wenn ein Agent mit einer Antwort fertig ist“ und „Wenn ein Helfer fertig ist“ unterstützen Bedingungen. Behalte eines dieser Ereignisse bei. Es wird nichts gesendet.",
   "notsent.CAPABILITY_MISSING": "Dieser Hook hat eine Bedingung. Der Agent auf diesem Computer unterstützt keine Bedingungen. Der neue Hook würde die Bedingung daher verlieren. Aktualisiere den Agenten. Es wurde nichts geändert."
 }

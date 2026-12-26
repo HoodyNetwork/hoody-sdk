@@ -3,34 +3,34 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                          [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐         19 days ago
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
  Vault                 │ │ ! Delete Chief?                                              Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │
-On atlas ▾             │ │ The Bot, its conversation and its archive are deleted.             │ge 19 days ago [Copy]
- Programs              │ │                                                                    │ of the shop failed?
+On atlas ▾             │ │ The Bot and its archive are deleted.                               │         19 days ago
+ Programs              │ │                                                                    │gest raising the
  Schedules             │ │ • Its link stops working and its keys are removed.                 │
  Scripts               │ │ • Running tasks are stopped where possible.                        │
- Logs                  │ │                                                                    │
- Tunnels               │ │ Type Chief to confirm                                              │
- Notes                 │ │ ┌────────────────────────────────────────────────────────────────┐ │         19 days ago
- AI    Waiting for you │ │ │                                                                │ │                       █
- VMs                   │ │ └────────────────────────────────────────────────────────────────┘ │                       █
-                       │ │                                                                    │                       █
-                       │ │                                             [Cancel]  [Delete Bot] │         19 days ago   █
-                       │ └────────────────────────────────────────────────────────────────────┘gest raising the       █
-                       │    │ limit to 2 GB.                                                                          █
-                       │                                                                                              █
-                       │                                                           Direct message 19 days ago [Copy]  █
-Account                │                                            Do that, but ask me before restarting anything.   █
- Plans & Billing       │                                                                                              █
- Referrals             │    Chief 19 days ago [Copy]                                                                  █
- Keys and tokens       │    Understood. I will change the limit and ask before any restart.                           █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │    ! 1 task needs approval · 1 working                                                       █
+ Logs                  │ │ • What it wrote and a copy of the conversation stay on the         │
+ Tunnels               │ │ computer. Unchanged program files of a ready-made Bot are removed. │ge 19 days ago [Copy]
+ Notes                 │ │ • The timer of a ready-made Bot is ended. Other timers may stay.   │restarting anything.
+ AI    Waiting for you │ │ Look under Schedules.                                              │
+ VMs                   │ │                                                                    │
+                       │ │ Type Chief to confirm                                              │
+                       │ │ ┌────────────────────────────────────────────────────────────────┐ │────────────────────┐  █
+                       │ │ │                                                                │ │                    │  █
+                       │ │ └────────────────────────────────────────────────────────────────┘ │                    │  █
+                       │ │                                                                    │                    │  █
+                       │ │                                             [Cancel]  [Delete Bot] │                    │  █
+Account                │ └────────────────────────────────────────────────────────────────────┘                    │  █
+ Plans & Billing       │    │ ▸ Why am I asked?                                                                    │  █
+ Referrals             │    │ The live conversation is unavailable                                                 │  █
+ Keys and tokens       │    │ [Open task]                                                                          │  █
+ API                   │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Notifications      26 │    … 1 task needs approval · 1 working                                                       █
+ Account               │                                                                                              █
                        │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
  + Rent servers        │    │ Message the Bot                                                                      │  █
  Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

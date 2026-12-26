@@ -27,7 +27,7 @@ export const providerRoutes = {
   oauthStart: defineRoute({ method: 'POST', path: `${OA}/oauth`, scope: 'agent', realm: 'none', body: ['method'], idem: true, secret: true, codes: ['oauth_in_progress'], jobIdOn: ['oauth_in_progress'] }),
   oauthPoll: defineRoute({ method: 'GET', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none', secret: true }),
   oauthCancel: defineRoute({ method: 'DELETE', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none' }),
-  signOut: defineRoute({ method: 'DELETE', path: `${OA}/oauth`, scope: 'agent', realm: 'none' }),
+  signOut: defineRoute({ method: 'DELETE', path: PO, scope: 'agent', realm: 'none' }),
   // Not secret: the start sends nothing and answers a job id and OpenRouter's sign-in address, whose PKCE challenge is
   // public by design. A secret route's refusal is rebuilt without details, and the 409's job_id is what lets the Hub
   // follow a sign-in already waiting (oauth_in_progress).

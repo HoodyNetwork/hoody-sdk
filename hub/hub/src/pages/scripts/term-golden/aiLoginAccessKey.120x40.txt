@@ -28,13 +28,13 @@ Account                │      Daily digest  Read-only                  —    
  Plans & Billing       │      Writes a summary of the day.                                                            █
  Referrals             │      Order status  Read-only                  —                    /orders/:id              ⋯█
  Keys and tokens       │      Look up one order by its id.                                                            █
- API                   │      Weather lookup  Read-only                —                    /weather                 ⋯
- Notifications         │      Current weather for a city.
- Account               │
-                       │    cedar Turned off. Start it to see its scripts.
- + Rent servers        │
- Guide                 │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…
- Support               │
+ API                   │      Weather lookup  Read-only                —                    /weather                 ⋯█
+ Notifications         │      Current weather for a city.                                                             █
+ Account               │                                                                                              █
+                       │    cedar Turned off. Start it to see its scripts.                                            █
+ + Rent servers        │                                                                                              █
+ Guide                 │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…█
+ Support               │                                                                                              █
                        │  ▸ Advanced
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

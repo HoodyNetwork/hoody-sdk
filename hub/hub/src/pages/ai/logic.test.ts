@@ -54,13 +54,15 @@ import {
   tk,
   usable,
   usableOf,
+  onlyHoody,
   usedBy,
+  withPlans,
   type Account,
 } from './logic';
 import strings from './strings.en.json';
 import { errorText } from './words';
 import { failedUi } from './parts/outcome';
-import type { Catalogue, Defaults, Model, Outcome, ProviderStatus, Settled } from './types';
+import type { Catalogue, ClaudeCode, Defaults, Model, Outcome, ProviderStatus, Settled } from './types';
 
 const R1 = 'a'.repeat(24);
 const R2 = 'b'.repeat(24);
@@ -670,6 +672,32 @@ describe('accountsOf, actions and impact', () => {
     expect(usedBy(acc({ prefix: 'openai' }), d, bots)).toBe(2);
     expect(usedBy(acc({ prefix: 'anthropic' }), d, bots)).toBe(1);
     expect(usedBy(acc({ prefix: 'openai' }), null, null)).toBe(0);
+  });
+  const signedIn: ClaudeCode = { state: 'signed_in', enabled: true, selected: false, startable: true, inUse: false, loginVerified: true, setupUser: null, installHint: null, loginHint: null };
+  it("puts the person's own plans after Hoody AI, each with its state, and none while nobody is signed in to it", () => {
+    const out = { ...signedIn, state: 'signed_out' as const, startable: false };
+    const list = [acc({ id: 'hoody-ai' }), acc({ id: 'openai' })];
+    expect(withPlans(list, signedIn, null)?.map((a) => [a.id, a.ready])).toEqual([['hoody-ai', true], ['claude', true], ['openai', true]]);
+    expect(withPlans(list, out, signedIn)?.map((a) => a.id)).toEqual(['hoody-ai', 'antigravity', 'openai']);
+    expect(withPlans(list, { ...signedIn, enabled: false }, null)?.[1]?.plan?.state).toBe('setup');
+    expect(withPlans(list, { ...signedIn, state: 'outdated' }, null)?.[1]?.plan?.state).toBe('outdated');
+    expect(withPlans(list, { ...signedIn, state: 'sign_in_unknown' }, null)?.[1]?.plan?.state).toBe('unknown');
+    expect(withPlans(null, signedIn, null)).toBeNull();
+    // Its menu opens its own section; a Bot on the plan counts there, never on the default model's account.
+    const row = withPlans(list, signedIn, null)![1]!;
+    expect(actionsFor(row)).toEqual(['open']);
+    const d = defaults([{ name: 'bot', model: 'openai/gpt-5.5' }]);
+    const bots = [{ backend: 'acp', model: '' }, { backend: 'acp', delegated_agent: 'antigravity' }, {}];
+    expect(usedBy(row, d, bots)).toBe(1);
+    expect(usedBy(acc({ prefix: 'openai' }), d, bots)).toBe(1);
+  });
+  it('says only Hoody AI is connected when both plans answered too', () => {
+    const out = { ...signedIn, state: 'signed_out' as const };
+    const list = [acc({ id: 'hoody-ai' })];
+    expect(onlyHoody(list, out, out)).toBe(true);
+    expect(onlyHoody(list, { ...out, state: 'unknown' }, out)).toBe(false);
+    expect(onlyHoody(list, null, out)).toBe(false);
+    expect(onlyHoody(withPlans(list, signedIn, out), signedIn, out)).toBe(false);
   });
   it('botList and botRows read either envelope; botRows is null when a row cannot be read', () => {
     expect(botList({ items: [{ id: 'a' }, 3] })).toEqual([{ id: 'a' }]);

@@ -12,11 +12,11 @@
 On atlas ▾             │   A ada@hoody.email  2  │   Sent from Hoody                                                  █
  Programs              │   A work@ada.hoody.… 1  │                                                                    █
  Schedules             │   O orders@hoodymail.…  │                                                                    █
- Scripts               │                         │ ───────────────────────────────────────────────────────────────────
- Logs                  │                         │
- Tunnels               │                         │ Plus addressing                                            [■ on ]
- Notes                 │                         │ Add +anything before the @ (you+shop@…) and the email
- AI    Waiting for you │                         │ still reaches you, tagged so you can filter it.
+ Scripts               │                         │ ───────────────────────────────────────────────────────────────────█
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │ Plus addressing                                            [■ on ] █
+ Notes                 │                         │ Add +anything before the @ (you+shop@…) and the email              █
+ AI    Waiting for you │                         │ still reaches you, tagged so you can filter it.                    ▀
  VMs                   │                         │
                        │                         │
                        │                         │
@@ -25,16 +25,16 @@ On atlas ▾             │   A ada@hoody.email  2  │   Sent from Hoody      
                        │                         │ Model
                        │                         │ │ Choose a model ▾
 Account                │                         │ Pick a model first.
- Plans & Billing       │                         │ ───────────────────────────────────────────────────────────────────
+ Plans & Billing       │                         │
  Referrals             │                         │
- Keys and tokens       │                         │ Check new email                                            [□ off]
- API                   │                         │ Apply the rules below when mail arrives.
+ Keys and tokens       │                         │ ── Auto-reply ─────────────────────────────────────────────────────
+ API                   │                         │ ───────────────────────────────────────────────────────────────────
  Notifications      26 │                         │
- Account               │                         │ Rules for new email (unavailable)
-                       │                         │ │
- + Rent servers        │                         │
+ Account               │                         │ Reply automatically                                        [□ off]
+                       │                         │ Answer everyone who emails this mailbox with a message
+ + Rent servers        │                         │ you write.
  Guide                 │                         │
- Support             2 │                         │
-                       │                         │ Use plain words: keep, hold or mark as spam.
-hub.example.test       │                         │ ───────────────────────────────────────────────────────────────────
+ Support             2 │                         │ Never sent to mailing lists, automated mail or spam.
+                       │                         │
+hub.example.test       │                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

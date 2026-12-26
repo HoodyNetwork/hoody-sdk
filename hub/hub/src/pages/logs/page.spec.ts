@@ -1,6 +1,7 @@
 // Playwright: the logs page's flows on fixtures (run by hub:check --page logs).
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub } from '@app/e2e';
+import kitStrings from '@kit/strings.en.json';
 import strings from './strings.en.json';
 
 const rowAt = (list: Locator, n = 0) => list.getByRole('button').nth(n); // reason: the rows of one list share a role and have no unique name
@@ -298,8 +299,11 @@ test('an open row leads on to its computer and the other places it belongs to', 
   await gotoHub(page, '/logs?src=everything');
   await rowAt(page.getByRole('region', { name: strings.list })).click();
   await expect(page.getByRole('heading', { name: strings['det.group_request'], exact: true })).toBeVisible();
-  // A link to a page this load does not serve is hidden (there is no classic fallback); a served page is a Hub link.
-  const link = page.getByRole('group', { name: strings['act.group'] }).getByRole('button', { name: strings['lk.computer'] });
+  // A link to a page this load does not serve is hidden (there is no classic fallback); a served page is a Hub link. The
+  // places stand in the ⋯ menu of the open row's pane.
+  await page.getByRole('region', { name: kitStrings['listDetail.detail'] }).getByRole('button', { name: kitStrings['action.more'] }).click();
+  await expect(page.getByRole('menuitem', { name: strings['act.copy'] })).toBeVisible();
+  const link = page.getByRole('menuitem', { name: strings['lk.computer'] });
   if (await served(page, 'computers')) {
     await expect(link).toBeVisible();
     await link.click();
@@ -307,7 +311,7 @@ test('an open row leads on to its computer and the other places it belongs to', 
     await expect(page).not.toHaveURL(/view=/);
     await expect(navItem(page, 'computers')).toHaveAttribute('aria-current', 'page'); // the Computers page opened, not Not found
   } else {
-    await expect(page.getByRole('button', { name: strings['lk.computer'] })).toHaveCount(0);
+    await expect(link).toHaveCount(0);
   }
 });
 

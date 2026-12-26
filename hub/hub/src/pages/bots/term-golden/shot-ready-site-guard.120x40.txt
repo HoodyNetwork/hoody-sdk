@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots › Site Guard
+ Computers             │  Site Guard   Good first Bot    Not tested yet                                          + Add
+ Files                 │  Tells you when your website is down, and when it is back.
+▌Bots                  │
+ Email               3 │  ── What you get ────────────────────────────────────────────────────────────────────────────█
+ Domains               │                                                                                              █
+ Board                 │     Site Guard · Example message                                                             █
+ Demo                  │     shop.example is down since 03:10: the server does not answer.                            █
+ Vault                 │     I look again every 15 minutes and tell you when it is back.                              █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │  What it costs                                                                               █
+ Scripts               │   Two things can cost money: the AI, paid through the model you choose, and the computer it  █
+ Logs                  │   lives on, which has to stay on.                                                            █
+ Tunnels               │   The AI runs when there is news, and for one short line a week.                             █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── How it goes ─────────────────────────────────────────────────────────────────────────────█
+ VMs                   │  YOU ────────────────────────────────────────────────────────────────────────────────────────█
+                       │  01  Press Add and answer 1 question                                                         █
+                       │      Which website should I watch?                                                           █
+                       │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
+                       │      any time.                                                                               █
+                       │                                                                                              █
+                       │  SITE GUARD ─────────────────────────────────────────────────────────────────────────────────█
+Account                │  02  Looks every 15 minutes                                                                  █
+ Plans & Billing       │      Its own program does this, without AI.                                                  █
+ Referrals             │  03  Writes to you when something is wrong or new                                            ▀
+ Keys and tokens       │      In its chat on your Bots page, and in Telegram, Slack or Discord if you connect them.
+ API                   │      Writes to you by itself, usually at most 4 messages a day. Urgent news comes in
+ Notifications      26 │      addition.
+ Account               │
+                       │  ── Good to know ────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  What it may touch                               What it is told not to do
+ Support             2 │   Reads public web pages                         × Send anything to anyone but you
+                       │   Keeps files in its own folder                  × Sign in or fill in a form on the website
+hub.example.test       │  ◷ Runs on a timer, also while you are away      These are instructions, not locks. Nothing
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

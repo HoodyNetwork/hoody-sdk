@@ -1,13 +1,15 @@
 // Vitest: the Make with AI panel (Panel.tsx) against a fake DesignerSession, and its one entry (Entry.tsx) with the
 // compile-time flag turned on (vi.stubGlobal; every build sets __HUB_DESIGNER__ false).
 import { readFileSync } from 'node:fs';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { LOOK_NOTE_CODES, lookNoteLine, type LookNote } from '../look/contrast';
 import { ThemeDesignerEntry, type DesignerWiring } from './Entry';
-import { DesignerPanel, escDiscards, WISH_MAX } from './Panel';
+import { DesignerPanel, WISH_MAX } from './Panel';
+import { escDiscards, takeHeldPreview } from './PreviewBar';
 import type { KeepResult } from './apply';
-import type { ComputerChoice, DesignerSession, MessageOutcome, ModelChoice } from './session';
+import { NO_NEEDS_YOU, type ChatPlace, type ChatState, type ComputerChoice, type DesignerSession, type MessageOutcome, type ModelChoice, type Resumed } from './session';
 
 const MODELS: readonly ModelChoice[] = [
   { spec: 'acme/small', label: 'Small model', price: { in: 0.1, out: 0.2 } },
@@ -15,13 +17,16 @@ const MODELS: readonly ModelChoice[] = [
 ];
 const RUNNING: ComputerChoice = { id: 'c1', name: 'atlas', running: true };
 
+/** Every contrast note there is (look/contrast.ts): the card words each one. */
+const HARD_TO_READ: LookNote[] = LOOK_NOTE_CODES.map((code) => ({ code, path: '/look/colours/dark/ink', half: 'dark', ratio: 2.1 }));
+
 const CARD: MessageOutcome = {
   k: 'card',
   doc: { theme: 'dusk' },
   name: 'Dusk',
   reason: 'Calm colours for evenings.',
   summary: [{ key: 'cost.free' }],
-  notes: [{ code: 'empty-nav', path: '/nav' }],
+  notes: [{ code: 'empty-nav', path: '/nav' }, ...HARD_TO_READ],
   usage: { lines: [{ key: 'cost.provider', vars: { amount: '$0.01' } }] },
 };
 
@@ -30,6 +35,7 @@ interface Fake extends DesignerSession {
   cancel: Mock<() => void>;
   close: Mock<() => void>;
   changed: Mock<() => void>;
+  startOver: Mock<() => void>;
   /** The scope moved (as core's watch tells the real session). */
   moveScope(): void;
   /** The computer computer() answers from now on. */
@@ -52,6 +58,7 @@ function fakeSession(o: { models?: readonly ModelChoice[]; computer?: ComputerCh
     cancel: vi.fn<() => void>(),
     close: vi.fn<() => void>(),
     changed: vi.fn<() => void>(),
+    startOver: vi.fn<() => void>(),
     ...(o.start ? { start: o.start } : {}),
   };
 }
@@ -69,18 +76,23 @@ function setup(session: DesignerSession = fakeSession()) {
 async function pickAndWrite(user: ReturnType<typeof userEvent.setup>, wish = 'dark and calm') {
   await user.click(await screen.findByRole('button', { name: /Model/ }));
   await user.click(screen.getByRole('option', { name: 'Small model' }));
-  await user.type(screen.getByRole('textbox', { name: /What should it look like/ }), wish);
+  await user.type(screen.getByRole('textbox', { name: /What would you like to change/ }), wish);
 }
 
 async function sendAndAnswer(f: Fake, user: ReturnType<typeof userEvent.setup>, out: MessageOutcome) {
-  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.click(screen.getByRole('button', { name: 'Create draft' }));
   expect(f.sends).toHaveLength(1);
   await act(async () => { f.sends[0]!.resolve(out); });
 }
 
+const KEEP = 'Keep';
 const bar = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-designer-bar]');
 
-afterEach(() => {
+afterEach(async () => {
+  // A panel that goes leaves its preview drawing: the next test starts without it.
+  cleanup();
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { takeHeldPreview(); });
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -92,15 +104,15 @@ describe('the Make with AI panel', () => {
     expect(screen.getByText('Runs on atlas')).toBeTruthy();
     await pickAndWrite(user);
     expect(screen.getByText('Estimate: under $0.01')).toBeTruthy();
-    const box = screen.getByRole('textbox', { name: /What should it look like/ });
+    const box = screen.getByRole('textbox', { name: /What would you like to change/ });
     expect(box.getAttribute('maxlength')).toBe(String(WISH_MAX));
-    expect(isOff(screen.getByRole('button', { name: 'Send' }))).toBe(false);
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(false);
   });
 
   it('says when no model can make a theme, and Send stays off', async () => {
     setup(fakeSession({ models: [] }));
-    expect(await screen.findByText(/No model here can make a theme/)).toBeTruthy();
-    expect(isOff(screen.getByRole('button', { name: 'Send' }))).toBe(true);
+    expect(await screen.findByText(/No model on this computer can make a theme/)).toBeTruthy();
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
   });
 
   it('with no running computer: "Needs a running computer" and Send off', async () => {
@@ -111,9 +123,9 @@ describe('the Make with AI panel', () => {
     // A stopped computer's catalogue is not read: no model to pick.
     expect(screen.queryByRole('button', { name: /Model/ })).toBeNull();
     expect(models).not.toHaveBeenCalled();
-    await user.type(screen.getByRole('textbox', { name: /What should it look like/ }), 'dark and calm');
-    expect(isOff(screen.getByRole('button', { name: 'Send' }))).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.type(screen.getByRole('textbox', { name: /What would you like to change/ }), 'dark and calm');
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends).toHaveLength(0);
     setupClean();
     const g = fakeSession({ computer: null });
@@ -125,15 +137,19 @@ describe('the Make with AI panel', () => {
     const f = fakeSession();
     const { user, preview, end, keep } = setup(f);
     await pickAndWrite(user);
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends[0]).toMatchObject({ wish: 'dark and calm', spec: 'acme/small' });
-    expect(screen.getByRole('status', { name: /Working: \d+ s/ })).toBeTruthy();
+    // Heard once; the counting seconds are for the eye only.
+    expect(screen.getByRole('status', { name: 'Making your draft' })).toBeTruthy();
+    expect(screen.getByText(/Making your draft: \d+ s/).getAttribute('aria-hidden')).toBe('true');
     await act(async () => { f.sends[0]!.resolve(CARD); });
     const card = document.querySelector<HTMLElement>('[data-designer-card]')!;
     expect(within(card).getByText('Dusk')).toBeTruthy();
-    expect(within(card).getByText('Why: Calm colours for evenings.')).toBeTruthy();
+    expect(within(card).getByText('The model\'s explanation')).toBeTruthy();
+    expect(within(card).getByText('Calm colours for evenings.')).toBeTruthy();
     expect(within(card).getByText('Free')).toBeTruthy();
     expect(within(card).getByText('The menu is empty (/nav).')).toBeTruthy();
+    for (const n of HARD_TO_READ) expect(within(card).getByText(lookNoteLine(n))).toBeTruthy();
     expect(within(card).getByText('Cost: $0.01')).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
     expect(preview).toHaveBeenCalledWith(CARD.k === 'card' ? CARD.doc : null, expect.any(Function));
@@ -240,18 +256,19 @@ describe('the Make with AI panel', () => {
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await act(async () => { await user.click(within(bar()!).getByRole('button', { name: 'Keep' })); });
+    await act(async () => { await user.click(within(bar()!).getByRole('button', { name: KEEP })); });
     expect(keep).toHaveBeenCalledWith({ theme: 'dusk' });
     expect(end).not.toHaveBeenCalled();
     expect(bar()).toBeNull();
   });
 
   for (const [r, text, keepOff] of [
-    ['changed', /changed on another device/, false],
-    ['failed', /couldn't be saved/, false],
-    ['unknown', /couldn't tell whether the theme was saved/, true],
+    ['changed', /changed on another device meanwhile/, false],
+    ['failed', /Couldn't keep this theme/, false],
+    ['full', /no room for another theme/, false],
+    ['unknown', /couldn't confirm the save/, true],
   ] as const) {
-    it(`keep answers ${r}: the preview stays live with a line saying so; Keep ${keepOff ? 'stays off (never retried)' : 'tries again'}`, async () => {
+    it(`keep answers ${r}: the preview stays live with a line saying so; Keep ${keepOff ? 'is gone (never retried)' : 'tries again'}`, async () => {
       const f = fakeSession();
       const end = vi.fn();
       const keep = vi.fn(async (): Promise<KeepResult> => r);
@@ -260,15 +277,23 @@ describe('the Make with AI panel', () => {
       await pickAndWrite(user);
       await sendAndAnswer(f, user, CARD);
       await user.click(screen.getByRole('button', { name: 'Preview' }));
-      await act(async () => { await user.click(within(bar()!).getByRole('button', { name: 'Keep' })); });
+      await act(async () => { await user.click(within(bar()!).getByRole('button', { name: KEEP })); });
       expect(end).not.toHaveBeenCalled();
       expect(bar()).not.toBeNull();
       expect(within(bar()!).getByText(text)).toBeTruthy();
-      const k = within(bar()!).getByRole('button', { name: 'Keep' });
-      expect(isOff(k)).toBe(keepOff);
-      await act(async () => { await user.click(k); });
+      // Focus is still in the bar; where Keep is gone, on the button that leaves it.
+      expect(bar()!.contains(document.activeElement)).toBe(true);
+      if (keepOff) expect(document.activeElement).toBe(bar()!.querySelector('[data-designer-discard]'));
+      expect(within(bar()!).queryByRole('button', { name: KEEP })).toBeNull();
+      if (keepOff) {
+        expect(within(bar()!).queryByRole('button', { name: 'Try again' })).toBeNull();
+        expect(within(bar()!).getAllByRole('button')).toHaveLength(1);
+      } else {
+        await act(async () => { await user.click(within(bar()!).getByRole('button', { name: 'Try again' })); });
+      }
       expect(keep).toHaveBeenCalledTimes(keepOff ? 1 : 2);
-      await user.click(within(bar()!).getByRole('button', { name: 'Discard' }));
+      // Nothing that may have been saved is "discarded": the button then says only what it does.
+      await user.click(within(bar()!).getByRole('button', { name: keepOff ? 'End preview' : 'Discard' }));
       expect(end).toHaveBeenCalledTimes(1);
       expect(bar()).toBeNull();
     });
@@ -282,8 +307,9 @@ describe('the Make with AI panel', () => {
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await act(async () => { await user.click(within(bar()!).getByRole('button', { name: 'Keep' })); });
-    expect(isOff(within(bar()!).getByRole('button', { name: 'Keep' }))).toBe(true);
+    await act(async () => { await user.click(within(bar()!).getByRole('button', { name: KEEP })); });
+    expect(bar()!.querySelector('[data-designer-keep-note="unknown"]')).not.toBeNull();
+    expect(within(bar()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['End preview']);
   });
 
   it('no preview started (no shell registered): no bar, a line saying preview isn’t available', async () => {
@@ -324,8 +350,13 @@ describe('the Make with AI panel', () => {
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await user.click(within(bar()!).getByRole('button', { name: 'Keep' }));
-    expect(isOff(within(bar()!).getByRole('button', { name: 'Keep' }))).toBe(true);
+    await user.click(within(bar()!).getByRole('button', { name: KEEP }));
+    expect(isOff(within(bar()!).getByRole('button', { name: KEEP }))).toBe(true);
+    expect(within(bar()!).getByText('Saving')).toBeTruthy();
+    // Closing the panel would end the preview before the answer: it waits too.
+    expect(isOff(screen.getByRole('button', { name: 'Close' }))).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(f.close).not.toHaveBeenCalled();
     // The pending keep's Esc does nothing here and is left unhandled for anything else listening.
     const seen: boolean[] = [];
     const after = (e: KeyboardEvent) => { if (e.key === 'Escape') seen.push(e.defaultPrevented); };
@@ -394,15 +425,15 @@ describe('the Make with AI panel', () => {
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await user.click(within(bar()!).getByRole('button', { name: 'Keep' }));
+    await user.click(within(bar()!).getByRole('button', { name: KEEP }));
     act(() => f.moveScope());
     expect(bar()).toBeNull();
     // A new card in the new scope: its bar is not held by the old keep.
     await pickAndWrite(user, 'bright');
-    await act(async () => { await user.click(screen.getByRole('button', { name: 'Send' })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Create draft' })); });
     await act(async () => { f.sends[1]!.resolve(CARD); });
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    expect(isOff(within(bar()!).getByRole('button', { name: 'Keep' }))).toBe(false);
+    expect(isOff(within(bar()!).getByRole('button', { name: KEEP }))).toBe(false);
     // The old keep's late answer changes nothing in the new bar.
     await act(async () => { answer('changed'); });
     expect(bar()!.querySelector('[data-designer-keep-note]')).toBeNull();
@@ -425,10 +456,11 @@ describe('the Make with AI panel', () => {
     const f = fakeSession();
     const { user } = setup(f);
     await pickAndWrite(user);
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(f.cancel).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Cancelled. Nothing was kept.')).toBeTruthy();
+    // What Cancel cannot take back is said.
+    expect(screen.getByText('Cancelled. A request that had already started may still be charged.')).toBeTruthy();
     await act(async () => { f.sends[0]!.resolve(CARD); });
     expect(document.querySelector('[data-designer-card]')).toBeNull();
   });
@@ -447,17 +479,80 @@ describe('the Make with AI panel', () => {
     expect(g.close).toHaveBeenCalledTimes(1);
   });
 
-  it('closing during a preview ends the preview', async () => {
+  it('Close during a preview ends the preview', async () => {
     const f = fakeSession();
-    const { user, end, view } = setup(f);
+    const { user, end } = setup(f);
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    view.unmount();
-    await act(async () => { await Promise.resolve(); });
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(end).toHaveBeenCalledTimes(1);
     expect(f.close).toHaveBeenCalledTimes(1);
     expect(bar()).toBeNull();
+  });
+
+  describe('leaving the page during a preview', () => {
+    /** A preview drawing, and the panel gone with its page. */
+    async function left() {
+      const f = fakeSession();
+      const end = vi.fn();
+      const ended: Array<() => void> = [];
+      const preview = vi.fn((_doc: unknown, onEnded?: () => void) => { ended.push(onEnded!); return end; });
+      let answer!: (r: KeepResult) => void;
+      const keep = vi.fn((_doc: unknown) => new Promise<KeepResult>((r) => { answer = r; }));
+      const user = userEvent.setup();
+      const panel = (s: DesignerSession) => render(<DesignerPanel session={s} preview={preview} keep={keep} onClose={vi.fn()} />);
+      const view = panel(f);
+      await pickAndWrite(user);
+      await sendAndAnswer(f, user, CARD);
+      await user.click(screen.getByRole('button', { name: 'Preview' }));
+      expect(screen.getByRole('link', { name: 'See it on Home' }).getAttribute('href')).toContain('/home');
+      view.unmount();
+      await act(async () => { await Promise.resolve(); });
+      expect(f.close).toHaveBeenCalledTimes(1);
+      return { user, end, keep, panel, hubEnds: () => act(async () => { ended[0]!(); }), answer: (r: KeepResult) => act(async () => { answer(r); }) };
+    }
+    const inBar = (name: string) => within(bar()!).getByRole('button', { name });
+
+    it('leaves it drawing with its bar; Discard there ends it', async () => {
+      const { user, end } = await left();
+      expect(end).not.toHaveBeenCalled();
+      expect(bar()!.contains(document.activeElement)).toBe(false);
+      await user.click(inBar('Discard'));
+      expect(end).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(bar()).toBeNull());
+    });
+    it('Keep there says how it went, and goes once it is kept', async () => {
+      const { user, end, keep, answer } = await left();
+      await user.click(inBar(KEEP));
+      expect(within(bar()!).getByText('Saving')).toBeTruthy();
+      await answer('failed');
+      expect(bar()!.querySelector('[data-designer-keep-note="failed"]')).not.toBeNull();
+      await user.click(inBar('Try again'));
+      await answer('kept');
+      expect(keep).toHaveBeenCalledTimes(2);
+      expect(end).not.toHaveBeenCalled();
+      await waitFor(() => expect(bar()).toBeNull());
+    });
+    it('the Hub ending it takes the bar away', async () => {
+      const { hubEnds, end } = await left();
+      await hubEnds();
+      expect(end).not.toHaveBeenCalled();
+      await waitFor(() => expect(bar()).toBeNull());
+    });
+    it('the panel opened again takes it back, a save still out included', async () => {
+      const { user, end, panel, answer, hubEnds } = await left();
+      await user.click(inBar(KEEP));
+      panel(fakeSession());
+      await act(async () => { await Promise.resolve(); });
+      expect(document.querySelectorAll('[data-designer-bar]')).toHaveLength(1);
+      expect(within(bar()!).getByText('Saving')).toBeTruthy();
+      await answer('changed');
+      expect(bar()!.querySelector('[data-designer-keep-note="changed"]')).not.toBeNull();
+      await hubEnds();
+      expect(bar()).toBeNull();
+      expect(end).not.toHaveBeenCalled();
+    });
   });
 
   it('an end outcome shows its text and usage', async () => {
@@ -479,6 +574,27 @@ describe('the Make with AI panel', () => {
     expect(document.querySelector('[data-designer-end]')).toBeNull();
   });
 
+  it('summary lines name pages, screens and values in words, and counts pick their plural', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, {
+      ...(CARD as Extract<MessageOutcome, { k: 'card' }>),
+      summary: [
+        { key: 'summary.variant', vars: { where: '#where.home.main-dashboard', value: '#variant.grid' } },
+        { key: 'summary.moved', vars: { where: '#where.programs.running-main-detail', count: '1' } },
+        { key: 'summary.moved', vars: { where: '#where.programs.running-main-detail', count: '3' } },
+        { key: 'summary.view', vars: { page: '#page.mailx', value: '#view.mailx.inbox' } },
+      ],
+    });
+    const card = document.querySelector<HTMLElement>('[data-designer-card]')!;
+    expect(within(card).getByText('Home: cards in a dense grid')).toBeTruthy();
+    expect(within(card).getByText('An open program: one part moved')).toBeTruthy();
+    expect(within(card).getByText('An open program: 3 parts moved')).toBeTruthy();
+    // A name the table lacks shows the id, never the key or a "#".
+    expect(within(card).getByText('mailx opens on inbox')).toBeTruthy();
+  });
+
   it('a planted <b>x</b> name and reason render as literal text, never as markup', async () => {
     const f = fakeSession();
     const { user } = setup(f);
@@ -487,10 +603,10 @@ describe('the Make with AI panel', () => {
     const card = document.querySelector<HTMLElement>('[data-designer-card]')!;
     expect(card.querySelector('b, img')).toBeNull();
     expect(within(card).getByText('<b>x</b>')).toBeTruthy();
-    expect(within(card).getByText('Why: <img src=x onerror=alert(1)>')).toBeTruthy();
+    expect(within(card).getByText('<img src=x onerror=alert(1)>')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     expect(bar()!.querySelector('b')).toBeNull();
-    expect(bar()!.textContent).toContain('Previewing <b>x</b>.');
+    expect(bar()!.textContent).toContain('Previewing <b>x</b>');
   });
 
   it('with a "no nav" preview the Keep/Discard bar stays in the top layer, outside the shell root, and works', async () => {
@@ -547,7 +663,7 @@ describe('the bar says what a preview pauses', () => {
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     const paused = bar()!.querySelector('[data-designer-paused]');
-    expect(paused?.textContent).toBe('The sidebar toggle and the light and dark theme pick are paused until you keep or discard it.');
+    expect(paused?.textContent).toBe('Esc discards it. The sidebar toggle and the light and dark theme pick are paused meanwhile.');
   });
 });
 
@@ -565,18 +681,18 @@ describe('the panel across scopes, starts and uncertain keeps', () => {
     await waitFor(() => expect(models).toHaveBeenCalledTimes(2));
     // The model is picked again and a new wish written in the new scope before anything can be sent: the old wish is
     // gone from the box, so it is never sent to the new scope.
-    expect(isOff(screen.getByRole('button', { name: 'Send' }))).toBe(true);
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
     await user.click(await screen.findByRole('button', { name: /Model/ }));
     await user.click(screen.getByRole('option', { name: 'Small model' }));
-    expect(isOff(screen.getByRole('button', { name: 'Send' }))).toBe(true);
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
     // A message in flight at the change: the busy state goes and its late answer is not shown.
     await user.type(screen.getByRole('textbox'), 'a new wish');
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends[1]!.wish).toBe('a new wish');
-    expect(screen.getByRole('status', { name: /Working/ })).toBeTruthy();
+    expect(screen.getByRole('status', { name: /Making your draft/ })).toBeTruthy();
     act(() => f.moveScope());
-    expect(screen.queryByRole('status', { name: /Working/ })).toBeNull();
+    expect(screen.queryByRole('status', { name: /Making your draft/ })).toBeNull();
     await act(async () => { f.sends[1]!.resolve(CARD); });
     expect(document.querySelector('[data-designer-card]')).toBeNull();
   });
@@ -622,15 +738,388 @@ describe('the panel across scopes, starts and uncertain keeps', () => {
     await pickAndWrite(user);
     await sendAndAnswer(f, user, CARD);
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await user.click(within(bar()!).getByRole('button', { name: 'Keep' }));
-    await waitFor(() => expect(isOff(within(bar()!).getByRole('button', { name: 'Keep' }))).toBe(true));
-    await user.click(within(bar()!).getByRole('button', { name: 'Discard' }));
+    await user.click(within(bar()!).getByRole('button', { name: KEEP }));
+    await user.click(await within(bar()!).findByRole('button', { name: 'End preview' }));
     expect(bar()).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    expect(isOff(within(bar()!).getByRole('button', { name: 'Keep' }))).toBe(true);
     expect(bar()!.querySelector('[data-designer-keep-note="unknown"]')).not.toBeNull();
-    await user.click(within(bar()!).getByRole('button', { name: 'Keep' }));
+    expect(within(bar()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['End preview']);
     expect(keep).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the panel says what it is about and offers the way on', () => {
+  const asked = () => document.querySelector('[data-designer-asked]')?.textContent;
+
+  it('an answer names the wish it is for, whatever the box holds by then', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    await pickAndWrite(user, 'dark and calm');
+    await sendAndAnswer(f, user, CARD);
+    await user.type(screen.getByRole('textbox'), ' with more space');
+    expect(asked()).toBe('You asked: dark and calm');
+  });
+
+  it('with a draft on screen the next message refines it; Start over drops the draft, the wish and the conversation', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    expect(document.querySelector('[data-designer-start-over]')).toBeNull();
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, CARD);
+    expect(screen.queryByRole('button', { name: 'Create draft' })).toBeNull();
+    expect(isOff(screen.getByRole('button', { name: 'Refine draft' }))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(f.startOver).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-designer-card]')).toBeNull();
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
+    // The model stays picked: only a wish is missing.
+    await user.type(screen.getByRole('textbox'), 'bright');
+    expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(false);
+  });
+
+  it('after a refine that was cancelled the conversation goes on: Refine stays its name, and Start over stays offered', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, CARD);
+    await user.click(screen.getByRole('button', { name: 'Refine draft' }));
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull(); // while it works: Cancel
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.querySelector('[data-designer-card]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refine draft' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(f.startOver).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+  });
+
+  it('a button that goes away when pressed leaves focus in the panel; a preview that ends leaves it on Preview', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    const panel = document.querySelector<HTMLElement>('[data-designer-panel]')!;
+    const inPanel = () => waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    await pickAndWrite(user);
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+    await inPanel();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await inPanel();
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+    await act(async () => { f.sends[1]!.resolve(CARD); });
+    for (const how of ['Discard', KEEP]) {
+      await user.click(screen.getByRole('button', { name: 'Preview' }));
+      await act(async () => { await user.click(within(bar()!).getByRole('button', { name: how })); });
+      expect(bar(), how).toBeNull();
+      await waitFor(() => expect(document.activeElement, how).toBe(screen.getByRole('button', { name: 'Preview' })));
+    }
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await inPanel();
+  });
+
+  it('one status line, always there, says when the draft is ready and when the theme is saved', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    const said = document.querySelector<HTMLElement>('[data-designer-said]')!;
+    expect(said.getAttribute('role')).toBe('status');
+    expect(said.textContent).toBe('');
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, CARD);
+    expect(said.textContent).toBe('Your draft is ready.');
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(said.textContent).toBe('');
+    await act(async () => { await user.click(within(bar()!).getByRole('button', { name: KEEP })); });
+    expect(said.textContent).toBe('Saved to your account.');
+    expect(document.querySelector('[data-designer-said]')).toBe(said);
+  });
+
+  it('the Hub ending a preview while it is being saved: the panel is free again, and the late answer changes nothing', async () => {
+    const f = fakeSession();
+    let answer!: (r: KeepResult) => void, hubEnds: (() => void) | undefined;
+    const user = userEvent.setup();
+    render(<DesignerPanel session={f} preview={(_d, onEnded) => { hubEnds = onEnded; return vi.fn(); }} keep={() => new Promise<KeepResult>((r) => { answer = r; })} onClose={vi.fn()} />);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, CARD);
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await user.click(within(bar()!).getByRole('button', { name: KEEP }));
+    expect(isOff(screen.getByRole('button', { name: 'Close' }))).toBe(true);
+    act(() => hubEnds?.());
+    expect(bar()).toBeNull();
+    expect(isOff(screen.getByRole('button', { name: 'Close' }))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await act(async () => { answer('failed'); });
+    expect(bar()!.querySelector('[data-designer-keep-note]')).toBeNull();
+    expect(isOff(within(bar()!).getByRole('button', { name: KEEP }))).toBe(false);
+  });
+
+  it('Start over waits while a preview is on', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, CARD);
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(isOff(screen.getByRole('button', { name: 'Start over' }))).toBe(true);
+  });
+
+  it('"compared with" lines head the lines after them; the model\'s own words follow, each in its own direction', async () => {
+    const f = fakeSession();
+    const { user } = setup(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, {
+      ...(CARD as Extract<MessageOutcome, { k: 'card' }>),
+      summary: [{ key: 'summary.shellOwn' }, { key: 'summary.against' }, { key: 'summary.variant', vars: { where: '#where.home.main-dashboard', value: '#variant.grid' } }],
+    });
+    const card = document.querySelector<HTMLElement>('[data-designer-card]')!;
+    expect(within(card).getByText('Compared with Hoody\'s standard layout').closest('li')).toBeNull();
+    const lists = [...card.querySelectorAll('ul')];
+    expect(lists[0]!.textContent).toBe('Where the menu and bars sit: changed');
+    expect(lists[1]!.textContent).toBe('Home: cards in a dense grid');
+    const reason = card.querySelector('[data-designer-reason]')!;
+    expect(reason.getAttribute('dir')).toBe('auto');
+    expect(card.querySelector('[data-designer-name]')!.getAttribute('dir')).toBe('auto');
+    expect(lists[1]!.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('models that could not be read: Check again reads them, with the wish kept', async () => {
+    const f = fakeSession();
+    const models = vi.spyOn(f, 'models').mockRejectedValueOnce(new Error('unread'));
+    const { user } = setup(f);
+    await user.type(screen.getByRole('textbox'), 'dark');
+    await screen.findByText('The models couldn\'t be loaded.');
+    await user.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByRole('button', { name: /Model/ })).toBeTruthy();
+    expect(models).toHaveBeenCalledTimes(2);
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('dark');
+  });
+
+  it('no usable model: the way to connect one, where the page gives it', async () => {
+    const onAiSettings = vi.fn();
+    const user = userEvent.setup();
+    render(<DesignerPanel session={fakeSession({ models: [] })} preview={() => null} keep={vi.fn()} onAiSettings={onAiSettings} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Connect a model' }));
+    expect(onAiSettings).toHaveBeenCalledTimes(1);
+    setupClean();
+    setup(fakeSession({ models: [] }));
+    expect(await screen.findByRole('button', { name: 'Check again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect a model' })).toBeNull();
+  });
+
+  for (const why of ['noModel', 'uncapped'] as const) {
+    it(`an answer that the picked model cannot be used (${why}) unpicks it and reads the models again`, async () => {
+      const f = fakeSession();
+      const models = vi.spyOn(f, 'models');
+      const { user } = setup(f);
+      await pickAndWrite(user);
+      await sendAndAnswer(f, user, { k: 'end', why, text: { key: `end.${why}` }, usage: { lines: [] } });
+      await waitFor(() => expect(models).toHaveBeenCalledTimes(2));
+      expect((await screen.findByRole('button', { name: /Model/ })).textContent).toContain('Pick a model');
+      expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
+    });
+  }
+
+  it('a Start that never makes it run stops saying "is starting" and is offered again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const start = vi.fn(async () => 'sent' as const);
+      setup(fakeSession({ computer: { id: 'c1', name: 'atlas', running: false, startable: true }, start }));
+      await act(async () => { screen.getByRole('button', { name: 'Start atlas' }).click(); });
+      expect(screen.getByText(/atlas is starting/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Start atlas' })).toBeNull();
+      await act(async () => { vi.advanceTimersByTime(110_000); });
+      expect(screen.getByText(/atlas is starting/)).toBeTruthy();
+      await act(async () => { vi.advanceTimersByTime(14_000); });
+      expect(screen.queryByText(/atlas is starting/)).toBeNull();
+      expect(screen.getByText(/atlas still isn't running/)).toBeTruthy();
+      await act(async () => { screen.getByRole('button', { name: 'Start atlas' }).click(); });
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/atlas is starting/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('the agent behind the panel', () => {
+  const NEW = { ...(CARD as Extract<MessageOutcome, { k: 'card' }>), show: true as const };
+  const PLACE: ChatPlace = { computer: 'atlas.aaaa', realm: 'global', sid: 's1', id: 'c1' };
+  /** A session that has a chat, and a last one to take up again. */
+  function chatting(o: { resumed?: Resumed | null } = {}) {
+    let chat: ChatState | null = null;
+    const heard = new Set<() => void>();
+    const look = vi.fn<(doc: unknown) => void>();
+    const f: Fake = Object.assign(fakeSession(), {
+      chat: () => chat,
+      onChat: (l: () => void) => { heard.add(l); return () => { heard.delete(l); }; },
+      resume: () => Promise.resolve(o.resumed ?? null),
+      look,
+    });
+    return { f, look, waits: (waits: ChatState['waits']) => act(() => { chat = { place: PLACE, running: true, waits }; for (const l of [...heard]) l(); }) };
+  }
+  function draw(f: Fake) {
+    const preview = vi.fn((_doc: unknown, _ended?: () => void) => vi.fn());
+    const keep = vi.fn(async () => 'kept' as const);
+    const user = userEvent.setup();
+    render(<DesignerPanel session={f} preview={preview} keep={keep} chatHref={(c) => `/ai/chat/${c.sid}`} onClose={vi.fn()} />);
+    return { user, preview, keep };
+  }
+
+  it('a new design is previewed at once, focus stays in the panel, and the next wish goes out while it draws', async () => {
+    const { f, look } = chatting();
+    const { user, preview } = draw(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, NEW);
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(look).toHaveBeenLastCalledWith((CARD as { doc: unknown }).doc);
+    expect(bar()).not.toBeNull();
+    expect(bar()!.contains(document.activeElement)).toBe(false);
+    expect(isOff(screen.getByRole('button', { name: 'Preview' }))).toBe(true);
+    await user.type(screen.getByRole('textbox'), ' and larger');
+    await user.click(screen.getByRole('button', { name: 'Refine draft' }));
+    expect(f.sends).toHaveLength(2);
+    expect(bar()).not.toBeNull();
+    await act(async () => { f.sends[1]!.resolve({ ...NEW, name: 'Larger', doc: { theme: 'larger' } }); });
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(bar()!.textContent).toContain('Larger');
+  });
+
+  it('the model a new chat takes here is picked already; the last chat\'s own model comes before it', async () => {
+    const models: readonly ModelChoice[] = [{ spec: 'acme/large', label: 'Large model', price: null }, { spec: 'claude-code', label: 'Claude Code', price: null, usual: true }];
+    const { f } = chatting();
+    const { user } = draw(Object.assign(f, { models: () => Promise.resolve(models) }));
+    await screen.findByRole('button', { name: /Claude Code/ });
+    await user.type(screen.getByRole('textbox'), 'my shop');
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+    expect(f.sends[0]!.spec).toBe('claude-code');
+    cleanup();
+    const again = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', running: false, outcome: Promise.resolve(NEW) } });
+    draw(Object.assign(again.f, { models: () => Promise.resolve(models) }));
+    expect(await screen.findByRole('button', { name: /Large model/ })).toBeTruthy();
+  });
+
+  it('a question or an approval is one line with the way to the chat', async () => {
+    const { f, waits } = chatting();
+    draw(f);
+    await screen.findByRole('button', { name: /Model/ });
+    expect(screen.queryByRole('link')).toBeNull();
+    waits('question');
+    expect(screen.getByText(/The agent has a question for you/).getAttribute('role')).toBe('status');
+    expect(screen.getByRole('link', { name: 'Open the chat' }).getAttribute('href')).toContain('/ai/chat/s1');
+    waits('approval');
+    expect(screen.getByText(/asks for your approval/)).toBeTruthy();
+    waits(null);
+    expect(document.querySelector('[data-designer-chat]')!.textContent).toBe('Open the chat');
+  });
+
+  it('opened again it shows the last design with its wish, and draws nothing by itself', async () => {
+    const { f } = chatting({ resumed: { wish: 'my shop', spec: 'acme/large', running: false, outcome: Promise.resolve(NEW) } });
+    const { preview } = draw(f);
+    expect(await screen.findByText('my shop')).toBeTruthy();
+    expect(screen.getByText('This is your last draft from this computer.')).toBeTruthy();
+    expect(preview).not.toHaveBeenCalled();
+    expect((await screen.findByRole('button', { name: /Model/ })).textContent).toContain('Large model');
+    expect(screen.getByRole('button', { name: 'Refine draft' })).toBeTruthy();
+  });
+
+  it('opened again while the agent works it says so until the design is there', async () => {
+    let done!: (o: MessageOutcome) => void;
+    const { f } = chatting({ resumed: { wish: 'my shop', spec: null, running: true, outcome: new Promise((r) => { done = r; }) } });
+    draw(f);
+    expect(await screen.findByRole('status', { name: 'Making your draft' })).toBeTruthy();
+    await act(async () => { done(NEW); });
+    expect(screen.queryByRole('status', { name: 'Making your draft' })).toBeNull();
+    expect(screen.getByText('Dusk')).toBeTruthy();
+  });
+
+  it('the card says what the agent answered, what it could not do and what is still to connect; a second design is a second card', async () => {
+    const { f, look } = chatting();
+    const { user, preview } = draw(f);
+    await pickAndWrite(user);
+    const other = { doc: { theme: 'wall' }, name: 'Wall', reason: '', summary: [], notes: [] };
+    await sendAndAnswer(f, user, { ...NEW, answer: 'Here it is.', cannot: ['No map.'], open: 2, others: [other] });
+    expect(document.querySelector('[data-designer-answer]')!.textContent).toBe('Here it is.');
+    expect(screen.getByText('No map.')).toBeTruthy();
+    expect(screen.getByText(/Data still to connect: 2/)).toBeTruthy();
+    const second = document.querySelectorAll<HTMLElement>('[data-designer-card]')[1]!;
+    await user.click(within(second).getByRole('button', { name: 'Preview' }));
+    expect(preview).toHaveBeenLastCalledWith(other.doc, expect.any(Function));
+    expect(look).toHaveBeenLastCalledWith(other.doc);
+  });
+
+  describe('what the design lacks, on the preview\'s bar', () => {
+    const lacks = () => bar()!.querySelector<HTMLElement>('[data-designer-notes]');
+    const shownIn = () => [...bar()!.querySelectorAll('li')].map((li) => li.textContent);
+
+    it('says how many; a press opens the sentences and Esc closes them before it discards', async () => {
+      const { f } = chatting();
+      const { user } = draw(f);
+      await pickAndWrite(user);
+      await sendAndAnswer(f, user, { ...NEW, cannot: ['No form for guests.', 'No button that deletes.'] });
+      expect(lacks()!.textContent).toBe('Missing: 2');
+      expect(lacks()!.getAttribute('aria-expanded')).toBe('false');
+      expect(shownIn()).toEqual([]);
+      await user.click(lacks()!);
+      expect(lacks()!.getAttribute('aria-expanded')).toBe('true');
+      expect(shownIn()).toEqual(['No form for guests.', 'No button that deletes.']);
+      within(bar()!).getByRole('region', { name: 'Missing: 2' }).focus();
+      await user.keyboard('{Escape}');
+      expect(shownIn()).toEqual([]);
+      expect(document.activeElement).toBe(lacks());
+      await user.keyboard('{Escape}');
+      expect(bar()).toBeNull();
+    });
+
+    it('a start page without "Needs you" is said on the card and in the bar, also once the panel is left; Keep stays on', async () => {
+      const LEAVES_OUT = 'This start page has no "Needs you". It won\'t tell you when a computer needs a look, a Bot is waiting for you or a change was not confirmed.';
+      const { f } = chatting();
+      const { user } = draw(f);
+      await pickAndWrite(user);
+      await sendAndAnswer(f, user, { ...NEW, notes: [{ code: NO_NEEDS_YOU, path: '/layout/pages/home' }], cannot: ['No map.'] });
+      expect(within(document.querySelector<HTMLElement>('[data-designer-card]')!).getByText(LEAVES_OUT)).toBeTruthy();
+      cleanup();
+      await act(async () => { await Promise.resolve(); });
+      expect(lacks()!.textContent).toBe('Missing: 2');
+      await user.click(lacks()!);
+      expect(bar()!.querySelector('[data-designer-no-needs]')!.textContent).toBe(LEAVES_OUT);
+      expect(shownIn()).toEqual(['No map.']);
+      expect(within(bar()!).getByText('What it couldn\'t do')).toBeTruthy();
+      expect(isOff(within(bar()!).getByRole('button', { name: KEEP }))).toBe(false);
+    });
+
+    it('goes along when the panel is left, and Keep is given the design alone', async () => {
+      const { f } = chatting();
+      const { user, keep } = draw(f);
+      await pickAndWrite(user);
+      await sendAndAnswer(f, user, { ...NEW, cannot: ['No map.'] });
+      cleanup();
+      await act(async () => { await Promise.resolve(); });
+      await user.click(lacks()!);
+      expect(shownIn()).toEqual(['No map.']);
+      await act(async () => { await user.click(within(bar()!).getByRole('button', { name: KEEP })); });
+      expect(keep).toHaveBeenCalledExactlyOnceWith((NEW as { doc: unknown }).doc);
+    });
+
+    it('another design in the bar shows its own, closed; one that lacks nothing has no button', async () => {
+      const { f } = chatting();
+      const { user } = draw(f);
+      await pickAndWrite(user);
+      const design = (name: string, cannot: string[]) => ({ doc: { theme: name }, name, reason: '', summary: [], notes: [], cannot });
+      await sendAndAnswer(f, user, { ...NEW, cannot: ['No map.'], others: [design('Wall', ['No form.', 'No sound.']), design('Whole', [])] });
+      await user.click(lacks()!);
+      const cards = document.querySelectorAll<HTMLElement>('[data-designer-card]');
+      await user.click(within(cards[1]!).getByRole('button', { name: 'Preview' }));
+      expect(lacks()!.textContent).toBe('Missing: 2');
+      expect(shownIn()).toEqual([]);
+      await user.click(within(cards[2]!).getByRole('button', { name: 'Preview' }));
+      expect(bar()).not.toBeNull();
+      expect(lacks()).toBeNull();
+    });
+  });
+
+  it('an end without a design shows the agent\'s own words below the line', async () => {
+    const { f } = chatting();
+    const { user } = draw(f);
+    await pickAndWrite(user);
+    await sendAndAnswer(f, user, { k: 'end', why: 'noDesign', text: { key: 'end.noDesign' }, answer: 'Which shop?', usage: { lines: [] } });
+    expect(screen.getByText('The agent answered without a new design.')).toBeTruthy();
+    expect(screen.getByText('Which shop?')).toBeTruthy();
   });
 });
 
@@ -653,11 +1142,13 @@ describe('the entry (flag on)', () => {
     render(<ThemeDesignerEntry wiring={w} />);
     await user.click(screen.getByRole('button', { name: 'Make with AI' }));
     expect(w.open).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Make a theme with AI')).toBeTruthy();
+    expect(await screen.findByText('Theme designer')).toBeTruthy();
+    // The pressed button is gone: focus went on into the panel, and comes back to the button on Close.
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-designer-panel]')));
     await user.click(screen.getByRole('button', { name: 'Close' }));
     // The panel closes it, and the entry closes what it opened (a second close of a session does nothing).
     await waitFor(() => expect(w.session.close).toHaveBeenCalled());
-    expect(screen.getByRole('button', { name: 'Make with AI' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Make with AI' }));
   });
 
   it('leaving the page closes the session the entry opened, whether or not the panel mounted', async () => {

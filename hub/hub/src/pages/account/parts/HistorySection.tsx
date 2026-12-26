@@ -167,7 +167,7 @@ export function HistorySection() {
         toolbarNote={q.capped ? <RowNote>{t('h.capped')}</RowNote> : undefined}
         fill={false}
         noViewMenu
-        empty={<EmptyState icon="lock" size={web ? 'compact' : 'sm'} title={t('h.none')} />}
+        empty={<EmptyState icon="history" size={web ? 'compact' : 'sm'} title={t('h.none')} />}
       />
       {q.moreError && <ErrorState size="sm" title={t('h.moreFailed')} error={q.moreError} onRetry={() => void q.refetch()} />}
     </>

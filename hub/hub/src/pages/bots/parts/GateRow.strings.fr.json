@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "A demandé votre accord",
+  "gateRow.question": "Vous a posé une question",
+  "gateRow.end.open": "Action requise",
+  "gateRow.end.gone": "N’est plus en attente",
+  "gateRow.end.approved": "Autorisé une fois",
+  "gateRow.end.allowed_session": "Autorisé pour cette session",
+  "gateRow.end.denied": "Refusé",
+  "gateRow.end.answered": "Réponse donnée",
+  "gateRow.end.auto_approved": "Autorisé par vos paramètres",
+  "gateRow.end.timed_out": "Pas de réponse à temps",
+  "gateRow.end.superseded": "Remplacé par un message plus récent"
+}

@@ -68,6 +68,18 @@ const attempts = new Map<string, Attempt>();
 /** Tests: forgets every kept attempt. */
 export function resetFileSettingAttempts(): void { attempts.clear(); }
 const holds = (s: SourceStore): boolean => { const p = s.view().save; return p === 'saving' || p === 'unsure'; };
+/** The place an attempt is kept for; null without a computer or a realm. */
+const scopeOf = (at: ReturnType<typeof capture>, realm: string | undefined, name: string): string | null => {
+  const p = at.target?.project?.id, k = at.target?.container?.id, r = realm ?? at.realm;
+  return p && k && r ? [at.account ?? '', p, k, r, name].join('\u0000') : null;
+};
+/** Whether a save of this agent's rows is out or unconfirmed. The fold over the rows opens for it: in the terminal a closed
+ *  fold builds nothing, so the rows could not say it themselves (onHeldChange). */
+export function fileSettingHeld(at: ReturnType<typeof capture>, realm: string | undefined, name: string): boolean {
+  const key = scopeOf(at, realm, name);
+  const kept = key === null ? undefined : attempts.get(key);
+  return kept !== undefined && holds(kept.store);
+}
 
 /** A field's limits as said in a problem, numbers in the Hub's language (read when shown, never at module load). The
  *  example is what the person would type, so it stays unformatted. */
@@ -116,10 +128,7 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
   const computer = useCurrentComputer();
   // The place the rows opened in. With no computer there is no place to keep an attempt for: the rows keep their own.
   const [opened] = useState(() => capture(computer));
-  const scope = useMemo(() => {
-    const p = opened.target?.project?.id, k = opened.target?.container?.id, r = realm ?? opened.realm;
-    return p && k && r ? [opened.account ?? '', p, k, r, name].join('\u0000') : null;
-  }, [opened, realm, name]);
+  const scope = useMemo(() => scopeOf(opened, realm, name), [opened, realm, name]);
   // Every call goes to that place, never to the computer shown at the call: a Check again after a switch reads the file the save went to.
   // (The realm stays the given one, or the context's at the call, as before: only the computer was ever taken from the wrong place.)
   const api = useMemo(() => given ?? agentSourceApi(name, { ...(opened.target ? { target: opened.target } : {}), ...(realm ? { realm } : {}) }), [given, name, realm, opened]);

@@ -51,6 +51,34 @@ describe('kit Tooltip lines', () => {
     expect(tip).toHaveTextContent('Save the draft');
   });
 
+  it('isolate: every line is set in its own direction, one line or more; without it none is', async () => {
+    await mount(
+      <>
+        <Tooltip content="مختبر دنفر" lines={['Denver']} isolate>
+          <Button>Two</Button>
+        </Tooltip>
+        <Tooltip content="מעבדה" isolate>
+          <Button>One</Button>
+        </Tooltip>
+        <Tooltip content="Save the draft" lines={['Ctrl S']}>
+          <Button>Words</Button>
+        </Tooltip>
+      </>,
+    );
+    const isolated = async () => {
+      await userEvent.tab();
+      const name = document.activeElement?.textContent;
+      return waitFor(() => {
+        const tip = screen.getByRole('tooltip');
+        expect(document.activeElement).toHaveAttribute('aria-describedby', tip.id);
+        return [name, [...tip.querySelectorAll('bdi')].map((b) => b.textContent)];
+      });
+    };
+    expect(await isolated()).toEqual(['Two', ['مختبر دنفر', 'Denver']]);
+    expect(await isolated()).toEqual(['One', ['מעבדה']]);
+    expect(await isolated()).toEqual(['Words', []]);
+  });
+
   it('a React Aria Link is a trigger: keyboard focus shows its tip', async () => {
     await mount(
       <Tooltip content="Computers" lines={['3 running']} placement="end">

@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} Bot은 아직 어느 피드에도 없어요",
+  "noneBody": "피드가 있으면, 여기서 대화하는 동안 Bot이 작은 질문을 해요. 답을 누르면 그 답이 초안이 돼요.",
+  "start": "{{bot}} Bot으로 피드 시작하기",
+  "startNew": "{{bot}} Bot으로 새 피드 시작하기",
+  "begin": "시작",
+  "newFeed": "새 피드",
+  "newHelp": "{{bot}} Bot이 질문해요",
+  "putTitle": "{{bot}} Bot을 피드에 넣기",
+  "put": "넣기",
+  "putName": "{{bot}} Bot을 {{feed}} 피드에 넣기",
+  "with": "함께하는 Bot: {{bots}}",
+  "visitors": "{{bot}} Bot은 피드에 넣을 수 없어요",
+  "visitorsBody": "이 Bot은 방문자가 켜져 있어서, 방문자들이 내 대화 하나를 함께 쓰게 돼요. 나만 쓰는 Bot만 피드에 넣을 수 있어요.",
+  "notStarted": "{{feed}} 피드는 아직 시작하지 않았어요",
+  "notStartedBody": "“시작”을 누르기 전까지는 비용이 들지 않아요. 무엇을 하는지, 비용을 누가 내는지는 피드 페이지에 나와 있어요.",
+  "openFeed": "{{feed}} 피드 열기",
+  "backTo": "{{feed}} 피드로 돌아가기",
+  "openPage": "피드 열기"
+}

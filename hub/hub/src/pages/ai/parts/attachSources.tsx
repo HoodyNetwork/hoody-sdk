@@ -88,7 +88,7 @@ export function useAttachSources({ chat, refused, at, textRoom, imageRoom = A.IM
     };
     return [
       { id: 'computer', label: t('conv.add.computer'), icon: 'computer', opens: true, description: t('conv.add.computer.desc'), ...off(refused), onAction: () => open('computer') },
-      { id: 'notes', label: t('conv.add.notes'), icon: 'notes', opens: true, description: t('conv.add.notes.desc'), ...off(refused || full), onAction: () => open('notes') },
+      { id: 'notes', label: t('conv.add.notes'), icon: 'kit-notes', opens: true, description: t('conv.add.notes.desc'), ...off(refused || full), onAction: () => open('notes') },
       // A web page, read by the chat's own computer (attachUrl.ts): there is none to read it with while that computer is not shown.
       { id: 'url', label: t('conv.add.url'), icon: 'globe', opens: true, description: t('conv.add.url.desc'), ...off(refused || (at ? '' : t('conv.add.url.noComputer'))), onAction: () => open('url') },
       // A mention is text in the draft, so it is offered whether or not the chat takes files now.

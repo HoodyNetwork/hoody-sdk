@@ -3,6 +3,7 @@
  ada.example.test  ✗ Paused                                  [⋯]  [↻ Check now]
  │ ! This domain is paused while Hoody support reviews it. Its Contact support
  │   addresses can't receive or send email for now.
+ ── Setup steps ──────────────────────────────────────────────────────────────█
   ✓  Prove it's yours                                                    Found█
   ✓  Sign email                                                        2 found█
   ✓  Receive email                                                     2 found█
@@ -18,7 +19,6 @@
  Deliver to                      │ ada@hoody.email ▾                          █
  Receives mail for names                                                      █
  without their own address.                                                   █
-                                                                              █
- Accept any name on this domain (catch-all)                           [□ off] █
- Catch-all is off while this domain is paused.
+
+ Accept any name on this domain (catch-all)                           [□ off]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

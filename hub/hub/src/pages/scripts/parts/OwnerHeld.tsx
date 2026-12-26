@@ -8,7 +8,7 @@
 // One line in the notice, as its slot takes: the shared sign-in's outcomes are said here in a sentence each. The unknown-outcome rule is the hook's: a
 // sign-in that may have gone through is never called failed and never sent again (only Check again, which reads).
 // Nothing here polls: a read goes only on a press.
-import { Band, Button, TextButton, useStrings } from '@kit';
+import { Band, Button, RestartLine, TextButton, useStrings } from '@kit';
 import { agentLoginOf, capture, refreshFresh, sourceReads } from '@core';
 import { useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { useMemo } from 'react';
@@ -36,7 +36,7 @@ export function OwnerHeld({ comp, onChanged, old = false }: { comp: CompScripts;
     void onChanged();
     return f.state === 'fresh' && f.answers.length > 0 && f.answers.every((a) => agentLoginOf(a.data, capture().account) === 'ready');
   });
-  const rest = old ? <Band size="table">{t('notice.old')}</Band> : null;
+  const rest = old ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : null;
   if (comp.instances !== null) return rest;
   const computer = comp.name;
   const error = comp.ownerRead?.k === 'failed' ? comp.ownerRead.error : undefined;

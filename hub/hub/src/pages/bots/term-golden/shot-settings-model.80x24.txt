@@ -1,24 +1,18 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Settings sections                                                 Model ▾  █
-                                                                              █
-                                                                              █
-   ── Model ────────────────────────────────────────────────────────────────  █
-   Choose a model or use an account on this computer. Account changes apply   █
-   when the conversation restarts.                                            █
-   ┌───────────────────────────────────────────────────────────────────────┐  █
-   │                                                                       │  █
-   │         Current                                 Hoody AI · Included   │  ▀
-   │         Hoody Free ▂▄___                                              │
-   │                                                                       │
-   └───────────────────────────────────────────────────────────────────────┘
 
-   │ ▸ Do the Bot's helpers use this model?             [Helpers' models ›]
+   Settings sections                                                  Model ▾
 
-   Ready to use                                               Showing 5 of 5
 
-   │ / Search models and providers
+   ── Model ─────────────────────────────────────────────────────────────────
+   What your Bot thinks with when it answers you. A pick is saved at once
+   and counts from the next conversation.
+   (•) Hoody Free  Included
+   ( ) Claude  Your Claude plan
+   ( ) Gemini  Your Google account
+   ( ) ChatGPT  Your ChatGPT account
+   More models
 
-    ( ) Agent's default
+   Its helpers use this model too. Change in Helpers
+   ▸ Which model should I pick?

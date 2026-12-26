@@ -52,7 +52,7 @@ async function open(pages: readonly unknown[], data: ShellData, onOpenChange: (o
 }
 
 // React Aria draws the list's empty state inside an element of the menuitem role: it is not a row.
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => x !== 'No matching commands.');
+const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
 const retype = async (text: string) => {
   await userEvent.clear(screen.getByRole('searchbox'));
   await userEvent.keyboard(text);

@@ -24,7 +24,7 @@ const steps = {
 /** Keep the heading and rail entry out of the installed app too. */
 export function watchInstallSection(show: (section: SettingsSection | null) => void) {
   const section = {
-    id: 'app', title: t('account'), description: t('accountLead'), content: <InstallApp placement="account" />,
+    id: 'app', title: t('account'), icon: 'download' as const, description: t('accountLead'), content: <InstallApp placement="account" />,
   };
   const update = () => show(readInstall().path.kind === 'hidden' ? null : section);
   update();

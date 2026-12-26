@@ -54,6 +54,12 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   const shell = useShellData();
   const go = useGo();
   const [open, setOpen] = useState(false);
+  // Opened by "Use your own account" (the speed card): the chooser then starts at the account cards.
+  const [atAccounts, setAtAccounts] = useState(false);
+  const openChooser = (accounts: boolean) => {
+    setAtAccounts(accounts);
+    setOpen(true);
+  };
   const [busy, setBusy] = useState(false);
   const [ui, setUi] = useState<RowUi | null>(null);
   // The held change of this agent here (any page's, any earlier mount's), and the one a Check again found not there yet.
@@ -139,20 +145,20 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
     <>
       <SettingRow
         label={t('ov.model')}
-        help={t(agent.model ? 'model.ownHelp' : 'model.inheritHelp')}
+        help={t(!agent.model ? 'model.inheritHelp' : agent.productOwned ? 'model.ownedHelp' : 'model.ownHelp')}
         outcome={shown ? heldOut : ui?.out}
         // noDetails: the flow's answer is already in words (failedUi, pendingUi or the page's own sentence); no rejection is kept.
         detail={shown ? heldWords : (ui?.detail ?? ui?.out.message)}
         onCheck={shown ? check : undefined}
         onStop={onStop}
         actions={
-          <Button size="sm" variant="secondary" isDisabled={!canChange} busy={busy} onPress={() => setOpen(true)}>
+          <Button size="sm" variant="secondary" isDisabled={!canChange} busy={busy} onPress={() => openChooser(false)}>
             {t('model.change')}
           </Button>
         }
       >
         {/* The spec is an id, shown in code type as the overview showed it (a data leaf, never explanation text). */}
-        {agent.model ? <Row gap={1}><code>{idText(agent.model)}</code><SpeedBars spec={agent.model} onOwn={canChange ? () => setOpen(true) : undefined} /></Row> : t('ov.modelInherits')}
+        {agent.model ? <Row gap={1}><code>{idText(agent.model)}</code><SpeedBars spec={agent.model} onOwn={canChange ? () => openChooser(true) : undefined} /></Row> : t('ov.modelInherits')}
       </SettingRow>
       <Drawer
         resizeKey="ai-agent-model"
@@ -174,6 +180,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
             rules={rules}
             purpose="default"
             offer={{ endpoint: false, claude: false }}
+            startAt={atAccounts ? 'accounts' : undefined}
             accounts={{
               ...accounts,
               // The agent pin accepts only { model }. Account-backed replies belong to a chat with this agent.

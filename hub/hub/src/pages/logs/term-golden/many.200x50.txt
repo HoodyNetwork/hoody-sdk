@@ -10,7 +10,7 @@
  Vault                 │  Files failed 40 times ✗ Failed                                                                                                                                            [⋯]
                        │  Agent: 9 problems ! Problem                                                                                                                                               [⋯]
 On atlas ▾             │  Screen: 9 problems ! Problem                                                                                                                                              [⋯]
- Programs              │  16 more kinds
+ Programs              │  [16 more kinds]
  Schedules             │
  Scripts               │    Time     Result              From    What happened                                                                                               Visitor              Took
 ▌Logs                  │    ── Today ──                                                                                                                                                               █

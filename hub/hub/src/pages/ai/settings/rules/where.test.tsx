@@ -64,8 +64,8 @@ describe('where agents may work, read only', () => {
 
   it('no folder (the Realm scope) reads nothing and asks for a folder, with no read-only note (nothing is shown to be read only)', async () => {
     await show(null, { realm: 'global' });
-    expect(await screen.findByText(strings['where.noFolder.title'])).toBeInTheDocument();
-    expect(screen.getByText(strings['where.noFolder.body'])).toBeInTheDocument();
+    // One line in the card, not a card-high empty state.
+    expect(await screen.findByText(strings['where.noFolder.body'])).toBeInTheDocument();
     expect(screen.queryByText(strings['where.readOnly'])).toBeNull();
     expect(sent).toHaveLength(0);
   });

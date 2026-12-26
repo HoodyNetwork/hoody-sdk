@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Schedules                                           [Use with your agent]  [⋯]
+ No schedules found so far on atlas
+ Web-request schedules are paused because the Curl program on this computer is
+ stopped.
+ Start it
+ · No schedules found
+    + New schedule
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

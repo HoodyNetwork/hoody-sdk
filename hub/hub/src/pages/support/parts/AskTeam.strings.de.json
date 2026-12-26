@@ -1,0 +1,7 @@
+{
+  "open": "Frag das Team",
+  "label": "Wobei brauchst du Hilfe?",
+  "withPage": "Wird mitgeschickt: diese Seite ({{page}}). Füge nie Passwörter, Schlüssel oder Token ein.",
+  "withComputer": "Wird mitgeschickt: diese Seite ({{page}}) und der Name deines Computers ({{computer}}). Füge nie Passwörter, Schlüssel oder Token ein.",
+  "sent": "Gesendet. Wir antworten unter „Support“."
+}

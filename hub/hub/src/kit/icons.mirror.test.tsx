@@ -35,6 +35,13 @@ describe('icon mirroring has one owner', () => {
     // These selectors target a standalone SVG or flip a frame and restore its content together.
     const art = new Set([
       'ask/Ask.module.css: .promptFrame:dir(rtl), .prompts:dir(rtl) > *',
+      'kit/agent/LiveMark.module.css: .mark:dir(rtl) > .track',
+      // A drawing that reads from here to there; one with the Bot in it never turns (Drawing.test.tsx).
+      'kit/drawings/Drawing.module.css: .drawing[data-drawing-mirror]:dir(rtl)',
+      // The clock and the prompt in it turn back in their own place: they read the same in every language.
+      'kit/drawings/Drawing.module.css: .drawing[data-drawing-mirror]:dir(rtl) .keep',
+      // A chart's lines, bars and dots, which run from the reading start; no Icon and no word is in the drawing (Chart.tsx).
+      'kit/widgets/Chart.module.css: .draw:dir(rtl)',
       'pages/ai/new/NewChat.module.css: .suggestions > li:dir(rtl), .sug:dir(rtl), .sugDaily:dir(rtl)',
       'pages/billing/parts/Funds.module.css: .plateFrame:dir(rtl) > svg',
       'pages/bots/parts/pane.module.css: .botMark:dir(rtl)',

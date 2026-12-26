@@ -1,6 +1,6 @@
-// On a short page the page's questions sit at the bottom of the scroll area, in
-// flow: the layout's column fills the area and the free space goes above the questions (margin-block-start: auto). No
-// sticky bar; a long page is unchanged, the questions 24 px under the content. Through every layout that holds them:
+// The page's questions are its last block, closed to one row. On a short page the row sits at the bottom edge of the
+// scroll area, in flow: the layout's column fills the area and the free space goes above it (margin-block-start: auto).
+// No sticky bar; on a long page the row stands 24 px under the content. Through every layout that holds them:
 // DashboardPage (the gallery `/_kit?layout=faq`), TablePage (/files, /computers), DetailPage (/billing, /referrals; no page draws a facts rail beside its questions,
 // referrals/levels.test.tsx, so there is no tall-rail or facts-above case) and the
 // ListDetailPage list pane (/vault, /support), at 1440 with a fine pointer and at 390 with a coarse one. A tall viewport
@@ -71,9 +71,11 @@ async function open(page: Page, path: string) {
 const short = async (page: Page, path: string, shot: string) => {
   await open(page, path);
   const f = await fit(page);
-  expect(f.overflow, `${path} is short here: its scroll area does not scroll`).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-faq-title]'), `${path}: the questions start closed`).toHaveAttribute('aria-expanded', 'false');
+  // (A phone's list page may still scroll by the action button's room, so the scroll length says nothing here.)
   expect(Math.abs(f.gap - f.below), `${path}: the questions end at the scroll area's bottom (gap ${f.gap}, kept ${f.below})`).toBeLessThanOrEqual(1);
-  expect(f.above, `${path}: the free space sits above the questions, more than the 24 px gap`).toBeGreaterThan(32);
+  // A list that fills its pane keeps 16 px over the row; a detail's body takes the free height into its own (empty) end.
+  expect(f.above, `${path}: the questions stand clear of what is above them`).toBeGreaterThanOrEqual(15);
   // Against what the reader sees: the bottom bar's or the action button's top at 390, the window's bottom otherwise. The
   // questions end above it, and no further above it than what their boxes keep under them plus the action button's room
   // the shell keeps on a phone.
@@ -87,7 +89,7 @@ const long = async (page: Page, path: string, shot: string) => {
   await open(page, path);
   const f = await fit(page);
   expect(f.overflow, `${path} is long here: its scroll area scrolls`).toBeGreaterThan(1);
-  expect(Math.abs(f.above - 24), `${path}: the questions follow the content 24 px under it, as before (${f.above})`).toBeLessThanOrEqual(1);
+  expect(Math.abs(f.above - 24), `${path}: the questions follow the content 24 px under it (${f.above})`).toBeLessThanOrEqual(1);
   await page.screenshot({ path: test.info().outputPath(`faqbottom-${shot}.png`), fullPage: true });
 };
 
@@ -96,13 +98,24 @@ test.describe.configure({ timeout: 90_000 });
 test.describe('1440, fine pointer', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('a short dashboard: the questions sit at the bottom of the scroll area', async ({ page }) => short(page, '/_kit?layout=faq', 'dashboard-1440'));
-  for (const path of ['/vault', '/support']) {
-    test(`${path}, a short list: the questions sit at the list pane's bottom`, async ({ page }) => short(page, path, `${path.slice(1)}-1440`));
+  // Bots has more rows than fit: they scroll inside the table, and the row keeps the pane's bottom edge.
+  for (const path of ['/vault', '/support', '/bots']) {
+    test(`${path}, a list: the questions sit at the list pane's bottom`, async ({ page }) => short(page, path, `${path.slice(1)}-1440`));
   }
-  for (const path of ['/bots', '/files', '/billing']) {
-    test(`${path}, a long page: the questions follow the content, unchanged`, async ({ page }) => long(page, path, `${path.slice(1)}-long-1440`));
+  for (const path of ['/referrals', '/billing']) {
+    test(`${path}, a long page: the questions follow the content`, async ({ page }) => long(page, path, `${path.slice(1)}-long-1440`));
   }
 });
+
+// A settings page: the questions have the form column of the section cards above them, not the page's width.
+for (const [width, path] of [[1800, '/ai/models'], [1350, '/ai/models'], [1800, '/account'], [1350, '/account'], [390, '/account']] as const) {
+  test(`${path} at ${width}: the questions have the edges of the cards above them`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await open(page, path);
+    const edges = (sel: string) => page.locator(sel).last().evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+    expect(await edges('section#faq')).toEqual(await edges('[data-section]:not(:has(#faq))'));
+  });
+}
 
 // A page the fixtures fill is made short by a viewport taller than its content. Each path names its own height, with
 // room over its measured content: /billing (the Plans view, billing/plans.more.test.tsx) and /referrals
@@ -118,9 +131,8 @@ for (const [path, height] of MADE_SHORT_1440) {
 test.describe('390, coarse pointer', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('a short dashboard: the questions sit above the bottom bar', async ({ page }) => short(page, '/_kit?layout=faq', 'dashboard-390'));
-  for (const path of ['/vault', '/computers']) {
-    test(`${path}, a long page: the questions follow the content, unchanged`, async ({ page }) => long(page, path, `${path.slice(1)}-long-390`));
-  }
+  test('/vault, a short list: the questions sit above the bottom bar', async ({ page }) => short(page, '/vault', 'vault-390'));
+  test('/computers, a long page: the questions follow the content', async ({ page }) => long(page, '/computers', 'computers-long-390'));
 });
 
 const MADE_SHORT_390: readonly [string, number][] = [['/vault', 3200], ['/files', 3200], ['/referrals', 5500]];

@@ -8,17 +8,17 @@
  │    Available balance                                                      │█
  │   $0.00                                                                   │█
  │                                                                           │█
- │                                                                           │█
  │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │▀
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
-
-
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+                                                                              █
  Your servers
 
- No servers to manage
- The Free plan isn’t available for your account or region right now. Paid
- plans are available.
- [View shared plans]  Bare metal  Add funds
+ · No servers to manage
+   The Free plan isn’t available for your account
+   or region right now.
+   [Get a server]
+ Your reservations
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

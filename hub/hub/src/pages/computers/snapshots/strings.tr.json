@@ -50,6 +50,7 @@
   "zip.title": "Klasörleri indir",
   "zip.lede": "Her klasör, tek bir .zip dosyası olarak doğrudan {{name}} bilgisayarından tarayıcınıza gelir. İlerleme tarayıcınızda gösterilir.",
   "zip.notRunning": "Dosyaları indirmek için bilgisayarı başlatın.",
+  "zip.noKit": "Bu bilgisayar Hoody Kit olmadan oluşturuldu. İndirme için gereken Dosyalar programı bu yüzden yok.",
   "zip.noAddress": "Bu bilgisayardaki Dosyalar programının henüz adresi yok.",
   "zip.field": "Klasör",
   "zip.fieldHelp": "/home/me/project gibi tam bir yol.",

@@ -31,15 +31,32 @@ function lazyPanel(): ComponentType<DesignerPanelProps> {
 }
 
 /** The Settings → Theme row that opens the designer; null while the build flag is off. The Account page passes
- *  designerWiring() (wiring.ts); `wiring` null: the row shows with its button off. Tests pass a fake. */
-export function ThemeDesignerEntry({ wiring = null }: { wiring?: DesignerWiring | null }) {
+ *  designerWiring() (wiring.ts); `wiring` null: the row shows with its button off. Tests pass a fake. `onAiSettings`:
+ *  opens the page where a model is connected (the kit knows no page's address); without it the panel only names it.
+ *  `chatHref`: the address of the agent's chat, which is a page's too; without it the panel shows no link to it. */
+export function ThemeDesignerEntry({ wiring = null, onAiSettings, chatHref, openNow, onOpened }: { wiring?: DesignerWiring | null } & Ways) {
   if (!__HUB_DESIGNER__) return null;
-  return <EntryRow wiring={wiring} />;
+  return <EntryRow wiring={wiring} onAiSettings={onAiSettings} chatHref={chatHref} openNow={openNow} onOpened={onOpened} />;
 }
 
-function EntryRow({ wiring }: { wiring: DesignerWiring | null }) {
+type Ways = Pick<DesignerPanelProps, 'onAiSettings' | 'chatHref'> & {
+  /** The person pressed "New dashboard" elsewhere: the panel opens without a second press, once; `onOpened` then takes the
+   *  wish out of the address, so neither Back nor a reload opens it again. */
+  openNow?: boolean;
+  onOpened?: () => void;
+};
+
+function EntryRow({ wiring, onAiSettings, chatHref, openNow = false, onOpened }: { wiring: DesignerWiring | null } & Ways) {
   const t = useStrings(panelStrings);
   const [session, setSession] = useState<DesignerSession | null>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!openNow) { answered.current = false; return; }
+    if (answered.current || !wiring) return;
+    answered.current = true;
+    if (!session) setSession(wiring.open());
+    onOpened?.();
+  }, [openNow, wiring, onOpened, session]);
   // The entry owns the session it opened: leaving the page (or replacing it) closes it even when the panel never
   // mounted, e.g. while the panel's code is still loading. A second close (the panel's own) does nothing. The close
   // waits a microtask and is skipped when the same session is back by then (StrictMode's synchronous dev remount).
@@ -52,11 +69,18 @@ function EntryRow({ wiring }: { wiring: DesignerWiring | null }) {
       queueMicrotask(() => { if (owned.current !== session) session.close(); });
     };
   }, [session]);
+  // The panel stands in the row's place, so closing it takes the focused button away: focus goes back to the opener.
+  const wasClosed = useRef(false);
+  useEffect(() => {
+    if (session || !wasClosed.current) return;
+    wasClosed.current = false;
+    document.querySelector<HTMLElement>('[data-designer-entry]')?.focus();
+  }, [session]);
   if (session && wiring) {
     const Panel = lazyPanel();
     return (
       <Suspense fallback={<Spinner />}>
-        <Panel session={session} preview={wiring.preview} keep={wiring.keep} onClose={() => setSession(null)} />
+        <Panel session={session} preview={wiring.preview} keep={wiring.keep} onAiSettings={onAiSettings} chatHref={chatHref} onClose={() => { wasClosed.current = true; setSession(null); }} />
       </Suspense>
     );
   }

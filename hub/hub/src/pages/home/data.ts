@@ -4,7 +4,9 @@
 // account preference.
 import {
   computerPresentation, serverDisplay,
+  alive,
   api,
+  capture,
   claimRetryMinute,
   redeemRoute, redeemedWithoutServer, policyChanged,
   resetSetup,
@@ -35,11 +37,13 @@ import {
   hostEnv,
   startingPoll,
   useCore,
+  defineQuery,
+  defineRoute,
 } from '@core';
 import { countryFlag, useShellData } from '@kit';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as scripts } from '../scripts/links';
-import { beingMade, homeState, redeemProves, unresolvedLines, retryProves, type HeldLine, type UnresolvedInput } from './logic';
+import { beingMade, homeState, redeemProves, starsOf, unresolvedLines, retryProves, type HeldLine, type UnresolvedInput } from './logic';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
 // review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
@@ -52,6 +56,30 @@ export type SetupKind = 'unavailable' | 'replacing' | 'owned' | 'paidReserved' |
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The free-server check states, in every view (as a hold: the panel shows whatever realm is shown when asked). */
 export const CHECK_KINDS: readonly SetupKind[] = ['checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
+
+export const socialStatsRoute = defineRoute({ method: 'GET', path: '/meta/social-stats', scope: 'base' });
+const socialStats = defineQuery<unknown, number | null>(socialStatsRoute, { select: starsOf });
+/** The one read of this page load, and its number (null: failed or not shown). Tests reset it. */
+export const starsRead: { now: Promise<number | null> | null; stars: number | null } = { now: null, stars: null };
+/** A failed read is not sent again. One that core cancelled because the realm was switched meanwhile did not fail: it is
+ *  sent once more, in the realm shown now. */
+const readStars = (more: boolean): Promise<number | null> => {
+  const ctx = capture();
+  return socialStats.fetch().catch(() => (more && !alive(ctx) ? readStars(false) : null));
+};
+/** The stars of the SDK's public repository, as the Hoody API counts them (never asked from GitHub); null while the
+ *  read is out and when it gave none. Read once per page load: a public number needs no fresh read on a realm switch
+ *  or on the way back to Home. */
+export function useSdkStars(): number | null {
+  const [stars, setStars] = useState(starsRead.stars);
+  useEffect(() => {
+    let live = true;
+    starsRead.now ??= readStars(true).then((n) => (starsRead.stars = n));
+    void starsRead.now.then((n) => { if (live) setStars(n); });
+    return () => { live = false; };
+  }, []);
+  return stars;
+}
 
 export interface HomeComputer {
   id: string;
@@ -67,7 +95,7 @@ export interface HomeComputer {
   displayState: ComputerDisplayState;
   /** Its server's country, an upper-case ISO 3166 alpha-2 code as the list gave it. */
   country?: string;
-  /** Its server's city as the list gave it (the Welcome map pins it there). */
+  /** Its server's city as the list gave it. */
   city?: string;
   /** Friendly server label from this computer’s placement. */
   server?: string;
@@ -106,8 +134,14 @@ export interface Overview {
   setupCanStart?: boolean;
   setupPreparing?: boolean;
   setupInviteAllowed?: boolean;
+  /** The account is known to pay for nothing (core SetupState.nothingPaid); absent when it pays or that is not known. */
+  nothingPaid?: boolean;
   replacement?: boolean;
   reserved?: boolean;
+  /** 'expired' and 'reinstalled' only: the reservations could not be read (core SetupState.reservedUnread). */
+  reservedUnread?: boolean;
+  /** With `reserved`: a computer can be made already, on another server (core SetupState.reservedMore). */
+  reservedMore?: boolean;
   /** 'reviewDenied' only: why, in the Hoody team's words (plain text), when the server said. */
   setupDeniedReason?: string;
   /** 'checkRefused' only: the message written for the person (plain text), when one was written. */
@@ -337,7 +371,10 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       setupCanStart: state?.canStart,
       setupPreparing: state?.preparing,
       setupInviteAllowed: state?.inviteAllowed,
+      nothingPaid: state?.nothingPaid,
       reserved: state?.reserved,
+      reservedUnread: state?.reservedUnread,
+      reservedMore: state?.reservedMore,
       replacement: state?.replacement,
       setupRead: accountEmpty && state ? sk : undefined,
       ...(sk === 'reinstalled' || sk === 'owned' ? { setupRoom: state?.room ?? null } : {}),

@@ -409,6 +409,22 @@ describe('decide and answer: done only when the decision shows as applied', () =
     expect(eng.getSnapshot().gate?.kind).toBe('question');
   });
 
+  it('a message in place of the answer to a waiting question, the agent signed out: the next one signs it in first and goes once', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const signIn = vi.spyOn(w!.agent, 'signIn').mockResolvedValue({ kind: 'signedIn' });
+    const send = vi.spyOn(w!.agent, 'command').mockImplementationOnce(() => Promise.reject({ status: 503, code: 'restriction_unknown', details: { cause: 'login_refused' } }));
+    const first = src.send({ text: 'Keep the existing branch' });
+    await w!.flush(500);
+    expect((await first).k).toBe('refused');
+    expect(signIn).not.toHaveBeenCalled();
+    const again = src.send({ text: 'Keep the existing branch' });
+    await w!.flush(500);
+    expect(await again).toEqual({ k: 'done' });
+    expect(signIn).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it.each([false, true])('a definite unknown-field refusal disables scoped declines and only ordinary text falls back (Cancel %s)', async (cancel) => {
     const { eng, sid } = await parked({ script: [scripts.question] });
     const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);

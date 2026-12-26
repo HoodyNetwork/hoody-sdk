@@ -73,7 +73,7 @@ function open(extra: Partial<Parameters<typeof stream>[1]> = {}, since?: string)
 }
 
 describe('stream: admission and the request', () => {
-  it('agent: text/event-stream only, credentials include, no-store, no redirects; the cursor rides in the query', async () => {
+  it('agent: text/event-stream only, credentials omit, no-store, no redirects; the cursor rides in the query', async () => {
     page();
     answer = () => ({ status: 200, headers: SSE, hold: true });
     const s = open({}, '42');
@@ -81,7 +81,7 @@ describe('stream: admission and the request', () => {
     const r = reqs[0]!;
     expect(r.url).toBe(`${AGENT}/bots/b1/stream?since=42&realm=${R1}`);
     expect({ ...(r.init.headers as Record<string, string>) }).toEqual({ Accept: 'text/event-stream' });
-    expect([r.init.credentials, r.init.redirect, r.init.cache]).toEqual(['include', 'manual', 'no-store']);
+    expect([r.init.credentials, r.init.redirect, r.init.cache]).toEqual(['omit', 'manual', 'no-store']);
     expect(s.states[0]).toEqual({ state: 'open', status: 200 });
     s.h.close();
   });
@@ -299,13 +299,13 @@ describe('version', () => {
     api_version: '1.4.0', build_version: 'x', pinned_realm: null,
     capabilities: [{ name: 'agent_version', supported: true, available: true }, { name: 'bot_voice_check', supported: true, available: false }, { name: 'BAD NAME', supported: true, available: true }, 'junk'],
   };
-  it('a fresh GET /version every call, parsed; credentials include, no realm', async () => {
+  it('a fresh GET /version every call, parsed; credentials omit, no realm', async () => {
     page();
     answer = () => ({ status: 200, body: JSON.stringify(ans) });
     expect(await version(TARGET)).toEqual({ api_version: '1.4.0', supported: ['agent_version', 'bot_voice_check'], available: ['agent_version'], pinned_realm: null });
     await version(TARGET);
     expect(reqs.map((r) => r.url)).toEqual([`${AGENT}/version`, `${AGENT}/version`]);
-    expect(reqs[0]!.init.credentials).toBe('include');
+    expect(reqs[0]!.init.credentials).toBe('omit');
   });
   it('an old agent: empty lists; a malformed pin is null; a realm pin is kept', async () => {
     page();
@@ -1079,7 +1079,7 @@ describe('postBytes', () => {
     expect(reqs.length).toBe(1);
     const q = reqs[0]!;
     expect(q.url).toBe(AGENT + '/audio/speech?realm=' + R1);
-    expect([q.init.method, q.init.body, q.init.credentials, q.init.cache, q.init.redirect]).toEqual(['POST', '{"input":"hello","voice":"v1"}', 'include', 'no-store', 'manual']);
+    expect([q.init.method, q.init.body, q.init.credentials, q.init.cache, q.init.redirect]).toEqual(['POST', '{"input":"hello","voice":"v1"}', 'omit', 'no-store', 'manual']);
     expect((q.init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
   });
   it('maxBytes is required and bounded by the route; an answer over it is too_large, by Content-Length or while reading', async () => {

@@ -173,7 +173,8 @@ export function outcomeOf(it: DataItem): Outcome {
   if (it.kind === 'helper') return r.level === 'error' ? 'failed' : r.level === 'warn' ? 'problem' : 'neutral';
   if (it.kind === 'changes') return 'neutral';
   if (it.kind === 'kit' && (r.source === 'backend' || r.serviceName === 'bots')) return R.outcome(r, 'bots');
-  if (code === null) return 'neutral';
+  // An answered refusal carries no warning word: the line under the title still gives its status number.
+  if (code === null || (it.kind === 'kit' && R.answered(r))) return 'neutral';
   return code >= 500 ? 'failed' : code === 404 ? 'notFound' : code === 401 || code === 403 ? 'refused' : code === 429 ? 'tooMany' : code >= 400 ? 'problem' : 'ok';
 }
 
@@ -185,7 +186,7 @@ export function toneOf(o: Outcome): Tone {
 const VERB: Record<string, string> = { GET: 'opened', HEAD: 'opened', POST: 'sent', PUT: 'changed', PATCH: 'changed', DELETE: 'removed' };
 const verb = (m: unknown): string => VERB[String(m)] || 'sent';
 /** The verb of a row: what happened, or what was tried when the row did not go well (a failed write may still have changed something, so it is never worded as done). */
-const did = (it: DataItem): string => { const o = outcomeOf(it); return (o === 'ok' || o === 'neutral' ? 'verb.' : 'verb.tried.') + verb(it.row.method); };
+const did = (it: DataItem): string => { const o = outcomeOf(it); return ((o === 'ok' || o === 'neutral') && !R.answered(it.row) ? 'verb.' : 'verb.tried.') + verb(it.row.method); };
 export function cap(s: unknown): string { const x = String(s || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
 const words = (s: unknown): string => String(s || '').replace(/[._]+/g, ' ');
 /** Known abbreviations in an event name keep their capitals ("ssh_key.replaced" reads "SSH key replaced"). */
@@ -409,7 +410,7 @@ export function liveFiltered(v: ViewState): boolean {
 /** The class of a refusal and the words that describe it; `fix` is what the page offers beside it. */
 export type ErrCode = 'stopped' | 'offline' | 'tooLong' | 'update' | 'private' | 'blocked' | 'noPrograms' | 'scriptPick' | 'scriptUpdate'
   | 'rate_limited' | 'quota' | 'unavailable' | 'unreachable' | 'failed' | 'servedOnly';
-export interface ErrState { code: ErrCode; readError?: ErrorInfo; retryAfterMs?: number; /** servedOnly: the served Hub's route that shows the same records (servedRoute). */ route?: string }
+export interface ErrState { code: ErrCode; readError?: ErrorInfo; retryAfterMs?: number; /** servedOnly: the served Hub's route that shows the same records (servedRoute). */ route?: string; /** private: the address that asks for a login (core COMPUTER_LOGIN), for its Sign in. */ loginAt?: string }
 
 export function errKey(code: ErrCode): string {
   const k: Record<string, string> = { rate_limited: 'rate', quota: 'quota', unavailable: 'unavailable', unreachable: 'unreachable' };
@@ -441,7 +442,8 @@ export function errOf(e: unknown, running: boolean): ErrState | null {
   const known: ErrCode[] = ['rate_limited', 'quota', 'unavailable', 'unreachable', 'private', 'blocked'];
   const code: ErrCode = (known as string[]).includes(c.code) ? (c.code as ErrCode) : 'failed';
   // Keep the specialised live-stream states. A generic failure still needs the original, safe facts.
-  return { code, ...(code === 'failed' ? { readError: errorInfo(e) } : {}), ...(c.retryAfterMs !== undefined ? { retryAfterMs: c.retryAfterMs } : {}) };
+  const { loginAt } = errorInfo(e);
+  return { code, ...(loginAt !== undefined ? { loginAt } : {}), ...(code === 'failed' ? { readError: errorInfo(e) } : {}), ...(c.retryAfterMs !== undefined ? { retryAfterMs: c.retryAfterMs } : {}) };
 }
 
 /** "in 2 minutes" for a Retry-After. */

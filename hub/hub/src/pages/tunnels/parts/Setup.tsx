@@ -3,11 +3,12 @@
 // whose label carries its hint), Run on your device (CLI or SDK tabs acting as the code block header once fields are
 // valid, hidden until then), and a wait row naming the outcome, its access note and the two buttons beside it.
 // Nothing is sent from here: the device opens the tunnel, and the live list shows it (new rows get a "New" mark).
-import { portAddress, type Target } from '@core';
-import { AddressField, Band, Button, Checkbox, CodeBlock, Disclosure, Drawer, FaqLink, Facts, RadioGroup, SegmentedControl, Stack, TextField, Track, TrackStep, Why, cliCommand, currentPlatformHosts, maskId, platformText, useStrings, type TrackState } from '@kit';
-import { useMemo, useState } from 'react';
+import { keepsChanges, onBump, portAddress, type Target } from '@core';
+import { AddressField, Band, Checkbox, ChoiceCards, CodeBlock, Disclosure, Drawer, FaqLink, Facts, InlineActions, SegmentedControl, Stack, TextField, Track, TrackStep, Why, cliCommand, currentPlatformHosts, maskId, platformText, useStrings, type TrackState } from '@kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { pageFaq } from '../faq';
 import { buildSetup, checkSetup, kitUserErrorKey, riskyPorts, type SetupInput, type SetupMode } from '../setup';
+import { accessActions } from './access';
 import s from './Tunnels.module.css';
 import strings from '../strings.en.json';
 
@@ -30,15 +31,40 @@ export interface SetupProps {
 const INSTALL = 'curl -fsSL https://install.hoody.com | sh';
 const SDK_INSTALL = 'npm install hoody-sdk';
 
+/** What the person chose in the drawer. */
+interface SetupDraft {
+  input: SetupInput;
+  tool: 'cli' | 'sdk';
+  advancedOpen: boolean;
+}
+// The choices of a Setup still open, by computer, in this tab's memory: its Access settings and Keys buttons leave the
+// page, and Back opens Setup again (the drawer is in the address) with the same port and command, never the first ones.
+// Another computer chosen under the open drawer has its own. Closing Setup drops them all, and so does another account
+// or a sign-out.
+const drafts = new Map<string, SetupDraft>();
+onBump((reason) => {
+  if (!keepsChanges(reason)) drafts.clear();
+});
+
 /** Guided drawer that builds copy-paste CLI or SDK tunnel commands for the selected computer. */
 export function Setup({ isOpen, onClose, computerId, computerName, target, loginLikely, access, keys }: SetupProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const hosts = useMemo(() => currentPlatformHosts(), []);
-  const [input, setInput] = useState<SetupInput>({ mode: 'expose', host: '', port: '3000', computerPort: '', kitLogin: loginLikely, kitUser: '' });
-  const [tool, setTool] = useState<'cli' | 'sdk'>('cli');
-  const [advancedOpen, setAdvancedOpen] = useState(loginLikely);
-  const set = (patch: Partial<SetupInput>) => setInput((x) => ({ ...x, ...patch }));
+  const [draft, setDraft] = useState<SetupDraft>(
+    () => drafts.get(computerId) ?? { input: { mode: 'expose', host: '', port: '3000', computerPort: '', kitLogin: loginLikely, kitUser: '' }, tool: 'cli', advancedOpen: loginLikely },
+  );
+  const { input, tool, advancedOpen } = draft;
+  const set = (patch: Partial<SetupInput>) => setDraft((d) => ({ ...d, input: { ...d.input, ...patch } }));
+  // Kept once something was chosen: an untouched Setup opens as the computer's state says then.
+  const opened = useRef(draft);
+  useEffect(() => {
+    if (draft !== opened.current) drafts.set(computerId, draft);
+  }, [draft, computerId]);
+  const close = () => {
+    drafts.clear();
+    onClose();
+  };
   const check = useMemo(() => checkSetup(input), [input]);
   const built = check.ok ? buildSetup(check.value, computerId, hosts.api) : null;
   const problems = check.ok ? {} : check.problems;
@@ -90,7 +116,7 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
       overlayId="tunnels-setup"
       resizeKey="tunnels-setup"
       isOpen={isOpen}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && close()}
       title={t('setup.title', name)}
       subtitle={t(expose ? 'setup.intro' : 'setup.intro.pull', name)}
       size="md"
@@ -98,16 +124,16 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
     >
       <Track label={t('setup.track')} flat open={fieldsBlock ? 'laptop' : 'run'}>
         <TrackStep id="what" state="done" name={t('setup.what')}>
-          <RadioGroup<SetupMode>
+          {/* One list, a choice a row: side by side the names broke into two and three lines. */}
+          <ChoiceCards<SetupMode>
+            joined
             // The step above is its visible heading; the group keeps the same name for assistive tech.
-            aria-label={t('setup.what')}
-            variant="cards"
-            columns={2}
+            label={t('setup.what')}
             value={input.mode}
             onChange={(mode) => set({ mode })}
             options={[
-              { value: 'expose', icon: 'globe', label: t('setup.expose'), description: t('setup.expose.hint') },
-              { value: 'pull', icon: 'computer', label: t('setup.pull'), description: t('setup.pull.hint') },
+              { value: 'expose', icon: 'link', name: t('setup.expose'), line: t('setup.expose.hint') },
+              { value: 'pull', icon: 'port', name: t('setup.pull'), line: t('setup.pull.hint') },
             ]}
           />
           <Why question={t('setup.twoWays.more')} faq={{ item: byId.twoWays, label: t('setup.twoWays.link') }}>
@@ -127,11 +153,11 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
                 {risky.laptop ? t('setup.warn.risky') : null}
               </Band>
             </div>
-            {/* Fold the hint directly into the disclosure label so no orphan grey line sits beneath it. */}
+            {/* The label says in a few words what is inside, on one line, so no orphan grey line sits beneath it. */}
             <Disclosure
               title={t('setup.advancedTitle', { title: t('setup.advanced'), hint: t('setup.advanced.hint', name) })}
               isExpanded={advancedOpen || advancedBlocks || risky.computer}
-              onExpandedChange={setAdvancedOpen}
+              onExpandedChange={(open) => setDraft((d) => ({ ...d, advancedOpen: open }))}
             >
               <Stack gap={4}>
                 <Band tone={risky.computer ? 'warn' : 'neutral'} /* noDetails: a warning about the person's own choice; nothing was sent */ attach={computerPortField} actions={risky.computer ? <FaqLink item={byId.riskyPorts}>{t('setup.risky.more')}</FaqLink> : null}>
@@ -155,7 +181,7 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
                   variant="folder"
                   label={t('setup.tool')}
                   value={tool}
-                  onChange={setTool}
+                  onChange={(next) => setDraft((d) => ({ ...d, tool: next }))}
                   items={[
                     { id: 'cli', label: t('setup.tool.cli') },
                     { id: 'sdk', label: t('setup.tool.sdk') },
@@ -200,12 +226,8 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
             expose
               ? {
                   say: t('access.line'),
-                  secondary: access || keys ? (
-                    <>
-                      {access && <Button size="sm" onPress={access}>{t('access.settings')}</Button>}
-                      {keys && <Button size="sm" onPress={keys}>{t('access.keys')}</Button>}
-                    </>
-                  ) : undefined,
+                  // One group, side by side: loose in the foot each took the whole width on a line of its own.
+                  secondary: access || keys ? <InlineActions label={t('access.who')} actions={accessActions(t, access, keys)} /> : undefined,
                 }
               : undefined
           }

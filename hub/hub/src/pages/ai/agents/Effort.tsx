@@ -1,4 +1,4 @@
-// An agent's reasoning effort on its page: the Overview's Reasoning effort
+// An agent's reasoning effort on its page: the Overview's "How much it thinks"
 // setting row, its value an inline Select of the levels the route takes (Model default removes the agent's line). A
 // pick other than the current level is sent once (effortHold.ts: PATCH /agents/<name>/effort, then the agents list read
 // back) and called saved only when the list shows it; the Select shows the pick while it is sent and the stored level

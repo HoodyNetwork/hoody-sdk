@@ -19,8 +19,21 @@ export const allow: PageAllow = {
     'planChooser.tsx': 1,
     // The two paid offers' price and billed line (PlanCard price and actionNote), once per card: the same kit card.
     'Offers.tsx': 4,
-    // The same two cards, drawn by the card of an account with no server (Computers, Servers, Projects).
+    // The same two cards, drawn by the card of an account with no server: once for Computers (with Servers and Projects)
+    // and once for Bots, which the rule reads first inside the drawer that adds a ready-made Bot (the same 8 as before).
     'GetServer.tsx': 4,
+    'GetServer.tsx overlay:bots-ready-add': 4,
+    'Learning.tsx': 8, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'arrival.tsx': 13, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'view.tsx': 4, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+  },
+  'layout.explain': {
+    // The rule adds up lines that never stand together: the closed Free plan's, the invite code's and the waiting list's.
+    // One account sees at most 126 characters of the card's own lines (in line: the offers' line and that the place is
+    // kept), and at most 228 where Computers says how the wait goes in place of the offers' line.
+    // The rule reads them first inside the drawer that adds a ready-made Bot (the same 3 as before).
+    'GetServer.tsx overlay:bots-ready-add': 3,
+    'arrival.tsx': 15, // more text in one place than the rule allows
   },
   'layout.state': {
     // The plans read's loading, failed and empty states take a card's place in the PlanGrid, as on Billing's Plans view
@@ -32,4 +45,9 @@ export const allow: PageAllow = {
     // sides of "or" (OrLine.tsx), for which the kit has no part.
     'arrival.module.css': 3,
   },
+  // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
+  'layout.slot': {
+    'askCard.tsx': 1, // own markup in a kit place
+  },
+  // layout:end
 };

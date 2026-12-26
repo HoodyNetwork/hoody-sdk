@@ -1,0 +1,12 @@
+{
+  "q": "Workflow, boucle ou tâche\u202f?",
+  "workflow": "Workflow",
+  "workflow.what": "Les mêmes étapes dans le même ordre. Vous le lancez quand vous en avez besoin.",
+  "loop": "Boucle",
+  "loop.what": "Une demande répétée dans un chat. La boucle s’arrête quand ce chat se ferme ou que l’IA de l’ordinateur redémarre, et après 50 fois, sauf si vous changez ce nombre. Au plus {{max}} boucles s’exécutent en même temps sur un ordinateur.",
+  "todo": "Tâche",
+  "todo.what": "Une tâche gardée pour plus tard. Un agent s’en charge quand vous le demandez.",
+  "schedule": "Planifications",
+  "schedule.what": "Pour une heure précise de la journée, ou pour ce qui doit continuer quand tout est fermé. Vous pouvez aussi demander à un Bot de le faire à une heure précise.",
+  "more": "En savoir plus"
+}

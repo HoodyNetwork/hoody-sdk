@@ -60,7 +60,8 @@ This page is the entry point. The topic pages are in [docs/](docs/).
 | `src/term/test/` | Tests of the prims and the compat runtime. |
 | `src/term/entry.live.ts`, `src/term/entry.fixture.ts` | The two entries. `src/term/entry.ts` re-exports the live one. |
 | `src/term/placeholder.ts` | Run-time side of stand-ins and the ledger of which were used. |
-| `src/term/kit/contract.names.gen.ts`, `src/term/manifest.json` | Lists the graph gate reads. Do not edit by hand. The contract names come from `scripts/term/contract-names.ts --write`. |
+| `src/term/kit/contract.names.gen.ts` | The contract names the graph gate reads. Do not edit by hand: `scripts/term/contract-names.ts --write` makes it. |
+| `src/term/manifest.json` | An old list. No gate reads it; one test checks that it holds no hand-written marks. |
 | `src/term/app/diagnostic-codes.gen.ts` | The error codes a mount may report. Generated: after adding a code string to Hub source, run `bun scripts/term/diagnostic-codes.ts`. |
 | `src/term/prim/widths.gen.ts` | Cell widths for a runtime without Bun (`width.ts`). Generated from `Bun.stringWidth`: run `bun scripts/term/widths.ts` when `src/term/prim/width.term.test.ts` says it is stale. |
 | `scripts/term/` | Loader, resolver, gates and tools. [docs/gates.md](docs/gates.md). |

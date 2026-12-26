@@ -379,7 +379,7 @@ function HeldPullChange({ what, at, hold, list, onRepoChanged }: { what: 'checko
         onDismiss={() => setAsked(true)}
         dismissWarned
       />
-      {fresh && !merged ? <EmptyState size="compact" icon="clock" title={t(otherRepo ? 'merge.otherRepo' : 'merge.notYet', { number })} /> : null}
+      {fresh && !merged ? <EmptyState size="compact" icon="hourglass" title={t(otherRepo ? 'merge.otherRepo' : 'merge.notYet', { number })} /> : null}
       <ConfirmDialog
         overlayId="ai-prs-action-dismiss"
         isOpen={asked}

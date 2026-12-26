@@ -9,13 +9,16 @@
 // |   | next step: it opens when the person arrives on it or presses it); a press then runs nothing and opens the tip | 'turns off' |
 // | 2 | Back on, it still has the focus and a press runs it again | 'turns off' |
 // | 3 | Off with a reason it looks as before: no tone, no icon, no busy mark; read as off with the reason | 'look' |
+// | 4 | An ActionBar's switch, the primary in one state and the plain button that leads in the other, keeps the focus both
+// |   | ways, wide and narrow | 'switch' |
+// | 5 | A primary that becomes another action keeps it too | 'place' |
 import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../../term/prim/testing';
-import { FocusRoot } from '../../../term/prim';
+import { Box, FocusRoot, Text } from '../../../term/prim';
 import { OverlayHost } from '../../../term/prim/Overlay';
 import { act, focusedNode, getByRole, semanticsOf, type SemRoot } from '../../../term/prim/semantics';
-import { InlineActions } from './ActionBar';
+import { ActionBar, InlineActions } from './ActionBar';
 
 let t: TestTerm | null = null;
 afterEach(() => { t?.renderer.destroy(); t = null; });
@@ -65,6 +68,49 @@ test('turns off: a pressed action that turns off with a reason keeps the focus, 
   t.mockInput.pressEnter();
   await t.settle();
   expect(presses).toBe(2);
+});
+
+/** A loop's bar: Resume is the primary while it is paused, Pause a plain button (the one that leads) while it runs. */
+function Loop() {
+  const [paused, setPaused] = useState(true);
+  const runNow = { id: 'run', label: 'Run now', onPress: () => { presses++; } };
+  return paused
+    ? <ActionBar label="Loop" primary={{ id: 'switch', label: 'Resume', onPress: () => setPaused(false) }} secondary={[runNow]} menu={MORE} />
+    : <ActionBar label="Loop" secondary={[runNow, { id: 'switch', label: 'Pause', leads: true, onPress: () => setPaused(true) }]} menu={MORE} />;
+}
+const MORE = [{ id: 'delete', label: 'Delete', onAction: () => {} }];
+
+// At the right end of its line, as a page's header draws it: [Pause] is a column narrower than Resume there and starts after
+// it, so a bar that drew a new control would hand the focus on to ⋯. At the left end both start in one column, and the
+// focus would find the new control by its place alone.
+test.each([100, 60])('switch: Resume into Pause and back keeps the focus on the switch, at %i columns', async (width) => {
+  presses = 0;
+  t = await drawTest(<FocusRoot><OverlayHost><Box dir="row" justify="between"><Text>Loop</Text><Loop /></Box></OverlayHost></FocusRoot>, { width, height: 10 });
+  await t.settle();
+  act(getByRole(tree(), 'button', { name: 'Resume' }), 'press');
+  await t.settle();
+  expect(focusedNode(tree())?.name).toBe('Pause');
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(focusedNode(tree())?.name).toBe('Resume');
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(focusedNode(tree())?.name).toBe('Pause');
+  // None of the presses reached Run now.
+  expect(presses).toBe(0);
+});
+
+function Power() {
+  const [on, setOn] = useState(false);
+  return <ActionBar label="Power" primary={on ? { id: 'stop', label: 'Stop', onPress: () => setOn(false) } : { id: 'start', label: 'Start', onPress: () => setOn(true) }} menu={MORE} />;
+}
+
+test('place: a primary that becomes another action keeps the focus', async () => {
+  t = await drawTest(<FocusRoot><OverlayHost><Power /></OverlayHost></FocusRoot>, { width: 100, height: 10 });
+  await t.settle();
+  act(getByRole(tree(), 'button', { name: 'Start' }), 'press');
+  await t.settle();
+  expect(focusedNode(tree())?.name).toBe('Stop');
 });
 
 test('look: off with a reason it is drawn as before (no tone), read as off and described by the reason', async () => {

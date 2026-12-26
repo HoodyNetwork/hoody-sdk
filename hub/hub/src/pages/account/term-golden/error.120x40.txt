@@ -12,7 +12,7 @@
 On this computer       │  ── Profile ──────────────────────────────────────────────────────────────────────────────█
  Programs              │  ✗ This didn't load                                                                       █
  Schedules             │    No answer from the server. Check your connection, then try again.                      █
- Scripts               │    [Try again]
+ Scripts               │    [Try again]                                                                            ▀
  Logs                  │    ▸ Details
  Tunnels               │
  Notes                 │

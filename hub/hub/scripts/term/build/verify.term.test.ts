@@ -7,7 +7,7 @@ import path from 'node:path';
 import { assetFindings, bundleModuleList, nameComparisonFindings, verifyArtifact } from './verify';
 import { foldedSource, isDevOnly } from './plugin';
 
-const SCRATCH = path.join(path.resolve(import.meta.dirname, '../../../../..'), 'tmp', 'term-build', 'verify-' + process.pid);
+const SCRATCH = path.join(import.meta.dirname, '..', '..', '..', '.term-cache', 'tmp', 'verify-' + process.pid);
 
 describe('ship artifact check', () => {
   test('an emptied module header is not a module', () => {
@@ -157,16 +157,16 @@ describe('minification: no class or function name comparisons in shipped hub cod
   });
 });
 
-test('class-style tables: the per-band pack (about 2.66 MB) is within budget; over 3 MB is a finding', async () => {
+test('class-style tables: the per-band pack (about 3.0 MB) is within budget; over 3.3 MB is a finding', async () => {
   const { assetFindings } = await import('./verify');
   const dir = path.join(SCRATCH, 'tables-budget');
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'css-tables-abc123.json');
   fs.writeFileSync(f, '');
-  fs.truncateSync(f, 2_657_644);
+  fs.truncateSync(f, 3_002_481);
   expect(assetFindings(dir)).toEqual([]);
-  fs.truncateSync(f, 3_000_001);
-  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 3000000 B');
+  fs.truncateSync(f, 3_300_001);
+  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 3300000 B');
   fs.unlinkSync(f);
 });
 
@@ -208,6 +208,9 @@ test('the Node build (--runtime node): the named libraries with their pinned byt
       fs.writeFileSync(b, `// src/core/live.ts\n${line}\n`);
       expect(node()).toEqual(['the Node bundle imports a bun: module']);
     }
+    // A program kept as text (the ready-made Bots' files) is no import of the bundle.
+    fs.writeFileSync(b, `// src/core/live.ts\nvar f = ${JSON.stringify({ 'a.ts': "import { Database } from 'bun:sqlite';\nconst B = require('bun');\n" })};\n`);
+    expect(node()).toEqual([]);
     // The Bun build is judged as before: its one library, no launcher asked for.
     reset();
     fs.unlinkSync(arm);

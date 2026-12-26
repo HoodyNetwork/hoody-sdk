@@ -4,7 +4,7 @@
 // show only once both diffs answered: half a list never reads as the whole change. Read again reads the status and the
 // view shown. Pull requests and Issues are PRs.tsx; the commit box (Commit.tsx) heads Changes when the
 // page passes its writes; the Branches view and its changes are Branches.tsx, as is the Worktrees view.
-import { formatTime, Band, Button, CodeBlock, ComputerReads, DataTable, EmptyState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
+import { artPullRequest, formatTime, Band, Button, CodeBlock, ComputerReads, DataTable, Drawing, EmptyState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
 import { errorInfo, useRealms } from '@core';
 import { useMemo, useState } from 'react';
 import { Branches, Worktrees } from './Branches';
@@ -175,7 +175,7 @@ function History({ at, names, q }: { at: FolderAt; names: FolderNames; q: Return
     <>
       <p className={s.note}>{t('history.note')}</p>
       <DataTable<Commit> label={t('history.table')} countLabel={(n) => t('history.count', { count: n })} data={q.data} columns={columns} getRowId={(c) => c.sha} isLoading={q.isLoading} error={q.error ?? undefined} onRetry={() => void q.refetch()}
-        empty={<EmptyState size="compact" icon="clock" title={t('history.empty')} />} noViewMenu sortParam={false} />
+        empty={<EmptyState size="compact" icon="history" title={t('history.empty')} />} noViewMenu sortParam={false} />
     </>
   );
 }
@@ -207,7 +207,7 @@ export default function Repository({ at, names, writes, className }: { at: Folde
   if (account) body = <AccountFailure kind={account} at={at} names={names} onRetry={() => void status.refetch()} />;
   else if (status.error) body = <ComputerReads failures={[{ id: 'repository', context: t('repo.failed.title'), error: status.error, at: status.errorUpdatedAt, retry: status.refetch, busy: status.isFetching }]} />;
   else if (!st) body = <Skeleton variant="table" rows={4} columns={3} />;
-  else if (st.kind === 'none') body = <EmptyState icon="files" title={t('repo.none.title')} body={t('repo.none.body')} />;
+  else if (st.kind === 'none') body = <EmptyState icon="files" picture={<Drawing art={artPullRequest} />} title={t('repo.none.title')} body={t('repo.none.body')} />;
   else {
     const changes = st.changed + st.untracked + st.conflicts;
     const busy = status.isFetching || unstaged.isFetching || staged.isFetching || log.isFetching || branches.isFetching || worktrees.isFetching;

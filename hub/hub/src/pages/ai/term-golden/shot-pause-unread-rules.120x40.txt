@@ -2,39 +2,39 @@
  Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
  Computers             │   Models & keys   Connections & MCP  ▌Rules & hooks
  Files                 │  Rules & hooks
- Bots                  │  The checked rules and hooks of a realm. Pause every agent on this
- Email               3 │  computer, or stop everything running in a realm.
+ Bots                  │  Rules say what agents may do. Hooks are commands of yours that run by
+ Email               3 │  themselves.
  Domains               │
- Board                 │  Showing                                                                                     █
- Demo                  │  (•) This realm  ( ) One folder                                                              █
- Vault                 │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
-                       │  Limits checked before a tool runs, and guidance for every chat.                             █
-On atlas ▾             │  How rules and hooks work                                                                    █
- Programs              │  / Search                                                  3 rules  [Add a rule]  [↻ Refresh]█
- Schedules             │                                                                                              █
- Scripts               │    Rule                                                Type        Applies to                █
- Logs                  │    Never push to main; open a pull request instead.    Limit       Tools: bash. Any age…    ⋯█
- Tunnels               │    Ask before changing a database migration, a deplo…  Check in    Tools: write_file, e…    ⋯█
- Notes                 │    Answer in British English.                          Guidance    Any agent                ⋯█
-▌AI    Waiting for you │  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.                █
- VMs                   │
-                       │  ── Hooks ───────────────────────────────────────────────────────────────────────────────────
-                       │  Commands that run on this computer, as you, when something happens in a
-                       │  chat: before a tool runs, when a chat ends, and so on.
-                       │  / Search                             3 hooks  [Add hook…]  [Disable all hooks…]  [↻ Refresh]
+ Board                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │                                                                                              █
+ Vault                 │  Showing ⓘ                                    │ This realm ▾        [↓ Go to Pause and Stop] █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │  What agents may not do, must ask you about, or should keep to. Chats and                    █
+ Scripts               │  your Bots' helpers follow them, a Bot's own conversation does not.                          █
+ Logs                  │  How rules and hooks work                                                                    █
+ Tunnels               │  / Search                                                  3 rules  [Add a rule]  [↻ Refresh]█
+ Notes                 │                                                                                              █
+▌AI    Waiting for you │    Rule                                                        Type                          ▀
+ VMs                   │      Never push to main; open a pull request instead.          Not allowed                  ⋯
+                       │      Every agent · Only the tools: bash
+                       │    ? Ask before changing a database migration, a deployment…   Asks you first               ⋯
+                       │      Every agent · Only the tools: write_file, edit_file
+                       │    i Answer in British English.                                Advice                       ⋯
+                       │      Every agent
                        │
-                       │    Hook                             Runs                          Saved in    State
-Account                │    /home/ada/.hoody/hooks/check-d…  Before a tool runs (Bash|Wr…  This realm  ● On          ⋯
- Plans & Billing       │    prettier --write "$HOODY_TOOL_…  After a tool runs (Write)     This realm  ● Off         ⋯
- Referrals             │    Tell the team the agent finish…  When the agent finishes a t…  This realm  ● On          ⋯
- Keys and tokens       │
- API                   │  ────────────────────────────────────────────────────────────────────────────────────────────
- Notifications      26 │
- Account               │  Trust low-risk hook edits you approve        ● Off
-                       │  Low-risk hook edits you approve stay
- + Rent servers        │  trusted when the hooks already there were
- Guide                 │  trusted. Read only here.
- Support             2 │
-                       │
-hub.example.test       │  ── Agent features ──────────────────────────────────────────────────────────────────────────
+Account                │  ── Hooks ───────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  Commands of yours that run on atlas, as you, when something happens in a
+ Referrals             │  chat, for example before a tool runs.
+ Keys and tokens       │  / Search                             3 hooks  [Add hook…]  [Disable all hooks…]  [↻ Refresh]
+ API                   │
+ Notifications      26 │    Hook                                   Runs                                State
+ Account               │      /home/ada/.hoody/hooks/check-dange…  Before a tool runs (Bash|Write|Ed…  ● On          ⋯
+                       │      prettier --write "$HOODY_TOOL_FILE"  After a tool runs (Write)           ● Off         ⋯
+ + Rent servers        │      Tell the team the agent finished     When an agent finishes an answer    ● On          ⋯
+ Guide                 │      /home/ada/bin/notify-the-team-
+ Support             2 │      channel-that-the-agent-finished-
+                       │      its-turn --channel engineering-
+hub.example.test       │      agents-and-automation
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

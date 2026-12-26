@@ -28,7 +28,7 @@ Account                │    em│                                             
  Plans & Billing       │      └──────────────────────────────────────────────────────────┘
  Referrals             │    fjord This computer is stopped. Computers
  Keys and tokens       │
- API                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ API                   │    granite Notes here is too old to list recent notes. Update…  Open Notes ⇗ · Restart granite
  Notifications      26 │
  Account               │    harbor No notes yet. Open Notes ⇗
                        │

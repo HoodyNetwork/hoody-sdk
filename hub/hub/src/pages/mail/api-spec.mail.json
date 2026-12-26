@@ -743,6 +743,9 @@
        },
        "reason": {
         "type": "string"
+       },
+       "min_length": {
+        "type": "number"
        }
       },
       "required": [
@@ -1094,6 +1097,9 @@
        },
        "reason": {
         "type": "string"
+       },
+       "min_length": {
+        "type": "number"
        }
       },
       "required": [
@@ -4077,10 +4083,10 @@
             },
             {
              "type": "object",
-             "nullable": true,
              "enum": [
               null
-             ]
+             ],
+             "nullable": true
             }
            ]
           },
@@ -4319,10 +4325,10 @@
          },
          {
           "type": "object",
-          "nullable": true,
           "enum": [
            null
-          ]
+          ],
+          "nullable": true
          }
         ]
        },
@@ -4510,10 +4516,10 @@
          },
          {
           "type": "object",
-          "nullable": true,
           "enum": [
            null
-          ]
+          ],
+          "nullable": true
          }
         ]
        },
@@ -4631,10 +4637,10 @@
        },
        {
         "type": "object",
-        "nullable": true,
         "enum": [
          null
-        ]
+        ],
+        "nullable": true
        }
       ]
      },
@@ -4775,10 +4781,10 @@
          },
          {
           "type": "object",
-          "nullable": true,
           "enum": [
            null
-          ]
+          ],
+          "nullable": true
          }
         ]
        },
@@ -5207,68 +5213,6 @@
     }
    }
   },
-  "POST /mail/mailboxes/{}/attachments": {
-   "query": {
-    "filename": {
-     "type": "string",
-     "minLength": 1,
-     "maxLength": 255
-    },
-    "content_type": {
-     "type": "string",
-     "maxLength": 127,
-     "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}$"
-    }
-   },
-   "body": null,
-   "answer": {
-    "type": "object",
-    "required": [
-     "statusCode",
-     "message",
-     "data"
-    ],
-    "properties": {
-     "statusCode": {
-      "type": "integer"
-     },
-     "message": {
-      "type": "string"
-     },
-     "data": {
-      "type": "object",
-      "properties": {
-       "upload_id": {
-        "type": "string",
-        "pattern": "^[0-9a-f]{24}$"
-       },
-       "size_bytes": {
-        "type": "integer"
-       },
-       "filename": {
-        "type": "string"
-       },
-       "content_type": {
-        "type": "string"
-       },
-       "expires_at": {
-        "type": "integer"
-       }
-      },
-      "required": [
-       "upload_id",
-       "size_bytes",
-       "filename",
-       "content_type",
-       "expires_at"
-      ]
-     }
-    }
-   },
-   "required": [
-    "filename"
-   ]
-  },
   "GET /mail/mailboxes/{}/attachments": {
    "query": {},
    "body": null,
@@ -5339,6 +5283,68 @@
      }
     }
    }
+  },
+  "POST /mail/mailboxes/{}/attachments": {
+   "query": {
+    "filename": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255
+    },
+    "content_type": {
+     "type": "string",
+     "maxLength": 127,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}$"
+    }
+   },
+   "body": null,
+   "answer": {
+    "type": "object",
+    "required": [
+     "statusCode",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "statusCode": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "upload_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "size_bytes": {
+        "type": "integer"
+       },
+       "filename": {
+        "type": "string"
+       },
+       "content_type": {
+        "type": "string"
+       },
+       "expires_at": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "upload_id",
+       "size_bytes",
+       "filename",
+       "content_type",
+       "expires_at"
+      ]
+     }
+    }
+   },
+   "required": [
+    "filename"
+   ]
   },
   "DELETE /mail/mailboxes/{}/attachments/{}": {
    "query": {},
@@ -5705,6 +5711,78 @@
     }
    }
   },
+  "GET /mail/mailboxes/{}/exports": {
+   "query": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "required": [
+     "statusCode",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "statusCode": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "mailbox_id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "state": {
+           "type": "string",
+           "enum": [
+            "queued",
+            "building",
+            "ready",
+            "failed",
+            "expired",
+            "canceled"
+           ]
+          },
+          "size_bytes": {
+           "type": "integer",
+           "nullable": true
+          },
+          "expires_at": {
+           "type": "integer",
+           "nullable": true
+          },
+          "created_at": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "id",
+          "mailbox_id",
+          "state",
+          "created_at"
+         ]
+        }
+       }
+      },
+      "required": [
+       "items"
+      ]
+     }
+    }
+   }
+  },
   "POST /mail/mailboxes/{}/exports": {
    "query": {},
    "body": {
@@ -5789,78 +5867,6 @@
        "mailbox_id",
        "state",
        "created_at"
-      ]
-     }
-    }
-   }
-  },
-  "GET /mail/mailboxes/{}/exports": {
-   "query": {},
-   "body": null,
-   "answer": {
-    "type": "object",
-    "required": [
-     "statusCode",
-     "message",
-     "data"
-    ],
-    "properties": {
-     "statusCode": {
-      "type": "integer"
-     },
-     "message": {
-      "type": "string"
-     },
-     "data": {
-      "type": "object",
-      "properties": {
-       "items": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string",
-           "pattern": "^[0-9a-f]{24}$"
-          },
-          "mailbox_id": {
-           "type": "string",
-           "pattern": "^[0-9a-f]{24}$"
-          },
-          "state": {
-           "type": "string",
-           "enum": [
-            "queued",
-            "building",
-            "ready",
-            "failed",
-            "expired",
-            "canceled"
-           ]
-          },
-          "size_bytes": {
-           "type": "integer",
-           "nullable": true
-          },
-          "expires_at": {
-           "type": "integer",
-           "nullable": true
-          },
-          "created_at": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "id",
-          "mailbox_id",
-          "state",
-          "created_at"
-         ]
-        }
-       }
-      },
-      "required": [
-       "items"
       ]
      }
     }
@@ -7232,10 +7238,10 @@
          },
          {
           "type": "object",
-          "nullable": true,
           "enum": [
            null
-          ]
+          ],
+          "nullable": true
          }
         ]
        },

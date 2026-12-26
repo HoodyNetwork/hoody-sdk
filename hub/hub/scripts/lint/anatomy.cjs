@@ -199,14 +199,17 @@ const DEFAULT_REGISTRY = {
     Widget: { actions: 'actions' },
     // A CodeEditor's own toolbar (kit/forms/CodeEditor.tsx): the page's controls after Find and the caret line.
     CodeEditor: { tools: 'actions' },
-    // A LoadScreen (kit/states/LoadScreen.tsx): one notice under its plate, the page's buttons under its cards, and what to do next.
-    LoadScreen: { notice: 'notices', actions: 'actions', next: 'body' },
+    // A form's list of models (kit/pickers/ModelRows.tsx): what connects the chosen row, right under it.
+    ModelRows: { under: 'row-setup' },
   },
   slotTypes: {
+    // a plan's sign-in, or a provider's own sign-in or key
+    'row-setup': ['PlanSignIn', 'RowSetup'],
     // an IntroPanel's first actions: a button or a link button, or a Handoff around one (a web-only page's link)
     'intro-actions': ['Button', 'LinkButton', 'Handoff'],
     text: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames'],
-    actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton'],
+    // AgentHint: the kit's "Use with your agent" button with its drawer, the action of the line on Domains and Email.
+    actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint'],
     // DataTable's `markAll`: the one button of a message list with unread rows.
     'mark-all': ['MarkAllRead'],
     field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
@@ -221,7 +224,7 @@ const DEFAULT_REGISTRY = {
     // the flow aside draws no frame: one AnatomySection may be its card
     'side-card': ['Section', 'SubSection', 'Facts', 'StatStrip', 'ItemList', 'ProblemList', 'Link', 'Disclosure', 'Band', 'OutcomeBanner', 'Outcome', 'AnatomySection'],
     surface: ['Rail', 'Composer', 'SessionView', 'Usage', 'Surface', 'SplitLayout', 'ChatPane', 'Pane'],
-    empty: ['EmptyState', 'FirstUseState', 'NoAccessState'],
+    empty: ['EmptyState', 'FirstUseState', 'NoAccessState', 'FreePlanAvailability'],
     'wizard-footer': ['WizardFooter'],
     // a chat's way on when its model's limit is reached: the kit's one offer (kit/agent/ForkMenu.tsx)
     'limit-offer': ['ContinueOnHoody'],
@@ -283,7 +286,7 @@ const DEFAULT_REGISTRY = {
       Panel: ['description'],
       Widget: ['description'],
       EmptyState: ['body', 'hint'],
-      IntroPanel: ['eyebrow', 'lead', 'computer', 'calloutLine'],
+      IntroPanel: ['eyebrow', 'lead', 'calloutLine'],
       FirstUseState: ['body', 'learn', 'hint'],
       NoAccessState: ['body', 'hint'],
       Disclosure: ['description'],
@@ -329,8 +332,8 @@ const DEFAULT_REGISTRY = {
     // pages/<page>/faq.ts against faqBudget, so a host region that renders the page (pages/ai/tab.tsx renders the Models page) never counts them again
     rootFaq: ['DetailPage', 'TablePage', 'SettingsPage', 'DashboardPage', 'WizardPage', 'ListDetailPage'],
     // the layouts and strict sections whose `state` prop is a SectionState the kit draws (kit/layouts/anatomy/StateBody.tsx: notHere is an
-    // EmptyState): an inline object is an EmptyState's worth of text
-    paneState: ['DetailPage', 'ListDetailPage', 'AnatomySection', 'SubSection'],
+    // EmptyState): an inline object is an EmptyState's worth of text. StateBody is that renderer itself, for a body no section holds
+    paneState: ['DetailPage', 'ListDetailPage', 'AnatomySection', 'SubSection', 'StateBody'],
     listText: ['description', 'content', 'children', 'body', 'help', 'hint'],
     // shown by kind, never counted: notices (they have their own later rule), data leaves, labels and links (a SectionMenuItem's words
     // are a menu row's label, like a button's)
@@ -405,8 +408,11 @@ const DEFAULT_REGISTRY = {
       Composer: ['sendQuiet'],
       // the attempt a gate card's Stop tracking question belongs to (kit/agent/GateCard.tsx `dismissAttempt`: the held sends'
       // identity, compared, never shown): data, never words. Its `unavailable` says why the card's choices wait (the browser is
-      // offline), beside them: a state line, as a FormFooter's `reason` is
-      GateCard: ['dismissAttempt', 'unavailable'],
+      // offline), beside them: a state line, as a FormFooter's `reason` is. So are `part` (why the card does not hold the whole
+      // command yet, and the ways to it) and `waits` (what else waits for this decision, in the place of "Waiting for you")
+      GateCard: ['dismissAttempt', 'unavailable', 'part', 'waits'],
+      // a decided card's one line (kit/agent/GateCard.tsx): `d` is the decision, data; `next` says what the agent does now, its state
+      DecidedLine: ['d', 'next'],
       ConfirmDialog: ['confirmDisabledReason'],
       // an EnvRows' row words (kit/forms/EnvRows.tsx `labels`): each row's field and remove-button names, the two placeholders and
       // the add button's word, labels by kind (its `description` stays text)
@@ -423,16 +429,13 @@ const DEFAULT_REGISTRY = {
       ComputerPicker: ['computers'],
       ComputerRows: ['computers'],
       ComputerStatePill: ['state'],
+      Drawing: ['art'], // a pixel drawing (kit/drawings): its pixels, data without a word
       Why: ['question'], // the disclosure's label
       CardGrid: ['keyOf', 'textOf', 'renderCard'],
       FilterChips: ['filters'],
       Verdict: ['segments'], // the progress bar's states, data (its words are `count`)
       AddressField: ['url'], // an address: data
       CodeBlock: ['lines'], // captioned command lines: a caption is a label, the code is data
-      LoadScreen: ['stages', 'tour'], // the bar's stages: a name and a state each, labels (its cards are `items`, its line `status`)
-      // `tour` (kit/states/LoadTour.tsx): the learning topics are the cards in another form, exempt as `items` is (their bodies are
-      // held to the card budget by the page's own test); its hero is the page's one display line, its tile data, its next actions
-      // and status buttons labels, its answers a label and the person's own picks
       // Allow everything's confirm (kit/agent/ApprovalMode.tsx): `data` is the approvals read, `setYolo` the host's switch (a
       // handler) and `yoloWhy` only takes the offer away (the confirm never draws it); its words are the kit's own strings
       AllowEverythingConfirm: ['data', 'setYolo', 'yoloWhy'],
@@ -443,8 +446,7 @@ const DEFAULT_REGISTRY = {
     // own-label props that still carry explanation in some fields: every member of these names anywhere in the prop's value (an
     // inline option, one a callback returns) is read as text, before the whole value goes to the label sink. FilterChips: an
     // option's `description` is the line under its label in the chip's menu (kit/data/FilterChips.tsx)
-    // LoadScreen `tour`: its hero is the page's own display line, text of the screen; the rest stays as ownLabels says
-    ownLabelText: { FilterChips: { filters: ['description'] }, LoadScreen: { tour: ['hero'] } },
+    ownLabelText: { FilterChips: { filters: ['description'] } },
     // object props read only when written as a plain object literal: the listed keys are text, every other key a label or an action.
     // Any other value (a name, a call, a spread, a computed key, a condition) is read as an unknown prop: a gap when it carries authored
     // text, never dropped. TrackStep `foot` { say, primary, secondary }: `say` is the step's footnote
@@ -1089,6 +1091,8 @@ const HEADING = /^h[1-6]$/;
 const LANDMARKS = new Set(['section', 'header', 'footer', 'aside', 'nav', 'article', 'hr']);
 const TEXT_PARENTS = new Set(['p', 'div', 'span', 'li', 'strong', 'em', 'small', 'label']);
 const STATE_COMPONENTS = new Set(['EmptyState', 'ErrorState', 'Skeleton']);
+// the kit's own drawing of a `state`, for a body no Section holds: in place only as the whole body of a drawer, a pane or a page
+const STATE_RENDERERS = new Set(['StateBody']);
 // the read-failure notice (kit/data/ComputerReads.tsx): a notice above rows that still work, a state when it is a section's whole body
 const READ_NOTICES = new Set(['ComputerReads']);
 const TRANSPARENT = new Set(['Suspense', 'Fragment', 'StrictMode', 'Activity', 'ErrorBoundary']);
@@ -2044,14 +2048,199 @@ function scanUncached(files, opts = {}) {
     }
     return false;
   }
-  /** Whether an expression renders a kit state component (EmptyState, ErrorState, Skeleton) the rule counts anywhere in it, not
+  /** True when element `n` (a StateBody) is all that a drawer or dialog, a ListDetailPage's detail pane, a DetailPage's
+   *  tab or a bare page frame shows. The climb goes through parentheses, a condition's branch, the right side of `&&`, a fragment, a plain <div>
+   *  or a Stack that draws nothing else (a page or pane heading and a closed-by-default overlay are no content; a sibling
+   *  that shows for another value of the same discriminant, `link.k === 'a'` beside `link.k === 'b'`, never shows with it), a
+   *  function called on the spot, a const read only where it is drawn, and a component whose every use is such a place.
+   *  Everything else is not proven and counts: a prop (a table's `empty`), a Section (it takes the state itself), a mixed body. */
+  function wholeBody(file, n, depth = 0, seen = new Set()) {
+    let x = n;
+    for (let guard = 0; guard < 40; guard++) {
+      const p = x.parent;
+      if (!p) return false;
+      if (ts.isJsxExpression(p) && p.parent && ts.isJsxAttribute(p.parent)) {
+        const op = p.parent.parent.parent; // JsxAttribute -> JsxAttributes -> its opening element
+        return attrName(p.parent) === 'detail' && isKitDef(facts(file, ts.isJsxOpeningElement(op) ? op.parent : op), ['ListDetailPage']);
+      }
+      // a tab of a DetailPage, written in its `tabs` list: { id, label, content: <…/> }
+      if (ts.isPropertyAssignment(p)) {
+        const list = p.parent.parent;
+        const at = ts.isArrayLiteralExpression(list) && ts.isJsxExpression(list.parent) && ts.isJsxAttribute(list.parent.parent) ? list.parent.parent : null;
+        const op = at && at.parent.parent;
+        return !!at && propKey(p.name) === 'content' && attrName(at) === 'tabs' && isKitDef(facts(file, ts.isJsxOpeningElement(op) ? op.parent : op), ['DetailPage']);
+      }
+      if (ts.isParenthesizedExpression(p) || ts.isJsxExpression(p)) x = p;
+      else if (ts.isConditionalExpression(p) && p.condition !== x) x = p;
+      else if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && p.right === x) x = p;
+      else if (ts.isJsxFragment(p) || ts.isJsxElement(p)) {
+        const alone = p.children.every((c) => c === x || (ts.isJsxText(c) ? !hasVisibleJsxText(c.text) : (ts.isJsxExpression(c) && !c.expression) || besideBody(file, c) || neverBoth(x, c)));
+        if (!alone) return false;
+        if (ts.isJsxElement(p)) {
+          const g = facts(file, p);
+          if (isKitDef(g, [...reg.overlays, 'PageFrame'])) return true;
+          if (!(isKitDef(g, ['Stack']) || (g.intrinsic.length === 1 && g.intrinsic[0] === 'div')) || !unframed(file, p)) return false;
+        }
+        x = p;
+      } else if (ts.isReturnStatement(p) || (ts.isArrowFunction(p) && p.body === x)) {
+        let fn = p;
+        while (fn && !ts.isFunctionLike(fn)) fn = fn.parent;
+        if (!fn) return false;
+        let q = fn;
+        while (ts.isParenthesizedExpression(q.parent)) q = q.parent;
+        if (ts.isCallExpression(q.parent) && q.parent.expression === q) {
+          x = q.parent; // (() => { … })()
+          continue;
+        }
+        const d = ts.isFunctionDeclaration(fn) ? fn : ts.isVariableDeclaration(q.parent) && q.parent.initializer === q && q.parent.parent.flags & ts.NodeFlags.Const ? q.parent : null;
+        return !!d && !!d.name && ts.isIdentifier(d.name) && /^[A-Z]/.test(d.name.text) && depth < 6 && !seen.has(d) && bodyAtEveryUse(file, d, depth + 1, new Set([...seen, d]));
+      } else if (ts.isVariableDeclaration(p) && p.initializer === x && ts.isIdentifier(p.name) && p.parent.flags & ts.NodeFlags.Const) {
+        return depth < 6 && !seen.has(p) && bodyAtEveryUse(file, p, depth + 1, new Set([...seen, p]));
+      } else return false;
+    }
+    return false;
+  }
+  /** An empty state written by hand: a large Icon beside a RowNote in a plain <div> (the note may stand behind a condition or `&&`). */
+  function handMadeState(file, n) {
+    if (!isKitDef(facts(file, n), ['Icon']) || !ts.isJsxElement(n.parent)) return false;
+    const op = ts.isJsxElement(n) ? n.openingElement : n;
+    const size = op.attributes.properties.find((a) => ts.isJsxAttribute(a) && attrName(a) === 'size');
+    if (!size || !/^(?:lg|xl)$/.test(String(attrLiteral(size)))) return false;
+    const g = facts(file, n.parent);
+    if (g.intrinsic.length !== 1 || g.intrinsic[0] !== 'div') return false;
+    const note = (e) => {
+      if (!e) return false;
+      if (ts.isParenthesizedExpression(e) || ts.isJsxExpression(e)) return note(e.expression);
+      if (ts.isConditionalExpression(e)) return note(e.whenTrue) || note(e.whenFalse);
+      if (ts.isBinaryExpression(e)) return note(e.right);
+      return isJsxEl(e) && isKitDef(facts(file, e), ['RowNote']);
+    };
+    return n.parent.children.some((c) => c !== n && note(c));
+  }
+  /** True when a <div> or a Stack is proven to draw no frame of its own: no `style`, no spread, and every class it can take is a page CSS
+   *  module's whose rules set no border, fill, shadow or outline. */
+  function unframed(file, el) {
+    for (const a of el.openingElement.attributes.properties) {
+      if (ts.isJsxSpreadAttribute(a)) return false;
+      const name = attrName(a);
+      if (name === 'style') return false;
+      if (name !== 'className') continue;
+      const e = a.initializer && ts.isJsxExpression(a.initializer) ? a.initializer.expression : null;
+      if (!e) return false;
+      const classes = [];
+      let read = true;
+      const visit = (y) => {
+        if (ts.isStringLiteralLike(y) || ts.isTemplateExpression(y) || ts.isElementAccessExpression(y)) read = false;
+        else if (ts.isPropertyAccessExpression(y) && ts.isIdentifier(y.expression)) {
+          const imp = P.infoOf(file).imports.get(y.expression.text);
+          if (imp && /\.module\.css$/.test(imp.spec)) classes.push([path.posix.join(path.posix.dirname(file), imp.spec), y.name.text]);
+        }
+        ts.forEachChild(y, visit);
+      };
+      visit(e);
+      if (!read || classes.length === 0 || classes.some(([css, c]) => framedClass(css, c))) return false;
+    }
+    return true;
+  }
+  /** Whether a class of a CSS module draws a frame (or its rules cannot be read, or it takes another class's with `composes`). */
+  function framedClass(css, name) {
+    if (files[css] === undefined) return true;
+    const own = new RegExp(`\\.${name}(?![\\w-])`);
+    return cssRules(files[css]).rules.some((r) => own.test(r.sel) && r.decls.some((d) => d.prop === 'composes'
+      || (/^(?:border(?!-(?:radius|collapse|spacing)$|-.*-radius$)|background|box-shadow|outline)/.test(d.prop) && !/^(?:none|0|transparent)$/.test(d.value))));
+  }
+  /** A child that takes no part in the body: a page's or pane's heading, or what can only draw an overlay. */
+  function besideBody(file, c) {
+    if (isJsxEl(c) && isKitDef(facts(file, c), ['PageHeader', 'DetailHeader'])) return true;
+    const parts = childParts(c, null, file);
+    return parts.length > 0 && parts.every((it) => overlayOnly(file, it, 0, new Set()));
+  }
+  /** `{a.k === 'x' ? … : null}` or `{a.k === 'x' && …}`: the name it reads and the value it shows for, else null. */
+  function shownFor(c) {
+    let e = ts.isJsxExpression(c) && c.expression ? unparen(c.expression) : null;
+    if (e && ts.isConditionalExpression(e)) e = e.whenFalse.kind === ts.SyntaxKind.NullKeyword ? unparen(e.condition) : null;
+    else if (e && ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) e = unparen(e.left);
+    else e = null;
+    if (!e || !ts.isBinaryExpression(e) || e.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken || !ts.isStringLiteral(e.right)) return null;
+    let root = e.left;
+    while (ts.isPropertyAccessExpression(root)) root = root.expression;
+    return ts.isIdentifier(root) ? { of: e.left.getText(), is: e.right.text } : null;
+  }
+  const neverBoth = (a, b) => {
+    const [p, q] = [shownFor(a), shownFor(b)];
+    return !!p && !!q && p.of === q.of && p.is !== q.is;
+  };
+  /** True when `decl` (a const holding the element, or the component that returns it) is drawn at least once and every
+   *  reference to it is a place `wholeBody` proves. A component another file can import is followed there too; a reference that
+   *  is no tag (a value, a write, a renamed import or export, a lazy import) is not proven. */
+  function bodyAtEveryUse(file, decl, depth, seen) {
+    const name = decl.name.text;
+    const isValue = ts.isVariableDeclaration(decl) && !isFnValue(decl.initializer);
+    let uses = 0;
+    const provenIn = (f, sf, ours) => {
+      let ok = true;
+      const visit = (y) => {
+        if (!ok) return;
+        if (ts.isIdentifier(y) && y.text === name && y !== decl.name && ours(y)) {
+          const t = y.parent;
+          if (ts.isJsxClosingElement(t) || ts.isImportSpecifier(t) || ts.isExportSpecifier(t)) ok = !t.propertyName;
+          else if (isValue || ((ts.isJsxOpeningElement(t) || ts.isJsxSelfClosingElement(t)) && t.tagName === y)) {
+            uses++;
+            ok = wholeBody(f, isValue ? y : ts.isJsxOpeningElement(t) ? t.parent : t, depth, seen);
+          } else ok = false;
+        }
+        ts.forEachChild(y, visit);
+      };
+      visit(sf);
+      return ok;
+    };
+    const own = decl.getSourceFile();
+    // a name in a type, a property or an object key of the same spelling is another thing: localDecl answers for references only
+    if (!provenIn(file, own, (y) => (!ts.isPropertyAccessExpression(y.parent) || y.parent.expression === y) && !(ts.isPropertyAssignment(y.parent) && y.parent.name === y) && !(ts.isJsxAttribute(y.parent)) && localDecl(y) === decl)) return false;
+    const top = ts.isFunctionDeclaration(decl) ? decl.parent : decl.parent.parent.parent;
+    if (ts.isSourceFile(top)) {
+      // Taken with a lazy import (`lazyPanel(() => import('./Pane'), 'Pane')`): it is drawn under another name, so not proven.
+      if (lazyTakes().some((z) => { const b = z.name === null ? null : P.exportBinding(z.file, z.name, 0, false); return z.name === null ? z.file === file : !!b && b.def === name && b.file === file; })) return false;
+      for (const f of scannedSource) {
+        if (f === file || !files[f].includes(name)) continue;
+        const isOurs = (local) => { const b = P.traceLocal(f, local); return !!b && b.def === name && b.file === file; };
+        const here = isOurs(name);
+        // (a renamed import has the name only in its import; a lazy one hands the component over as a property)
+        if (!provenIn(f, P.sourceOf(f), (y) => here || (ts.isImportSpecifier(y.parent) && y.parent.propertyName === y && isOurs(y.parent.name.text))
+          || (ts.isExportSpecifier(y.parent) && !!y.parent.propertyName) || (ts.isPropertyAccessExpression(y.parent) && y.parent.name === y && files[f].includes('import(')))) return false;
+      }
+    }
+    return uses > 0;
+  }
+  /** Every lazy import of a project file: the file, and the export taken from it when the call around it names one (null: not
+   *  known, so any of them). */
+  let lazyMemo;
+  function lazyTakes() {
+    if (lazyMemo) return lazyMemo;
+    lazyMemo = [];
+    for (const f of scannedSource) {
+      if (!files[f].includes('import(')) continue;
+      const visit = (y) => {
+        if (ts.isCallExpression(y) && y.expression.kind === ts.SyntaxKind.ImportKeyword && y.arguments[0] && ts.isStringLiteralLike(y.arguments[0])) {
+          const t = P.resolveSpec(f, y.arguments[0].text);
+          const outer = ts.isArrowFunction(y.parent) && ts.isCallExpression(y.parent.parent) ? y.parent.parent : null;
+          const named = outer && outer.arguments[0] === y.parent && outer.arguments[1] && ts.isStringLiteralLike(outer.arguments[1]) ? outer.arguments[1].text : null;
+          if (t.file) lazyMemo.push({ file: t.file, name: named });
+        }
+        ts.forEachChild(y, visit);
+      };
+      visit(P.sourceOf(f));
+    }
+    return lazyMemo;
+  }
+  /** Whether an expression renders a kit state component (EmptyState, ErrorState, Skeleton, StateBody) anywhere in it, not
    *  counting a function inside it, nor a state a Widget holds (a Widget's states are its own). */
   function rendersState(file, e) {
     let yes = false;
     const visit = (x) => {
       if (yes || ts.isFunctionLike(x)) return;
       if (isJsxEl(x) && isKitDef(facts(file, x), ['Widget'])) return;
-      if (isJsxEl(x) && inKitNamed(facts(file, x), STATE_COMPONENTS)) yes = true;
+      if (isJsxEl(x) && (inKitNamed(facts(file, x), STATE_COMPONENTS) || inKitNamed(facts(file, x), STATE_RENDERERS))) yes = true;
       else ts.forEachChild(x, visit);
     };
     visit(e);
@@ -3166,6 +3355,12 @@ function scanUncached(files, opts = {}) {
         }
         if (!ok) ok = tableEmptyHome(file, n);
         if (!ok) hit(file, n, 'layout.state', `${f.binding.def} outside a Widget or a Section's state: data states come from the Section state renderer`);
+      }
+      if (consumer && inKitNamed(f, STATE_RENDERERS) && !inWidget(file, n) && !wholeBody(file, n)) {
+        hit(file, n, 'layout.state', `${f.binding.def} that is not proven the whole body of a drawer, a detail pane or a page: a Section, SubSection, DetailPage or list takes the state itself`);
+      }
+      if (consumer && isJsxEl(n) && handMadeState(file, n)) {
+        hit(file, n, 'layout.state', 'a large Icon beside a RowNote in a <div>: an empty state written by hand, give the Section a state or use EmptyState');
       }
       // the read-failure notice as a whole section body: the notice is the section's failed state, not its content. Above rows
       // that still work it is a notice (anywhere); as the only content of an anatomy Section or SubSection (through a condition,
@@ -6269,7 +6464,7 @@ const EXPLAIN = {
   'layout.heading': 'a raw h1-h6 / as="hN": headings come from the kit',
   'layout.landmark': 'a raw landmark (section, header, footer, aside, nav, article, hr) outside a renderer',
   'layout.text': 'text written directly in a p/div/span/li/strong/em/small/label',
-  'layout.state': 'EmptyState/ErrorState/Skeleton outside a Widget or a Section state',
+  'layout.state': 'EmptyState/ErrorState/Skeleton outside a Widget or a Section state, or a StateBody that is not a whole body',
   'layout.stateMissing': 'a strict Section holding a data leaf without a state',
   'layout.legacy': 'a legacy Panel/Section/PageFrame/Tabs/padding="page"/ReactNode description',
   'layout.localChrome': 'a page component that renders kit-like chrome',

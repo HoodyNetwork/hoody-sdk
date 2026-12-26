@@ -13,6 +13,11 @@ describe('SettingGroup: switch and value rows share one right edge', () => {
     expect(block).toMatch(/\.fieldWrap:not\(\[data-stack\]\) > \.field:has\(> \.switchRow\) > \.row:not\(:has\(> \.action\)\) > \.value \{[^}]*grid-column: 2 \/ -1;[^}]*justify-self: end;/);
   });
 
+  it('a value of words alone ends there too; one that holds a field or a link keeps its own start', () => {
+    const block = /@container setting-group \(width >= 640px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(block).toMatch(/\.value:not\(:has\(button, input, select, textarea, a\[href\]\)\) \{\s*text-align: end;/);
+  });
+
   it('no such span outside that container query', () => {
     const outside = css.replace(/@container setting-group \(width >= 640px\) \{[\s\S]*?\n\}/, '');
     expect(outside).not.toMatch(/:has\(> \.switchRow\) > \.row:not\(:has\(> \.action\)\) > \.value/);

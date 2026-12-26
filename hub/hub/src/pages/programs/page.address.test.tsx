@@ -147,6 +147,8 @@ describe('programs: every port has its address', () => {
   });
 
   it("the page's strings name no host", () => {
-    expect(Object.values(strings).join('\n')).not.toMatch(/https?:|[a-z0-9-]+\.(?!(?:js|ts|json|md)\b)[a-z]{2,}\b/i);
+    // The one name allowed is the example of the question about an own domain: example.com is reserved for examples.
+    expect(strings['faq.ownDomain.a']).toContain('app.example.com');
+    expect(Object.values(strings).join('\n').replace('app.example.com', '')).not.toMatch(/https?:|[a-z0-9-]+\.(?!(?:js|ts|json|md)\b)[a-z]{2,}\b/i);
   });
 });

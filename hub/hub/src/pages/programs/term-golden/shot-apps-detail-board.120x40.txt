@@ -1,31 +1,31 @@
  ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Programs  Esc
- Computers             │  htop  ● Ready                                                               [+ Launch an app]
- Files                 │  htop is ready.
+ Computers             │  htop  ● Ready                                                                             [⋯]
+ Files                 │  Terminal ·  1 hour ago
  Bots                  │
- Email               3 │  Opens in  Terminal
- Domains               │  Where     Terminal 15004
- Board                 │  Started   1 hour ago
- Demo                  │  Source    Installed
- Vault                 │  Handle    b2c3…b2c3  [copy]
-                       │
-On atlas ▾             │                                                                                        [copy]
-▌Programs              │   $ /usr/bin/htop
+ Email               3 │  ▸ Details
+ Domains               │
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  Board                                                                         [Put on Board]
+                       │  Shows it as a tile on your Board.
+On atlas ▾             │
+▌Programs              │
  Schedules             │
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
  Logs                  │
- Tunnels               │  Board                                                                         [Put on Board]
- Notes                 │  Shows it as a tile on your Board.
+ Tunnels               │  Stop htop                                                                           [■ Stop]
+ Notes                 │  It closes the app and anything unsaved in it. You can open it again later.
  AI    Waiting for you │
- VMs                   │
+ VMs                   │  Remove from this list                                                               [Remove]
+                       │  htop keeps running. Only this row goes.
                        │
-                       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
                        │
-                       │  Stop htop                                                                           [■ Stop]
-                       │  It closes the app and anything unsaved in it. You can open it again later.
                        │
-Account                │  Remove from this list                                                               [Remove]
- Plans & Billing       │  htop keeps running. Only this row goes.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

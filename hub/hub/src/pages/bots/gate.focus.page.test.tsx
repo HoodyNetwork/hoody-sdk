@@ -9,6 +9,7 @@ import type { BotView } from './data';
 import page from './page';
 import S from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import N from '@kit/agent/NeedsBar.strings.en.json';
 import { withGateArm } from '@kit/agent/gateArm';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -61,7 +62,8 @@ vi.mock('@app/fixtures', async (orig) => {
           if (!v) return r;
           const other = views[SUPPORT];
           if (W.both && other) return { ...r, data: { ...views, [SUPPORT]: { ...other, gate: v.gate } } as unknown as T };
-          const gate = W.hidden ? null : v.gate && W.gateId ? { ...v.gate, id: W.gateId } : v.gate;
+          // Only the first gate's whole call is in the sample session: a replaced one has its whole text in the Bot's own read.
+          const gate = W.hidden ? null : v.gate && W.gateId ? { ...v.gate, id: W.gateId, session: undefined, text: 'npm install && npm run build' } : v.gate;
           return { ...r, data: { ...views, [CHIEF]: { ...v, gate } } as unknown as T };
         },
       };
@@ -132,6 +134,44 @@ describe('the approval card and the keyboard', () => {
     await waitFor(async () => expect(await card()).toHaveFocus());
   });
 
+  it.each([['the chat', ''], ['another tab', '&tab=work']])('w goes to the waiting card from anywhere on the page (%s), and decides nothing', async (_where, tab) => {
+    await renderPage(page, { state: 'waitingApprove', path: `${at}${tab}` });
+    // Another tab names the request in one line; the card is in Messages, which `w` opens.
+    if (tab) {
+      await screen.findByRole('region', { name: N['needs.aria'] });
+      expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
+    } else await card();
+    await settle();
+    const from = screen.getAllByRole('tab')[0]!;
+    act(() => from.focus());
+    expect(from).toHaveFocus();
+    await userEvent.keyboard('w');
+    const c = await card();
+    await waitFor(() => expect(c).toHaveFocus());
+    expect(await allow()).toBeEnabled();
+    // A letter on the card itself is no answer and no page key.
+    await userEvent.keyboard('w');
+    expect(c).toHaveFocus();
+  });
+
+  it('w in the message box is a letter, and with nothing waiting it does nothing', async () => {
+    const r = await renderPage(page, { state: 'waitingApprove', path: at });
+    await card();
+    await settle();
+    const box = await screen.findByRole('textbox', { name: S['say.label'] });
+    await userEvent.click(box);
+    await userEvent.keyboard('w');
+    expect(box).toHaveValue('w');
+    expect(box).toHaveFocus();
+    r.unmount();
+    await renderPage(page, { state: 'quietNoTasks', path: at });
+    const from = (await screen.findAllByRole('tab'))[0]!;
+    await settle();
+    act(() => from.focus());
+    await userEvent.keyboard('w');
+    expect(from).toHaveFocus();
+  });
+
   it('a card that arrives while the person types in the composer leaves their focus there, and every letter in the box', async () => {
     W.hidden = true;
     await renderPage(page, { state: 'waitingApprove', path: at });
@@ -179,7 +219,7 @@ describe('the approval card and the keyboard', () => {
 
   it('a card that arrives while a Select list is open leaves the keyboard on the list, and with focus fallen to the page', async () => {
     W.hidden = true;
-    await renderPage(page, { state: 'waitingApprove', path: at });
+    await renderPage(page, { state: 'waitingApproveOnly', path: at });
     await screen.findByRole('textbox', { name: S['say.label'] });
     // A React Aria Select or ComboBox draws its options in a popover portaled to the body (data-trigger marks it).
     const list = addToDocument('<div data-trigger="Select"><div role="listbox" aria-label="Model"><div role="option" tabindex="-1" aria-selected="false">One</div></div></div>');
@@ -195,8 +235,10 @@ describe('the approval card and the keyboard', () => {
     option.blur();
     W.hidden = true;
     act(() => W.replace(''));
-    await waitFor(() => expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull());
+    const own = /npm install/;
+    await waitFor(() => expect(document.querySelector('[data-ask-gate]')?.textContent ?? '').not.toMatch(own));
     act(() => W.arrive());
+    await waitFor(() => expect(document.querySelector('[data-ask-gate]')?.textContent).toMatch(own));
     const again = await card();
     await settle();
     expect(touched(calls, again)).toBe(false);
@@ -271,10 +313,10 @@ describe('the approval card and the keyboard', () => {
     const back = withGateArm(600, () => now);
     W.both = true;
     try {
-      const { router } = await renderPage(page, { state: 'waitingApprove', path: `${at}&tab=work` });
+      const { router } = await renderPage(page, { state: 'waitingApprove', path: at });
       const first = await allow();
       now += 5_000;
-      await act(async () => { router.history.push(`/bots?sel=${encodeURIComponent(SUPPORT)}&tab=work`); });
+      await act(async () => { router.history.push(`/bots?sel=${encodeURIComponent(SUPPORT)}`); });
       await waitFor(() => expect(first).not.toBeInTheDocument());
       await userEvent.click(await allow());
       await settle();

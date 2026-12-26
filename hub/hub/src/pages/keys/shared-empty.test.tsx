@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, within } from "@app/testing";
+import { sharedServer } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -27,5 +28,16 @@ describe("keys: an empty Shared access list", () => {
     await renderPage(page, { path: links.shared, realm: "all" });
     const card = await emptyCard(strings["share.allEmpty.title"]);
     expect(within(card).getByRole("button", { name: strings["share.titleAll"] })).toBeInTheDocument();
+  });
+
+  it("with the list cut short, it never says there are no active shares: older ones may not be listed", async () => {
+    sharedServer.reset([]);
+    sharedServer.truncated = true;
+    await renderPage(page, { state: "sharedServer", path: links.shared });
+    const card = await emptyCard(strings["share.cutEmpty.title"]);
+    expect(within(card).getByText(strings["share.truncated"])).toBeInTheDocument();
+    expect(screen.queryByText(strings["share.empty.title"])).toBeNull();
+    expect(within(card).getByRole("button", { name: strings["action.share"] })).toBeInTheDocument();
+    sharedServer.reset([]);
   });
 });

@@ -113,6 +113,42 @@ beforeEach(async () => {
   h.toasts.length = 0;
 });
 
+describe('where the items are deleted is said of one, or of several', () => {
+  const B: DeleteItem = { path: '/home/ada/b.txt', name: 'b.txt', dir: false, size: 10, modified: 1000 };
+  it.each([
+    ['this computer', '/home/ada', [], 'It is deleted from atlas.', 'They are deleted from atlas.'],
+    ['a storage', '/mnt/box', [{ path: '/mnt/box', label: 'Backups' }], 'It is in the storage Backups, and is deleted there.', 'They are in the storage Backups, and are deleted there.'],
+    ['another disk', '/run/hoody-files/vfs/x', [], 'It is on another disk, and is deleted there.', 'They are on another disk, and are deleted there.'],
+    ['a folder shared by another computer', '/hoody/shares/s1', [], 'It is in a folder another computer shares with this one, and is deleted on that computer.', 'They are in a folder another computer shares with this one, and are deleted on that computer.'],
+  ])('%s', (_where, at, mounts, one, many) => {
+    h.reads = { ...ready([]), real: new Map([ITEMS[0]!, B].map((x) => [x.path, `${at}/${x.name}`])), mounts: { complete: true, items: mounts } };
+    const single = render(<DeletePlanner c={ATLAS} items={ITEMS} onClose={() => undefined} />);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(one);
+    single.unmount();
+    render(<DeletePlanner c={ATLAS} items={[...ITEMS, B]} onClose={() => undefined} />);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(many);
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent(one);
+  });
+
+  // A pick is made in one folder, but a link in it may lead elsewhere: a place is said of all of them only when all are there.
+  const S = 'Some of them are in the storage Backups, and are deleted there.';
+  const D = 'Some of them are on another disk, and are deleted there.';
+  const R = 'Some of them are in a folder another computer shares with this one, and are deleted on that computer.';
+  it.each([
+    ['this computer and a storage', ['/home/ada', '/mnt/box'], [S]],
+    ['this computer and another disk', ['/home/ada', '/run/hoody-files/vfs/x'], [D]],
+    ['a folder shared by another computer and this computer', ['/hoody/shares/s1', '/home/ada'], [R]],
+    ['a folder shared by another computer and a storage', ['/hoody/shares/s1', '/mnt/box'], [R, S]],
+  ])('a mixed pick: %s', (_where, at, said) => {
+    h.reads = { ...ready([]), real: new Map([ITEMS[0]!, B].map((x, i) => [x.path, `${at[i]}/${x.name}`])), mounts: { complete: true, items: [{ path: '/mnt/box', label: 'Backups' }] } };
+    render(<DeletePlanner c={ATLAS} items={[...ITEMS, B]} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    for (const s of said) expect(d).toHaveTextContent(s);
+    expect(d).not.toHaveTextContent(/They are (in|on|deleted)/);
+    expect(d.textContent!.match(/Some of them/g)).toHaveLength(said.length);
+  });
+});
+
 describe('the delete planner leaves no "may have gone through" toast for a settled delete', () => {
   it('sent here, then proved made by its own Check again: it closes, and no toast follows', async () => {
     const { d } = await sentPending();

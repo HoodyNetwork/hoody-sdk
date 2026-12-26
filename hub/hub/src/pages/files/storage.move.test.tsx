@@ -49,6 +49,17 @@ describe('storage: one component on Files and on the computer page', () => {
     expect(within(await screen.findByRole('tabpanel', undefined, { timeout: 8000 })).queryByText(line)).toBeNull();
   }, 40000);
 
+  it('with two panes open Storage and Use from your PC say which one they follow: the left', async () => {
+    await renderPage(filesPage, { path: `/files?a=${handle}&panes=two&tab=storage` });
+    expect(await screen.findByText(ts['storage.forLeft'].replace('{{name}}', 'atlas'), undefined, { timeout: 8000 })).toBeInTheDocument();
+    cleanup();
+    await renderPage(filesPage, { path: '/files?panes=two&tab=storage' });
+    expect(await screen.findByText(ts['storage.pick.bodyLeft'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    cleanup();
+    await renderPage(filesPage, { path: '/files?panes=two&tab=pc' });
+    expect(await screen.findByText(ps['pick.bodyLeft'], undefined, { timeout: 8000 })).toBeInTheDocument();
+  }, 60000);
+
   it('Files\' tabs read Browse, Storage, Transfers, Use from your PC; without a computer in pane A it asks for one', async () => {
     await renderPage(filesPage, { path: '/files?tab=storage' });
     expect(await screen.findByText(ts['storage.pick.title'], undefined, { timeout: 8000 })).toBeInTheDocument();

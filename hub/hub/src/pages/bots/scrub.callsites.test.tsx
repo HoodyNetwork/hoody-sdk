@@ -132,7 +132,9 @@ describe('the Work tab', () => {
   const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => undefined, retry: () => undefined, refresh: () => undefined, complete: false, settled: true, readAt: 0, open: false };
 
   it.each(VARIANTS)('hides it in the title and in what a task waits on, and a search never finds it, with %s', async (_n, v) => {
-    await show(<WorkTab delegates={[task({ sessionId: 'a', title: v }), task({ sessionId: 'b', title: 'Plain task', state: 'waiting', waitingOn: v, asks: [{ id: 'g1', kind: 'approval', summary: v }] })]} computers={[]} stop={stop} canStop finished={finished} />);
+    // Nine tasks: more than a glance holds, so the list has its search.
+    const more = Array.from({ length: 7 }, (_, i) => task({ sessionId: `m${i}`, title: `Other task ${i}` }));
+    await show(<WorkTab delegates={[task({ sessionId: 'a', title: v }), task({ sessionId: 'b', title: 'Plain task', state: 'waiting', waitingOn: v, asks: [{ id: 'g1', kind: 'approval', summary: v }] }), ...more]} computers={[]} stop={stop} canStop finished={finished} />);
     const table = within(await screen.findByRole('table', { name: strings['work.title'] }));
     expect(table.getByText('Plain task')).toBeInTheDocument();
     // The title of the first task and what the second waits on (its row's second line) each show the key hidden.

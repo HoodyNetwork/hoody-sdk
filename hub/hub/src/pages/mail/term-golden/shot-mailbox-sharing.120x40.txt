@@ -17,22 +17,22 @@ On atlas ▾             │   A ada@hoody.email  2  │ ───────�
  Tunnels               │                         │
  Notes                 │                         │ Lab                                                        [□ off]
  AI    Waiting for you │                         │
- VMs                   │                         │
-                       │                         │ Project                                       [› Manage people] [⋯]
-                       │                         │ Shared with  Acme storefront
-                       │                         │
-                       │                         │
-                       │                         │ People with access
-                       │                         │ golden-gazelle  ● Full control                                     ▄
+ VMs                   │                         │                                                                    █
+                       │                         │ Project                                       [› Manage people] [⋯]█
+                       │                         │ Shared with  Acme storefront                                       █
+                       │                         │                                                                    █
+                       │                         │                                                                    █
+                       │                         │ People with access                                                 █
+                       │                         │ golden-gazelle  ● Full control                                     █
 Account                │                         │ rapid-raven     ● Work on                                          █
  Plans & Billing       │                         │ proud-koala     ● See                                              █
  Referrals             │                         │                                                                    █
  Keys and tokens       │                         │                                                                    █
  API                   │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─█
  Notifications      26 │                         │ Storage  █░░░░░░░░░ 174 MB of 2 GB                                 █
- Account               │                         │ Keep email for                                                     █
-                       │                         │ │ No limit ▾                                                       █
- + Rent servers        │                         │ Trash is emptied after                                             ▀
+ Account               │                         │ Keep email for                                                     ▀
+                       │                         │ │ No limit ▾
+ + Rent servers        │                         │ Trash is emptied after
  Guide                 │                         │ │ 30 days ▾
  Support             2 │                         │
                        │                         │ Exports

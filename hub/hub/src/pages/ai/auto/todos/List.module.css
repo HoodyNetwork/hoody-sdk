@@ -1,25 +1,4 @@
-/* TODOs: one-line titles, the thread entries and the notes. */
-.one {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.titleCell {
-  display: flex;
-  min-width: 0;
-  gap: var(--sp-2);
-  align-items: baseline;
-}
-
-.num {
-  flex: none;
-  color: var(--hx-muted);
-  font-variant-numeric: tabular-nums;
-}
-
+/* TODOs: the open TODO's thread entries and notes. */
 .note {
   margin: 0;
   color: var(--hx-muted);

@@ -39,6 +39,9 @@ test('120x40: Delete waits for the typed name, and Esc closes it with nothing de
   expect(dialogs(s, 'alertdialog', title)).toHaveLength(1);
   expect(queryAllByText(tree(s), strings['delete.c1'])).not.toHaveLength(0);
   expect(queryAllByText(tree(s), strings['delete.c2'])).not.toHaveLength(0);
+  // atlas keeps the agents' memory (its own agent says so), so the dialog names it too.
+  await s.settle();
+  expect(queryAllByText(tree(s), strings['delete.c3'])).not.toHaveLength(0);
   // It opens on the typed field, never on the action.
   expect(focusedNode(tree(s))?.role).toBe('textbox');
   const go = () => queryAllByRole(dialogs(s!, 'alertdialog', title)[0]!.children, 'button', { name: strings['delete.go'] })[0];

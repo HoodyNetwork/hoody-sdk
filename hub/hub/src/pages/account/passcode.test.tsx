@@ -277,7 +277,8 @@ describe('set sheet', () => {
     expect(within(d).getByText(S['lock.why.a'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('link', { name: S['lock.more'] }));
     const peeks = await screen.findAllByRole('dialog');
-    expect(within(peeks[peeks.length - 1]!).getByText(S['faq.lockScope.a'])).toBeInTheDocument();
+    // The whole answer, paragraph by paragraph, without the marks of its bold words.
+    for (const line of S['faq.lockScope.a'].split('\n').filter(Boolean)) expect(peeks[peeks.length - 1]!).toHaveTextContent(line.replace(/\*\*/g, ''));
   });
 
   it('defaults on a coarse pointer: numbers on, leave on', async () => {
@@ -493,7 +494,7 @@ describe('change sheet', () => {
     const d = await openDialog();
     await userEvent.type(within(d).getByLabelText(S['lock.current']), '999999x');
     await press(d, S['lock.changeSave']);
-    expect(await within(d).findByText('Wrong passcode. 3 tries left before this browser signs out.')).toBeInTheDocument();
+    expect(await within(d).findByText('Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.')).toBeInTheDocument();
     expect(within(d).getByText(/^Too many wrong passcodes\. Try again in [45]:\d\d\.$/)).toBeInTheDocument();
     expect(record().tries.n).toBe(7);
   });
@@ -618,7 +619,7 @@ describe('change sheet', () => {
       const d = await openDialog();
       await userEvent.type(within(d).getByLabelText(S['lock.current']), '999999x');
       await press(d, S['lock.changeSave']);
-      const TRIES = 'Wrong passcode. 3 tries left before this browser signs out.';
+      const TRIES = 'Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.';
       expect(await within(d).findByText(TRIES)).toBeInTheDocument();
       expect(within(d).getByText(/^Too many wrong passcodes\. Try again in [45]:\d\d\.$/)).toBeInTheDocument();
       await act(async () => { vi.advanceTimersByTime(6 * 60_000); });
@@ -716,7 +717,7 @@ describe('the wait words, read at a moment', () => {
     expect(refusedWords(t, { k: 'wait', until }, 'change', until)).toBeNull();
   });
   it('a wrong try keeps its try count after its wait ends', () => {
-    const title = 'Wrong passcode. 3 tries left before this browser signs out.';
+    const title = 'Wrong passcode. 3 tries left before this browser signs out and clears its saved Hub data.';
     expect(refusedWords(t, { k: 'wrong', n: 7, until }, 'change', until - 1000)).toEqual({ title, body: 'Too many wrong passcodes. Try again in 0:01.' });
     expect(refusedWords(t, { k: 'wrong', n: 7, until }, 'change', until)).toEqual({ title });
   });

@@ -21,12 +21,12 @@ On atlas ▾             │ │ Give it a new name in ada.                     
                        │ │                                                                    │
                        │ │                                                 [Cancel]   Rename  │
                        │ └────────────────────────────────────────────────────────────────────┘
-                       │  ▸ Can I mount from the command line or from my code?
-                       │  ▸ What do I need to use a computer's files from my PC?
-                       │  ▸ How do I put a folder from my PC into a computer?
-Account                │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- Plans & Billing       │  ▸ What happens to files I write into a storage folder?
- Referrals             │  ▸ How much can I upload, copy or download at once?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -36,5 +36,5 @@ Account                │  ▸ Which storage can I connect, and how do I sign i
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Typing · page shortcuts paused

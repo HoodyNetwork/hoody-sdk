@@ -10,22 +10,22 @@
  Vault                 │                         │ │ Next: step 1, Prove it's yours.                                 │█
                        │   Inboxes               │ │ ───────────────────── ──────────────────── ──────────────────── │█
 On atlas ▾             │   A ada@hoody.email  2  │ └─────────────────────────────────────────────────────────────────┘█
- Programs              │   A work@ada.hoody.… 1  │ ┌─────────────────────────────────────────────────────────────────┐█
- Schedules             │   O orders@hoodymail.…  │ │ Prove it's yours                                                │█
- Scripts               │                         │ │ Add this TXT record in your DNS provider's settings, then press │█
- Logs                  │                         │ │ Check now. Changes can take a few minutes.                      │█
- Tunnels               │                         │ │                                                                 │█
- Notes                 │                         │ │ It proves the domain is yours.                                  │█
- AI    Waiting for you │                         │ │                                                                 │█
- VMs                   │                         │ │ ● TXT not found yet                                             │█
-                       │                         │ │ Type  TXT                                                       │█
+ Programs              │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
+ Schedules             │   O orders@hoodymail.…  │ ┌─────────────────────────────────────────────────────────────────┐█
+ Scripts               │                         │ │ Prove it's yours                                                │█
+ Logs                  │                         │ │ Add this TXT record in your DNS provider's settings, then press │█
+ Tunnels               │                         │ │ Check now. Changes can take a few minutes.                      │█
+ Notes                 │                         │ │                                                                 │█
+ AI    Waiting for you │                         │ │ Type  TXT                                                       │█
+ VMs                   │                         │ │                                                                 │█
+                       │                         │ │ ● TXT not found yet                                             │█
                        │                         │ │ Name                                                            │█
                        │                         │ │ _hoody.shop.example.test                                 [copy] │█
                        │                         │ │ Value                                                           │█
-                       │                         │ │ hoody-verify=7f3c9a1e                                    [copy] │█
+                       │                         │ │ hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce            [copy] │█
                        │                         │ └─────────────────────────────────────────────────────────────────┘█
 Account                │                         │  2  Sign email                                                     █
- Plans & Billing       │                         │  3  Receive email                                                  █
+ Plans & Billing       │                         │  3  Receive email                                                  ▀
  Referrals             │                         │ If your DNS provider adds .shop.example.test itself, leave it off
  Keys and tokens       │                         │ the name (@ is the domain).
  API                   │                         │
@@ -35,6 +35,6 @@ Account                │                         │  2  Sign email           
  + Rent servers        │                         │ ▸ How do I know it worked?
  Guide                 │                         │ ▸ Why does a record read not found?
  Support             2 │                         │ ▸ Can I remove the records later?
-                       │                         │ │ i Removing this domain is offered in All       [Show all realms]
-hub.example.test       │                         │ │   realms, as its mailboxes can be in any
+                       │                         │
+hub.example.test       │                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

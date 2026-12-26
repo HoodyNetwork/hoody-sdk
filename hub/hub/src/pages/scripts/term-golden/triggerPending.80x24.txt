@@ -10,9 +10,9 @@
    Job 2                         ● Working           /jobs/job-02           ⋯██
    Background job number 2.      Last run succeeded                          ██
    Job 3                         ● Working           /jobs/job-03           ⋯██
-   Background job number 3.      Last run succeeded                          █▀
-   Job 4                         ● Working           /jobs/job-04           ⋯░
-   Background job number 4.      Last run succeeded                          ░
+   Background job number 3.      Last run succeeded                          ██
+   Job 4                         ● Working           /jobs/job-04           ⋯░█
+   Background job number 4.      Last run succeeded                          ░█
    Job 5                         ● Working           /jobs/job-05           ⋯░
    Background job number 5.      Last run succeeded                          ░
    Job 6                         ● Working           /jobs/job-06           ⋯░

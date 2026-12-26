@@ -2,7 +2,7 @@
 // reply footer (Copy · cost · time). Fenced code goes through the kit CodeBlock, folded after 14 lines. The dock and the
 // AI page draw a reply with this one part; engine-free: props only. A script, a Hub view of one, or a local address without a
 // mark is its words and Copy, never a link (Reply.term.tsx: its words, no hyperlink; the rule is linkHost.tsx unmarkedNeverOpens).
-import { Fragment, createContext, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
 import { Link, TextButton, holdsId } from '../controls/Link';
 import { BULLETS } from '../controls/Link.pure';
@@ -12,6 +12,7 @@ import { ScrollRegion } from '../layouts/ScrollRegion';
 import { Tooltip } from '../overlays/Overlays';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
+import { useFoldReport } from './folds';
 import { LinkMark } from './LinkMark';
 import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
 import { marksOf, numericColumns, pathsOf } from './Reply.pure';
@@ -102,7 +103,9 @@ export function FoldedCode({ text, lang, label, path, whole, noCopy }: { text: s
   const lines = lineCount(text);
   const long = !whole && lines > COLLAPSE_LINES;
   const shown = long && !open ? peekOf(text) : text;
-  const title = (label ?? langOf(lang).label) || t('agent.code');
+  // On an approval card a folded input is counted at Allow once (folds.ts).
+  useFoldReport(long && !open ? lines - lineCount(shown) : 0, () => setOpen(true));
+  const title =(label ?? langOf(lang).label) || t('agent.code');
   return (
     <div className={s.codeWrap}>
       <CodeBlock
@@ -149,7 +152,8 @@ function Block({ b, caret, unfinished, reading }: { b: MdBlock; caret?: boolean;
     case 'h': return <p className={cx(s.h, b.level <= 2 ? s.h1 : s.h3)} role="heading" aria-level={b.level}><Inlines c={b.c} /></p>;
     case 'hr': return <hr className={s.hr} />;
     case 'ul': return <ul className={s.list}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ul>;
-    case 'ol': return <ol className={cx(s.list, s.olist)} start={b.start}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ol>;
+    // Room for the widest number: the markers stand in the list's own indent, and the box around a reply cuts the rest.
+    case 'ol': return <ol className={cx(s.list, s.olist)} start={b.start} style={{ '--olist-digits': String(b.start + b.items.length - 1).length } as CSSProperties}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ol>;
     case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} unfinished={unfinished} reading={reading} />)}</blockquote>;
     case 'table':
       if (reading) return <ReadingTable b={b} />;
@@ -172,9 +176,9 @@ function Block({ b, caret, unfinished, reading }: { b: MdBlock; caret?: boolean;
  *  `presentation` (the Bot chat on the web, pages/bots ActivityLog `reading`): `reply` is a message read in a conversation
  *  column (prose at a reading measure, headings at least the body's size with a pause before them, tables at the full
  *  width with number columns at the end edge, code without a second frame); `sent` is the person's own message (the same,
- *  on a quiet plate as wide as its text). A presentation sets the words' own direction (dir="auto" on its box), so the host
- *  keeps the interface's direction on the row around it. Absent: the shared presentation (the AI tab, the Ask dock, cards,
- *  previews). The terminal draws every presentation alike (Reply.term.tsx). */
+ *  on a quiet plate as wide as its text). Absent: the shared presentation (the AI tab, the Ask dock, cards, previews). Every
+ *  presentation sets the words' own direction (dir="auto" on its box), so the host keeps the interface's direction on the row
+ *  around it. The terminal draws every presentation alike (Reply.term.tsx). */
 export type ProsePresentation = 'reply' | 'sent';
 
 export const Prose = memo(function Prose({ text, caret, marks, unfinished, presentation }: { text: string; caret?: boolean; marks?: boolean; unfinished?: boolean; presentation?: ProsePresentation }) {
@@ -195,11 +199,11 @@ export const Prose = memo(function Prose({ text, caret, marks, unfinished, prese
     <Marks.Provider value={map}>
       <Paths.Provider value={paths}>
         <Unfinished.Provider value={open}>
-          {/* A presentation sets its words' own direction (dir="auto"): the host's row keeps the interface's, so an Arabic
+          {/* dir="auto", the words' own direction: the host's row keeps the interface's, so an Arabic
               message in an English Hub (or English in an Arabic one) stays at the column's start edge and reads in its own
               direction inside it. `data-presentation` names it for a host's browser checks (a build's class names are
               hashed). */}
-          <div className={cx(s.prose, presentation && s.proseReading, presentation === 'sent' && s.proseSent)} dir={presentation ? 'auto' : undefined} data-presentation={presentation}>
+          <div className={cx(s.prose, presentation && s.proseReading, presentation === 'sent' && s.proseSent)} dir="auto" data-presentation={presentation}>
             {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} reading={!!presentation} />)}
             {caret && blocks[blocks.length - 1]?.k !== 'p' && <Caret />}
           </div>
@@ -217,8 +221,8 @@ export function ReplyBox({ children }: { children: ReactNode }) {
 /** Copy on one message of a conversation, the reply footer's control: shown while the pointer is on the message or the keyboard in
  *  it, always on touch. The host marks the message with `data-copy-host`. It takes no room, so nothing moves when it shows and
  *  messages stay as far apart as without it. `at`:
- *  - `under`: in the space under the message, at its start edge. The message is its containing block, and the host keeps
- *    --sp-7 free under it (a host with less space there sets the height of this box). On touch the press area reaches a little into
+ *  - `under`: in the space under the message, its drawing on the text's edge. The message is its containing block, and the host keeps
+ *    --sp-6 free under it (a host with less space there sets the height of this box). On touch the press area reaches a little into
  *    the message: a host whose message ends with controls of its own lays them over it (a z-index above --z-raised);
  *  - `beside`: on the free side of a bubble at the end edge, level with its lower edge. The bubble's wrapper is its containing block;
  *  - `line`: in the message's sender line, which keeps its height.

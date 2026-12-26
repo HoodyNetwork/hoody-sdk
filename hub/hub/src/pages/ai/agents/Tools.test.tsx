@@ -16,6 +16,7 @@ import { AgentTools } from './Tools';
 import { useAgents } from './data';
 import { computerRealms } from '../realmRules.testing';
 import aiStrings from '../strings.en.json';
+import { answerParts } from '../faq.testing';
 import { TOOL_CATALOGUE, toolsRules, toolsSeed, type ToolsAgent, type ToolsOpts } from './toolsFixtures';
 import agentStrings from './strings.en.json';
 import strings from './Tools.strings.en.json';
@@ -130,7 +131,7 @@ describe('zero tools (strict)', () => {
     expect(screen.queryByRole('link', { name: w('why.more') })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: w('why.q') }));
     await userEvent.click(await screen.findByRole('link', { name: w('why.more') }));
-    expect(await screen.findByText(aiStrings['faq.agents.a'])).toBeInTheDocument();
+    await waitFor(() => { for (const part of answerParts(aiStrings['faq.agents.a'])) expect(part).toBeInTheDocument(); });
   });
 
   it('a strict agent without a list (Hoody default tools) says so; ticking one saves exactly that list', async () => {

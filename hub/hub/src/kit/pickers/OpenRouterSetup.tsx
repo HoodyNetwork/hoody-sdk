@@ -1,12 +1,14 @@
 // Provider sign-in accepts the return address once and clears the masked field immediately.
 // Leaving cancels only the attempt started here. An unknown result stays pending until a read confirms it.
 import { providers } from '@core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
+import { Form } from '../forms/Form';
 import { SecretInput } from '../forms/more';
 import { openOutside } from '../states/openOutside';
 import { EmptyState, ErrorState, OutcomeBanner } from '../states/States';
 import { useStrings } from '../strings';
+import { usePickerFocus } from './pickerFocus.web';
 import strings from './ProviderSetup.strings.en.json';
 import { leaveSignIn } from './signinLeave';
 import s from './ProviderSetup.module.css';
@@ -47,6 +49,8 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
   const sent = useRef(false);
   // A send in flight: a second press (a double click lands before the re-render) sends nothing.
   const inflight = useRef(false);
+  const finishId = `${useId()}-finish`;
+  const pf = usePickerFocus();
   const stop = useRef<providers.Stop>({ stopped: false });
   const live = useRef(true);
   // The scope (account, realm, computer) this step runs in, taken as it mounts: what its leave says belongs to it.
@@ -169,6 +173,8 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
     if (text !== '' && input.text === '') {
       sent.current = true;
       setSending(true);
+      // The field turns off and goes: the keyboard waits on Finish, so a next Enter is never Cancel's.
+      pf.toId(finishId);
     }
     const r = await pending;
     if (!live.current) return;
@@ -257,53 +263,57 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
   if (st === 'starting' || st === 'busy') return <p className={s.muted}>{t(st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</p>;
   if (st === 'waiting' || st === 'finishing') {
     return (
-      <div className={s.stack}>
-        <ol className={s.steps}>
-          <li>{t('or.step1')}</li>
-          <li>{t('or.step2')}</li>
-          <li>{t('or.step3')}</li>
-        </ol>
-        {link && (
+      <Form onSubmit={() => void finish()}>
+        <div className={s.stack}>
+          <ol className={s.steps}>
+            <li>{t('or.step1')}</li>
+            <li>{t('or.step2')}</li>
+            <li>{t('or.step3')}</li>
+          </ol>
+          {link && (
+            <div className={s.actions}>
+              <Button variant="secondary" onPress={() => void openOutside(link)} iconEnd="external">
+                {t('or.open')}
+              </Button>
+            </div>
+          )}
+          {!link && uri && <p className={`${s.muted} ${s.small}`}>{t('or.noLink')}</p>}
+          {st === 'waiting' ? (
+            <SecretInput
+              label={t('or.paste')}
+              description={t('or.pasteHint')}
+              value={text}
+              onChange={(v) => {
+                setText(v);
+                setWhy(null);
+                setMsg('');
+              }}
+              reveal={false}
+              isDisabled={sending}
+              errorMessage={why ? t(why === 'empty' ? 'or.empty' : why === 'key' ? 'or.key' : 'or.noCode') : msg || undefined}
+              // A refused code is pasted again: the keyboard goes back into the field, which was off while it was sent.
+              focusOnError
+            />
+          ) : (
+            <p className={s.muted}>{t('or.finishing')}</p>
+          )}
+          {/* The same row in both states: the second click of a double click on Finish lands on Finish (now off), never on Cancel. */}
           <div className={s.actions}>
-            <Button variant="secondary" onPress={() => void openOutside(link)} iconEnd="external">
-              {t('or.open')}
+            <Button id={finishId} variant="primary" type="submit" isDisabled={st !== 'waiting' || sending || !job.current}>
+              {t('or.finish')}
+            </Button>
+            {adopted && st === 'waiting' && (
+              <Button variant="secondary" onPress={restart}>
+                {t('gpt.restart')}
+              </Button>
+            )}
+            <Button variant="ghost" onPress={cancel}>
+              {t('gpt.cancel')}
             </Button>
           </div>
-        )}
-        {!link && uri && <p className={`${s.muted} ${s.small}`}>{t('or.noLink')}</p>}
-        {st === 'waiting' ? (
-          <SecretInput
-            label={t('or.paste')}
-            description={t('or.pasteHint')}
-            value={text}
-            onChange={(v) => {
-              setText(v);
-              setWhy(null);
-              setMsg('');
-            }}
-            reveal={false}
-            isDisabled={sending}
-            errorMessage={why ? t(why === 'empty' ? 'or.empty' : why === 'key' ? 'or.key' : 'or.noCode') : msg || undefined}
-          />
-        ) : (
-          <p className={s.muted}>{t('or.finishing')}</p>
-        )}
-        {/* The same row in both states: the second click of a double click on Finish lands on Finish (now off), never on Cancel. */}
-        <div className={s.actions}>
-          <Button variant="primary" onPress={() => void finish()} isDisabled={st !== 'waiting' || sending || !job.current}>
-            {t('or.finish')}
-          </Button>
-          {adopted && st === 'waiting' && (
-            <Button variant="secondary" onPress={restart}>
-              {t('gpt.restart')}
-            </Button>
-          )}
-          <Button variant="ghost" onPress={cancel}>
-            {t('gpt.cancel')}
-          </Button>
+          {st === 'waiting' && <p className={`${s.muted} ${s.small}`}>{t('or.minutes')}</p>}
         </div>
-        {st === 'waiting' && <p className={`${s.muted} ${s.small}`}>{t('or.minutes')}</p>}
-      </div>
+      </Form>
     );
   }
   if (st === 'unconfirmed') {

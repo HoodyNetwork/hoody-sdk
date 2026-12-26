@@ -25,12 +25,12 @@ export interface RowPayload {
 export type DragSource = (p: RowPayload) => boolean;
 const DRAG_ID = /^[a-z0-9-]{8,64}$/;
 
-const MAX_ITEMS = 5000;
 // Canonical only: what cleanPath gives back unchanged (no empty, '.' or '..' parts, no trailing slash, not too long).
 const isPath = (v: unknown): v is string => typeof v === 'string' && cleanPath(v) === v;
 const numOrNull = (v: unknown) => v === null || (typeof v === 'number' && Number.isFinite(v));
 
-/** A dropped payload, checked field by field (it came through the browser: never trusted), or null. */
+/** A dropped payload, checked field by field (it came through the browser: never trusted), or null. Any number of items:
+ *  the drop must match the drag this tab started (sameDrag), and the dialog it opens says how many go in one press. */
 export function rowPayloadOf(v: unknown): RowPayload | null {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
@@ -39,7 +39,7 @@ export function rowPayloadOf(v: unknown): RowPayload | null {
   if (typeof o.drag !== 'string' || !DRAG_ID.test(o.drag)) return null;
   const folder = o.folder;
   const items = o.items as unknown[];
-  if (items.length === 0 || items.length > MAX_ITEMS) return null;
+  if (items.length === 0) return null;
   const out: DeleteItem[] = [];
   for (const it of items) {
     if (typeof it !== 'object' || it === null) return null;

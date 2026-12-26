@@ -3,7 +3,7 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ──────━━━━━━━━────────────────────────────────────────────────────────────────
- ── Images ──────────────────────────────── [+ Add from a link] [Open Files] ─█
+ ── Images ⓘ ────────────────────────────── [+ Add from a link] [Open Files] ─█
  Installer images (ISO) kept on this computer.                                █
  Debian 13 ✓ Ready                                                         [⋯]█
    3.7 GB · Oct 9, 2025                                                       █
@@ -12,13 +12,13 @@
  Ubuntu 24.04 ! Other machine type                                         [⋯]█
    2.1 GB · Oct 11, 2025                                                      █
  Unnamed image i Uploading                                                 [⋯]█
-   1.1 GB · Oct 12, 2025
- Already have the file? Put it on this computer with Files, then pick it when
- you create the VM.
- ── Downloads ────────────────────────────────────────────────────────────────
- Images being fetched from a link. A finished one shows under Images.
+   1.1 GB · Oct 12, 2025                                                      █
+ ── Downloads ────────────────────────────────────────────────────────────────█
+ Images being fetched from a link. A finished one shows under Images.         █
  ubuntu-24.04.1-live-server-amd64.iso i Downloading                        [⋯]
    releases.ubuntu.com · 1 GB / 2.7 GB (38%)
  rescue.iso i Downloading                                                  [⋯]
    mirror.example.org · 126 MB
+ debian-13.1.0-amd64-netinst.iso i Checking
+   cdimage.debian.org
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

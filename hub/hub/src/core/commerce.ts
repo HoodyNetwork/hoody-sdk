@@ -17,7 +17,7 @@ import { rentalPresentation, serverDisplay } from './server-display';
 // subscription's quote, Pay now, upgrade, auto-renew) is realm-scoped: with a realm selected it goes to the
 // realm host captured with the context, so the server's current-realm membership check applies; in All mode
 // api() sends it to the base host. Market (stock, offers, reserve, rent), reservations, rentals (and their extension), wallet,
-// GitHub bonus, plan catalogues and /users/auth/me go to the base host. Nothing leaves except through the
+// plan catalogues and /users/auth/me go to the base host. Nothing leaves except through the
 // routes declared here (defineRoute); api() refuses any other call unsent. The by-id subscription read
 // refuses the id "quote" (that path is the quote route's).
 //
@@ -128,11 +128,9 @@ const rentalsRoute = defineRoute<Env>({ method: 'GET', path: '/rentals', scope: 
 const extendRoute = defineRoute<Env, ExtendBody>({ method: 'POST', path: '/rentals/:id/extend', scope: 'base', body: ['additional_days', 'expected_rental_end', 'max_charge_cents'] });
 const balancesRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/balances', scope: 'base' });
 const availabilityRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/payment-availability', scope: 'base' });
-const bonusRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/github-bonus', scope: 'base' });
 const cardIntentRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/payments/card/intents/:id', scope: 'base' });
 const cryptoIntentRoute = defineRoute<Env>({ method: 'GET', path: '/wallet/payments/crypto/intents/:id', scope: 'base' });
 const transferRoute = defineRoute<Env, TransferBody>({ method: 'POST', path: '/wallet/transfers', scope: 'base', body: ['amount', 'idempotency_key', 'expected_fee_bps'] });
-const claimRoute = defineRoute<Env, Record<string, never>>({ method: 'POST', path: '/wallet/github-bonus/claim', scope: 'base', body: [] });
 const checkoutRoute = defineRoute<Env, CheckoutBody>({ method: 'POST', path: '/wallet/payments/card/checkout', scope: 'base', body: ['amount', 'idempotency_key'] });
 const invoiceRoute = defineRoute<Env, CheckoutBody>({ method: 'POST', path: '/wallet/payments/crypto/invoice', scope: 'base', body: ['amount', 'idempotency_key'] });
 const catalogueRoute = defineRoute<Env>({ method: 'GET', path: '/meta/subserver-plans', scope: 'base', query: ['locale'] });
@@ -160,7 +158,7 @@ const subRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptio
 /** The declared routes (fixtures and tests name them). /users/auth/me is lifecycle.ts's meRoute. */
 export const commerceRoutes = Object.freeze({
   offersRoute, stockRoute, reserveRoute, rentRoute, reservationsRoute, reservationRoute, rentalsRoute, extendRoute, meRoute, balancesRoute,
-  availabilityRoute, bonusRoute, cardIntentRoute, cryptoIntentRoute, transferRoute, claimRoute, checkoutRoute, invoiceRoute,
+  availabilityRoute, cardIntentRoute, cryptoIntentRoute, transferRoute, checkoutRoute, invoiceRoute,
   catalogueRoute, plansRoute, buyQuoteRoute, buyRoute, regionsRoute, quoteRoute, payQuoteRoute: quoteRoute, payRoute, upgradeQuoteRoute: quoteRoute, upgradeRoute, autoRenewRoute,
   billingTermRoute, switchQuoteRoute: quoteRoute, subsListRoute, subRoute, rentalAutoRenewRoute,
 });
@@ -471,6 +469,11 @@ export function walkReservations(ctx: Ctx, walkIn?: ResWalk): Promise<ResWalk> {
 }
 /** Counts reservations awaiting confirmation. */
 export function resPendingCount(walk: ResWalk | null | undefined): number { return walk ? Object.keys(walk.tracked).length : 0; }
+/** Whether a walk read earlier still holds a pending reservation: one that any later read of this page load saw
+ *  fulfilled or refunded no longer counts. (resPendingCount counts it on, so that a poll still renews its row.) */
+export function resStillPending(walk: ResWalk | null | undefined): boolean {
+  return !!walk && Object.keys(walk.tracked).some((id) => !has(resTerminal, id));
+}
 
 /**
  * One poll cycle over a walk's pending rows. Nothing is read when none is pending (no idle poll). Resolves
@@ -1801,24 +1804,6 @@ export function readTopupReturn(): { payment: string; provider: 'crypto' | 'card
   if (typeof d.at === 'number' && d.at && (Date.now() - d.at) > 24 * 60 * 60 * 1000) { dropTopupReturn(); return null; }
   return { payment: d.payment, provider: d.provider === 'crypto' ? 'crypto' : 'card', status: d.status };
 }
-/** GitHub connection bonus: a cold read failure renders nothing ({enabled: false}). */
-export function githubBonus(ctx: Ctx): Promise<Rec> {
-  return api(bonusRoute, { ctx }).then((r) => asRec(r && r.data), (e: unknown) => {
-    if (isStale(e)) throw e;
-    return { enabled: false };
-  });
-}
-/** -> {result, refetch}: a transport failure is ambiguous ('retry': re-read, never "nothing added"). */
-export function claimBonus(own: ShownOwner | null, _ctx: Ctx): Promise<{ result: unknown; data?: Rec; refetch: boolean }> {
-  return walletWrite(own, claimRoute, {}).then((r) => {
-    const res = (r && (r.data as Rec | null)) || { result: 'error' };
-    return { result: res.result, data: res, refetch: !!W.REFETCH_AFTER[String(res.result)] };
-  }, (e: unknown) => {
-    if (notSent(e)) throw e;
-    const res = (e as Err | null)?.status === 429 ? 'rate_limited' : 'retry';
-    return { result: res, refetch: !!W.REFETCH_AFTER[res] };
-  });
-}
 
 // ---- paid subscriptions and plans ----
 const SUBS_DEFAULT = { page: 200, maxPages: 1000 };
@@ -1953,6 +1938,17 @@ function forgetBuyResumeField(field: 'region' | 'term_months'): void {
 }
 /** Clears the saved purchase return state. */
 export function clearBuyResume(): void { try { sessionStore().removeItem(B.RESUME_KEY); } catch { /* nothing to lose */ } }
+/** A purchase went through (buy: its plan family; pay: its subscription; rent and reserve: their listing): the note
+ *  that led back to it after Add funds is dropped. A note for another purchase stays. */
+export function clearResumeOf(kind: 'buy' | 'pay' | 'rent' | 'reserve', id: string): void {
+  if (kind === 'rent' || kind === 'reserve') {
+    const m = marketResume();
+    if (m && m.kind === (kind === 'rent' ? 'stock' : 'offer') && m.id === id) clearMarketResume();
+    return;
+  }
+  const m = readBuyResume() as { plan?: string; pay?: string } | null;
+  if (m && (kind === 'buy' ? m.plan : m.pay) === id) clearBuyResume();
+}
 /** Reads the commerce catalogue. */
 export function catalogue(ctx: Ctx): Promise<unknown[]> {
   return boundedRead(() => api(catalogueRoute, { ctx, query: { locale: locale() }, timeoutMs: bounds.read })).then(planList);
@@ -2726,10 +2722,12 @@ export function topUpHeldFor(ctx: Ctx | null | undefined): TopUpHeld | null {
 }
 /** Remove all local data (local-wipe.ts) wipes every account's records in this browser, so it runs only while no
  *  payment's outcome is open here. 'settled': every stored payment list (buy and pay, upgrade, Market, rent, top-up)
- *  is absent or an empty list (the Market's may hold tombstones only), no checkout return or resume marker is kept
- *  (top-up return, buy and Market resume), and this tab's memory holds no rent, reserve or top-up hold or send.
+ *  is absent or an empty list (the Market's may hold tombstones only), no checkout return is kept (top-up return), and
+ *  this tab's memory holds no rent, reserve or top-up hold or send.
+ *  The buy and Market resume notes do not count: each only names what was being chosen when Add funds opened, written
+ *  before anything was paid. The payment itself is in the lists and in the return.
  *  'held': any of them holds something, for any account.
- *  'unreadable': a list or marker could not be read, or is not a list where one is stored (never taken for empty).
+ *  'unreadable': a list or the return could not be read, or is not a list where one is stored (never taken for empty).
  *  Read only. */
 export function paymentsSettled(): 'settled' | 'held' | 'unreadable' {
   let heldAny = false;
@@ -2746,12 +2744,10 @@ export function paymentsSettled(): 'settled' | 'held' | 'unreadable' {
       return 'unreadable';
     }
   }
-  for (const k of [TOPUP_RETURN_KEY, B.RESUME_KEY, M.RESUME_KEY]) {
-    try {
-      if (sessionStore().getItem(k) !== null) heldAny = true;
-    } catch {
-      return 'unreadable';
-    }
+  try {
+    if (sessionStore().getItem(TOPUP_RETURN_KEY) !== null) heldAny = true;
+  } catch {
+    return 'unreadable';
   }
   if (rentMarks.size || rentQueued.size || topUpPending.size || topUpSending.size || reserveUnknown.size) heldAny = true;
   return heldAny ? 'held' : 'settled';

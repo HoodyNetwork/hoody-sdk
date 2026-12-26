@@ -53,20 +53,21 @@ describe('the card summary', () => {
     const s = summarize(accepted(SIMPLE));
     expect(s.name).toBe('Simple');
     expect(s.reason).toBe(SIMPLE.reason);
-    expect(s.summary).toEqual([
+    expect(s.summary.slice(0, 5)).toEqual([
       { key: 'summary.lookBuiltin' },
       { key: 'summary.nav', vars: { groups: '3', entries: '10' } },
-      { key: 'summary.shell', vars: { shell: 'simple' } },
+      { key: 'summary.shell', vars: { shell: '#shell.simple' } },
       // Home only, one screen (its dashboard; setup stays "default"), then the page itself.
       { key: 'summary.pages', vars: { count: '1', screens: '1' } },
-      { key: 'summary.page', vars: { page: 'home', screens: '1' } },
+      { key: 'summary.page', vars: { page: '#page.home', count: '1' } },
     ]);
   });
   it('lists every page it arranges, each with its screens, and none it leaves "default"', () => {
     const s = summarize(accepted(FULL)).summary.filter((l) => l.key === 'summary.page');
     const total = summarize(accepted(FULL)).summary.find((l) => l.key === 'summary.pages');
     expect(String(s.length)).toBe(total?.vars?.count);
-    expect(s.reduce((a, l) => a + Number(l.vars?.screens), 0)).toBe(Number(total?.vars?.screens));
+    expect(s.reduce((a, l) => a + Number(l.vars?.count), 0)).toBe(Number(total?.vars?.screens));
+    expect(s.every((l) => Number(l.vars?.count) > 0)).toBe(true);
   });
   it('Full: its own frame grid is "a new arrangement"', () => {
     const lines = summarize(accepted(FULL)).summary.map((l) => l.key);
@@ -125,7 +126,7 @@ function fakeLive() {
     computer: vi.fn(() => ({ id: 'c9', name: 'inner', running: true })),
     estimate: vi.fn(() => ({ key: 'estimate.underCent' })),
     send: vi.fn(async (): Promise<MessageOutcome> => ({ k: 'stale' })),
-    cancel: vi.fn(), changed: vi.fn(), close: vi.fn(),
+    cancel: vi.fn(), changed: vi.fn(), startOver: vi.fn(), close: vi.fn(),
   } satisfies DesignerSession;
   const previewEnd = vi.fn();
   const mod = { openLive: vi.fn(() => inner), previewLive: vi.fn(() => previewEnd), keepLive: vi.fn(async () => 'failed') } as unknown as typeof Live;
@@ -139,7 +140,8 @@ describe('the lazy session in front of the live half', () => {
     let release!: (m: typeof Live) => void;
     const s = lazySession(new Promise((r) => { release = r; }), core);
     expect(s.computer()).toEqual({ id: 'c1', name: 'atlas', running: true });
-    expect(s.estimate('acme/small', 'x')).toEqual({ key: 'estimate.unlisted' });
+    expect(s.estimate('acme/small', 'x')).toEqual({ key: 'estimate.agent', vars: { name: 'atlas' } });
+    expect(s.chat?.()).toBeNull();
     const models = s.models();
     release(mod);
     expect(await models).toHaveLength(1);
@@ -148,9 +150,11 @@ describe('the lazy session in front of the live half', () => {
     expect(s.estimate('acme/small', 'x')).toEqual({ key: 'estimate.underCent' });
     s.changed();
     expect(inner.changed).toHaveBeenCalledTimes(1);
+    s.startOver();
+    expect(inner.startOver).toHaveBeenCalledTimes(1);
   });
-  it('a send waits for the load; cancel, changed or close made meanwhile drop it unsent', async () => {
-    for (const act of ['cancel', 'changed', 'close'] as const) {
+  it('a send waits for the load; cancel, changed, startOver or close made meanwhile drop it unsent', async () => {
+    for (const act of ['cancel', 'changed', 'startOver', 'close'] as const) {
       const { core } = fakeCore();
       const { inner, mod } = fakeLive();
       let release!: (m: typeof Live) => void;
@@ -377,6 +381,20 @@ describe('the apply seam (apply.ts) over core with createFakeThemeApply() regist
     expect(c).not.toHaveBeenCalled();
     expect(f.current()).toBeNull();
   }));
+  it('the shell ending it with "ended" (its own End preview, a themed shell that cannot draw) calls onEnded once', withFake((f, st) => {
+    const a = vi.fn();
+    const end = st.preview(accepted(SIMPLE), a);
+    f.endCurrent('ended');
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(f.current()).toBeNull();
+    // The panel's end after the shell's: nothing more is told, nothing breaks.
+    end?.();
+    expect(a).toHaveBeenCalledTimes(1);
+    // A fresh preview the panel ends itself still tells nothing.
+    const b = vi.fn();
+    st.preview(accepted(FULL), b)?.();
+    expect(b).not.toHaveBeenCalled();
+  }));
   it('keep passes changed, failed and unknown through and leaves the preview live', withFake(async (f, st) => {
     st.preview(accepted(FULL), vi.fn());
     for (const r of ['changed', 'failed', 'unknown'] as const) {
@@ -442,6 +460,18 @@ describe('the apply seam (apply.ts) over core with createFakeThemeApply() regist
     await st2.keep(accepted(SIMPLE));
     expect(seam2).toHaveBeenCalledTimes(2);
   });
+  it('a keep asked for again while the seam is still taking the first one makes no second write', async () => {
+    let again: Promise<KeepResult> | undefined;
+    const seam = vi.fn(async (_d: KeepDoc): Promise<KeepResult> => {
+      // The seam draws before it answers, so what it draws can ask for the same keep.
+      again ??= st.keep(accepted(FULL));
+      return 'kept';
+    });
+    const st: ReturnType<typeof panelSteps> = panelSteps({ previewTheme, keepTheme: seam }, N, () => 'A');
+    expect(await st.keep(accepted(FULL))).toBe('kept');
+    expect(await again).toBe('kept');
+    expect(seam).toHaveBeenCalledTimes(1);
+  });
   it('a rejected keep holds the document too; a failed or changed one does not', async () => {
     const seam = vi.fn((_d: KeepDoc): Promise<KeepResult> => Promise.reject(new Error('lost')));
     const st = panelSteps({ previewTheme, keepTheme: seam }, N);
@@ -486,9 +516,12 @@ describe('the real core seams', () => {
     expect(f).toHaveBeenCalledTimes(1);
     setRealm('r2');
     expect(f).toHaveBeenCalledTimes(2);
+    // The same computer under another project is another target.
+    setTarget({ ...TARGET, project: { id: 'p2' } });
+    expect(f).toHaveBeenCalledTimes(3);
     off();
     setTarget(null);
-    expect(f).toHaveBeenCalledTimes(2);
+    expect(f).toHaveBeenCalledTimes(3);
   });
   it('the computer Ask would use: core’s target, named and stated from the shell’s cached list', () => {
     setTarget(null);

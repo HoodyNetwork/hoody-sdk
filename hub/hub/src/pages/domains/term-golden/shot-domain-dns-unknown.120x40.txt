@@ -8,8 +8,8 @@
  Board                 │  ◷ Adding files A 192.0.2.21 may have gone through.             [Check again]  [Stop tracking]
  Demo                  │
  Vault                 │  ── Records ⓘ ───────────────────────────────────────── [Edit as text] [Export] [Add record] ─
-                       │  Published 2 days ago · TTL set per record, 1 hour unless you choose
-On atlas ▾             │  another. Changes can take a bit of time to reach everyone.
+                       │  Published 2 days ago · TTL 1 hour by default. Changes can take a bit of
+On atlas ▾             │  time to reach everyone.
  Programs              │  / Search                   Type ▾                      8 records  [↻ Refresh]  View options ▾
  Schedules             │
  Scripts               │    Name ↑                   Type        Value                               Cache time

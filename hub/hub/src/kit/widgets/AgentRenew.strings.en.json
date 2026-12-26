@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent on {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent on this computer",
+  "renew.line": "If Hoody Agent says it has no permission, renew its sign-in. This gives it the same access as a new sign-in, for example email and domains. It replaces the key the agent uses now, also one you gave it yourself. Chats and Bots keep running, but a step that is using Hoody or another computer at that moment can fail.",
+  "renew.press": "Renew sign-in",
+  "renew.done": "Sign-in renewed. Ask Hoody Agent again.",
+  "renew.refused": "The sign-in wasn't renewed. Nothing was changed.",
+  "renew.busy": "Another sign-in is still finishing. Try again in a moment.",
+  "renew.unknown": "The sign-in may have been renewed, but we couldn't confirm it. You can renew it again."
+}

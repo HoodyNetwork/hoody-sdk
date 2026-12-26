@@ -2,39 +2,39 @@
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                                                                                              █
- Email               3 │ │ The Bot itself            │                                                                █
- Domains               │ │▌Model                     │   ── Model ──────────────────────────────────────────────────  █
- Board                 │ │ Behaviour                 │   Choose a model or use an account on this computer. Account   █
- Demo                  │ │ Voice                     │   changes apply when the conversation restarts.                █
- Vault                 │ │ The helpers it starts     │   ┌─────────────────────────────────────────────────────────┐  █
-                       │ │ Helpers                   │   │                                                         │  █
-On atlas ▾             │ │ Guardrails and limits     │   │         Current                                         │  █
- Programs              │ │                           │   │         Hoody Free ▂▄___                                │  █
- Schedules             │ │                           │   │                                                         │  █
- Scripts               │ │ Advanced                  │   └─────────────────────────────────────────────────────────┘  █
- Logs                  │                             │                                                                █
- Tunnels               │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
- Notes                 │                             │   │   model?                                                   █
- AI    Waiting for you │                             │                                                                █
- VMs                   │                             │   Checking models…                                             █
-                       │                             │                                                                █
-                       │                             │   │ / Search models and providers                              █
-                       │                             │                                                                █
-                       │                             │    ( ) Agent's default                                         █
-                       │                             │        Uses the agent's configured model, also when that cha…  █
-                       │                             │    (•) Hoody Free ▂▄___ Current · Recommended · Checking       █
-Account                │                             │                                                                █
- Plans & Billing       │                             │   Use your own account                                         █
- Referrals             │                             │   ┌───────────────────────────┐ ┌───────────────────────────┐  █
- Keys and tokens       │                             │   │ ( ) Claude account        │ │ ( ) OpenAI account        │  █
- API                   │                             │   │     Ready                 │ │     Sign in with ChatGPT  │  █
- Notifications      26 │                             │   │     via Claude Code       │ │     OpenAI models         │  █
- Account               │                             │   └───────────────────────────┘ └───────────────────────────┘  █
-                       │                             │   ┌───────────────────────────┐
- + Rent servers        │                             │   │ ( ) Google account        │
- Guide                 │                             │   │     Ready                 │
- Support             2 │                             │   │     via Antigravity       │
-                       │                             │   └───────────────────────────┘
-hub.example.test       │                             │   Answers run on your own plan, not on Hoody AI credit.
+▌Bots                  │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │▌Model                     │   ── Model ───────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   What your Bot thinks with when it answers you. A pick is
+ Demo                  │ │ Voice                     │   saved at once and counts from the next conversation.
+ Vault                 │ │ The helpers it starts     │   (•) Hoody Free
+                       │ │ Helpers                   │       Included
+On atlas ▾             │ │ Guardrails and limits     │   ( ) Claude
+ Programs              │ │                           │       Your Claude plan
+ Schedules             │ │                           │   ( ) Gemini
+ Scripts               │ │ Advanced                  │       Your Google account
+ Logs                  │                             │   ( ) ChatGPT
+ Tunnels               │                             │       Your ChatGPT account
+ Notes                 │                             │
+ AI    Waiting for you │                             │   Its helpers use this model too. Change in Helpers
+ VMs                   │                             │   ▸ Which model should I pick?
+                       │                             │
+                       │                             │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
  Page shortcuts paused

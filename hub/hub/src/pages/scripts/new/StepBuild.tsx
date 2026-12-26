@@ -28,6 +28,12 @@ export interface StepBuildProps {
   code: string;
   /** The person changed the built code: Build again asks once before replacing it. */
   codeEdited: boolean;
+  /** The finished build's script when it did not take the place of the draft's code, because the person typed their own meanwhile:
+   *  both are kept, and the step asks which one to go on with. */
+  aside?: { code: string; summary: string } | null;
+  /** The first build (no attempt yet): the flow asks first when it would take the place of the person's code. */
+  onStart: () => void;
+  onUseBuilt: () => void;
   onWriteMyself: () => void;
 }
 
@@ -42,6 +48,13 @@ export function StepBuild(p: StepBuildProps) {
   const progress = useBuildProgress(p.b, r, running);
   const now = useNow(running);
   const [askEdited, setAskEdited] = useState(false);
+  const choose = build.k === 'ready' && !!p.aside;
+  const press = () => {
+    if (build.k === 'idle') return p.onStart();
+    if (p.codeEdited && !askEdited) { setAskEdited(true); return; }
+    setAskEdited(false);
+    void p.api.run();
+  };
   // Stopped, words gets no clock: a retry line left on screen shows the stated wait, not a count that moves on re-render.
   const view = words(progress, { computer: p.computer, ...(running ? { now } : {}), ...(r ? { phase: r.phase } : {}) });
   const took = r ? elapsed(r.sentAt, now) : null;
@@ -59,13 +72,15 @@ export function StepBuild(p: StepBuildProps) {
         <Verdict framed={false} label={label} {...(build.beforeStop ? { next: t('flow.built.finishedFirst') } : {})}>{t('flow.built.ready')}</Verdict>
         {build.summary ? <p className={f.lead}>{build.summary}</p> : null}
         <Disclosure title={t('flow.built.seeCode')}>
-          <CodeEditor label={t('new.code')} value={p.code} onChange={() => undefined} readOnly rows={12} lang="ts" />
+          <CodeEditor label={t('new.code')} value={p.aside ? p.aside.code : p.code} onChange={() => undefined} readOnly rows={12} lang="ts" />
         </Disclosure>
+        {p.aside ? <Band size="table">{t('flow.built.own')}</Band> : null}
       </>
     );
   } else if (build.k === 'no_script') verdict = <Verdict framed={false} label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>;
   else if (build.k === 'failed') verdict = <Verdict framed={false} label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
   else if (build.k === 'stopped') verdict = <Verdict framed={false} label={label}>{t('flow.built.stopped')}</Verdict>;
+  else if (build.k === 'unknown' && build.reading) verdict = <Verdict framed={false} label={label}>{t('flow.built.reading')}</Verdict>;
   else if (build.k === 'unknown') verdict = <Verdict framed={false} label={label}>{t(build.stop ? 'flow.built.stopUnknown' : 'flow.built.unknown', { computer: p.computer })}</Verdict>;
   else if (build.k === 'not_sent') verdict = <Verdict framed={false} label={label}>{t('flow.built.notSent')}</Verdict>;
   else if (build.k === 'refused') verdict = <Verdict framed={false} label={label}>{t(`flow.built.refused.${build.why}` as never)}</Verdict>;
@@ -107,9 +122,11 @@ export function StepBuild(p: StepBuildProps) {
         label={t('flow.built.actions')}
         actions={[
           ...(build.k === 'running' ? [{ id: 'stop', label: t('flow.built.stop'), onPress: () => void p.api.stop() }] : []),
-          ...(build.k === 'unknown' ? [{ id: 'check-again', label: t('flow.built.checkAgain'), onPress: () => void p.api.checkAgain() }] : []),
-          ...(['no_script', 'failed', 'stopped', 'not_sent', 'unknown', 'refused', 'ready', 'idle'].includes(build.k)
-            ? [{ id: 'build', label: t(build.k === 'idle' ? 'flow.where.build' : 'flow.built.again'), onPress: () => { if (p.codeEdited && build.k !== 'idle' && !askEdited) { setAskEdited(true); return; } setAskEdited(false); void p.api.run(); } }]
+          ...(build.k === 'unknown' ? [{ id: 'check-again', label: t('flow.built.checkAgain'), busy: build.reading === true, onPress: () => void p.api.checkAgain() }] : []),
+          // Two scripts to choose from: only that question is asked.
+          ...(choose ? [{ id: 'use-built', label: t('flow.built.useBuilt'), onPress: p.onUseBuilt }, { id: 'keep-mine', label: t('flow.own.keep'), onPress: p.onWriteMyself }] : []),
+          ...(!choose && ['no_script', 'failed', 'stopped', 'not_sent', 'unknown', 'refused', 'ready', 'idle'].includes(build.k)
+            ? [{ id: 'build', label: t(build.k === 'idle' ? 'flow.where.build' : 'flow.built.again'), onPress: press }]
             : []),
           ...(build.k === 'no_script' || build.k === 'failed' ? [{ id: 'write-myself', label: t('flow.built.writeMyself'), onPress: p.onWriteMyself }] : []),
         ]}

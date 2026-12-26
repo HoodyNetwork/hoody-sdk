@@ -64,6 +64,10 @@ const noBlank = () => expect(screen.queryByText(strings['effect.blank'])).toBeNu
 const textBox = () => screen.getByRole('textbox', { name: strings['text.label'] }) as HTMLTextAreaElement;
 const toggle = () => screen.getByRole('switch', { name: strings['switch.label'] });
 const save = () => screen.getByRole('button', { name: strings.save });
+/** The read is in: the text field is there to edit. */
+const shown = () => screen.findByRole('textbox', { name: strings['text.label'] });
+/** The form's foot says the last save is done. */
+const saidSaved = () => waitFor(() => expect(document.querySelector('[data-outcome="done"]')).not.toBeNull());
 // The realm of the rule's n-th call, read from the URL the transport sent (agentCalls): the shown realm.
 const realmIs = (r: FixtureRequest) => { expect(realmsOf(r.path, r.method)[r.n - 1]).toBe(realmsView().selected); };
 
@@ -77,11 +81,16 @@ afterEach(() => {
 describe('instructions: read', () => {
   it('shows the text and switch from one read of this computer and realm, with what agents get', async () => {
     await show(() => answers.ok(body()));
-    expect(await screen.findByText(strings['effect.given'])).toBeInTheDocument();
-    expect(screen.getByText(strings['state.on'])).toBeInTheDocument();
-    expect(screen.getByText(strings['effect.running'])).toBeInTheDocument();
+    await shown();
+    expect(screen.getByText(strings.subtitle)).toBeInTheDocument();
+    // Who uses it, said once and without a press.
+    expect(screen.getAllByText((text) => text.includes("Used by chats and by your Bots' helpers"))).toHaveLength(1);
     expect(textBox().value).toBe(TEXT);
+    // On and with a text the switch says it all: no pill and no line repeats it.
     expect(toggle()).toBeChecked();
+    expect(screen.queryByText(strings['state.on'])).toBeNull();
+    expect(screen.queryByText(strings['effect.off'])).toBeNull();
+    noBlank();
     expect(gets).toHaveLength(1);
     expect(gets[0]!.method).toBe('GET');
     realmIs(gets[0]!);
@@ -94,10 +103,27 @@ describe('instructions: read', () => {
     expect(btn.textContent ?? '').not.toContain(strings.refresh);
   });
 
+  it('when a change takes effect is a fold under the text, closed until it is asked for', async () => {
+    await show(() => answers.ok(body()));
+    await shown();
+    const fold = screen.getByRole('button', { name: strings['when.title'] });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(strings['when.body'])).toBeVisible();
+  });
+
+  it('an empty text shows an example as the placeholder, never as a text of its own', async () => {
+    await show(() => answers.ok(body({ text: '' })));
+    await shown();
+    expect(textBox().value).toBe('');
+    expect(textBox()).toHaveAttribute('placeholder', strings['text.example']);
+    expect(screen.queryByRole('button', { name: strings.save })).toBeNull();
+  });
+
   it('off keeps the text and says agents get none of it', async () => {
     await show(() => answers.ok(body({ enabled: false })));
     expect(await screen.findByText(strings['effect.off'])).toBeInTheDocument();
-    expect(screen.getByText(strings['state.off'])).toBeInTheDocument();
     expect(toggle()).not.toBeChecked();
     expect(textBox().value).toBe(TEXT);
   });
@@ -120,7 +146,7 @@ describe('instructions: read', () => {
     const atlas = fixtureWorld.computers[0]!;
     const r1 = fixtureWorld.realms[0]!.id;
     await show(() => answers.ok(body()), undefined, 'all', false, [computerRealms(atlas.id, [r1])]);
-    await screen.findByText(strings['effect.given']);
+    await shown();
     expect(screen.queryByText(strings['allRealms.title'])).toBeNull();
     expect(gets.length).toBeGreaterThan(0);
     expect(realmsOf('/settings/agent-instructions').length).toBeGreaterThan(0);
@@ -135,7 +161,7 @@ describe('instructions: read', () => {
   it('All realms, a computer in no realm: reads Global\'s instructions', async () => {
     const atlas = fixtureWorld.computers[0]!;
     await show(() => answers.ok(body()), undefined, 'all', false, [computerRealms(atlas.id, [])]);
-    await screen.findByText(strings['effect.given']);
+    await shown();
     expect(gets.length).toBeGreaterThan(0);
     expect(realmsOf('/settings/agent-instructions').length).toBeGreaterThan(0);
     for (const r of realmsOf('/settings/agent-instructions')) expect(r).toBe('global');
@@ -176,14 +202,16 @@ describe('instructions: read', () => {
 describe('instructions: write', () => {
   it('Save sends the text and the switch together with the revision read, in this realm; the answer becomes what is shown', async () => {
     await show(() => answers.ok(body()), () => answers.ok(body({ text: 'Be brief.', enabled: false, revision: 'rev-2' })));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.clear(textBox());
     await userEvent.type(textBox(), 'Be brief.');
     await userEvent.click(toggle());
-    expect(screen.getByText(strings['effect.off'])).toBeInTheDocument(); // the effect line follows the draft
-    expect(screen.getByText(strings['state.on'])).toBeInTheDocument(); // the pill says what is saved
+    expect(screen.queryByText(strings['effect.off'])).toBeNull(); // the line says what is saved: agents still get the text
     await userEvent.click(save());
-    await waitFor(() => expect(screen.getByText(strings['state.off'])).toBeInTheDocument());
+    await saidSaved();
+    expect(screen.getByText(strings['effect.off'])).toBeInTheDocument();
+    expect(toggle()).not.toBeChecked();
+    expect(textBox().value).toBe('Be brief.');
     expect(puts).toHaveLength(1);
     expect(puts[0]!.method).toBe('PUT');
     expect(puts[0]!.body).toEqual({ text: 'Be brief.', enabled: false, expected_revision: 'rev-1' });
@@ -193,7 +221,7 @@ describe('instructions: write', () => {
 
   it('turning the switch alone still sends the text as it was read', async () => {
     await show(() => answers.ok(body()), () => answers.ok(body({ enabled: false, revision: 'rev-2' })));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.click(toggle());
     await userEvent.click(save());
     await waitFor(() => expect(puts).toHaveLength(1));
@@ -205,7 +233,7 @@ describe('instructions: write', () => {
       (_r, n) => answers.ok(n === 1 ? body() : body({ text: 'Answer in French.', enabled: false, revision: 'rev-5' })),
       (_r, n) => (n === 1 ? refused(409, 'revision_conflict', { current_revision: 'rev-5' }) : answers.ok(body({ text: 'mine', revision: 'rev-6' }))),
     );
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.clear(textBox());
     await userEvent.type(textBox(), 'mine');
     await userEvent.click(save());
@@ -229,7 +257,7 @@ describe('instructions: write', () => {
 
   it('409 revision_conflict, Load theirs (after confirming the drop) shows theirs and sends nothing', async () => {
     await show((_r, n) => answers.ok(n === 1 ? body() : body({ text: 'theirs', revision: 'rev-5' })), () => refused(409, 'revision_conflict', { current_revision: 'rev-5' }));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), ' more');
     await userEvent.click(save());
     await screen.findByText(strings.conflict);
@@ -246,17 +274,18 @@ describe('instructions: write', () => {
     [['nonsense'], 'overridden.unknown'],
   ] as const)('409 instructions_overridden %j: says the local settings file wins and nothing was saved', async (fields, key) => {
     await show(() => answers.ok(body()), () => refused(409, 'instructions_overridden', { fields: [...fields] }));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.click(toggle());
     await userEvent.click(save());
     expect(await screen.findByText(strings[key])).toBeInTheDocument();
-    expect(screen.getByText(strings['state.on'])).toBeInTheDocument(); // what is saved did not change
+    expect(document.querySelector('[data-outcome="done"]')).toBeNull(); // nothing says it was saved
+    expect(save()).toBeInTheDocument(); // the draft is still unsaved
     expect(toggle()).not.toBeDisabled(); // the person can change the value
   });
 
   it('500 store_failed on save may have been saved (core: a 5xx to a change): said so, Check offered, nothing resent', async () => {
     await show(() => answers.ok(body()), () => refused(500, 'store_failed'));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
     expect(await screen.findByText(strings.unsure)).toBeInTheDocument();
@@ -270,7 +299,7 @@ describe('instructions: write', () => {
       (_r, n) => answers.ok(n === 1 ? body() : n === 2 ? body() : body({ text: `${TEXT}!`, revision: 'rev-3' })),
       () => answers.lost(10),
     );
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
     const warning = await screen.findByText(strings.unsure);
@@ -300,7 +329,7 @@ describe('instructions: the edit follows its computer and realm', () => {
       (_r, n) => answers.ok(n === 1 ? body() : body({ text: long, revision: 'rev-5' })),
       () => refused(409, 'revision_conflict', { current_revision: 'rev-5' }),
     );
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
     await userEvent.click(await screen.findByRole('button', { name: strings['conflict.compare'] }));
@@ -315,7 +344,7 @@ describe('instructions: the edit follows its computer and realm', () => {
     ['with a draft', true],
   ])('a failed Read again %s says what is shown is the last read, keeps it, and Try again reads', async (_n, typed) => {
     await show((_r, n) => (n === 2 ? refused(403, 'forbidden') : answers.ok(body(n === 3 ? { text: 'newer', revision: 'rev-3' } : {}))));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     if (typed) await userEvent.type(textBox(), '!');
     await userEvent.click(screen.getByRole('button', { name: strings.refresh }));
     if (typed) await userEvent.click(await screen.findByRole('button', { name: strings['reload.confirm'] }));
@@ -329,7 +358,7 @@ describe('instructions: the edit follows its computer and realm', () => {
 
   it('a refusal and a failed Read again show together, each its own band in the page notices, with no wrapper of the page', async () => {
     await show((_r, n) => (n === 2 ? refused(403, 'forbidden') : answers.ok(body())), () => refused(409, 'instructions_overridden', { fields: ['enabled'] }));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.click(toggle());
     await userEvent.click(save());
     await screen.findByText(strings['overridden.enabled']);
@@ -350,7 +379,7 @@ describe('instructions: the edit follows its computer and realm', () => {
 
   it('a draft outlives picking the same computer again and going to another computer and back; nothing is read again', async () => {
     await show(() => answers.ok(body()));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), ' kept');
     await pick(atlas()); // the same computer: a new Target object
     expect(textBox().value).toBe(`${TEXT} kept`);
@@ -364,22 +393,22 @@ describe('instructions: the edit follows its computer and realm', () => {
   it('a save out while the page is away still lands: answered saved, coming back reads what is saved, nothing resent', async () => {
     let answer: (a: FixtureAnswer) => void = () => {};
     await show((_r, n) => answers.ok(n === 1 ? body() : body({ enabled: false, revision: 'rev-2' })), () => new Promise<FixtureAnswer>((res) => { answer = res; }));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.click(toggle());
     await userEvent.click(save());
     await waitFor(() => expect(puts).toHaveLength(1));
     await pick(other());
     await act(async () => { answer(answers.ok(body({ enabled: false, revision: 'rev-2' }))); });
     await pick(atlas());
-    await waitFor(() => expect(screen.getByText(strings['state.off'])).toBeInTheDocument());
-    expect(toggle()).not.toBeChecked();
+    await waitFor(() => expect(toggle()).not.toBeChecked());
+    expect(screen.getByText(strings['effect.off'])).toBeInTheDocument();
     expect(puts).toHaveLength(1);
   });
 
   it('a lost save stays unsure across a computer switch and back, and is named to a switch or sign-out', async () => {
     const { switchLosses } = await import('@core');
     await show(() => answers.ok(body()), () => answers.lost(10));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
     await screen.findByText(strings.unsure);
@@ -393,7 +422,7 @@ describe('instructions: the edit follows its computer and realm', () => {
   it('a sign-out drops kept edits: the page reads afresh and names nothing', async () => {
     const { switchLosses } = await import('@core');
     await show(() => answers.ok(body()));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), ' gone');
     await pick(other());
     expect(switchLosses()).toContain(strings['held.loss_one']);
@@ -405,10 +434,11 @@ describe('instructions: the edit follows its computer and realm', () => {
 
   it('mounts under StrictMode: one shown read, edits and Save work', async () => {
     await show(() => answers.ok(body()), () => answers.ok(body({ enabled: false, revision: 'rev-2' })), undefined, true);
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.click(toggle());
     await userEvent.click(save());
-    await waitFor(() => expect(screen.getByText(strings['state.off'])).toBeInTheDocument());
+    await saidSaved();
+    expect(toggle()).not.toBeChecked();
     expect(puts).toHaveLength(1);
   });
 
@@ -418,7 +448,7 @@ describe('instructions: the edit follows its computer and realm', () => {
       (_r, n) => (n === 1 ? answers.ok(body()) : n === 2 ? answers.ok(body({ text: 'theirs', revision: 'rev-5' })) : new Promise<FixtureAnswer>((res) => { theirs = res; })),
       () => refused(409, 'revision_conflict', { current_revision: 'rev-5' }),
     );
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
     await userEvent.click(await screen.findByRole('button', { name: strings['conflict.compare'] }));
@@ -436,7 +466,7 @@ describe('instructions: the edit follows its computer and realm', () => {
     const A = realmsView().selected;
     const other = fixtureWorld.realms.map((r) => r.id).find((id) => id !== A)!;
     await show(() => answers.ok(body()));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), ' kept');
     await act(async () => { setRealm(other); bump('switch'); });
     await waitFor(() => expect(gets.length).toBe(2));
@@ -448,7 +478,7 @@ describe('instructions: the edit follows its computer and realm', () => {
 
   it('leaving the page says the change stays while the Hub is open, never that it is lost', async () => {
     await show(() => answers.ok(body()));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     expect(strings['leave.body']).toMatch(/stay/);
     expect(strings['leave.body.unsure']).toMatch(/stay|come back/i);
   });
@@ -456,7 +486,7 @@ describe('instructions: the edit follows its computer and realm', () => {
   it('a draft kept on another computer still asks before the tab closes while a clean computer is shown', async () => {
     const asks = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
     await show(() => answers.ok(body()));
-    await screen.findByText(strings['effect.given']);
+    await shown();
     await userEvent.type(textBox(), ' kept');
     await pick(other());
     await waitFor(() => expect(gets.some((g) => g.target?.container.id === other().id)).toBe(true));

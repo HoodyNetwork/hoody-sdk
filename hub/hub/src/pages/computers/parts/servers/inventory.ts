@@ -14,7 +14,10 @@ export interface Entry {
   server?: Server;
   history: Server[];
   sub?: Subscription;
+  /** Those of the realm shown, as far as the list was read. */
   machines?: Computer[];
+  /** How many of the person's computers are on it in every realm and in none; undefined: not known. */
+  total?: number | undefined;
   cap: Server['cap'];
   size: Pick<Server, 'cpu' | 'ram' | 'disk'>;
   attention: boolean;
@@ -39,17 +42,25 @@ function order(sub?: Subscription) {
   return sub.state === 'held' || sub.state === 'past_due' ? 1 : 2;
 }
 
-/** Join on the server id only. The drawer still opens a particular rental. Never merge two subscriptions'
- *  payment actions or attach a closed subscription to a new server with a reused name. */
-export function inventory(servers: readonly Server[], subscriptions: readonly Subscription[], computers: readonly Computer[] | undefined, placement: readonly Server[] | undefined): Entry[] {
-  const machines = new Map<string, Computer[]>();
+/** The computers by the server they are on. */
+function byServer(computers: readonly Computer[] | undefined) {
+  const on = new Map<string, Computer[]>();
   for (const c of computers ?? []) {
     if (c.server_expired) continue;
     const id = serverKey(c);
     if (!id) continue;
-    if (!machines.has(id)) machines.set(id, []);
-    machines.get(id)!.push(c);
+    if (!on.has(id)) on.set(id, []);
+    on.get(id)!.push(c);
   }
+  return on;
+}
+
+/** Join on the server id only. The drawer still opens a particular rental. Never merge two subscriptions'
+ *  payment actions or attach a closed subscription to a new server with a reused name. `everyone`: every computer of the
+ *  account, from a list read to its end; undefined: not known. */
+export function inventory(servers: readonly Server[], subscriptions: readonly Subscription[], computers: readonly Computer[] | undefined, placement: readonly Server[] | undefined, everyone: readonly Computer[] | undefined): Entry[] {
+  const machines = byServer(computers);
+  const totals = byServer(everyone);
   const rentals = new Map<string, Server[]>();
   const placed = new Map((placement ?? []).map((s) => [s.id, s]));
   for (const s of servers) {
@@ -83,6 +94,7 @@ export function inventory(servers: readonly Server[], subscriptions: readonly Su
       cc: server?.cc || sub?.region?.country,
       kind, server, history, sub, cap, size,
       machines: id && computers ? machines.get(id) ?? [] : undefined,
+      total: id && everyone ? totals.get(id)?.length ?? 0 : undefined,
       attention: order(sub) < 2 || server?.status === 'hold',
     });
   };

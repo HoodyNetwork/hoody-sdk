@@ -2,13 +2,16 @@
 // there whose Allow once they had looked at before they left the pane with Esc.
 //  1. In a text field of the page the keyboard stays: the typed letters go on into the field and allow nothing.
 //  2. Not in a field, the new card takes the keyboard: the card itself, never the button the person left.
+//  3. On the card's buttons a letter answers only when it stands alone, in the pane and in the sheet (under 120 columns) alike.
+//     What opens over the card meanwhile calls it off.
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { useState } from 'react';
 import type { PageManifest } from '@kit/page';
 import { useAskDock } from '@kit/ask';
-import { queryClient } from '@core';
+import { queryClient, registerSwitchGuard } from '@core';
 import { configureAppLock, isLocked, lockTab, resetAppLock } from '../../core/applock';
 import shellStrings from '../../shell/strings.en.json';
+import termStrings from '../shell/strings.en.json';
 import { GateCard, type GateView } from '../../kit/agent/GateCard';
 import { withGateArm } from '../../kit/agent/gateArm';
 import { OtpField } from '../../kit/forms/OtpField';
@@ -21,6 +24,7 @@ import { createTermApp } from './App';
 import { provideAskDock } from '../shell/AskDock';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { Box, Pressable, Text, TextInput } from '../prim';
+import { Layer } from '../prim/Overlay';
 import { withArrival } from '../prim/arrival';
 import { focusedNode, semanticsOf } from '../prim/semantics';
 
@@ -29,7 +33,7 @@ setDefaultTimeout(30_000);
 let pages: readonly PageManifest[] = [];
 let session: TermSession | null = null, boot: TermBoot | null = null, t: TestTerm | null = null;
 let unprovide: (() => void) | null = null, undo: Array<() => void> = [];
-let allowed: string[] = [], arrive: () => void = () => {}, closeDock: () => void = () => {}, fieldsGo: () => void = () => {};
+let allowed: string[] = [], arrive: () => void = () => {}, closeDock: () => void = () => {}, fieldsGo: () => void = () => {}, dialog: (open: boolean) => void = () => {};
 
 function FieldPage() {
   const [v, setV] = useState(''), [code, setCode] = useState(''), [gone, setGone] = useState(false);
@@ -49,9 +53,15 @@ function Card({ name }: { name: string }) {
   return <GateCard gate={gate(`run ${name}`)} pending={false} unknown={false} typing={false} onDecide={(c) => allowed.push(`${c} ${name}`)} onAnswer={() => {}} onCheck={() => {}} />;
 }
 function Cards() {
-  const [two, setTwo] = useState(false);
+  const [two, setTwo] = useState(false), [over, setOver] = useState(false);
   arrive = () => setTwo(true);
-  return <Box dir="column"><Card name="one" />{two ? <Card name="two" /> : null}</Box>;
+  dialog = setOver;
+  return (
+    <Box dir="column">
+      <Card name="one" />{two ? <Card name="two" /> : null}
+      <Layer open={over} kind="modal" place={{ at: 'center', width: 20 }}><Text>A-DIALOG</Text></Layer>
+    </Box>
+  );
 }
 function DockCloser() { closeDock = useAskDock().close; return null; }
 
@@ -81,10 +91,11 @@ async function until(ok: (f: string) => boolean): Promise<string> {
 }
 const pause = async () => { await new Promise((r) => setTimeout(r, 120)); await t!.settle(); };
 
-async function openPane(): Promise<void> {
+/** `width` under 120 columns: a sheet over the page, not a pane beside it. */
+async function openPane(width = 120, height = 40): Promise<void> {
   await t?.dispose();
   const app = createTermApp({ pages, queryClient, path: '/schedules', onQuit: () => {} });
-  t = await drawTest(<>{app.element}<DockCloser /></>, { width: 120, height: 40 });
+  t = await drawTest(<>{app.element}<DockCloser /></>, { width, height });
   closeDock();
   await until((f) => f.includes('PAGE-LABEL') && !f.includes('run one'));
   t.mockInput.pressKey('j', { meta: true });
@@ -278,3 +289,100 @@ test('a layer over the pane closes: the Allow once under it does not get the key
   await pause();
   expect(allowed).toEqual(['once one']);
 });
+
+for (const [where, width] of [['the pane', 120], ['the sheet', 100]] as const) {
+  test(`${where}: on the card's Allow once a typed word and a paste answer nothing, y alone allows once`, async () => {
+    allowed = [];
+    undo.push(withGateArm(250), withArrival(0));
+    await openPane(width);
+    await tabToAllow();
+    const over = async () => { await new Promise((r) => setTimeout(r, 600)); await t!.settle(); };
+    const oneRead = (s: string): void => { (t!.renderer as unknown as { stdin: { emit(e: string, b: Buffer): void } }).stdin.emit('data', Buffer.from(s)); };
+    await over();
+    for (const keys of ['gy', 'guy', 'yes', 'yes, but not now\r', '\x1b[200~y\x1b[201~\r']) {
+      oneRead(keys);
+      await over();
+      expect(allowed).toEqual([]);
+    }
+    expect(on()).toStartWith('Allow once');
+    oneRead('y');
+    await over();
+    expect(allowed).toEqual(['once one']);
+  });
+}
+
+for (const [where, width] of [['the pane', 120], ['the sheet', 100]] as const) {
+  for (const work of [false, true]) {
+    test(`${where}: y and then Ctrl+C ${work ? 'with work running, so the question about leaving opens' : 'with nothing running'}: nothing is answered`, async () => {
+      allowed = [];
+      undo.push(withGateArm(250), withArrival(0));
+      if (work) undo.push(registerSwitchGuard(() => 'WORK-RUNS'));
+      await openPane(width);
+      await tabToAllow();
+      await new Promise((r) => setTimeout(r, 600));
+      t!.mockInput.pressKey('y');
+      await new Promise((r) => setTimeout(r, 20));
+      t!.mockInput.pressKey('c', { ctrl: true });
+      if (work) await until((f) => f.includes('WORK-RUNS'));
+      await new Promise((r) => setTimeout(r, 600));
+      await t!.settle();
+      expect(allowed).toEqual([]);
+    });
+  }
+}
+
+// What opens over the card without a key: a dialog the program opens, the screen for a window that got too small.
+for (const [where, width] of [['the pane', 120], ['the sheet', 100]] as const) {
+  for (const [what, cover, uncover, seen] of [
+    ['a dialog opens over it', () => dialog(true), () => dialog(false), 'A-DIALOG'],
+    ['the window gets too small', () => t!.resize(width, 20), () => t!.resize(width, 40), termStrings['small.title']],
+  ] as const) {
+    for (const again of [false, true]) {
+      test(`${where}: y, and ${what} a moment later${again ? ', and y again' : ''}: nothing is answered`, async () => {
+        allowed = [];
+        undo.push(withGateArm(250), withArrival(0));
+        await openPane(width);
+        await tabToAllow();
+        const over = async () => { await new Promise((r) => setTimeout(r, 600)); await t!.settle(); };
+        await over();
+        t!.mockInput.pressKey('y');
+        await new Promise((r) => setTimeout(r, 20));
+        cover();
+        await until((f) => f.includes(seen));
+        if (again) t!.mockInput.pressKey('y');
+        await over();
+        expect(allowed).toEqual([]);
+        uncover();
+        await until((f) => !f.includes(seen));
+        await over();
+        expect(allowed).toEqual([]);
+        // On purpose it works as always.
+        await tabToAllow();
+        await over();
+        t!.mockInput.pressKey('y');
+        await over();
+        expect(allowed).toEqual(['once one']);
+      });
+    }
+  }
+}
+
+// In the narrow pane the sentence takes a second line.
+for (const [where, width, height, says] of [
+  ['the pane', 120, 40, /Not answered\. Press y[^]*Enter\./], ['the sheet at 80 by 24', 80, 24, /Not answered\. Press y alone, without Enter\./],
+] as const) {
+  test(`${where}: y and then Enter answers nothing, and the card says so in full`, async () => {
+    allowed = [];
+    undo.push(withGateArm(250), withArrival(0));
+    await openPane(width, height);
+    await tabToAllow();
+    await new Promise((r) => setTimeout(r, 600));
+    t!.mockInput.pressKey('y');
+    await new Promise((r) => setTimeout(r, 20));
+    t!.mockInput.pressEnter();
+    await until((f) => says.test(f));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(await t!.settle()).toMatch(says);
+    expect(allowed).toEqual([]);
+  });
+}

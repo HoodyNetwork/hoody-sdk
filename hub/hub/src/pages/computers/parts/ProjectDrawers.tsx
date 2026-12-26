@@ -32,16 +32,22 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
     lock: 'project.update',
     change: 'projectUpdate',
     pick: useCallback((i: Record<string, unknown>) => i.project === id, [id]),
-    vars: (i) => ({ id: String(i.project ?? ''), name: String(i.name ?? ''), color: String(i.color ?? '') }),
+    vars: (i) => ({ id: String(i.project ?? ''), ...(typeof i.name === 'string' ? { name: i.name } : {}), ...(typeof i.color === 'string' ? { color: i.color } : {}) }),
   });
   const run = project ? update : create;
   const [name, setName] = useState('');
   const [color, setColor] = useState('');
+  // The project's name and colour as the fields were set from them. What the person changed is told from these, never
+  // from the row as it reads now: a list read again while the drawer is open may show a rename made in another window.
+  const [opened, setOpened] = useState<{ name: string; color: string | null }>({ name: '', color: null });
   const [taken, setTaken] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
+    // A project without a colour: the field starts with one nobody chose, so a rename alone doesn't send it.
+    const start = normalizeHexColor(project?.color ?? '') ?? randomPresetColor();
+    setOpened({ name: project?.name ?? '', color: start });
     setName(project?.name ?? '');
-    setColor(normalizeHexColor(project?.color ?? '') ?? randomPresetColor());
+    setColor(start);
     setTaken(false);
     run.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,7 +56,9 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
   const hex = normalizeHexColor(color);
   const dupe = taken || (clean !== '' && (projects ?? []).some((p) => p.id !== id && p.name === clean));
   const tooLong = clean.length > MAX_NAME;
-  const unchanged = project !== null && clean === project.name && hex === normalizeHexColor(project.color ?? '');
+  const renamed = clean !== opened.name;
+  const recoloured = hex !== opened.color;
+  const unchanged = project !== null && !renamed && !recoloured;
   const valid = clean !== '' && !tooLong && !dupe && hex !== null && !unchanged;
   const held = run.held;
   // A shown hold that ends other than by the person's own Dismiss (a read-back or Check again proved it, or another
@@ -77,7 +85,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
   /** Save / Create, from the footer button and from Enter in the Name field: the same send, under the same refusals. */
   const submit = () => {
     if (!valid || held || run.busy || !hex) return;
-    const sent = project ? update.run({ id: project.id, name: clean, color: hex }) : create.run({ name: clean, color: hex, before: idsBefore(projects), realm: pressRealm(hostRealm) });
+    const sent = project ? update.run({ id: project.id, ...(renamed ? { name: clean } : {}), ...(recoloured ? { color: hex } : {}) }) : create.run({ name: clean, color: hex, before: idsBefore(projects), realm: pressRealm(hostRealm) });
     void sent.then((r) => {
       if (r.outcome === 'done') {
         onDone();
@@ -112,7 +120,8 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
       {held ? (
         <Held
           kind={project ? 'projectUpdate' : 'projectCreate'}
-          name={String(held.name ?? '')}
+          // A held colour change names no name: the project's own is shown.
+          name={String(held.name ?? project?.name ?? '')}
           elsewhere={run.elsewhere}
           onCheck={async () => { await run.check(); onDone(); }}
           onDismiss={() => watch.dismiss(run.dismiss)}

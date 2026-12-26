@@ -516,7 +516,7 @@ describe('a lost answer stays unknown for the life of the page', () => {
     expect((await p.fork(spec(bounds, 0))).k).toBe('opened');
     expect(forkCreates()).toHaveLength(2);
   });
-  // The fork recovery (fork5.fake-agent-reserves-key) gives a pending fork its way back: Check and Hide live in ForkRecovery over the journal's readFork / retireFork /
+  // The fork recovery (fork.fake-agent-reserves-key) gives a pending fork its way back: Check and Hide live in ForkRecovery over the journal's readFork / retireFork /
   // dismissFork, under the target lock. What stays out for good is the lease family and a generic retire of a create.
   it('there is no lease and no generic create retire on the engine or the journal', async () => {
     const { p } = await parentChat(2);

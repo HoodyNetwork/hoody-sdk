@@ -56,7 +56,7 @@
   "review.title": "Revisione automatica",
   "review.group": "Revisione automatica del lavoro di {{name}}",
   "review.enabled.label": "Rivedi prima che finisca un turno",
-  "review.enabled.help": "Un altro modello controlla il lavoro; l'agente corregge ciò che conferma. L'impostazione di una chat ha la precedenza e il computer può disattivarla.",
+  "review.enabled.help": "Un altro modello controlla il lavoro; l'agente corregge i problemi che quel modello conferma. L'impostazione di una chat ha la precedenza e il computer può disattivarla.",
   "review.enabled.ignored": "Il file ha qui un valore che l'agente non può usare, quindi la revisione resta disattivata. Attivandola, il valore viene riscritto.",
   "review.reviewer_model.label": "Revisore",
   "review.reviewer_model.help": "Il modello che cerca problemi nel lavoro. Automatico sceglie un modello pronto, di una famiglia diversa da quella dell'agente quando possibile.",

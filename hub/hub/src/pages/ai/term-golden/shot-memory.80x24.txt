@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Chats   Agents   Automations  ▌Knowledge   Settings                          █
-  Skills   Instructions  ▌Memory                                               █
- Memory                                                      [Manage memory ▾] █
- What agents learned while working on atlas. Agents recall it when it          █
- fits the task.                                                                █
- Memory of                                                                     █
- (•) Realm Personal  ( ) Global                                                █
- │ i Realm Personal · stored on atlas (this realm's memory host) Hide details  █
- │   · memory on                                                               █
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ conversation.
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Agents remember what they learn                                      [■ on ]  █
+ Applies to every agent in realm Personal on atlas. Turning it off             █
+ deletes nothing.                                                              █
                                                                                █
-   ─────────────────────────────────────────────────────────────────────────   █
+ Memory of ⓘ                                   (•) Realm Personal  ( ) Global  █
+                                                                               █
+                                                                               █
+ / Search projects                                     3 projects  [↻ Refresh] █
+   Project                              Remembered ↓         Last changed      █
+     shop                               4 things remembered  15 days ago       █
+     /home/ada/projects/shop                                                   █
+     Every project                      2 things remembered  —                 █
+     Not tied to one project
+     customer_portal_billing_reconcil…  Nothing yet          22 days ago
+     /home/ada/projects/
+     customer_portal_billing_reconcil…
 
-   Agents remember what they learn in realm Personal                [■ on ]
-   Turns memory on or off for every agent in realm Personal on
-   atlas. What is stored stays.
-
-
-
-
-   Memory hosts
-   State      Leader: this computer keeps the realm’s memory
-   Computers  atlas · this computer · current host
+ ─────────────────────────────────────────────────────────────────────────────
+ ▾ Details
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

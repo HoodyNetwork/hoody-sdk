@@ -234,6 +234,12 @@ p.bad { color: var(--hx-danger); }
   margin-block-start: var(--sp-2);
 }
 
+/* A host's offer or sign-in here is never wider than the thread: its words wrap. */
+.turnRecovery > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .failureFrame {
   display: flex;
   flex-wrap: wrap;

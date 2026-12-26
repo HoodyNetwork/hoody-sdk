@@ -22,19 +22,19 @@ On atlas ▾             │                │  (•) A atlas               SG 
                        │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
                        │
                        │
-                       │  Questions
-                       │  ▸ How do I open a computer's files on my own device?
-Account                │  ▸ How do I mount the files on Linux without a desktop?
- Plans & Billing       │  ▸ Can I mount from the command line or from my code?
- Referrals             │  ▸ What do I need to use a computer's files from my PC?
- Keys and tokens       │  ▸ How do I put a folder from my PC into a computer?
- API                   │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- Notifications      26 │  ▸ What happens to files I write into a storage folder?
- Account               │  ▸ How much can I upload, copy or download at once?
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Typing · page shortcuts paused

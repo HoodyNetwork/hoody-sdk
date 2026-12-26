@@ -5,9 +5,10 @@
 //     user changed, by catalogue param id. cleanParams keeps an option only when the view has it, it is not refused
 //     (by the catalogue or the Board), not Board-owned, and its value passes the catalogue checks (checkOption); anything else is dropped, never fixed.
 //   - BOARD_OWNED options are set by the Board on every URL and never shown or kept: parent_keys / parent_origin
-//     (Ctrl+Alt+B leaves a terminal or display tile) and embedderOrigin (files).
+//     (Ctrl+Alt+B leaves a terminal or display tile) and embedderOrigin (files, sqlite).
 //   - BOARD_REFUSED options are ones the catalogue allows but the Board does not offer (recording, the viewer's
-//     retry / give-up knobs, and printing, which does nothing). Like a catalogue refusal they are never shown, placed or kept;
+//     retry / give-up knobs, printing, which does nothing, and what SQLite's own pages set while a person works in
+//     them, such as a search, a sort or a page). Like a catalogue refusal they are never shown, placed or kept;
 //     options.test.ts fails when one leaves the catalogue, so the list cannot go stale.
 //   - tileUrl builds the URL with buildEmbedUrl: typed options as params, passthrough ones as query in the view's
 //     param order. It adds no credential.
@@ -15,8 +16,8 @@
 //     palette, the hidden terminal toolbar); a kept value always wins. The share form (Copy link) leaves the
 //     Board-owned options and the Board's defaults out.
 //   - Its host follows core's rule for every port address (hostSegment): a terminal whose long host label would pass
-//     63 characters (24-character ids, numbers above 9999, such as an older app launch's terminal-15001) gets the short
-//     t-<N> host, the address the apps launcher opened for those launches. The SDK builder alone would refuse it.
+//     63 characters gets the short t-<N> host. The SDK builder alone would refuse it. A number above the catalogue's
+//     9999 (an older app launch's terminal-15001) is refused: the computers' address service refuses it too.
 import { hostSegment } from '@core';
 import { buildEmbedUrl, checkOption, type EmbedResult, type EmbedTarget, type EmbedValue } from './build';
 import { startView, type CatParam, type CatView, type Catalog, type TileProgram } from './catalog';
@@ -37,7 +38,33 @@ export const BOARD_REFUSED: Readonly<Partial<Record<TileProgram, Readonly<Record
     soft_giveup_ms: 'give-up behaviour',
     printing: 'no effect: the viewer accepts and ignores it (boards saved earlier may hold it)',
   },
+  sqlite: {
+    tablesView: 'set in the table browser itself',
+    search: 'set in the table browser and the history itself',
+    where: 'set in the table browser itself',
+    sort: 'set in the table browser itself',
+    dir: 'set in the table browser itself',
+    size: 'set in the table browser itself',
+    page: 'set in the table browser itself',
+    sql: 'typed in the query editor itself',
+    key: 'set in the key-value page itself',
+    tab: 'set in the key-value page itself',
+    prefix: 'set in the key-value page itself',
+    timeA: 'set in the key-value page itself',
+    timeB: 'set in the key-value page itself',
+    mode: 'set in the key-value page itself',
+    entry: 'set in the history itself',
+    status: 'set in the history itself',
+    type: 'set in the history itself',
+    source: 'set in the history itself',
+    range: 'set in the history itself',
+    show: 'set in the history itself',
+  },
 };
+
+/** Options a tile saved earlier may hold that never did anything, or do nothing any more (Files and Notes have one colour
+ *  theme now): they go without a word. */
+const NO_EFFECT: Readonly<Partial<Record<TileProgram, readonly string[]>>> = { display: ['printing'], files: ['theme'], notes: ['theme'] };
 
 /** The Board does not offer this option of this program (BOARD_REFUSED). */
 export function boardRefused(kit: TileProgram, id: string): boolean {
@@ -45,10 +72,9 @@ export function boardRefused(kit: TileProgram, id: string): boolean {
   return m !== undefined && Object.prototype.hasOwnProperty.call(m, id);
 }
 
-/** The options saved for a tile that it does not keep and the person should hear about. The display's printing never
- *  did anything, so it goes without a word. */
+/** The options saved for a tile that it does not keep and the person should hear about (not the NO_EFFECT ones). */
 export function lostIds(kit: TileProgram, saved: object, kept: object): string[] {
-  return Object.keys(saved).filter((id) => !Object.prototype.hasOwnProperty.call(kept, id) && !(kit === 'display' && id === 'printing'));
+  return Object.keys(saved).filter((id) => !Object.prototype.hasOwnProperty.call(kept, id) && !NO_EFFECT[kit]?.includes(id));
 }
 
 /** A kept option value is small: at most this many characters as JSON. */

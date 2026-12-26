@@ -1,6 +1,6 @@
 // Keys > SSH key: the kit SshKeyHelp sits under the key field. A key made in the browser is named
-// for the computer, and "Use this key on this computer" puts its public line in the field and sends it (the
-// rest of that flow is ssh-make.test.tsx). A key another computer already uses is refused with words that say so and
+// for the computer; its download puts the public line in the field, and Save sends it (the rest of that flow is
+// ssh-make.test.tsx). A key another computer already uses is refused with words that say so and
 // what to do.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent } from '@app/testing';
@@ -28,14 +28,14 @@ describe('keys: SSH key help', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('a key made in the browser, once downloaded and used, goes in the field named for the computer and is sent (refused here: in use)', async () => {
+  it('a key made in the browser, once downloaded, goes in the field named for the computer and Save sends it (refused here: in use)', async () => {
     await renderPage(page, { state: 'sshInUse' });
     await openSsh();
     await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.title'] }));
     expect(screen.getByText(/this key's file is named hoody-atlas-[a-z0-9]{4}\./)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
     await userEvent.click(await screen.findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
-    await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.saved.useSet'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(interpolate(strings['ssh.inUse'], { name: 'atlas' }))).toBeInTheDocument();
     expect((screen.getByLabelText(strings['ssh.field']) as HTMLTextAreaElement).value).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-[a-z0-9]{4}$/);
   }, 30000);

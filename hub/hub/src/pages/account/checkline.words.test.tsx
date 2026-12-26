@@ -1,7 +1,7 @@
 // Vitest: the code drawer's "may have gone through" banner says what Check again can do. New backup codes
 // cannot be read back, so their line says checking can't confirm the change; a change the status shows (two-step off)
 // keeps the line that reads the account to see whether it is there. The set-up drawer likewise: its start, no; its verify, yes. With
-// the drawer closed, the two-step section's banner (only codes or a set-up start can stay stuck there) says the same.
+// the drawer closed, the two-step section's banner says the same for each change.
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, onFetch, settle, signIn } from '@core/test/env';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -105,5 +105,15 @@ describe('the code drawer says what Check again can do', () => {
     await checkAgain();
     expect(await screen.findByText(strings['check.checkLineNoProof'])).toBeInTheDocument();
     expect(screen.queryByText(strings['check.checkLine'])).toBeNull();
+  });
+
+  it.each(['off', 'gate'] as const)('with the drawer closed, the two-step section says checking reads the account for %s', async (op) => {
+    lost();
+    locks.sent(op);
+    locks.settle(op, true);
+    render(<TwoFactorSection onOpen={() => undefined} />, { wrapper: CoreQueryProvider });
+    await checkAgain();
+    expect(await screen.findByText(strings['check.checkLine'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['check.checkLineNoProof'])).toBeNull();
   });
 });

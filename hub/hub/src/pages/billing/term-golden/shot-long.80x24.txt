@@ -6,19 +6,19 @@
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
  │                                    │  │ Next renewals and end dates       │█
- │    Available balance               │  │                                   │▀
- │   $42.50                           │  │ T Tokyo Workshop                  │
+ │    Available balance               │  │                                   │█
+ │   $42.50                           │  │ T Tokyo Workshop                  │▀
  │                                    │  │   Rental ends Nov 14, 2026        │
+ │   Pays for servers and domains.    │  │                                   │
+ │   Bonus and Referral credit        │  │  Central production database and  │
+ │   normally pay for servers only.   │  │  API gateway                      │
+ │   Review AI usage                  │  │  Renews Nov 22, 2026              │
  │                                    │  │                                   │
- │   Pays for servers and domains.    │  │  Central production database and  │
- │   Bonus and Referral credit        │  │  API gateway                      │
- │   normally pay for servers only.   │  │  Renews Nov 22, 2026              │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Your reservations                │  │                                   │
+ │   Your reservations                │  │ Manage servers and renewals       │
  └────────────────────────────────────┘  └───────────────────────────────────┘
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │  GitHub bonus                                                             │
- │ Claim $10.00 in wallet credit.                                            │
+
+ Your servers                                           How to cancel a server
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

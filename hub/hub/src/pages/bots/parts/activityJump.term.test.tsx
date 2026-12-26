@@ -22,7 +22,7 @@ const jump: MutableRefObject<(() => void) | null> = { current: null };
 function ChatBox() {
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  useChatBoxSlot(() => inputRef.current?.focus({ preventScroll: true }));
+  useChatBoxSlot({ focus: () => inputRef.current?.focus({ preventScroll: true }), send: async () => false, fill: setDraft });
   return (
     <Composer draft={draft} setDraft={setDraft} inputRef={inputRef} placeholder={BOX} label={BOX} max={8000} canSend={false}
       onSend={noop} notes={[]} attachments={[]} onRemoveAttachment={noop} flash={false} onTyping={noop} stop={null} slash={null} />

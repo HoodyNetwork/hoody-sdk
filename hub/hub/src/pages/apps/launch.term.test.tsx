@@ -19,6 +19,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import kit from '../../kit/strings.en.json';
+import overlay from '../../kit/overlays/strings.en.json';
 import programs from '../programs/strings.en.json';
 import { ops } from './parts/ops';
 import strings from './strings.en.json';
@@ -190,8 +191,9 @@ test('a launch whose answer is lost: the details say it may have gone through, n
   expect(ops.get().launches.length).toBe(1);
 
   // Launch an app again and Open the same app: the unresolved copy holds it back.
-  const launch = flat(tree()).find((n) => n.role === 'button' && n.name.includes(strings['launch.action']) && n.actions.includes('press'));
-  await press(launch);
+  // The details are the only pane here, so Launch an app is in their ⋯.
+  await press(flat(tree()).find((n) => n.role === 'button' && n.name === overlay.more));
+  await press(flat(tree()).find((n) => n.role === 'menuitem' && n.name === strings['launch.action']));
   await until(() => findRow() !== undefined);
   // Enter on the row: pick and open in one step.
   await press(findRow());

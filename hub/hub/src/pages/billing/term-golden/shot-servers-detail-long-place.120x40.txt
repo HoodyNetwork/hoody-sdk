@@ -20,20 +20,20 @@ On atlas ▾             │  Term                                              
  VMs                   │  The setup fee is paid once. Renewals cost the rental only.                                  █
                        │  Delivery        Delivered within about 3 days of payment. Then about 30 minutes of setup.   █
                        │  After the term  Held 14 days after the term. After the hold the server is released and its  █
-                       │                  data is deleted.
+                       │                  data is deleted.                                                            ▀
                        │
                        │  CPU                Memory    Storage             Bandwidth
                        │  24 / 48            256 GB    3.84 TB             1 Gbit/s
 Account                │  cores / threads              2 × 1.92 TB NVMe    Unlimited traffic
 ▌Plans & Billing       │
  Referrals             │
- Keys and tokens       │  Full hardware details
- API                   │
- Notifications      26 │  Memory
- Account               │  Size and type  256 GB
-                       │
- + Rent servers        │
- Guide                 │  Storage
+ Keys and tokens       │  Memory
+ API                   │  Size and type  256 GB
+ Notifications      26 │
+ Account               │
+                       │  Storage
+ + Rent servers        │  Disks        2 × 1.92 TB NVMe
+ Guide                 │  Drives       PCIe, Micron 7450
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  $178 for 30 days                                                       Your balance covers it
 hub.example.test       │                                                                        Reserve this pre-order

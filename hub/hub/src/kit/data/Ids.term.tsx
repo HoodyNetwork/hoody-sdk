@@ -13,11 +13,14 @@ import { cleanText } from '../../term/prim/TableCells';
 import { useClipboard } from '../../term/prim';
 import { secretCopyText } from '../../term/app/secret-screen';
 import { useSecretScreen } from '../../term/app/secret-screen-ctx';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import secretWords from '../forms/term.strings.en.json';
 import idStrings from './Ids.strings.en.json';
 import { ExtLink, holdsId, safeShown, secretShape, webAddress } from '../controls/Link';
+import { BIDI } from '../controls/Link.pure';
 import { HL_LANGS, ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlKind, type HlLang } from './highlight';
 import { SHELL_START, codeLineText, maskId, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
 import { focusInk } from '@term/kit';
@@ -100,7 +103,7 @@ export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withL
   );
 };
 
-/** A masked id; focused, Enter or `c` copies the whole id (unless noCopy). */
+/** A masked id; focused, Enter or `c` copies the whole id (unless noCopy). The `c` of a `g c` jump is the jump's. */
 export const IdChip: typeof Web.IdChip = ({ id, label, noCopy }) => {
   const [state, copy] = useCopy();
   const kt = useStrings(kitStrings);
@@ -114,17 +117,18 @@ export const IdChip: typeof Web.IdChip = ({ id, label, noCopy }) => {
   );
   if (noCopy) return <Box dir="row" shrink={0}>{body(false)}</Box>;
   return (
-    <Pressable dir="row" shrink={0} sem={{ name: kt('id.copy') }} onPress={() => copy(id)} onKey={(k) => (k.name === 'c' ? (copy(id), true) : false)}>
+    <Pressable dir="row" shrink={0} sem={{ name: kt('id.copy') }} onPress={() => copy(id)} onKey={(k) => (k.name === 'c' && !jumpTakes(hubKey(k).key) ? (copy(id), true) : false)}>
       {({ focused }) => body(focused)}
     </Pressable>
   );
 };
 
 /** A label, the value (whole: it wraps, never cut) and its copy control. */
-export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, copyName, noCopy, description, showHost }) => {
+export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, published, copyName, noCopy, description, showHost }) => {
   const t = useStrings(kitStrings);
   // The web's rule (Ids.tsx): a web address is the ExtLink (a link; the masked button when it holds an id, even under
-  // `plain`); anything else shows through safeShown (an id-holding text is the mask). Copy still gives it whole.
+  // `plain`); a `published` value shows as it is; anything else shows through safeShown (an id-holding text is the mask).
+  // Copy still gives it whole.
   const link = webAddress(value) !== '' && (!plain || secretShape(value) || holdsId(value));
   return (
     <Box dir="column" shrink={0} maxWidth="100%">
@@ -132,7 +136,7 @@ export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, c
       <Box dir="row" gap={2} minWidth={0}>
         {masked ? <Text colour="ink" grow={1} shrink={1}>{cleanText(maskId(value))}</Text>
           : link ? <Box dir="row" grow={1} shrink={1} minWidth={0}><ExtLink url={value} look="nav" {...(showHost ? { showHost: true } : {})} /></Box>
-          : <Text colour="ink" grow={1} shrink={1}>{cleanText(safeShown(value))}</Text>}
+          : <Text colour="ink" grow={1} shrink={1}>{cleanText(published ? value.replace(BIDI, '') : safeShown(value))}</Text>}
         {noCopy ? null : <CopyButton text={value} label={copyName || t('action.copy')} />}
       </Box>
       {description ? (typeof description === 'string' || typeof description === 'number' ? <Text colour="muted">{String(description)}</Text> : <Box dir="row">{description}</Box>) : null}
@@ -194,7 +198,7 @@ function CopyRefused({ label, reason }: { label: string; reason: string }) {
 }
 
 /** Terminal CodeBlock — display source or captioned commands with separate copy targets. */
-export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, header, prompt, lang, placeholderReason, footer, noCopy }) => {
+export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, header, copyLabel: copyName, prompt, lang, placeholderReason, footer, noCopy }) => {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   if (!lines) {
@@ -218,7 +222,7 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
       <Box dir="column" shrink={0} bg="card" padX={1}>
         {(header || !noCopy) && <Box dir="row" justify={header ? 'between' : 'end'}>
           {header && <Text colour="muted">{header}</Text>}
-          {!noCopy && <CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={t('code.copy')} />}
+          {!noCopy && <CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={copyName ?? t('code.copy')} />}
         </Box>}
         {runs.map((r, i) => <CodeText key={i} runs={r} prompt={prompt} />)}
         {footer ? <Box dir="row">{typeof footer === 'string' ? <Text colour="muted">{footer}</Text> : footer}</Box> : null}

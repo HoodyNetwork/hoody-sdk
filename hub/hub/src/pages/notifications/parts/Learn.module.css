@@ -1,52 +1,133 @@
-/* Layout styles for the "Get notified" tab: full-width kind rows and channel overview grid. */
+/* Layout styles for the "Get notified" tab: the kinds of notice as one table (icon, words, a tick per way) and the ways a
+   notice reaches the person, one line each. */
 
-.kindGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
+.kindGroup,
+.ways {
+  container: notified-lines / inline-size;
 }
 
-.kindList {
-  display: flex;
-  flex-direction: column;
+/* A group's rows share its columns. Every group has the same two column names, so the ticks stand under each other down the
+   whole card. */
+.kindGroup {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--sp-3);
+}
+
+.kindList,
+.kindHead,
+.kindRow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.kindGroup + .kindGroup {
+  padding-block-start: var(--sp-2);
+}
+
+.kindHead,
+.kindRow,
+.way {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.kindHead {
+  align-items: end;
+  padding-block-end: var(--sp-2);
+}
+
+.kindTitle {
+  grid-column: 1 / 3;
+}
+
+.kindList,
+.wayList {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .kindRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
+  align-items: start;
   padding-block: var(--sp-2);
-  border-block-end: var(--bw) solid var(--hx-line);
 }
 
 .kindRow:last-child {
   border-block-end: 0;
 }
 
-.ways {
+/* The icon and the ticks stand on the row's first line, however many lines its words take. */
+.lead,
+.kindRow > .goes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--sp-2);
+  align-items: center;
+  block-size: 1lh;
+}
+
+/* The name over its few words; side by side from 520 px of the card. */
+.words {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.name {
+  font-weight: var(--fw-medium);
+}
+
+.goes {
+  display: grid;
+  justify-items: center;
+  min-inline-size: var(--sp-8);
+}
+
+.wayList {
+  display: flex;
+  flex-direction: column;
 }
 
 .way {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-card);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-1) var(--sp-3);
+  padding-block: var(--sp-3);
 }
 
-.wayTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-weight: var(--fw-semibold);
+.way:first-child {
+  padding-block-start: 0;
+}
+
+.way:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.wayMore {
+  grid-column: 2;
+}
+
+@container notified-lines (width >= 520px) {
+  .words {
+    flex-direction: row;
+    align-items: baseline;
+    column-gap: var(--sp-3);
+  }
+
+  .words > .name {
+    flex: 0 0 10rem;
+  }
+
+  .words > :last-child {
+    flex: 1 1 0;
+  }
+
+  .way {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .wayMore {
+    grid-column: auto;
+  }
 }

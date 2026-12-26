@@ -1,6 +1,6 @@
-// WorldArt: a picture for a panel that waits for a computer's place: a piece of the dotted world (IntroPanel's map)
+// WorldArt: a picture for a panel that waits for a computer's place: a piece of the dotted world (worldDots.ts)
 // with a Hoody pin on it, a soft ring breathing round it. `mark`: the Hoody mark itself. `computer`: a small computer
-// card (IntroPanel's own, with no words) carrying the mark. Decorative only: hidden from assistive technology, no
+// card with no words, carrying the mark. Decorative only: hidden from assistive technology, no
 // text, nothing to press. Tokens only, so it follows the theme and the highlight; always drawn left to right (it is
 // one picture). It fills the box its place gives it and keeps the pin in the middle at any shape of box.
 // `waiting`: the computer card while a place is still being looked for, and the one variant that moves: thin rings

@@ -6,7 +6,7 @@ const row = { id: 'c0ffee0000000000000000aa', name: 'atlas', status: 'running', 
 
 describe('Board: a computer list row on a subserver', () => {
   it('routes to the same parent with the same VM eligibility after rename', () => {
-    const target = { ...row, server_name: 'node-den-1', subserver_name: 'paid-2e0a34ab83ef451127a91b0c',
+    const target = { ...row, server_name: 'node-den-1', subserver_name: 'paid-aabbccddeeff001122334455',
       server: { name: 'node-den-1', paid_subserver: true, kvm_supported: false } };
     for (const display_name of ['Bright Lynx', 'Denver Lab']) {
       const c = computerOf({ ...target, server: { ...target.server, display_name } });

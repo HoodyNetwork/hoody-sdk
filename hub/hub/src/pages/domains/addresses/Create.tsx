@@ -128,6 +128,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
                     <ComputerPicker
                       label={t('f.computer')}
                       computers={computers.loading ? undefined : computers.choices}
+                      more={computers.more}
                       value={computerId}
                       onChange={(id) => { setChosen(id); setDraft(EMPTY_DRAFT); }}
                       placeholder={t('f.computerPick')}

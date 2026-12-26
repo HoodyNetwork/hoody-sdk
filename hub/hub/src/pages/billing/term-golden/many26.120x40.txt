@@ -35,6 +35,6 @@ Account                │    Up to 30 computers · 10 mailboxes @hoody.email ·
  + Rent servers        │  Bare metal                                              From $29.90/mo  [Browse machines →]
  Guide                 │    ▸ Your own physical server  Instant delivery
  Support             2 │
-                       │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
+                       │   Free · $0/mo Up to 3 computers · You keep your free server when you buy a plan. About Free
 hub.example.test       │   @ 3 mailboxes @hoody.email · 5 emails a day
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

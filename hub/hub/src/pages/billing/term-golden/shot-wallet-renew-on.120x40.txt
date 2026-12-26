@@ -10,31 +10,31 @@
  Vault                 │  │    Available balance                      │  │                                           │█
                        │  │   $120.00                                 │  │ T Tokyo Workshop                          │█
 On atlas ▾             │  │                                           │  │   Renews Nov 13, 2026                     │█
- Programs              │  │                                           │  │                                           │█
- Schedules             │  │   Pays for servers and domains. Bonus     │  │ Manage servers and renewals               │█
- Scripts               │  │   and Referral credit normally pay for    │  │                                           │█
- Logs                  │  │   servers only.                           │  │                                           │█
- Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
- Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ Programs              │  │   Pays for servers and domains. Bonus     │  │                                           │█
+ Schedules             │  │   and Referral credit normally pay for    │  │ Manage servers and renewals               │█
+ Scripts               │  │   servers only.                           │  │                                           │█
+ Logs                  │  │   Review AI usage Your reservations       │  │                                           │█
+ Tunnels               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  Your servers                                                                                █
+ VMs                   │  Your servers                                                          How to cancel a server█
                        │  With auto-renew on, a bare-metal server renews from your wallet, never your card. If it is  █
                        │  off or the balance is too low, the rental ends unless you extend it.                        █
-                       │  How to cancel a server                                                                      █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
-Account                │
-▌Plans & Billing       │    JP Tokyo Workshop                                                               ● Active ⋯
- Referrals             │    Bare metal · Tokyo · Renews Nov 13, 2026 · $35.00 every 30 days · [■ on ] Auto-renew on
- Keys and tokens       │     · Paid from your wallet. We never charge your card, so keep enough there.
- API                   │
- Notifications      26 │
- Account               │
-                       │  AI usage & limits
- + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+                       │                                                                                              █
+                       │    JP Tokyo Workshop                                                               ● Active ⋯█
+Account                │    Bare metal · Tokyo · Renews Nov 13, 2026 · $35.00 every 30 days · [■ on ] Auto-renew on   █
+▌Plans & Billing       │     · Paid from your wallet. We never charge your card, so keep enough there.                █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │  AI usage & limits                                                                           █
+ Account               │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+                       │                                                                                              ▀
+ + Rent servers        │                                                         1 server  [↻ Refresh]  View options ▾
  Guide                 │
- Support             2 │                                                         1 server  [↻ Refresh]  View options ▾
-                       │
-hub.example.test       │    T Tokyo Workshop · Bare metal
+ Support             2 │    T Tokyo Workshop · Bare metal
+                       │    Can't read this server right now. Try again in a minute.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

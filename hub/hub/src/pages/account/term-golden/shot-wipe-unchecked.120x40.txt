@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
                        │  │ i │   device?                                                │               [Review] │█
 On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘█
- Programs              │      │ The Hub forgets the settings, layouts, drafts and        │
+ Programs              │      │ The Hub forgets the settings, layouts, drafts and        │                         ▀
  Schedules             │  ── P│ tracked changes it keeps on this device for this         │─────────────────────────
  Scripts               │      │ account. Then you leave the Hub. It does not sign you    │
  Logs                  │  Disp│ out: to sign out, run hoody logout. Your account, your   │   [Change display name]
@@ -18,10 +18,10 @@ On atlas ▾             │  └───│ ───────────�
  Notes                 │  User│                                                          │
  AI    Waiting for you │      │ What this removes                                        │
  VMs                   │  Emai│                                                          │ified     [Change email]
-                       │      │ • Close any other Hub open for this account on this      │
-                       │  Memb│ device before you start.                                 │
                        │      │ • Records of other accounts on this device stay: the Hub │
-                       │  Acco│ keeps each account's apart.                              │
+                       │  Memb│ keeps each account's apart.                              │
+                       │      │ • Close any other Hub open for this account on this      │
+                       │  Acco│ device before you start.                                 │
                        │      │ │ i Nothing was removed                                  │
                        │  Dele│ │   The Hub could not check: the list of this device's   │
 Account                │  Acco│ │   databases, the payments saved here.                  │
@@ -36,5 +36,5 @@ Account                │  Acco│ │   databases, the payments saved here.   
  Guide                 │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Support             2 │
                        │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
-hub.example.test       │  Signing in asks for a code from your       · Backup codes
+hub.example.test       │  Signing in also asks for a code.           · Backup codes
  Page shortcuts paused

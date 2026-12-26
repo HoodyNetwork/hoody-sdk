@@ -12,13 +12,13 @@
        8000-8003 · 2/4 up                                                    ░█
        job-01                                            ● Running · 10 min ⋯░█
        Port 20000                                                            ░█
-       job-02                                            ● Running · 10 min ⋯░
-       Port 20001                                                            ░
-       job-03                                            ● Running · 10 min ⋯░
-       Port 20002                                                            ░
-       job-04                                            ● Running · 10 min ⋯░
-       Port 20003                                                            ░
-       job-05                                            ● Running · 10 min ⋯░
+       job-02                                            ● Running · 10 min ⋯░█
+       Port 20001                                                            ░█
+       job-03                                            ● Running · 10 min ⋯░█
+       Port 20002                                                            ░█
+       job-04                                            ● Running · 10 min ⋯░█
+       Port 20003                                                            ░█
+       job-05                                            ● Running · 10 min ⋯░█
        Port 20004                                                            ░
  1–50 of 79 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

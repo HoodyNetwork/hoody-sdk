@@ -28,6 +28,8 @@
   "facts.accessValue": "Privato: solo tu",
   "facts.notes": "Note",
   "facts.notesValue": "Un dato esteso occupa entrambe le colonne sotto la griglia.",
+  "star.label": "Dai una stella",
+  "star.named": "Dai una stella, {{n}} stelle",
   "sec.bands": "Barre",
   "sec.bandsDesc": "Una frase per l'intera pagina (40 px) o tabella (36 px), con una o due azioni. Colore neutro per le informazioni, tinta dedicata solo per avvisi e pericoli. Mai blu.",
   "band.stale": "Mostriamo i dati letti alle 12:03.",

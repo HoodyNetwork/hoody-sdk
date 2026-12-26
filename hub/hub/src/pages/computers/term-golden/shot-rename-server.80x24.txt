@@ -10,12 +10,12 @@
           │                                                          │        █
  ── About │ Current name  Bright Lynx                                │────────█
  [Rename] │                                                          │        █
- Technical│ Display name                                             │c [copy]█
- Server ID│ ┃ Denver Lab                                             │        ▀
- Plan     │ Choose a unique name for this account with at least one  │
- Place    │ letter or number.                                        │
- Kind     │                                                          │
- Allowed t│                                    [Cancel]   Save name  │
+ Plan     │ Display name                                             │        █
+ Place    │ ┃ Denver Lab                                             │        ▀
+ Kind     │ Choose a unique name for this account with at least one  │
+ Allowed t│ letter or number.                                        │
+ Technical│                                                          │5 [copy]
+ Server ID│                                    [Cancel]   Save name  │
           └──────────────────────────────────────────────────────────┘
  ── Plan limits ──────────────────────────────────────────────────────────────
  What the Large plan gives this server.

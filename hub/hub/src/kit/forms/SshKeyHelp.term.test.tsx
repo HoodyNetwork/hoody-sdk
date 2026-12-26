@@ -27,6 +27,10 @@ test('closed by default; opened, linux steps name the computer file; host adds c
   expect(f).toContain('mkdir -p ~/.ssh');
   expect(f).toMatch(/ssh -i ~\/\.ssh\/hoody-web1-\w+ -o IdentitiesOnly=yes web1\.example\.test/);
   expect(f).toContain('Host web1.example.test');
+  // In the order a person does it: the three numbered steps, connecting after the save, the web's own way last.
+  const at = ['1. Make the key', '2. Show the public key, then copy the whole line', '3. Paste it in the field above', 'Connect, once the key is saved', 'Make one here'].map((w) => f.indexOf(w));
+  expect(at).not.toContain(-1);
+  expect(at).toEqual([...at].sort((x, y) => x - y));
 });
 
 test('switching the system to Windows shows PowerShell steps; no host = connect later', async () => {
@@ -52,16 +56,19 @@ test('switching the system to Windows shows PowerShell steps; no host = connect 
   f = await t.settle();
   expect(f).toContain('Set-Clipboard');
   expect(f).toContain('Open PowerShell');
+  expect(f).toContain('OpenSSH Client');
 });
 
 test('SshKeyFinish: move and connect for the given file', async () => {
   const t = await drawTest(
     routed(() => <FocusRoot>
-      <SshKeyFinish file="hoody-web1-ab12" host="web1.example.test" os="mac" />
+      <SshKeyFinish file="hoody-web1-ab12" host="web1.example.test" os="mac" savedOn="web1" />
     </FocusRoot>).element,
-    { width: 110, height: 20 },
+    { width: 110, height: 30 },
   );
   const f = await t.settle();
+  expect(f).toContain('web1 now uses the key you made here.');
+  expect(f).toContain('Then paste this to connect.');
   expect(f).toContain('mv -n ~/Downloads/"hoody-web1-ab12" ~/.ssh/hoody-web1-ab12');
   expect(f).toContain('ssh -i ~/.ssh/hoody-web1-ab12 -o IdentitiesOnly=yes web1.example.test');
 });

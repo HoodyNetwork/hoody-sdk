@@ -25,6 +25,7 @@ import {
 } from '../chatSettings';
 import type { Change, Channel, ChannelChange, ChannelHome, ChannelKind, ChannelSettings, ChannelVars, ChatRow } from '../data';
 import strings from '../strings.en.json';
+import openWords from './ChatOpen.strings.en.json';
 import s from './pane.module.css';
 import { withBotFather } from './botFather';
 
@@ -88,6 +89,7 @@ const INFO_NOTES: ReadonlySet<string> = new Set(['home_chat_default']);
 
 export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped }: FormProps) {
   const t = useStrings(strings);
+  const o = useStrings(openWords);
   const [group, setGroup] = useState('all');
   const homeIds = homeChatOptions(chats).map((c) => c.id);
   const word = (r: SettingRowDef, v: unknown): string => {
@@ -137,15 +139,20 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     const source = sourceOf(view, r.name);
     // What the agent noted about this setting is a warning about its one field: the band attached under the control.
     const noted = notes.filter((n) => n.field === r.name && has(`set.note.${n.code}`));
+    // Direct messages open to anyone, in force or just picked: what that lets a stranger do.
+    const open = r.name === 'dm_policy' && v === 'open';
     const warn =
-      noted.length === 0
-        ? undefined
-        : noted.map((n, i) => (
+      noted.length === 0 && !open ? undefined : (
+        <>
+          {open && o('warn')}
+          {noted.map((n, i) => (
             <Fragment key={n.code}>
-              {i > 0 && ' '}
+              {(i > 0 || open) && ' '}
               {withBotFather(t(key(`set.note.${n.code}`), CHAT_SLOTS), (p) => <ChatNames text={p} />)}
             </Fragment>
-          ));
+          ))}
+        </>
+      );
     if (r.place === 'ro') {
       return (
         <SettingRow key={r.name} label={label} help={t(r.name === 'shared_identity' ? 'set.readOnly' : 'set.readOnlyCli')}>

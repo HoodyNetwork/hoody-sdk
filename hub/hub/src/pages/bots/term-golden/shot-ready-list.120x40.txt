@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots                                                                       █
+ Computers             │  Ready-made Bots                                                                              █
+ Files                 │  Finished Bots by Hoody, each for one job. Pick one and answer its                            █
+▌Bots                  │  questions.                                                                                   █
+ Email               3 │                                                                                               █
+ Domains               │  / What should it do?       Filters ▾                                       7 ready-made Bots █
+ Board                 │                                                                                               █
+ Demo                  │  ▾ Office and papers · 2                                                                    █ █
+ Vault                 │  ▌    Contract Keeper                                                        Not tested yet █ █
+                       │       Reads your contracts and warns you before the last day to cancel.                     █ █
+On atlas ▾             │        · Uses AI when you give it work or it has news                                       █ █
+ Programs              │                                                                                             █ █
+ Schedules             │       Paper Clerk                                                            Not tested yet █ █
+ Scripts               │       Turns photos and PDFs of receipts and invoices into a table with sums.                █ █
+ Logs                  │        · Uses AI when you give it work or it has news                                       █ █
+ Tunnels               │                                                                                             █ █
+ Notes                 │  ▾ Everyday life · 1                                                                        █ █
+ AI    Waiting for you │      ☼ Morning Brief                                                         Not tested yet █ █
+ VMs                   │        Your dates, the weather and at most five new things from your own sources.           █ █
+                       │         · AI once a day                                                                     █ █
+                       │                                                                                             █ █
+                       │  ▾ Keeping watch · 4                                                                        █ █
+                       │       Site Guard                                                             Not tested yet █ █
+                       │       Tells you when your website is down, and when it is back.                             █ █
+                       │        · Uses AI when there is news, and for one short line a week                          █ █
+Account                │                                                                                             █ █
+ Plans & Billing       │       Backup Keeper                                                          Not tested yet █ █
+ Referrals             │       Copies a folder every night and proves that the copy opens again.                     █ █
+ Keys and tokens       │        · Uses AI when there is news, and for one short line a week                          █ █
+ API                   │                                                                                             █ █
+ Notifications      26 │       Page Watch                                                             Not tested yet █ █
+ Account               │       Tells you when a price, a date or "sold out" changes on a page.                       █ █
+                       │        · Uses AI when there is news, and for one short line a week                          █ █
+ + Rent servers        │                                                                                             █ █
+ Guide                 │       Server Caretaker                                                       Not tested yet █ █
+ Support             2 │       Warns you before the disk is full and names what failed.                              █ █
+                       │        · Uses AI when there is news, and for one short line a week                          ░ █
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

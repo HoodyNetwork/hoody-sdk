@@ -142,13 +142,13 @@ describe('Toast: placement and marks', () => {
     expect(region).toMatch(/inset-block-end:\s*calc\(var\(--bottom-nav-h\)\s*\+\s*var\(--safe-bottom\)/);
   });
 
-  it('an unknown ("may have gone through") toast shows the pending clock, not a warning', () => {
-    const clock = render(<Icon name="clock" />).container.innerHTML;
+  it('an unknown ("may have gone through") toast shows the pending hourglass, not a warning', () => {
+    const waiting = render(<Icon name="hourglass" />).container.innerHTML;
     render(<Toaster />);
     act(() => {
       show({ tone: 'unknown', title: 'This may have gone through' });
     });
     const toast = screen.getByText('This may have gone through').closest('[data-outcome]');
-    expect(toast?.querySelector('svg')?.innerHTML).toBe(new DOMParser().parseFromString(clock, 'text/html').querySelector('svg')?.innerHTML);
+    expect(toast?.querySelector('svg')?.innerHTML).toBe(new DOMParser().parseFromString(waiting, 'text/html').querySelector('svg')?.innerHTML);
   });
 });

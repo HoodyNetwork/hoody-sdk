@@ -554,7 +554,8 @@ describe('rowdrag.ts', () => {
     expect(rowPayloadOf({ ...ok, items: [{ ...ok.items[0], size: '1' }] })).toBeNull();
     expect(rowPayloadOf({ ...ok, items: [{ ...ok.items[0], modified: Infinity }] })).toBeNull();
     expect(rowPayloadOf({ ...ok, items: [null] })).toBeNull();
-    expect(rowPayloadOf({ ...ok, items: Array.from({ length: 5001 }, () => ok.items[0]) })).toBeNull();
+    // A long drag is not dropped in silence: the dialog it opens says how many go in one press.
+    expect(rowPayloadOf({ ...ok, items: Array.from({ length: 5001 }, () => ok.items[0]) })?.items).toHaveLength(5001);
     // Extra fields are dropped.
     expect(rowPayloadOf({ ...ok, extra: 1, items: [{ ...ok.items[0], extra: 2 }] })).toEqual(ok);
   });

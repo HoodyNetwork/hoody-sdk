@@ -1,0 +1,12 @@
+{
+  "colours": {
+    "light": { "ground": "#eaf1ea", "sidebar": "#dfe9df", "card": "#fbfdfa", "raised": "#ffffff", "fill": "#e1ebe1", "ink": "#12241a", "muted": "#4a5f52", "line": "#d3e0d4", "accent": "#1f7a4a", "onAccent": "#ffffff", "link": "#0f5fae", "ok": "#0e5a3a" },
+    "dark": { "ground": "#12201a", "sidebar": "#0e1a15", "card": "#192b23", "raised": "#21362c", "fill": "#264034", "ink": "#e8f3ec", "muted": "#a9c0b2", "line": "#2f4a3d", "accent": "#7fe0a8", "onAccent": "#0c1a13", "link": "#9cc6ff", "ok": "#8affcc" }
+  },
+  "shape": { "corner": "round", "radius": 10, "lineWeight": 1 },
+  "type": { "scale": 1.15, "head": "geist", "text": "geist" },
+  "spacing": "roomy",
+  "motion": "full",
+  "depth": "soft",
+  "chrome": { "navPick": "plate", "headerGround": "card" }
+}

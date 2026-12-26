@@ -361,6 +361,12 @@ describe('MarkdownViewer: a text hidden whole says so', () => {
     render(<MarkdownViewer label="Doc" source="before sk-live0123456789abcdef after" />);
     expect(screen.queryByText(strings['viewer.withheld'])).toBeNull();
   });
+  it('stands in a frame of its own only when it is asked to', () => {
+    const { container, rerender } = render(<MarkdownViewer label="Doc" source="plain words" />);
+    expect((container.firstElementChild as HTMLElement).className).not.toMatch(/framed/);
+    rerender(<MarkdownViewer label="Doc" source="plain words" framed />);
+    expect((container.firstElementChild as HTMLElement).className).toMatch(/framed/);
+  });
   it('says nothing for an ordinary text', () => {
     render(<MarkdownViewer label="Doc" source="plain words" />);
     expect(screen.queryByText(strings['viewer.withheld'])).toBeNull();

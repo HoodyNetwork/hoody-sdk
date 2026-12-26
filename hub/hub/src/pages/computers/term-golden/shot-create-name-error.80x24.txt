@@ -9,8 +9,8 @@
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  Name                            ┃ a!                 [Suggest another name]  █
- Leave this blank to use the     ✗ Use 3 to 100 letters, numbers, dashes or   █
- suggested name.                   underscores.                               █
+ Keep this name or type your     ✗ Use 3 to 100 letters, numbers, dashes or   █
+ own.                              underscores.                               █
                                                                               █
  Colour                          (•) ██ Coral  ( ) ██ Turquoise
                                  ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream

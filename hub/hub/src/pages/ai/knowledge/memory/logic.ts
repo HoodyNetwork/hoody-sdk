@@ -368,7 +368,7 @@ export function recordOf(raw: unknown, kind: Kind): MemoryRecord {
   };
 }
 
-/** Which kinds an edit can change, and how (the agent's editMemoryItem: observations are not editable). */
+/** Which kinds an edit can change, and how (the agent's rule: observations are not editable). */
 export const editable = (k: Kind): boolean => k !== 'observation';
 
 /** The memory types the agent takes (an edit naming any other is refused). A record
@@ -641,6 +641,10 @@ export function manyProved(items: readonly { error: { kind: string; code: string
 /** A failed read as the page words it: a 503 is the realm's memory not connected on the agent right now (the agent's
  *  answer for a named realm whose memory is cold, Retry-After); anything else is a read that did not answer. */
 export const failureOf = (e: { status: number | null } | null | undefined): 'cold' | 'unreachable' => (e && e.status === 503 ? 'cold' : 'unreachable');
+
+/** What a project remembers, as one number: what agents keep on purpose (memories, lessons and slots). Observations are
+ *  their raw material, not something kept: a project that has only those says so in words. */
+export const keptIn = (r: Pick<ProjectRow, 'memories' | 'lessons' | 'slots'>): number => r.memories + r.lessons + r.slots;
 
 export type LibraryState = 'loading' | 'cold' | 'unreachable' | 'off' | 'degraded' | 'ready';
 

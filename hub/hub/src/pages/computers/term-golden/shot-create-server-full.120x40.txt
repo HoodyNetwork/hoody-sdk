@@ -10,31 +10,31 @@
  Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
 On atlas ▾             │ Name                                     │ plucky-ruby-cobra   [Suggest another name]        █
- Programs              │ Leave this blank to use the suggested                                                        █
- Schedules             │ name.                                                                                        █
- Scripts               │                                                                                              █
- Logs                  │ Colour                                   (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
- Tunnels               │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
- Notes                 │                                          ( ) ██ Mint  ( ) ██ Sunflower                       █
- AI    Waiting for you │                                          Hex code                                            █
- VMs                   │                                          │ #FF6B6B                      ████                 █
-                       │                                                                                              █
+ Programs              │ Keep this name or type your own.                                                             █
+ Schedules             │                                                                                              █
+ Scripts               │ Colour                                   (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+ Logs                  │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+ Tunnels               │                                          ( ) ██ Mint  ( ) ██ Sunflower                       █
+ Notes                 │                                          Hex code                                            █
+ AI    Waiting for you │                                          │ #FF6B6B                      ████                 █
+ VMs                   │                                                                                              █
                        │ Where it runs                             (•) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
                        │ Computers on a server share its cores,        Bright Lynx                                    █
                        │ memory and disk.                          ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
                        │                                               Vivid Hawk                                     █
                        │                                           ( ) SG Singapore · 16 vCPU · 64 GB RAM · 1 TB disk █
-Account                │                                               Swift Otter · Full: no room for another comput…█
- Plans & Billing       │                                          [+ Get a new server] Get more room                  █
- Referrals             │
- Keys and tokens       │ Project and realm                        │ █ Home base ▾
- API                   │ Its people and rules apply.              [+ New project in this realm]
- Notifications      26 │                                          Realm  █   Personal
- Account               │                                                 Added automatically
+                       │                                               Swift Otter · Full: no room for another comput…█
+Account                │                                          [+ Get a new server] Get more room                  █
+ Plans & Billing       │                                                                                              █
+ Referrals             │ Project and realm                        │ █ Home base ▾                                     ▀
+ Keys and tokens       │ Its people and rules apply.              [+ New project in this realm]
+ API                   │                                          Realm  █   Personal
+ Notifications      26 │                                                 Added automatically
+ Account               │
                        │
  + Rent servers        │
- Guide                 │
- Support             2 │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ Guide                 │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                        [Cancel]  Get computer
  Page shortcuts paused

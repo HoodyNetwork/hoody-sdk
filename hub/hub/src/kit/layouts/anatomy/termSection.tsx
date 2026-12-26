@@ -5,11 +5,12 @@
 // border with the ActionBar at its end (a titled rule on a narrow pane or inside another card). A danger tone colours
 // the frame and puts '!' before the title (reads in mono).
 // `anchor` is the engine id a scroll owner reveals (SettingsPage's jump, focusSection).
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { BoxRenderable } from '../../../term/prim/otui';
 import { InfoTip } from '../../overlays/InfoTip';
 import { useStrings } from '../../strings';
-import { Box, Text } from '../../../term/prim';
+import { Box, Pressable, Text } from '../../../term/prim';
+import { focusInk } from '../../../term/prim/FocusInk';
 import { CardFrame, Measure, useCardFramed } from '@term/kit';
 import { useTermAnchorId } from '../../../term/jsx/dom';
 import type { NodeLike } from '../../../term/jsx/element';
@@ -52,11 +53,17 @@ export interface TermSectionProps {
   current?: boolean;
   /** A plain head (no frame): SettingsPage sections without slots. */
   frame?: boolean;
+  /** The title is the fold (SettingsSection.fold): "▸ Title" closed at first, "▾ Title" open. Closed, the content is not
+   *  drawn, as a Disclosure's (nothing in it is in the Tab order). Once opened it stays, hidden, as on the web: a save still out
+   *  in it, and what it was answered, are there when it opens again. */
+  fold?: boolean;
   /** Content supplied by the caller. */
   children?: ReactNode;
 }
 
-export function TermSection({ anchor, title, count, info, description, actions, notices, promise, state, empty, note, tone = 'default', flush, current, frame = true, children }: TermSectionProps): ReactNode {
+export function TermSection({ anchor, title, count, info, description, actions, notices, promise, state, empty, note, tone = 'default', flush, current, frame = true, fold, children }: TermSectionProps): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const ts = useStrings(strings);
   const moved = primaryMoved(state, empty);
   const primary = headPrimary(actions?.primary, state, { loading: ts('stillReading'), notRead: ts('notRead') });
@@ -79,15 +86,23 @@ export function TermSection({ anchor, title, count, info, description, actions, 
   const head = (
     <>
       {danger && <Text colour="danger" bold shrink={0}>!</Text>}
-      <Text bold colour="ink" truncate={frame} sem={{ role: 'heading', level, name: title }}>{title}</Text>
+      {fold ? (
+        <Pressable dir="row" shrink={1} minWidth={0} sem={{ name: title, expanded: open }} onPress={() => { setDrawn(true); setOpen((v) => !v); }}>
+          {({ focused }) => (
+            <>
+              <Text colour="muted" shrink={0} {...focusInk(focused)}>{open ? '▾ ' : '▸ '}</Text>
+              <Text bold colour="ink" truncate={frame} sem={{ role: 'heading', level, name: title }} {...focusInk(focused)}>{title}</Text>
+            </>
+          )}
+        </Pressable>
+      ) : <Text bold colour="ink" truncate={frame} sem={{ role: 'heading', level, name: title }}>{title}</Text>}
       {showCount && <Text colour="muted" shrink={0}>{String(count!.total)}</Text>}
       {info && <InfoTip text={info} subject={title} />}
     </>
   );
   const bar = actions ? <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} /> : null;
-  const rest = (
+  const content = (
     <>
-      {description !== undefined && description !== null && description !== false && <Box dir="column" padX={inset}><Measure><Inline>{description}</Inline></Measure></Box>}
       {notices}
       {promise && <Box dir="column" padX={inset}><Text colour="muted" italic>{promise}</Text></Box>}
       <HeadingLevel>
@@ -96,6 +111,12 @@ export function TermSection({ anchor, title, count, info, description, actions, 
         </StrictScope>
       </HeadingLevel>
       {note && <Box dir="column" padX={inset}><Text colour="faint">{note}</Text></Box>}
+    </>
+  );
+  const rest = (
+    <>
+      {description !== undefined && description !== null && description !== false && <Box dir="column" padX={inset}><Measure><Inline>{description}</Inline></Measure></Box>}
+      {!fold ? content : drawn ? <Box dir="column" hidden={!open}>{content}</Box> : null}
     </>
   );
   if (frame) {

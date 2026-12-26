@@ -9,7 +9,7 @@
 // parsed (logic nextSnapshot). The three reads are refetched together by one poll, never by three timers of their own:
 // timers reset on each answer and drift apart, and a drifted refresh would mix a newer read with an older one.
 import { POLL_MS, OVERVIEW_MS, overviewQ, tunnelsQ, sessionsQ, bindingsQ, healthQ } from './data.pure';
-export { POLL_MS, OVERVIEW_MS, useComputer, tunnelsQ, bindingsQ, firstSeen } from './data.pure';
+export { POLL_MS, OVERVIEW_MS, useComputer, tunnelsQ, bindingsQ, firstSeen, keepSeen } from './data.pure';
 export type { Computer } from './data.pure';
 import { capture, hostEnv } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

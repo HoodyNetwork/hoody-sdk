@@ -8,6 +8,7 @@
 // `askfx` query parameter; the production build defines __HUB_FIXTURES__ false and drops that branch.
 import { useSyncExternalStore } from 'react';
 import { hostEnv, agentHeld, attentionGates, clearChatNote, computerHandle, fixtureModeActive, fixtureComputer, fixtureChats, addFixtureAgent, type FixtureChatSeed, noteLeftRunning, onAgentBackoff, onBump, onRouting, RANKS, routingAllows, type Level, type Rank, type Target } from '@core';
+import { forgetFixtureAgents } from '@core/fixture-seam';
 import { liveIO, readStore, withFixtureDest, type AgentIO } from './data';
 import { Journal, isWatchedKey, legacyRead, type Entry } from './journal';
 import { revoke } from './attachio';
@@ -674,9 +675,12 @@ onAgentBackoff((kind) => {
 });
 // A new context (realm switch, account change): nothing read for the old one is shown.
 // The slots stay (their pages still show them); each reads again on the new context's connection.
-onBump(() => {
+onBump((reason) => {
   ios.clear();
   ioServers.clear();
+  // The host's session is over (core/dispose.ts, a terminal's only): its sample agents go with it, as each page's fake server does
+  // at the next boot (app/fixtures.ts resetFixtureServers). An approval one session answered waits again in the next.
+  if (__HUB_FIXTURES__ && reason.startsWith('term-')) forgetFakes();
   for (const [k, a] of acts) {
     a.gen++;
     a.value = null;
@@ -718,13 +722,18 @@ function ioFor(slot: Slot, target: Target): AgentIO {
 /** Fixtures: one scripted agent per slot and scenario, the slot's one fake world. Every engine of the slot (the dock's, each pinned
  *  chat's, one made again after a context bump or a server change) and its activity reads reach the same agent, so a chat the dock
  *  started is there when the chat page opens it (a pinned engine on a fresh fake would read the started chat as gone).
- *  Kept across bumps, as a real agent keeps its sessions; tests forget it with the registry. */
+ *  Kept across bumps, as a real agent keeps its sessions, until the host's session ends; tests forget it with the registry. */
 const fakes = new Map<string, AgentIO>();
+/** Core's fixture routes ask the same agents (core/fixture-seam.ts): both forget them together. */
+function forgetFakes(): void {
+  fakes.clear();
+  forgetFixtureAgents();
+}
 
-/** The fixture scenario: the page's `?askfx=`; a terminal Hub has no address, so there it is the HUB_ASKFX variable of the
- *  process (dev and shots only, like the rest of this branch). */
+/** The fixture scenario: the page's `?askfx=`. A terminal Hub has no page (an address it carries is the web Hub's, for share links),
+ *  so there it is the HUB_ASKFX variable of the process (dev and shots only, like the rest of this branch). */
 function askfx(): string {
-  const page = hostEnv().pageAddress;
+  const page = hostEnv().browserPage ? hostEnv().pageAddress : null;
   if (page) return new URLSearchParams(page.search).get('askfx') ?? '';
   return (typeof process !== 'undefined' && process.env?.HUB_ASKFX) || '';
 }
@@ -758,13 +767,15 @@ function seedBeats(k: FixtureChatSeed['script']): Beat[] {
   return scripts.dashboard;
 }
 /** The chat `s-today` after its agent saved a workflow and started it, the run at one moment: in a command step, in an agent step that
- *  uses a tool, that writes text or that asks to approve. The run is a turn of its own, without a message, as the agent plays it. */
-function flowSeed(name: string, at: 'command' | 'tool' | 'text' | 'asks'): FakeOptions['seed'] {
+ *  uses a tool, that writes text or that asks to approve, or in a step that asks the person to choose. The run is a turn of its own,
+ *  without a message, as the agent plays it. */
+function flowSeed(name: string, at: 'command' | 'tool' | 'text' | 'asks' | 'chooses'): FakeOptions['seed'] {
   const ev = (type: string, data: Record<string, unknown>): Beat => ({ k: 'event', type, data });
-  const { ask, said, found, command } = scripts.flow;
+  const { ask, said, found, command, choose } = scripts.flow;
   const moment: Beat[] = at === 'tool' ? [ev('tool_call', { tool_id: 'flow-1', name: 'bash', summary: command, arguments: { command } })]
     : at === 'text' ? [ev('stream_chunk', { text: found })]
     : at === 'asks' ? [{ k: 'confirm', tool: 'bash', params: { command: 'npm publish' }, risk: 'exec' }]
+    : at === 'chooses' ? [{ k: 'question', question: choose.question, options: [], rich: choose.rich }]
     : [];
   return [{ sid: 's-today', turns: [
     { text: ask, script: [
@@ -793,11 +804,20 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   // The same with the chat's approvals held by another window, and a helper that asks for an approval and a question at once.
   approvalElsewhere: { strictApproval: true, approvalsTaken: true, script: [scripts.approval] },
   helperAsks: { script: [[...scripts.helperAsks, hold]] },
+  // The chat s-wait asks to run a command of 24 lines, more than a phone shows at once, and offers it for the session too.
+  approveLong: { seed: [
+    { sid: 's-wait', turns: [{ text: 'deploy', script: [
+      { k: 'confirm', tool: 'bash', params: { command: Array.from({ length: 24 }, (_, i) => `mkdir -p site/part-${String(i + 1).padStart(2, '0')}`).join('\n') }, offerSession: true }] }] },
+    ...scripts.seed.filter((c) => c.sid !== 's-wait'),
+  ] },
   // A workflow that runs in the chat s-today, at each moment of it, and one whose name is longer than the line.
   flowCommand: { seed: flowSeed('nightly-check', 'command') },
   flowTool: { seed: flowSeed('nightly-check', 'tool') },
   flowText: { seed: flowSeed('nightly-check', 'text') },
   flowAsks: { seed: flowSeed('nightly-check', 'asks') },
+  // One that asks the person to choose (its answers are the choices alone), and the same with every answer refused.
+  flowChooses: { seed: flowSeed('nightly-check', 'chooses') },
+  flowRefuses: { seed: flowSeed('nightly-check', 'chooses'), answerRefuse: scripts.flow.refused },
   flowLong: { seed: flowSeed('quarterly-accounts-reconciliation-and-report-for-every-shop', 'tool') },
   // Hostile agent output: terminal escapes (clear screen, cursor moves, a hyperlink and a clipboard write),
   // bidi overrides and a hand-drawn look-alike of the approval card, then a real approval. The transcript must show the
@@ -842,6 +862,16 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   otherOwnerUnread: { auth: 'otherDead', caps: REPLACE_CAPS, projectOwner: 'unread' },
   otherFailed: { auth: 'otherDead', caps: REPLACE_CAPS, replace: { kind: 'refused', reason: 'key' } },
   login: { auth: 'login' },
+  // The agent's platform login is gone and its status does not say so: a message is refused, and sending again signs it in first
+  // (slowly enough to see). The sign-in works; is closed by the person, then works; or is refused each time. And the agent that was
+  // signed in from elsewhere after the first refusal.
+  signedOut: { signedOut: Infinity, signedOutCause: 'login_refused', signs: [{ kind: 'signedIn' }], signMs: 3000 },
+  signedOutClosed: { signedOut: Infinity, signedOutCause: 'login_refused', signs: [{ kind: 'refused', reason: 'cancelled' }, { kind: 'signedIn' }], signMs: 1000 },
+  signedOutRefused: { signedOut: Infinity, signedOutCause: 'login_refused', signs: [{ kind: 'refused', reason: 'refused' }], signMs: 1000 },
+  signedOutElsewhere: { signedOut: 1, signedOutCause: 'login_refused', signs: [{ kind: 'signedIn' }], signMs: 1000 },
+  // The same refusal from an older agent, which names no cause; and Hoody could not be asked, once.
+  signInUnsure: { signedOut: Infinity, signs: [{ kind: 'signedIn' }], signMs: 3000 },
+  hoodyAway: { signedOut: 1, signedOutCause: 'platform_unavailable' },
   rate: { script: [[{ k: 'fail', code: 'rate_limit', retryAt: new Date(Date.now() + 4 * 60000).toISOString() }]] },
   noModel: { script: [[{ k: 'fail', code: 'no_credentials' }]] },
   failed: { script: [scripts.failed] },
@@ -871,5 +901,5 @@ export function resetRegistryForTests(): void {
   acts.clear();
   ios.clear();
   ioServers.clear();
-  fakes.clear();
+  forgetFakes();
 }

@@ -39,8 +39,61 @@
   min-height: var(--head-row-h);
 }
 
+/* One rule for the mark before a page's title: one square box, as high as the title row (32 px on a phone), whose
+   middle is the middle of the title's capitals. It hangs on the title's first line (one baseline, whatever the look's
+   type), so a second line, a subtitle or a context line never moves it, and they start under the title. */
 .leading {
+  --head-mark: var(--head-row-h);
+  --head-cap: 0.7em;
+
   flex: none;
+  align-self: first baseline;
+  font: var(--t-title);
+}
+
+@supports (block-size: 1cap) {
+  .leading {
+    --head-cap: 1cap;
+  }
+}
+
+.leading + .titles {
+  align-self: first baseline;
+}
+
+.lg .leading {
+  font: var(--t-display);
+}
+
+.sm .leading {
+  --head-mark: var(--lh-box-heading);
+
+  font-size: var(--fs-xl);
+  line-height: var(--lh-box-heading);
+}
+
+/* Layout containment: the box stands on its own bottom edge. Without it, it stands on what a page puts inside, and a small
+   icon on a plate (New chat) pushed the whole mark down. */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  contain: layout;
+  inline-size: var(--head-mark);
+  block-size: var(--head-mark);
+  color: var(--hx-ink);
+  vertical-align: calc((var(--head-cap) - var(--head-mark)) / 2);
+}
+
+/* Whatever a page gives fills the box, so every mark has the same size and starts on the page's own left edge. */
+.leading > .mark > * {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+@media (width < 600px) {
+  .header:not(.sm) .leading {
+    --head-mark: var(--sp-7);
+  }
 }
 
 .titles {
@@ -58,13 +111,31 @@
   min-width: 0;
 }
 
+/* The box hides a title's end, so it is made taller than its tight line: Arabic letters reach up to 0.15em below that line
+   and lost their tails. The margin takes the same back, so nothing moves. */
 .title {
   overflow: hidden;
+  margin-block-end: calc(-1 * (var(--sp-1) + var(--sp-half)));
+  padding-block-end: calc(var(--sp-1) + var(--sp-half));
   color: var(--hx-ink);
   font: var(--t-title);
   letter-spacing: var(--tracking-head);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A Latin name on a right-to-left page (latinDir) is cut at its end; its lines stand at the page's start. */
+.title[dir='ltr'] {
+  text-align: end;
+}
+
+/* A name that opens facts is a button in the heading: it is never wider than the heading, so a long name ends in "…" in the
+   button itself. Wider, the heading scrolled to it on focus and showed the middle of the name. */
+.factsName > button {
+  overflow: hidden;
+  max-inline-size: 100%;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .title:focus {
@@ -426,10 +497,13 @@
   transition-duration: var(--dur-press), var(--dur-exit), var(--dur-exit); /* collapsing is the exit: shorter than the expand */
 }
 
+/* No room for letter tails either (the Button's label has one pixel at each side): a strip of the words would show in it. */
 .fabSmall > button > [data-btn-label] {
   flex: 0 0 0;
   max-inline-size: 0;
   min-inline-size: 0;
+  margin-inline: 0;
+  padding-inline: 0;
   transition-duration: var(--dur-exit);
 }
 

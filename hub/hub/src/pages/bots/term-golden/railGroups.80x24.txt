@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                        [Use with your agent]   + New Bot
+ Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
  Answer requests, follow tasks and choose who can reach your Bots.
  Bots              ! Need you    Working now    In chat apps
  22                3             1              3
  on 7 computers    Show          Show           Show
- / Search               Filters ▾         21 Bots  [↻ Refresh]  View options ▾█
-  ‖ SG computer-2 ! Paused                                           [Resume] █
-    1 more Bot · Paused after a sign-in change                                █
- ▌ C Chief                                       ● Waiting for you [Answer] ⋯██
-     Waiting for an answer or approval                                       ░█
-      · Runs the team day: triage, approvals and summaries                   ░█
-      · atlas · Acme client · Model Hoody Free ▂▄___                         ░█
-     Telegram Slack Discord                                                  ░█
-      Public link                                                            ░█
-   L Ledger                                               ● Paused  [Write] ⋯░█
-     Reached its limit. Write to continue. · Keeps the monthly numbers tidy  ░▀
-      · computer-4 · Personal · Model Hoody Free ▂▄___                       ░
-     Hub only                                                                ░
+ / Search               Filters ▾          21 Bots  [↻ Refresh]  View options ▾
+  ‖ SG computer-2 ! Paused                                            [Resume]
+    1 more Bot · Paused after a sign-in change
+ ▌ C Chief                                        ● Waiting for you [Answer] ⋯█
+     Waiting for an answer or approval                                        ░
+      · Runs the team day: triage, approvals and summaries                    ░
+      · atlas · Acme client · Model Hoody Free ▂▄___                          ░
+     Telegram Slack Discord                                                   ░
+      Public link                                                             ░
+   L Ledger                                                ● Paused  [Write] ⋯░
+     Reached its limit. Write to continue. · Keeps the monthly numbers tidy   ░
+      · computer-4 · Personal · Model Hoody Free ▂▄___                        ░
+     Hub only                                                                 ░
  1–20 of 21 ‹ ›
 
- Questions
- ▸ What is a Bot, and where does it run?
+
+ ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

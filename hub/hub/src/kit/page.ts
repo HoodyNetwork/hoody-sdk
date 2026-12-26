@@ -2,7 +2,7 @@
 // definePage({...}); the app discovers the manifests by glob, so no central list is ever edited.
 // Router, sidebar, command palette, Home widgets, Guide topics, the dev page filter and the shots
 // runner all read these fields.
-import type { ComponentType } from 'react';
+import type { ComponentType, FunctionComponent } from 'react';
 import type { IconName } from './icons';
 import type { StringKey, StringTable } from './strings';
 
@@ -51,6 +51,29 @@ export interface PageTopBar {
   id: string;
   /** Lazy. Its default export renders nothing when it has nothing to show; the bar keeps no space for it then. */
   load: () => Promise<{ default: ComponentType }>;
+  /** The part of the bar it belongs to when a design names the parts it wants: "brand", Hoody's own links (Skills / SDK).
+   *  Left out: with the bell. */
+  zone?: 'brand';
+}
+
+/** Where the person is as they open a page's questions. */
+export interface QuestionsAsideProps {
+  /** The id of the page the questions are on. */
+  pageId: string;
+  /** Its title in the Hub's language, and in English. */
+  page: string;
+  pageEnglish: string;
+  /** The name of the computer the page is about (computerParams), else of the chosen one; none when that is not sure. */
+  computer?: string;
+  /** Opens the part's form. The shell draws it, so it outlives a page that draws its questions anew. */
+  onOpen: () => void;
+}
+
+/** What stands at the end of every page's open "Questions" row (Support's "Ask the team"). At most one page offers it. */
+export interface PageQuestionsAside {
+  /** Lazy: loaded when a person first opens a page's questions. Its default export stands in the row and renders nothing
+   *  when it has nothing to offer; `Form` is what onOpen opens, with what the row was told at that moment. */
+  load: () => Promise<{ default: FunctionComponent<QuestionsAsideProps>; Form: FunctionComponent<Omit<QuestionsAsideProps, 'onOpen'> & { onClose: () => void }> }>;
 }
 
 /** A view of one of the page's things another page can show in a tile (a Bot on the Board). The
@@ -61,8 +84,9 @@ export interface PageTileView<S extends StringTable> {
   id: string;
   /** What the view shows, e.g. "Bot". */
   title: Key<S>;
-  /** Lazy. Its default export renders the thing named by `target`, and says so itself when that thing is gone. */
-  load: () => Promise<{ default: ComponentType<{ target: string }> }>;
+  /** Lazy. Its default export renders the thing named by `target`, and says so itself when that thing is gone. A view one can
+   *  choose in tells its host by `onTarget` what it shows now, in the words of `target`. */
+  load: () => Promise<{ default: ComponentType<{ target: string; onTarget?: (target: string) => void }> }>;
 }
 
 /** A count a page reads for its left-menu item (the Board's programs). */
@@ -134,7 +158,10 @@ export interface PageManifest<S extends StringTable = StringTable> {
   title: Key<S>;
   /** Internal: what this page is for, for maintainers. Never shown. */
   description?: string;
-  nav?: { group: NavGroup; order: number; icon: IconName; label: Key<S> };
+  /** `webOnly`: the terminal's menu leaves the page out (it could only say where to open it); Jump to finds it there too.
+   *  `tag`: string key of one short word right after the label in the menu ("BETA"), a part of the row's name; the page
+   *  draws the same word after its own title. */
+  nav?: { group: NavGroup; order: number; icon: IconName; label: Key<S>; tag?: Key<S>; webOnly?: true };
   /** A count on the page's left-menu item (needs `nav`). */
   navCount?: PageNavCount<S>;
   /** The places of the deep search index its view leaves out in some states (a suspended account, no computer). */
@@ -163,6 +190,11 @@ export interface PageManifest<S extends StringTable = StringTable> {
   widgets?: readonly PageWidget<S>[];
   guide?: readonly PageGuideTopic<S>[];
   topBar?: PageTopBar;
+  questionsAside?: PageQuestionsAside;
+  /** Search values that name the computers this page shows, for a page that can show another one than the chosen computer
+   *  (Files' panes). While the address carries one, the page is about the computer they name, or about none that is sure:
+   *  two different ones, or a value that names no listed computer (a Bot). */
+  computerParams?: readonly string[];
   tileViews?: readonly PageTileView<S>[];
   /** The whole page cannot be drawn in the terminal Hub: there the shell draws the kit Handoff block (the page's title,
    *  this reason, Open/Copy/QR for the same route on the web) instead of loading the view. The web ignores it. `reason`
@@ -185,6 +217,7 @@ export function definePage<const S extends StringTable>(manifest: PageManifest<S
   const hasCounted = (k: string) => has(k) || `${k}_other` in manifest.strings;
   const named = [
     manifest.nav?.label,
+    manifest.nav?.tag,
     ...(manifest.commands ?? []).map((c) => c.label),
     ...(manifest.widgets ?? []).map((w) => w.title),
     ...(manifest.guide ?? []).flatMap((g) => [g.title, g.body]),
@@ -205,6 +238,7 @@ export function definePage<const S extends StringTable>(manifest: PageManifest<S
     if (text(reason) === '' || (what !== undefined && text(what) === '')) throw new Error(`definePage(${manifest.id}): bad handoff (a reason key with text is required)`);
   }
   if (manifest.searchHide && typeof manifest.searchHide.load !== 'function') throw new Error(`definePage(${manifest.id}): bad searchHide`);
+  if (manifest.questionsAside && typeof manifest.questionsAside.load !== 'function') throw new Error(`definePage(${manifest.id}): bad questionsAside`);
   return Object.freeze(manifest) as unknown as PageManifest;
 }
 

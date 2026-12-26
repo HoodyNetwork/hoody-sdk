@@ -5,36 +5,36 @@
  Bots                  │   VMs   Images   KVM on computers
  Email               3 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
  Domains               │
- Board                 │  ── Images ──────────────────────────────────────────────── [+ Add from a link] [Open Files] ─
+ Board                 │  ── Images ⓘ ────────────────────────────────────────────── [+ Add from a link] [Open Files] ─
  Demo                  │  Installer images (ISO) kept on this computer.
  Vault                 │  ◷ Loading…
                        │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 On atlas ▾             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Schedules             │  Already have the file? Put it on this computer with Files, then pick it when you create the
- Scripts               │  VM.
- Logs                  │
- Tunnels               │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Images being fetched from a link. A finished one shows under Images.
- AI    Waiting for you │  ◷ Loading…
-▌VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Schedules             │
+ Scripts               │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Images being fetched from a link. A finished one shows under Images.
+ Tunnels               │  ◷ Loading…
+ Notes                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ AI    Waiting for you │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+▌VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │
                        │
                        │
-                       │  Questions
-Account                │  ▸ What is a VM?
- Plans & Billing       │  ▸ Why can't my computer run VMs?
- Referrals             │  ▸ How do I see a VM's screen?
- Keys and tokens       │  ▸ How do I install Windows?
- API                   │  ▸ How do I reach a website that runs in a VM?
- Notifications      26 │  ▸ Why did my VM stop or not start?
- Account               │  ▸ Is the console line a terminal?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

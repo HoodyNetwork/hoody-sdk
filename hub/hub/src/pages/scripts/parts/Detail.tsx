@@ -2,8 +2,8 @@
 // drawn by the kit's DetailPage. Try it and the assistant ("Fix with the assistant" when it is failing) are the pane's footer
 // (DetailActions, the page's ListDetailPage `detailFooter`); on Code, where the code can be written, the detail's own save bar
 // (Discard, Save) holds them instead.
-import { Band, Button, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RowNote, Stack, usePageShortcuts, useSearchParam, useStrings } from '@kit';
-import { useCallback, useEffect, useState } from 'react';
+import { Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, usePageShortcuts, useSearchParam, useStrings } from '@kit';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFailures, useScriptsTarget } from '../data';
 import { pageFaq } from '../faq';
 import { itemKey, writable } from '../logic';
@@ -17,9 +17,9 @@ import { OwnerHeld } from './OwnerHeld';
 import { RunIt } from './RunIt';
 import { useRunScript } from './runScript';
 import { SettingsTab } from './SettingsTab';
-import { TestTab } from './TestTab';
+import { TestTab, type TestForm } from './TestTab';
 import { AiDrawer } from './AiDrawer';
-import { canWriteCode, useEditor, type DraftStore } from './useEditor';
+import { canWriteCode, useEditor, type DraftStore, type UnsavedCode } from './useEditor';
 import s from './parts.module.css';
 
 const TABS = ['overview', 'code', 'test', 'settings'] as const;
@@ -31,6 +31,8 @@ export interface DetailProps {
   onDeleted: () => void;
   /** The page's kept drafts: a changed script keeps its text while another one is open. */
   drafts?: DraftStore;
+  /** Told what this script's code would lose if the page were left (the page's leave question). */
+  onUnsaved?: (key: string, now: UnsavedCode | null) => void;
   /** Try it and the assistant's drawer, shared with the pane footer the page draws (useDetailAsks). */
   asks?: DetailAsks;
 }
@@ -90,7 +92,7 @@ export function DetailActions({ item, comp, asks }: { item: ScriptItem; comp: Co
 }
 
 /** Show the selected script and keep edits with the script they belong to. */
-export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, drafts, onUnsaved, asks: given }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const [tabParam, setTab] = useSearchParam('tab');
@@ -125,7 +127,9 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }
       setDelParam(undefined, { replace: true });
     }
   }, [delParam, setDelParam, setTab]);
-  const ed = useEditor(item, comp, onChanged, t as never, drafts);
+  const ed = useEditor(item, comp, onChanged, t as never, drafts, onUnsaved);
+  // The Test tab's typed request, kept while another tab is shown (only the open tab is drawn).
+  const testForm = useRef<TestForm | null>(null);
   const failures = useFailures(item.id, !!comp.caps?.executions && item.status === 'failing');
   const w = writable(item, comp.caps);
   const canAi = w === 'ok' && comp.agent.writer;
@@ -177,7 +181,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }
           subtitle: (
             <span className={s.mono}>
               <InfoTip text={item.routeTip} subject={item.served ? item.pattern : t('route.notServed')}>
-                {item.served ? item.pattern : t('route.notServed')}
+                {item.served ? <bdi dir="ltr">{item.pattern}</bdi> : t('route.notServed')}
               </InfoTip>{' '}
               · <ComputerLink id={item.compId} name={item.compName} />
             </span>
@@ -187,11 +191,11 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }
           ...(item.served ? [{ id: 'copy', label: t(item.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
           { id: 'delete', label: t('menu.delete'), icon: 'trash' as const, tone: 'danger' as const, onAction: askDelete },
         ]}
-        notice={w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table">{t('notice.old')}</Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined}
+        notice={w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined}
         tabs={[
           { id: 'overview', label: t('tab.overview'), content: <Stack gap={4}><OverviewTab item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt item={item} comp={comp} /></Stack> },
           { id: 'code', label: t('tab.code'), content: <CodeTab item={item} comp={comp} ed={ed} /> },
-          { id: 'test', label: t('tab.test'), content: <TestTab key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} /> },
+          { id: 'test', label: t('tab.test'), content: <TestTab key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} /> },
           { id: 'settings', label: t('tab.settings'), content: <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} /> },
         ]}
         footer={footer}
@@ -201,8 +205,17 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }
   );
 }
 
-/** Return to the list when the selected script is no longer available. */
-export function Gone({ onBack }: { onBack: () => void }) {
+/** Return to the list when the selected script is no longer available. `typed`: the code not saved the page still holds for it. */
+export function Gone({ onBack, typed }: { onBack: () => void; typed?: () => string | undefined }) {
   const t = useStrings(strings);
-  return <EmptyState icon="warn" title={t('detail.gone')} body={t('detail.goneBody')} action={<Button onPress={onBack}>{t('detail.backList')}</Button>} />;
+  // The editor hands its text over only as it goes, after this was first drawn: read once this stands.
+  const [text, setText] = useState<string>();
+  useEffect(() => setText(typed?.()), [typed]);
+  const back = <Button onPress={onBack}>{t('detail.backList')}</Button>;
+  if (text === undefined) return <EmptyState icon="not-found" title={t('detail.gone')} body={t('detail.goneBody')} action={back} />;
+  return (
+    <DetailPage header={{ title: t('detail.gone'), subtitle: t('detail.goneBody'), actions: back }}>
+      <CodeBlock header={t('code.unsaved')} label={t('code.unsaved')} copyLabel={t('code.copy')} lang="ts" code={text} wrap exact />
+    </DetailPage>
+  );
 }

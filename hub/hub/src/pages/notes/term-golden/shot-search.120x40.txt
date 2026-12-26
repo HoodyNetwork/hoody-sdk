@@ -17,7 +17,7 @@ On atlas ▾             │    cedar This computer is stopped. Computers
  Tunnels               │
 ▌Notes                 │    fjord This computer is stopped. Computers
  AI    Waiting for you │
- VMs                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ VMs                   │    granite Notes here is too old to list recent notes. Update…  Open Notes ⇗ · Restart granite
                        │
                        │
                        │

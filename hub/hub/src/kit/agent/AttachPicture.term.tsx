@@ -4,4 +4,4 @@ import type * as Web from './AttachPicture';
 import { Text } from '@term/prim';
 import { Icon } from '../icons';
 
-export const AttachPicture: typeof Web.AttachPicture = ({ alt }) => (alt ? <Text colour="muted">{alt}</Text> : <Icon name="display" />);
+export const AttachPicture: typeof Web.AttachPicture = ({ alt }) => (alt ? <Text colour="muted">{alt}</Text> : <Icon name="file-image" />);

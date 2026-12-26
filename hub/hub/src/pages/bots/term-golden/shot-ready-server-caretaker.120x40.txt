@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots › Server Caretaker
+ Computers             │  Server Caretaker   Not tested yet                                                      + Add
+ Files                 │  Warns you before the disk is full and names what failed.
+▌Bots                  │
+ Email               3 │  ── What you get ────────────────────────────────────────────────────────────────────────────█
+ Domains               │                                                                                              █
+ Board                 │     Server Caretaker · Example message                                                       █
+ Demo                  │     Your disk is 86 % full and will be full in about 6 days.                                 █
+ Vault                 │     /var/log/shop grows by 2 GB a day.                                                       █
+                       │     I would delete its logs older than 14 days (31 GB).                                      █
+On atlas ▾             │     Shall I?                                                                                 █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  What it costs                                                                               █
+ Tunnels               │   Two things can cost money: the AI, paid through the model you choose, and the computer it  █
+ Notes                 │   lives on, which has to stay on.                                                            █
+ AI    Waiting for you │   The AI runs when there is news, and for one short line a week.                             █
+ VMs                   │                                                                                              █
+                       │  ── How it goes ─────────────────────────────────────────────────────────────────────────────█
+                       │  YOU ────────────────────────────────────────────────────────────────────────────────────────█
+                       │  01  Press Add. There are no questions                                                       █
+                       │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
+                       │      any time.                                                                               █
+                       │                                                                                              █
+Account                │  SERVER CARETAKER ───────────────────────────────────────────────────────────────────────────█
+ Plans & Billing       │  02  Looks every 30 minutes                                                                  ▀
+ Referrals             │      Its own program does this, without AI.
+ Keys and tokens       │  03  Writes to you when something is wrong or new
+ API                   │      In its chat on your Bots page, and in Telegram, Slack or Discord if you connect them.
+ Notifications      26 │      Writes to you by itself, usually at most 3 messages a day. Urgent news comes in
+ Account               │      addition.
+                       │
+ + Rent servers        │  ── Good to know ────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support             2 │  What it may touch                               What it is told not to do
+                       │   Reads disk, memory and services of its         × Change anything before your yes
+hub.example.test       │   computer                                       × Send anything to anyone but you
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

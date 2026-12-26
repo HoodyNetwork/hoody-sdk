@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Files                       [Use with your agent]  (•) One pane  ( ) Two panes
  The folders on your computers.
-  Browse   Storage   Transfers   Use from your PC                             █
- ━━━━━━━━─┌──────────────────────────────────────────────────────────┐────────█
- [Up one f│ Can't delete projects yet                          Esc × │oad] [⋯]█
-          │ ──────────────────────────────────────────────────────── │        █
- / Search │ Couldn't read which storages are open on this computer,  │ptions ▾█
-   [ ] Nam│ so folders can't be deleted now. Try again in a moment.  │        █
-   [ ] Fol│                                                          │       ⋯█
-   [ ] Fol│                                                  [Close] │       ⋯█
-   [ ] Fol└──────────────────────────────────────────────────────────┘       ⋯█
-   [ ] Text document bell\x07.t…    3 B Oct 23, 2025, 4:13 AM Text docume…   ⋯█
-   [ ] File hosts-link            220 B Oct 23, 2025, 3:13 AM File           ⋯█
-   [ ] Text document notes.txt   1.2 KB Oct 23, 2025, 6:13 AM Text docume…   ⋯█
-   [ ] PDF report.pdf            482 KB Oct 23, 2025, 5:13 AM PDF            ⋯█
-                                                                              █
- Questions                                                                    █
- ▸ How do I open a computer's files on my own device?                         █
- ▸ How do I mount the files on Linux without a desktop?                       ▀
- ▸ Can I mount from the command line or from my code?
- ▸ What do I need to use a computer's files from my PC?
- ▸ How do I put a folder from my PC into a computer?
+  Browse   Storage   Transfers   Use from your PC
+ ━━━━━━━━─┌──────────────────────────────────────────────────────────┐─────────
+ [Up one f│ Can't delete projects yet                          Esc × │load] [⋯]
+          │ ──────────────────────────────────────────────────────── │
+ / Search │ Couldn't read which storages are open on this computer,  │options ▾
+   [ ] Nam│ so folders can't be deleted now. Try again in a moment.  │
+   [ ] Fol│                                                          │3 AM    ⋯
+   [ ] Fol│                                                  [Close] │3 AM    ⋯
+   [ ] Fol└──────────────────────────────────────────────────────────┘3 AM    ⋯
+   [ ] Text document bell\x07.txt               3 B  Oct 23, 2025, 4:13 AM    ⋯
+   [ ] File hosts-link                        220 B  Oct 23, 2025, 3:13 AM    ⋯
+   [ ] Text document notes.txt               1.2 KB  Oct 23, 2025, 6:13 AM    ⋯
+   [ ] PDF report.pdf                        482 KB  Oct 23, 2025, 5:13 AM    ⋯
+
+
+
+
+
+
+ ▸ Questions  6
  Page shortcuts paused

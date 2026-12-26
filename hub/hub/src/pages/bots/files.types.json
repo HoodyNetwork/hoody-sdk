@@ -1,0 +1,18 @@
+[
+  {"name": "tool.py", "text": "print('hi')\n", "kind": "text"},
+  {"name": "run.py", "text": "#!/usr/bin/env python3\nprint('hi')\n", "kind": "text"},
+  {"name": "deploy.sh", "text": "#!/bin/sh\necho hi\n", "kind": "text"},
+  {"name": "no-extension", "text": "#!/usr/bin/env node\nconsole.log(1)\n", "kind": "text"},
+  {"name": "notes.md", "text": "#!important heading\n", "kind": "markdown"},
+  {"name": "main.go", "text": "package main\n", "kind": "text"},
+  {"name": "orders.csv", "text": "a,b\n1,2\n", "kind": "csv"},
+  {"name": "orders.json", "text": "{\"orders\": 42}", "kind": "json"},
+  {"name": "page.html", "text": "<!doctype html><p>hi</p>", "kind": "other"},
+  {"name": "page.txt", "text": "<div class=\"a\">x</div>", "kind": "other"},
+  {"name": "logo.svg", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "kind": "other"},
+  {"name": "feed.xml", "text": "<?xml version=\"1.0\"?><a/>", "kind": "other"},
+  {"name": "report.pdf", "text": "%PDF-1.7", "kind": "other"},
+  {"name": "shop.db", "text": "SQLite format 3\u0000\u0010\u0000", "kind": "other"},
+  {"name": "site.zip", "text": "PK\u0003\u0004\u0014\u0000", "kind": "other"},
+  {"name": "app.pyz", "text": "#!/usr/bin/env python3\nPK\u0003\u0004\u0000", "kind": "other"}
+]

@@ -36,5 +36,5 @@ Account                │    and network, running even      your AI, each at it
  Guide                 │
  Support             2 │
                        │  Compare plans
-hub.example.test       │  Each server shares its memory, storage and processing power across its computers. · Bare
+hub.example.test       │  Each server shares its memory, storage and processing power across its computers.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -204,8 +204,8 @@ export const routes = {
     codes: ['MAIL_HOOK_TARGET_INVALID', ...OTP, ...ANY],
   }),
   hookRemove: defineRoute({ method: 'DELETE', path: '/mail/hooks/:id', scope: 'base', baseOnly: true, codes: [...ANY] }),
-  /** the answer holds the new secret once. */
-  hookRotate: defineRoute({ method: 'POST', path: '/mail/hooks/:id/rotate-secret', scope: 'base', baseOnly: true, secret: true, body: ['otp_code'], codes: [...OTP, ...ANY] }),
+  /** the answer holds the new secret once: a secret route keeps only the codes named here. */
+  hookRotate: defineRoute({ method: 'POST', path: '/mail/hooks/:id/rotate-secret', scope: 'base', baseOnly: true, secret: true, body: ['otp_code'], codes: ['MAIL_HOOK_SECRET_ROTATING', ...OTP, ...ANY] }),
   /** 202 {delivery_id}. */
   hookTest: defineRoute({ method: 'POST', path: '/mail/hooks/:id/test', scope: 'base', baseOnly: true, body: [], codes: [...LIMITS, ...ANY] }),
   /** no bodies. */

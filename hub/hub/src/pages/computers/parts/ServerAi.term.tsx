@@ -10,8 +10,8 @@ import strings from '../strings.en.json';
 import type * as Web from './ServerAi';
 import { aiUpgrade } from './upgrade';
 
-/** The lane names' column: the longest name ("Quick decisions", "Transcription") and one cell before the meter. */
-const NAME_W = 16;
+/** The lane names' column: the longest name ("Titles and quick checks") and one cell before the meter. */
+const NAME_W = 24;
 
 const NONE = (lane: LaneReading['lane']): LaneReading => ({ lane, off: false, pct: null, resets: null });
 

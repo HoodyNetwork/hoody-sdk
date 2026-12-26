@@ -6,7 +6,7 @@
 // fix: one more node is unlisted, one fewer is fixed (its entry must shrink), and both fail. A second pass opens every page at
 // 390 on a coarse pointer (touch, mobile), where target-size judges the touch sizes: its counts must equal KNOWN_COARSE.
 // The pages: Playwright collects tests in Node, where the router's import.meta.glob cannot run, so the walk is read from
-// the same sources (every pages/<id>/page.ts, plus the kit gallery), and a test checks it against the router's own list
+// the same sources (every pages/<id>/page.ts that app/pages.ts does not hold back, plus the kit gallery), and a test checks it against the router's own list
 // (discoverPages + visiblePages, imported in the browser), so a page the walk misses fails.
 // Runs in the whole-Hub hub:check e2e step (playwright.config matches only pages/, kit/ and shell/ specs): this file's
 // tests run one at a time, a failure skipping none. AXE_PROBE=<file> appends findings instead of asserting (to redraw KNOWN and KNOWN_COARSE;
@@ -37,9 +37,11 @@ const KNOWN: Readonly<Record<string, Readonly<Record<string, { count: number; ro
 const KNOWN_COARSE: Readonly<Record<string, Readonly<Record<string, { count: number; row: string }>>>> = {};
 
 const pathOf = (file: string) => /\bpath:\s*['"]([^'"]+)['"]/.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? '';
+/** Pages that lie on disk and that the router leaves out (the '!../pages/<id>/page.ts' lines of app/pages.ts). */
+const HELD_BACK = new Set([...fs.readFileSync(path.join(SRC, 'app', 'pages.ts'), 'utf8').matchAll(/'!\.\.\/pages\/([\w-]+)\/page\.ts'/g)].map((m) => m[1]!));
 const fromPages = fs
   .readdirSync(path.join(SRC, 'pages'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && fs.existsSync(path.join(SRC, 'pages', d.name, 'page.ts')))
+  .filter((d) => d.isDirectory() && !HELD_BACK.has(d.name) && fs.existsSync(path.join(SRC, 'pages', d.name, 'page.ts')))
   .map((d) => ({ id: d.name, path: pathOf(path.join(SRC, 'pages', d.name, 'page.ts')) }));
 const gallery = { id: 'kit-gallery', path: pathOf(path.join(SRC, 'kit', 'gallery', 'page.ts')) };
 const pages = [...fromPages, gallery].filter((p) => !(p.id in EXCLUDED)).sort((a, b) => a.id.localeCompare(b.id));

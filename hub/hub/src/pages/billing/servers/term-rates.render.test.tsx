@@ -24,12 +24,14 @@ function row(group: HTMLElement, label: string) {
 }
 
 describe('Your order: price per month and the saving on each term', () => {
-  it('l01: $69 / month on 30 days, $63 / month and Save 8% on 90 days, $56.71 / month and Save 17% on 365 days', async () => {
+  it('l01: $69 for 30 days said once, $63 / month and Save 8% on 90 days, $56.71 / month and Save 17% on 365 days', async () => {
     const group = await terms('l01');
     const r30 = row(group, '$69 for 30 days');
     const r90 = row(group, '$189 for 90 days');
     const r365 = row(group, '$690 for 365 days');
-    expect(r30.line).toBe('$69 / month');
+    // 30 days at $69 are the month at $69: the same amount is not said twice.
+    expect(r30.lab.textContent).toMatch(/^\$69 for 30 days/);
+    expect(r30.line).toBeNull();
     expect(r30.tag).toBeNull();
     expect(r90.line).toBe('$63 / month');
     expect(r90.tag).toBe('Save 8%');

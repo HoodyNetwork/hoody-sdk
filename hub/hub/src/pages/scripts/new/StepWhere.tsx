@@ -2,11 +2,11 @@
 // picker), the address with its live taken/general check, when it runs (UTC, with the local time beside it) and the
 // public link. The assistant's sign-in box sits here for the AI way. Pure presentation: the flow owns the draft and the
 // address check.
-import { AnatomySection, Band, ComputerPicker, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextButton, TextField, useStrings, type ComputerChoice } from '@kit';
-import type { ReactNode } from 'react';
+import { AnatomySection, Band, ComputerPicker, InlineActions, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextField, useStrings, type ComputerChoice, type ListMore } from '@kit';
+import { useState, type ReactNode } from 'react';
 import { cronOk, localOf } from './StepWhere.pure';
 export { cronOk, localOf } from './StepWhere.pure';
-import { PRESETS, addressOk, addressProblem, presetOf, type Preset } from '../logic';
+import { PRESETS, addressOk, addressProblem, addressTyped, presetOf, type Preset } from '../logic';
 import strings from '../strings.en.json';
 import { ScriptAddress } from '../parts/ScriptAddress';
 import s from '../parts/parts.module.css';
@@ -25,6 +25,8 @@ export type AddressCheck =
 export interface StepWhereProps {
   /** Every computer of the account as picker rows; one that can't take a script carries its reason. */
   computers: readonly ComputerChoice[];
+  /** What `computers` leaves out while the account's later pages are read. */
+  computersMore?: ListMore | undefined;
   compId: string;
   computerName: string;
   onComputer: (id: string) => void;
@@ -66,6 +68,10 @@ const TAG: Partial<Record<AddressCheck['state'], { word: 'checking' | 'free' | '
 export function StepWhere(p: StepWhereProps) {
   const t = useStrings(strings);
   const valid = addressOk(p.route);
+  // The box keeps what the person types (the cursor and an input method's unfinished word stay whole) while the flow
+  // already holds the address with its "/"; the box shows that one once it is left.
+  const [typed, setTyped] = useState<string | null>(null);
+  const shown = typed !== null && addressTyped(typed) === p.route ? typed : p.route;
   const tag = valid ? TAG[p.check.state] : undefined;
   // An empty schedule that is not null is Custom just picked, its box still empty (presetOf reads '' as off): it
   // keeps Custom chosen with its box to type in.
@@ -96,7 +102,7 @@ export function StepWhere(p: StepWhereProps) {
     >
       {p.computers.length > 1 ? (
         <PickerField label={t('new.computer')}>
-          <ComputerPicker label={t('new.computer')} computers={p.computers} value={p.compId} onChange={p.onComputer} />
+          <ComputerPicker label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} />
         </PickerField>
       ) : (
         <RowNote>{t(p.cantTake ? 'flow.where.onCantTake' : 'flow.where.on', { name: p.computerName })}</RowNote>
@@ -104,8 +110,9 @@ export function StepWhere(p: StepWhereProps) {
       <Stack gap={2}>
         <TextField
           label={t('new.address')}
-          value={p.route}
-          onChange={p.onRoute}
+          value={shown}
+          onChange={(v) => { setTyped(v); p.onRoute(addressTyped(v)); }}
+          onBlur={() => setTyped(null)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); p.onSubmit(); } }}
           mono
           errorMessage={addressError}
@@ -113,11 +120,7 @@ export function StepWhere(p: StepWhereProps) {
           suffix={tag ? <StatusPill tone={tag.tone}>{t(`flow.where.tag.${tag.word}`)}</StatusPill> : undefined}
         />
         {p.check.state === 'taken' ? (
-          <div data-act-slot="">
-            <TextButton literal onPress={() => p.onUseFree((p.check as { free: string }).free)}>
-              {t('flow.where.useFree', { route: p.check.free })}
-            </TextButton>
-          </div>
+          <InlineActions actions={[{ id: 'use-free', label: t('flow.where.useFree', { route: p.check.free }), literal: true, onPress: () => p.onUseFree((p.check as { free: string }).free) }]} />
         ) : null}
         {/* The step's lead already says what the address is for. */}
         {valid ? <ScriptAddress origin={p.origin} path={p.route} label={t('new.address')} explain={false} /> : null}

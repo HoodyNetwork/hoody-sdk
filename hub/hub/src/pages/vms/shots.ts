@@ -89,11 +89,11 @@ export default [
   { name: 'snap-running', state: 'snap-many', path: '/web-1?tab=snapshots', waitForText: 'Move this VM', extra: ['390-dark'] },
   { name: 'snap-empty', state: 'snap-empty', path: '/win11?tab=snapshots', waitForText: 'No snapshots yet' },
   { name: 'snap-error', state: 'snap-error', path: '/win11?tab=snapshots', waitForText: "This didn't load" },
-  // New VM: the form, a computer that lacks UEFI, a create that may have gone through, a refusal.
-  { name: 'create-form', state: 'create-ok', path: '?new=1', waitForText: 'What you get', extra: ['390-dark'] },
-  { name: 'create-bare', state: 'create-bare', path: '?new=1', waitForText: 'What you get' },
-  { name: 'create-made', state: 'create-ok', path: '?new=1', waitForText: 'What you get', act: [{ fill: 'role=dialog >> role=textbox[name="Name"]', text: 'new-1' }, { press: 'Tab' }, { click: 'role=dialog >> text=An empty disk' }, { click: 'role=dialog >> role=button[name="Create VM"]' }, { waitFor: 'role=heading[name="new-1"]' }] },
-  { name: 'create-pending', state: 'create-lost-nothing', path: '?new=1', waitForText: 'What you get', act: [{ fill: 'role=dialog >> role=textbox[name="Name"]', text: 'new-1' }, { press: 'Tab' }, { click: 'role=dialog >> text=An empty disk' }, { click: 'role=dialog >> role=button[name="Create VM"]' }, { waitFor: 'text=may have been created' }], extra: ['390-dark'] },
+  // New VM: the form, a computer that lacks UEFI, a create that may have gone through, a refusal. They wait for words of the form's first screen.
+  { name: 'create-form', state: 'create-ok', path: '?new=1', waitForText: 'Sets the sizes', extra: ['390-dark'] },
+  { name: 'create-bare', state: 'create-bare', path: '?new=1', waitForText: 'Sets the sizes' },
+  { name: 'create-made', state: 'create-ok', path: '?new=1', waitForText: 'Sets the sizes', act: [{ fill: 'role=dialog >> role=textbox[name="Name"]', text: 'new-1' }, { press: 'Tab' }, { click: 'role=dialog >> text=An empty disk' }, { click: 'role=dialog >> role=button[name="Create VM"]' }, { waitFor: 'role=heading[name="new-1"]' }] },
+  { name: 'create-pending', state: 'create-lost-nothing', path: '?new=1', waitForText: 'Sets the sizes', act: [{ fill: 'role=dialog >> role=textbox[name="Name"]', text: 'new-1' }, { press: 'Tab' }, { click: 'role=dialog >> text=An empty disk' }, { click: 'role=dialog >> role=button[name="Create VM"]' }, { waitFor: 'text=may have been created' }], extra: ['390-dark'] },
   { name: 'create-refused', state: 'create-refused', path: '?new=1', waitForText: 'What you get', act: [{ fill: 'role=dialog >> role=textbox[name="Name"]', text: 'new-1' }, { press: 'Tab' }, { click: 'role=dialog >> text=An empty disk' }, { click: 'role=dialog >> role=button[name="Create VM"]' }, { waitFor: 'text=A VM with this name exists already' }] },
   // Screen tab: a running VM's screen, one without a screen, a key press that may have been sent.
   { name: 'screen-running', state: 'screen-keys-ok', path: '/web-1?tab=screen', waitForText: 'Screen address', extra: ['390-dark'] },

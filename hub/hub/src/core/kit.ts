@@ -4,7 +4,10 @@
 //   - admit(route, built, o) → a plan, or {refused: CODE}; nothing is sent. The host comes from the captured
 //     target and the route only: agent = agentBaseFor + /api/v1/agent, kit = buildPortUrl(project, container,
 //     kit, index). An agent call carries `realm=` as its route's realm kind allows (never in the path itself).
-//     Credentials are the kit's: agent include, kit omit. No caller header except the route's idempotency key.
+//     Credentials are omitted, so a computer that asks for a login answers the Hub and never opens the browser's own box
+//     (only the agent calls of a Hub opened from disk include them, computer-login.ts fromDisk). The login the person gave
+//     the Hub is added by computer-login.ts fetchProgram, the one send of every leg; a call still refused for it fails with
+//     the code COMPUTER_LOGIN. No caller header except the route's idempotency key.
 //     A target whose server the latest accepted computer row withholds, or names otherwise (routing.ts), is refused
 //     like a target with no server (NO_AGENT_URL / NO_KIT_URL), whenever the target was captured.
 //   - A route with idem requires a key (agent: printable ASCII 1..255; kit: newKey()'s shape); any other
@@ -19,7 +22,8 @@
 //     answer from an origin a simple GET proved this page may call).
 //   - Answers are read up to their byte bound (error bodies up to 64 KiB); redirects are never followed;
 //     every call is no-store and bounded by its timeout. Nothing here retries, except the one pinned-realm
-//     Bot listing fallback (GET /bots?realm=all answered 400 realm_scope_unsupported → the plain listing).
+//     Bot listing fallback (GET /bots?realm=all answered 400 realm_scope_unsupported → the plain listing) and a call the
+//     computer's address refused before any program saw it (fetchProgram: once more with the login).
 //   - A kit HEAD answers its validators only: {etag, lastModified, contentLength}, frozen,
 //     read from the answer's headers (the files program exposes ETag; the other two are CORS-safelisted); no body
 //     is read. A value that is not well formed is null (an ETag that is not an entity tag, a Last-Modified that
@@ -45,6 +49,9 @@
 //     the request went out; the note never changes the call's outcome.
 import { alive, onBump, tokenRealm, tokenSession, type Ctx, type Target } from './ctx';
 import { agentAnswerMark, agentErrorCode, noteAgentAnswer } from './agent-backoff';
+import { COMPUTER_LOGIN, fetchProgram, fromDisk, loginAtOf, loginRefused } from './computer-login';
+import { noteComputerAnswer } from './computer-word';
+import { edgeCodeOf } from './edgeCodes';
 import { agentBaseFor, buildPortUrl } from './hosts';
 import { routingAllows } from './routing';
 import { IF_MATCH_ETAG, type Built, type Route } from './routes';
@@ -52,7 +59,7 @@ import { liveEarlyRefusal } from './live-gate';
 import { isFramed } from './session';
 import { checkTickets, spendTickets, type SpentTickets } from './ticket';
 import { traceIdOf } from './trace-id';
-import { transport, type CallMeta } from './transport';
+import type { CallMeta } from './transport';
 import { isPlainRecord } from './shape';
 import { isRealmOrGlobal } from './realm-id';
 
@@ -87,9 +94,13 @@ export interface KitRejection {
   notApplied?: boolean;
   /** The answer's X-Trace-Id, only when it carried one in the API's shape (trace-id.ts); programs mostly send none. */
   traceId?: string;
+  /** The id of the computer the answered call went to (errors.ts errorComputer: the words' way on). */
+  computer?: string;
   /** A status-0 'unreachable' whose answer arrived and whose body was then lost (or outlasted the timeout): the
    *  computer answered. Read by reachability.ts reachOf only; it changes no outcome. */
   answered?: true;
+  /** With the code COMPUTER_LOGIN only: the address that asks for a login (computer-login.ts loginWanted). */
+  loginAt?: string;
 }
 
 export interface KitPlan {
@@ -316,7 +327,7 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   const fallback = agent && m === 'GET' && built.path === '/bots' && o.realm === 'all' && !secret ? url.replace(/[?&]realm=all$/, '') : '';
   const added = !route.file && Object.keys(hdr).length > 0;
   const plan: KitPlan = Object.freeze({
-    url, method: m, headers: Object.freeze(headers), credentials: (agent ? 'include' : 'omit') as RequestCredentials, body: json, secret,
+    url, method: m, headers: Object.freeze(headers), credentials: agent && fromDisk() ? 'include' : 'omit', body: json, secret,
     timeoutMs: route.timeoutMs || TIMEOUT, maxBytes: o.maxBytes || cap,
     proves: m === 'GET' && !route.idem && !added && !withExtra, preflight: json !== undefined || !!route.idem || added || withExtra || (m !== 'GET' && m !== 'POST'), fallback,
     meta: Object.freeze({ route, method: m, path: built.path, query: built.query, body: built.body, target: tg || null, ...(o.bind !== undefined ? { bind: o.bind } : {}) }),
@@ -383,7 +394,8 @@ export function errorOf(res: Response, text: string | null, nested: boolean | 'v
   const top = inner ?? (typeof d.code === 'string' ? d.code : typeof d.error === 'string' ? d.error : null);
   const cause = nested === true && res.status >= 400 && res.status < 500 && res.status !== 429 && top !== null && GENERIC_CODE.test(top) && top === `ERROR_${res.status}`
     && isPlainRecord(d.details) && typeof d.details.code === 'string' && d.details.code.length > 0 && d.details.code.length <= 64 ? d.details.code : null;
-  const c = cause ?? top;
+  // The proxy answered in the program's place (its own code beside a sentence in `error`): that code, never the sentence.
+  const c = edgeCodeOf(res.headers.get('x-hoody-error-code'), text) ?? cause ?? top;
   return {
     code: c && c.length <= 64 ? c : null, details: isPlainRecord(d.details) ? d.details : {}, data: d, ...(cause !== null ? { promoted: true as const } : {}),
     retryAfterMs: retryAfterMs(res.headers.get('retry-after')),
@@ -526,15 +538,16 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
     };
     entered = true;
     if (typeof how.onSend === 'function') how.onSend();
-    return transport().fetch(url, init, plan.meta).then(async (res) => {
+    return fetchProgram(url, init, plan.meta, { again: true }).then(async (res) => {
     const s = res.status, ok = s >= 200 && s < 300, whole = ok || how.raw === 'any';
     answered = true;
     // An answered request's rejections carry its trace id when the answer named one (error details).
     tid = traceIdOf(res.headers.get('x-trace-id'));
+    const computer = plan.meta.target?.container.id;
     const answeredRejection = (kind: string, code?: string | null, extra?: Partial<KitRejection>): KitRejection =>
-      brand(rejection(kind, s, code, tid ? { ...extra, traceId: tid } : extra));
+      brand(rejection(kind, s, code, { ...extra, ...(tid ? { traceId: tid } : {}), ...(computer ? { computer } : {}) }));
     if (res.type === 'opaqueredirect' || (s >= 300 && s < 400)) { abort('redirect'); throw answeredRejection('redirected'); }
-    if (ok) hear(s, () => null);
+    if (ok) { hear(s, () => null); noteComputerAnswer(plan.meta.target, s, null); }
     if (plan.proves) proven[origin] = true;
     if (ok && plan.method === 'HEAD' && !how.raw && !plan.meta.route.run) {
       res.body?.cancel().then(null, () => { /* nothing to read */ });
@@ -551,6 +564,9 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
       // hoody-vm names its code in error.code (errorOf 'vm'); a code its route lists in refuses marks notApplied.
       const r = plan.meta.route;
       const { promoted, ...x } = errorOf(res, text, r.scope === 'kit' && r.kit === 'vm' ? 'vm' : r.scope === 'kit' && r.kit === 'exec' && !r.run);
+      // The address's own refusal for a missing login (edgeCodeOf names it AUTH_REQUIRED): core's code says that the Hub can sign in.
+      if (loginRefused(res)) { x.code = COMPUTER_LOGIN; x.loginAt = loginAtOf(plan.url, plan.meta.target); }
+      noteComputerAnswer(plan.meta.target, s, x.code);
       const refused = !promoted && x.code !== null && !!r.refuses?.includes(x.code);
       throw answeredRejection(kindOf(s, x.code), x.code, refused ? { ...x, notApplied: true } : x);
     }

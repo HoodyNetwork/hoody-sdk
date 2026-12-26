@@ -25,16 +25,16 @@ On atlas ▾             │  Schedule  Every 15 minutes                        
                        │                                                                                              █
                        │                                                                                              █
 Account                │  History                                                                                     █
- Plans & Billing       │  Times are in the computer's time zone.                                                      █
- Referrals             │
- Keys and tokens       │      Started                  Result                                                  Took
- API                   │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s
- Notifications      26 │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s
- Account               │      Today 16:23              ✓ Worked                                                39 s
-                       │      Today 16:08              ✓ Worked                                                42 s
- + Rent servers        │      Today 15:53              ✓ Worked                                                40 s
- Guide                 │      Today 15:38              ✓ Worked                                                43 s
- Support             2 │      Today 15:23              ✓ Worked                                                41 s
+ Plans & Billing       │      Started                  Result                                                  Took   █
+ Referrals             │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s   █
+ Keys and tokens       │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s
+ API                   │      Today 16:23              ✓ Worked                                                39 s
+ Notifications      26 │      Today 16:08              ✓ Worked                                                42 s
+ Account               │      Today 15:53              ✓ Worked                                                40 s
+                       │      Today 15:38              ✓ Worked                                                43 s
+ + Rent servers        │      Today 15:23              ✓ Worked                                                41 s
+ Guide                 │      Today 15:08              ✓ Worked                                                38 s
+ Support             2 │      Today 14:53              ✓ Worked                                                41 s
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

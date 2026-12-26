@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ✓  Look at the computer
+  ✓  Put its programs there
+  !  Make the Bot
+  ✓  Check
+  5  Tell it what to do
+
+ │ ✗ Not finished yet
+ │   Its programs are there, the Bot is not made yet.
+ │   Go on continues where it stopped. It never makes a second Bot.
+ │   The reason given: bad_gateway.
+ │   [Add another one instead]
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Close]  Go on

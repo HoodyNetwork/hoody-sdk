@@ -117,6 +117,16 @@ function KeyRow({ c, canSshKey, onSshKey, children }: ConnectSshProps & { childr
   );
 }
 
+/** A step's words, and its command on the line under them, so every command starts on one edge. */
+function Step({ words, children }: { words: string; children: ReactNode }) {
+  return (
+    <Stack gap={0}>
+      <span>{words}</span>
+      {children}
+    </Stack>
+  );
+}
+
 /** The two ways in that need no key on this computer: the Hoody CLI on the person's device, and hoody.com's session. */
 function OtherWays({ c }: { c: Computer }) {
   const t = useStrings(strings);
@@ -136,19 +146,19 @@ function OtherWays({ c }: { c: Computer }) {
                 items: [
                   {
                     id: 'install',
-                    text: <>{t('ssh.cli.install')} <CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></>,
+                    text: <Step words={t('ssh.cli.install')}><CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></Step>,
                     note: <Link href={`https://${hosts.install}`} variant="nav" iconEnd="external">{t('ssh.cli.from')}</Link>,
                   },
                   {
                     id: 'login',
-                    text: <>{t('ssh.cli.login')} <CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></>,
+                    text: <Step words={t('ssh.cli.login')}><CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></Step>,
                     note: <Link href={`https://${hosts.sdk}`} variant="nav" iconEnd="external">{t('ssh.cli.sdk')}</Link>,
                   },
                   ...(shell
                     ? [
                         {
                           id: 'shell',
-                          text: <>{t('ssh.cli.shell', { name: c.name })} <CodeLine value={cliCommand(`shell ${maskId(c.id)}`, hosts)} copy={cliCommand(`shell ${c.id}`, hosts)} copyLabel={t('ssh.cli.shellCopy')} /></>,
+                          text: <Step words={t('ssh.cli.shell', { name: c.name })}><CodeLine value={cliCommand(`shell ${maskId(c.id)}`, hosts)} copy={cliCommand(`shell ${c.id}`, hosts)} copyLabel={t('ssh.cli.shellCopy')} /></Step>,
                         },
                       ]
                     : []),
@@ -168,7 +178,7 @@ function OtherWays({ c }: { c: Computer }) {
                 items: [
                   {
                     id: 'gateway',
-                    text: <>{t('ssh.gateway.command')} <CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></>,
+                    text: <Step words={t('ssh.gateway.command')}><CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></Step>,
                     note: <Link href="https://ssh.hoody.com" variant="nav" iconEnd="external">{t('ssh.gateway.link')}</Link>,
                   },
                 ],

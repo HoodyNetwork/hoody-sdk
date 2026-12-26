@@ -17,16 +17,15 @@ async function firstScreen(cols: number, rows: number, sel: string, fx: string |
 }
 
 for (const [cols, rows] of [[80, 24], [120, 40], [200, 50], [320, 90]] as const) {
-  test(`${cols}x${rows}: Rental and Total first payment show their amount on their own line, before the specs`, async () => {
+  test(`${cols}x${rows}: Total first payment shows its amount on its own line, before the specs; no setup fee, so no Rental line that repeats it`, async () => {
     const lines = await firstScreen(cols, rows, 'l01');
     // The line under the title names the country once: no "DE" code before the place (the web shows a flag there).
     // (Wide frames also draw the list, whose location cell keeps its code: only the inspector's line is matched.)
     const place = lines.find((l) => /Falkenstein, Saxony, Germany · instant delivery\*/.test(l));
     expect(place).toBeDefined();
     expect(place).not.toMatch(/\bDE Falkenstein\b/);
-    const rental = lines.find((l) => /\bRental\b/.test(l) && !/Rental credit/.test(l));
     const total = lines.find((l) => l.includes('Total first payment'));
-    expect(rental).toMatch(/Rental\s+\$69\b/);
+    expect(lines.some((l) => /\bRental\s+\$/.test(l))).toBe(false);
     expect(total).toMatch(/Total first payment\s+\$69\b/);
     // "Choose a rental period" holds the chosen term, then the sum; the order comes before the grouped detail (its benchmark row
     // stands for it).
@@ -44,6 +43,16 @@ for (const [cols, rows] of [[80, 24], [120, 40], [200, 50], [320, 90]] as const)
       expect(delivery).toBeGreaterThan(lines.findIndex((l) => l.includes('Total first payment')));
       if (specs >= 0) expect(specs).toBeGreaterThan(delivery);
     }
+  }, 120_000);
+}
+
+// With a setup fee the total is a sum: the rental, the setup and the total, each with its amount on its own line.
+for (const [cols, rows] of [[120, 40], [200, 50], [320, 90]] as const) {
+  test(`${cols}x${rows}: with a setup fee, Rental, Setup and Total first payment each show their amount on their own line`, async () => {
+    const lines = await firstScreen(cols, rows, 'o01');
+    const at = [/\bRental\s+\$149\b/, /One-time setup\s+\$29\b/, /Total first payment\s+\$178\b/].map((re) => lines.findIndex((l) => re.test(l)));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   }, 120_000);
 }
 

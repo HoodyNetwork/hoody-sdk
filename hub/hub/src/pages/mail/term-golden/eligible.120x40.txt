@@ -3,14 +3,14 @@
  Computers             │  ▌  Mail                │
  Files                 │   @ Addresses           │ │ i Receive only. Get your free server to    [Get your free server]
  Bots                  │     Domains             │ │   send email.
-▌Email                 │     Forwarding          │
- Domains               │     Webhooks            │ · Get your first address
- Board                 │     Senders             │   Create a mailbox to get your first address and start receiving
- Demo                  │     Usage               │   email right away.
- Vault                 │                         │
-                       │                         │    Create mailbox
+▌Email                 │     Forwarding          │ │ i you@your-domain, set up by your agent. ⓘ  [Use with your agent]
+ Domains               │     Webhooks            │ │   It can read and sort your email too.
+ Board                 │     Senders             │
+ Demo                  │     Usage               │ · Get your first address
+ Vault                 │                         │   Create a mailbox to get your first address and start receiving
+                       │                         │   email right away.
 On this computer       │                         │
- Programs              │                         │
+ Programs              │                         │    Create mailbox
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

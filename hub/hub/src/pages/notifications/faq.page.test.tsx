@@ -4,13 +4,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
 const IDS = ['kinds', 'bellInbox', 'timing', 'browser', 'email', 'iphone', 'android'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
-const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
+/** The answer's words as the page draws them: bold words split a paragraph over several elements. */
+const a = (id: 'kinds' | 'timing') => strings[`faq.${id}.a` as const].replaceAll('**', '');
 
 describe('notifications questions', () => {
   beforeEach(() => {
@@ -18,9 +20,13 @@ describe('notifications questions', () => {
     resetFixtureServer();
   });
 
-  it('Get notified lists the seven questions, each closed, under the kit "Questions" heading', async () => {
+  it('Get notified holds one closed "Questions" row; opened, it lists the seven questions under their groups, each closed', async () => {
     await renderPage(page, { path: '/notifications/learn' });
-    await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+    const row = within(await screen.findByRole('heading', { name: kitStrings['faq.title'] })).getByRole('button');
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: q('kinds') })).toBeNull();
+    const questions = openQuestions();
+    for (const g of ['faq.group.notices', 'faq.group.alerts', 'faq.group.phone'] as const) expect(within(questions).getByRole('heading', { name: strings[g] })).toBeVisible();
     for (const id of IDS) {
       const trigger = await screen.findByRole('button', { name: q(id) });
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -32,7 +38,7 @@ describe('notifications questions', () => {
     await userEvent.click(await screen.findByRole('link', { name: strings['h.timing.more'] }));
     const trigger = await screen.findByRole('button', { name: q('timing') });
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
-    expect(screen.getByText(a('timing'))).toBeInTheDocument();
+    expect(document.getElementById('faq-timing')!.textContent).toContain(a('timing'));
   });
 
   it('the iPhone and Android lines each open their own question', async () => {
@@ -49,6 +55,6 @@ describe('notifications questions', () => {
     const link = await screen.findByRole('link', { name: strings.noneAtAllMore }, { timeout: 8000 });
     await userEvent.click(link);
     const peek = await screen.findByRole('dialog');
-    expect(within(peek).getByText(a('kinds'))).toBeInTheDocument();
+    expect(peek.textContent).toContain(a('kinds'));
   });
 });

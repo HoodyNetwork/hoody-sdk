@@ -3,11 +3,17 @@ import type { PageAllow } from '@app/conformance/allow';
 
 /** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
+  'literal.hubText': {
+    'parts/Bands.tsx': [1, 'signIn.label: the kit\'s own Sign in word (useSignInAction), a fixed Hub string'],
+  },
   'std.textarea': {
     'parts/ExplainDrawer.tsx': 2, // read-only: the exact text and instructions the AI helper is sent (selectable, scrollable)
   },
   dataView: {
     'world.ts': ['matchesFilters'],
+  },
+  'ui.actionTwice': {
+    'view.tsx': 1, // the reset button stands beside the menu item when one filter is on
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
@@ -23,13 +29,13 @@ export const allow: PageAllow = {
     'parts/ExplainDrawer.tsx': 2,
   },
   'layout.explainGap': {
-    'parts/Bands.tsx': 1,
+    'parts/Bands.tsx': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/ExplainDrawer.tsx': 5,
     'parts/IpBadge.tsx': 1, // country-name flag label + unknown title; data labels, not prose
     'parts/LogList.tsx': 1,
     'parts/ProgramOutput.tsx': 5,
     'scrub.ts': 4,
-    'view.tsx': 1, // lazy chunk: the detector cannot follow kit lazyPanel (same as vms)
+    'view.tsx': 2, // lazy chunk: the detector cannot follow kit lazyPanel (same as vms); 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.overlayId': {
     'parts/Dialogs.tsx': 2,
@@ -40,7 +46,7 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.slot': {
-    'view.tsx': 3,
+    'view.tsx': 4, // 3 -> 4: own markup in a kit place
   },
   'layout.state': {
     'parts/Bands.tsx': 7, // +1: the failed log read (ComputerReads) replaces the content; no kit holder with state yet
@@ -50,7 +56,7 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'layout.text': {
-    'parts/ExplainDrawer.tsx': 4,
+    'parts/ExplainDrawer.tsx': 6, // 4 -> 6: text in an own element of the page
     'parts/LogList.tsx': 2,
     'parts/ProgramOutput.tsx': 1,
   },

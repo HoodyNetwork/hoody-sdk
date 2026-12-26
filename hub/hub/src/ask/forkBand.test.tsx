@@ -1,5 +1,5 @@
 // Vitest: the chat band of unconfirmed forks. It shows this chat's unresolved forks (not hidden ones), Check again asks the engine for that key, a Check
-// that finds the chat opens it in the AI tab, and Hide goes to the engine. The engine is a stand-in: its own behavior is fork5.fake-agent-reserves-key.test.ts.
+// that finds the chat opens it in the AI tab, and Hide goes to the engine. The engine is a stand-in: its own behavior is fork.fake-agent-reserves-key.test.ts.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -130,6 +130,6 @@ describe('the band\'s question', () => {
     expect((toasts[0] as { faq?: { item: unknown } }).faq?.item).toEqual(item);
   });
   it('the answer states the account limit the journal enforces', () => {
-    expect(item.a).toContain(`At most ${FORKS_MAX} forks per account wait like this.`);
+    expect(item.a).toContain(`At most ${FORKS_MAX} can wait.`);
   });
 });

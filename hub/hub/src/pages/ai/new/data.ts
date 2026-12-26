@@ -2,10 +2,11 @@
 // (GET /acp/default, only on an agent that reports the capability), for Runs with; the folders chats ran in
 // (GET /sessions/cwds), with whether that read answered. The agents and the tool catalogue come from the Agents screen's
 // sources (agents/data.ts, agents/toolsData.ts). Read-only: nothing here sends.
-import { coreSource, providers, type Target } from '@core';
+import { coreSource, plan, providers, type Target } from '@core';
 import { useMemo } from 'react';
 import { agyOf, claudeOf } from '../logic';
 import { acpWire, parseAcpAgents } from '../acp';
+import { planDefaultOf } from '../planDefault';
 import { foldersOf, homeOf } from './logic';
 import { chatRoutes } from '../parts/data';
 import { routes } from '../routes';
@@ -37,11 +38,15 @@ export interface ClaudeRead {
   claude: ClaudeCode | null;
   /** The realm's default backend is Claude Code (getACPDefault), to preselect Runs with; null when not known. */
   preferClaude: boolean | null;
+  /** The Claude model chosen as the realm's default (its spec), or '' when none is stored or the agent does not say it. */
+  claudeStart?: string;
   /** Antigravity on the computer, read from the same answers (agyOf); null until both reads settled. */
   agy?: Antigravity | null;
   /** The realm's default backend is Antigravity; null when not known. */
   preferAgy?: boolean | null;
   failed: boolean;
+  /** When the plans were last read (epoch ms); absent before the first answer. A sign-in finished after it is newer. */
+  at?: number;
   retry: () => void;
 }
 
@@ -72,13 +77,16 @@ export function useClaude(realm: string): ClaudeRead {
     const claude = a && d !== undefined && !(defOn && d === null) ? claudeOf(a, d) : null;
     // Antigravity parses the same answer itself (agyOf over parseAcpAgents): an unreadable answer reads unknown there too.
     const raw = acp.isSuccess ? ({ ok: true as const, body: acp.data }) : settled(acp);
+    const stored = claude?.selected ? planDefaultOf(d ?? null, null)?.model ?? '' : '';
     const agy = raw && d !== undefined && !(defOn && d === null) ? agyOf(raw, d) : null;
     return {
       claude,
       preferClaude: claude ? claude.selected : null,
+      claudeStart: stored ? plan.planSpec('claude', stored) : '',
       agy,
       preferAgy: agy ? agy.selected : null,
       failed: acp.isError || version.isError || malformed,
+      ...(acp.dataUpdatedAt > 0 ? { at: acp.dataUpdatedAt } : {}),
       retry: () => {
         void version.refetch();
         void acp.refetch();
@@ -86,7 +94,7 @@ export function useClaude(realm: string): ClaudeRead {
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the queries' answers are the inputs
-  }, [acp.data, acp.error, acp.isSuccess, acp.isError, def.data, def.error, def.isSuccess, def.isError, defOn, version.isSuccess, version.isError]);
+  }, [acp.data, acp.error, acp.isSuccess, acp.isError, acp.dataUpdatedAt, def.data, def.error, def.isSuccess, def.isError, defOn, version.isSuccess, version.isError]);
 }
 
 export interface FoldersRead {

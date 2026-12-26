@@ -1,12 +1,13 @@
 // The tunnel inspector shows one address and its session.
 // The peer stays masked until Show and is absent for shared access.
 import { hostEnv } from '@core';
-import { AddressField, Band, Button, CodeLine, DetailPage, FaqLink, Facts, Notice, SettingGroup, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, formatRelative, useStrings, type Fact, type MenuEntry } from '@kit';
+import { AddressField, Band, CodeLine, DetailPage, FaqLink, Facts, InlineActions, Notice, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, formatNumber, formatRelative, useStrings, type Fact, type MenuEntry } from '@kit';
 import { useState } from 'react';
 import type { SessionDisconnect } from '../disconnect';
 import { pageFaq } from '../faq';
 import { hostPort, maskIp, shortSession, type SessionGroup, type TunnelRow } from '../logic';
 import strings from '../strings.en.json';
+import { accessActions } from './access';
 
 /** Navigation callbacks for actions available from a tunnel row's inspector. */
 export interface DetailLinks {
@@ -40,21 +41,24 @@ export interface DetailProps {
 export function Detail({ row, group, address, seen, showPeer, links, resetKey, stale = null, disconnect }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
-  const [shown, setShown] = useState(false);
+  // The connection address Show was pressed for, not a yes or no: the inspector stays open while the device drops and
+  // comes back, and one that comes back from another address is masked until asked again.
+  const [shownPeer, setShownPeer] = useState<string | null>(null);
   const port = row.port;
   const title =
     port === null
       ? t(`kind.${row.kind}`)
       : row.kind === 'pull'
         ? t('detail.titlePull', { port })
-        : `${t(`kind.${row.kind}`)} :${port}`;
+        : t('row.title', { port, kind: t(`kind.${row.kind}`) });
   const peer = showPeer ? (group?.session.peer ?? null) : null;
+  const shown = peer !== null && shownPeer === peer;
   const sessionId = group?.id ?? row.sessionId ?? null;
   const sessionTip = sessionId ? t('group.sessionShort', { id: shortSession(sessionId) }) : undefined;
 
   const facts: Fact[] = group
     ? [
-        { label: t('fact.streams'), value: t('streams', { count: group.session.streams }) },
+        { label: t('fact.streams'), value: formatNumber(group.session.streams) },
         ...(group.session.protocol ? [{ label: t('fact.protocol'), value: group.session.protocol, mono: true }] : []),
       ]
     : [];
@@ -110,14 +114,8 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
     ...(d?.canSend && topMenu.length > 0 ? ['-' as const] : []),
     ...(d?.canSend ? [{ id: 'disconnect', label: t('disc.menu'), icon: 'x' as const, tone: 'danger' as const, opens: true, onAction: d.onDisconnect }] : []),
   ];
-  // The web address's access links: the buttons of the line that says who can open it (one or two).
-  const accessActs =
-    links.access || links.keys ? (
-      <>
-        {links.access && <Button onPress={links.access}>{t('access.settings')}</Button>}
-        {links.keys && <Button onPress={links.keys}>{t('access.keys')}</Button>}
-      </>
-    ) : undefined;
+  // The web address's access links: the buttons under the sentence that says who can open it (one or two).
+  const accessActs = accessActions(t, links.access, links.keys);
   const notes =
     discBand || (row.reconnecting && seen !== null) ? (
       <>
@@ -184,13 +182,16 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
           <SubSection id="tunnel-web" title={t('col.address')}>
             <Stack gap={3}>
               <AddressField url={address} label={t('web.label', { port })} resetKey={resetKey} />
-              <SettingGroup label={t('access.who')}>
-                <SettingRow label={t('access.who')} help={t('access.line')} {...(accessActs ? { actions: accessActs } : {})} />
-              </SettingGroup>
               <Why question={t('note.title')} faq={{ item: byId.notLoading, label: t('note.more') }}>
                 {t('note.why')}
               </Why>
             </Stack>
+          </SubSection>
+        )}
+        {/* Who can open it is a part of its own: its sentence always in view, the ways to change it right under it. */}
+        {row.kind === 'expose' && port !== null && (
+          <SubSection id="tunnel-who" title={t('access.who')} description={t('access.line')}>
+            {accessActs.length > 0 && <InlineActions label={t('access.who')} actions={accessActs} />}
           </SubSection>
         )}
         {row.kind === 'pull' && port !== null && row.addr && (
@@ -209,7 +210,7 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
                   fact
                   label={t('fact.from')}
                   actions={
-                    <TextButton onPress={() => setShown((v) => !v)} aria-label={t(shown ? 'from.hideLabel' : 'from.showLabel')}>
+                    <TextButton onPress={() => setShownPeer(shown ? null : peer)} aria-label={t(shown ? 'from.hideLabel' : 'from.showLabel')}>
                       {t(shown ? 'from.hide' : 'from.show')}
                     </TextButton>
                   }

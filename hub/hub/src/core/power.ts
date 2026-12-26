@@ -19,7 +19,8 @@
 import { useQueries, type Query } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { containersRoute } from './computer';
-import { defineMutation, defineQuery, queryClient, useCore, type ReadVerdict } from './query';
+import { noteRuleRows } from './computer-login';
+import { defineMutation, defineQuery, hearReads, queryClient, useCore, type ReadVerdict } from './query';
 import { defineRoute } from './routes';
 
 export type LifecycleOp = 'start' | 'stop' | 'force-stop' | 'restart' | 'pause' | 'resume';
@@ -59,11 +60,11 @@ export function pageAt(r: unknown, page: number): ComputerPage & { total?: numbe
   return { rows: list as ComputerWire[], complete: noLaterPage(pg?.totalPages, page, list.length, PAGE_ROWS), total };
 }
 
-// The one "no later page" rule of a computers list answer. A usable totalPages (a whole number, 0 or more) decides: the
+// The one "no later page" rule of a list answered in pages (computers here; core/whole-list.ts). A usable totalPages (a whole number, 0 or more) decides: the
 // page asked is the last one or past it; 0 pages beside rows contradicts itself, so it proves nothing. Any other number
 // is unreadable (not known to be the last page), and so is a totalPages that is sent but is no number (text, a list):
 // a malformed page count never makes a list whole. No totalPages at all (absent or null): fewer rows than a page.
-function noLaterPage(pages: unknown, page: number, count: number, pageRows: number): boolean {
+export function noLaterPage(pages: unknown, page: number, count: number, pageRows: number): boolean {
   if (pages === undefined || pages === null) return count < pageRows;
   if (typeof pages !== 'number') return false;
   return Number.isInteger(pages) && pages >= 0 && page >= pages && !(pages === 0 && count > 0);
@@ -98,6 +99,9 @@ export const computersPage = defineQuery(containersRoute, {
   staleTime: 30_000,
   readBack: 'own',
 });
+
+// Every page of the list, whoever reads it, says which computers have access rules (login-door.ts opens the others at once).
+hearReads(containersRoute, (r) => { noteRuleRows(computersOf(r, 1)); });
 
 /** The most pages computersAll reads (100 rows each): a realm past 1,000 computers stays incomplete (capped). */
 export const ALL_PAGES_MAX = 10;
@@ -141,6 +145,16 @@ export interface ComputersAll {
   readonly listed: ReadonlySet<string>;
   /** Re-reads every page the walk needs now (never one past the end). */
   retry(): void;
+}
+
+/** What the rows of this list leave out, as a kit picker takes it (ListMore): the later pages are still being read, one could
+ *  not be read (with its error and a way to read again), or the list goes on past the last page read. Undefined: every page
+ *  is in, or page 1 has not answered (there are no rows to complete yet). */
+export function computersMore(all: Pick<ComputersAll, 'rows' | 'more' | 'capped' | 'failed' | 'error' | 'retry'>): { state: 'loading' | 'missing'; error?: unknown; onRetry?: () => void } | undefined {
+  if (all.rows === null) return undefined;
+  if (all.failed) return { state: 'missing', error: all.error, onRetry: all.retry };
+  if (all.more) return { state: 'loading' };
+  return all.capped ? { state: 'missing' } : undefined;
 }
 
 /** A row that is a computer: an object with a non-empty string id. The one row rule of every containers page reader

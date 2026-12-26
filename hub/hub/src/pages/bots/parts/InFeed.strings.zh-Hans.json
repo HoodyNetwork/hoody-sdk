@@ -1,0 +1,14 @@
+{
+  "waits_other": "动态“{{feed}}”中有 {{count}} 个问题在等你",
+  "in": "在动态“{{feed}}”中",
+  "open": "打开",
+  "openOne": "打开动态“{{feed}}”",
+  "row": "动态",
+  "put": "放入一个动态",
+  "begin": "开始一个动态",
+  "visitors": "有访客时不可用",
+  "beside": "在对话旁显示动态",
+  "besideWaits_other": "在对话旁显示动态：有 {{count}} 个问题在等你",
+  "close": "收起动态",
+  "page": "打开这个动态的页面"
+}

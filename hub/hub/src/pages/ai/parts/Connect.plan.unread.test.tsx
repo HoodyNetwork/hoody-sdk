@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SourceError, type providers } from '@core';
 import { resetAttempts } from '@core/attempts';
 import { boot } from '@core/test/env';
+import cards from '@kit/pickers/ModelChooser.strings.en.json';
 import type { Api } from '../api';
-import { claudeOf, COMMANDS } from '../logic';
+import { CAPS, claudeOf, COMMANDS } from '../logic';
 import strings from '../strings.en.json';
 import type { ClaudeCode } from '../types';
 import { ConnectDrawer } from './Connect';
@@ -32,6 +33,7 @@ const api = new Proxy({} as Api, { get: () => () => Promise.resolve(err()) });
 const env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
 // One target object for every render: the drawer opens its step once per target.
 const TARGET = { providerId: 'anthropic' };
+const PICK = {};
 function tree(v: View) {
   const m = { cat: CAT, caps: {}, accounts: [], ...ON, realm: v.realm === undefined ? 'global' : v.realm, realmIds: [], acpDefaultCap: true, bundle: { snap: null, at: 0, err: null }, loads: { catalogue: 'ok', claude: v.load }, claude: v.claude };
   return (
@@ -115,6 +117,25 @@ describe('the connect drawer at Anthropic, opened before Claude Code\'s read ans
     r.rerender(tree({ claude: UNAVAILABLE, load: 'ok' }));
     expect(within(d).getByText(s('cc.unavailable'))).toBeInTheDocument();
     expect(keyField(d)).toBeNull();
+  });
+});
+
+describe('the connect drawer where the list of models could not be read', () => {
+  const unlisted = () => {
+    const el = tree({ claude: SIGNED_OUT, load: 'ok' });
+    const ctx = (el.props as { value: AiCtx }).value;
+    const m = { ...ctx.m, cat: null, caps: { [CAPS.device]: true }, loads: { ...ctx.m.loads, catalogue: 'error', version: 'ok' } } as unknown as AiCtx['m'];
+    return <AiProvider value={{ ...ctx, m }}><ConnectDrawer target={PICK} onClose={() => undefined} /></AiProvider>;
+  };
+
+  it('Claude, OpenAI and Google all keep their card, and Claude\'s still opens its plan', async () => {
+    render(unlisted());
+    const d = await screen.findByRole('dialog');
+    for (const k of ['mc.account.claude', 'mc.account.openai', 'mc.account.antigravity'] as const) expect(within(d).getByRole('radio', { name: cards[k] })).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('radio', { name: cards['mc.account.claude'] }));
+    expect(planRadio(d)).toBeChecked();
+    // Named without the list, too.
+    expect(within(d).getByRole('heading', { name: s('connect.titleFor').replace('{{provider}}', 'Anthropic') })).toBeInTheDocument();
   });
 });
 

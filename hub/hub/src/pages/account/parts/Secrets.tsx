@@ -7,13 +7,14 @@ import { useCodeList } from '../data';
 import strings from '../strings.en.json';
 
 /** The QR is a data: image; the data layer only lets a base64 png or svg through (isQrImage) before it gets here. It
- *  holds the 2FA key, so it wears the kit's key badge on top and caption (QrSecret). The kit's QrImage draws it: an
- *  <img> described by the caption on the web; in the terminal the modules read back and drawn in cells, hidden from
- *  the tree, gone when the drawer drops its HeldSecret (qr.conformance: a QrImage always sits in a QrSecret). */
+ *  holds the 2FA key, so it wears the kit's caption, which starts with the key mark (QrSecret); the terminal's caption
+ *  has none and keeps the badge on top. The kit's QrImage draws it: an <img> described by the caption on the web; in the
+ *  terminal the modules read back and drawn in cells, hidden from the tree, gone when the drawer drops its HeldSecret
+ *  (qr.conformance: a QrImage always sits in a QrSecret). */
 export function KeyQr({ src, alt }: { src: string; alt: string }) {
   const t = useStrings(strings);
   return (
-    <QrSecret note={t('2fa.qrNote')} size="lg" align="start">
+    <QrSecret note={t('2fa.qrNote')} badge={hostEnv().browserPage !== true} size="lg" align="start">
       <QrImage src={src} alt={alt} />
     </QrSecret>
   );

@@ -21,7 +21,8 @@ test('Connect an account opens the provider directory and Esc closes it', async 
 
 test('the key step takes a key in a password field and keeps Check and save off until one is typed', async ({ hubPage: page }) => {
   await gotoHub(page, '/ai/models?connect=google');
-  const field = page.getByLabel(/API key/);
+  await page.getByRole('radio', { name: strings['connect.apikey'], exact: true }).click();
+  const field = page.getByLabel(/^Google Gemini API key/);
   await expect(field).toHaveAttribute('type', 'password');
   await expect(field).toHaveValue('');
   await expect(page.getByRole('button', { name: strings['key.save'] })).toBeDisabled();
@@ -162,9 +163,10 @@ test('@reload the Accounts search does not survive a reload', async ({ hubPage: 
   });
 });
 
-test('the Accounts table shows how an account connects whole at 700, 900 and 1100 wide, and keeps Used by', async ({ hubPage: page }) => {
-  test.slow(); // six page loads in one test
-  const cases = [700, 900, 1100].flatMap(
+test('the Accounts table shows how an account connects whole at 700, 900, 1100 and 1350 wide, and keeps Used by', async ({ hubPage: page }) => {
+  test.slow(); // eight page loads in one test
+  // 1350 gives the table less room than 1100: both rails stand beside it.
+  const cases = [700, 900, 1100, 1350].flatMap(
     (w) =>
       [
         [w, undefined, strings['page.accIncluded']],

@@ -90,9 +90,9 @@ export function fontPreset(value: unknown): string | null {
 export const PREVIEW_DEFAULTS = { fontSize: 15, lineHeight: 1, letterSpacing: 0, theme: theme('#ffffff', '#000000', '#ffffff', ['#000000', '#cd3131', '#0dbc79', '#e5e510', '#2472c8', '#bc3fbc', '#11a8cd', '#e5e5e5', '#666666', '#f14c4c', '#23d18b', '#f5f543', '#3b8eea', '#d670d6', '#29b8db', '#e5e5e5'], ['#264f78', '#3a3d41']) } as const;
 
 /**
- * The files program's themes as three swatch colours (background, text, accent), from its dark scheme's
- * published tokens (--background-base, --text-base,
- * --text-interactive-base). Display only: the stored value is the theme name.
+ * The display's themes as three swatch colours (background, text, accent), from the published tokens of their dark
+ * scheme (--background-base, --text-base, --text-interactive-base), named after Files, which had the same themes.
+ * For showing only: the stored value is the theme name.
  */
 export const FILES_THEME_SWATCH: Readonly<Record<string, readonly string[]>> = {
   'oc-1': ['#131010', '#b7b1b1', '#89b5ff'],

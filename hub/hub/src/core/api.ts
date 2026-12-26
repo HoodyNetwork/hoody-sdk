@@ -3,8 +3,8 @@
 // Contract:
 //   - api(route, input) sends one declared route (routes.ts). Anything else is refused unsent.
 //   - Scopes. base: this page's Hoody API. realm: the captured realm's host (hubApiBase). agent: the
-//     computer's agent at its named URL, credentials included, never a bearer or X-Hoody-* header, realm=
-//     as the route's realm kind allows (default: the captured realm, or a token session's pin). kit: a Hoody
+//     computer's agent at its named URL, credentials omitted, never a bearer or X-Hoody-* header (the login a person
+//     gave for a computer that asks for one: computer-login.ts), realm= as the route's realm kind allows (default: the captured realm, or a token session's pin). kit: a Hoody
 //     Kit program (kit.ts). The host is the route table's alone: account-wide routes (BASE_ONLY) always go
 //     to the base host, a membership move (realm_ids) only as a base PATCH/PUT of the full new set, a Global
 //     Bot create only on base. A mailbox's or mail domain's realm set (an empty set is valid there) and a mailbox's
@@ -47,6 +47,8 @@
 //     (routes.ts build: ROUTE_NOT_ALLOWED); an upload never takes the 2FA step (its body cannot carry a code).
 import { alive, capture, identity, page, sessionGone, tokenRealm, tokenSession, vgen, type Ctx } from './ctx';
 import { admit, agentRealm, isMintedKey, rejection, send as kitSend, type KitPlan } from './kit';
+import { edgeSays } from './edgeCodes';
+import { loginCauseOf, type LoginCause } from './loginCause';
 import { answerTickets, settleTickets, type SpentTickets } from './ticket';
 import { otpPrompt } from './otp';
 import { build, buildRequest, IF_MATCH, IF_MATCH_ETAG, isChangeCall, isDeclared, type CallInput, type Route } from './routes';
@@ -69,6 +71,12 @@ export interface HubError extends HubErrorBase {
   /** An agent route's refuses code (routes.ts): the agent said it refused before applying anything. A definite refusal
    *  whatever the status (a 5xx or a 200 tool envelope included); set by kit.ts only. */
   notApplied?: boolean;
+  /** With the code COMPUTER_LOGIN only (kit.ts): the address that asks for a login (computer-login.ts loginWanted). */
+  loginAt?: string;
+  /** With the code restriction_unknown only, on an answer rebuilt without its details: why the agent cannot tell (loginCause.ts). */
+  loginCause?: LoginCause;
+  /** The computer an answered agent or kit call went to (kit.ts), for the words' way on (errors.ts errorComputer). */
+  computer?: string;
   /** The shell's toast named this refusal (token.ts notice 'notAllowed'): a page's error toast steps aside for it. */
   tokenSaid?: true;
   /** A keepDetails route's (routes.ts) pending answer whose details were over DETAILS_MAX: none are kept (keptDetails). */
@@ -81,7 +89,7 @@ export type Outcome = 'done' | 'pending' | 'failed' | 'not_sent' | 'stale';
 
 // ---- host table ----
 // Always the base host, whatever scope a caller names: account-wide data and the routes a realm host
-// refuses with 403 (notification acks, github-bonus, retry-setup, auth/sessions, runtime). The referral program
+// refuses with 403 (notification acks, retry-setup, auth/sessions, runtime). The referral program
 // is the account's own: its unknown-outcome hold is one hold whatever realm the view shows. So are
 // the member's support tickets (the API refuses every member route on a realm host).
 export const BASE_ONLY: readonly RegExp[] = [
@@ -298,7 +306,11 @@ const JOB_ID = /^[A-Za-z0-9_-]{1,64}$/;
 function bareRejection(e: HubError, codes: readonly string[] | null, unknownCodes: readonly string[] | null, jobIdOn: readonly string[] | null = null, reasonOn: Readonly<Record<string, readonly string[]>> | null = null): HubError {
   // The Hoody API's maintenance answer (503 API_MAINTENANCE) is a fixed code too: the error words and the panel read it.
   const listed = typeof e.code === 'string' && !!codes && codes.includes(e.code);
-  const keep = typeof e.code === 'string' && (listed || (unknownCodes && unknownCodes.includes(e.code)) || STILL_RUNNING.includes(e.code) || maintenanceError(e));
+  // So is an answer the proxy gives in the computer's place (edgeCodes.ts), with the computer the call went to.
+  const edge = edgeSays(e.code) !== null;
+  // And a computer's missing login (kit.ts), with the address that asks: both are the Hub's own words, for the notice's Sign in.
+  const login = e.code === 'COMPUTER_LOGIN' && typeof e.loginAt === 'string';
+  const keep = typeof e.code === 'string' && (listed || (unknownCodes && unknownCodes.includes(e.code)) || STILL_RUNNING.includes(e.code) || maintenanceError(e) || edge || login);
   const c: HubError = { code: keep ? e.code : null };
   // A 409 with a code the route opted in by name (Route.jobIdOn: a provider sign-in's start, whose body carries no
   // credential): the job it names (details.job_id, an id and nothing else) is the agent's own, so it stays, and the Hub
@@ -318,6 +330,8 @@ function bareRejection(e: HubError, codes: readonly string[] | null, unknownCode
   // The API's trace id carries nothing the request sent (trace-id.ts): support looks the call up by it.
   const tid = traceIdOf(e.traceId);
   if (tid) c.traceId = tid;
+  if (login) c.loginAt = e.loginAt;
+  if ((edge || login) && typeof e.computer === 'string') c.computer = e.computer;
   return c;
 }
 
@@ -797,6 +811,9 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
       if (e && typeof e.retryAfterMs === 'number') p.retryAfterMs = e.retryAfterMs;
       const tid = traceIdOf(e && e.traceId);
       if (tid) p.traceId = tid;
+      // Why the agent could not tell which realms its login may use: one of two fixed words, for what helps now.
+      const cause = loginCauseOf(e);
+      if (cause) p.loginCause = cause;
       // A keepDetails route: what the agent said it did (a commit that landed before its push failed) stays on it.
       if (route.keepDetails) Object.assign(p, keptDetails(route, e));
       throw p;

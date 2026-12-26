@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} aún no está en ningún Feed",
+  "noneBody": "En un Feed, tus Bots te hacen preguntas pequeñas mientras hablas aquí. Tocas una respuesta y tus respuestas se convierten en borradores.",
+  "start": "Iniciar un Feed con {{bot}}",
+  "startNew": "Iniciar un Feed nuevo con {{bot}}",
+  "begin": "Iniciar",
+  "newFeed": "Un Feed nuevo",
+  "newHelp": "{{bot}} hace las preguntas",
+  "putTitle": "Añadir {{bot}} a un Feed",
+  "put": "Añadir",
+  "putName": "Añadir {{bot}} al Feed {{feed}}",
+  "with": "Con {{bots}}",
+  "visitors": "{{bot}} no puede estar en un Feed",
+  "visitorsBody": "Tiene activadas las visitas, y los visitantes compartirían una misma conversación contigo. En un Feed solo puede estar un Bot que sea solo tuyo.",
+  "notStarted": "{{feed}} aún no se ha iniciado",
+  "notStartedBody": "No cuesta nada hasta que pulses “Iniciar”. Su página muestra lo que hará y quién lo paga.",
+  "openFeed": "Abrir {{feed}}",
+  "backTo": "Volver a {{feed}}",
+  "openPage": "Abrir el Feed"
+}

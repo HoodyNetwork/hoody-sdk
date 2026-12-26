@@ -6,8 +6,12 @@
 // The flat ModelPicker (a chat's Session tab) has two states: `flat` is the catalogue where only Hoody Free is ready
 // (7,077 models need setup: none is a row, one line leads to setup, a search finds them), `flatmany` has forty ready
 // models (the list scrolls inside itself; the line and what follows stay in reach).
-import { agent, providers, type ComputerRow } from '@core';
+// `form` is the short list a form shows (ModelRows) where only Hoody Free is ready: Claude's row is chosen, with its sign-in
+// under it (PlanSignIn); the ChatGPT row shows what connects it (RowSetup); the button opens the same list as a new chat's
+// drawer (ChatModelDrawer). The sign-in has no computer, so its button is off.
+import { agent, plan, providers, type ComputerRow, type Target } from '@core';
 import { useMemo, useState } from 'react';
+import { ChatModelDrawer } from '../agent/ChatModelDrawer';
 import { Button } from '../controls/Button';
 import { AnatomySection } from '../layouts/anatomy/Section';
 import { Row, Stack } from '../layouts/Stack';
@@ -16,13 +20,17 @@ import { evidence7k, FIXTURE_SCOPE } from '../pickers/fixtures/evidence7k';
 import { ModelPicker, type ModelChoice } from '../pickers/ModelPicker';
 import { ModelPickChip, ModelPickField, ModelPickPanel, type PickDraft, type PickOutcome } from '../pickers/ModelPick';
 import type { ThinkingLevel } from '../pickers/modelPickLogic';
+import { ModelRows } from '../pickers/ModelRows';
+import { formRows } from '../pickers/planRows';
+import { PlanSignIn } from '../pickers/PlanSignIn';
+import { RowSetup } from '../pickers/RowSetup';
 import type { ModelCatalogue } from '../pickers/useModelCatalogue';
 import { useStrings } from '../strings';
 import { SpeedBars } from '../widgets/SpeedBars';
 import strings from './modelPick.strings.en.json';
 import s from './models.module.css';
 
-const STATES = ['panel', 'fields', 'chip', 'flat', 'flatmany'] as const;
+const STATES = ['panel', 'fields', 'chip', 'flat', 'flatmany', 'form'] as const;
 type State = (typeof STATES)[number];
 const isState = (v: unknown): v is State => typeof v === 'string' && (STATES as readonly string[]).includes(v);
 
@@ -33,10 +41,10 @@ const SWITCHES = ['off', 'on'] as const;
 const FREE = providers.FREE;
 
 // The evidence is built once per page load, as a page hands over evidence already read.
-let built: providers.Evidence | null = null;
-const catalogue = (): ModelCatalogue => {
-  built ??= evidence7k('threeReady', { at: Date.now() });
-  return { evidence: built, scope: FIXTURE_SCOPE, reading: false, failedAt: null, retry: () => undefined, pressRetry: () => undefined, retrying: false, attempt: () => ({ id: 0, minSeq: 0, alive: () => false, end: () => undefined }), setup: null };
+const built: { threeReady?: providers.Evidence; freeOnly?: providers.Evidence } = {};
+const catalogue = (scenario: keyof typeof built = 'threeReady'): ModelCatalogue => {
+  const evidence = (built[scenario] ??= evidence7k(scenario, { at: Date.now() }));
+  return { evidence, scope: FIXTURE_SCOPE, reading: false, failedAt: null, retry: () => undefined, pressRetry: () => undefined, retrying: false, attempt: () => ({ id: 0, minSeq: 0, alive: () => false, end: () => undefined }), setup: null };
 };
 
 // The flat picker's rows, as a chat's Session tab builds them (core agentChoices over the catalogue).
@@ -82,6 +90,64 @@ function FlatSample({ state }: { state: 'flat' | 'flatmany' }) {
   );
 }
 
+const TARGET: Target = { project: { id: 'gallery' }, container: { id: ROW.id, server_name: 'sg1' } };
+
+function FormSample() {
+  const t = useStrings(strings);
+  const cat = useMemo(() => catalogue('freeOnly'), []);
+  const rowsOf = (chosen: string) => formRows(cat.evidence, { chosen, word: t('flat.model'), free: providers.FREE_NAME });
+  const [value, setValue] = useState(() => rowsOf('').find((r) => r.icon === 'claude')?.spec ?? FREE);
+  const [open, setOpen] = useState(false);
+  const rows = rowsOf(value);
+  const connect = rows.find((r) => r.spec === value)?.connect;
+  const member = plan.planModelOf(value)?.member;
+  const computer = { id: ROW.id, name: t('computer'), project: TARGET.project.id, server: TARGET.container.server_name };
+  return (
+    <AnatomySection id="mp-sample" title={t('st.form')} state={{ kind: 'ready' }}>
+      <div className={s.frame} role="region" aria-label={t('frame')} data-gallery="model-pick">
+        <Stack gap={3}>
+          <ModelRows
+            label={t('label.bot')}
+            rows={rows}
+            value={value}
+            onPick={setValue}
+            onMore={() => setOpen(true)}
+            under={
+              member ? (
+                <PlanSignIn member={member} target={null} realm="gallery" computer={computer.name} />
+              ) : connect ? (
+                <RowSetup key={connect.provider} connect={connect} spec={value} catalogue={cat} target={TARGET} computer={computer.name} started={false} onReady={setValue} />
+              ) : undefined
+            }
+          />
+          <Button variant="secondary" size="sm" onPress={() => setOpen(true)}>
+            {t('label.chip')}
+          </Button>
+        </Stack>
+      </div>
+      <ChatModelDrawer
+        resizeKey="gal-mp-chat"
+        overlayId="gal-mp-chat"
+        isOpen={open}
+        onOpenChange={setOpen}
+        title={t('label.chip')}
+        label={t('label.chip')}
+        computer={computer}
+        target={null}
+        realm="gallery"
+        catalogue={cat}
+        claude={null}
+        agy={null}
+        value={value}
+        stands={member ? 'signedOut' : 'unknown'}
+        signing={false}
+        onPick={setValue}
+        onReady={() => undefined}
+      />
+    </AnatomySection>
+  );
+}
+
 export default function ModelPickTab() {
   const t = useStrings(strings);
   const [param, setParam] = useSearchParam('mp');
@@ -97,12 +163,12 @@ export default function ModelPickTab() {
           ))}
         </Row>
       </AnatomySection>
-      {state === 'flat' || state === 'flatmany' ? <FlatSample key={state} state={state} /> : <Sample key={state} state={state} />}
+      {state === 'form' ? <FormSample /> : state === 'flat' || state === 'flatmany' ? <FlatSample key={state} state={state} /> : <Sample key={state} state={state} />}
     </Stack>
   );
 }
 
-function Sample({ state }: { state: Exclude<State, 'flat' | 'flatmany'> }) {
+function Sample({ state }: { state: Exclude<State, 'flat' | 'flatmany' | 'form'> }) {
   const t = useStrings(strings);
   const cat = useMemo(catalogue, []);
   const computer = useMemo(() => ({ id: ROW.id, name: t('computer'), row: ROW }), [t]);

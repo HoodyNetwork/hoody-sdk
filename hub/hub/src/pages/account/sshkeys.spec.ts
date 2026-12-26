@@ -61,8 +61,8 @@ for (const c of cases) {
             texts.push({ text: n.textContent.trim(), box: new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top)) });
           }
           const overlaps = btn ? texts.filter((t) => t.box.width > 0 && hit(t.box, btn)).map((t) => t.text) : [];
-          // The note holding a fixture comment (the computer's name is a bdi too, so pick by the comment's text).
-          const note = [...row.querySelectorAll('bdi')].find((e) => comments.includes(e.textContent ?? ''))?.parentElement;
+          // The note holding a fixture comment: the innermost element with exactly its text (the note's own box holds the words).
+          const note = [...row.querySelectorAll('*')].find((e) => e.childElementCount === 0 && comments.includes(e.textContent ?? ''));
           const nb = note?.getBoundingClientRect();
           const rb = row.getBoundingClientRect();
           return {
@@ -86,16 +86,18 @@ for (const c of cases) {
           c.touch ? { ellipsis: 'ellipsis', wrap: 'normal', oneLine: text !== LONG, inside: true } : { ellipsis: 'ellipsis', wrap: 'nowrap', oneLine: true, inside: true },
         );
       }
-      // No clipping ancestor (the phone list's one-line field, a cell) hides any part of a comment, unfocused or while the
-      // row's button holds keyboard focus; at 390 the long one, shown whole, spans several lines.
+      // No clipping box (the note's own, the phone list's one-line field, a cell) hides any line of a comment, unfocused or
+      // while the row's button holds keyboard focus; at 390 the long one, shown whole, spans several lines.
       const clipped = () =>
         view.evaluate((root, comments) =>
-          [...root.querySelectorAll('bdi')]
-            .filter((e) => comments.includes(e.textContent ?? ''))
+          [...root.querySelectorAll('*')]
+            .filter((e) => e.childElementCount === 0 && comments.includes(e.textContent ?? ''))
             .flatMap((e) => {
-              const b = e.getBoundingClientRect();
+              const words = document.createRange();
+              words.selectNodeContents(e);
+              const b = words.getBoundingClientRect();
               const out: string[] = [];
-              for (let a = e.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+              for (let a: Element | null = e; a && a !== root.parentElement; a = a.parentElement) {
                 const cs = getComputedStyle(a);
                 if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
                 const r = a.getBoundingClientRect();
@@ -107,7 +109,7 @@ for (const c of cases) {
         );
       const longLines = () =>
         view.evaluate((root, long) => {
-          const e = [...root.querySelectorAll('bdi')].find((x) => x.textContent === long);
+          const e = [...root.querySelectorAll('*')].find((x) => x.childElementCount === 0 && x.textContent === long);
           if (!e) return 0;
           const r = document.createRange();
           r.selectNodeContents(e);
@@ -126,9 +128,9 @@ for (const c of cases) {
         // Keyboard: focus on atlas's row wraps its cut comment whole (no tooltip needed).
         const open = rowOf('atlas');
         await open.focus();
-        await expect(view.getByText('ada@laptop', { exact: true }).locator('..')).toHaveCSS('white-space', 'normal');
+        await expect(view.getByText('ada@laptop', { exact: true })).toHaveCSS('white-space', 'normal');
         await open.blur();
-        await expect(view.getByText('ada@laptop', { exact: true }).locator('..')).toHaveCSS('white-space', 'nowrap');
+        await expect(view.getByText('ada@laptop', { exact: true })).toHaveCSS('white-space', 'nowrap');
       }
       await noSideScroll(page);
     });

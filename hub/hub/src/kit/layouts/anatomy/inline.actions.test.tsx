@@ -119,6 +119,21 @@ describe('InlineActions: never folded', () => {
     expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
   });
 
+  it('a menu alone takes the label as its name; beside an action it is More actions in the named group', async () => {
+    const more = [{ id: 'discard', label: 'Discard', onAction: () => undefined }];
+    await show(() => (
+      <Region px={390}>
+        <InlineActions label="Actions for build one" actions={[]} more={more} />
+        <InlineActions label="Actions for build two" actions={[use]} more={more} />
+        <InlineActions actions={[]} more={more} />
+      </Region>
+    ));
+    expect(screen.getByRole('button', { name: 'Actions for build one' })).toHaveAttribute('aria-haspopup', 'true');
+    expect(screen.queryByRole('group', { name: 'Actions for build one' })).toBeNull();
+    expect(within(screen.getByRole('group', { name: 'Actions for build two' })).getByRole('button', { name: 'More actions' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'More actions' })).toHaveLength(2);
+  });
+
   it('a primary alone is one action: no group', async () => {
     await show(() => (
       <Region px={390}>

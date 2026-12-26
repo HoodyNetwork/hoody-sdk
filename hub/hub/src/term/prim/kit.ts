@@ -9,6 +9,9 @@ export { Scroll, type ScrollProps } from './Scroll';
 export { useBodyKeys, useMoreBelow } from './bodyKeys';
 export { Compose, type ComposeHandle, type ComposeProps } from './Compose';
 export { NoTabStops, useFocusable, useKeys, isPressKey, useFocusControl, useFocusedNode, type Focusable, type Key, type KeyHandler, type FocusControl, type FocusId } from './focus';
+// Keys and pastes seen beside the focus: an approval card's waiting letter is called off by any other key, or by a paste.
+export { useKeySeen } from './Overlay';
+export { usePasteText } from './FieldPaste';
 export { focusInk } from './FocusInk';
 export { useHoverFill } from './Hover';
 export { colourTier, type Colour, type ColourTier, type Tone } from './tokens';
@@ -26,6 +29,8 @@ export { Gutter, gutterColour, gutterText, rowGround, type GutterMark } from './
 export { StateBlock, STATE_INSET, stateColour, stateMark, type StateBlockProps, type StateTone } from './StateBlock';
 export { StatusCell, statusCells, statusMark, type StatusCellProps } from './StatusCell';
 export { Measure, type MeasureProps } from './Measure';
+// The Hoody mark in cells (BrandMark).
+export { Mark, type MarkProps } from './Mark';
 export { CardFrame, CardNest, FRAME_MIN_COLS, useCardFramed, useInCard, type CardFrameProps, type CardTone as CardFrameTone } from './CardFrame';
 // The shell's content pane on the screen (a side sheet stays inside it).
 export { usePaneRect, type PaneRect } from './paneRect';

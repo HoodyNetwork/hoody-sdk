@@ -4,7 +4,7 @@
  atlas › Models & keys
  Models & ┌──────────────────────────────────────────────────────────┐ account
  atlas use│ ! Remove the key for OpenAI?                       Esc × │
-  Default │ ──────────────────────────────────────────────────────── │
+  Default │ ──────────────────────────────────────────────────────── │›
  ━━━━━━━━━│ Anything using this account stops working. Nothing       │─────────
  ─────────│ switches to another AI by itself.                        │────────▄
           │                                                          │        █
@@ -18,7 +18,7 @@
  ── Accoun│                                   [Cancel]  [Remove key] │────────
  The AI pr└──────────────────────────────────────────────────────────┘
  / Search                                              2 accounts  [↻ Refresh]
-   Provider                   How it connects         Status
-   H Hoody AI                 Included with Hoody     ● Ready
-   O OpenAI                   Your key                ● Ready                ⋯
+   Provider                  How it connects          Status
+   H Hoody AI                Included with Hoody      ● Ready
+   O OpenAI                  Your key                 ● Ready                ⋯
  Page shortcuts paused

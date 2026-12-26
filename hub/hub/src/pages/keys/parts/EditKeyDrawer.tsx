@@ -14,7 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useHasPassword, type Change } from "../data";
 import { pageFaq } from "../faq";
-import { editBody, editDraft, editForm, guardedEdit, keptLeaves, rebaseEdit, type Body } from "../logic";
+import { editBody, editDraft, editForm, guardedEdit, keptLeaves, rebaseEdit, rebaseIps, type Body } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, Key, NewKeyForm, Realm } from "../types";
 import { KeyFields, type SetField } from "./KeyFields";
@@ -114,6 +114,11 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
           const freshForm = editForm(fresh, cat);
           setBase({ key: fresh, form: freshForm });
           setForm((cur) => rebaseEdit(before, cur, freshForm));
+          // Two address changes that cannot be put together: the form shows the key's own, and the banner says so.
+          if (!rebaseIps(before.ips, form.ips, freshForm.ips).kept) {
+            setBanner({ ...res, code: "EDIT_CHANGED_IPS" });
+            return;
+          }
         }
         setBanner(res);
       }

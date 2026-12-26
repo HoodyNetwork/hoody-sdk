@@ -275,6 +275,21 @@ export function heldFor(u: Usage | null | undefined, role: Role | undefined): bo
 export function heldEverywhere(u: Usage | null | undefined, sharedEditable: boolean): boolean {
   return heldFor(u, 'owner') && (!sharedEditable || heldFor(u, 'edit'));
 }
+/** Whose pause it is: Hoody's own stop for `everyone`, the send `pool`'s pause of newer accounts, this `account`'s own
+ *  (a hold with its reason, or a stop support set on it), or `unsure` when the answers do not tell. */
+export type Pause = 'everyone' | 'pool' | 'account' | 'unsure';
+/** Why outgoing email is paused, or undefined while it is not. The usage read answers one reason, `kill_switch`, for
+ *  the stop of everybody and for a stop of this account alone; the account's own read counts only its own, so the two
+ *  together tell them apart. A newer API names the first itself: `sending_paused_for_all`. Without
+ *  the account's read (a key limited to one realm, a failed read) nobody is told that it is their account. */
+export function pauseOf(u: Usage | null | undefined, account: MailAccount | null | undefined): Pause | undefined {
+  if (u?.sending.held !== true) return undefined;
+  const why = u.sending.reasonCode;
+  if (why === 'sending_paused_for_all') return 'everyone';
+  if (why === 'pool_low') return 'pool';
+  if (why !== 'kill_switch' || account?.held === true) return 'account';
+  return account?.active === true ? 'everyone' : 'unsure';
+}
 export function actorLimitsApply(u: Usage | null | undefined, role: Role | undefined): boolean {
   if (role === undefined || role === 'owner') return true;
   return u?.tier !== undefined && ACTOR_CHARGED_TIERS.includes(u.tier);
@@ -558,16 +573,20 @@ export function addressRows(mailboxes: readonly Mailbox[], addresses: readonly A
 }
 
 /** The verdict on a wanted address name (a mailbox, an alias or a subdomain). The API's `unavailable` is neutral (it
- *  never says whose or why) and reads as `other`, like a reason this page does not know. */
-export type NameVerdict = { readonly available: true } | { readonly available: false; readonly reason: 'reserved' | 'lookalike' | 'retired' | 'invalid' | 'other' };
-const NAME_REASONS: Readonly<Record<string, Exclude<NameVerdict, { available: true }>['reason']>> = {
-  retired_own: 'retired', protected_name: 'reserved', lookalike: 'lookalike', not_allowed: 'invalid', invalid: 'invalid',
+ *  never says whose or why) and reads as `other`, like a reason this page does not know. `too_short` comes with the
+ *  shortest length the domain takes; without that number it reads as `invalid`, whose words name both causes. */
+type NameReason = 'reserved' | 'lookalike' | 'retired' | 'invalid' | 'other';
+export type NameVerdict = { readonly available: true } | { readonly available: false; readonly reason: NameReason } | { readonly available: false; readonly reason: 'short'; readonly min: number };
+const NAME_REASONS: Readonly<Record<string, NameReason>> = {
+  retired_own: 'retired', protected_name: 'reserved', reserved: 'reserved', lookalike: 'lookalike', not_allowed: 'invalid', invalid: 'invalid', too_short: 'invalid',
 };
 export function parseAddressCheck(raw: unknown): NameVerdict | null {
   if (!isObj(raw)) return null;
   if (raw.available === true) return 'reason' in raw && raw.reason != null ? null : { available: true };
   if (raw.available !== false) return null;
   if (typeof raw.reason !== 'string') return null;
+  const min = raw.reason === 'too_short' ? num(raw.min_length) : null;
+  if (min !== null && min > 0) return { available: false, reason: 'short', min };
   return { available: false, reason: NAME_REASONS[raw.reason] ?? 'other' };
 }
 /** Whether a mailbox may send from a wanted address (the from-check read). */
@@ -818,17 +837,20 @@ function recipientStateOf(v: unknown): string | null {
   return oneOf(v, RECIPIENT_STATES) ?? (typeof v === 'string' && v !== '' ? 'other' : null);
 }
 /** The answer of a send, a reply, a forward, a cancel and the by-key read: the send and its state now (a new send is
- *  `queued` or `held`; a cancel or a later read may show any state). */
+ *  `queued` or `held`; a cancel or a later read may show any state). `unconfirmed` as in SendFound: a key sent again
+ *  much later answers the send it made, which may have failed that way by then. */
 export interface SendAnswer {
   readonly sendId: string;
   readonly state: SendState;
+  readonly unconfirmed: boolean;
 }
 export function parseSendAnswer(raw: unknown): SendAnswer | null {
   if (!isObj(raw)) return null;
   const id = str(raw.send_id);
   const state = sendStateOf(raw.state);
   if (id === null || state === null || !Array.isArray(raw.recipients)) return null;
-  return raw.recipients.every((r) => isObj(r) && recipientStateOf(r.status) !== null) ? { sendId: id, state } : null;
+  if (raw.unconfirmed !== undefined && typeof raw.unconfirmed !== 'boolean') return null;
+  return raw.recipients.every((r) => isObj(r) && recipientStateOf(r.status) !== null) ? { sendId: id, state, unconfirmed: raw.unconfirmed === true } : null;
 }
 /** The send-by-key lookup's answer `{send_id, state, unconfirmed, recipients}`: the send that key made, in whatever
  *  state it is now. `unconfirmed`: failed only because its relay never confirmed it (the relay may have delivered it). */
@@ -844,9 +866,10 @@ export function parseSendFound(raw: unknown): SendFound | null {
   if (raw.unconfirmed !== undefined && typeof raw.unconfirmed !== 'boolean') return null;
   return { sendId: id, state, unconfirmed: raw.unconfirmed === true };
 }
-/** A found send whose fate is not known: failed unconfirmed (it may have gone). Never a send that did not go: its key
- *  and its hold stay, and the draft is never given back as unsent (sending it again could deliver it twice). */
-export const sendUnknown = (f: SendFound): boolean => f.state === 'failed' && f.unconfirmed;
+/** A send whose fate is not known: failed unconfirmed (it may have gone). Never a send that did not go: its key and its
+ *  hold stay, the draft is never given back as unsent, and nothing calls it unsent or offers it to be sent again (that
+ *  could deliver it twice). */
+export const sendUnknown = (f: Pick<SendFound, 'state' | 'unconfirmed'>): boolean => f.state === 'failed' && f.unconfirmed;
 
 // ── bulk ──
 export const BATCH_ACTIONS = ['read', 'unread', 'archive', 'spam', 'not_spam', 'trash', 'restore', 'delete_forever'] as const;
@@ -1154,6 +1177,8 @@ export interface Send {
   readonly recipients: readonly SendRecipient[];
   readonly createdAt: number | null;
   readonly blockReason: string | null;
+  /** Failed only because the mail servers' answer was lost: it may have gone (`sendUnknown`). A list row does not say it. */
+  readonly unconfirmed: boolean;
 }
 export function parseSend(raw: unknown): Send | null {
   if (!isObj(raw)) return null;
@@ -1181,7 +1206,8 @@ export function parseSend(raw: unknown): Send | null {
   // A list row has no block reason; the detail read has it (null when nothing blocked).
   const createdAt = nullable(raw.created_at, secs), blockReason = nullable(raw.block_reason, str);
   if (createdAt === undefined || blockReason === undefined) return null;
-  return { id, mailboxId: mb, state, recipients: rs, createdAt, blockReason };
+  if (raw.unconfirmed !== undefined && typeof raw.unconfirmed !== 'boolean') return null;
+  return { id, mailboxId: mb, state, recipients: rs, createdAt, blockReason, unconfirmed: raw.unconfirmed === true };
 }
 /** The page's sentence key for a send's block reason (`<by>:<reason_code>`, or the bare code), or null when it has none
  *  (the reason is then shown as the API gives it). */
@@ -1787,12 +1813,14 @@ export function replySubject(s: string): string {
 export function forwardSubject(s: string): string {
   return /^fwd?:/i.test(s.trim()) ? s : `Fwd: ${s}`;
 }
-/** The local part a person may choose: letters, digits, dot, dash, underscore; 1-64; no dot at the ends or twice. A
- *  new name also has no two of dot, dash and underscore in a row ('runs'), as the API refuses such a new name. */
-export function localPartProblem(s: string): 'empty' | 'long' | 'chars' | 'runs' | null {
+/** What is wrong with a name a person may choose, each rule by its own word: a sign that is never allowed (`chars`: only
+ *  letters, digits, dot, dash and underscore), a dot, dash or underscore at the start or the end (`ends`), two of them in
+ *  a row (`runs`, as the API refuses such a new name), or the length (1 to 64). */
+export function localPartProblem(s: string): 'empty' | 'long' | 'chars' | 'ends' | 'runs' | null {
   if (s.length === 0) return 'empty';
   if (s.length > 64) return 'long';
-  if (!/^[a-z0-9](?:[a-z0-9_-]|\.(?!\.))*[a-z0-9]$|^[a-z0-9]$/.test(s)) return 'chars';
+  if (!/^[a-z0-9._-]+$/.test(s)) return 'chars';
+  if (/^[._-]|[._-]$/.test(s)) return 'ends';
   return /[._-]{2}/.test(s) ? 'runs' : null;
 }
 /** An address as the API keys it when it compares two: the ASCII spaces at its ends cut (space, tab, CR, LF) and A-Z

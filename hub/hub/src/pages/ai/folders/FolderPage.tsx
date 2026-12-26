@@ -6,7 +6,7 @@
 // Head actions: Sync with Pull and Push (Commit.tsx; shown once the status read says it is a repository), and the
 // band of the folder's last write under the head. The route is mounted by the /ai routes.
 import { computerHandle } from '@core';
-import { EmptyState, ErrorState, LinkButton, PageHeader, Skeleton, Tabs, usePathname, useSearchParam, useStrings } from '@kit';
+import { artFolder, Drawing, EmptyState, ErrorState, LinkButton, PageHeader, Skeleton, Tabs, usePathname, useSearchParam, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { ChatList } from '../parts/ChatList';
 import { useChats, type ChatsAt } from '../parts/data';
@@ -38,6 +38,7 @@ function Incomplete() {
     <section className={s.page} aria-label={t('folder.region')}>
       <EmptyState
         icon="files"
+        picture={<Drawing art={artFolder} />}
         title={t('folder.incomplete.title')}
         body={t('folder.incomplete.body')}
         action={<LinkButton size="sm" variant="primary" href={AI_HREF}>{t('folder.openAi')}</LinkButton>}
@@ -118,5 +119,5 @@ function Chats({ at, computer }: { at: FolderAt; computer: AccountComputer }) {
 
 function Pointer({ kind }: { kind: 'memory' | 'automations' }) {
   const t = useStrings(strings);
-  return <EmptyState size="sm" icon={kind === 'memory' ? 'database' : 'clock'} title={t(`folder.${kind}.title`)} body={t(`folder.${kind}.body`)} />;
+  return <EmptyState size="sm" icon={kind === 'memory' ? 'database' : 'workflow'} title={t(`folder.${kind}.title`)} body={t(`folder.${kind}.body`)} />;
 }

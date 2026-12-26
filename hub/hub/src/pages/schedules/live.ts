@@ -3,11 +3,12 @@
 // the agent are read only when the overview says they run. A source that fails answers its own state, never
 // blocks the others. `call` and `version` are injected so the load is testable without a core session.
 import { agent, type Rec, recordOrEmpty } from '@core';
-import { agentSignedOut } from '@kit';
+import { agentLogin } from '@kit';
+import { onceState, onceTimer, type OnceState } from '@kit/pure';
 import type { Caps, RawCronEntry, RawCronRun, RawCurl, RawExec, RawHandLine, RawLoop, RawSchedules, Source, SourceState } from './logic';
 
-export type Call = (name: ReadName, input?: { query?: Record<string, string | number>; params?: Record<string, string> }) => Promise<unknown>;
-export type ReadName = 'overview' | 'health' | 'info' | 'entries' | 'userEntries' | 'runs' | 'execList' | 'curlList' | 'loops';
+export type Call = (name: ReadName, input?: { query?: Record<string, string | number>; params?: { user?: string; parts?: readonly string[] } }) => Promise<unknown>;
+export type ReadName = 'overview' | 'health' | 'info' | 'entries' | 'userEntries' | 'runs' | 'execList' | 'curlList' | 'curlSaved' | 'loops' | 'once';
 
 const PAGE = 200;
 const USERS = ['user', 'root'] as const;
@@ -48,7 +49,7 @@ function progState(programs: Prog[] | null, name: string): ProgState {
 }
 
 /** `info`: the cron kit's info read, sent at most once per load (loadSchedules shares it for the computer's UTC offset). */
-async function cronSource(call: Call, info: () => Promise<unknown>): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
+async function cronSource(call: Call, info: () => Promise<unknown>, once: (items: RawCronEntry[]) => Promise<void>): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
   const out = { ...empty<RawCronEntry>('ok'), hand: [] as RawHandLine[], caps: {} as Caps };
   try {
     await call('health');
@@ -158,8 +159,52 @@ async function cronSource(call: Call, info: () => Promise<unknown>): Promise<Sou
     return (mine[0] as unknown as RawCronRun | undefined) ?? null;
   };
   const items = managed.map((e) => ({ ...e, last_run: lastOf(e) ?? (e.last_run as RawCronRun | null | undefined) ?? null })) as unknown as RawCronEntry[];
+  await once(items);
   const hand = jobs.map((j, i) => ({ user: String(j.user), line: Number(j.line) || i + 1, schedule: String(j.schedule), schedule_human: typeof j.schedule_human === 'string' ? j.schedule_human : undefined, command: String(j.command) }));
   return { state: 'ok', complete: full && !hidden && !unreadable, items, hand, caps };
+}
+
+/** How many timers' files are asked for at the same time. */
+const ONCE_AT_A_TIME = 4;
+/** How long the list waits for them, in ms. What answers later settles in its row. */
+const ONCE_WAIT_MS = 1000;
+/** What the one-time timers' files said last, by timer: null is a file that could not be read or says nothing the page can use. */
+export type OnceKnown = Map<string, OnceState | null>;
+
+/** How each one-time timer whose time has come stands, from the file its script keeps in the timer's folder. Before its time there is
+ *  nothing to read, and one that is over is not read again. Its time has also come when its entry ran after it: the reader's clock may be
+ *  slow. Until a file answers, its row says what it said last. A file that cannot be read leaves the entry without a word about its end;
+ *  it never fails the list, nor keeps the others from being read. A files program that gives no answer is not asked for the rest.
+ *  `got`: after each answer. */
+async function onceStates(call: Call, items: RawCronEntry[], now: number, known: OnceKnown, got: () => void): Promise<void> {
+  const come = (e: RawCronEntry, at: number): boolean => at <= now || Date.parse(e.last_run?.finished_at ?? '') >= at;
+  const due = items.flatMap((e) => { const o = onceTimer(e); return o && come(e, o.due) ? [{ e, o, key: `${o.due} ${o.dir}` }] : []; });
+  for (const { e, key } of due) if (known.has(key)) e.once = known.get(key)!;
+  const open = due.filter(({ e }) => (e.once?.k ?? 'waiting') === 'waiting').values();
+  let silent = false;
+  const some = async (): Promise<void> => {
+    for (const { e, o, key } of open) {
+      const file = silent ? null : await call('once', { params: { parts: [...o.dir.slice(1).split('/'), 'once.json'] } }).catch((x: unknown) => {
+        const none = soft(null)(x);
+        // No answer at all, or one that says the program is down. Any other is about this one file.
+        const code = status(x) ?? 0;
+        silent ||= code === 0 || code >= 500;
+        return none;
+      });
+      e.once = onceState(file, o.due);
+      known.set(key, e.once);
+      got();
+    }
+  };
+  await Promise.all(Array.from({ length: ONCE_AT_A_TIME }, some));
+}
+
+/** Waits for `work`, `ms` at the longest. A failure after that is the caller's no more. */
+function atMost(work: Promise<void>, ms: number): Promise<void> {
+  return new Promise((done, fail) => {
+    const t = setTimeout(done, ms);
+    work.then(done, fail).finally(() => clearTimeout(t));
+  });
 }
 
 /** A page's rows as the walk compares them: each row's user, id and line, in order. */
@@ -184,9 +229,27 @@ async function execSource(call: Call): Promise<Source<RawExec>> {
   }
 }
 
+/** How many web requests are saved in a Curl that stands still, from its own folder (a file per schedule): 0 when it was
+ *  never used (it makes the folder at its first start), null when the folder could not be read. */
+async function curlSaved(call: Call): Promise<number | null> {
+  try {
+    const l = recordOrEmpty(await call('curlSaved'));
+    if (!Array.isArray(l.entries)) return null;
+    return arr(l.entries).filter((x) => typeof x.name === 'string' && x.name.endsWith('.json') && RE_UUID.test(x.name.slice(0, -5))).length;
+  } catch (e) {
+    if (stale(e)) throw e;
+    return status(e) === 404 ? 0 : null;
+  }
+}
+
 async function curlSource(call: Call, st: ProgState): Promise<Source<RawCurl>> {
   if (st === 'absent') return empty('absent', true);
-  if (st !== 'running') return empty(st === 'stopped' ? 'stopped' : 'not_checked');
+  if (st === 'stopped') {
+    // It starts by itself on its first use, so standing still is no fault: only saved schedules are missing here.
+    const saved = await curlSaved(call);
+    return saved ? { ...empty('stopped'), saved } : empty('stopped', saved === 0);
+  }
+  if (st !== 'running') return empty('not_checked');
   try {
     const l = recordOrEmpty(await call('curlList'));
     if (!Array.isArray(l.items)) return empty('failed');
@@ -214,12 +277,14 @@ async function loopSource(call: Call, version: () => Promise<{ supported: readon
     return { state: 'ok', complete: l.whole, items: l.rows as unknown as RawLoop[], caps };
   } catch (e) {
     if (stale(e)) throw e;
-    return { ...empty(agentSignedOut(e) ? 'signed_out' : priv(e) ? 'private' : 'failed'), caps };
+    const login = agentLogin(e);
+    return { ...empty(login === 'signedOut' ? 'signed_out' : login === 'unsure' ? 'sign_in_unsure' : priv(e) ? 'private' : 'failed'), caps };
   }
 }
 
-/** Reads every source of the selected computer. `utcOffset` comes from the cron kit's info when it names one. */
-export async function loadSchedules(call: Call, version: () => Promise<{ supported: readonly string[] }>, now: () => number = Date.now): Promise<RawSchedules> {
+/** Reads every source of the selected computer. `utcOffset` comes from the cron kit's info when it names one. `once.known`: what the one-time
+ *  timers' files said, kept from read to read; `once.late`: the list again, each time such a file answered after the list was given. */
+export async function loadSchedules(call: Call, version: () => Promise<{ supported: readonly string[] }>, now: () => number = Date.now, once: { known?: OnceKnown; late?: (raw: RawSchedules) => void } = {}): Promise<RawSchedules> {
   let programs: Prog[] | null = null;
   let running = 0;
   try {
@@ -235,12 +300,17 @@ export async function loadSchedules(call: Call, version: () => Promise<{ support
   // source never got that far.
   let infoRead: Promise<unknown> | null = null;
   const info = (): Promise<unknown> => (infoRead ??= call('info'));
+  // The time once per load: a timer that falls due while it runs is still to come in all of it, never due with its file not asked for.
+  const at = now();
+  let given: RawSchedules | null = null;
+  const got = (): void => { if (given) once.late?.({ ...given, cron: { ...given.cron, items: given.cron.items.map((e) => ({ ...e })) } }); };
   const [cron, exec, curl, loop] = await Promise.all([
-    cronSource(call, info),
+    cronSource(call, info, (items) => atMost(onceStates(call, items, at, once.known ?? new Map(), got), ONCE_WAIT_MS)),
     execSource(call),
     curlSource(call, progState(programs, 'hoody-curl')),
     loopSource(call, version, progState(programs, 'hoody-agent')),
   ]);
   const off = await info().then((i) => recordOrEmpty(i).utc_offset_seconds, soft(null));
-  return { now: now(), utcOffset: typeof off === 'number' ? off : null, cron, exec, curl, loop, programsRunning: running };
+  given = { now: at, utcOffset: typeof off === 'number' ? off : null, cron, exec, curl, loop, programsRunning: running };
+  return given;
 }

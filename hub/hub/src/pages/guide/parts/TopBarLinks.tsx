@@ -21,13 +21,13 @@ export default function TopBarLinks() {
   const api = usePageLink('api');
   const file = hubFileUrl();
   const items: MenuList = [
-    { id: 'skills', label: t('top.skills'), description: t('top.skills.desc'), icon: 'hoody-docs', onAction: () => go(links.section('skills')) },
-    { id: 'sdk', label: t('top.sdk'), description: t('top.sdk.desc'), icon: 'github', onAction: () => openOutside(SDK_REPO) },
-    ...(api ? [{ id: 'api', label: t('top.api'), description: t('top.api.desc'), icon: 'hoody-code' as const, onAction: () => followPageLink(api, go) }] : []),
-    { id: 'install', label: t('top.install'), description: t('top.install.desc'), icon: 'download', onAction: () => openOutside(installUrl()) },
+    { id: 'skills', label: t('top.skills'), description: t('top.skills.desc'), icon: 'skill', onAction: () => go(links.section('skills')) },
+    { id: 'sdk', label: t('top.sdk'), description: t('top.sdk.desc'), icon: 'github', external: true, onAction: () => openOutside(SDK_REPO) },
+    ...(api ? [{ id: 'api', label: t('top.api'), description: t('top.api.desc'), icon: 'hoody-api' as const, onAction: () => followPageLink(api, go) }] : []),
+    { id: 'install', label: t('top.install'), description: t('top.install.desc'), icon: 'download', external: true, onAction: () => openOutside(installUrl()) },
     ...(file ? [{ id: 'file', label: t('top.file'), description: t('top.file.desc'), icon: 'file-code' as const, onAction: () => saveHubFile(file) }] : []),
     '-',
-    { id: 'docs', label: t('top.docs'), description: t('top.docs.desc'), icon: 'guide', onAction: () => openOutside(DOCS) },
+    { id: 'docs', label: t('top.docs'), description: t('top.docs.desc'), icon: 'book', external: true, onAction: () => openOutside(DOCS) },
   ];
   return (
     <ActionMenu

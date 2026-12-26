@@ -35,6 +35,8 @@ describe('wizard flow: the footer band is padded as the step card', () => {
     // The edge line draws one radius for all corners: this card shows its own border instead, in the same colour.
     expect(above).toContain('border-color: var(--card-edge);');
     expect(rule('.wizardBody:has(+ .flowFooter) > .panel:last-child > [data-card-edge],\n.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child > [data-card-edge]')).toContain('display: none;');
+    // A table that ends the card: its last row rounds by --flush-end-r, which is none here either.
+    expect(rule('.wizardBody:has(+ .flowFooter) > .panel:last-child > .flush:last-child,\n.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child > .flush:last-child')).toContain('--flush-end-r: 0px;');
   });
 
   it('on a phone the word of Back takes no room, so its arrow stands in the middle of a full touch target', () => {

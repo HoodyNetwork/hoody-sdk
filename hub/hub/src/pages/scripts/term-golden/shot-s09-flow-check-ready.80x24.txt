@@ -8,9 +8,9 @@
  it.                                                                          █
  The check                                                                    █
  No problems found in the code.                                               █
-                                                                              ▀
- Where it answers
- At               /notes
+                                                                              █
+ Where it answers                                                             █
+ At               /notes                                                      ▀
  On               atlas
  Runs             Only when its address is called
  Who can call it  Anyone with the address (no key)

@@ -1,5 +1,5 @@
 // New workflow: the drawer opens on asking the assistant to write it (NewAsk.tsx); the form below is the other side. One
-// switch at the top, Write it | Ask the agent, moves between them, and each side keeps what was typed. A side whose send is
+// switch at the top, Ask an agent | Write it myself, moves between them, and each side keeps what was typed. A side whose send is
 // on its way or unresolved holds the switch (a Create out; a start the asking side holds). Make a copy… opens on the form.
 // The form creates one workflow on the computer shown, from a blank
 // definition or a copy of a listed one. The send and its record are createAttempts.ts's (one PUT per Create, never sent
@@ -16,7 +16,7 @@ import { capture, useCore, type Ctx } from '@core';
 import {
   Band, Button, CodeEditor, ConfirmDialog, Drawer, EntityPicker, Outcome, RadioGroup, ReasonButton, SegmentedControl, Stack, TextButton, TextField, useStrings,
 } from '@kit';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { nameProblem, nameTaken, type CheckResult } from './create';
 import { checkAgain, createAttempts as defaultStore, scopeOf, sendCreate, type CreateAttempt, type CreateAttempts } from './createAttempts';
 import { AskBody, AskPrimary, useNewAsk } from './NewAsk';
@@ -78,7 +78,8 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
   const [blankStart] = useState(() => blankDefinition(t('new.blankSummary')));
   const [blank, setBlank] = useState(blankStart);
   const [pick, setPick] = useState<string | undefined>(copyOf);
-  const [copy, setCopy] = useState('');
+  /** The copies read while the drawer is open, by workflow name: the text as read, and as it stands now. */
+  const [copies, setCopies] = useState<ReadonlyMap<string, { start: string; text: string }>>(new Map());
   const [read, setRead] = useState<CopyRead>({ phase: 'idle' });
   const [mine, setMine] = useState<CreateAttempt | null>(null);
   const [sending, setSending] = useState(false);
@@ -87,12 +88,13 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
   const [retry, setRetry] = useState(0);
   const reads = useRef(0);
   const out = useRef(false);
-  // What the person typed on the source side: a name, a changed blank, another workflow to copy.
-  const formWords = name !== '' || blank !== blankStart || pick !== copyOf;
+  // What the person typed on the source side: a name, a changed blank, another workflow to copy, a changed copy.
+  const formWords = name !== '' || blank !== blankStart || pick !== copyOf || [...copies.values()].some((x) => x.text !== x.start);
   const ask = useNewAsk({ computer, at: moved ? null : opened.at, stay: mode === 'source', formWords, onLeave: onClose });
 
   // A copy reads its source once per pick (or Try again). Every change of pick or Start from retires the read out, so
-  // only the read of the pick shown now can fill the editor; a cleared pick leaves nothing to create from.
+  // only the read of the pick shown now can fill the editor; a cleared pick leaves nothing to create from. A copy the person
+  // changed stays as they left it when the same workflow is read again (Blank and back, another workflow and back).
   useEffect(() => {
     const n = ++reads.current;
     if (from !== 'copy' || !pick) { setRead({ phase: 'idle' }); return; }
@@ -102,24 +104,37 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
     void (makeApi ?? workflowCreateApi)(pick, r, c).get().then((s) => {
       if (n !== reads.current) return;
       const doc = s.ok ? sourceOf(s.body) : null;
-      if (doc) { setCopy(doc.content); setRead({ phase: 'read', of: pick }); } else setRead({ phase: 'failed', of: pick, error: s.ok ? null : s.err });
+      if (!doc) return setRead({ phase: 'failed', of: pick, error: s.ok ? null : s.err });
+      setCopies((cur) => {
+        const had = cur.get(pick);
+        return had && had.text !== had.start ? cur : new Map(cur).set(pick, { start: doc.content, text: doc.content });
+      });
+      setRead({ phase: 'read', of: pick });
     });
     // moved: here() reads the context shown now, so a change of it re-runs the read.
   }, [from, pick, retry, r, makeApi, here, moved]);
 
-  const text = from === 'blank' ? blank : read.phase === 'read' && read.of === pick ? copy : null;
+  const text = from === 'blank' ? blank : read.phase === 'read' && read.of === pick ? copies.get(read.of)?.text ?? null : null;
+  const changeCopy = (v: string) => {
+    if (pick) setCopies((cur) => new Map(cur).set(pick, { start: cur.get(pick)?.start ?? '', text: v }));
+  };
   const def = text === null ? null : definitionOf(text);
   const problem = nameProblem(name);
   const taken = listed ? nameTaken(name, listed.map((w) => w.name)) : null;
   const heldName = scope && name ? store.get(`${scope}|${name}`) : undefined;
   const live = mine && store.get(mine.key) === mine ? mine : null;
   const busy = sending || live?.phase === 'sending';
+  /** The name and the definition as they stand in the form, and as they stood at the last Create. */
+  const typed = useRef('');
+  useLayoutEffect(() => { typed.current = `${name}\n${text ?? ''}`; });
+  const created = useRef('');
 
   const create = async () => {
     if (!def || !('def' in def) || problem || taken || heldName || busy || out.current) return;
     const c = here();
     if (!c) return;
     out.current = true;
+    created.current = typed.current;
     setSending(true);
     try {
       const res = await sendCreate(store, name, r, def.def, makeApi ? { ctx: c, makeApi } : { ctx: c });
@@ -140,7 +155,10 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
       const res = await checkAgain(store, a, { ...(makeApi ? { makeApi } : {}), ...(realm ? { realm } : {}) });
       if (res.k === 'ended') return;
       setChecked(res);
-      if (res.k === 'created') { refreshWorkflows(); onCreated(a.name); }
+      if (res.k !== 'created') return;
+      refreshWorkflows();
+      // Written on since the Create: the drawer stays with what is typed now, and offers Open it.
+      if (typed.current === created.current) onCreated(a.name);
     } finally {
       setChecking(false);
     }
@@ -161,8 +179,9 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
     </Button>
   );
   const problems = def && 'problem' in def ? definitionProblems(t, def) : undefined;
-  // This drawer's Create was refused because the name is on the computer: offer that workflow beside Create.
-  const existing = !moved && mode === 'source' && mine && !live && mine.phase !== 'done' && mine.outcome?.k === 'exists' ? mine.name : null;
+  // This drawer's Create was refused because the name is on the computer, or Check again found its workflow after the person wrote
+  // on: offer that workflow beside Create.
+  const existing = !moved && mode === 'source' && mine && !live && (mine.phase === 'done' || mine.outcome?.k === 'exists') ? mine.name : null;
 
   return (
     <Drawer
@@ -170,7 +189,7 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
       onOpenChange={(o) => !o && onClose()}
       title={t('new.title')}
       subtitle={t('new.subtitle', { computer })}
-      size="lg"
+      size="md"
       resizeKey="ai-workflow-new"
       overlayId="ai-workflow-new"
       busy={busy}
@@ -187,8 +206,8 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
           value={mode}
           onChange={setMode}
           items={[
-            { id: 'source', label: t('new.mode.write'), isDisabled: mode === 'ask' && ask.busy },
             { id: 'ask', label: t('new.mode.ask'), isDisabled: mode === 'source' && busy },
+            { id: 'source', label: t('new.mode.write'), isDisabled: mode === 'ask' && ask.busy },
           ]}
         />
         {mode === 'ask' ? <AskBody ask={ask} computer={computer} moved={moved} /> : <Stack gap={4}>
@@ -198,6 +217,7 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
           {!moved && <HeldCreates computer={computer} realm={r} store={store} makeApi={makeApi} onCreated={(n) => { if (n === mine?.name) onCreated(n); }} skip={live?.phase === 'unknown' ? live : null} />}
           <TextField
             label={t('new.name')}
+            placeholder={t('new.nameEx')}
             value={name}
             onChange={setName}
             isDisabled={busy}
@@ -232,7 +252,7 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
               label={t('new.definition')}
               value={text}
               readOnly={busy}
-              onChange={from === 'blank' ? setBlank : setCopy}
+              onChange={from === 'blank' ? setBlank : changeCopy}
               rows={14}
               problems={problems}
             />

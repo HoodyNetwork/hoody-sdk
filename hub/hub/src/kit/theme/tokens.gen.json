@@ -1,6 +1,6 @@
 {
   "generated": "by hub/scripts/theme-gen.ts from kit/tokens.css and kit/theme/recipes.ts; regenerate with HUB_THEME_REGEN=1 bun run hub:vitest hub/src/kit/theme/tokens.gen.test.ts, never edit by hand",
-  "hash": "72780e16",
+  "hash": "d2829d79",
   "hoodySeeds": {
     "v": 1,
     "colours": {
@@ -150,6 +150,7 @@
       "--hx-acc-soft-lt": "#f2ff8e",
       "--hx-acc-soft": "var(--hx-acc-soft-lt)",
       "--hx-acc-edge": "#b4be26",
+      "--hx-chart-acc": "oklch(from var(--hx-acc) 62% c h)",
       "--hx-acc-ink": "#101010",
       "--hx-acc-text-on": "#101010",
       "--hx-acc-hover": "#e4f50a",
@@ -601,6 +602,7 @@
       "--field-time-w": "calc(var(--sp-10) + var(--sp-7))",
       "--field-hex-w": "10ch",
       "--field-textarea-min-h": "80px",
+      "--star-count-w": "3ch",
       "--btn-h": "var(--ctl-h)",
       "--btn-h-sm": "var(--ctl-h-compact)",
       "--btn-cut": "9px",
@@ -764,6 +766,7 @@
       "--hx-acc-soft-lt": "#f2ff8e",
       "--hx-acc-soft": "#363912",
       "--hx-acc-edge": "#b4be26",
+      "--hx-chart-acc": "oklch(from var(--hx-acc) 62% c h)",
       "--hx-acc-ink": "#101010",
       "--hx-acc-text-on": "#101010",
       "--hx-acc-hover": "#e4f50a",
@@ -1215,6 +1218,7 @@
       "--field-time-w": "calc(var(--sp-10) + var(--sp-7))",
       "--field-hex-w": "10ch",
       "--field-textarea-min-h": "80px",
+      "--star-count-w": "3ch",
       "--btn-h": "var(--ctl-h)",
       "--btn-h-sm": "var(--ctl-h-compact)",
       "--btn-cut": "9px",

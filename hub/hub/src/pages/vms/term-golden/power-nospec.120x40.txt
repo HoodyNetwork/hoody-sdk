@@ -30,11 +30,11 @@ Account                │  ─────────────────�
  Keys and tokens       │  KVM is on for this computer.                                                                █
  API                   │                                                                                              █
  Notifications      26 │                                                                                              █
- Account               │  Room for VMs                                                                                ▀
-                       │  Server               Bare metal                 Running VMs          ██░░░░░░░░ 3 of 16
- + Rent servers        │  Memory for VMs       7.8 GB of 16 GB in use     VM CPUs in use       ██░░░░░░░░ 8 of 64
- Guide                 │  Largest VM to start  8 GB                       Free disk            410 GB
- Support             2 │
-                       │
+ Account               │  Room for VMs                                                                                █
+                       │  Server               Bare metal                 Running VMs          ██░░░░░░░░ 3 of 16     █
+ + Rent servers        │  Memory for VMs       7.8 GB of 16 GB in use     VM CPUs in use       ██░░░░░░░░ 8 of 64     █
+ Guide                 │  Largest VM to start  8 GB                       Free disk            410 GB                 █
+ Support             2 │                                                                                              █
+                       │                                                                                              █
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -21,13 +21,13 @@ On atlas ▾             │    4100             hoody-notes      Web         Op
                        │  is included.                                                                                █
                        │  │ i No new addresses are possible right now. Try again later.                               █
                        │    Address                             Opens                                     State       █
-                       │    corner-bakery.link.example          node, port 3000                           ● Off      ⋯▀
-                       │                                        Addresses on link.example are switched
-                       │                                        off by Hoody for now.
-Account                │    still-river-falcon-42.link.example  node, port 8001                           ● Off      ⋯
- Plans & Billing       │                                        Addresses on link.example are switched
- Referrals             │                                        off by Hoody for now.
- Keys and tokens       │    team-dashboard.link.example         App on port 8443                          ● Off      ⋯
+                       │    corner-bakery.link.example          node, port 3000                           ● Off      ⋯█
+                       │                                        Addresses on link.example are switched                █
+                       │                                        off by Hoody for now.                                 █
+Account                │    still-river-falcon-42.link.example  node, port 8001                           ● Off      ⋯█
+ Plans & Billing       │                                        Addresses on link.example are switched                █
+ Referrals             │                                        off by Hoody for now.                                 █
+ Keys and tokens       │    team-dashboard.link.example         App on port 8443                          ● Off      ⋯▀
  API                   │                                        Addresses on link.example are switched
  Notifications      26 │                                        off by Hoody for now. A move to another
  Account               │                                        computer is still under way.

@@ -442,7 +442,11 @@ export function startLockReceiver(): () => void {
 /** Reports whether the app is locked. */
 export function isLocked(): boolean { return locked; }
 
-/** Subscribe to lock/unlock (synchronous: the host sets the body attribute in the listener). */
+/** Moves at every lock of this tab, also one that finds it locked already (left again, a lock message); an unlock or a
+ *  changed record (another tab's try) does not move it. Compare it in an onLockChange listener to act on locks only. */
+export function lockCount(): number { return tabGen; }
+
+/** Subscribe to lock/unlock and to a changed record (synchronous: the host sets the body attribute in the listener). */
 export function onLockChange(l: () => void): () => void {
   listeners.add(l);
   return () => { listeners.delete(l); };

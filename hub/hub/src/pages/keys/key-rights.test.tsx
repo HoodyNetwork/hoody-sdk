@@ -43,8 +43,8 @@ describe("keys: rights by area", () => {
     expect(access(plus as never, cat)).toMatchObject({ full: true, beyond: 1 });
     // no named template grants it
     for (const t of cat.templates) expect(t.rights).not.toContain(D);
-    // Full's help says it stays out
-    expect(strings["nk.fullBilling"]).toMatch(/billing details stay hidden/);
+    // Choose rights, where it can be ticked, says it stays hidden otherwise
+    expect(strings["nk.fullHidden"]).toMatch(/billing details stay hidden/);
   });
 
   it("heldGroups keeps catalogue order, leaves out areas held not at all, and counts each area's size", () => {

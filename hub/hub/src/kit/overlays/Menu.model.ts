@@ -19,6 +19,9 @@ export interface MenuAction {
   opens?: boolean;
   /** What it does, one short line under the label, enabled or not; a disabled item's `disabledReason` takes its place. */
   description?: string;
+  /** It opens a new tab: the row ends with the outside mark, and its description is read with those words. For an item
+   *  with a `description` (the words have no other place). */
+  external?: boolean;
   /** Why it is disabled, one short line under the label ("Stop it first"). */
   disabledReason?: string;
   /** Copy this text instead of acting: the item confirms inline ("Copied"), then the menu closes. */

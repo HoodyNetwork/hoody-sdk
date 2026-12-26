@@ -18,19 +18,23 @@
 //   an account change, and kept when a read brings the account's value.
 // - Signed-in pages read the value back (GET) on focus and when the network returns: one read in flight, at least
 //   READ_GAP_MS apart. Token pages re-read through /auth/me (core/lifecycle.ts rereadReadyTheme).
+// - With __HUB_DESIGNER__ a pick can also be one of the person's own themes (`own:<id>`). Where the API holds no theme at
+//   all (the value is the vault list's, `kept: 'only'`), a signed-in page writes the pick to that list (core/hubThemes.ts)
+//   and reads it back there: the same rows, the same outcomes. A token session writes neither.
 import { useSyncExternalStore } from 'react';
+import { hubThemes, onHubThemes, refreshHubThemes, startUsingTheme, switchKeptTheme } from '@core/hubThemes';
 import { api, type HubError } from '@core/api';
 import { capture, tokenSession, type Ctx } from '@core/ctx';
 import { defineRoute } from '@core/routes';
 import { hostEnv } from '@core/host-env';
-import { onReadyTheme, parseReadyTheme, projectReadyTheme, seenReadyThemeRev, type ReadyTheme, type ReadyThemeEvent } from '@core/hubReadyTheme';
+import { onReadyTheme, ownIdOf, parseReadyTheme, projectReadyTheme, seenReadyThemeRev, themeWordOf, type ReadyThemeEvent, type ReadyThemeValue, type ThemeWord } from '@core/hubReadyTheme';
 import { onTeardown } from '@core/shell';
 import { pageOnlyReadyTheme, recordedReadyTheme, setPageOnlyReadyTheme } from './readyTheme';
 import { endResetLoad, isResetLoad } from './resetLoad';
 
 export type SwitchVia = 'settings' | 'welcome' | 'undo' | 'designer';
 type Answer = { data?: { ready?: unknown; rev?: unknown } };
-type PutBody = { ready: ReadyTheme; via: SwitchVia; expected_rev: number };
+type PutBody = { ready: ThemeWord; via: SwitchVia; expected_rev: number };
 
 export const readyThemeRoute = defineRoute<Answer>({ method: 'GET', path: '/users/me/hub-ready-theme', scope: 'base' });
 export const readyThemePutRoute = defineRoute<Answer, PutBody>({
@@ -44,12 +48,13 @@ export const readyThemePutRoute = defineRoute<Answer, PutBody>({
 
 /** The status row under the Theme rows (the only theme feedback; no toasts). */
 export type SwitchRow =
-  | { kind: 'undo'; to: ReadyTheme; rev: number } // "Undo theme change": back to `to` (rev: the one this tab produced)
-  | { kind: 'undoLocal'; to: ReadyTheme | null } // the same for a page-only choice (null: no page-only choice before)
-  | { kind: 'changed'; want: ReadyTheme } // "Changed on another device · Use X"
-  | { kind: 'reconnect'; want: ReadyTheme } // "Reconnect to switch"
-  | { kind: 'unconfirmed'; want: ReadyTheme } // "Couldn't confirm · Check again"
-  | { kind: 'pageOnlyOffer'; want: ReadyTheme }; // "Use X on this page only"
+  | { kind: 'undo'; to: ThemeWord; rev: number } // "Undo theme change": back to `to` (rev: the one this tab produced)
+  | { kind: 'undoKept'; to: ThemeWord; from: ThemeWord } // the same for a pick in the vault's list (`from`: that pick)
+  | { kind: 'undoLocal'; to: ThemeWord | null } // the same for a page-only choice (null: no page-only choice before)
+  | { kind: 'changed'; want: ThemeWord } // "Changed on another device · Use X"
+  | { kind: 'reconnect'; want: ThemeWord } // "Reconnect to switch"
+  | { kind: 'unconfirmed'; want: ThemeWord } // "Couldn't confirm · Check again"
+  | { kind: 'pageOnlyOffer'; want: ThemeWord }; // "Use X on this page only"
 
 export interface SwitchState {
   /** A PUT (or its read back) is out: "Switching…", the Theme rows disabled. */
@@ -88,8 +93,17 @@ const offline = () => typeof navigator !== 'undefined' && navigator.onLine === f
  * /auth/me carried the value. An answer without it is an API that has no ready-made theme yet: nothing is sent to it.
  */
 export function canWriteReadyTheme(): boolean {
+  return mayWrite((v) => v.kept !== 'only');
+}
+/** Whether a pick goes to the vault's list: the API holds no theme, and the list can be written. */
+export function canKeepPick(): boolean {
+  return __HUB_DESIGNER__ && mayWrite((v) => v.kept === 'only') && ['none', 'ready', 'failed'].includes(hubThemes().s);
+}
+/** Whether a pick holds on all the person's devices (else it is this page's only). */
+const picksEverywhere = (): boolean => canWriteReadyTheme() || canKeepPick();
+function mayWrite(where: (v: ReadyThemeValue) => boolean): boolean {
   const e = recordedReadyTheme();
-  if (!e || e.read.kind !== 'value') return false;
+  if (!e || e.read.kind !== 'value' || !where(e.read)) return false;
   try {
     const account = capture(null).account;
     return !tokenSession() && !!account && e.account === account;
@@ -100,17 +114,17 @@ export function canWriteReadyTheme(): boolean {
 
 /** The account's value this page knows: the recorded projection's, else Full. `holds`: the theme the account really
  *  holds (null: one this Hub does not know, drawn as Full). */
-function accountValue(): { account: string | null; ready: ReadyTheme; holds: ReadyTheme | null; rev: number } {
+function accountValue(): { account: string | null; ready: ThemeWord; holds: ThemeWord | null; rev: number } {
   const e = recordedReadyTheme();
   const v = e?.read.kind === 'value' ? e.read : null;
   const account = e?.account ?? capture(null).account ?? null;
   const seen = account ? seenReadyThemeRev(account) : null;
-  const ready = v ? v.ready : 'full';
-  return { account, ready, holds: v?.unknown ? null : ready, rev: seen ?? (v ? v.rev : 0) };
+  const holds = v ? themeWordOf(v) : 'full';
+  return { account, ready: holds ?? 'full', holds, rev: seen ?? (v ? v.rev : 0) };
 }
 
 /** What this page draws now (page-only first). */
-export const drawnReady = (): ReadyTheme => pageOnlyReadyTheme() ?? accountValue().ready;
+export const drawnReady = (): ThemeWord => pageOnlyReadyTheme() ?? accountValue().ready;
 
 // The context the theme's own calls run in: account-wide bookkeeping whose unknown outcome this module reads back, so
 // core never shows the pending notice for it (not at a realm switch, not at sign-out).
@@ -156,6 +170,7 @@ const endShare = () => {
  * and a teardown end the sharing (endShare), so an unknown outcome is always read after its PUT.
  */
 function readBack(account: string): Promise<boolean> {
+  if (__HUB_DESIGNER__ && canKeepPick()) return refreshHubThemes().then(() => ['none', 'ready'].includes(hubThemes().s));
   if (shared) return shared;
   const mine = readValue(account).finally(() => {
     if (shared === mine) endShare();
@@ -189,7 +204,7 @@ function whenOnline(fn: () => void) {
 
 /** After an unknown outcome: read back now (or when the network returns); the pick there applies. A read that gave no
  *  answer is tried again each time the network returns. */
-async function settleUnknown(n: number, account: string, want: ReadyTheme): Promise<void> {
+async function settleUnknown(n: number, account: string, want: ThemeWord): Promise<void> {
   const again = () =>
     whenOnline(() => {
       if (n === op) void settleUnknown(n, account, want);
@@ -211,7 +226,7 @@ async function settleUnknown(n: number, account: string, want: ReadyTheme): Prom
 }
 
 /** One conditional PUT. `undoTo`: the account's value before it, offered by the Undo row (null: no Undo row). */
-async function put(want: ReadyTheme, via: SwitchVia, expected: number, undoTo: ReadyTheme | null): Promise<void> {
+async function put(want: ThemeWord, via: SwitchVia, expected: number, undoTo: ThemeWord | null): Promise<void> {
   const ctx = themeCtx();
   const account = ctx.account;
   if (!account) return;
@@ -262,8 +277,30 @@ async function put(want: ReadyTheme, via: SwitchVia, expected: number, undoTo: R
   set({ busy: false, row: owned ? { kind: 'undo', to: undoTo, rev: d.rev as number } : null });
 }
 
+/** One pick in the vault's list. It is laid on the list as it is by then, so another device's change of other themes is
+ *  no conflict. `undoTo`: as put()'s. Every caller names __HUB_DESIGNER__ itself, or a Hub without it would carry the
+ *  vault's writer along (kit/theme/designer/bundle.test.ts). */
+async function putKept(want: ThemeWord, undoTo: ThemeWord | null): Promise<void> {
+  const account = capture(null).account;
+  if (!account) return;
+  const n = ++op;
+  onlineWait?.();
+  set({ busy: true, row: null });
+  const id = ownIdOf(want);
+  const r = await (id === null ? switchKeptTheme(want === 'simple' ? 'simple' : 'full') : startUsingTheme(id));
+  if (n !== op) return;
+  if (r.ok) {
+    setPageOnlyReadyTheme(null);
+    set({ busy: false, row: undoTo !== null && undoTo !== want ? { kind: 'undoKept', to: undoTo, from: want } : null });
+    return;
+  }
+  if (r.why === 'unknown') return settleUnknown(n, account, want);
+  // The list was moved again and again by another device.
+  set({ busy: false, row: r.why === 'changed' ? { kind: 'changed', want } : { kind: 'pageOnlyOffer', want } });
+}
+
 /** The account's value is another device's: the pick is there already, or "Changed on another device · Use X". */
-function conflict(want: ReadyTheme) {
+function conflict(want: ThemeWord) {
   if (accountValue().holds === want) {
     // Already so: success, with no Undo (this tab did not produce it).
     setPageOnlyReadyTheme(null);
@@ -273,10 +310,11 @@ function conflict(want: ReadyTheme) {
   set({ busy: false, row: { kind: 'changed', want } });
 }
 
-/** The person picks a ready-made theme (the Theme rows, Welcome's confirm, the designer). */
-export function switchReadyTheme(want: ReadyTheme, via: Exclude<SwitchVia, 'undo'> = 'settings'): Promise<void> {
+/** The person picks a theme (the Theme rows, Welcome's confirm, the designer). */
+export function switchReadyTheme(want: ThemeWord, via: Exclude<SwitchVia, 'undo'> = 'settings'): Promise<void> {
   if (state.busy) return Promise.resolve();
-  if (!canWriteReadyTheme()) {
+  const kept = canKeepPick();
+  if (!kept && !canWriteReadyTheme()) {
     choosePageOnly(want);
     return Promise.resolve();
   }
@@ -290,16 +328,17 @@ export function switchReadyTheme(want: ReadyTheme, via: Exclude<SwitchVia, 'undo
     set({ busy: false, row: null });
     return Promise.resolve();
   }
-  return put(want, via, from.rev, from.holds); // no Undo back to a theme this Hub does not know
+  // No Undo back to a theme this Hub does not know.
+  return __HUB_DESIGNER__ && kept ? putKept(want, from.holds) : put(want, via, from.rev, from.holds);
 }
 
 /** "Use X on this page only" (and every choice of a session that cannot write): memory only, undone in memory. */
-export function choosePageOnly(want: ReadyTheme): void {
+export function choosePageOnly(want: ThemeWord): void {
   ++op;
   // On a reset load the page draws Full, so that is what Undo goes back to.
   const before = isResetLoad() ? 'full' : pageOnlyReadyTheme();
   if (want !== 'full') endResetLoad();
-  setPageOnlyReadyTheme(want === accountValue().ready && canWriteReadyTheme() ? null : want);
+  setPageOnlyReadyTheme(want === accountValue().ready && picksEverywhere() ? null : want);
   set({ busy: false, row: before === want ? null : { kind: 'undoLocal', to: before } });
 }
 
@@ -313,6 +352,7 @@ export function undoThemeChange(): Promise<void> {
     set({ busy: false, row: null });
     return Promise.resolve();
   }
+  if (__HUB_DESIGNER__ && r.kind === 'undoKept') return putKept(r.to, null);
   if (r.kind !== 'undo') return Promise.resolve();
   return put(r.to, 'undo', r.rev, null);
 }
@@ -371,12 +411,23 @@ function rowFollows(e: ReadyThemeEvent): void {
   if (r.kind === 'undo' && e.read.rev !== r.rev) {
     ++op;
     set({ row: null });
-  } else if ((r.kind === 'unconfirmed' || r.kind === 'reconnect') && !e.read.unknown && e.read.ready === r.want) {
+  } else if ((r.kind === 'unconfirmed' || r.kind === 'reconnect') && themeWordOf(e.read) === r.want) {
     ++op;
     onlineWait?.();
     setPageOnlyReadyTheme(null);
     set({ row: null });
   }
+}
+
+/** The same for the vault's list. */
+function rowFollowsKept(): void {
+  const r = state.row;
+  const e = recordedReadyTheme();
+  if (state.busy || !r || e?.read.kind !== 'value' || e.read.kept !== 'only') return;
+  if (r.kind === 'undoKept' && themeWordOf(e.read) !== r.from) {
+    ++op;
+    set({ row: null });
+  } else rowFollows(e);
 }
 
 let stop: (() => void) | null = null;
@@ -385,6 +436,7 @@ export function startThemeSwitch(): () => void {
   if (!stop) {
     const offs = [
       onReadyTheme(rowFollows),
+      ...(__HUB_DESIGNER__ ? [onHubThemes(rowFollowsKept)] : []),
       hostEnv().onLifecycle('focus', () => void refreshReadyTheme()),
       hostEnv().onLifecycle('online', () => void refreshReadyTheme()),
       // A teardown ends the rows and a waiting read back (the page-only choice goes in readyTheme.ts). A realm switch

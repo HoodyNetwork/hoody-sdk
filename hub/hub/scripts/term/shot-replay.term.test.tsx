@@ -17,6 +17,7 @@
 // | 6e | A wide one-row target whose middle cell a foot's control draws (that control fits inside the target's box) is wheeled into view, never clicked through the control | 'a wide row under a foot' |
 // | 6h | A target scrolled under another control's piece that has exactly its box (a clipped "+2" under a header button's " v" run) is wheeled into view and clicked, never clicked through that control | 'clipped under a piece with its box' |
 // | 6g | An empty field that draws a placeholder (a one-cell input, the placeholder from that cell on) is on screen: clicked and typed into, filled too; under a bar of the same box it is wheeled into view first, the bar never pressed | 'an empty field with a placeholder', 'an empty field under a bar' |
+// | 6i | A target drawn on top of another control with exactly its box (a drawer's Find over the pane's) is on screen and clicked; the one below is not | 'on top of a control' |
 // | 8 | A click on a table row that does not hold the cursor opens it (clicked twice: the web opens on one click); the cursor row is clicked once | 'table row' |
 // | 8b | A click that picks a row, a row's own control and a header's sort button are clicked once | 'table row: once' |
 // | 7 | A skip names the chain part that found nothing, and what matched before it | 'unresolvable' |
@@ -541,4 +542,31 @@ test('clipped under a piece with its box: wheeled into view and clicked, the oth
   // Without the owner check the boxes alone stop at the head row and the realm button takes the click (the defect).
   expect(await run(false)).toEqual(['realm']);
   expect(await run(true)).toEqual(['more']);
+});
+
+// Files ro-find-top-in at 80x24: the drawer's Find stood exactly over the pane's own Find. The person sees and presses
+// the drawer's; the boxes alone took it for the one below, and the shot was skipped as "drawn but not on screen".
+function SameBoxOnTop({ log }: { log: string[] }) {
+  return (
+    <Box height={12}>
+      <Box sem={{ role: 'region', name: 'Pane' }} width={6} height={1}><Btn label="Find" onPress={() => log.push('below')} /></Box>
+      <Box sem={{ role: 'dialog', name: 'Find here' }} width={6} height={1} raw={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}><Btn label="Find" onPress={() => log.push('on top')} /></Box>
+    </Box>
+  );
+}
+
+test('on top of a control with its very box: clicked; the one below is never on screen', async () => {
+  const log: string[] = [];
+  const t = await drawTest(<FocusRoot><SameBoxOnTop log={log} /></FocusRoot>, { width: 50, height: 12 });
+  await t.settle();
+  const tree = env(t).tree();
+  const boxOf = (sel: string) => resolveAll(tree, parseSelector(sel, 'named') as never, 50, 12)[0]?.box;
+  expect(boxOf('role=dialog >> role=button[name="Find"]')).toBeDefined();
+  expect(boxOf('role=dialog >> role=button[name="Find"]')).toEqual(boxOf('role=region >> role=button[name="Find"]')!);
+  const seen = { ...env(t), hitAt: rendererHitAt(t.renderer)!, owns: rendererOwns(t.renderer, (n) => renderableOf(n as never))! };
+  expect(await replay(session(t), [{ click: 'role=dialog >> role=button[name="Find"]' }], seen)).toBeNull();
+  expect(log).toEqual(['on top']);
+  expect(await replay(session(t), [{ click: 'role=region >> role=button[name="Find"]' }], seen)).toContain('not on screen');
+  expect(log).toEqual(['on top']);
+  t.renderer.destroy();
 });

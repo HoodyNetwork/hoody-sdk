@@ -14,10 +14,10 @@ On atlas ▾             │     Old question about bots                        
  Schedules             │     A ticket with many messages                                                   AI                                        9 days ago  ◷ Waiting for support
  Scripts               │
  Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What should I never put in a ticket?
- AI    Waiting for you │  ▸ Why does my message look plain?
- VMs                   │  ▸ Why is there a limit on tickets?
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
                        │
                        │
                        │
@@ -46,5 +46,5 @@ Account                │
  Guide                 │
 ▌Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

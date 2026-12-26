@@ -1,14 +1,14 @@
 // What every Email screen shares: the account-wide reads (usage, account, mailboxes, offered domains), the session's
 // limits (token leaves, a realm-limited key), the refusal words, the limit and entitlement bands, and the held-write band
 // (a write that may have gone through: Check again only reads, Stop tracking is warned).
-import { isFramed, useFreePlanStatus, useCan, useRealms } from '@core';
+import { errorInfo, isFramed, useFreePlanStatus, useCan, useRealms } from '@core';
 import { links as billing } from '../../billing/links';
-import { TextButton, Band, Button, FirstUseState, followPageLink, formatDateTime, HeldBand, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { artMailbox, TextButton, Band, Button, Drawing, errorSentence, FirstUseState, followPageLink, formatDateTime, HeldBand, LinkButton, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
 import { links as homeLinks } from '../../home/links';
 import { OPEN_REALM_KEY } from '../../realms/links';
 import { links as supportLinks } from '../../support/links';
-import { source, useAllPages, type Write, type WriteResult } from '../data';
-import { freeServerMailboxes, freeServerSends, limitState, needsServer, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
+import { source, useAllPages, useWrite, type Write, type WriteResult } from '../data';
+import { freeServerMailboxes, freeServerSends, limitState, needsServer, pauseOf, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
 import { Upgrade, UpgradeButton, useUpgrade } from './upgrade';
@@ -23,7 +23,11 @@ const REFUSALS = new Set([
   'MAIL_DOMAIN_IN_USE', 'MAIL_DOMAIN_NOT_CLAIMABLE', 'MAIL_DOMAIN_NOT_VERIFIED', 'MAIL_EXPORT_RUNNING', 'MAIL_EXTERNAL_SENDING_NOT_AVAILABLE', 'MAIL_FEATURE_NOT_INCLUDED', 'MAIL_FEATURE_UNAVAILABLE',
   'MAIL_FORWARDING_NOT_AVAILABLE', 'MAIL_FORWARDING_SUSPENDED', 'MAIL_FORWARD_LOOP', 'MAIL_FROM_NOT_ALLOWED', 'MAIL_HOOK_TARGET_INVALID', 'MAIL_INTERNAL_ONLY', 'MAIL_LIMIT_REACHED',
   'MAIL_MAILBOX_CHANGED', 'MAIL_MESSAGE_TOO_LARGE', 'MAIL_NAME_ACCOUNT_SCOPE', 'MAIL_OPTOUT_NOT_REMOVABLE', 'MAIL_PGP_PRIVATE_KEY_REFUSED', 'MAIL_PLATFORM_DOMAIN_NOT_AVAILABLE', 'MAIL_REPLY_FROM_CHANGED', 'MAIL_REPLY_ONLY',
-  'MAIL_SENDING_SUSPENDED', 'MAIL_SEND_LIMIT_REACHED', 'MAIL_SETTINGS_SYNCING', 'MAIL_STORAGE_FULL', 'MAIL_SUBDOMAIN_CHANGE_TOO_SOON', 'MAIL_TOO_MANY_RECIPIENTS', 'MAIL_UNAVAILABLE',
+  'MAIL_SENDING_SUSPENDED', 'MAIL_SEND_LIMIT_REACHED', 'MAIL_SETTINGS_SYNCING', 'MAIL_STORAGE_FULL', 'MAIL_SUBDOMAIN_CHANGE_TOO_SOON', 'MAIL_TOO_MANY_RECIPIENTS',
+  // Already there, not possible any more, or to be confirmed once more: the kit's general words for a conflict ("It
+  // changed in the meantime. Check the current state…") send the person round in a circle (refusals.words.test.ts).
+  'MAIL_ALLOW_NOW_FORWARDS', 'MAIL_DESTINATION_EXISTS', 'MAIL_EXPORT_NO_ROOM', 'MAIL_HOOK_SECRET_ROTATING', 'MAIL_MAILBOX_NOT_ACTIVE', 'MAIL_PGP_KEY_EXISTS', 'MAIL_RULE_EXISTS', 'MAIL_SEND_NOT_CANCELABLE',
+  'MAIL_TARGET_NOW_SHARED', 'MAIL_UPLOAD_IN_USE',
   // Sharing (a project's people read).
   'PROJECT_NOT_FOUND',
 ]);
@@ -70,8 +74,10 @@ export function receiveOnlyText(t: T, u: Usage | null | undefined, way: FreeWay)
   return t(way === true ? 'freeServer.receiveOnly' : 'freeServer.receiveOnlyNoHome');
 }
 
-/** The page's sentence for a refusal, or null (the kit's words then). */
+/** The page's sentence for a refusal, or null (the kit's words then). Email as a whole not answering has one sentence, the
+ *  kit's (the lists show it too): given here as text, for the places that would say "could not be sent" without it. */
 export function refusalText(t: T, code: string | undefined | null): string | null {
+  if (code === 'MAIL_UNAVAILABLE') return errorSentence(errorInfo({ code, status: 503 }));
   return code && REFUSALS.has(code) ? t(`refusal.${code}` as never) : null;
 }
 
@@ -236,17 +242,29 @@ export function sharedToSendFrom(mailboxes: readonly Pick<Mailbox, 'state' | 'ro
 // Why a change or a send is off (the account's state, then the key): in a pure module the page anatomy rule follows.
 export { manageOff, sendOff } from './access.pure';
 
-/** The band while the account is frozen or being deleted (nothing otherwise): mail reads, every write is off, and
- *  support is one press away. */
+/** What a pause of outgoing email says, everywhere the same (the band of every Email page and Compose). A pause of
+ *  everybody, or of the send pool, says so, that the account is fine, and offers no support (nobody there can lift it
+ *  for one person); the account's own pause names its reason and what happens next, with the way to support. */
+export function pauseWords(t: T, ctx: Pick<MailCtx, 'usage' | 'account'>): { readonly text: string; readonly tone: 'warn' | 'danger'; readonly support: boolean } | null {
+  const pause = pauseOf(ctx.usage, ctx.account);
+  if (pause === undefined) return null;
+  if (pause !== 'account') return { text: t(`sus.${pause}`), tone: 'warn', support: pause === 'unsure' };
+  const why = ctx.usage?.sending.reasonCode;
+  // A ban or a deletion is not lifted by a review: only its reason.
+  const text = susText(t, why);
+  return { text: why === 'ban' || why === 'deletion' ? text : `${text} ${t('sus.next')}`, tone: 'danger', support: true };
+}
+
+/** The band of every Email page while nothing can be sent: the account is frozen or being deleted (mail reads, every
+ *  write is off, support is one press away), else outgoing email is paused (pauseWords). Nothing otherwise. */
 export function StoppedBand() {
   const t = useStrings(strings);
-  const { stopped } = useMailCtx();
-  if (stopped === undefined) return null;
-  return (
-    <Band tone="warn" icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>} /* noDetails: a state of the account, not a failed request */>
-      {t(`account.stopped.${stopped}`)}
-    </Band>
-  );
+  const ctx = useMailCtx();
+  const support = <PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>;
+  if (ctx.stopped !== undefined) return <Band tone="warn" icon="warn" actions={support} /* noDetails: a state of the account, not a failed request */>{t(`account.stopped.${ctx.stopped}`)}</Band>;
+  const pause = pauseWords(t, ctx);
+  if (pause === null) return null;
+  return <Band tone={pause.tone} icon="warn" actions={pause.support ? support : undefined} /* noDetails: a state of outgoing email, not a failed request */>{pause.text}</Band>;
 }
 
 /** The way to the free server: Home's free-server panel (claim, check, invite code or the list, whatever the account's
@@ -280,21 +298,17 @@ export function MailServerChoice({ receiveOnly = false }: { receiveOnly?: boolea
   // First paint: the requirement alone until the owner read answers (no "Checking" block, no links that may change).
   if (!status && pending) return <Band tone="neutral" icon="info" /* noDetails: a state of the account's plan, not a failed request */>{lead}</Band>;
   if (!status?.offer) {
-    const mode = !status ? (pending ? 'checking' : 'unknown') : status.next?.kind === 'replacing' ? 'replacing'
-      : status.holding ? 'owned' : status.policy === 'unavailable' ? 'unavailable' : 'choices';
-    const recovery = mode === 'owned' || mode === 'replacing';
-    const links = !!destination && !isFramed();
-    // Billing's destinations through the page registry (PageLinkTo): a hidden Billing shows no link.
+    // A server is there (its own link and a read again); else one button to the list of paid servers, as everywhere an
+    // account has none (the kit's FreePlanAvailability). A read that failed says so and is read again.
+    const there = status?.next?.kind === 'replacing' ? 'replacing' as const : status?.holding ? 'owned' as const : null;
+    const said = there ?? (status ? null : 'unknown' as const);
+    const open = !!destination && !isFramed();
+    const href = !open ? null : there ? billing.subscriptions : plans ? billing.plans : metal ? billing.servers() : null;
     return <Band tone="neutral" icon="info" actions={<>
-      {links ? (recovery ? <PageLinkTo variant="plain" href={billing.subscriptions}>{t('choice.servers')}</PageLinkTo> : <>
-        {plans ? <PageLinkTo variant="plain" href={billing.plans}>{t('choice.plans')}</PageLinkTo> : null}
-        {metal ? <PageLinkTo variant="plain" href={billing.servers()}>{t('choice.metal')}</PageLinkTo> : null}
-        <PageLinkTo variant="plain" href={billing.funds()}>{t('choice.funds')}</PageLinkTo>
-      </>) : null}
-      {(mode === 'unknown' || recovery) ? <TextButton onPress={() => void refresh()}>{t(recovery ? 'choice.refresh' : 'choice.retry')}</TextButton> : null}
+      {href ? <LinkButton size="sm" variant="secondary" href={href}>{t(there ? 'choice.servers' : 'choice.get')}</LinkButton> : null}
+      {said ? <TextButton onPress={() => void refresh()}>{t(there ? 'choice.refresh' : 'choice.retry')}</TextButton> : null}
     </>}>
-      {lead} {t(`choice.${mode}`)}
-      {!links ? <> {t('choice.noLinks')}</> : !recovery && <> {t('choice.wallet')}</>}
+      {lead}{said ? <> {t(`choice.${said}`)}</> : null}{href || there ? null : <> {t('choice.noLinks')}</>}
     </Band>;
   }
   return <Band tone="neutral" icon="info" actions={<FreeServerButton />}>{lead}</Band>;
@@ -382,6 +396,12 @@ export function limitReason(t: T, usage: Usage | undefined, k: LimitKey): string
   return limitState(usage?.items.get(k)) === 'full' ? t('limit.off', { what: t(`limit.what.${k}` as never) }) : undefined;
 }
 
+/** The search value that keeps a create drawer open (`?new=<kind>`), as the drawer's `guardParams`: an address of the same
+ *  screen without it (the command palette's "Email webhooks") would take the form away, so it asks before typed words go.
+ *  While a create is out most forms name none, so that this page stays free to leave; the forms whose answer or files would
+ *  go with them (New webhook, a new email) name it then too, and the step waits. */
+export const NEW_PARAM = ['new'] as const;
+
 /** Shows the All realms view, where the account-wide address settings (own domains, the subdomain, removing a domain)
  *  are offered; nothing where this session cannot switch realms (a key pinned to one realm).
  *  `drawer`: pressed inside a drawer kept in the address (?new=<kind>). A direct switch would close that drawer at once,
@@ -418,6 +438,7 @@ export function FirstMailboxState() {
   return (
     <FirstUseState
       icon="inbox"
+      picture={<Drawing art={artMailbox} />}
       title={t(elsewhere ? 'empty.realm.title' : 'empty.mail.title')}
       body={t(elsewhere ? 'empty.realm.body' : 'empty.mail.body')}
       action={
@@ -471,10 +492,27 @@ export function hookResultWords(t: T, result: string): string {
 /** A Unix-ms time as a short date and time, with non-breaking spaces: inside a sentence it wraps as one piece, never between the day and the year or the hour and AM. */
 export const when = (ms: number | null | undefined): string => (ms == null ? '' : formatDateTime(ms).replace(/ /g, '\u00A0'));
 
+/** The px a state's words need beyond what its pill's metrics count (they draw a little larger): a state is never cut. */
+export const STATE_ROOM = 18;
+
 const HOLDS = new Set(['auto_bounce', 'auto_complaint', 'auto_content', 'auto_dbl', 'ip_evidence', 'ban', 'deletion', 'admin']);
 /** The suspended band's sentence for a hold's reason (an unknown reason reads as the general one). */
 export function susText(t: T, code: string | undefined): string {
   return t(`sus.${code && HOLDS.has(code) ? code : 'other'}` as never);
+}
+
+/** Takes a mailbox back while its delete can still be undone: one write for its row in Addresses and its own page. */
+export function useRestoreMailbox(): { readonly write: Write<{ id: string }>; readonly restore: (id: string) => Promise<boolean> } {
+  const t = useStrings(strings);
+  const { refetch } = useMailCtx();
+  const write = useWrite<{ id: string }>('mailboxRestore');
+  const restore = async (id: string) => {
+    const r = await write.run({ id });
+    const missing = noServerRefusal(t, r);
+    if (missing) refetch();
+    return tell(t, t('addr.restoreFailed'), r, () => write.check(), () => missing);
+  };
+  return { write, restore };
 }
 
 /** The person's own mailboxes whose address is on `domain`, live or still being deleted (a deleting mailbox keeps

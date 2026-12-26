@@ -26,6 +26,8 @@ import { RevealIdle, secretCopyText } from '../../term/app/secret-screen';
 import { revealIdleMs, useSecretScreen } from '../../term/app/secret-screen-ctx';
 import { Button } from '../controls/Button';
 import { SegmentedControl } from '../controls/SegmentedControl';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { useCopy } from '../data/Ids';
 import { useBoundCopyText } from '../data/termCopyText';
 import { jsonView } from '../data/highlight';
@@ -289,6 +291,9 @@ export const SecretField: typeof Web.SecretField = ({
     disabled: gone && !(unread && !emptyText),
     onKey: (k) => {
       if (k.ctrl || k.meta) return false;
+      // `g` came just before: this letter names the page to go to, and never shows or copies the value. Space names none and
+      // presses, as on every control.
+      if (!isPressKey(k) && jumpTakes(hubKey(k).key)) return false;
       if (unread) {
         if (off) return k.name === 's' || k.name === 'c' || isPressKey(k);
         if (k.name === 's' || isPressKey(k)) { readShow(); return true; }
@@ -305,7 +310,7 @@ export const SecretField: typeof Web.SecretField = ({
   // which takes no keys), and its web handler clicks a <button>, which this Copy word is not. The same doCopy as the
   // value box's `c` and the Copy word: the screen is asked, nothing goes around it. Never for a `load` or a wiped field.
   useKeys((k) => {
-    if (!copyPrimary || load || gone || k.name !== 'c' || k.ctrl || k.meta || k.shift || k.super) return false;
+    if (!copyPrimary || load || gone || k.name !== 'c' || k.ctrl || k.meta || k.shift || k.super || jumpTakes(hubKey(k).key)) return false;
     doCopy();
     return true;
   });

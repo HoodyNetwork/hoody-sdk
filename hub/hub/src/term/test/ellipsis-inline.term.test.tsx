@@ -21,7 +21,7 @@ import { installStyleTable } from '../../../scripts/term/style-table';
 import cells from '../../kit/data/cells.module.css';
 import mr from '../../kit/data/MessageRows.module.css';
 
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 12, height = 4): Promise<string[]> {

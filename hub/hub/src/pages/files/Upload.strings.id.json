@@ -21,6 +21,7 @@
   "bad.noKeepName": "Tidak ada nama tersedia untuk Simpan keduanya",
   "bad.name": "Nama ini tidak dapat digunakan di komputer",
   "bad.deep": "Folder ini terlalu dalam untuk menerima unggahan",
+  "bad.folders": "Folder tidak dapat diunggah. Lepaskan file di dalamnya sebagai gantinya.",
   "row.queued": "Menunggu",
   "row.hashing": "Memeriksa file...",
   "row.sending": "Mengirim...",

@@ -5,29 +5,15 @@
   gap: var(--sp-3);
 }
 
-.project {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.root {
-  overflow: hidden;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* A record's own words, clear of the line under its title. */
+.words {
+  padding-block-start: var(--sp-3);
 }
 
 .content {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--hx-muted);
 }
 
 .facts {

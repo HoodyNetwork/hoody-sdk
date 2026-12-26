@@ -92,8 +92,10 @@ function problems(page: Page, want?: Record<string, string>) {
           else if (m.width < 31.5 || m.height < 31.5) out.push(`${id}: row menu ${m.width}x${m.height}`);
           const el = row.querySelector('[data-row-primary]') ?? undefined;
           const w = wrong(id, el);
+          // A list row's link to the app's own place reads Open; its name says the whole action.
+          const named = el?.getAttribute('aria-label') ?? words(el);
           if (w) out.push(w);
-          else if (want && el && words(el) !== want[id]) out.push(`${id}: action "${words(el)}", the fixture's is "${want[id]}"`);
+          else if (want && el && named !== want[id]) out.push(`${id}: action "${named}", the fixture's is "${want[id]}"`);
           if (el && !seen(el)) out.push(`${id}: action "${words(el)}" not visible`);
           if (!el || !m) continue;
           const act = el.getBoundingClientRect();
@@ -220,8 +222,9 @@ test('the Open list at 390: a row shows its own action inside the row, beside it
   // Firefox's row by its exact name (a row named, say, "Firefox Nightly" would also contain the text).
   const row = table.locator('[data-row-id]').filter({ has: page.getByText('Firefox', { exact: true }) });
   await expect(row).toHaveCount(1);
-  for (const word of ['Firefox', 'Installed']) {
-    const label = row.getByText(word, { exact: true });
+  // The name, and the quiet line under it (where it opens, then since when), each on one line.
+  for (const word of ['Firefox', strings['opens.short.screen']]) {
+    const label = row.getByText(new RegExp(`^${word}`));
     await expect(label).toBeVisible();
     expect(await label.evaluate((node) => {
       const range = document.createRange();

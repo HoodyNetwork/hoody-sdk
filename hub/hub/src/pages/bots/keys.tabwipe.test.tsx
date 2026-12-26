@@ -37,7 +37,7 @@ describe('a rotated key and the Bot page tabs', () => {
     expect(copyAddress()).toBeInTheDocument();
     expect(showCode()).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.activity'] }));
+    await userEvent.click(screen.getByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) }));
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.link'] }));
     await screen.findByText(strings['keys.new']);
     await waitFor(() => expect(done()).toBeNull());

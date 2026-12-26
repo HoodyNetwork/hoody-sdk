@@ -6,9 +6,10 @@
  │ ! Email on this account is paused. You can still read your  Contact support
  │   mail; sending and changes are off for now. Contact
  │   support if you need it lifted.
+ │ i you@your-domain, set up by your agent. It can    ⓘ  [Use with your agent]
+ │   read and sort your email too.
  / Search Inbox         Filters ▾
  50 conversations  [Mark all read (3)]  [↻ Refresh]  View options ▾
- Pick one mailbox under Filters to see its +tags.
     From                            Subject                To          When
  ▌• billing@acme.example.test  +1   Your invoice for…  att     Oct 23, 2026  ⋯█
   • ada@hoody.email  +1             Welcome to Hoody Email     Oct 23, 2026  ⋯█
@@ -19,6 +20,5 @@
   • notes@personal.example.test     Build finished o…  att     Oct 23, 2026  ⋯░
     atlas@ada.hoody.email           Weekly lab report          Oct 23, 2026  ⋯░
   • billing@acme.example.test       Meeting moved to Thur…     Oct 22, 2026  ⋯░
-    ada@hoody.email                 Receipt for your order     Oct 22, 2026  ⋯░
  Show more
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

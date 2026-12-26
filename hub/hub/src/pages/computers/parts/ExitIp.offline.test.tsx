@@ -12,7 +12,7 @@ import { createContext, useContext, useState, type ReactElement, type ReactNode 
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { egressRoutes } from '../data';
-import { firewallRoutes } from '../firewall.data';
+import { firewallRoutes, networkSettingRoute } from '../firewall.data';
 import { routes } from '../routes';
 import type { Computer } from '../types';
 import strings from './ExitIp.strings.en.json';
@@ -47,7 +47,8 @@ type Wire = Record<string, string>;
 interface Up { scheme: string; host: string; port: number; auth: boolean }
 const EXIT: Up = { scheme: 'socks5h', host: 'exit.example.net', port: 1080, auth: false };
 
-function boot(seed: Up | null) {
+/** `blocks`: the computer's own network setting blocks all outgoing traffic. */
+function boot(seed: Up | null, blocks = false) {
   const exitWrites: FixtureRequest[] = [];
   const fwWrites: FixtureRequest[] = [];
   let up = seed;
@@ -55,6 +56,7 @@ function boot(seed: Up | null) {
   const blob = () => (up ? { enabled: true, state: 'active', ...up } : { enabled: false, state: 'direct' });
   const rules: FixtureRule[] = [
     reply(routes.list, () => answers.ok({ data: { computers: [C] } })),
+    reply(networkSettingRoute, () => answers.ok({ statusCode: 200, data: blocks ? { configured: true, type: 'block', status: 'running' } : { configured: false } })),
     reply(egressRoutes.upstream, () => answers.ok({ ...blob(), config_path: '/x' })),
     reply(egressRoutes.set, (r) => {
       exitWrites.push(r);
@@ -126,6 +128,15 @@ describe('Use another exit: Block internet access', () => {
     expect(strings['exit.pick.off.why']).toMatch(/ports stay reachable; other firewall rules still apply, and a program that needs new outgoing connections can stop working once its open connections end/);
     // That the exit comes back with internet access is the blocked state's own line (and the choice's description says it is kept).
     expect(strings['exit.pick.off.on']).toMatch(/exit chosen here is kept and applies again when internet access is turned back on/);
+  }, 20000);
+
+  it('blocked already by the computer\'s own network setting: says so, and offers no rules on top', async () => {
+    boot(EXIT, true);
+    mount();
+    await screen.findByText(fw['ni.setting'].replaceAll('{{name}}', C.name));
+    const d = await drawer();
+    expect(offChoice(d)).toBeDisabled();
+    expect(offChoice(d).closest('[data-choice]')).toHaveTextContent(strings['net.exit.now']);
   }, 20000);
 
   it("asks Internet access's own Block question, adds its three rules, and sends nothing to the exit", async () => {

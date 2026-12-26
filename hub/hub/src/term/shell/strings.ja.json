@@ -46,6 +46,7 @@
   "loading": "読み込み中…",
   "notFound": "このアドレスにページはありません。",
   "leave.intro": "Hubを終了しますか？",
+  "leave.botDraft": "Botのメッセージ欄に入力した内容は残りません。",
   "leave.confirm": "それでも終了",
   "leave.body_other": "このHubからのアップロードや変更が{{count}}件まだ進行中です。終了すると処理は止まりますが、それぞれすでに処理が通っている可能性があります。あとで再確認してください。",
   "account.leave": "Hubを終了",

@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} n’est encore dans aucun Fil",
+  "noneBody": "Dans un Fil, vos Bots vous posent de petites questions pendant que vous parlez ici. Vous touchez une réponse, et vos réponses deviennent des brouillons.",
+  "start": "Démarrer un Fil avec {{bot}}",
+  "startNew": "Démarrer un nouveau Fil avec {{bot}}",
+  "begin": "Démarrer",
+  "newFeed": "Un nouveau Fil",
+  "newHelp": "{{bot}} pose les questions",
+  "putTitle": "Ajouter {{bot}} à un Fil",
+  "put": "Ajouter",
+  "putName": "Ajouter {{bot}} au Fil {{feed}}",
+  "with": "Avec {{bots}}",
+  "visitors": "{{bot}} ne peut pas être dans un Fil",
+  "visitorsBody": "Les visiteurs sont activés pour lui, et ils partageraient une même conversation avec vous. Seul un Bot rien qu’à vous peut être dans un Fil.",
+  "notStarted": "Le Fil {{feed}} n’est pas encore démarré",
+  "notStartedBody": "C’est gratuit tant que vous n’appuyez pas sur «\u202fDémarrer\u202f». Sa page montre ce qu’il fera, et qui paie.",
+  "openFeed": "Ouvrir {{feed}}",
+  "backTo": "Revenir à {{feed}}",
+  "openPage": "Ouvrir le Fil"
+}

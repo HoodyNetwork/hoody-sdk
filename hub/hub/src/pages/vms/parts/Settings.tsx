@@ -4,7 +4,7 @@
 // program's own bounds are checked here. A save whose answer is lost is held until a fresh read of the same VM shows
 // every sent field, or the person stops tracking it; nothing is sent again by the page.
 import { isFramed } from '@core';
-import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
+import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, LeaveGuard, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
 import { useEffect, useState } from 'react';
 import type { Host } from '../data';
 import { memoryUse, type VmReady } from '../logic';
@@ -18,6 +18,8 @@ const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 const NUM = { useGrouping: false, maximumFractionDigits: 0 } as const;
 const DEC = { useGrouping: false, maximumFractionDigits: 2 } as const;
+/** The search value that takes the form away on the same page. */
+const TAB = ['tab'] as const;
 
 /** Free memory (MiB) in the field's own unit, GiB, rounded down to a tenth. */
 const gibOf = (mib: number): string => String(Math.floor((mib / 1024) * 10) / 10);
@@ -91,7 +93,13 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
       ]
     : [];
 
+  // Typed values not saved yet: another tab, another VM or another page asks first. Not once the save went through (the read
+  // that shows it is on its way) or may have (its band stays), nor when the VM was started meanwhile (the fields are gone).
+  const unsaved = dirty && !held && !readOnlyRunning && result?.outcome !== 'done';
+
   return (
+    <>
+    <LeaveGuard active={unsaved} saving={ch.sending === 'settings'} params={TAB} />
     <AnatomySection
       id="vm-settings"
       title={t('settings.title')}
@@ -225,5 +233,6 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
         </Form>
       )}
     </AnatomySection>
+    </>
   );
 }

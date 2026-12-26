@@ -5,7 +5,10 @@
 //     computers are gone, delete them in Projects; room: from one more read of the server list made only then:
 //     'room' (a server or slice with room for a new computer), 'maybe' (a slice whose room the answer does not say),
 //     'none' (no server it could go on), null (the read failed or has no list); reinstalledOffers says what a page
-//     offers for each: Create only with a server to create on, Rent unless one has room, so no account is stuck) | 'expired' (a server of the account expired: rent another; with a live paid server the state is 'empty' instead, and with a plan being set up 'paidSetup', see below) | 'invite' (an
+//     offers for each: Create only with a server to create on, Rent unless one has room, so no account is stuck; reserved:
+//     beside it and beside 'expired', a new machine is reserved and not there yet: it stands in Rent's place;
+//     reservedUnread: the reservations could not be read, so that is said there, with a read again, and no server is
+//     offered that the person may have paid for already) | 'expired' (a server of the account expired: rent another; with a live paid server the state is 'empty' instead, and with a plan being set up 'paidSetup', see below) | 'invite' (an
 //     invite code is needed; signupCodeFailed when the sign-up code did not work) | 'waiting' (no free server is
 //     available now and the server says the account is on the list: one is added automatically when one becomes
 //     available, and the account is emailed; free_server_waiting true with claim reason pool_empty. Nothing to
@@ -64,7 +67,7 @@ import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
 import { resetClaimCheck } from './claim-check';
 import { prefix, queryClient, useCore } from './query';
-import { commerceRoutes, walkReservations, pollReservations, resPendingCount, type ResWalk } from './commerce';
+import { commerceRoutes, walkReservations, pollReservations, resPendingCount, resStillPending, type ResWalk } from './commerce';
 import { containersRoute } from './computer';
 import { hostEnv } from './host-env';
 import { pageOf } from './power';
@@ -84,9 +87,19 @@ export type SetupRoom = 'room' | 'maybe' | 'none';
 export interface SetupState {
   readonly kind: SetupKind;
   readonly replacement?: boolean;
+  /** A new machine is reserved and its reservation is pending (never said on the older API). */
   readonly reserved?: boolean;
+  /** expired and reinstalled only: the reservations could not be read and none is known to be pending, so a new machine may
+   *  be reserved already (never said where the status answer is the older API's, which has no reservations). */
+  readonly reservedUnread?: boolean;
+  /** With `reserved`: the account has a server a computer can be made on already, so nobody waits for the reserved one. */
+  readonly reservedMore?: boolean;
   readonly inviteAllowed?: boolean;
   readonly canStart?: boolean;
+  /** A free-server state only: true when the paid reads above say the account pays for nothing: no plan or rental that has
+   *  not ended (a past-due one or one on hold counts as paid) and no machine ordered. Absent when it does, or when any of
+   *  them is not known. */
+  readonly nothingPaid?: boolean;
   /** invite only: the code given at sign-up did not work. */
   readonly signupCodeFailed?: boolean;
   /** empty only: the account can still get its free computer (the setup retry claims it; it lands in no realm). */
@@ -216,9 +229,12 @@ function roomOf(list: unknown): SetupRoom | null {
 
 /** What a reinstalled zero state offers beside Projects: Create only with a server or slice to create on ('room', or
  *  'maybe': a slice whose room is not said), Rent unless one is known to have room (so an account with no server, or
- *  whose server list could not be read, is never stuck). */
-export function reinstalledOffers(room: SetupRoom | null | undefined): { create: boolean; rent: boolean } {
-  return { create: room === 'room' || room === 'maybe', rent: room !== 'room' };
+ *  whose server list could not be read, is never stuck). A new machine that is reserved stands in Rent's place: its
+ *  reservation is said, and no second one is offered. So does a reservations read that failed (`unread`): that is said,
+ *  with a read again, since a second server would be paid for as well. */
+export function reinstalledOffers(room: SetupRoom | null | undefined, reserved = false, unread = false): { create: boolean; rent: boolean; reserved: boolean; unread: boolean } {
+  const wanted = room !== 'room';
+  return { create: room === 'room' || room === 'maybe', rent: wanted && !reserved && !unread, reserved: wanted && reserved, unread: wanted && !reserved && unread };
 }
 /**
  * A paid subscription whose server takes a new computer now: live (`active`), it names its server (id and name), no change of the
@@ -253,8 +269,12 @@ const PAID_PAGE = 200;
 const PAID_PAGES = 10;
 /** What the account's paid servers say: a server that takes a computer now, 'livePlan' a paid plan's (the servers list
  *  never holds it) or else 'liveRental' a rental's (the servers list holds it); 'settingUp' a plan being set up (and
- *  nothing live), 'renew' a lapsed subscription, 'none' otherwise. */
-type PaidFact = 'livePlan' | 'liveRental' | 'settingUp' | 'renew' | 'none';
+ *  nothing live), 'renew' a lapsed subscription, 'other' a plan or rental that has not ended and is none of these (a
+ *  change running on the plan, a rental on hold), 'none' otherwise. */
+type PaidFact = 'livePlan' | 'liveRental' | 'settingUp' | 'renew' | 'other' | 'none';
+/** The states a plan or a rental has ended in; any other word is a paid one (never "nothing paid" on an unknown). */
+const PLAN_ENDED: readonly unknown[] = ['terminated', 'host_wiped', 'wiping'];
+const RENTAL_ENDED: readonly unknown[] = ['terminated', 'expired'];
 const isLive = (p: PaidFact | null): boolean => p === 'livePlan' || p === 'liveRental';
 const unreadable = (): HubError => ({ kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError);
 
@@ -262,7 +282,7 @@ const unreadable = (): HubError => ({ kind: 'unavailable', status: 0, code: 'UNA
  *  'settingUp' when one is being set up. A page that fails rejects; so does an answer without a list, and a list
  *  longer than the pages read (a live plan could sit beyond them). */
 async function plansRead(ctx: Ctx): Promise<PaidFact> {
-  let settingUp = false, renew = false;
+  let settingUp = false, renew = false, other = false;
   for (let page = 0, offset = 0; page < PAID_PAGES; page += 1) {
     const r = (await api(commerceRoutes.subsListRoute, { query: { limit: PAID_PAGE, offset }, ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown; total?: unknown; offset?: unknown; limit?: unknown } | null;
     const d = r?.data;
@@ -271,19 +291,22 @@ async function plansRead(ctx: Ctx): Promise<PaidFact> {
     if (d.some((x) => paidSettingUp(x))) settingUp = true;
     if (d.some(x => record(x) && (x.state === 'held' || x.state === 'past_due' ||
       (x.state === 'active' && typeof x.paid_through === 'string' && Date.parse(x.paid_through) <= Date.now())))) renew = true;
+    if (d.some((x) => !record(x) || !PLAN_ENDED.includes(x.state))) other = true;
     if (typeof r?.total !== 'number' || !Number.isSafeInteger(r.total) || r.total < offset + d.length || (r.offset !== undefined && r.offset !== offset)) throw unreadable();
     offset += d.length;
     if (!d.length && offset < r.total) throw unreadable();
-    if (offset >= r.total) return settingUp ? 'settingUp' : renew ? 'renew' : 'none';
+    if (offset >= r.total) return settingUp ? 'settingUp' : renew ? 'renew' : other ? 'other' : 'none';
   }
   throw unreadable();
 }
-/** The rentals, account-wide: whether one is live (liveRental). An answer without a list rejects. */
-async function rentalRead(ctx: Ctx): Promise<boolean> {
+/** The rentals, account-wide: whether one is live (liveRental), else whether one that is not the free server has not
+ *  ended. An answer without a list rejects. */
+async function rentalRead(ctx: Ctx): Promise<PaidFact> {
   const r = (await api(commerceRoutes.rentalsRoute, { ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown } | null;
   const d = r?.data;
   if (!Array.isArray(d)) throw unreadable();
-  return d.some((x) => liveRental(x));
+  if (d.some((x) => liveRental(x))) return 'liveRental';
+  return d.some((x) => !record(x) || (x.is_free_tier !== true && !RENTAL_ENDED.includes(x.status))) ? 'other' : 'none';
 }
 /** Both paid reads: a live server on either side proves it whatever the other did (a live plan first: it is the one
  *  the servers list does not hold); otherwise a failed read rejects (a stopped one first), so nothing is decided on
@@ -291,10 +314,10 @@ async function rentalRead(ctx: Ctx): Promise<boolean> {
 async function paidRead(ctx: Ctx): Promise<PaidFact> {
   const [plans, rental] = await Promise.allSettled([plansRead(ctx), rentalRead(ctx)]);
   if (plans.status === 'fulfilled' && plans.value === 'livePlan') return 'livePlan';
-  if (rental.status === 'fulfilled' && rental.value) return 'liveRental';
+  if (rental.status === 'fulfilled' && rental.value === 'liveRental') return 'liveRental';
   const failed = [plans, rental].flatMap((x) => (x.status === 'rejected' ? [x.reason as unknown] : []));
   if (failed.length > 0) throw failed.find((e) => stopped(e)) ?? failed[0];
-  return plans.status === 'fulfilled' ? plans.value : 'none';
+  return plans.status === 'fulfilled' && plans.value !== 'none' ? plans.value : rental.status === 'fulfilled' ? rental.value : 'none';
 }
 
 /** The pair is optional as a unit. Legacy replies have no stored policy. */
@@ -437,8 +460,9 @@ function refused(): HubError { return { kind: 'not_sent', notSent: true, code: '
 
 // Keep a pending walk scoped to this session. A poll follows older pending ids off page one.
 // New or completed walks start from the newest page on the next availability refresh.
+const ordersKey = () => [...prefix(snapshot()), 'setup-orders'];
 function setupOrders(ctx: Ctx) {
-  const queryKey = [...prefix(snapshot()), 'setup-orders'];
+  const queryKey = ordersKey();
   return queryClient.fetchQuery({
     queryKey, staleTime: 0, retry: false, structuralSharing: false,
     queryFn: async () => {
@@ -447,6 +471,18 @@ function setupOrders(ctx: Ctx) {
       return pollReservations(ctx, last);
     },
   });
+}
+
+/** Every reservation the account has is in `orders`: only then does none pending mean that nothing is reserved. */
+const allOrders = (orders: ResWalk | null): boolean => !!orders && !orders.more && orders.total === orders.rows.length;
+
+/** What a state whose server is gone says about a new machine. `orders`: this read's reservations, null when it failed.
+ *  Then the last ones read for this session decide: one that was pending is still said, unless another page's read has
+ *  seen it end. With none known to be pending the answer is open after a failed read (one may have been made since) and
+ *  after a list read in part (one may be in the rest), never "nothing is reserved". */
+function goneOrders(orders: ResWalk | null): Pick<SetupState, 'reserved' | 'reservedUnread'> {
+  if (orders ? resPendingCount(orders) > 0 : resStillPending(queryClient.getQueryData<ResWalk>(ordersKey()))) return { reserved: true };
+  return allOrders(orders) ? {} : { reservedUnread: true };
 }
 
 /** The account's setup state under `ctx` (see the contract). Rejects when a read failed (unknown), when the
@@ -480,17 +516,26 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   // A server that expired, and no paid server live or coming: rent or renew (also when the paid read did not answer:
   // this billing-led state names no free server). With a live paid server the account can make a computer now, so it
   // gets the plain empty state below (Get a computer); with a plan being set up, that plan's own state.
-  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp' && status?.policy === 'legacy') return { kind: expired };
+  const legacy = status?.policy === 'legacy';
+  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp' && legacy) return { kind: expired };
   if (expired === 'reinstalled') {
-    // Its computers are gone: whether a new one can be made at once (Create) or a server must be rented first (Rent).
-    const room = await api(serversRoute, { ctx }).then((r) => roomOf(r && r.data)).catch((e: unknown) => { if (stopped(e)) throw e; return null; });
+    // Its computers are gone: whether a new one can be made at once (Create) or a server must be rented first (Rent). A
+    // new machine that is reserved has no row in the servers list, so the reservations say it. Nor has a server that is
+    // shared with the account: a computer can be made on one.
+    const [listed, orders, pools] = await Promise.all([
+      api(serversRoute, { ctx }).then((r) => roomOf(r && r.data)).catch((e: unknown) => { if (stopped(e)) throw e; return null; }),
+      legacy ? null : reserved,
+      shared,
+    ]);
     if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
+    const room = pools?.rows.length ? 'room' : listed;
+    // A paid plan being set up brings the next server: that is awaited, as after an end, and no second one is rented.
+    if (paid === 'settingUp' && room !== 'room') return { kind: 'paidSetup', ...(resPendingCount(orders) > 0 ? { reserved: true } : {}) };
     // A live paid plan's server is a server to create on that the servers list never holds; its room is not known
     // here, so it is 'maybe' (Create and Rent both offered) unless the list already proves room. A live rental's server
     // is in that list, so the list's own answer stands (a full one is never offered as room).
-    return { kind: 'reinstalled', room: paid === 'livePlan' && room !== 'room' ? 'maybe' : room };
+    return { kind: 'reinstalled', room: paid === 'livePlan' && room !== 'room' ? 'maybe' : room, ...(legacy ? {} : goneOrders(orders)) };
   }
-  const legacy = status?.policy === 'legacy';
   const [pools, orders, servers, elsewhere] = await Promise.all([
     shared, reserved,
     legacy || !status ? null : api(serversRoute, { ctx, timeoutMs: PAID_READ_MS }).then(r => r.data).catch(() => null),
@@ -516,9 +561,13 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   const noneElsewhere = elsewhere.accountComputers === false ? { accountComputers: false as const } : {};
   const live = paid === 'livePlan' || (paid === 'liveRental' && (legacy || !status)) ||
     (pools?.rows.length ?? 0) > 0 || room === 'room';
-  if (live) return { ...elsewhere, ...extras, ...claimed };
-  if (expired === 'expired' && paid !== 'settingUp') return { kind: expired, ...extras };
-  if (h.status === 'rejected') throw h.reason;
+  if (live) return { ...elsewhere, ...extras, ...(pending ? { reservedMore: true } : {}), ...claimed };
+  if (expired === 'expired' && paid !== 'settingUp') return { kind: expired, ...extras, ...goneOrders(orders) };
+  if (h.status === 'rejected') {
+    // Paid and not there yet is known without the list of computers: no second server is offered over a failed read.
+    if (pending && !legacy && elsewhere.accountComputers !== true) return { kind: paid === 'settingUp' ? 'paidSetup' : 'paidReserved', ...extras, ...noneElsewhere };
+    throw h.reason;
+  }
   if (status && !legacy && elsewhere.accountComputers !== undefined && elsewhere.accountComputers !== false) return elsewhere;
   if (paid === 'settingUp') {
     if (legacy && status.holding) return { ...elsewhere, claimed: true };
@@ -539,9 +588,10 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   if (!status) throw unreadable();
   const next = !legacy && status.next && elsewhere.accountComputers === false ? { ...status.next, accountComputers: false } : status.next;
   if (next?.kind === 'unavailable' || next?.kind === 'replacing') return next;
-  if (!legacy && (!pools?.complete || !orders || orders.more || orders.total !== orders.rows.length || !Array.isArray(servers))) throw unreadable();
+  const ordersRead = allOrders(orders);
+  if (!legacy && (!pools?.complete || !ordersRead || !Array.isArray(servers))) throw unreadable();
   if (pd.status === 'rejected' && (status.next || !legacy)) throw pd.reason;
-  if (next) return next;
+  if (next) return paid === 'none' && ordersRead && !pending ? { ...next, nothingPaid: true } : next;
   return { ...elsewhere, freeSetup: ctx.realm === 'all' && !status.holding, ...(status.holding ? { claimed: true } : {}) };
 }
 

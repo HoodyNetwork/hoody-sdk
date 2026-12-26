@@ -1,4 +1,7 @@
 {
+  "run.title": "Befehle, die er beim Laden ausführt",
+  "run.ifTrusted": "Wenn du ihm vertraust, laufen diese Befehle auf diesem Computer mit deinen Rechten, jedes Mal, wenn ein Agent ihn lädt.",
+  "run.now": "Diese Befehle laufen auf diesem Computer mit deinen Rechten, jedes Mal, wenn ein Agent ihn lädt.",
   "grant.open": "Prüfen und vertrauen …",
   "grant.title": "{{name}} vertrauen?",
   "grant.confirm": "Vertrauen",
@@ -12,8 +15,8 @@
   "grant.tools": "Angeforderte Tools",
   "grant.model": "Angefordertes Modell",
   "grant.changed": "Die Dateien haben sich seit der Installation geändert. Die Liste zeigt den aktuellen Stand auf dem Computer, nicht den Stand bei der Installation.",
-  "grant.bindInstalled": "Du vertraust den Dateien im Zustand bei der Installation. Falls sie sich seither auf dem Computer geändert haben, lehnt der Agent das ab und erteilt kein Vertrauen.",
-  "grant.bindNow": "Du vertraust den Dateien in dem Zustand, in dem sie sich auf dem Computer befinden, wenn der Agent die Änderung übernimmt. Das schließt alle Änderungen ein, die seit dem Öffnen dieser Ansicht vorgenommen wurden.",
+  "grant.bindInstalled": "Du vertraust den Dateien im Zustand bei der Installation. Falls sie sich seither auf dem Computer geändert haben, wird das abgelehnt und kein Vertrauen erteilt.",
+  "grant.bindNow": "Du vertraust den Dateien in dem Zustand, in dem sie sich auf dem Computer befinden, wenn die Änderung übernommen wird. Das schließt alle Änderungen ein, die seit dem Öffnen dieser Ansicht vorgenommen wurden.",
   "grant.moved": "Der Skill hat sich geändert, während diese Ansicht offen war. Der Hub hat nichts gesendet. Prüfe den Skill erneut.",
   "revoke.open": "Vertrauen entziehen …",
   "revoke.title": "{{name}} das Vertrauen entziehen?",
@@ -26,7 +29,7 @@
   "held.revoke": "{{name}} wurde möglicherweise das Vertrauen entzogen. „Erneut prüfen“ liest die Liste, ohne etwas erneut zu senden.",
   "held.elsewhere": "Eine von einer anderen Seite gesendete Änderung des Vertrauensstatus von {{name}} wurde möglicherweise übernommen. Kläre den Status dort.",
   "err.notFound": "Auf dem Computer gibt es keinen Installationseintrag für diesen Skill. Deshalb lässt sich sein Vertrauensstatus nicht ändern. Es wurde nichts geändert.",
-  "err.refusedGrant": "Der Agent hat die Änderung abgelehnt. Es wurde nichts geändert. Falls sich die Dateien auf dem Computer geändert haben, prüfe den Skill erneut.",
+  "err.refusedGrant": "Die Änderung wurde abgelehnt. Es wurde nichts geändert. Falls sich die Dateien auf dem Computer geändert haben, prüfe den Skill erneut.",
   "dismiss": "Nicht weiterverfolgen",
   "dismissTitle": "Diese Änderung nicht weiterverfolgen?",
   "dismissBody": "Der Hub prüft nicht weiter. Die Änderung wurde möglicherweise doch übernommen. Die Liste zeigt den Stand auf dem Computer."

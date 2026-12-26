@@ -3,7 +3,7 @@
 // "default" in FULL (variant, detail, columns, density, size, params) means the kit template's own value; a
 // structural "default" anywhere else means FULL's subtree (normalize expands only those). Neither document says
 // "account": it is a user's own choice, expanded at resolve.
-import { CURRENT, EDGES, GROUP_LABEL_KEYS, NAV_ENTRIES, NAV_GROUPS, TEMPLATES, TOKENS, type Catalogue, type NestSpec, type TemplateId } from './catalogue';
+import { CURRENT, EDGES, GROUP_LABEL_KEYS, hubBlocks, NAV_ENTRIES, NAV_GROUPS, TEMPLATES, TOKENS, type Catalogue, type NestSpec, type TemplateId } from './catalogue';
 import { copyJson, type Json } from './walk';
 
 type O = Record<string, Json>;
@@ -36,10 +36,11 @@ export const BUILTIN_SHELLS: Readonly<Record<string, Json>> = { sidebar: FULL_SH
 
 export const FULL_TOKENS: Json = Object.fromEntries(Object.entries(TOKENS).map(([n, r]) => [n, r.def]));
 
-/** A template arrangement with every block of `address` at its slot there, in catalogue order. */
+/** A template arrangement with every block of `address` at its slot there, in catalogue order (no tile: they are a
+ *  person's own). */
 function templateArr(cat: Catalogue, page: string, address: string, template: TemplateId, nested: Readonly<Record<string, NestSpec>>): Json {
   const t = TEMPLATES[template];
-  const here = (cat.blocksByPage[page] ?? []).filter((b) => b.at.includes(address));
+  const here = (hubBlocks(cat)[page] ?? []).filter((b) => b.at.includes(address));
   const slotOf = (b: (typeof here)[number]) => (address === b.defaultAt ? b.defaultSlot : b.slots.find((x) => (t.slots as readonly string[]).includes(x)));
   const slots: O = {};
   for (const s of t.slots) slots[s] = here.filter((b) => slotOf(b) === s).map((b) => ({ block: b.id, size: 'default', params: 'default' }));
@@ -84,6 +85,9 @@ export function fullNav(): Json {
   };
 }
 
+/** The document's own part of a dashboard, empty: neither ready-made document has a tile. */
+const noTiles = (cat: Catalogue): O => (cat.tiles ? { tiles: [], own: [] } : {});
+
 export function buildFull(cat: Catalogue = CURRENT): Json {
   return {
     v: 3,
@@ -96,6 +100,7 @@ export function buildFull(cat: Catalogue = CURRENT): Json {
     // mount wrote before the chosen mark existed: DataTable tableDensity), so FULL would redraw a person's compact table
     // normal. "default" leaves each table as it is without a theme.
     layout: { shell: FULL_SHELL, tokens: FULL_TOKENS, density: 'default', pages: fullPages(cat) },
+    ...noTiles(cat),
   };
 }
 
@@ -127,5 +132,6 @@ export function buildSimple(cat: Catalogue = CURRENT): Json {
       marks: { bots: 'row', counts: 'dot' },
     },
     layout: { shell: 'simple', tokens: 'default', density: 'default', pages },
+    ...noTiles(cat),
   };
 }

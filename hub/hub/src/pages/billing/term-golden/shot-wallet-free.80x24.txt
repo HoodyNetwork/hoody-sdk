@@ -8,17 +8,17 @@
  │    Available balance                                                      │█
  │   $120.00                                                                 │█
  │                                                                           │█
- │                                                                           │█
  │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
-
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
 
  Your servers
 
  / Search               Filters ▾                        1 server  [↻ Refresh]
    US Vivid Hawk                                                        ● Free
-   Ashburn · $0 · No renewal needed
+   Ashburn · No renewal needed · $0
+
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

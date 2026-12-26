@@ -9,32 +9,32 @@
  Demo                  │  ── Add computers (optional) ─────────────────────────────────────────────────────────────────
  Vault                 │  Each computer you pick joins this realm and keeps its other realms and
                        │  its project. Skip this to start empty.
-On this computer       │  · No computers yet
- Programs              │    The realm can start empty.
- Schedules             │    [Get a computer]
+On this computer       │  · Get a server to start your first computer
+ Programs              │    We couldn’t check Free plan availability.
+ Schedules             │    [Get a server]  Try again
  Scripts               │
- Logs                  │  We couldn’t check Free plan availability.
- Tunnels               │  [View shared plans]  Bare metal  Add funds
- Notes                 │  Adding funds tops up your wallet. Choose a server separately.
- AI                    │  Try again
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
  VMs                   │
-                       │  Questions
-                       │  ▸ What is a realm?
-                       │  ▸ What is in a new realm?
-                       │  ▸ Does adding a computer here take it out of its other realms?
-                       │  ▸ Can I make a new computer in an empty realm?
-                       │  ▸ How do keys and shares work with a realm?
-Account                │  ▸ What else belongs to a realm?
- Plans & Billing       │  ▸ Does a realm cost anything?
- Referrals             │  ▸ Where are the name and colour kept?
- Keys and tokens       │  ▸ How do I switch realms, or remove one I don't need?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │
+ Support             2 │  ▸ Questions  5
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │  [Back]                                                                     [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

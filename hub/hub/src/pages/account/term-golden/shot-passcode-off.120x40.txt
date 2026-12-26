@@ -12,13 +12,13 @@
 On atlas ▾             │  [c Copy link] [r QR code]
  Programs              │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
  Schedules             │
- Scripts               │                                                                                           █
+ Scripts               │                                                                                           ▄
  Logs                  │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────█
  Tunnels               │  Each browser or device signed in to your account. End one you do not                     █
  Notes                 │  recognise.                                                                               █
  AI    Waiting for you │                                                                                           █
  VMs                   │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)            █
-                       │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+                       │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]█
                        │
                        │     Device               Signed in with    Last seen ↓ IP / country          Keys made
                        │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2

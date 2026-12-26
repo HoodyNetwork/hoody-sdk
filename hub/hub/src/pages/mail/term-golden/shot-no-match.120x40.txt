@@ -4,13 +4,13 @@
  Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
  Bots                  │     Domains             │ ───────────────────────────────────────────━━━━━━━━━────────────────
 ▌Email               3 │     Forwarding          │
- Domains               │     Webhooks            │
- Board                 │     Senders             │ · Nothing in Archive
- Demo                  │     Usage               │   Email you archive shows here.
- Vault                 │                         │
-                       │   Inboxes               │    Open Inbox
+ Domains               │     Webhooks            │ │ i you@your-domain, set up by your agent. ⓘ  [Use with your agent]
+ Board                 │     Senders             │ │   It can read and sort your email too.
+ Demo                  │     Usage               │
+ Vault                 │                         │ · Nothing in Archive
+                       │   Inboxes               │   Email you archive shows here.
 On atlas ▾             │   A ada@hoody.email  2  │
- Programs              │   A work@ada.hoody.… 1  │
+ Programs              │   A work@ada.hoody.… 1  │    Open Inbox
  Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │
  Logs                  │                         │

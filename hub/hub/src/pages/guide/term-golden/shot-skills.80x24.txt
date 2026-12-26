@@ -3,7 +3,7 @@
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent  Connect ▌Skills  Build your own  Every link  Bots  Tools
-  Try this  Realms  Topics  Keyboard  Look                                    ▀
+  Try this  Realms  Topics  Keyboard  Look                                    █
  ── Skills ───────────────────────────────────────────────────────────────────
  A skill is a file that teaches a coding agent how Hoody's HTTP API
  works: which calls exist and how to make them. It gives no access by

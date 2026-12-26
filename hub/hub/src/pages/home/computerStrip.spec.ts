@@ -34,7 +34,8 @@ function contrast(a: string, b: string): number {
 const bg = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
 const shadow = (l: Locator) => l.evaluate((el) => getComputedStyle(el).boxShadow);
 const tint = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundImage);
-const ACTIONS = (n: string) => [`Copy ${n}`, 'QR code', `Put ${n} on Board`];
+/** One menu a program: Copy, the QR code and Put on Board are its entries, each with its icon and words. */
+const ACTIONS = (n: string) => [`Actions for ${n}`];
 
 // A kit colour token as the browser computes it (rgb()), read on the themed page.
 const token = (page: Page, name: string) =>
@@ -67,8 +68,8 @@ for (const theme of ['light', 'dark'] as const) {
     expect(contrast(cellBg, bandBg)).toBeGreaterThan(1.05);
     // The new-tab mark: a second, decorative icon in every tile.
     for (const t of tiles) await expect(t.locator('svg[aria-hidden="true"]')).toHaveCount(2);
-    // The three actions keep their names and tooltips, and their icons keep 3:1 on the band.
-    const icon = band.getByRole('button', { name: 'Copy Terminal', exact: true });
+    // The menu keeps its name and tooltip, and its icon keeps 3:1 on the band.
+    const icon = band.getByRole('button', { name: 'Actions for Terminal', exact: true });
     expect(contrast(await icon.evaluate((el) => getComputedStyle(el).color), bandBg)).toBeGreaterThanOrEqual(3);
     // At rest neither surface is tinted; hovering any action tints the head and the band together.
     expect([await tint(terminal), await tint(band)]).toEqual(['none', 'none']);

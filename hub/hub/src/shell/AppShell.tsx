@@ -5,7 +5,7 @@
 // The behaviour is the shared shell controller's (controller.ts), the parts are
 // the region components (regions.tsx), and the grid is the ShellGrid renderer's (grid/shellGrid.ts) from a normalized
 // v3 shell (FULL's by default), drawn inside the shell boundaries (shellBoundary.tsx).
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askOn, dropAskDraft, focusAskDock, useAskDock } from '@kit/ask';
 import { cx } from '@kit/controls/Button';
@@ -27,11 +27,13 @@ import { switchTarget, useShellData } from './context';
 import { LiveShellData, SWITCH_SHOW_MS } from './live';
 import { RenameRealmsProvider } from './RenameRealms';
 import { PagesProvider, segment } from './pageLinks';
+import { QuestionsAsideProvider } from './QuestionsAside';
 import { ShellView, ShownPageWait } from './pageHost';
 import { CoreNotices } from './notices';
 import { RealmWait, useRealmParam } from './realmParam';
 import { BotHintPlacement } from './notify/NotifyHint';
 import { AlertRunner } from './notify/AlertRunner';
+import { ComputerLoginDialog } from './ComputerLogin';
 import { OtpDialog } from './OtpDialog';
 import { SignOutConfirm } from './signOut';
 import { LeaveConfirm } from './LeaveConfirm';
@@ -47,6 +49,7 @@ import type { ShellTheme } from './shellTheme';
 import { endThemePreview, usePreviewTheme } from './themePreview';
 import { FULL_FRAME, type FrameTokens } from './frame';
 import { fullShellNav, type ShellNav } from './navDoc';
+import { useOwnLook } from './ownLook';
 import { routeChanged, useReadyShellTheme } from './readyTheme';
 import { useResetLoad } from './resetLoad';
 import { fullShell, gridStyle, type ShellDoc } from './grid/shellGrid';
@@ -57,6 +60,7 @@ import s from './AppShell.module.css';
 // renders on its own state, stores and props). Their callbacks below are stable for that.
 const StillChromeRestore = memo(ChromeRestore);
 const StillOtpDialog = memo(OtpDialog);
+const StillComputerLogin = memo(ComputerLoginDialog);
 const StillSignOutConfirm = memo(SignOutConfirm);
 const StillLeaveConfirm = memo(LeaveConfirm);
 const StillAlertRunner = memo(AlertRunner);
@@ -161,35 +165,52 @@ export function AppShell(props: AppShellProps) {
   return (
     <LiveShellData>
       <RenameRealmsProvider>
-        <ShellBoundaries
-          themed={themed ? () => <ShellFrame {...props} shell={themed.shell} frame={themed.frame} nav={themed.nav} layout={themed.layout} previewing={preview !== null} themed /> : null}
-          themedKey={themed}
-          full={() => <ShellFrame {...props} shell={fullShell()} frame={FULL_FRAME} nav={fullShellNav()} layout={FULL_LAYOUT} previewing={false} themed={false} />}
-          // The bare page's page (drawn only after FULL itself failed): the same providers MainRegion gives it, with no
-          // theme input: no realm wait, the view setter, and a new page instance on an account or realm switch.
-          page={
-            <PagesProvider pages={props.pages}>
-              <ShownPageWait value={null}>
-                <ShellView value={setView}>
-                  <ContextOutlet>{page}</ContextOutlet>
-                </ShellView>
-              </ShownPageWait>
-            </PagesProvider>
-          }
-          onFail={onFail}
-        />
+        <QuestionsAsideProvider pages={props.pages}>
+          <ShellBoundaries
+            themed={themed ? () => <ShellFrame {...props} shell={themed.shell} frame={themed.frame} nav={themed.nav} layout={themed.layout} look={themed.look ?? null} previewing={preview !== null} themed /> : null}
+            themedKey={themed}
+            full={() => <ShellFrame {...props} shell={fullShell()} frame={FULL_FRAME} nav={fullShellNav()} layout={FULL_LAYOUT} look={null} previewing={false} themed={false} />}
+            // The bare page's page (drawn only after FULL itself failed): the same providers MainRegion gives it, with no
+            // theme input: no realm wait, the view setter, and a new page instance on an account or realm switch.
+            page={
+              <PagesProvider pages={props.pages}>
+                <ShownPageWait value={null}>
+                  <ShellView value={setView}>
+                    <ContextOutlet>{page}</ContextOutlet>
+                  </ShellView>
+                </ShownPageWait>
+              </PagesProvider>
+            }
+            onFail={onFail}
+          />
+        </QuestionsAsideProvider>
       </RenameRealmsProvider>
     </LiveShellData>
   );
 }
 
-function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout: themeLayout, previewing, themed, children }: AppShellProps & { shell: ShellDoc; frame: FrameTokens; nav: ShellNav; layout: ThemeLayout; previewing: boolean; themed: boolean }) {
+/** While a preview draws: the width of a menu at the inline end, on <html>, for what keeps to that side outside the shell
+ *  (the designer's Keep/Discard bar, a top layer of the body). 0 with the menu at the start or none. */
+function MenuAtEnd({ width }: { width: number }) {
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty('--hub-side-end', `${width}px`);
+    return () => void style.removeProperty('--hub-side-end');
+  }, [width]);
+  return null;
+}
+
+function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout: themeLayout, look, previewing, themed, children }: AppShellProps & { shell: ShellDoc; frame: FrameTokens; nav: ShellNav; layout: ThemeLayout; look: ShellTheme['look'] | null; previewing: boolean; themed: boolean }) {
+  useOwnLook(look ?? null); // the theme's own colours; a shell that throws never gets here, so FULL's keeps the Style
   const t = useStrings(strings);
   const ask = useAskDock();
   const go = useGo();
   const path = usePathname();
   const offerUpgrade = useUpgradeOffer(pages.some((p) => p.id === 'billing'));
   const ctl = useShellController({ shell, frame, path });
+  // Without a theme the layout is handed on as it is (the same value, so no page draws again for it).
+  const quiet = themed && !ctl.grid.def.topbar.includes('context');
+  const pageLayout = useMemo(() => (quiet ? { ...themeLayout, quiet } : themeLayout), [quiet, themeLayout]);
   const [hintRow, setHintRow] = useState<HTMLDivElement | null>(null);
   const placeBotHint = useCallback((hint: ReactNode) => hintRow && createPortal(hint, hintRow), [hintRow]);
   const [palette, setPalette] = useState(false);
@@ -231,10 +252,13 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
   const cancelShown = () => {
     if (!cancelSwitch()) return false;
     // The Cancel button goes away with the line: focus lands on the realm switcher shown at this width, where the
-    // realm still shows (the realm menu; on a phone, where it is display:none, the realm-and-computer chip).
+    // realm still shows (the realm menu; on a phone, where it is display:none, the realm-and-computer chip; in a design
+    // whose bar has neither, the account menu).
     if (document.activeElement === document.body || document.activeElement?.closest('[data-hub-switch-line]')) {
-      const to = Array.from(document.querySelectorAll<HTMLElement>('[data-hub-switch="realm"], [data-hub-switch="context"]'));
-      (to.find((el) => el.getClientRects().length > 0) ?? to[0])?.focus();
+      const to = Array.from(document.querySelectorAll<HTMLElement>('[data-hub-switch="realm"], [data-hub-switch="context"], [data-hub-switch="menu"]'));
+      const at = to.find((el) => el.getClientRects().length > 0) ?? to[0];
+      // The account menu carries its mark on the letter inside its button.
+      (at?.closest('button') ?? at)?.focus();
     }
     return true;
   };
@@ -285,16 +309,17 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
       >
         <SkipRegion ctl={ctl} />
         {/* While a theme preview draws, the Reset link stays in reach, in its own boundary, whatever the preview's
-            shell leaves out. */}
+            shell leaves out, and in Hoody's own colours, whatever its look draws (kit/theme/look/css.ts WAY_BACK). */}
         {previewing && (
-          <div className={s.previewReset}>
+          <div className={s.previewReset} data-hx-way-back="">
             <ResetPart />
+            <MenuAtEnd width={/\bmain\b[^"]*\bside\b/.test(ctl.grid.areas) ? ctl.side : 0} />
           </div>
         )}
         <NoticeRegion ctl={ctl} />
         <SideRegion ctl={ctl} pages={pages} nav={nav} offerUpgrade={offerUpgrade} />
         <ScrimPart ctl={ctl} />
-        <TopRegion ctl={ctl} onOpenPalette={openPalette} onOpenShortcuts={openShortcuts} />
+        <TopRegion ctl={ctl} pages={pages} nav={nav} onOpenPalette={openPalette} onOpenShortcuts={openShortcuts} />
         <LineRegion ctl={ctl} line={line} />
         <MainRegion ctl={ctl} mode={canvas ? 'canvas' : wizard ? 'wizard' : null} wallpaper={page?.wallpaper}>
           <ShownPageWait value={realmWait ? <RealmWait /> : null}>
@@ -302,7 +327,7 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
               <BotHintPlacement value={lineText === null ? placeBotHint : hideHint}>
                 {/* The theme's page arrangements and table density (the default Hub's without a theme). Always here, so a
                     theme switch redraws the page in place. */}
-                <ThemeLayoutContext.Provider value={themeLayout}>
+                <ThemeLayoutContext.Provider value={pageLayout}>
                   <ContextOutlet>{children}</ContextOutlet>
                 </ThemeLayoutContext.Provider>
               </BotHintPlacement>
@@ -317,6 +342,7 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
         {Palette && <Palette pages={pages} isOpen={palette} onOpenChange={setPalette} themed={themed} />}
         {Shortcuts && <Shortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />}
         <StillOtpDialog />
+        <StillComputerLogin />
         <StillSignOutConfirm />
         <StillLeaveConfirm />
         <StillAlertRunner />

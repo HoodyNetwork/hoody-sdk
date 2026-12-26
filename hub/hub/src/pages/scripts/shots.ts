@@ -19,7 +19,7 @@ const flowShots = [
   { name: 's02-flow-what-filled', path: draft, act: [describe] },
   // An example pressed (its words land in the box), and the page's questions under the step with one opened.
   { name: 's31-flow-what-example', path: draft, act: [{ click: 'Summarise a web page with AI' }] },
-  { name: 's32-flow-what-faq', path: draft, act: [{ click: 'What can a script do?' }] },
+  { name: 's32-flow-what-faq', path: draft, act: [{ click: 'css=[data-faq-title]' }, { click: 'What can a script do?' }] },
   { name: 's03-flow-where-free', path: draft, act: [describe, cont, { waitFor: 'role=button[name="Build it"]' }] },
   { name: 's04-flow-where-taken', state: 'addressTaken', path: draft, act: [describe, cont, { waitFor: 'role=button[name="Build it"]' }] },
   { name: 's05-flow-idea-grid', path: draft, act: [{ click: 'role=button[name=/Start from an idea/]' }] },
@@ -80,7 +80,7 @@ export default [
   { name: 'flow-signin-notbox', state: 'aiLoginNotBox', path: draft, act: [...pressBuild, { waitFor: "text=couldn't confirm that atlas is yours" }] },
   { name: 'flow-signin-disabled', state: 'aiLoginDisabled', path: draft, act: [...pressBuild, { waitFor: 'text=This agent is set to refuse sign-in from the Hub' }] },
   { name: 'flow-signin-other', state: 'aiLoginOther', path: draft, act: [...pressBuild, { waitFor: 'text=signed in to a different Hoody account' }] },
-  { name: 'flow-signin-admin', state: 'aiLoginAdmin', path: draft, act: [...pressBuild, { waitFor: "text=This account can't sign agents in" }] },
+  { name: 'flow-signin-notallowed', state: 'aiLoginAdmin', path: draft, act: [...pressBuild, { waitFor: "text=This account can't sign agents in" }] },
   { name: 'flow-assistant-account', state: 'aiAccount', path: draft },
   { name: 'flow-assistant-identity', state: 'aiIdentity', path: draft },
   { name: 'flow-where-long-address', path: draft, act: [...writeWay.slice(0, 1), { fill: 'role=textbox[name="Address"]', text: '/orders/archive/2026/customers/with-a-very-long-name/invoices/and-receipts-for-the-year' }] },

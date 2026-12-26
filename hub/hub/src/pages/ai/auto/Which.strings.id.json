@@ -1,0 +1,12 @@
+{
+  "q": "Alur kerja, loop, atau TODO?",
+  "workflow": "Alur kerja",
+  "workflow.what": "Langkah yang sama dengan urutan yang sama. Anda memulainya kapan pun diperlukan.",
+  "loop": "Loop",
+  "loop.what": "Satu permintaan yang diulang dalam chat. Loop berakhir saat chat itu ditutup atau AI di komputer dimulai ulang, dan setelah 50 kali kecuali Anda mengubahnya. Maksimal {{max}} loop berjalan sekaligus di satu komputer.",
+  "todo": "TODO",
+  "todo.what": "Satu tugas yang disimpan untuk nanti. Agen mengerjakannya saat Anda memintanya.",
+  "schedule": "Jadwal",
+  "schedule.what": "Untuk jam tertentu, atau untuk hal yang harus tetap berjalan saat semuanya ditutup. Anda juga dapat meminta Bot melakukannya pada waktu tertentu.",
+  "more": "Selengkapnya tentang pilihan ini"
+}

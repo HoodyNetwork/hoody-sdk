@@ -26,14 +26,14 @@ On atlas ▾             │  ▌ █ atlas · Home base  Current               
                        │                                                                                             ░█
 Account                │    █ fjord · Home base                                                          ● Paused   ⋯░█
  Plans & Billing       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                               ░█
- Referrals             │                                                                                             ░▀
- Keys and tokens       │    █ granite · Acme storefront                                                  ● Running  ⋯░
- API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM             ░
- Notifications      26 │                                                                                             ░
- Account               │    █ harbor · Experiments                                                       ● Running  ⋯░
-                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                    ░
- + Rent servers        │                                                                                             ░
- Guide                 │    █ sleek-whale · Home base                                                    ● Running  ⋯░
+ Referrals             │                                                                                             ░█
+ Keys and tokens       │    █ granite · Acme storefront                                                  ● Running  ⋯░█
+ API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM             ░█
+ Notifications      26 │                                                                                             ░█
+ Account               │    █ harbor · Experiments                                                       ● Running  ⋯░█
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                    ░█
+ + Rent servers        │                                                                                             ░█
+ Guide                 │    █ sleek-whale · Home base                                                    ● Running  ⋯░█
  Support             2 │     █ Personal  · SG Swift Otter · Singapore · 1 dedicated core · 2 GB RAM                  ░
                        │                                                                                             ░
 hub.example.test       │  1–50 of 60 ‹ ›

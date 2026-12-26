@@ -156,8 +156,8 @@ describe('levels', () => {
     expect(strings['earn.hold.lead']).toContain('then becomes due at the start of the next day (UTC) after the hold ends.');
     expect(strings['earn.hold.lead']).toContain('Due credit first pays off anything you owe; the rest goes to your credit for servers.');
     expect(strings['earn.hold.note']).toBe('Processing or a review can make it arrive later; refunds can reduce or reverse credit.');
-    expect(strings['faq.hold.a']).toContain('becomes due at the start of the next day (UTC) after the hold ends');
-    expect(strings['faq.hold.a']).toContain('Processing or a review can make it arrive later.');
+    expect(strings['faq.hold.a']).toContain('from the start of the next day (UTC)');
+    expect(strings['faq.hold.a']).toContain('A review can delay it, and refunds can take it back.');
     // The guide card says when credit is due too, and the count can still change until the month's level is set
     expect(strings['guide.how.body']).toContain('once it is due (at the start of the next day (UTC) after its hold of 60 days from activation ends) and has paid off anything you owe; processing, or credit under review, can make it later.');
     expect(strings['stand.note']).toContain('new credit or reversals can still change it until that level is set.');
@@ -178,7 +178,7 @@ describe('levels', () => {
     // the exceptions live under the reference's Signup capture, not Code rules
     expect(strings['link.intro']).toContain('the Program rules list the other exceptions.');
     expect(strings['credit.release']).toBe('Next credit due {{date}}');
-    expect(strings['faq.hold.a']).toContain('after paying off anything you owe');
+    expect(strings['faq.hold.a']).toContain('What you owe is taken from it first.');
     expect(strings['earn.long.lead']).toContain('Their first qualifying server purchase must be ordered within 90 days of signup.');
     expect(strings['band.few']).toBe('Fewer than 3');
     expect(strings['earn.what.not']).toContain('promotional, bonus or Referral credit');

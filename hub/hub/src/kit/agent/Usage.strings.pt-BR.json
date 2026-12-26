@@ -35,7 +35,7 @@
   "turn.empty": "Nenhuma requisição encontrada para este turno.",
   "turn.ambiguous": "{{n}} das requisições foram atribuídas a este turno apenas porque as contagens de tokens coincidem. Uma requisição idêntica em outro lugar pode ser a correta.",
   "other.title": "Outros gastos",
-  "other.note": "Requisições fora dos turnos acima: auxiliares executados em segundo plano, respostas automáticas, compactação e perguntas paralelas.",
+  "other.note": "Requisições fora dos turnos acima: ajudantes executados em segundo plano, respostas automáticas, compactação e perguntas paralelas.",
   "req.tokens": "{{input}} de entrada, {{output}} de saída",
   "req.cached": "{{n}} em cache",
   "req.retries.one": "1 nova tentativa",

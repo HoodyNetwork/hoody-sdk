@@ -40,7 +40,6 @@
   "checks.last": "آخر فحص",
   "checks.next": "الفحص التلقائي التالي",
   "checks.never": "ليس بعد",
-  "purpose.prove": "يثبت أن النطاق يعود لك.",
   "purpose.sign": "تتيح لـ Hoody توقيع البريد الذي ترسله، وهو أمر لازم للإرسال خارج Hoody.",
   "purpose.receive": "توجّه البريد المرسل إلى {{domain}} نحو Hoody. أزل أي سجل MX آخر لهذا الاسم.",
   "purpose.send": "تطلب Hoody هذه السجلات أيضًا.",

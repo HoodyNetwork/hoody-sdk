@@ -15,26 +15,26 @@ On atlas ▾             │  ── Your free addresses ───────�
  Scripts               │    Address                             Opens                         State                    █
  Logs                  │  ▌ corner-bakery.link.example          App on port 3000, on atlas    ● Live                 ⋯ █
  Tunnels               │    still-river-falcon-42.link.example  App on port 8001, on atlas    ● Getting ready        ⋯ █
- Notes                 │                                        This page shows it as soon                             █
- AI    Waiting for you │                                        as it's ready.                                         █
- VMs                   │    team-dashboard.link.example         App on port 8443, on atlas    ● Moving               ⋯ █
+ Notes                 │                                        Usually 3 to 5 minutes. This                           █
+ AI    Waiting for you │                                        page shows it as soon as                               █
+ VMs                   │                                        it's ready.                                            █
+                       │    team-dashboard.link.example         App on port 8443, on atlas    ● Moving               ⋯ █
                        │                                        Moving to atlas. It opens on                           █
                        │                                        cedar until atlas is ready.                            █
                        │    signup-form.link.example            Script /hooks/signup, on ce…  ● Live                 ⋯ █
                        │    summer-menu.link.example            App on port 3000, on atlas    ● Off                  ⋯ █
                        │                                        You turned it off.                                     █
-                       │    photo-wall.link.example             App on port 3000              ● No computer          ⋯ █
-Account                │                                        It's on no computer. Pick                              █
- Plans & Billing       │                                        one to use it again. The                               █
- Referrals             │                                        name stays yours.                                      █
- Keys and tokens       │    login-helper.link.example           App on port 3000, on atlas    ✗ Stopped by Hoody     ⋯ █
- API                   │                                        Hoody stopped this address:                            █
- Notifications      26 │                                        It looked like a sign-in                               █
- Account               │                                        page of another company.                               █
-                       │                                                                                               █
- + Rent servers        │  ── Good to know ──────────────────────────────────────────────────────────────────────────── █
- Guide                 │  ▸ Who can open it?                                                                           █
- Support             2 │  ▸ What counts as a change?
-                       │  ▸ Does turning it off stop everyone at once?
-hub.example.test       │  ▸ Can I move it to another computer?
+Account                │    photo-wall.link.example             App on port 3000              ● No computer          ⋯ █
+ Plans & Billing       │                                        It's on no computer. Pick                              █
+ Referrals             │                                        one to use it again. The                               █
+ Keys and tokens       │                                        name stays yours.                                      █
+ API                   │    login-helper.link.example           App on port 3000, on atlas    ✗ Stopped by Hoody     ⋯ █
+ Notifications      26 │                                        Hoody stopped this address:                            █
+ Account               │                                        It looked like a sign-in                               █
+                       │                                        page of another company.                               █
+ + Rent servers        │                                                                                               █
+ Guide                 │  ── Good to know ────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ▸ Who can open it?
+                       │  ▸ What counts as a change?
+hub.example.test       │  ▸ Does turning it off stop everyone at once?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

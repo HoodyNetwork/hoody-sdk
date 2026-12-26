@@ -131,7 +131,7 @@ export function KeysSection() {
       noViewMenu
       empty={
         <EmptyState
-          icon="terminal"
+          icon="computer"
           size={web && q.data?.whole ? 'compact' : 'sm'}
           title={t(one ? 'k.emptyRealm' : 'k.empty')}
           {...(q.data && !q.data.whole ? { body: t(one ? 'k.partialRealm' : 'k.partial') } : {})}

@@ -1,6 +1,6 @@
 // CodeEditor focus, read from source: the frame never gets fainter on focus, the textarea and the find input draw the
 // kit focus ring (with a forced-colours outline, since a box-shadow is not painted there), and a problem row is a
-// pressable with a ring and a coarse-pointer floor. The browser reads the computed result in d6fields.spec.ts.
+// pressable with a ring and a coarse-pointer floor. The browser reads the computed result in fieldheight.spec.ts.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

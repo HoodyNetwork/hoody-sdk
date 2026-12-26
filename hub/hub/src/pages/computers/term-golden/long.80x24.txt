@@ -13,12 +13,12 @@
    █ cedar · Home base                                           ● Stopped  ⋯░█
     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM  ░█
    █ dune · Experiments                                          ● Starting ⋯░█
-    █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                     ░
-   █ ember · Acme storefront                                     ✗ Failed   ⋯░
-    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM          ░
-   █ fjord · Home base                                           ● Paused   ⋯░
-    █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                ░
-   █ granite · Acme storefront                                   ● Running  ⋯░
+    █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                     ░█
+   █ ember · Acme storefront                                     ✗ Failed   ⋯░█
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM          ░█
+   █ fjord · Home base                                           ● Paused   ⋯░█
+    █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                ░█
+   █ granite · Acme storefront                                   ● Running  ⋯░█
     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB… ░
  1–50 of 60 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

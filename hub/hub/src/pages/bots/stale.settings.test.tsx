@@ -16,11 +16,12 @@ import { act, render, screen, userEvent } from '@app/testing';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, settle } from '@core/test/env';
 import { installTransport } from '@core/transport';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, GuardrailsResult, ModelRow, SavedSettings, SettingsPatch, Workers } from './data';
 import type { SettingsSection } from './logic';
 import { registerTargets } from './data';
@@ -82,8 +83,16 @@ async function host(first: BotView, answer?: number, section?: SettingsSection):
 }
 const instructions = () => screen.getByRole('textbox', { name: /instructions/i }) as HTMLTextAreaElement;
 const band = () => screen.queryByText(strings['settings.stale']);
-afterEach(() => installTransport(null));
+afterEach(() => {
+  installTransport(null);
+  vi.restoreAllMocks();
+});
 beforeEach(() => {
+  // The whole list of models draws only the rows its box has room for: give every box a size.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
   boot({ realm: R1 });
   queryClient.clear();
   sent = [];
@@ -259,20 +268,29 @@ describe('every save path, with an edit still in the form while its save runs', 
   it('Helpers: the refresh before the save answers shows no band, the answer keeps the form as edited, and another writer shows the band', async () => {
     registerTargets([{ id: 'c1', project_id: 'p1', server_name: 'sv1' }]);
     held = true;
-    await host(botAt(), undefined, 'workers');
-    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }));
+    const options = { model: '', thinking: '' as const, effort: '' as const };
+    const second = () => screen.getByRole('button', { name: new RegExp(`${strings['helpers.second']}$`) });
+    const perTask = () => screen.getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) });
+    const choose = async (field: HTMLElement, name: string) => {
+      await userEvent.click(field);
+      await userEvent.click(await screen.findByRole('option', { name }));
+      await flush();
+    };
+    await host(botAt({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '', options } }), undefined, 'workers');
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
+    await choose(second(), strings['helpers.second.none']);
     await saveNow();
-    expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm', 'acp'], worker_delegated_agent: 'claude' });
-    await userEvent.click(screen.getByRole('radio', { name: new RegExp(`^${strings['routing.mode.suggest']}`) }));   // an edit kept while it runs
-    const saved: Workers = { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '' };
+    expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm'] });
+    await choose(perTask(), strings['routing.mode.suggest']);   // an edit kept while it runs
+    const saved: Workers = { known: true, backend: 'llm', allowed: ['llm'], agent: 'claude', model: '', options };
     await act(async () => setBot(botAt({ workers: saved, guardrailRevision: 7 })));
     await flush();
     expect(band()).toBeNull();
     await act(async () => release(7));
     await flush();
     expect(band()).toBeNull();
-    expect((screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole('radio', { name: new RegExp(`^${strings['routing.mode.suggest']}`) })).toBeChecked();
+    expect(second()).toHaveTextContent(strings['helpers.second.none']);
+    expect(perTask()).toHaveTextContent(strings['routing.mode.suggest']);
     await act(async () => setBot(botAt({ workers: { ...saved, model: 'claude-sonnet-5-5' }, guardrailRevision: 8 })));
     await flush();
     expect(band()).not.toBeNull();
@@ -318,6 +336,7 @@ describe('every save path, with an edit still in the form while its save runs', 
     await userEvent.type(instructions(), ' Mine.');
     await act(async () => setSection('model'));
     await flush();
+    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('option', { name: /Model B/ }, { timeout: 8000 }));
     await flush();
     expect(sent.at(-1)?.patch).toEqual({ model: 'p/b' });
@@ -576,16 +595,24 @@ describe('a refusal belongs to the save that answered it', () => {
     return botAt({ key: `c9~${R1}~chief` });
   };
   const pick = async (name: RegExp) => {
+    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('option', { name }, { timeout: 8000 }));
     await flush();
   };
 
-  // While the Bot is gone the chooser is locked: the option is there, its listbox is aria-disabled (activation does nothing), and a real click on
-  // it sends nothing. The click is not allowed to fail quietly: a missing option fails the test.
-  const lockedPick = async (name: RegExp) => {
-    const option = await screen.findByRole('option', { name }, { timeout: 8000 });
-    expect(option.closest('[role="listbox"]')).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(option);
+  // While the Bot is gone the list is locked: its rows are there and disabled, so is the way to more models, and a real press on
+  // each sends nothing. A press is not allowed to fail quietly: a missing row or button fails the test.
+  const lockedPick = async () => {
+    const more = await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 });
+    expect(more).toBeDisabled();
+    await userEvent.click(more);
+    expect(screen.queryByRole('option')).toBeNull();
+    const rows = screen.getAllByRole('radio');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const r of rows) {
+      expect(r).toBeDisabled();
+      await userEvent.click(r);
+    }
     await flush();
   };
 
@@ -596,7 +623,7 @@ describe('a refusal belongs to the save that answered it', () => {
     expect(sent).toHaveLength(1);
     expect(gone()).not.toBeNull();
     expect(screen.queryByText(strings['settings.failed'])).toBeNull();
-    await lockedPick(/Model A/);
+    await lockedPick();
     expect(sent).toHaveLength(1);
     expect(gone()).not.toBeNull();
   });
@@ -616,7 +643,7 @@ describe('a refusal belongs to the save that answered it', () => {
     await saveNow();
     expect(gone()).not.toBeNull();
     await toSection('model');
-    await lockedPick(/Model B/);
+    await lockedPick();
     expect(sent).toHaveLength(1);
     expect(gone()).not.toBeNull();
   });
@@ -672,7 +699,7 @@ describe('a refusal belongs to the save that answered it', () => {
     await act(async () => setOpen('model'));
     await replaced();
     expect(gone()).not.toBeNull();
-    await lockedPick(/Model B/);
+    await lockedPick();
     expect(sent).toHaveLength(1);
   });
 
@@ -727,7 +754,7 @@ describe('a refusal belongs to the save that answered it', () => {
     await saveNow();
     await reopen('model');
     expect(gone()).not.toBeNull();
-    await lockedPick(/Model B/);
+    await lockedPick();
     expect(sent).toHaveLength(1);
   });
 });
@@ -739,7 +766,7 @@ describe('the Bot\'s pane holds the refusal owner beside the saves', () => {
   it('declares it with the two saves, before any early return, and passes it to the drawer', () => {
     const owner = pane.indexOf('const [settingsLast, setSettingsLast] = useSettingsLastSaves();');
     expect(owner).toBeGreaterThan(pane.indexOf('const saveRules = useSaveGuardrails(ctx);'));
-    expect(owner).toBeLessThan(pane.indexOf('if (viewQ.isPending'));
+    expect(owner).toBeLessThan(pane.indexOf("if (lost === 'wait'")); // the pane's first early return
     expect(drawer).toMatch(/\bsave=\{save\}/);
     expect(drawer).toMatch(/\bsaveRules=\{saveRules\}/);
     expect(drawer).toMatch(/\blastSave=\{settingsLast\}/);

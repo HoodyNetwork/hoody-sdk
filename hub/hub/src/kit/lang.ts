@@ -197,8 +197,16 @@ export function localized<T extends StringTable>(file: string, en: T): T {
     }
   }
   if (english.size > 0) Object.defineProperty(out, ENGLISH_PLURALS, { value: english });
+  englishOf.set(out, en);
   return out as T;
 }
+
+/** The English tables under the translated ones. */
+const englishOf = new WeakMap<object, StringTable>();
+
+/** The English table under a strings table, for words that people at Hoody read whatever the Hub's language (a support
+ *  ticket's page name). A table that is English is its own. */
+export const englishTable = (table: StringTable): StringTable => englishOf.get(table) ?? table;
 
 const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
 const PLURAL_FORM = /^(.+)_(?:zero|one|two|few|many|other)$/;

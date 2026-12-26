@@ -2,15 +2,16 @@
 // works on every page, and while the tab is hidden (botWatch.ts: one hidden tab reads on, only while alerts are on).
 //
 // Contract, in plain words:
-//   - What waits is compared computer by computer, thing by thing (an approval by its gate, a chat app by how many groups
-//     ask): a new thing, or one more group, since that computer's last answer alerts. A failed list says nothing.
+//   - What waits is compared computer by computer, thing by thing (an approval by its gate, a Bot's tasks by how many wait, a
+//     chat app by how many groups ask): a new thing, or one more task or group, since that computer's last answer alerts. A
+//     failed list says nothing.
 //   - Never an alert for what a shown tab finds at its first look at a computer (the Hub opened, another account or realm),
 //     nor for what its first look after being shown again finds while the person is at it: the page itself shows it. A hidden tab's first look is no
 //     such thing: what it finds is said, unless a tab said or showed it before. While alerts are off nothing is
 //     written down; once they are on, what was seen until then is.
 //   - One alert per thing that waits, whichever tab finds it: every tab writes down what it found (said or seen), and what
-//     is written down is never said again. An approval keeps its line; a chat app's line follows the number down when fewer
-//     groups ask, so the next one alerts. At most SAID_RING lines per account, ids only, removed at sign-out.
+//     is written down is never said again. An approval keeps its line; a line with a number (tasks, a chat app) follows it down
+//     when fewer ask, so the next one alerts. At most SAID_RING lines per account, ids only, removed at sign-out.
 //   - Things found together make one alert, with fixed words (never a Bot's name or question). notifyAlert does nothing
 //     unless alerts are on and the tab is away; a hidden tab also says nothing while another Hub tab is shown, and finds
 //     the thing again at its next look, in case that tab closed before it saw it.
@@ -42,8 +43,8 @@ function partsOf(thing: string): { id: string; n: number } {
 }
 
 /** The written-down list after one answer. A line is the time of the answer that found it, a space, then `<identity>=<how
- *  many>`, one per identity. A chat app's line takes a newer answer's lower number, and goes at none, when that answer lists
- *  its Bot; `found` is added; `unsaid` = what of `found` was not written down with this number or a higher one. */
+ *  many>`, one per identity. A line that counts (a Bot's tasks, a chat app) takes a newer answer's lower number, and goes at
+ *  none, when that answer lists its Bot; `found` is added; `unsaid` = what of `found` was not written down with this number or a higher one. */
 export function writeDown(said: readonly string[], now: BotWaits, found: readonly string[]): { said: string[]; unsaid: string[] } {
   const lines = new Map<string, { at: number; n: number }>();
   for (const line of said) {
@@ -51,8 +52,8 @@ export function writeDown(said: readonly string[], now: BotWaits, found: readonl
     const { id, n } = partsOf(line.slice(gap + 1));
     const when = Number(line.slice(0, gap));
     const part = id.split('~');
-    const chat = part[3]?.startsWith('chat:') === true && now.bots.has(part.slice(0, 3).join('~'));
-    const left = chat && when < now.at ? Math.min(n, now.states.get(id) ?? 0) : n;
+    const counts = /^(?:chat|tasks):/.test(part[3] ?? '') && now.bots.has(part.slice(0, 3).join('~'));
+    const left = counts && when < now.at ? Math.min(n, now.states.get(id) ?? 0) : n;
     if (left > 0) lines.set(id, { at: left < n ? now.at : when, n: left });
   }
   const unsaid = found.filter((f) => { const { id, n } = partsOf(f); return n > (lines.get(id)?.n ?? 0); });

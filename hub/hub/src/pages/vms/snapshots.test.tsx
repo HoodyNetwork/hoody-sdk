@@ -2,6 +2,7 @@
 // first; each change is sent once; a lost answer is held under the VM's one change lock and only a read (bound to the
 // VM's own id) or Stop tracking frees it; a held restore is proved by no read.
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { heldChanges } from '@core';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports fixtures.snap and calls its states(), so it must start the cycle.
@@ -20,7 +21,7 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
 const STOPPED = '/vms/win11?tab=snapshots';
 const RUNNING = '/vms/web-1?tab=snapshots';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
-const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
+const dialog = (name: string) => findDialog({ name }, WAIT);
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
 const held = () => heldChanges(VM_LOCK).map((h) => h.identity as Record<string, unknown>);
 const ready = () => screen.findByText('clean-install', undefined, WAIT);

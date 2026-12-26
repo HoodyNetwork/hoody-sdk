@@ -1,6 +1,6 @@
 // The translations are data, gated here: every strings.<tag>.json under src is the translation of the strings.en.json
-// beside it, with that file's keys and placeholders and nothing but plain text; a translation names nothing its English
-// does not; and the wording a reader must have checked is pinned, so it cannot change without a new reading.
+// beside it, with every one of that file's keys, its placeholders and nothing but plain text; a translation names nothing its
+// English does not; and the wording a reader must have checked is pinned, so it cannot change without a new reading.
 // scripts/lang-status.ts prints the same findings per language, and its --prune drops keys the English no longer has.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -14,6 +14,11 @@ const SRC = join(import.meta.dirname, '..');
 const json = (rel: string): Record<string, unknown> => JSON.parse(readFileSync(join(SRC, rel), 'utf8')) as Record<string, unknown>;
 const TAGS = languageTags(SRC);
 const ENGLISH = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => f.split(sep).join('/')).filter((f) => f.endsWith('strings.en.json')).sort();
+
+/** Texts that wait for their translation because nobody can open them: behind a build flag that is off in every build. Each
+ *  is `<English file> <key>` with its flag, and comes off this list when it is translated. (A folder nobody can open yet is
+ *  left out whole: SKIP in scripts/lang-tables.ts.) */
+const NOT_OPEN_YET: Readonly<Record<string, string>> = {};
 
 /** Every (tag, translated file, its table, its English table). */
 function* tables(): Generator<{ tag: string; file: string; its: Record<string, unknown>; en: Table }> {
@@ -65,11 +70,38 @@ describe('the Hub’s languages on disk', () => {
     expect(bad, 'fix the translation, or run `bun hub/scripts/lang-status.ts --prune` for keys the English no longer has').toEqual([]);
   });
 
-  it('a key not translated yet reads in English: counted here, never a failure', () => {
-    const missing: Record<string, number> = {};
-    for (const { its, en, tag } of tables()) missing[tag] = (missing[tag] ?? 0) + missingKeys(en, its, tag).length;
-    expect(Object.keys(missing).sort()).toEqual(TAGS);
-    for (const n of Object.values(missing)) expect(n).toBeGreaterThanOrEqual(0);
+  it('a word put in place of another keeps the space after it: “AI” in any language, “guia” in Portuguese', () => {
+    const glued = /(?<!\p{L})(?:AI(?=\p{Ll})|guia(?=["“\p{Lu}]))/u;
+    const bad: string[] = [];
+    for (const { file, its } of tables()) for (const [key, text] of Object.entries(its)) if (typeof text === 'string' && glued.test(text)) bad.push(`${file}: ${key}: ${text}`);
+    expect(bad, 'a space is missing after the word').toEqual([]);
+    // It sees one, and leaves other names alone.
+    for (const text of ['L’AIlavora una volta al giorno', 'altere na guiaDNS', 'na guia"Link e chaves"']) expect(glued.test(text)).toBe(true);
+    for (const text of ['OpenAI e l’AI lavorano', 'altere na guia DNS', 'Abrir em nova guia']) expect(glued.test(text)).toBe(false);
+  });
+
+  it('every text is there in every language, each plural in that language’s own forms', () => {
+    const lacks = new Map<string, string[]>();
+    const waiting = new Set<string>();
+    for (const { file, its, en, tag } of tables()) {
+      const enFile = englishOf(file, tag);
+      if (!translated(enFile)) continue;
+      for (const key of missingKeys(en, its, tag)) {
+        const name = `${enFile} ${key}`;
+        if (name in NOT_OPEN_YET) waiting.add(name);
+        else lacks.set(name, [...(lacks.get(name) ?? []), tag]);
+      }
+    }
+    expect([...lacks].map(([name, tags]) => `${name}: missing in ${tags.join(', ')}`), 'a person reads these in English in the middle of their own language: add them to strings.<tag>.json, in the words the page already uses').toEqual([]);
+    expect(Object.keys(NOT_OPEN_YET).filter((name) => !waiting.has(name)), 'translated or gone by now: take it off NOT_OPEN_YET').toEqual([]);
+  });
+
+  it('the check for a missing text sees one, and a plural form a language needs beyond the English two', () => {
+    const en = { title: 'Files', files_one: '{{count}} file', files_other: '{{count}} files' };
+    expect(missingKeys(en, { title: 'Dateien', files_one: '{{count}} Datei', files_other: '{{count}} Dateien' }, 'de')).toEqual([]);
+    expect(missingKeys(en, { files_one: '{{count}} Datei', files_other: '{{count}} Dateien' }, 'de')).toEqual(['title']);
+    expect(missingKeys(en, { title: 'ファイル', files_other: '{{count}}件' }, 'ja')).toEqual([]);
+    expect(missingKeys(en, { title: 'Fichiers', files_one: '{{count}} fichier', files_other: '{{count}} fichiers' }, 'fr')).toEqual(['files_many']);
   });
 
   it('the chunk a page loads holds every translated file but the terminal’s and the gallery’s, keyed by the English path', () => {

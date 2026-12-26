@@ -182,6 +182,9 @@ has them. It is never opened by the Hub.
 | `ARRIVAL` | The arrival guard's settings: `ms` (300: how long a control the Hub focused ignores Enter and Space), `repeatMs` (a press this soon after an ignored one is the same key still held) and `now` (its clock). See [focus-keys.md](focus-keys.md). |
 | `withArrival` | Tests: `withArrival(ms, now?)` sets the guard's window and clock; returns the undo. |
 | `holdArrivalOff` | The arrival guard is off until the returned function runs. For a replay of recorded steps at machine speed (the page session of `scripts/term/render.ts`, the test preload), where each step stands for a separate press. |
+| `DOUBLE_MS` | 400: two clicks within this many ms are one double click. |
+| `clickOpened` | Call it when a click opens something (a row's folder, its drawer): the second click of a double click may still be on its way. |
+| `secondOfOpening` | True for that second click. It lands on what just came up under the mouse, which the person never aimed at, so the table and the drawer ignore it. Always false while the arrival guard is off. |
 | `useTerminalBlur` | Calls back when the terminal window loses focus. A revealed secret masks itself on this. |
 | `useTerminalFocus` | Calls back when the terminal window gets the focus back. |
 
@@ -338,6 +341,7 @@ Every glyph has one meaning:
 | `useCoveredNow` | A function that says, at the moment it is called, whether a layer that takes the keys stands over the page. An entered surface does not count. |
 | `useLockOpen` | Whether the lock screen is open. What is drawn above every layer without being one (the notices) is not drawn then. |
 | `useGlobalKey` | A key handler that runs before every layer and the page. |
+| `useKeySeen` | Told of every key press before anything takes it. It takes none. |
 | `OverlayHost` | Mounted once at the app root so the layer key gate is installed first. |
 | `useEnteredKeys` | Keys for a surface that is always drawn but takes keys only while entered (the toast stack). |
 | `Above` | A portal into the screen root for something that is not a layer. |
@@ -459,7 +463,7 @@ terminal's ground. `Box`, `Text` and `TableMark` apply it; a screen names `bg="s
 
 | Export | Purpose |
 |---|---|
-| `Mark` | The Hoody mark in cells: `size="sm"` (3 x 1, the top bar) or `"lg"` (14 x 7, the lock screen). Decoration: not in the semantics tree. Reads without colour. |
+| `Mark` | The Hoody mark in cells: `size="sm"` (3 x 1, the top bar, the too-small screen, the kit's `BrandMark`) or `"lg"` (14 x 7, the lock screen). Decoration: not in the semantics tree. Reads without colour. `@term/kit` exports it too. |
 | `MarkProps` | `size`, `fit` (the room there is: `lg` falls back to `sm` when it does not fit). |
 | `MARK_SIZE` | The box each size takes, in cells. |
 | `markSizeFor` | The size that is drawn for a size asked for and a room. |

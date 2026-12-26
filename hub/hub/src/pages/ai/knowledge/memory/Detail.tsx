@@ -1,4 +1,5 @@
-// One record of a project's memory: read with getMemoryItem in the realm shown, with Edit (memories: content,
+// One record of a project's memory: its words, where it came from, Edit and Delete, and folded what only an expert weighs.
+// Read with getMemoryItem in the realm shown, with Edit (memories: content,
 // type, strength; lessons and slots: content; observations are not editable) and Delete behind a question.
 // Both are sent once. An edit of a memory's content or type makes a new record (a new id, the old one kept as
 // history): a saved edit opens the id the agent answered. A lost edit answer is held until a fresh record read shows
@@ -8,8 +9,8 @@
 // A failed read wins over what was read before: a 404 shows the record missing, any other failure says the shown
 // record may be out of date and turns Edit and Delete off (the held controls stay).
 import {
-  Band, Button, ConfirmDialog, DetailPage, Disclosure, Drawer, EmptyState, ErrorState, Facts, FormFooter, Outcome, Section, Select, Skeleton,
-  TextField, formatDateTime, formatPercent, useStrings, type Fact,
+  Band, Button, ConfirmDialog, DetailPage, Disclosure, Drawer, EmptyState, ErrorState, Facts, FormFooter, Outcome, Row, Select, Skeleton,
+  SubSection, TextField, formatDateTime, formatPercent, useStrings, type Fact,
 } from '@kit';
 import { refusal } from '@core';
 import { useEffect, useRef, useState } from 'react';
@@ -22,19 +23,24 @@ import s from './Memory.module.css';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** The parts of an open record are drawn from a read that answered. */
+const READY = { kind: 'ready' } as const;
+
 export interface DetailProps {
   at: MemoryAt;
   project: string;
   kind: Kind;
   id: string;
   realm: string;
+  /** The project's name for words ("shop"), or the realm-wide scope's. */
+  place: string;
   /** Closes the record (it was not found). */
   onGone: () => void;
   /** Opens another record of this store: the new version an edit made. */
   onMoved: (id: string) => void;
 }
 
-export function Detail({ at, project, kind, id, realm, onGone, onMoved }: DetailProps) {
+export function Detail({ at, project, kind, id, realm, place, onGone, onMoved }: DetailProps) {
   const t = useStrings(strings);
   const where = { ...at, project, kind, id };
   const q = useRecord(where);
@@ -126,7 +132,7 @@ export function Detail({ at, project, kind, id, realm, onGone, onMoved }: Detail
     const body = !q.error && q.isPending ? (
       <Skeleton variant="detail" />
     ) : missing ? (
-      <EmptyState icon="warn" size="sm" title={t('d.missing', { realm })} action={<Button onPress={onGone}>{t('d.close')}</Button>} />
+      <EmptyState icon="not-found" size="sm" title={t('d.missing', { realm })} action={<Button onPress={onGone}>{t('d.close')}</Button>} />
     ) : (
       <ErrorState title={t('d.error')} error={q.error} onRetry={() => void q.refetch()} />
     );
@@ -149,17 +155,13 @@ export function Detail({ at, project, kind, id, realm, onGone, onMoved }: Detail
   // Edit and delete are offered wherever data.ts writable says (a realm and Global alike).
   const canWrite = writable(at);
   const title = rec.title || rec.name || firstLine(rec.content) || rec.id;
+  // The record's own words: an observation's subtitle and the text, each only when there is one to read.
+  const words = [rec.subtitle, saysMore(rec.content, title) ? rec.content : ''].filter(Boolean);
+  const more = moreOf(rec, t);
   return (
     <DetailPage
-      header={{
-        title,
-        actions: (
-          <>
-            {canWrite && editable(kind) && <Button size="sm" icon="pen" isDisabled={busy || blocked !== null} onPress={() => openEdit(rec)}>{t('edit')}</Button>}
-            {canWrite && <Button size="sm" icon="trash" isDisabled={busy || inMany || blocked !== null} onPress={() => setAsking(true)}>{t('del')}</Button>}
-          </>
-        ),
-      }}
+      header={{ title }}
+      titleWraps
       notice={
         <>
           {notice}
@@ -168,27 +170,33 @@ export function Detail({ at, project, kind, id, realm, onGone, onMoved }: Detail
         </>
       }
     >
-      {rec.subtitle && <p className={s.subtitle}>{rec.subtitle}</p>}
-      {rec.content && (
-        <Section title={t('d.content')}>
-          <p className={s.content}>{rec.content}</p>
-        </Section>
-      )}
+      {words.length > 0 && <div className={s.words}>{words.map((w, n) => <p key={n} className={s.content}>{w}</p>)}</div>}
       {rec.facts.length > 0 && (
-        <Section title={t('d.obsFacts')}>
+        <SubSection title={t('d.obsFacts')} state={READY}>
           <ul className={s.facts}>
             {rec.facts.map((f, n) => <li key={n}>{f}</li>)}
           </ul>
-        </Section>
+        </SubSection>
       )}
       {rec.context && (
-        <Section title={t('d.context')}>
+        <SubSection title={t('d.context')} state={READY}>
           <p className={s.content}>{rec.context}</p>
-        </Section>
+        </SubSection>
       )}
-      <Section title={t('d.facts')}>
-        <Facts items={factsOf(rec, t)} layout="spec" featured={0} />
-      </Section>
+      <SubSection title={t('d.from')} state={READY}>
+        <Facts items={originOf(rec, place, t)} layout="spec" featured={0} />
+      </SubSection>
+      {canWrite && (
+        <Row>
+          {editable(kind) && <Button size="sm" icon="pen" isDisabled={busy || blocked !== null} onPress={() => openEdit(rec)}>{t('edit')}</Button>}
+          <Button size="sm" icon="trash" isDisabled={busy || inMany || blocked !== null} onPress={() => setAsking(true)}>{t('del')}</Button>
+        </Row>
+      )}
+      {more.length > 0 && (
+        <Disclosure title={t('d.more')} level={2}>
+          <Facts items={more} layout="spec" featured={0} />
+        </Disclosure>
+      )}
       <ConfirmDialog
         overlayId="ai-memory-delete"
         isOpen={asking && blocked === null && !inMany && canWrite}
@@ -210,27 +218,40 @@ export function Detail({ at, project, kind, id, realm, onGone, onMoved }: Detail
 
 const firstLine = (x: string) => x.split('\n')[0]?.slice(0, 120) ?? '';
 
-function factsOf(r: MemoryRecord, t: T): Fact[] {
-  const out: Fact[] = [];
+/** The record's words, unless they only repeat the title above them (the agent titles a short memory with its own words,
+ *  often without the full stop). */
+const bare = (x: string) => x.trim().replace(/[.。]$/, '');
+const saysMore = (content: string, title: string) => content !== '' && bare(content) !== bare(title);
+
+/** Where the record came from, as far as the agent says: the project, when, the tool that made it, the files it names;
+ *  and for a memory, how long it is kept. */
+function originOf(r: MemoryRecord, place: string, t: T): Fact[] {
   const at = (v: string) => (v ? formatDateTime(v) : t('unknown'));
-  if (r.kind === 'slot') out.push({ label: t('f.name'), value: r.name, mono: true });
-  if (r.kind === 'memory') {
-    out.push({ label: t('f.type'), value: r.type || t('unknown') });
-    out.push({ label: t('f.strength'), value: <StrengthBar n={r.strength} label={t('strength', { n: r.strength ?? 0 })} unknown={t('unknown')} /> });
-    if (r.version !== null) out.push({ label: t('f.version'), value: String(r.version) });
-    out.push({ label: t('f.forget'), value: r.forgetAfter ? formatDateTime(r.forgetAfter) : t('f.never') });
-    out.push({ label: t('f.concepts'), value: r.concepts.length ? r.concepts.join(', ') : t('none') });
-    out.push({ label: t('f.files'), value: r.files.length ? r.files.join('\n') : t('none'), mono: r.files.length > 0 });
-  }
-  if (r.kind === 'lesson') out.push({ label: t('f.confidence'), value: r.confidence === null ? t('unknown') : t('confidence.pct', { n: formatPercent(r.confidence * 100) }) });
-  if (r.kind === 'observation' && r.tool) out.push({ label: t('f.tool'), value: r.tool, mono: true });
+  const files: Fact[] = r.files.length ? [{ label: t('f.files'), value: <ul className={s.hosts}>{r.files.map((f, n) => <li key={n}>{f}</li>)}</ul>, mono: true }] : [];
+  const project: Fact = { label: t('f.project'), value: place };
   if (r.kind === 'observation') {
-    out.push({ label: t('f.when'), value: at(r.created) });
-    return out;
+    return [project, { label: t('f.when'), value: at(r.created) }, ...(r.tool ? [{ label: t('f.tool'), value: r.tool, mono: true }] : []), ...files];
   }
-  if (r.created) out.push({ label: t('f.created'), value: at(r.created) });
-  out.push({ label: t('f.updated'), value: at(r.updated) });
-  return out;
+  return [
+    project,
+    ...(r.created ? [{ label: t('f.created'), value: at(r.created) }] : []),
+    { label: t('f.updated'), value: at(r.updated) },
+    ...files,
+    ...(r.kind === 'memory' ? [{ label: t('f.forget'), value: r.forgetAfter ? formatDateTime(r.forgetAfter) : t('f.never') }] : []),
+  ];
+}
+
+/** What only an expert weighs, folded: a memory's type, strength, tier, topics and version, a lesson's confidence. */
+function moreOf(r: MemoryRecord, t: T): Fact[] {
+  if (r.kind === 'lesson') return [{ label: t('f.confidence'), value: r.confidence === null ? t('unknown') : t('confidence.pct', { n: formatPercent(r.confidence * 100) }) }];
+  if (r.kind !== 'memory') return [];
+  return [
+    { label: t('f.type'), value: r.type || t('unknown') },
+    { label: t('f.strength'), value: <StrengthBar n={r.strength} label={t('strength', { n: r.strength ?? 0 })} unknown={t('unknown')} /> },
+    { label: t('f.concepts'), value: r.concepts.length ? r.concepts.join(', ') : t('none') },
+    ...(r.tier ? [{ label: t('edit.tier'), value: r.tier }] : []),
+    ...(r.version !== null ? [{ label: t('f.version'), value: String(r.version) }] : []),
+  ];
 }
 
 type Runner = ReturnType<typeof useEdit>;

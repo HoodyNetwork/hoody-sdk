@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} ist noch in keinem Feed",
+  "noneBody": "In einem Feed stellen dir deine Bots kleine Fragen, während du hier schreibst. Du wählst eine Antwort, und aus deinen Antworten werden Entwürfe.",
+  "start": "Einen Feed mit {{bot}} starten",
+  "startNew": "Einen neuen Feed mit {{bot}} starten",
+  "begin": "Starten",
+  "newFeed": "Ein neuer Feed",
+  "newHelp": "{{bot}} stellt die Fragen",
+  "putTitle": "{{bot}} in einen Feed aufnehmen",
+  "put": "Aufnehmen",
+  "putName": "{{bot}} in den Feed {{feed}} aufnehmen",
+  "with": "Mit {{bots}}",
+  "visitors": "{{bot}} kann in keinem Feed sein",
+  "visitorsBody": "Besucher sind für ihn eingeschaltet, und sie würden sich ein Gespräch mit dir teilen. In einen Feed kann nur ein Bot, der dir allein gehört.",
+  "notStarted": "{{feed}} ist noch nicht gestartet",
+  "notStartedBody": "Es kostet nichts, bis du „Starten“ drückst. Auf der Seite des Feeds steht, was er tun wird und wer dafür bezahlt.",
+  "openFeed": "Den Feed {{feed}} öffnen",
+  "backTo": "Zurück zum Feed {{feed}}",
+  "openPage": "Den Feed öffnen"
+}

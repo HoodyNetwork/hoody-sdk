@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ✓  Look at the computer
+  ✓  Put its programs there
+  ░  Make the Bot                                                    Can't tell
+  ░  Check                                                           Can't tell
+  5  Tell it what to do
+
+ │ ◷ Not certain yet
+ │   The computer did not answer at the end, so it is not certain what is
+ │   there. Go on checks it and finishes the rest.
+ │   [Add another one instead]
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                [Close]  Go on

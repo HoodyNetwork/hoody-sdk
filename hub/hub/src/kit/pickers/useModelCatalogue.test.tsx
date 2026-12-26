@@ -5,6 +5,7 @@
 import { act, render, renderHook } from '@app/testing';
 import { Activity, memo, StrictMode, startTransition, Suspense, useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { providers } from '@core';
 import { bump, setIdentity, setRealm, startLoggingOut, type Target } from '@core/ctx';
 import { boot, OTHER, UID } from '@core/test/env';
 import type { CatalogueReader } from '@core/providers/read';
@@ -219,6 +220,19 @@ describe('useModelCatalogue: reads', () => {
     expect(c.cur.evidence?.claude).toEqual({ state: 'ok', value: expect.objectContaining({ state: 'ready' }) });
   });
 
+  it.each([
+    ['the agent has no such plan', 'unknown_agent', undefined],
+    ['a realm its login does not serve: neither plan is known, never "too old"', 'not_found', { state: 'unknown', models: [] }],
+  ])('a 404 on the plans, %s', async (_n, code, google) => {
+    const h = harness();
+    h.acp.mockResolvedValueOnce({ ok: false, err: { ...ERR, status: 404, code } } as never);
+    const r = renderHook(() => useModelCatalogue(A, { reads: h.reads, claude: true }));
+    await h.held[0]!.answer({});
+    const part = r.result.current.evidence?.claude;
+    expect(part).toMatchObject({ state: 'ok', value: { state: google ? 'unknown' : 'absent' } });
+    expect(part?.state === 'ok' ? part.value.google : null).toEqual(google);
+  });
+
   it('returning to the tab reads again at most once per 10 s', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(100_000);
@@ -384,9 +398,22 @@ describe('useModelCatalogue: visits own their reads', () => {
     m.set({ claude: true });
     expect(m.held).toHaveLength(2);
     await m.held[0]!.answer({});
-    expect(m.cur.evidence).toBeNull();
+    // Claude's own part is in; the list of the other models is not, and the first read's never lands.
+    expect(m.cur.evidence?.catalogue).toEqual({ state: 'loading' });
     await m.held[1]!.answer({});
+    expect(m.cur.evidence?.catalogue.state).toBe('ok');
     expect(m.cur.evidence?.claude).toEqual({ state: 'ok', value: expect.objectContaining({ state: 'ready' }) });
+  });
+
+  it('a slow list of other models holds no plan\'s model: Claude\'s can be judged, any other is not read yet, and nothing has settled', async () => {
+    const m = mount({ claude: true });
+    await act(async () => { await Promise.resolve(); });
+    expect(m.cur.evidence?.catalogue).toEqual({ state: 'loading' });
+    expect(m.cur.settledSeq).toBe(0);
+    const rules = providers.rulesFor('bot', { plans: true });
+    const judged = (spec: string) => providers.judge(null, spec, m.cur.evidence, m.cur.scope, rules);
+    expect(judged(providers.FREE)).toEqual({ ok: false, why: 'unread' });
+    expect(judged('claude-code/opus')).not.toEqual({ ok: false, why: 'unread' });
   });
 
   it('at the commit that shows another computer, the old attempt is dead and hidden, even to a child\'s layout effect', async () => {

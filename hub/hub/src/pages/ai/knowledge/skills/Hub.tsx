@@ -1,17 +1,17 @@
 // AI → Knowledge → Skills → Skill Hub: search the remote skill hub, read one
-// skill before installing it, and install exactly what was read. One band, over both views, says skills are other people's
-// and land off and not trusted. Results are a DataTable (the search row above it is the remote query, so the table adds no
-// second one). The preview replaces the results; the drawer header's Back returns to them. The preview names where
-// the skill comes from as web pages when it has them (ExtLink: anything that is not a web address stays text), its header
-// fields sorted by key (the agent's order is a map's, not the file's), its Markdown body as the agent read it in the kit
-// MarkdownViewer (images are never fetched; it is the body, not the SKILL.md file, so it is never saved under that name), the
-// commands it runs once trusted, and every file with its size. Install sends the preview's package digest, so the agent
-// installs that package and no other (it never fetches again). It lands off and not trusted, said before
-// and after. Sent once; a lost answer is held until the list shows that folder with this skill's
+// skill before installing it, and install exactly what was read. Results are a DataTable (the search row above it is the
+// remote query, so the table adds no second one). The preview replaces the results; the drawer header's Back returns to them.
+// The preview reads in the order a person decides: its name (once), what it does, who published it, the warning that it runs
+// commands once trusted, then Install beside what installing does and allows, all in the first screen. What to read before
+// pressing it follows: the commands, its instructions as the agent read them in the kit MarkdownViewer (images are never
+// fetched; it is the body, not the SKILL.md file, so it is never saved under that name) and every file with its size. Where it was read from, its version, the package digest and its header fields (sorted by key: the agent's order is a
+// map's, not the file's) are a fold. Web pages are links when they are web addresses (ExtLink), else text. Install sends the
+// preview's package digest, so the agent installs that package and no other (it never fetches again). It lands off and not
+// trusted, said before and after. Sent once; a lost answer is held until the list shows that folder with this skill's
 // record and a new install time, or Stop waiting. A folder already holding a skill is replaced only after a warning.
 import {
-  Band, Button, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, DetailBody, Drawer, EmptyState, ErrorState, ExtLink, Facts, FaqLink,
-  formatBytes, formatNumber, Link, MarkdownViewer, Outcome, PanelSummary, Row, RowNote, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings,
+  Band, Button, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, DetailBody, Disclosure, Drawer, EmptyState, ErrorState, ExtLink, Facts,
+  formatBytes, formatNumber, Link, MarkdownViewer, Outcome, PanelSummary, Row, RowNote, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings, Why,
   type Fact,
 } from '@kit';
 import { refusal } from '@core';
@@ -44,7 +44,6 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
       {...(picked ? { onBack: () => setPicked(null), backLabel: t('hub.back') } : {})}
     >
       <Stack gap={4}>
-        <TrustBand t={t} />
         {picked ? (
           <Preview at={at} ref_={picked} t={t} onOpen={onOpen} />
         ) : (
@@ -62,20 +61,6 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
         )}
       </Stack>
     </Drawer>
-  );
-}
-
-/** Skills are other people's: one band over the search, the results and the preview, with the trust question. */
-function TrustBand({ t }: { t: T }) {
-  const { byId } = pageFaq(useStrings(aiStrings));
-  return (
-    <Band
-      // noDetails: advice before an install, not a rejection.
-      tone="warn"
-      icon="lock"
-    >
-      {t('hub.trust')} <FaqLink item={byId.skillTrust}>{t('trust.more')}</FaqLink>
-    </Band>
   );
 }
 
@@ -168,17 +153,23 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
   const p = pv.data;
   const published = sourceUrl(p.ref.source);
   const commitLink = commitUrl(p.ref.source, p.commit);
-  const facts: Fact[] = [
+  // What it does, in its author's words (its header's description), scrubbed as the viewer scrubs its own.
+  const about = scrubSecrets(p.frontmatter.find(([k]) => k === 'description')?.[1] ?? '');
+  const source: Fact[] = [
+    ...(about ? [{ label: t('hub.f.about'), value: about, wide: true }] : []),
+    { label: t('hub.filter.publisher'), value: publisherOf(p.ref.source) },
     published ? { label: t('hub.f.source'), url: published } : { label: t('hub.f.source'), value: p.ref.source },
+    ...(p.stars > 0 ? [{ label: t('hub.f.stars'), value: formatNumber(p.stars) }] : []),
+  ];
+  // The header fields are the hub's text: scrubbed as the viewer scrubs its own, and sorted (never the file's order).
+  const pack: Fact[] = [
     ...(p.origin ? [{ label: t('hub.f.origin'), url: p.origin }] : []),
     ...(p.commit
       ? [{ label: t('hub.f.commit'), mono: true, value: commitLink ? <ExtLink url={commitLink} look="nav">{shortCommit(p.commit)}</ExtLink> : shortCommit(p.commit) }]
       : []),
-    ...(p.stars > 0 ? [{ label: t('hub.f.stars'), value: formatNumber(p.stars) }] : []),
     { label: t('hub.f.digest'), wide: true, value: p.digest, mono: true, copy: p.digest },
+    ...sortedFrontmatter(p.frontmatter).map(([k, v]): Fact => ({ label: scrubSecrets(k), value: scrubSecrets(v) })),
   ];
-  // The header fields are the hub's text: scrubbed as the viewer scrubs its own, and sorted (never the file's order).
-  const header = sortedFrontmatter(p.frontmatter).map(([k, v]) => ({ label: scrubSecrets(k), value: scrubSecrets(v) }));
   return (
     <DetailBody>
       <Stack gap={4}>
@@ -189,28 +180,25 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
           value={p.name}
           meta={{ label: t('hub.f.size'), value: formatBytes(p.totalBytes) }}
         />
-        <Facts items={facts} layout="spec" featured={0} />
-        {header.length > 0 && (
-          <SubSection title={t('hub.frontmatter')}>
-            <Facts items={header} layout="spec" columns={1} />
-            {/* What the viewer below holds: the file's body, the header fields above taken out. */}
-            <RowNote>{t('hub.bodyNote')}</RowNote>
-          </SubSection>
-        )}
-        <MarkdownViewer label={t('hub.body')} source={p.body} fileName={bodyFileName(p.ref.skillId)} />
+        <Facts items={source} layout="spec" featured={0} columns={1} />
         {p.commands.length > 0 ? (
-          <Stack gap={0}>
-            <Band
-              // noDetails: what the skill would run once trusted, not a rejection.
-              tone="warn"
-            >
-              {t('hub.commands', { count: p.commands.length })}
-            </Band>
-            <CodeBlock label={t('hub.commandsLabel')} code={p.commands.join('\n')} lang="shell" wrap />
-          </Stack>
+          <Band
+            // noDetails: what the skill would run once trusted, not a rejection.
+            tone="warn"
+          >
+            {t('hub.commands', { count: p.commands.length })}
+          </Band>
         ) : (
           <RowNote>{t('hub.noCommands')}</RowNote>
         )}
+        <Install at={at} p={p} t={t} onOpen={onOpen} />
+        {p.commands.length > 0 && (
+          // Read with the preview, whole: ready once the preview is.
+          <SubSection title={t('hub.commandsLabel')} state={{ kind: 'ready' }}>
+            <CodeBlock label={t('hub.commandsLabel')} code={p.commands.join('\n')} lang="shell" wrap />
+          </SubSection>
+        )}
+        <MarkdownViewer label={t('hub.body')} source={p.body} fileName={bodyFileName(p.ref.skillId)} />
         {/* The preview's whole file list (it is read with the preview, never in parts): ready once the preview is. */}
         <SubSection title={t('hub.files', { count: p.files.length })} description={t('hub.filesNote')} state={{ kind: 'ready' }}>
           <DataTable
@@ -226,7 +214,9 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
             density="compact"
           />
         </SubSection>
-        <Install at={at} p={p} t={t} onOpen={onOpen} />
+        <Disclosure title={t('hub.package')} description={t('hub.packageLine')}>
+          <Facts items={pack} layout="spec" columns={1} featured={0} />
+        </Disclosure>
       </Stack>
     </DetailBody>
   );
@@ -265,10 +255,12 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
   const sent = !!press && press.digest === p.digest;
   const proved = sent && !run.outcome && !run.busy && newSince(installed, press.before);
   const done = sent && run.outcome?.kind === 'done' ? (run.outcome.data as { name?: string } | undefined) ?? {} : proved ? {} : undefined;
+  const { byId } = pageFaq(useStrings(aiStrings));
   return (
-    <SettingGroup>
+    <Stack gap={2}>
+    <SettingGroup label={t('hub.install')}>
       <SettingRow
-        label={t('hub.install')}
+        label={t('hub.installWhat')}
         help={taken ? t('hub.taken', { folder: p.ref.skillId }) : t('hub.installHelp')}
         actions={
           done ? undefined : taken ? (
@@ -335,5 +327,7 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
         />
       </SettingRow>
     </SettingGroup>
+    <Why question={t('trust.more')} faq={{ item: byId.skillTrust, label: t('trust.moreLink') }}>{t('trust.moreLine')}</Why>
+    </Stack>
   );
 }

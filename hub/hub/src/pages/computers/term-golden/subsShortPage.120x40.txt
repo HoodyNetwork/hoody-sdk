@@ -27,14 +27,14 @@ On atlas ▾             │    4 vCPU · 8 GB RAM · 80 GB disk                
 Account                │    AI use wasn't read for this server.                                                      ░█
  Plans & Billing       │                                                                                             ░█
  Referrals             │    L Large · Singapore · 8 vCPU · 32 GB · …200b › · Paid plan                               ░█
- Keys and tokens       │    320 GB disk                                                                              ░
- API                   │    0 computers ›                                                                            ░
- Notifications      26 │    Plan limit of 8 computers                                                                ░
- Account               │    ● Active                                                                                 ░
-                       │    Renews Dec 10, 2026                                                                      ░
- + Rent servers        │    AI USE                                                                                   ░
- Guide                 │    AI use wasn't read for this server.                                                      ░
- Support             2 │                                                                                             ░
+ Keys and tokens       │    320 GB disk                                                                              ░█
+ API                   │    0 computers ›                                                                            ░█
+ Notifications      26 │    Plan limit of 8 computers                                                                ░█
+ Account               │    ● Active                                                                                 ░█
+                       │    Renews Dec 10, 2026                                                                      ░█
+ + Rent servers        │    AI USE                                                                                   ░█
+ Guide                 │    AI use wasn't read for this server.                                                      ░█
+ Support             2 │                                                                                             ░█
                        │  1–24 of 63 ‹ ›
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

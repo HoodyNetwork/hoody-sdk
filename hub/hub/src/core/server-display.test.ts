@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computerPlace, computerPresentation, rentalPresentation, savedServerName, serverDisplay, serverDisplays, subscriptionPresentation } from './server-display';
+import { computerPlace, computerPresentation, computerServers, rentalPresentation, savedServerName, serverDisplay, serverDisplays, subscriptionPresentation } from './server-display';
 import { routingNode } from './hosts';
 
 const id = '0112233445566778899aabbc';
-const host = 'paid-2e0a34ab83ef451127a91b0c';
+const host = 'paid-aabbccddeeff001122334455';
 const design = { server_id: id, server_name: 'node-den-1', subserver_name: host, server: { id, name: 'node-den-1', city: 'Denver',
   paid_subserver: true, specs: { cpu_cores: 6, ram_gb: 16 } } };
 
@@ -40,5 +40,36 @@ describe('server display and routing', () => {
     const rows = [{ id }, { id }, { id: '11122334455667788992abbc' }, { id: '21122334455667788990ffff' }, {}];
     expect(serverDisplays(rows).map((x) => x.label)).toEqual(['Server · …aabbc', 'Server · …aabbc', 'Server · …2abbc', 'Server · …ffff', 'Server']);
     expect(serverDisplays(rows.slice(0, 2)).map((x) => x.label)).toEqual(['Server', 'Server']);
+  });
+
+  it('gives a computer its server as facts, the saved name, the exact name and the city, and none where the row tells nothing about it', () => {
+    const named = { ...design, server_display_name: 'Bright Lynx' };
+    const { city: _city, ...cityless } = design.server;
+    expect(computerServers([
+      named,
+      { ...named, server: cityless },
+      design,
+      { ...named, server_name: null },
+      { server_id: id, server_name: 'crisp-wren-dee-us' },
+      { server_id: id, server: { id, name: host, is_free: true } },
+      {},
+      null,
+    ])).toEqual([
+      { name: 'Bright Lynx', saved: true, host: 'node-den-1', city: 'Denver' },
+      { name: 'Bright Lynx', saved: true, host: 'node-den-1' },
+      { name: 'Paid · Denver · 6 vCPU · 16 GB', host: 'node-den-1' },
+      { name: 'Bright Lynx', saved: true, city: 'Denver' },
+      { name: 'crisp-wren-dee-us' },
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('takes the exact name from the routing field alone, only when it is a host name, and never puts it into a label', () => {
+    for (const server_name of ['', ' ', 'a b', 'node\u202E', '<b>', host, 7, {}]) expect(computerServers([{ server_id: id, server_name }])).toEqual([null]);
+    // The nested name is the subserver's own, a host nothing serves.
+    expect(computerServers([{ ...design, server_name: undefined }])).toEqual([{ name: 'Paid · Denver · 6 vCPU · 16 GB' }]);
+    expect(computerPlace({ server_id: id, server_name: 'crisp-wren-dee-us' })).toBe('Server');
   });
 });

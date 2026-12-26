@@ -8,8 +8,9 @@
 //   aria-disabled); choosing it does nothing.
 // - One Tab stop (the focused row, else the value, else the first). ↓/↑ move across groups without wrapping,
 //   Home/End, PageDown/PageUp by 10, Enter/Space activate, a printable key goes to `onType`, Escape asks `onEscape`.
-//   When the focused row leaves the list, the cursor goes to the nearest survivor. `focusSpec` + a new `focusToken`
-//   move the cursor there (a page change, Back).
+//   When the focused row leaves the list, the cursor goes to the nearest survivor; not when `read` changed or the row
+//   stands in the list's other part (the web's rule: the caller moves the focus). `focusSpec` + a new `focusToken` move
+//   the cursor there (a page change, Back).
 // - Groups are named by their header's text; the header itself is drawn, not read (the group carries its name).
 import { gutterText } from '@term/kit';
 import { providers } from '@core';
@@ -22,7 +23,7 @@ import { Button } from '../controls/Button';
 import { domKey } from '../forms/termField';
 import { SpeedBars } from '../widgets/SpeedBars';
 import { optionId, specHash } from './modelListboxIds';
-import { StopBox } from './termStop';
+import { StopBox, stopDrawn } from './termStop';
 
 export type { ListOption, ListGroup, ModelListboxProps, OptionProps, ModelPagerProps } from './ModelListbox';
 export { optionId, specHash };
@@ -33,8 +34,8 @@ type Handle = { current: Focusable | null };
 const printable = (k: Key) => !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && k.sequence.length === 1 && k.sequence > ' ';
 
 /** One row: what ModelOption and the listbox both draw. `onKey` sees the terminal key first; false lets Enter/Space press. */
-function Row({ o, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
-  o: Web.ListOption; handle: Handle; tabStop: boolean; onKey: (k: Key) => boolean; onPick: () => void; onFocus: () => void; onBlur?: () => void;
+function Row({ o, domId, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
+  o: Web.ListOption; domId?: string; handle: Handle; tabStop: boolean; onKey: (k: Key) => boolean; onPick: () => void; onFocus: () => void; onBlur?: () => void;
 }) {
   const off = !!o.isDisabled;
   const name = [o.label, ...(o.tags ?? [])].join(' ');
@@ -43,6 +44,7 @@ function Row({ o, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
   const speedId = useId();
   return (
     <StopBox
+      domId={domId}
       handle={handle}
       tabStop={tabStop}
       onPress={onPick}
@@ -93,7 +95,7 @@ export const ModelOption: typeof Web.ModelOption = (({ o, tabbable, onKey, onPic
 }) as typeof Web.ModelOption;
 
 /** Terminal ModelListbox — navigate grouped model choices with a single active option. */
-export const ModelListbox: typeof Web.ModelListbox = ({ id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }) => {
+export const ModelListbox: typeof Web.ModelListbox = ({ id, optionBase = id, labelledBy, describedBy, groups, read, locked, onActivate, onType, onEscape, focusSpec, focusToken, onFocusServed, renderProbe }) => {
   const options = useMemo(() => groups.flatMap((g) => g.options), [groups]);
   const flat = useMemo(() => options.map((o) => o.spec), [options]);
   const [active, setActive] = useState<string | null>(null);
@@ -109,19 +111,23 @@ export const ModelListbox: typeof Web.ModelListbox = ({ id, labelledBy, describe
   const focusAt = (spec: string | undefined) => { if (spec !== undefined) handles.current.get(spec)?.current?.focus(); };
   const stop = active !== null && flat.includes(active) ? active : (options.find((o) => o.selected)?.spec ?? flat[0] ?? null);
 
-  // Nearest survivor: the focused row left the list.
+  // Nearest survivor: the focused row left the list, and the rows are still those of the same answer.
+  const lastRead = useRef(read);
   useEffect(() => {
+    const same = lastRead.current === read;
+    lastRead.current = read;
     if (active === null || flat.includes(active)) return;
     const had = holder.current === active;
     setActive(null);
-    if (had && flat.length) focusAt(flat[Math.min(lastIndex.current, flat.length - 1)]);
+    if (had && same && flat.length && !stopDrawn(optionId(optionBase, active))) focusAt(flat[Math.min(lastIndex.current, flat.length - 1)]);
     for (const k of [...handles.current.keys()]) if (!flat.includes(k)) handles.current.delete(k);
-  }, [flat, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [flat, active, read]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // An asked focus: only a new token asks again.
   useEffect(() => {
     if (focusToken === undefined || !focusSpec) return;
     focusAt(flat.includes(focusSpec) ? focusSpec : flat[0]);
+    onFocusServed?.();
   }, [focusToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (o: Web.ListOption) => { if (!locked && !o.isDisabled) onActivate(o.spec); };
@@ -159,6 +165,7 @@ export const ModelListbox: typeof Web.ModelListbox = ({ id, labelledBy, describe
               return (
                 <Row
                   key={o.spec}
+                  domId={optionId(optionBase, o.spec)}
                   o={o}
                   handle={handleOf(o.spec)}
                   tabStop={o.spec === stop}

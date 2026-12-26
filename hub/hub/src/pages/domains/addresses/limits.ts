@@ -2,13 +2,23 @@
 // their own code, the lists and forms only once it says yes.
 import { defineQuery, errorInfo, useCan } from '@core';
 import { useState } from 'react';
-import { limitsOf, pageOf, type AddressLimits } from './logic';
+import { limitsOf, pageOf, type Address, type AddressLimits } from './logic';
 import { addressRoutes } from './routes';
 
 // keepFailed: the addresses can show without the limits, and what shows then reads them too. Sent again by that mount, they
 // would count as unread and take the addresses away again, without end.
 export const addressLimits = defineQuery<unknown, AddressLimits, void>(addressRoutes.limits, { select: limitsOf, keepFailed: true });
 const anyAddress = defineQuery<unknown, boolean, void>(addressRoutes.list, { input: () => ({ query: { limit: 1 } }), select: (raw) => pageOf(raw).items.length > 0, keepFailed: true });
+/** How many of a computer's addresses a line names; the rest are behind its link. */
+const NAMED_MAX = 3;
+/** The newest addresses of one computer, for a line that names them; `more`: it has others. */
+export const namedAddresses = defineQuery<unknown, { readonly rows: readonly Address[]; readonly more: boolean }, { computer: string }>(addressRoutes.list, {
+  input: (p) => ({ query: { computer_id: p.computer, limit: NAMED_MAX + 1 } }),
+  select: (raw) => {
+    const { items, nextCursor } = pageOf(raw);
+    return { rows: items.slice(0, NAMED_MAX), more: items.length > NAMED_MAX || nextCursor !== null };
+  },
+});
 
 /** An API without addresses, or a person without the right to them: nothing to show and nothing to ask again. */
 const NONE_HERE: ReadonlySet<number | null> = new Set([401, 403, 404]);

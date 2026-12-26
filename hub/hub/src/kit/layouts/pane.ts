@@ -32,6 +32,8 @@ export interface DetailPane {
   close: () => void;
   /** Fill mode: the detail's header also carries a × that closes it (a page whose detail is what is being read). */
   closable?: boolean;
+  /** Side mode: the pane is always there (ListDetailPage detailStays), so its header draws no way to close it. */
+  stays?: boolean;
 }
 
 export const ListPaneContext = createContext<ListPane>({});

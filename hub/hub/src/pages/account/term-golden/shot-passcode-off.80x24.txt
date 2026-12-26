@@ -7,9 +7,9 @@
 
  No passcode
  The terminal Hub has no passcode lock.
- ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.  ▄
+ ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
  [c Copy link] [r QR code]                                                    █
- https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/      ▀
+ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/      █
  account
  ── Sign-in sessions ─────────────────────────────────────────────────────────
  Each browser or device signed in to your account. End one you do not

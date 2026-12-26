@@ -32,8 +32,9 @@ function useNamed(f: Focusable, sem: Sem): (node: unknown) => void {
 }
 
 /** A focusable line of the chip panel; `first` takes the focus when the panel opens. `at` is its place in the panel's
- *  `list`: a focus move re-renders only the lines it changes, so a line writes its own place, never appends. */
-function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, role = 'button' }: { label: string; on?: boolean; mark?: string; first?: boolean; onPick: () => void; onClose: () => void; list: Focusable[]; at: number; hint?: string; role?: 'button' | 'menuitemradio' | 'menuitemcheckbox' }) {
+ *  `list`: a focus move re-renders only the lines it changes, so a line writes its own place, never appends. `under` is a
+ *  sentence about the choice: on its own line under the label (as on the web), so it never takes the label's cells. */
+function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, under, role = 'button' }: { label: string; on?: boolean; mark?: string; first?: boolean; onPick: () => void; onClose: () => void; list: Focusable[]; at: number; hint?: string; under?: string; role?: 'button' | 'menuitemradio' | 'menuitemcheckbox' }) {
   const f = useFocusable({
     onKey: (k) => {
       if (isPress(k)) { onPick(); return true; }
@@ -48,11 +49,12 @@ function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, role = '
   list[at] = f;
   const ref = useNamed(f, role === 'button' ? { role, name: label } : { role, name: label, checked: on === true });
   useEffect(() => { if (first) f.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const name = <Text colour={f.focused ? 'ink' : 'muted'} bold={on}>{label}</Text>;
   return (
     <Box dir="row" boxRef={ref} onPress={() => { f.focus(); onPick(); }} bg={f.focused ? 'selected' : undefined} gap={1}>
       <TableMark colour="focus" width={2}>{gutterText(f.focused ? 'cursor' : 'none')}</TableMark>
       {mark !== undefined && <TableMark colour="ok" width={3}>{mark}</TableMark>}
-      <Text colour={f.focused ? 'ink' : 'muted'} bold={on}>{label}</Text>
+      {under ? <Box dir="column" shrink={1} raw={{ minWidth: 0 }}>{name}<Text colour="faint">{under}</Text></Box> : name}
       {hint && <Text colour="faint">{hint}</Text>}
     </Box>
   );
@@ -82,7 +84,7 @@ function Panel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
   return (
     <Box dir="column" sem={{ role: 'menu', name: f.label }}>
       <Text colour="faint">{f.label}</Text>
-      {any && <Opt list={list} at={0} role={role} first label={f.anyLabel ?? kt('table.filterAny')} on={selected.length === 0} mark={mark(selected.length === 0)} onPick={() => pick(undefined)} onClose={onClose} />}
+      {any && <Opt list={list} at={0} role={role} first label={f.anyLabel ?? kt('table.filterAny')} on={selected.length === 0} mark={mark(selected.length === 0)} under={f.anyDescription} onPick={() => pick(undefined)} onClose={onClose} />}
       {f.options.map((o, i) => (
         <Opt key={o.value} role={role} list={list} at={base + i} first={i === 0 && (kind !== 'single' || f.required === true)} label={o.label} on={selected.includes(o.value)} mark={mark(selected.includes(o.value))}
           hint={[o.count === undefined ? '' : String(o.count), o.description ?? ''].filter(Boolean).join('  ')} onPick={() => pick(o.value)} onClose={onClose} />
@@ -119,11 +121,11 @@ function RangePanel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
 }
 
 /** One chip: its name and value, a × that clears it, its options under it while open. */
-/** The options panel's width: its longest option (with its mark and hint) and frame, at least 24 cells. */
+/** The options panel's width: its longest option (with its mark and count) or the line under Any, and frame, 24 to 52 cells. */
 function panelWidth(f: FilterChip): number {
   const words = f.options.map((o) => cellWidth(o.label) + (o.count !== undefined ? String(o.count).length + 1 : 0));
   // ▸ and the radio mark (6), a space before the count, the layer frame and padding (6).
-  return Math.max(24, Math.min(52, Math.max(cellWidth(f.label), ...words) + 14));
+  return Math.max(24, Math.min(52, Math.max(cellWidth(f.label), cellWidth(f.anyDescription ?? ''), ...words) + 14));
 }
 
 /** After mount, while the bar was refolded and nothing has the focus, focus `f` (a control registers after its commit,

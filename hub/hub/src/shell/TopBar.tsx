@@ -4,24 +4,27 @@ import { useLayoutEffect, useRef } from 'react';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { askOn, useAskDock } from '@kit/ask';
 import { useAskActivityLabel, useAskWaiting } from '../ask';
-import { Button, IconButton, cx } from '@kit/controls/Button';
+import { Button, IconButton, LinkButton, cx } from '@kit/controls/Button';
 import { Kbd } from '@kit/controls/Kbd';
+import { SR_ONLY } from '@kit/controls/SrOnly';
 import { Icon } from '@kit/icons';
 import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { type RowNeed, useMedia, useRowFit } from '@kit/media';
 import { chooseLanguage } from '@kit/chooseLanguage';
-import { useGo } from '@kit/nav';
+import { hubLanguage } from '@kit/lang';
+import { useGo, usePathname } from '@kit/nav';
 import { Tooltip } from '@kit/overlays/Popover';
 import words from './navigation/strings.en.json';
 import { LanguageMenu } from '@kit/pickers/LanguageMenu';
-import { useStrings } from '@kit/strings';
+import { makeT, useStrings } from '@kit/strings';
 import { askButtonName } from './askName';
 import { warmAsk } from './askWarm';
 import { countText, useShellData } from './context';
 import { CountMark } from './CountMark';
+import { labelText, type DrawnTab } from './navDoc';
 import { followPageLink, usePageLink } from './pageLinks';
 import { SocialLinks, useSocialRoom } from './SocialLinks';
-import { AccountMenu, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
+import { AccountMenu, type AskRow, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
 import strings from './strings.en.json';
 import s from './TopBar.module.css';
 import { TopBarParts } from './TopBarParts';
@@ -51,10 +54,39 @@ export interface TopBarProps {
   className?: string;
   /** Under a phone's full-screen Ask sheet: out of the tab order and the accessibility tree. */
   inert?: boolean;
+  /** The parts a design wants in the bar: "context" the pickers, "palette" the search field, "actions" AI, the pages'
+   *  own parts and the language, "brand" Hoody's own links (Skills / SDK, X, GitHub). What it leaves out is a row of the
+   *  account menu: the realm and the computer, the search, AI, X and GitHub (the language: Account). None given: all. Two are always there, whatever is named: the bell, and the account menu, the way back
+   *  out of a design. */
+  zones?: readonly string[];
+  /** Home, where neither a menu nor a tab bar leads there (navDoc.ts homeForBar): then its button is the bar's first thing on
+   *  every page, whatever `zones` names. */
+  home?: DrawnTab | null;
+}
+
+/** The way Home of a design without a menu: its word where the bar has room, else its icon and a tip. */
+function HomeButton({ home, narrow, phone }: { home: DrawnTab; narrow: boolean; phone: boolean }) {
+  const { page, label, icon } = home;
+  const word = labelText(label, hubLanguage()) ?? makeT(page.strings)(page.nav?.label ?? page.title);
+  const path = usePathname();
+  return (
+    <span className={s.home}>
+      <Tooltip placement="bottom" content={word} isDisabled={!narrow}>
+        <LinkButton literal href={page.path} icon={icon} variant={phone ? 'ghost' : 'secondary'} data-hub-home="" aria-label={narrow ? word : undefined} aria-current={path === '/' || path === page.path ? 'page' : undefined}>
+          {narrow ? undefined : word}
+        </LinkButton>
+      </Tooltip>
+    </span>
+  );
 }
 
 /** Show the active context, search, AI and account controls. */
-export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = false }: TopBarProps) {
+export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = false, zones, home }: TopBarProps) {
+  const has = (zone: string) => !zones || zones.includes(zone);
+  const context = has('context');
+  const search = has('palette');
+  const actions = has('actions');
+  const brand = has('brand');
   const t = useStrings(strings);
   const ask = useAskDock();
   const waiting = useAskWaiting();
@@ -69,6 +101,11 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
   const data = useShellData();
   const computer = data.computers.find((c) => c.id === data.computerId);
   const aiName = computer ? n('fullAIOn', { name: computer.name }) : n('fullAI');
+  // A bar without the actions has AI in the account menu, with what its button would say.
+  const askRow: AskRow | undefined = actions || !(askOn() || ai) ? undefined : {
+    onPress: () => { if (askOn()) ask.toggle(); else if (ai) followPageLink(ai, go); },
+    note: waiting ? t('nav.waiting') : running > 0 ? act.label : undefined,
+  };
 
   const unread = data.unread ?? 0;
   // The visual mark stops at 99+. Announce the exact total when the server knows it.
@@ -82,15 +119,15 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
   // accessible name stays the whole words and the key at every step.
   const searchWords = t('top.search');
   const searchShort = shortSearch(searchWords);
-  const searchStep = useRowFit(searchRef, 3, `${searchWords}\u0001${paletteKey}`, true, SEARCH_NEED);
+  const searchStep = useRowFit(searchRef, 3, `${searchWords}\u0001${paletteKey}`, search, SEARCH_NEED);
   // The width under which search and Ask are icons (TopBar.module.css takes the same number for the search field).
   const narrow = useMedia('(width < 1024px)');
   // The phone bar (TopBar.module.css takes the same number): no frames there, so the bell is the frameless icon button.
   const phone = useMedia('(width < 768px)');
   // Hoody on X and GitHub: in the bar while it has room for them, else rows of the account menu. One place at a time.
   const spacerRef = useRef<HTMLSpanElement>(null);
-  const socialRoom = useSocialRoom(searchRef, spacerRef);
-  const social = socialRoom && !narrow;
+  const socialRoom = useSocialRoom(searchRef, spacerRef, search);
+  const social = brand && socialRoom && !narrow;
   // Across that width the AI button is replaced by another element (worded button, icon button). The render that
   // crosses it still sees the old button in the DOM: if it had focus, the new one takes it once committed, so a
   // keyboard user resizing or zooming keeps their place.
@@ -106,21 +143,28 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
   }, [narrow]);
   return (
     <header className={cx(s.bar, className)} inert={inert}>
-      <div className={s.context}>
-        <RealmSwitcher />
-        <ComputerSwitcher />
-        <PhoneContext />
-      </div>
+      {home && <HomeButton home={home} narrow={narrow} phone={phone} />}
+      {context ? (
+        <div className={s.context}>
+          <RealmSwitcher />
+          <ComputerSwitcher />
+          <PhoneContext />
+        </div>
+      ) : (
+        <PhoneContext inMenu />
+      )}
       {/* Named by the words it shows, the key hint included (Label in Name), also below 1024 where only the icon shows.
           A space keeps the words apart in the text tools read (a flex box draws none). */}
-      <AriaButton ref={searchKeys} className={s.search} data-step={searchStep} onPress={onOpenPalette} aria-label={t('top.searchNamed', { key: paletteKey })}>
-        <Icon name="search" size="sm" />
-        {(searchStep === 0 || (searchStep === 1 && searchShort)) && <span className={s.searchText}>{searchStep === 0 ? searchWords : searchShort}</span>}{' '}
-        {searchStep < 3 && <Kbd>{paletteKey}</Kbd>}
-      </AriaButton>
+      {search && (
+        <AriaButton ref={searchKeys} className={s.search} data-step={searchStep} onPress={onOpenPalette} aria-label={t('top.searchNamed', { key: paletteKey })}>
+          <Icon name="search" size="sm" />
+          {(searchStep === 0 || (searchStep === 1 && searchShort)) && <span className={s.searchText}>{searchStep === 0 ? searchWords : searchShort}</span>}{' '}
+          {searchStep < 3 && <Kbd>{paletteKey}</Kbd>}
+        </AriaButton>
+      )}
       <span ref={spacerRef} className={s.spacer} />
       <div className={s.end}>
-        {(askOn() || ai) && (
+        {actions && (askOn() || ai) && (
           <div className={s.assistant}>
             {askOn() && (
               <span ref={askBox} className={s.ask}>
@@ -146,19 +190,22 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
             )}
           </div>
         )}
-        {/* No bell where this load hides Notifications: there is no inbox to open. */}
+        {/* In every design, also one that leaves the actions out: a payment or a stopped computer is never missed. No bell
+            where this load hides Notifications: there is no inbox to open. */}
         {inbox && (
           <span className={s.bell}>
             <IconButton icon="bell" label={unread > 0 ? t('top.notificationsCount', { count: unreadLabel }) : t('top.notifications')} variant={phone ? 'ghost' : 'secondary'} onPress={() => followPageLink(inbox, go)} />
             {unread > 0 && <CountMark n={unread} capped={!!data.unreadCapped} tone="accent" className={s.bellCount} />}
           </span>
         )}
-        <TopBarParts />
+        {/* None on a phone, where the room is the computer's name's: Skills / SDK is a row of the account menu there. */}
+        {(actions || brand) && !phone && <TopBarParts actions={actions} brand={brand} />}
         {social && <SocialLinks />}
         {/* The language: its flag and short code. Not on a phone, where the bar has no room: Account has the row. */}
-        {!phone && <LanguageMenu compact onChange={chooseLanguage} placement="bottom end" />}
+        {actions && !phone && <LanguageMenu compact onChange={chooseLanguage} placement="bottom end" />}
         <span className={s.account}>
-          <AccountMenu compact={narrow} social={!social} onOpenShortcuts={onOpenShortcuts} />
+          <AccountMenu compact={narrow} social={!social} skills={phone && brand} context={!context} onSearch={search ? undefined : onOpenPalette} ask={askRow} onOpenShortcuts={onOpenShortcuts} />
+          {askRow && waiting && !ask.isOpen && <span className={s.askDot}><span className={SR_ONLY}>{t('top.askWaiting')}</span></span>}
         </span>
       </div>
     </header>

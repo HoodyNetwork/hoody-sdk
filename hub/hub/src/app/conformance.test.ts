@@ -24,6 +24,11 @@ const views = has(import.meta.glob('../pages/*/view.tsx'));
 const links = import.meta.glob<{ links?: Record<string, unknown> }>('../pages/*/links.ts', { eager: true });
 const only = process.env.HUB_CHECK_PAGE;
 const scoped = (id: string): boolean => !only || id === only;
+/** The pages app/pages.ts leaves out on purpose (its lines `'!../pages/<id>/page.ts'`; the demo page is a fixture and is
+ *  installed below): their files follow every rule here, and the Hub does not have them. */
+const heldBack = [...String(Object.values(import.meta.glob('./pages.ts', { query: '?raw', import: 'default', eager: true }))[0]).matchAll(/'!\.\.\/pages\/([\w-]+)\/page\.ts'/g)]
+  .map((m) => m[1] as string).filter((id) => id !== 'demo');
+const offTests = Object.keys(import.meta.glob('./*Off.test.tsx')).map((f) => f.slice('./'.length, -'Off.test.tsx'.length));
 
 describe('page manifests', () => {
   // The dev-only pages (demo, kit gallery) are listed once the fixture side installs them (app/fixtures.ts does on
@@ -33,7 +38,11 @@ describe('page manifests', () => {
 
   it('are all discovered without problems', () => {
     expect(problems.filter((x) => !only || x.file.includes(`/${only}/`) || x.problem.includes('duplicate'))).toEqual([]);
-    expect(pages.map((p) => p.id).sort()).toEqual([...folders].sort());
+    expect(pages.map((p) => p.id).sort()).toEqual(folders.filter((id) => !heldBack.includes(id)).sort());
+  });
+
+  it('a page is left out only with a test beside pages.ts that holds what "off" means', () => {
+    expect([...heldBack].sort()).toEqual([...offTests].sort());
   });
 
   it.each(folders.filter(scoped))('%s has the required files', (id) => {
@@ -60,6 +69,7 @@ describe('page manifests', () => {
       const exact = [
         p.title,
         p.nav?.label,
+        p.nav?.tag,
         ...(p.commands ?? []).map((c) => c.label),
         ...(p.widgets ?? []).map((w) => w.title),
         ...(p.guide ?? []).flatMap((g) => [g.title, g.body]),
@@ -73,7 +83,8 @@ describe('page manifests', () => {
 
   it('links.ts hrefs point at a known page path', () => {
     const paths = pages.map((p) => p.path);
-    for (const [file, mod] of Object.entries(links).filter(([f]) => scoped(f.split('/')[2] ?? ''))) {
+    // A page that is left out has no address, and nobody gets a link to it (kit usePageLink answers null).
+    for (const [file, mod] of Object.entries(links).filter(([f]) => scoped(f.split('/')[2] ?? '') && !heldBack.includes(f.split('/')[2] ?? ''))) {
       for (const [name, value] of Object.entries(mod.links ?? {})) {
         const href = typeof value === 'function' ? (value as (id: string) => string)('x') : value;
         if (typeof href !== 'string') continue;
@@ -712,7 +723,7 @@ describe('pages reuse core routes (fixture route identity)', () => {
   // Fixture rules match a call by its route object (core/transport.ts answerFor). A page that
   // defines its own route for an endpoint core already reads (same scope, method and path) gets a
   // second object: the page's state rules miss core's read, and a state shot shows core's loaded data.
-  type RouteRow = { file: string; name: string; key: string };
+  type RouteRow = { file: string; name: string; key: string; kit?: string };
   const scan = (files: Record<string, string>): RouteRow[] =>
     Object.entries(files).flatMap(([file, text]) =>
       [...text.matchAll(/(?:const\s+(\w+)[^=\n]*=\s*)?(?:(\w+):\s*)?defineRoute(?:<[^(]*?>)?\(\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)].flatMap((m) => {
@@ -720,7 +731,8 @@ describe('pages reuse core routes (fixture route identity)', () => {
         const method = /\bmethod:\s*['"](\w+)['"]/.exec(spec)?.[1];
         const path = /\bpath:\s*['"]([^'"]+)['"]/.exec(spec)?.[1];
         const scope = /\bscope:\s*['"](\w+)['"]/.exec(spec)?.[1];
-        return method && path && scope ? [{ file: file.replace('../', ''), name: m[1] ?? m[2] ?? '(inline)', key: `${scope} ${method} ${path}` }] : [];
+        const kit = /\bkit:\s*['"](\w+)['"]/.exec(spec)?.[1];
+        return method && path && scope ? [{ file: file.replace('../', ''), name: m[1] ?? m[2] ?? '(inline)', key: `${scope} ${method} ${path}`, kit }] : [];
       }),
     );
   const core = scan(
@@ -738,9 +750,12 @@ describe('pages reuse core routes (fixture route identity)', () => {
   const coreBy = new Map<string, RouteRow[]>();
   for (const r of core) coreBy.set(r.key, [...(coreBy.get(r.key) ?? []), r]);
 
+  // The same path on two different programs ("/" of files and of exec) is two endpoints; a route that does not name its kit
+  // in its own text counts as the same.
+  const same = (r: RouteRow, c: RouteRow) => !r.kit || !c.kit || r.kit === c.kit;
   it.each(folders.filter(scoped))('%s defines no route that core already exports', (id) => {
     const dups = pageRoutes
-      .filter((r) => r.file.startsWith(`pages/${id}/`) && coreBy.has(r.key))
+      .filter((r) => r.file.startsWith(`pages/${id}/`) && coreBy.get(r.key)?.some((c) => same(r, c)))
       .map((r) => `${r.file} ${r.name}: ${r.key} is core's ${(coreBy.get(r.key) ?? []).map((c) => `${c.name} (${c.file})`).join(', ')}`);
     expect(dups, `pages/${id}: import core's route from @core and answer it in your fixture states, instead of defining your own`).toEqual([]);
   });

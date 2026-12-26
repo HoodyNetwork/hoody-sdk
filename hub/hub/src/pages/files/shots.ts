@@ -74,6 +74,14 @@ export default [
   { name: 'unreadable', state: 'notJson', path: A },
   { name: 'loading', state: 'loading', path: A },
   { name: 'access', state: 'access', path: A },
+  // The computer asks for a login: Sign in in the pane (and the shell's quiet line for the picked computer), then the form
+  // with a wrong login.
+  { name: 'login', state: 'login', path: A },
+  { name: 'login-wrong', state: 'login', path: A, act: [
+    { click: 'role=region[name="Left pane"] >> role=button[name="Sign in"]' }, { waitFor: 'role=dialog' },
+    { fill: 'role=dialog >> role=textbox[name="User name"]', text: 'ada' }, { fill: 'role=dialog >> css=input[type="password"]', text: 'not-it' },
+    { click: 'role=dialog >> role=button[name="Sign in"]' }, { waitFor: 'text=Wrong user name or password.' },
+  ] },
   // A 403 while the computer list can't say whether access rules are set: no cause is named.
   { name: 'denied', state: 'rulesUnknown', path: A },
   // One entry the Hub can't read makes the listing unreadable (never a shorter list or an empty folder).
@@ -211,5 +219,8 @@ export default [
   { name: 'storage-shares-new', state: 'shares', path: `${A}&tab=storage&fxshares=1&share=%2Fsrv%2Fapp`, act: [{ waitFor: 'role=dialog[name="Share a folder"] >> text=Share with' }] },
   { name: 'storage-shares-new-rw', state: 'shares', path: `${A}&tab=storage&fxshares=1&share=%2Fsrv%2Fapp`, act: [{ waitFor: 'role=dialog[name="Share a folder"] >> text=Share with' }, { click: 'role=dialog >> role=radio[name="Read and write"]' }, { waitFor: 'text=can change and delete' }] },
   { name: 'storage-shares-stop', state: 'shares', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=Stop sharing /srv/data?' }] },
+  // The same question where somebody restarts: atlas runs, and so do atlas and fjord of the project (cedar shares both).
+  { name: 'storage-shares-stop-restart', state: 'shares', path: '?a=cedar.00c3&tab=storage&fxshares=1', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/data/photos") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=atlas restarts' }] },
+  { name: 'storage-shares-stop-project', state: 'shares', path: '?a=cedar.00c3&tab=storage&fxshares=1', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/site") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=Stop sharing /srv/site?' }] },
   { name: 'storage-shares-held', state: 'sharesHeld', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { click: 'role=button[name="Stop sharing"]' }, { waitFor: 'text=may have gone through' }] },
 ] satisfies Shots;

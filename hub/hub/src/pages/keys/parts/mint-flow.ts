@@ -44,6 +44,9 @@ export type Phase =
   | {
       kind: "pending";
       candidates: Key[];
+      /** No list from before the send could be read: the candidates are every key of its name, and nothing says
+       *  whether one of them is new. */
+      undated?: boolean;
       /** The send named its key: only then can a read prove it (a name is unique per account). */
       named: boolean;
       reading: boolean;
@@ -130,7 +133,8 @@ interface Meta {
   /** A copy's source scope (what the copy inherits): an unnamed copy's candidates are shown on it, never proof. */
   scope: string | null;
   /** With no whole list from before the send (it was cut): the newest key the cut list showed was made at this
-   *  server time, so a namesake made after it may be this send's (shown, never proof). null: no list at all. */
+   *  server time, so a namesake made after it may be this send's (shown, never proof). null: no list at all (every key of
+   *  the name is shown then, of unknown age). */
   newestBefore: string | null;
 }
 const BY = "keys";
@@ -196,7 +200,8 @@ const pendingOf = (h: HeldAttempt): Phase => ({
  * The new keys that may be this send's: of its name, or, for an unnamed copy, with the source's scope (realms and
  * rights; shown, never proof). An unnamed create matches none. Without a whole list from before the send, a
  * namesake counts only when the server made it after the newest key the cut list showed (both server times, so
- * no clock is compared with another); with no list at all, none counts.
+ * no clock is compared with another). With no list at all every key of the name is shown, said to be of unknown
+ * age (undatedOf): leaving it out would tell the person that no such key exists.
  */
 function matching(
   before: readonly string[] | null,
@@ -213,10 +218,14 @@ function matching(
       (k) => !!scope && scopeLessEnds(k.scope) === scopeLessEnds(scope),
     );
   if (before) return found;
-  const base = newestBefore ? Date.parse(newestBefore) : NaN;
-  if (Number.isNaN(base)) return [];
+  const base = timeOf(newestBefore);
+  if (Number.isNaN(base)) return found;
   return found.filter((k) => !!k.createdAt && Date.parse(k.createdAt) > base);
 }
+const timeOf = (iso: string | null): number => (iso ? Date.parse(iso) : NaN);
+/** Nothing from before a named send says which keys were there: matching() then shows every key of its name. */
+const undatedOf = (m: Pick<Meta, "before" | "alias" | "newestBefore">): boolean =>
+  !!m.alias && !m.before && Number.isNaN(timeOf(m.newestBefore));
 
 export function useMintFlow(
   cat: Catalogue | null,
@@ -417,6 +426,7 @@ export function useMintFlow(
         setPhase({
           kind: "pending",
           candidates: found,
+          ...(undatedOf(meta) ? { undated: true } : {}),
           named: !!input.alias,
           reading: false,
           failed: !after,
@@ -474,14 +484,15 @@ export function useMintFlow(
       : p.candidates;
     // Only a read that shows a new key of this send's name, against a whole list from before the send, settles
     // it: the name is unique per account, so sending again could make no second key, and the whole list says the
-    // key is new. After a cut list a namesake is shown but proves nothing (it may be another client's, made in
-    // the gap); a key without a name proves nothing (any new one may be another client's), and a read that shows
+    // key is new. After a cut list, or with none read at all, a namesake is shown but proves nothing (it may be
+    // another client's, made in the gap, or an older key); a key without a name proves nothing (any new one may be another client's), and a read that shows
     // none, even whole, proves nothing either (the request may still be in work). The person may Dismiss it, warned.
     const proved = !!after && !!alias && !!before && found.length > 0;
     if (proved) attemptFor(now.id, BY)?.release();
     setPhase({
       kind: "pending",
       candidates: found,
+      ...(undatedOf({ before, alias, newestBefore }) ? { undated: true } : {}),
       named: !!alias,
       reading: false,
       failed: !after,

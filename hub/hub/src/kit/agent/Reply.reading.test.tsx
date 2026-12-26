@@ -1,6 +1,6 @@
 // Vitest: Prose's reading presentation (presentation="reply" | "sent", the Bot chat on the web). The words, the headings
-// and the table's region are the shared presentation's; only the look classes and the number columns differ. Absent, the
-// shared presentation draws exactly as before (the AI tab, the Ask dock). The CSS is pinned in
+// and the table's region are the shared presentation's; only the look classes and the number columns differ. Without it
+// (the AI tab, the Ask dock) the shared presentation keeps its own look classes. The CSS is pinned in
 // pages/bots/activity.rhythm.test.ts.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -53,7 +53,7 @@ describe('Prose presentation', () => {
     expect(prose.textContent).toBe('approve');
   });
 
-  it('a presentation sets its words\' own direction on its box (the host\'s row keeps the interface\'s) and names itself; absent, neither', () => {
+  it('sets its words\' own direction on its box in every presentation (the host\'s row keeps the interface\'s); only a presentation names itself', () => {
     for (const presentation of ['reply', 'sent'] as const) {
       const { container, unmount } = render(<Prose text="هل يمكنك إعادة تشغيل الخادم؟" presentation={presentation} />);
       expect((container.firstElementChild as HTMLElement).getAttribute('dir')).toBe('auto');
@@ -61,7 +61,7 @@ describe('Prose presentation', () => {
       unmount();
     }
     const { container } = render(<Prose text="plain" />);
-    expect((container.firstElementChild as HTMLElement).hasAttribute('dir')).toBe(false);
+    expect((container.firstElementChild as HTMLElement).getAttribute('dir')).toBe('auto');
     expect((container.firstElementChild as HTMLElement).hasAttribute('data-presentation')).toBe(false);
   });
 

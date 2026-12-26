@@ -1,7 +1,7 @@
 {
   "stop.open": "Alles in diesem Realm stoppen …",
   "stop.title": "Alles im Realm {{realm}} stoppen?",
-  "stop.body": "Stoppt laufende Vorgänge im Realm {{realm}} auf {{computer}}: Unterhaltungen mit laufender Antwort, Hintergrundaufgaben und Shell-Jobs, die Agenten gestartet haben. Nachrichten in der Warteschlange bleiben erhalten und können danach starten. Schleifen werden pausiert und bleiben erhalten. Andere Realms bleiben unverändert.",
+  "stop.body": "Stoppt laufende Vorgänge im Realm {{realm}} auf {{computer}}: Unterhaltungen mit laufender Antwort, Hintergrundaufgaben und Shell-Jobs, die Agenten gestartet haben. Nachrichten in der Warteschlange bleiben erhalten und können danach starten. Loops werden pausiert und bleiben erhalten. Andere Realms bleiben unverändert.",
   "stop.estimate_one": "Schätzungsweise {{count}} Vorgang läuft. Die genaue Zahl steht erst nach dem Stoppen fest.",
   "stop.estimate_other": "Schätzungsweise {{count}} Vorgänge laufen. Die genaue Zahl steht erst nach dem Stoppen fest.",
   "stop.confirm": "Alles stoppen",

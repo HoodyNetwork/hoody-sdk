@@ -25,8 +25,8 @@ const WEB_HUB_PATH = '/auth/home';
 
 export interface TermHostServices {
   /** Puts text on the system clipboard (e.g. OSC 52). Called only on an explicit user action, with text already
-   *  bounded and stripped of control characters. */
-  copy?(text: string): void;
+   *  bounded and stripped of control characters. Only an answer of false (or a throw) means it was not taken. */
+  copy?(text: string): unknown;
   /** Opens an http(s) address in the user's browser. Gets a checked absolute address, never a Hub route. */
   openExternal?(url: string): void;
   /** The web Hub's origin (https://…), for links someone else can open (share links); absent = no such links. */
@@ -236,7 +236,7 @@ const env: HostEnv = {
         const copy = serviceOf(s, 'copy');
         const safe = safeCopyText(text);
         if (!copy || safe === null) return false;
-        try { copy(safe); return true; } catch { return false; }
+        try { return copy(safe) !== false; } catch { return false; }
       },
     };
   },

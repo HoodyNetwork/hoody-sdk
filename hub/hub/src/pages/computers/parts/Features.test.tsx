@@ -31,6 +31,8 @@ const atlas = (over: Row = {}): Row => ({
   id: ID, name: 'atlas', status: 'stopped', project_id: 'a'.repeat(24), server_id: BARE.id, server_name: 'n12', server: BARE, realm_ids: [],
   ai: true, hoody_kit: true, dev_kit: true, kvm: false, autostart: true, ramdisk: true, ...over,
 });
+/** atlas on a paid plan's server: shared hardware, where a RAM disk exists (a rented machine has none). */
+const onSlice = (over: Row = {}): Row => atlas({ server_id: PAID.id, server_name: PAID.name, server: PAID, ...over });
 const say = (text: string, vars: Record<string, string> = {}) => Object.entries({ name: 'atlas', ...vars }).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, v), text);
 
 /** How a change answers: applied, lost (applied or not), or refused. */
@@ -107,7 +109,7 @@ afterEach(() => {
 
 describe('Features: every feature is a row, on or off', () => {
   it('all on: six rows, the kits read On, the rest are switches that are on', async () => {
-    await show(atlas({ kvm: true }));
+    await show(onSlice({ kvm: true }));
     for (const id of FEATURES) expect(within(section()).getByText(strings[`feat.${id}`])).toBeInTheDocument();
     for (const id of ['ai', 'ramdisk', 'autostart', 'kvm'] as const) expect(theSwitch(id)).toBeChecked();
     for (const id of ['hoody_kit', 'dev_kit'] as const) expect(rowOf(id)).toHaveTextContent(strings['feat.on']);
@@ -124,7 +126,7 @@ describe('Features: every feature is a row, on or off', () => {
   });
 
   it('a row that gives no values: six rows that say Not known, no switch claims off', async () => {
-    const { ai: _a, hoody_kit: _h, dev_kit: _d, kvm: _k, autostart: _s, ramdisk: _r, ...bare } = atlas();
+    const { ai: _a, hoody_kit: _h, dev_kit: _d, kvm: _k, autostart: _s, ramdisk: _r, ...bare } = onSlice();
     await show(bare);
     for (const id of FEATURES) expect(within(section()).getByText(strings[`feat.${id}`])).toBeInTheDocument();
     for (const id of FEATURES) expect(rowOf(id)).toHaveTextContent(strings['feat.unknown']);
@@ -160,7 +162,7 @@ describe('Features: the switches', () => {
   });
 
   it('RAM disk off is confirmed first: Cancel sends nothing, the confirm sends one PUT {ramdisk:false}', async () => {
-    await show(atlas());
+    await show(onSlice());
     await userEvent.click(theSwitch('ramdisk'));
     const title = say(strings['feat.ask.ramdiskOff.title']);
     expect(await screen.findByText(title, undefined, WAIT)).toBeInTheDocument();
@@ -173,9 +175,32 @@ describe('Features: the switches', () => {
   });
 
   it('RAM disk on is not confirmed', async () => {
-    await show(atlas({ ramdisk: false }));
+    await show(onSlice({ ramdisk: false }));
     await userEvent.click(theSwitch('ramdisk'));
     await waitFor(() => expect(featureLog.map((r) => r.body)).toEqual([{ ramdisk: true }]), WAIT);
+  });
+
+  it.each([true, false])('RAM disk on a rented server (the row says %s): off, no press, and the reason; the others stay live', async (ramdisk) => {
+    await show(atlas({ ramdisk }));
+    expect(theSwitch('ramdisk')).not.toBeChecked();
+    expect(theSwitch('ramdisk')).toBeDisabled();
+    expect(theSwitch('ramdisk')).toHaveAccessibleDescription(strings['ramdisk.rented']);
+    await userEvent.click(theSwitch('ramdisk'));
+    await settle();
+    expect(screen.queryByText(say(strings['feat.ask.ramdiskOff.title']))).toBeNull();
+    expect(sent()).toEqual([]);
+    for (const id of ['ai', 'autostart'] as const) expect(theSwitch(id)).not.toBeDisabled();
+  });
+
+  it('RAM disk on a free server and on one the row does not name: the row\'s own value, and it can be changed', async () => {
+    await show(atlas({ server_id: FREE.id, server_name: FREE.name, server: FREE }));
+    expect(theSwitch('ramdisk')).toBeChecked();
+    expect(theSwitch('ramdisk')).toBeEnabled();
+    cleanup();
+    queryClient.clear();
+    await show(atlas({ server: undefined }));
+    expect(theSwitch('ramdisk')).toBeChecked();
+    expect(theSwitch('ramdisk')).toBeEnabled();
   });
 
   it('a lost answer is held: the switch takes no press, nothing is sent again, and a read showing the old value proves nothing', async () => {
@@ -220,14 +245,14 @@ describe('Features: the switches', () => {
 
   it('a project proven to be someone else\'s: the three switches are off limits and say why; nothing is sent', async () => {
     projects = [{ id: String(atlas().project_id), name: 'Shared', owner: 'someone-else' }];
-    await show(atlas());
+    await show(onSlice());
     for (const id of ['ai', 'ramdisk', 'autostart'] as const) expect(theSwitch(id)).toBeDisabled();
     expect(within(section()).getAllByText(new RegExp(strings['feat.why.notOwner'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length).toBe(3);
     expect(sent()).toEqual([]);
   });
 
   it('the RAM disk confirm is withdrawn when the projects answer then shows another owner: nothing is sent', async () => {
-    await show(atlas({ ramdisk: true }));
+    await show(onSlice({ ramdisk: true }));
     await userEvent.click(theSwitch('ramdisk'));
     const title = say(strings['feat.ask.ramdiskOff.title']);
     await screen.findByRole('alertdialog', { name: title }, WAIT);
@@ -243,7 +268,7 @@ describe('Features: the switches', () => {
 
   it('a project whose owner the list does not name proves nothing: the switches stay live', async () => {
     projects = [{ id: String(atlas().project_id), name: 'Home base' }];
-    await show(atlas());
+    await show(onSlice());
     for (const id of ['ai', 'ramdisk', 'autostart'] as const) expect(theSwitch(id)).not.toBeDisabled();
   });
 

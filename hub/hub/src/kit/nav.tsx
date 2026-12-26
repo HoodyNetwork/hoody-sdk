@@ -106,14 +106,19 @@ export function useFaqPush(): (id: string) => void {
   );
 }
 
+export interface GoOptions extends SetSearchOptions {
+  /** What the page showed is gone (it was just deleted here): no question about unsaved changes holds this trip. */
+  gone?: boolean;
+}
+
 /** Navigate to a hash path ('/bots?sel=x'). */
-export function useGo(): (to: string, opts?: SetSearchOptions) => void {
+export function useGo(): (to: string, opts?: GoOptions) => void {
   const navigate = useNavigate();
   const hold = useContext(PageNavHoldContext);
   return useCallback(
-    (to: string, opts?: SetSearchOptions) => {
+    (to: string, opts?: GoOptions) => {
       if (hold?.hidden()) return;
-      void navigate({ href: to, replace: opts?.replace ?? false, resetScroll: opts?.keepScroll ? false : undefined } as never);
+      void navigate({ href: to, replace: opts?.replace ?? false, resetScroll: opts?.keepScroll ? false : undefined, ...(opts?.gone ? { ignoreBlocker: true } : {}) } as never);
     },
     [navigate, hold],
   );

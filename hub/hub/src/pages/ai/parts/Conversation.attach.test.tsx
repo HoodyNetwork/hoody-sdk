@@ -188,6 +188,27 @@ describe('images and text files in the AI tab composer', () => {
     expect(lastDraft(h).images).toEqual(h.send.mock.calls[0]![0].images);
   });
 
+  it.each([['the same file', false], ['another file in its place', true]] as const)('refused with "Auto-approve this reply": Send it now asks for it again only with the files it was given for (%s)', async (_what, swap) => {
+    const h = fake(async () => ({ k: 'refused', code: 'not_sent' } as SendOutcome));
+    await open(h);
+    await add(png('a.png'));
+    await waitFor(() => expect(chips()).toHaveLength(1));
+    await type('go');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.sendMenu'] })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(strings['conv.aat.label']) })); });
+    expect(h.send.mock.calls[0]![1]).toEqual({ autoApproveTurn: true });
+    const again = await screen.findByRole('button', { name: strings['conv.send.again'] });
+    if (swap) {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.attRemove'].replace('{{name}}', 'a.png') })); });
+      await add(png('b.png'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+    }
+    await act(async () => { fireEvent.click(again); });
+    expect(h.send).toHaveBeenCalledTimes(2);
+    expect(lastDraft(h).images![0]!.name).toBe(swap ? 'b.png' : 'a.png');
+    expect(h.send.mock.calls[1]![1]).toEqual(swap ? undefined : { autoApproveTurn: true });
+  });
+
   it('unknown: the chips leave the composer, one send only, and nothing puts them on another send', async () => {
     const h = fake(async () => ({ k: 'unknown' }));
     await open(h);
@@ -220,7 +241,7 @@ describe('images and text files in the AI tab composer', () => {
     await type('next');
     await pressSend();
     expect(h.send).toHaveBeenCalledTimes(2);
-    expect(lastDraft(h)).toEqual({ text: 'next' });
+    expect(lastDraft(h)).toEqual({ text: 'next', inBox: expect.any(Function) });
     await waitFor(() => expect(box().value).toBe(''));
   });
 
@@ -306,6 +327,34 @@ describe('images and text files in the AI tab composer', () => {
     await waitFor(() => expect(chips()).toHaveLength(1));
     expect(within(screen.getByRole('list', { name: kc['agent.attList'] })).getByText('b.png')).toBeTruthy();
     expect(revoked).toEqual([created[0]]);
+  });
+
+  // The chat asks the box when a message turns out not sent (Draft.inBox, ask/active.ts): with "no" its row stays there with its files.
+  it.each([
+    ['nothing changed', 'none', true], ['a second file added', 'add', true], ['its file taken out', 'out', false],
+    ['another file in its place', 'swap', false], ['the chat left', 'leave', false],
+  ] as const)('while a message with a file is on its way, does the box still hold it? %s', async (_what, then, holds) => {
+    const h = fake(() => new Promise<SendOutcome>(() => undefined));
+    const router = await open(h);
+    await add(png('a.png'));
+    await waitFor(() => expect(chips()).toHaveLength(1));
+    await type('go');
+    await pressSend();
+    expect(lastDraft(h).inBox!()).toBe(true);
+    const sent = lastDraft(h);
+    if (then === 'out' || then === 'swap') {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.attRemove'].replace('{{name}}', 'a.png') })); });
+      await waitFor(() => expect(chips()).toHaveLength(0));
+    }
+    if (then === 'add' || then === 'swap') {
+      await add(png('b.png'));
+      await waitFor(() => expect(chips()).toHaveLength(then === 'add' ? 2 : 1));
+    }
+    if (then === 'leave') {
+      await act(async () => { router.history.push(`/ai/c/s-other?computer=${HANDLE}&realm=${PERSONAL}`); });
+      await waitFor(() => expect(chips()).toHaveLength(0));
+    }
+    expect(sent.inBox!()).toBe(holds);
   });
 
   // The chat runs on its own computer: All computers in the top bar, or another computer there, changes nothing in it.
@@ -938,7 +987,7 @@ describe('images and text files in the AI tab composer', () => {
       await type('next chat');
       await pressSend();
       expect(h.send).toHaveBeenCalledTimes(1);
-      expect(lastDraft(h)).toEqual({ text: 'next chat' });
+      expect(lastDraft(h)).toEqual({ text: 'next chat', inBox: expect.any(Function) });
     });
 
     it('a read that ends after the composer left keeps nothing', async () => {

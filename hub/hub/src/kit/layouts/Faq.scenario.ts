@@ -1,4 +1,4 @@
-// Faq: a named "Questions" region whose questions fold open (the web's <details>). Web and terminal.
+// Faq: a named "Questions" region, closed to one row; opened, its questions fold open one by one. Web and terminal.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { atRoute, loose } from './scenarioRoute';
@@ -16,6 +16,8 @@ export default scenarios('Faq', loose(Faq), {
       mount: (C, p) => atRoute(() => h(C, p as never)),
       covers: ['faq'],
       steps: [
+        // The section starts closed: its own row opens it.
+        { press: { role: 'button', name: 'Questions' } },
         { press: { role: 'button', name: 'What goes in the vault?' } },
         {
           expect: { nodes: [

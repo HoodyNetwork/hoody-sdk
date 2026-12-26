@@ -10,7 +10,7 @@
  Vault                 │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
                        │  │ ◷ Loading…                                                                            │█
 On atlas ▾             │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
- Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │▀
+ Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │█
  Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Scripts               │
  Logs                  │  ── Profile ──────────────────────────────────────────────────────────────────────────────
@@ -29,12 +29,12 @@ Account                │
  Referrals             │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Keys and tokens       │
  API                   │  Two-step sign-in                           · Off                                Turn on
- Notifications      26 │  Add a code from an authenticator app to
-▌Account               │  every sign-in, so a password alone is not
-                       │  enough.
- + Rent servers        │
- Guide                 │
- Support             2 │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
+ Notifications      26 │  Your password alone signs you in.
+▌Account               │
                        │
-hub.example.test       │  No passcode
+ + Rent servers        │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support             2 │  No passcode
+                       │  The terminal Hub has no passcode lock.
+hub.example.test       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

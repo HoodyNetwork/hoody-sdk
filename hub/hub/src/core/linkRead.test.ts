@@ -23,6 +23,10 @@ const HARMLESS = new Set([
   'audio_codec', 'backgroundColor', 'bandwidth_limit', 'borderless', 'chromeless', 'clipboard', 'clipboard_poll', 'clipboard_preferred_format', 'clock', 'colorScheme', 'cursorBlink', 'cursorInactiveStyle', 'cursorStyle', 'cursorWidth', 'dark_mode', 'decorations', 'disable-walkthroughs', 'disableResizeOverlay', 'display_notifications', 'drawBoldTextInBrightColors', 'embed', 'embedBg', 'embedderOrigin', 'encoding', 'extension', 'fastScrollSensitivity', 'file_transfer', 'floating_menu', 'font', 'fontFamily', 'fontSize', 'fontWeight', 'fontWeightBold', 'hide-toolbar', 'hideFooter', 'hideHeader', 'hidePreview', 'hideSidebar', 'hoody-code', 'keyboard', 'keyboard_layout', 'letterSpacing', 'lineHeight', 'locale', 'maximize_new_windows', 'menu', 'minimumContrastRatio', 'mode', 'offscreen', 'override_height', 'override_width', 'page-loader', 'panel-height', 'panel-height-pct', 'panel-position', 'panel-resizable', 'panel-visible', 'panel-width', 'panel-width-pct', 'parent_keys', 'parent_origin', 'printing', 'quality', 'quality_mode', 'readonly', 'reconnect', 'reconnect_count', 'record', 'record_codec', 'record_format', 'record_fps', 'rendererType', 'screenReaderMode', 'scroll', 'scrollSensitivity', 'scroll_reverse_x', 'scroll_reverse_y', 'scroll_speed', 'scrollback', 'sidebar', 'slow_retry_delay', 'slow_retry_max_ms', 'smoothScrollDuration', 'soft_giveup_attempts', 'soft_giveup_ms', 'sound', 'suspend_inactive_tab', 'swap_keys', 'theme', 'title', 'title_show_display_id', 'title_show_hoody', 'toolbar', 'touchpad_scroll_scale', 'unicodeVersion', 'video', 'vrefresh', 'web_notifications', 'webtransport', 'simple', 'ssl', 'insecure', 'view',
   // What to show: a place, a row, a page of a list. Reading only.
   'after_id', 'alias', 'at', 'base64', 'computer_id', 'content-type', 'cwd', 'db', 'diff', 'directory', 'display', 'displayId', 'download', 'folder', 'from_seq', 'from_ts', 'hash', 'history', 'id', 'json', 'limit', 'modalNodeId', 'node', 'nodeId', 'order', 'path', 'project_id', 'q', 'revision', 'sha256', 'sort', 'table', 'terminal_id', 'to_seq', 'to_ts', 'url_display_id', 'userId', 'wait_timeout', 'widgetId',
+  // SQLite's rows, keys and history (`where` runs as a read-only query), by option and by address name.
+  'a', 'b', 'dir', 'entry', 'key', 'page', 'prefix', 'range', 'search', 'show', 'size', 'source', 'status', 'tab', 'tablesView', 'timeA', 'timeB', 'type', 'where',
+  // The browser page's options panel, opened and not applied.
+  'configure',
   // Diagnostics only: unlike `debug` itself these name a log channel.
   'app-name', 'debug_audio', 'debug_clipboard', 'debug_draw', 'debug_file', 'debug_geometry', 'debug_keyboard', 'debug_main', 'debug_mouse', 'debug_network', 'notification_connection_type', 'redirect_delay',
 ]);
@@ -46,9 +50,9 @@ describe('the acting lists against the catalogue', () => {
     expect(both).toEqual([]);
     expect([...HARMLESS].filter((n) => !viewParams.has(n) && !refused.has(n))).toEqual([]);
   });
-  it('blocks exactly two names a Board view accepts, the two that frame any site', () => {
+  it('blocks exactly three names a Board view accepts: the two that frame any site, and the SQL put into SQLite\'s editor', () => {
     expect([...viewParams].filter((n) => onList(ACTING_NAMES, normal(n))).sort()).toEqual(['iframe_url', 'panel']);
-    expect([...viewParams].filter((n) => PROGRAM_ACTING_NAMES.includes(normal(n)))).toEqual([]);
+    expect([...viewParams].filter((n) => PROGRAM_ACTING_NAMES.includes(normal(n)))).toEqual(['sql']);
   });
   it('the programs are the catalogue\'s', () => {
     expect([...LINK_PROGRAMS].sort()).toEqual([...(catalog.programs as string[])].sort());
@@ -130,7 +134,7 @@ describe('acting names', () => {
     expect(read(`https://${on('cron')}/?app=x`).text).toBe(false);
   });
   it('program names act on a program only', () => {
-    for (const q of ['user=root', 'pid=1', 'agent=x', 'desktop=1', 'welcome=1', 'ephemeral=1', 'debug=1', 'steal=1', 'sharing=1', 'restart=1', 'action=x', 'app=x', 'sql=x', 'env=A%3D1', 'redirect=/x', 'reset=1']) {
+    for (const q of ['user=root', 'pid=1', 'agent=x', 'desktop=1', 'welcome=1', 'ephemeral=1', 'debug=1', 'steal=1', 'sharing=1', 'restart=1', 'action=x', 'app=x', 'sql=x', 'env=A%3D1', 'redirect=/x', 'reset=1', 'allowedOrigins=data%3A']) {
       expect(read(`https://${on('terminal')}/?${q}`).text, q).toBe(true);
       expect(read(`https://${on('http', 3000)}/?${q}`).text, q).toBe(false);
     }

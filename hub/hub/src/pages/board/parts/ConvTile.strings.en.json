@@ -10,6 +10,11 @@
   "conv.send.dismissed": "If it went through, it will show in the chat.",
   "conv.send.held": "Check the chat first: your last message may already have been sent",
   "conv.send.unresolved": "An earlier message to this chat is still unresolved. Check it first.",
+  "conv.clear.title": "Clear this conversation?",
+  "conv.clear.body": "Every message of this chat is cleared, for the agent too. This cannot be undone.",
+  "conv.clear.confirm": "Clear",
+  "conv.clear.wait": "/clear waits until the agent's reply ends. Nothing was sent.",
+  "conv.clear.files": "This chat holds files for its next message. Remove them on the AI page first. Nothing was sent.",
   "conv.stop.unknown": "Stop may have gone through. The chat shows when the turn ends.",
   "conv.stop.refused": "The turn was not stopped."
 }

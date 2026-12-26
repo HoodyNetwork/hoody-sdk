@@ -22,7 +22,7 @@ import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { links as supportLinks } from '../../support/links';
 import { manageOff, sendOff } from './access.pure';
-import { FreeServerButton, HeldWrites, receiveOnlyText, refusalText, roleAllows, sharedToSendFrom, susText, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { FreeServerButton, HeldWrites, NEW_PARAM, pauseWords, receiveOnlyText, refusalText, roleAllows, sharedToSendFrom, tell, useFreeServerWay, useMailCtx, when } from './common';
 import s from './Compose.module.css';
 import { UpgradeButton, useUpgrade } from './upgrade';
 
@@ -37,6 +37,13 @@ interface Upload {
 /** The words for a send that went, by the state it is in now (none known: accepted, see Sent). */
 const wentText = (state: SendState | null) =>
   state === 'sent' ? 'compose.sentSent' : state === 'held' ? 'compose.sentHeld' : state === 'queued' || state === 'deferred' || state === 'submitting' ? 'compose.sentQueued' : 'compose.sentUnread';
+/** Says a send that went, in the state it is in now: one that waits for the person or did not reach everyone is no success. */
+const sayWent = (t: Translate<typeof strings>, id: string, state: SendState | null): void => {
+  showToast({
+    id, tone: state === 'held' || state === 'bounced' || state === 'partially_failed' ? 'warn' : 'ok',
+    title: t(wentText(state)) /* noDetails: the send was accepted; this says in which state */,
+  });
+};
 /** The draft a held send was locked under. */
 const draftOf = (identity: unknown): unknown => (identity as { draft?: unknown } | null | undefined)?.draft;
 
@@ -102,6 +109,10 @@ const ComposeWritesProvider = ComposeWritesContext.Provider;
 
 /** The search values whose change leaves an inline form (another conversation, another email of it). */
 const INLINE_GUARD = ['sel', 'm'] as const;
+/** The search value that keeps the side drawer's form open, for a reply and a forward (a new email's: NEW_PARAM): an
+ *  address of this same page without it (the command palette's "Email") takes the form away. */
+const REPLY_PARAM = ['reply'] as const;
+const FORWARD_PARAM = ['fwd'] as const;
 
 /** The reader's conversation, as ComposeHost needs it to place a reply. */
 export interface ReaderConvo {
@@ -233,8 +244,8 @@ export function useInlineAnswer(email: string): boolean {
 type SendWrite<V> = ReturnType<typeof useWrite<V, SendAnswer | null>>;
 
 /** The page's band for each send that may have gone through: Check again reads it by its key. What it found is said
- *  once per check (the open drawer says its own draft's): sent, never sent, or not sent, so the person knows to write
- *  it again. */
+ *  once per check (the open drawer says its own draft's): the state it is in, never sent, or not sent, so the person
+ *  knows to write it again. */
 function HeldSends({ write, open, openDraft }: { write: SendWrite<never>; open: boolean; openDraft: { current: string | null } }) {
   const t = useStrings(strings);
   const said = useRef<number | null>(null);
@@ -246,7 +257,9 @@ function HeldSends({ write, open, openDraft }: { write: SendWrite<never>; open: 
     if (lc.verdict === 'applied' && lc.state !== null && SEND_FAILED.has(lc.state)) {
       showToast({ id: 'mail-send-failed', tone: 'warn', title: t('held.sendFailed', { state: t(`send.state.${lc.state}`) }) /* noDetails: a read found the send in a state that never went out */ });
     } else if (lc.verdict === 'applied') {
-      showToast({ id: 'mail-send-proved', tone: 'ok', title: t('held.sentProved') /* noDetails: a read found the send; nothing failed */ });
+      // Accepted is not sent: one that waits, moves or bounced is said in its own state, as the open drawer says it.
+      if (lc.state !== 'sent') sayWent(t, 'mail-send-proved', lc.state);
+      else showToast({ id: 'mail-send-proved', tone: 'ok', title: t('held.sentProved') /* noDetails: a read found the send; nothing failed */ });
     } else {
       showToast({ id: 'mail-send-missing', tone: 'warn', title: t('held.notSent') /* noDetails: a read found no send with this key; nothing to show but that */ });
     }
@@ -727,12 +740,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
     // An inline reply in a known state is shown at once as the conversation's last email, which says that state: no
     // toast says it again. A forward (often filed in a conversation of its own) and a state not known keep the toast.
     const told = inline && mode === 'reply' && target !== undefined && onSent !== undefined && state !== null;
-    if (!told) {
-      showToast({
-        id: 'mail-sent', tone: state === 'held' ? 'warn' : 'ok',
-        title: t(wentText(state)) /* noDetails: the send was accepted; this says in which state */,
-      });
-    }
+    if (!told) sayWent(t, 'mail-sent', state);
     // What went (the audience as shown, the words as typed), for the reader's conversation.
     if (told) onSent({ mode, target, sendId: at.id ?? null, state, to: toShown, text, files: uploads.length, at: Date.now() });
     setClosing(true);
@@ -771,7 +779,8 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
     : t(x.other ? 'compose.replyRefusedOtherAny' : 'compose.replyRefusedSenderAny'));
   const after = (r: WriteResult<SendAnswer | null>, on: string) => {
     if (r.outcome === 'done') {
-      settle(r.data?.state ?? null, { mb: on, ...(r.idem ? { key: r.idem } : {}), ...(r.data ? { id: r.data.sendId } : {}) });
+      // Failed unconfirmed may have gone: read back by its key, never given back as unsent.
+      settle(r.data && !sendUnknown(r.data) ? r.data.state : null, { mb: on, ...(r.idem ? { key: r.idem } : {}), ...(r.data ? { id: r.data.sendId } : {}) });
       return;
     }
     if (r.outcome === 'pending') {
@@ -944,13 +953,13 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   ) : undefined;
   const replySender = <Button size="sm" onPress={() => { setAll(false); setApiAudience(null); setRcptUnshown(false); setReplyRefused(null); }}>{t('compose.replySenderOnly')}</Button>;
   const support = <PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>;
-  // A pause support can lift says so, as the page's own band does (a ban or a deletion is not lifted by a review).
-  const heldCode = usage?.sending.reasonCode;
+  // A pause says whose it is and what happens next in the page's own words (pauseWords).
+  const pause = planHeld ? pauseWords(t, ctx) : null;
   const by = blockedBy(goneSend.data?.blockReason);
   const stateBand = ctx.stopped !== undefined
     ? { tone: 'warn' as const, text: t(`account.stopped.${ctx.stopped}`), act: 'support' as const, off: t(`account.stopped.why.${ctx.stopped}`) }
-    : planHeld
-    ? { tone: 'danger' as const, text: heldCode === 'ban' || heldCode === 'deletion' ? susText(t, heldCode) : `${susText(t, heldCode)} ${t('sus.next')}`, act: 'support' as const, off: undefined }
+    : pause !== null
+    ? { tone: pause.tone, text: pause.text, act: pause.support ? 'support' as const : undefined, off: undefined }
     // Receive only, and the API names the free server as what unlocks sending: said so, with the way to the free server
     // (never a paid plan); any other plan without sending keeps the plan's words and its upgrade.
     // An account that can't get a free server falls to the plan's words and its upgrade below (no free promise).
@@ -981,8 +990,10 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
       overlayId="mail-compose"
       size="md"
       placement={inline ? 'inline' : 'side'}
-      // Inline, picking another email or conversation leaves the form: with words in it, Discard asks first.
-      {...(inline ? { guardParams: INLINE_GUARD } : {})}
+      // Inline, picking another email or conversation leaves the form: with words in it, Discard asks first. In the side
+      // drawer, so does an address of this page without the form, and while its send is out that waits, as another page
+      // does: a form that goes deletes the attached files its send may still need.
+      {...(inline ? { guardParams: INLINE_GUARD } : (dirty || w.running) && !closing ? { guardParams: mode === 'new' ? NEW_PARAM : mode === 'reply' ? REPLY_PARAM : FORWARD_PARAM } : {})}
       {...(returnFocus ? { returnFocus } : {})}
       isOpen
       onOpenChange={(o) => (o ? undefined : onClose())}

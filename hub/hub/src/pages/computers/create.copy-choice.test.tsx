@@ -74,7 +74,9 @@ describe('Get a computer: other realms', () => {
     // The link opens the realms answer over the drawer (a peek), and Escape closes only that answer.
     await userEvent.click(within(d).getByRole('link', { name: S['create.realmsFaq'] ?? '' }));
     const dlgs = await screen.findAllByRole('dialog');
-    expect(within(dlgs[dlgs.length - 1]!).getByText(S['faq.realmsAndProjects.a'] ?? '')).toBeInTheDocument();
+    const answer = (S['faq.realmsAndProjects.a'] ?? '').split('\n\n');
+    expect(answer).toHaveLength(2);
+    for (const p of answer) expect(dlgs[dlgs.length - 1]!).toHaveTextContent(p.replace(/\*\*/g, ''));
     await userEvent.keyboard('{Escape}');
     expect(within(await screen.findByRole('dialog', { name: strings['create.title'] })).getByRole('link', { name: S['create.realmsFaq'] ?? '' })).toBeInTheDocument();
     expect(host).toBeTruthy();

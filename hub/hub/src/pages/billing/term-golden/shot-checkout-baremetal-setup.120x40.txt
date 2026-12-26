@@ -3,16 +3,16 @@
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   Your purchase                                                                First payment
- Board                 │   Singapore M for 30 days                                                      $110.00
- Demo                  │   Singapore, SG
- Vault                 │   This adds a new server. Your free server Vivid Hawk stays as it is.
-                       │
-On atlas ▾             │
- Programs              │ Rental                                                                                  $90.00
- Schedules             │ One-time setup fee                                                                      $20.00
- Scripts               │ Total first payment                                                                    $110.00
+ Email               3 │ Your purchase
+ Domains               │ Singapore M for 30 days
+ Board                 │ Singapore, SG
+ Demo                  │ This adds a new server. Your free server Vivid Hawk stays as it is.
+ Vault                 │
+                       │ Rental                                                                                  $90.00
+On atlas ▾             │ One-time setup fee                                                                      $20.00
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │ Total first payment                                                                    $110.00
+ Scripts               │
  Logs                  │ Wallet balance                                                                          $60.00
  Tunnels               │ Referral credit (used first)                                                            $40.00
  Notes                 │ ! Short by                                                                              $10.00

@@ -270,6 +270,8 @@
   "tile.unknownBody": "Komputer mungkin masih berjalan. Coba periksa lagi.",
   "tile.tryAgain": "Coba lagi",
   "tile.openAnyway": "Tetap buka",
+  "tile.highTitle": "{{name}} tidak dapat dibuka lagi",
+  "tile.highBody": "Nomor di atas {{max}} tidak dapat dibuka lagi. Pilih sesi lain. Apa pun yang masih berjalan di sesi ini berakhir saat {{computer}} dimulai ulang.",
   "tile.noAddress": "Hub tidak dapat membuat alamat program ini di sini.",
   "tile.refused": "{{name}} tidak dapat dibuka dengan pengaturan ini.",
   "tile.botUnavailableTitle": "{{name}}: halaman Bots tidak tersedia",

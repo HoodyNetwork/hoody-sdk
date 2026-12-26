@@ -55,6 +55,18 @@ test('desktop, by keys: Enter opens the menu on the first idea, ArrowDown and En
   await landed(page, strings['more.myip.fill']);
 });
 
+test('phone: on the empty list the example buttons stand centred under New script, each on its own line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHub(page, '/scripts', { state: 'empty' });
+  const examples = page.getByRole('group', { name: strings['new.ideas'] });
+  await expect(examples).toBeVisible();
+  const main = (await page.locator('#hub-main').getByRole('button', { name: strings['action.new'] }).last().boundingBox())!;
+  const boxes = await examples.locator(':scope > *').evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return { y: b.y, c: b.x + b.width / 2 }; }));
+  expect(boxes).toHaveLength(3);
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size, 'too wide for one line').toBe(3);
+  for (const b of boxes) expect(Math.abs(b.c - (main.x + main.width / 2)), 'centred under New script').toBeLessThanOrEqual(1);
+});
+
 test('phone: the button fits the screen, the menu is a tray named by its title, and a tap lands in the box', async ({ page }) => {
   await toIdeas(page, 390);
   const button = page.getByRole('button', { name: more });

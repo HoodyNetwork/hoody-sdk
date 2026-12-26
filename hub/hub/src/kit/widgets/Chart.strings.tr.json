@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}: değerleri oku",
+  "sr.range": "{{from}} ile {{to}} arası.",
+  "sr.series": "{{name}}: en düşük {{low}}, en yüksek {{high}}, en son {{last}}.",
+  "sr.none": "{{name}}: değer yok.",
+  "noValue": "Değer yok",
+  "empty": "Henüz değer yok",
+  "entry": "Kayıt {{n}}",
+  "col.time": "Zaman",
+  "col.entry": "Kayıt",
+  "cut": "Yalnızca en son {{n}} değer çiziliyor."
+}

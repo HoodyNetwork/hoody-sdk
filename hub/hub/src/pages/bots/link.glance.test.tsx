@@ -3,8 +3,9 @@
 // tell", never a count; the facts the old Limits section and fact strip repeated are gone from the rest of the tab.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { KEYS_MAX } from './logic';
+import { KEYS_MAX, linkBand } from './logic';
 import page from './page';
+import rowWords from './parts/TabRow.strings.en.json';
 import linkWords from './parts/link/Link.strings.en.json';
 import strings from './strings.en.json';
 
@@ -18,18 +19,23 @@ const glance = async (state?: string) => {
   const head = await screen.findByRole('heading', { name: strings['linkGlance.title'] });
   return within(head.closest('section') as HTMLElement);
 };
-/** The value shown beside a fact's label. */
 /** The Addresses section, which holds the link's limits and CORS facts. */
 const addresses = () => within(document.getElementById('bot-link-addresses') as HTMLElement);
+/** The Keys section, whose head says how many keys there are of the most a link holds. */
+const keys = () => within(document.getElementById('bot-link-keys') as HTMLElement);
+/** The value shown beside a fact's label. */
 const fact = (g: ReturnType<typeof within>, key: keyof typeof strings) => (g.getByText(strings[key], { exact: true }).nextElementSibling as HTMLElement | null)?.textContent ?? '';
 
 describe('the Link tab at a glance', () => {
-  it('says the link state, the keys of the most it holds with a meter, the limits and other websites', async () => {
+  it('says the link state, the keys of the most it holds, the limits and other websites', async () => {
     const g = await glance();
     expect(g.getByText(linkWords.on)).toBeInTheDocument();
+    // The one working key is limited to an IP range: not "anyone with a key" (link.steps.test.tsx).
+    expect(g.queryByText(rowWords.anyoneWithKey)).toBeNull();
+    // All is set up: no step is left to say.
+    expect(g.queryByRole('list', { name: linkWords.steps })).toBeNull();
     // Every key counts toward the most a link holds, an expired one too (the fixture's third key): 3 of 20.
-    expect(fact(g, 'linkGlance.keys')).toContain(`3 of ${KEYS_MAX}`);
-    expect(g.getByRole('meter', { name: `3 of ${KEYS_MAX} keys` })).toHaveAttribute('aria-valuenow', String((3 / KEYS_MAX) * 100));
+    expect(keys().getByText(`3 of ${KEYS_MAX} keys`)).toBeInTheDocument();
     expect(fact(addresses(), 'linkGlance.limits')).toBe('60 / min per key, 120 / min in all');
     expect(fact(addresses(), 'linkGlance.cors')).toBe(strings['link.cors.on']);
   });
@@ -46,19 +52,17 @@ describe('the Link tab at a glance', () => {
     expect(fact(addresses(), 'linkGlance.limits')).toBe('30 / min per key, 90 / min in all');
   });
 
-  it('a full link: 20 of 20, the meter full, and New key says why it is off', async () => {
-    const g = await glance('keysFull');
-    expect(fact(g, 'linkGlance.keys')).toContain(`${KEYS_MAX} of ${KEYS_MAX}`);
-    expect(g.getByRole('meter')).toHaveAttribute('aria-valuenow', '100');
+  it('a full link says so in the Keys head, and New key says why it is off', async () => {
+    await glance('keysFull');
+    expect(keys().getByText(linkWords.keysFullNote.replace('{{count}}', String(KEYS_MAX)).replace('{{max}}', String(KEYS_MAX)))).toBeInTheDocument();
     const newKey = screen.getByRole('button', { name: strings['keys.new'] });
     expect(newKey).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('keys not read: "Can\'t tell", no meter, no keys table and no "No keys yet"', async () => {
-    const g = await glance('keysUnknown');
-    expect(fact(g, 'linkGlance.keys')).toBe(strings['linkGlance.cantTell']);
-    expect(g.queryByRole('meter')).toBeNull();
+  it('keys not read: said so in the Keys card, no count, no keys table and no "No keys yet"', async () => {
+    await glance('keysUnknown');
     expect(await screen.findByText(strings['keys.unknown'])).toBeInTheDocument();
+    expect(keys().queryByText(new RegExp(`of ${KEYS_MAX}`))).toBeNull();
     expect(screen.queryByText(strings['keys.empty'])).toBeNull();
     expect(screen.queryByRole('table', { name: /keys?$/ })).toBeNull();
   });
@@ -66,14 +70,24 @@ describe('the Link tab at a glance', () => {
   it('a link turned off says Link off in the glance', async () => {
     const g = await glance('linkOff');
     expect(g.getByText(linkWords.off)).toBeInTheDocument();
+    // The server's own word for it never reaches the page.
+    expect(document.body.textContent).not.toMatch(/owner_disabled/);
+  });
+
+  it('a link the server switched off says so in a sentence, for a reason the page does not know too', () => {
+    expect(['suspended', 'host_off', 'global_off'].map((statusReason) => linkBand({ status: 'disabled', statusReason }))).toEqual(['link.off.suspended', 'link.off.host', 'link.off.global']);
+    for (const statusReason of ['made_up_reason', 'toString']) expect(linkBand({ status: 'disabled', statusReason })).toBe('link.door.off');
+    expect(linkBand({ status: 'disabled', statusReason: 'owner_disabled' })).toBeNull();
+    expect(linkBand({ status: 'active', statusReason: null })).toBeNull();
+    expect(linkBand({ status: 'frozen', statusReason: 'The account has an unpaid balance.' })).toBeNull();
+    expect(linkBand({ status: 'unknown', statusReason: 'made_up_reason' })).toBe('link.unknownStatus');
   });
 
   it('a frozen link says Frozen in the glance and puts the reason with Support at the top, said once', async () => {
     const g = await glance('linkFrozen');
-    // The banner's state pill, beside the Address label, reads Frozen (the step line below says it too).
-    const caption = g.getByText(linkWords.address).parentElement as HTMLElement;
-    expect(caption.textContent).toBe(`${linkWords.address}${strings['link.status.frozen']}`);
-    expect(g.getAllByText(strings['link.status.frozen'], { exact: true })).toHaveLength(2);
+    // Under the address, once: a frozen link leaves nothing for the person to do in steps.
+    expect(g.getAllByText(strings['link.status.frozen'], { exact: true })).toHaveLength(1);
+    expect(g.queryByRole('list', { name: linkWords.steps })).toBeNull();
     expect(g.getByText(`The account has an unpaid balance. ${strings['linkGlance.frozenNext']}`)).toBeInTheDocument();
     expect(screen.getAllByText(/The account has an unpaid balance\./)).toHaveLength(1);
   });

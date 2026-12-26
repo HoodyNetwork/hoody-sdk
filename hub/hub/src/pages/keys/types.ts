@@ -77,7 +77,7 @@ export interface Key {
   access: KeyAccess | null;
   endsAt: string | null;
   createdAt: string | null;
-  /** Last use (null: never used). */
+  /** Last use (null: not known, never read as "not used"). */
   lastUsedAt: string | null;
   lastUsedIp: string | null;
   /** The id of the key that made this one; null: the account made it. */

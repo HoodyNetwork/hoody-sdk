@@ -17,6 +17,7 @@
   gap: var(--sp-2);
   min-inline-size: 0;
 }
+
 .label {
   flex: 1 1 auto;
   min-inline-size: 0;
@@ -24,6 +25,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: var(--fw-semibold);
+}
+
+/* framed: one document under a title of its own. The frame holds the file on the page's ground, its name and tools over
+   a line; the title above already names the document, so the file's name is quiet. */
+.framed {
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--hx-bg);
+}
+
+.framed > .head {
+  margin-block-end: var(--sp-1);
+  padding-block-end: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.framed > .head > .label {
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
 }
 
 .actions {

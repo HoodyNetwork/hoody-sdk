@@ -207,7 +207,7 @@ test.describe('questions', () => {
       const q = page.locator('#faq-hold button[aria-expanded]');
       await expect(q).toHaveAttribute('aria-expanded', 'true');
       await expect(q).toBeFocused();
-      await expect(page.getByText(strings['faq.hold.a'])).toBeVisible();
+      await expect(page.locator('#faq-hold').getByText('What you owe is taken from it first.')).toBeVisible();
       await noSideScroll(page);
       await page.screenshot({ animations: 'disabled', path: info.outputPath('faq-hold.png') });
     });

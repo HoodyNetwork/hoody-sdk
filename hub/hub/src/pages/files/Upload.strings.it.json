@@ -29,6 +29,7 @@
   "bad.noKeepName": "Nessun nome disponibile per “Mantieni entrambi”",
   "bad.name": "Non puoi usare questo nome sul computer",
   "bad.deep": "La cartella è troppo in profondità per caricarvi file",
+  "bad.folders": "Non puoi caricare cartelle. Rilascia invece i file che contengono.",
   "row.queued": "In attesa",
   "row.hashing": "Verifica del file…",
   "row.sending": "Invio in corso…",

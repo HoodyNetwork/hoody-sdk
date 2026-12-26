@@ -15,6 +15,7 @@ import { resetChanges } from './changes';
 import { resetChatAttention } from './chat-attention.pure';
 import { resetCommerce } from './commerce';
 import { resetComputer } from './computer';
+import { resetComputerLogin } from './computer-login';
 import { resetComputerOpened } from './computerOpened';
 import { resetRouting } from './routing';
 import { cryptIdleForTests, resetCryptForTests } from './cryptStore';
@@ -27,12 +28,14 @@ import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetRealm, runAuthPurge } from './realm';
 import { resetPrefs } from './prefs';
+import { resetRestarts } from './restart';
 import { resetSetup } from './setup';
 import { resetClaimCheck } from './claim-check';
 import { resetStreamMux } from './stream-mux';
 import { resetTabLock } from './tab-lock';
 import { resetTickets } from './ticket';
 import { resetToken } from './token';
+import { resetWhenRuns } from './when-runs';
 import type { Vault } from './crypt/vault';
 
 export type DisposeReason = 'term-quit' | 'term-abort' | 'term-error';
@@ -56,8 +59,10 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetRouting,
     resetChanges,
     resetPrefs,
+    resetComputerLogin,
     resetComputerOpened,
     resetLifecycle,
+    resetRestarts,
     resetLeave,
     resetNotifications,
     resetMailSummary,
@@ -71,6 +76,7 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetAgentSignIn,
     resetSetup,
     resetClaimCheck,
+    resetWhenRuns,
     resetCommerce,
     resetAttempts,
     resetAppLock,

@@ -6,6 +6,8 @@ import type { ActStep, Shots } from '@app/shots.types';
 // Type a fake key into the key step and press Enter.
 const TYPE_KEY = ['s', 'k', '-', 'f', 'i', 'x', 't', 'u', 'r', 'e', '-', '1', 'Enter'];
 const KEY_FIELD = 'role=textbox[name=/API key/]';
+// Google opens on its account; the key is the other way, and its field the next stop after that choice.
+const SEND_KEY: readonly ActStep[] = [{ click: 'text=Use an API key' }, { press: 'Tab' }, ...TYPE_KEY.map((press) => ({ press }))];
 // The OpenAI row's menu: Hoody AI is included and has no row actions, so its row has no menu button (logic.ts actionsFor).
 const ROW = 'role=row[name=/OpenAI/] >> role=button[name="Row actions"]';
 const DISCONNECT = [{ click: ROW }, { click: 'role=menuitem[name="Disconnect"]' }, { click: 'role=button[name="Remove key"]' }] as const;
@@ -27,8 +29,8 @@ const LOOP_BAR = 'role=group[name="Actions for this loop"]';
 // Open the Skill Hub and search it for "change" (the fixture hub's changelog skill).
 // Waits for the button first: the terminal gate's settle can end before the Skills view is drawn, and a click never waits.
 const HUB_SEARCH: readonly ActStep[] = [
-  { waitFor: 'role=button[name="Skill Hub"]' },
-  { click: 'role=button[name="Skill Hub"]' }, { fill: 'role=searchbox[name="Search the Skill Hub"]', text: 'change' },
+  { waitFor: 'role=button[name="Add a skill"]' },
+  { click: 'role=button[name="Add a skill"]' }, { click: 'role=menuitem[name=/Find one in the Skill Hub/]' }, { fill: 'role=searchbox[name="Search the Skill Hub"]', text: 'change' },
   { click: 'role=dialog >> role=button[name="Search"]' }, { waitFor: 'role=dialog >> role=table' },
 ];
 
@@ -66,8 +68,8 @@ export default [
   { name: 'allowance-error', state: 'error', path: '/models?section=allowance', scrolled: true },
   { name: 'spending', path: '/models?section=spending', scrolled: true },
   { name: 'failed-default', state: 'failed', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', act: [CONFIRM, { waitFor: 'text=OpenAI needs a key before this model can answer.' }] },
-  { name: 'advanced', path: '/models?section=advanced', click: 'text=Show advanced', scrolled: true, extra: ['390-dark'] },
-  { name: 'agent-overview', path: '/agents/reviewer', waitForText: 'Reasoning effort', extra: ['390-dark'] },
+  { name: 'advanced', path: '/models?section=advanced', click: 'role=region[name="Advanced"] >> role=button[name="Advanced"]', scrolled: true, extra: ['390-dark'] },
+  { name: 'agent-overview', path: '/agents/reviewer', waitForText: 'How much it thinks', extra: ['390-dark'] },
   // A computer whose agent cannot create agents yet: Create agent is refused and the dialog asks for an update.
   {
     name: 'agent-create-unavailable', state: 'agentCreateUnavailable', path: '/agents',
@@ -80,9 +82,9 @@ export default [
   },
   // The drawer and its directory are drawn before the capture (a dark run once caught the page under it).
   { name: 'connect-pick', path: '/models', click: 'role=button[name="Connect an account"]', act: [{ waitFor: 'role=dialog >> role=region[name="Connected"]' }] },
-  { name: 'connect-key', path: '/models?connect=google' },
-  { name: 'connect-key-pending', state: 'pending', path: '/models?connect=google', click: KEY_FIELD, keys: TYPE_KEY },
-  { name: 'connect-key-failed', state: 'failed', path: '/models?connect=google', click: KEY_FIELD, keys: TYPE_KEY },
+  { name: 'connect-key', path: '/models?connect=google', click: 'text=Use an API key' },
+  { name: 'connect-key-pending', state: 'pending', path: '/models?connect=google', act: SEND_KEY },
+  { name: 'connect-key-failed', state: 'failed', path: '/models?connect=google', act: SEND_KEY },
   { name: 'connect-choice', path: '/models?connect=openai' },
   // Anthropic's two ways: it opens on "Use your Claude plan" (Claude Code's own rows drawn in the drawer); the key beside it.
   { name: 'connect-plan-install', path: '/models?connect=anthropic' },
@@ -189,20 +191,23 @@ export default [
   // the agent picker and Options, each in its panel.
   { name: 'new-chat', path: '/new', waitForText: 'What should we do?', extra: ['390-dark'] },
   { name: 'new-chat-agent-picker', path: '/new', act: [{ click: 'role=button[name=/^Agent: /]' }, { waitFor: 'role=dialog[name="Choose an agent"]' }] },
-  { name: 'new-chat-model', path: '/new', act: [{ click: 'role=button[name=/^Model: /]' }, { waitFor: 'role=dialog[name="Model for this chat"] >> role=option' }] },
+  { name: 'new-chat-model', path: '/new', act: [{ click: 'role=button[name=/^Model: /]' }, { waitFor: 'role=dialog[name="Model for this chat"] >> role=radio' }] },
   { name: 'new-chat-options', path: '/new', act: [{ click: 'role=button[name=/^Options/]' }, { waitFor: 'role=dialog[name="Options for this chat"]' }] },
   // The pause read failed: "Pause state unknown" with Try again in the pane foot (where the pane is beside the screen)
   // and on Rules & safety.
   { name: 'pause-unread', state: 'pauseUnread', path: '/new', waitForText: 'What should we do?', extra: ['1350-light', '1350-dark'] },
   // Waits for the page's own subtitle: the terminal gate's settle can end in the moment before the Rules view's reads
   // start, which drew the bare "Loading…" frame.
-  { name: 'pause-unread-rules', state: 'pauseUnread', path: '/rules', waitForText: 'The checked rules and hooks of a realm', extra: REVIEW },
+  { name: 'pause-unread-rules', state: 'pauseUnread', path: '/rules', waitForText: 'Rules say what agents may do.', extra: REVIEW },
   // Loops: a running loop's detail (header actions, ⋯ open), a paused one (its Verdict line), and the new-loop drawer.
   { name: 'loop-detail', path: '/auto/loops', act: [{ click: 'text=Check CI on main and fix a red build' }, { waitFor: LOOP_BAR }], extra: REVIEW },
   { name: 'loop-detail-menu', path: '/auto/loops', act: [{ click: 'text=Check CI on main and fix a red build' }, { waitFor: LOOP_BAR }, { click: `${LOOP_BAR} >> role=button[name="More actions"]` }, { waitFor: 'role=menuitem[name="Delete"]' }] },
   { name: 'loop-paused', path: '/auto/loops', act: [{ click: 'text=Look for dependency updates' }, { waitFor: LOOP_BAR }], extra: REVIEW },
-  { name: 'loop-new', path: '/auto/loops', act: [{ click: 'role=button[name="New loop in a chat…"]' }, { waitFor: 'role=dialog[name="New loop"]' }], extra: REVIEW },
-  // Skills: the Skill Hub's results and a preview (one trust band, Back in the drawer header), and a skill's trust row.
+  { name: 'loop-new', path: '/auto/loops', act: [{ click: 'role=button[name="New loop"]' }, { waitFor: 'role=dialog[name="New loop"]' }], extra: REVIEW },
+  // Skills: the ways to add one (with the agent that writes skills) and the empty list; the Skill Hub's results and a preview
+  // (Install at its end, Back in the drawer header); a skill's trust part.
+  { name: 'skill-add', state: 'skillsWriter', path: '/knowledge/skills', act: [{ waitFor: 'role=button[name="Add a skill"]' }, { click: 'role=button[name="Add a skill"]' }, { waitFor: 'role=menuitem[name=/Have one written/]' }], extra: REVIEW },
+  { name: 'skill-empty', state: 'skillsEmpty', path: '/knowledge/skills', waitForText: 'No skills here yet', extra: REVIEW },
   { name: 'skill-hub', path: '/knowledge/skills', act: HUB_SEARCH, extra: REVIEW },
   // Knowledge → Memory with Details open: the store's hosts and the on/off switch; then a store that cannot be read.
   { name: 'memory', path: '/knowledge/memory', waitForText: 'shop', act: [{ click: 'Details' }], extra: REVIEW },

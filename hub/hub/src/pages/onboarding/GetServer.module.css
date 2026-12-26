@@ -1,0 +1,5 @@
+/* The whole card, at its own height: a page's list area is a column that would squeeze it and cut its last row off. */
+.whole {
+  flex: none;
+  min-width: 0;
+}

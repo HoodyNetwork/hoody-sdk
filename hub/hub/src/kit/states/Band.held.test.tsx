@@ -1,4 +1,4 @@
-// Vitest: a held band (kit HeldBand: a change that may have gone through) draws the pending clock on the web, as the
+// Vitest: a held band (kit HeldBand: a change that may have gone through) draws the pending hourglass on the web, as the
 // terminal band and every other pending surface do, never its tone's warning mark. And the Stop tracking question's
 // confirm hands a rejected Stop to no one: it is not left as an unhandled rejection.
 import { act, render, renderHook, screen } from '@testing-library/react';
@@ -12,13 +12,13 @@ const inner = (html: string) => new DOMParser().parseFromString(html, 'text/html
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('held band', () => {
-  it('a held warn band shows the pending clock; the same band not held keeps its warning mark', () => {
-    const clock = inner(render(<Icon name="clock" />).container.innerHTML);
+  it('a held warn band shows the pending hourglass; the same band not held keeps its warning mark', () => {
+    const waiting = inner(render(<Icon name="hourglass" />).container.innerHTML);
     const { rerender } = render(<Band tone="warn" held>Your change may have gone through.</Band>);
     const band = () => screen.getByText('Your change may have gone through.').closest('[data-outcome], [role]')!;
-    expect(band().querySelector('svg')?.innerHTML).toBe(clock);
+    expect(band().querySelector('svg')?.innerHTML).toBe(waiting);
     rerender(<Band tone="warn">Your change may have gone through.</Band>);
-    expect(band().querySelector('svg')?.innerHTML).not.toBe(clock);
+    expect(band().querySelector('svg')?.innerHTML).not.toBe(waiting);
   });
 });
 

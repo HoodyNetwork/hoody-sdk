@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Referrals                                                                     [Program rules]
+ Home                  │  Referrals                                                          [Refresh]  [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
@@ -17,8 +17,8 @@ On atlas ▾             │  │ When credit becomes usable                    
  Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Notes                 │  │ What you'll get                                                                          │█
  AI    Waiting for you │  │ ✓ A link to share, and codes of your own                                                 │█
- VMs                   │  │ ✓ Credit when the people you invite pay for servers                                      │
-                       │  │ ✓ Totals only: how many signed up and pay, never who                                     │
+ VMs                   │  │ ✓ Credit when the people you invite pay for servers                                      │█
+                       │  │ ✓ Totals only: how many signed up and pay, never who                                     │█
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ── Levels ──────────────────────────────────────────────────────────────────────────────────

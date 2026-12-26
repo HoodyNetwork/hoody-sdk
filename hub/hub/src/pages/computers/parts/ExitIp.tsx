@@ -20,7 +20,7 @@ import type { Scheme, ExitState, ExitForm, SetVars, ClearVars } from './ExitIp.p
 import { AnatomySection, Band, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { subjectOf, useComputers } from '../data';
-import { bucket } from '../logic';
+import { bucket, withoutKit } from '../logic';
 import type { Computer } from '../types';
 import { proxyUrl } from './ConnectProxy';
 import type { NoInternetHandle } from './NoInternet.logic';
@@ -55,11 +55,12 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
   const [form, setForm] = useState<ExitForm>(EMPTY);
   const [choice, setChoice] = useState<Choice>('proxy');
   const [viaPick, setViaPick] = useState<string | undefined>(undefined);
-  // The computers this one can leave through: running, on another server, with a proxy address. Names only on screen.
+  // The computers this one can leave through: running, on another server, with the Hoody Kit (its proxy is one of the
+  // Kit's programs) and a proxy address. Names only on screen.
   const list = useComputers().data;
   const names = new Map((list ?? []).map((x) => [viaKey(x), x.name] as const));
   const choiceOf = useComputerChoice();
-  const others = (list ?? []).filter((x) => x.id !== c.id && bucket(x.status) === 'running' && !!serverKey(x) && serverKey(x) !== serverKey(c) && !!proxyUrl(x));
+  const others = (list ?? []).filter((x) => x.id !== c.id && bucket(x.status) === 'running' && !!serverKey(x) && serverKey(x) !== serverKey(c) && !withoutKit(x) && !!proxyUrl(x));
   // Another computer as the exit, as a noun for sentences and the diagram: its name when listed, never its address.
   const viaName = (v: string): string => { const other = names.get(v); return other ? t('net.exit.via', { other }) : t('net.exit.viaUnknown'); };
   const exitName = (x: { scheme: string; host: string; port: number | null }): string => {
@@ -284,7 +285,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
             options={[
               {
                 value: 'own',
-                icon: 'computer',
+                icon: 'ip',
                 name: t('exit.pick.own', { name: c.name }),
                 flag: !current && !stale ? <Tag>{t('net.exit.now')}</Tag> : undefined,
                 line: t('exit.pick.own.desc', { name: c.name }),
@@ -294,7 +295,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
               // Each choice's own fields and notes sit inside its card while it is picked.
               {
                 value: 'computer',
-                icon: 'server',
+                icon: 'computer',
                 name: t('exit.pick.computer'),
                 line: t('exit.pick.computer.desc'),
                 detail: others.length ? (
@@ -319,7 +320,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
               },
               {
                 value: 'proxy',
-                icon: 'globe',
+                icon: 'server',
                 name: t('exit.pick.proxy'),
                 line: t('exit.pick.proxy.desc'),
                 detail: (
@@ -368,7 +369,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
               },
               ...(noInternet ? [{
                 value: 'off' as const,
-                icon: 'lock' as const,
+                icon: 'shield' as const,
                 name: t('exit.pick.off'),
                 flag: noInternet.state === 'on' ? <Tag>{t('net.exit.now')}</Tag> : undefined,
                 line: noInternet.state === 'on' ? t('exit.pick.off.on', { name: c.name }) : t('exit.pick.off.desc', { name: c.name }),

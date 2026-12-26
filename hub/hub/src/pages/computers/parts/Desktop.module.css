@@ -36,12 +36,6 @@
   color: var(--hx-feature-ink);
 }
 
-/* The state: dot + word in the body font, beside the name. */
-.ident .state {
-  font: var(--t-small);
-  font-weight: var(--fw-medium);
-}
-
 /* Every tool and the way out, at the bar's end: they wrap under the name only when the window is narrow. */
 .headTools {
   display: flex;

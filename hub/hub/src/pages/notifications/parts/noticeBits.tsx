@@ -2,7 +2,7 @@
 // written). Their .term sibling draws the same text in the terminal.
 import { Fragment, type ReactNode } from 'react';
 import { noticeTextLink, type NotificationImage } from '@core';
-import { Facts, Icon, Row, RowNote, Stack, When, WorldArt, type Fact, type IconName } from '@kit';
+import { Icon, Stack, ThreadItem, WorldArt, type IconName } from '@kit';
 import { noticeBlocks, type Segment } from '../logic';
 import { NoticePicture } from './NoticePicture';
 import s from './Inbox.module.css';
@@ -47,18 +47,14 @@ export function hintRow(hint: ReactNode): ReactNode {
   return <div className={s.hintRow}>{hint}</div>;
 }
 
-/** Whether the reply box draws its label over the box. The terminal's copy says no: the section is titled "Reply"
- *  already, and the box keeps its name for a screen reader. */
-export const REPLY_LABEL_DRAWN = true as boolean;
-
 /** A mark-read's answer with the control that stops tracking it: one after the other. */
 export function AckGroup({ children }: { children: ReactNode }): ReactNode {
   return <>{children}</>;
 }
 
-/** A server notice's facts: plain body-weight key/value pairs, two columns where space allows. */
-export function NoticeFacts({ items, label }: { items: readonly Fact[]; label: string }): ReactNode {
-  return <Facts items={items} layout="plain" columns={2} label={label} />;
+/** The lines over a server notice's messages: its facts, and an active suspension under them. */
+export function NoticeHead({ children }: { children: ReactNode }): ReactNode {
+  return <div className={s.noticeHead}>{children}</div>;
 }
 
 /** One message of a server notice's thread: who wrote it, when, and its words as typed. */
@@ -66,24 +62,21 @@ export interface ThreadMessage {
   id: string;
   author: string;
   own?: boolean;
-  /** Raw ISO timestamp when known (for exact hover time on <When>). */
+  /** The time as the API sent it, when known. */
   at?: string | null;
   when: string;
   text: string;
 }
 
-/** A server notice's thread, oldest first: unframed row list with author, relative time and indented own replies. */
+/** A server notice's thread, oldest first, as the kit draws a conversation: Hoody's messages at the start, one's own at
+ *  the end. */
 export function NoticeThread({ label, messages }: { label: string; textLabel?: string; messages: readonly ThreadMessage[] }): ReactNode {
   return (
     <ul aria-label={label} className={s.thread}>
       {messages.map((m) => (
-        <li key={m.id} aria-label={m.author} className={m.own ? `${s.turn} ${s.turnOwn}` : s.turn}>
-          <Row gap={2} wrap>
-            <strong>{m.author}</strong>
-            <RowNote>{m.at ? <When at={m.at} text={m.when} /> : m.when}</RowNote>
-          </Row>
-          <p className={s.message}>{plainLines(m.text)}</p>
-        </li>
+        <ThreadItem key={m.id} label={m.author} author={m.author} time={m.when} {...(m.at ? { dateTime: m.at } : {})} {...(m.own ? { mine: true } : {})}>
+          {plainLines(m.text)}
+        </ThreadItem>
       ))}
     </ul>
   );

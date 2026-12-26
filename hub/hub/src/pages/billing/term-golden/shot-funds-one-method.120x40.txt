@@ -14,21 +14,21 @@ On atlas ▾             │ │ $ 20                                           
  Schedules             │
  Scripts               │ [$10] [✓ $20] [$50] [$100]
  Logs                  │
- Tunnels               │
- Notes                 │   Payment method                                                               Balance after
- AI    Waiting for you │   Card                                                                         $62.50
- VMs                   │
-                       │ You add                                                                                 $20.00
-                       │ Wallet balance now                                                                      $42.50
+ Tunnels               │ Payment method                                                                   Balance after
+ Notes                 │ Card                                                                             $62.50
+ AI    Waiting for you │ You add                                                                                 $20.00
+ VMs                   │ Wallet balance now                                                                      $42.50
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ Balance after                                                                           $62.50
                        │
                        │ ▸ How does adding funds work?
-Account                │
-▌Plans & Billing       │ │
- Referrals             │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
- Keys and tokens       │ │  agree to the Terms of Service and the Privacy Policy.
- API                   │ │
+                       │
+                       │ │
+Account                │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
+▌Plans & Billing       │ │  agree to the Terms of Service and the Privacy Policy.
+ Referrals             │ │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │

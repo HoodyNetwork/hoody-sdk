@@ -42,9 +42,10 @@ describe('New note: after the create', () => {
     const r = await createNamed();
     await waitFor(() => expect(sel(r)).toMatch(OURS), { timeout: 8000 });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    // The note itself: its detail (the new-tab button is the detail header's) and its frame.
+    // The note itself: its detail (the new-tab button is the detail header's) and its frame. The sample computer's row
+    // does not say whether it has access rules, so its address is read once before the frame opens (kit ProgramDoor).
     expect(await screen.findByRole('button', { name: strings['action.openNoteTab'] })).toBeInTheDocument();
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain((sel(r) ?? '~').split('~')[1]);
+    await waitFor(() => expect(document.querySelector('iframe')?.getAttribute('src')).toContain((sel(r) ?? '~').split('~')[1]), { timeout: 8000 });
     // The list was read again: the new note is a row of its computer, and it is the selected one.
     const row = await within(screen.getByRole('table', { name: strings.table })).findByRole('row', { name: /Q4 plan/ }, { timeout: 8000 });
     expect(row.getAttribute('data-row-id')).toBe(sel(r));

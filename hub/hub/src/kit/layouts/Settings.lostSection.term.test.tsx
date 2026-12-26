@@ -37,7 +37,6 @@ test('a deep-linked section that goes away (the read failed) leaves the page at 
   await new Promise((res) => setTimeout(res, 20));
   f = await t.settle();
   expect(f).toContain('Could not load');
-  // At the top: the questions' heading and the first question are on screen.
-  expect(f).toContain('Questions');
-  expect(f).toContain('Question 0?');
+  // At the top: the page's notice and, at the bottom edge, its closed questions are on screen.
+  expect(f).toContain('▸ Questions  30');
 });

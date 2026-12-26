@@ -3,22 +3,22 @@
  Manage where your domains point and when they renew.
   Your domains   Find a domain   Prices   Contacts
  ━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
+ │ i From an idea to your own website, without       ⓘ  [Use with your agent] █
+ │   leaving Hoody. Ask your agent to find the name,                          █
+ │   buy it and put your site on it.                                          █
  ── Your domains ─────────────────────────────────────────────────────────────█
  / Search               Filters ▾                                             █
  33 domains  [Sort by]  [↻ Refresh]  View options ▾                           █
  ▾ Needs attention · 5                                                       ██
  ▌       ember-lab.com                     ✗ Paused            [Review pause]██
          Expires Feb 13, 2027                                                ██
-         cedar-garden.xyz                  ✗ Paused             [Check email]██
+         cedar-garden.xyz                  ✗ Paused             [Check email]░█
          Expires Feb 22, 2027                                                ░█
          acme-storefront.com               ● Confirm email      [Check email]░█
          Confirm by Nov 20, 2026                                             ░█
          borealis.shop                     ● Expired         [Review renewal]░█
-         Expired Nov 5, 2026                                                 ░▀
-         atlas-notes.org                   ● Registering        [Check again]░
+         Expired Nov 5, 2026                                                 ░█
+         atlas-notes.org                   ● Registering        [Check again]░█
  ▾ Your domains · 28                                                         ░
-     A ada.dev                                                              ⋯░
-       Computer · atlas · Auto-renews Nov 25, 2026                           ░
  1–25 of 33 ‹ ›
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

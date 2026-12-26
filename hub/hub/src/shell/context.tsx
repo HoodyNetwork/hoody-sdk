@@ -5,7 +5,7 @@
 // shownRealmName in realmName.ts). This file stays react-only: @kit/hooks exports useShellData from it, and the hooks
 // closure takes no core (kit/entries.closure.test.ts).
 import { createContext, type ReactNode, useContext } from 'react';
-import type { ComputerShownState, ComputerStanding } from '@core';
+import type { ComputerShownState, ComputerStanding, ServerPlace } from '@core';
 
 export type RealmColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
 
@@ -23,6 +23,8 @@ export interface ShellComputer {
   name: string;
   /** Location line, e.g. "Singapore · sg-2". */
   location?: string;
+  /** The server it runs on, as people call it, and its city (core computerServers); absent while the list does not tell. */
+  server?: ServerPlace;
   /** Regional indicator flag emoji, e.g. "🇸🇬". */
   flag?: string;
   running?: boolean;
@@ -30,6 +32,8 @@ export interface ShellComputer {
   state?: ComputerShownState;
   /** How it stands, in core's words (computerStanding): what a page says of one that is not running. */
   lifecycle?: ComputerStanding;
+  /** It is being made and has not run yet: 'long' once that takes more than a minute (core useLongMaking). */
+  making?: 'now' | 'long';
   /** The computer's own colour as `#RRGGBB` (core computerColor), or none when it has no valid one. */
   color?: string;
 }

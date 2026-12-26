@@ -9,7 +9,7 @@
  Demo                  │                                                                                              █
  Vault                 │    What would you like to call it?                                                           █
                        │                                                                                              █
-On atlas ▾             │    │ Try a name or a full domain                        Check                                █
+On atlas ▾             │    │ Try a name or a full domain                                              Check          █
  Programs              │                                                                                              █
  Schedules             │    Endings to check                                                                          █
  Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █

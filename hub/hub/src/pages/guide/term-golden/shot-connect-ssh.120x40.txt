@@ -3,38 +3,38 @@
  Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
  Files                 │  link.
  Bots                  │
- Email               3 │                            ── Connect ───────────────────────────────────────────────────────▄
+ Email               3 │                            ── Connect ───────────────────────────────────────────────────────
  Domains               │  │ Ask your agent          Choose how to connect. Your AI tools can use your Hoody computers,█
  Board                 │  │▌Connect                 terminals, desktops, browsers and files.                          █
- Demo                  │  │ Skills                   AI chats
- Vault                 │  │ Build your own           Coding agents   Opens the Hoody CLI and Agent without a local
-                       │  │ Every link               CLI             installation.
-On atlas ▾             │  │ Bots                     SDK
- Programs              │  │ Tools                    HTTP API        SSH                                  [Copy all]
- Schedules             │  │ Try this                ▌SSH             1. Connect through Hoody
- Scripts               │  │ Realms                   Browser          ssh hoody.com                          [copy]
- Logs                  │  │ Topics                                   2. Connect to this computer
- Tunnels               │  │ Keyboard                                  ssh 6a00…0001-c0a7…00a1-               [copy]
- Notes                 │  │ Look                                      ssh.n12.computers.hoody.com
+ Demo                  │  │ Skills                   AI chats       Opens the Hoody CLI and Agent without a local     █
+ Vault                 │  │ Build your own           Coding agents  installation.
+                       │  │ Every link               CLI
+On atlas ▾             │  │ Bots                     SDK            SSH                                     [Copy all]
+ Programs              │  │ Tools                    HTTP API       1. Connect through Hoody
+ Schedules             │  │ Try this                ▌SSH             ssh hoody.com                             [copy]
+ Scripts               │  │ Realms                   Browser        2. Connect to this computer
+ Logs                  │  │ Topics                                   ssh 6a00…0001-c0a7…00a1-                  [copy]
+ Tunnels               │  │ Keyboard                                 ssh.n12.computers.hoody.com
+ Notes                 │  │ Look
  AI    Waiting for you │
- VMs                   │   [j] [k] move between
-                       │   sections
-                       │                            ── Skills ────────────────────────────────────────────────────────
-                       │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
+ VMs                   │   [j] [k] move between     ── Skills ────────────────────────────────────────────────────────
+                       │   sections                 A skill is a file that teaches a coding agent how Hoody's HTTP API
                        │                            works: which calls exist and how to make them. It gives no access
                        │                            by itself; a key or a sign-in does that.
                        │
-Account                │                            Install the skill
- Plans & Billing       │                            Run one of these in the folder where you use your agent. The tool
- Referrals             │                            asks which of your agents to add the skill to. A skill runs with
- Keys and tokens       │                            your agent's full permissions. Read what you install; the Hoody
- API                   │                            skill is plain text.
- Notifications      26 │
- Account               │                            npx                                                     [Copy all]
-                       │                            1. The Hoody skill
- + Rent servers        │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        [copy]
-▌Guide                 │                            2. The same skill with every docs page on disk
- Support             2 │                             $ npx skills add HoodyNetwork/hoody-sdk                   [copy]
-                       │                            3. For one agent, without questions
-hub.example.test       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    [copy]
+                       │                            Install the skill
+                       │                            Run one of these in the folder where you use your agent. The tool
+Account                │                            asks which of your agents to add the skill to. A skill runs with
+ Plans & Billing       │                            your agent's full permissions. Read what you install; the Hoody
+ Referrals             │                            skill is plain text.
+ Keys and tokens       │
+ API                   │                            npx                                                     [Copy all]
+ Notifications      26 │                            1. The Hoody skill
+ Account               │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        [copy]
+                       │                            2. The same skill with every docs page on disk
+ + Rent servers        │                             $ npx skills add HoodyNetwork/hoody-sdk                   [copy]
+▌Guide                 │                            3. For one agent, without questions
+ Support             2 │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    [copy]
+                       │                             -y
+hub.example.test       │                            4. For every project on this device
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

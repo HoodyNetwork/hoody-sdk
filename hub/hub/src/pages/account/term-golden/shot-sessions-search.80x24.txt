@@ -9,16 +9,16 @@
 
  This device's address ⓘ             PT 203.0.113.7 · Lisbon [copy] (i)
  / firefox              Filters ▾
- 2 sessions  [End all other sessions]  [↻ Refresh]                            █
+ 2 sessions  [End all other sessions]  [↻ Refresh]                            ▄
     Device              Signed in with     Last seen ↓  IP / country          █
-    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE    ⋯
+    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE    ⋯█
     Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE    ⋯
  ── Agent sign-in ────────────────────────────────────────────────────────────
 
- Days signed in                      │ 90
- How long an agent stays signed in   A whole number from 1 to 365. It applies
- from this device.                   the next time the agent's sign-in is
-                                     renewed.
+ Agents stay signed in for           │ 90
+ How long an agent stays signed in   1 to 365 days. Applies the next time the
+ from this device.                   sign-in is renewed.
  ── Security history ─────────────────────────────────────────────────────────
  Sign-ins over the last 180 days, newest first.
+ / Search               Filters ▾                       9 entries  [↻ Refresh]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

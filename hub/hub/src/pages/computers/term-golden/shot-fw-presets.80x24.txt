@@ -4,21 +4,21 @@
  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
  ───────────────━━━━━━━━━──────────────────────────────────────────────────────
- ── Internet access ⓘ ────────────────────────────── [Block internet access] ─
- Whether atlas can open new connections to the internet.                      ▄
+
+ ── Internet access ⓘ ────────────────────────────── [Block internet access] ─▄
      ✓ Allowed atlas can open connections to the internet.                    █
                                                                               █
  ── Where your traffic comes out ─────────────────────── [Use another exit…] ─█
  Sites see the exit, not you. A change applies to everyone who uses           █
- atlas's proxy.                    ┌───────────────────────────────────────┐  █
-                                  E│Presets                                │  █
-                                   │▌ Block inbound TCP except web…        │  ▀
-   Your app  →  atlas's proxy  →   │  Block outbound to private networks…  │
-                                   │  Block an address…                    │
-                                  (│  Block outbound mail…                 │
-                                   │  Block a port…                        │
- Requests leave from atlas's own ad│───────────────────────────────────────│
- Exit addresses in the docs  VPN in│  Reset to no rules…                   │
-                                   └───────────────────────────────────────┘
+ atlas's proxy.                  ┌─────────────────────────────────────────┐  █
+                                 │Presets                                  │  █
+                                 │▌    Block inbound TCP except web…       │  ▀
+   Your app  →  atlas's proxy  → │     Block outbound to private networks… │
+                                 │     Block an address…                   │
+                                 │  @  Block outbound mail…                │
+                                 │     Block a port…                       │
+ Requests leave from atlas's own │─────────────────────────────────────────│
+ Exit addresses in the docs  VPN │  ↻  Reset to no rules…                  │
+                                 └─────────────────────────────────────────┘
  ── Firewall ⓘ ────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
  Page shortcuts paused

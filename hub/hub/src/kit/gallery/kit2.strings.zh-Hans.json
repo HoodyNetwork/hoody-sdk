@@ -28,6 +28,8 @@
   "facts.accessValue": "私有：仅你可访问",
   "facts.notes": "备注",
   "facts.notesValue": "较宽的信息项在网格下方横跨两列。",
+  "star.label": "去点 Star",
+  "star.named": "去点 Star，{{n}} 个 Star",
   "sec.bands": "横幅",
   "sec.bandsDesc": "用一句话说明整个页面（40 px）或整个表格（36 px）的状态，并提供一到两个操作。普通信息用中性色，仅警告和危险状态使用提示色，均不用蓝色。",
   "band.stale": "显示我们在 12:03 读取的信息。",

@@ -1,0 +1,13 @@
+{
+  "bot.waits": "답변 대기 중",
+  "program.running": "실행 중",
+  "program.starting": "시작 중",
+  "program.stopping": "중지 중",
+  "program.stopped": "중지됨",
+  "program.fault": "작동하지 않음",
+  "program.unknown": "상태 알 수 없음",
+  "computers.fine_other": "컴퓨터 {{count}}대, 이상 없음",
+  "computers.fault_other": "컴퓨터 {{count}}대에 이상이 있어요",
+  "bots.fine": "답변을 기다리는 Bot이 없어요",
+  "bots.waits_other": "Bot {{count}}개가 답변을 기다려요"
+}

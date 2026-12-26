@@ -1,0 +1,11 @@
+{
+  "gone": "Komputer Bot ini tidak ada di sini",
+  "goneBody": "Komputer itu mungkin telah dihapus, berada di ranah lain, atau bukan milik Anda. Jika berada di ranah lain, beralihlah ke ranah itu. Jika tidak, pilih Bot lain dari daftar.",
+  "goneEverywhereBody": "Komputer itu mungkin telah dihapus atau bukan milik Anda. Pilih Bot lain dari daftar.",
+  "goneLine": "Komputer Bot ini tidak ada di sini. Komputer itu mungkin telah dihapus, berada di ranah lain, atau bukan milik Anda. Jika berada di ranah lain, beralihlah ke ranah itu.",
+  "goneEverywhereLine": "Komputer Bot ini tidak ada di sini. Komputer itu mungkin telah dihapus atau bukan milik Anda.",
+  "unsure":"Komputer Bot ini tidak ditemukan",
+  "unsureBody": "Hub tidak dapat membaca semua komputer di sini sekaligus, jadi belum pasti komputer ini sudah tidak ada. Coba lagi, atau pilih Bot lain dari daftar.",
+  "later": "Bot ini tidak bisa dibuka di sini",
+  "laterBody": "Halaman Bot menampilkan {{max}} komputer pertama di sini, dan {{name}} tidak termasuk. Jika komputer itu juga ada di ranah dengan lebih sedikit komputer, beralihlah ke ranah itu."
+}

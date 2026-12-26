@@ -9,7 +9,7 @@ export default definePage({
   path: '/referrals',
   title: 'title',
   description: 'Referrals: your referral link and codes, Referral credit, your level and its bands; join the program, make custom codes and retire a code.',
-  nav: { group: 'account', order: 25, icon: 'share', label: 'nav' },
+  nav: { group: 'account', order: 25, icon: 'page-referrals', label: 'nav' },
   layout: 'detail',
   screens: [{ id: 'program', path: '' }],
   load: () => import('./view'),

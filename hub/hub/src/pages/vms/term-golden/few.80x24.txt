@@ -13,10 +13,10 @@
  VMs need a bare-metal server, with KVM on for the computer.                  █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Run VMs on this computer                                             [■ on ] ▀
- KVM is on for this computer.
-
-
+ Run VMs on this computer                                             [■ on ] █
+ KVM is on for this computer.                                                 █
+                                                                              █
+                                                                              █
  Room for VMs
  Server               Bare metal
  Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use

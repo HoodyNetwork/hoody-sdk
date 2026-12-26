@@ -2,23 +2,23 @@
   Chats   Agents   Automations  ▌Knowledge   Settings
  ▌Skills   Instructions   Memory
  ‹ Skills  Esc
- deploy-check  ● On
+ deploy-check  ● On, needs your trust
  Check a deploy before it goes out.
- Use                                                                          █
- [■ on ] Agents can use this skill                                            █
-         Turns deploy-check on or off for every agent in this realm. It does  █
-         not change trust.                                                    █
- On, but not trusted: agents see its name only and its commands do not run.   █
- What on and trusted mean                                                     █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- ── Trust ────────────────────────────────────────────────────────────────────█
+ Agents can use it                                                    [■ on ] █
+ It is on, but agents see only its name until you trust it.                   █
                                                                               █
- ● Not trusted                                            [Review and trust…] ▀
- Installed and not trusted: its
- description and instructions are
- withheld and its commands do not
- run.
+                                                                              █
+                                                                              █
+ Trust                                                                        █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Installed from                      skill hub · hoody/deploy-check
 
-
+ ● Not trusted yet                                        [Review and trust…]
+ Until you trust it, agents can’t
+ read its instructions and its
+ commands do not run.
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

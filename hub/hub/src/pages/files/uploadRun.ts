@@ -26,7 +26,7 @@
 //     and been changed since). The page never says "not uploaded" from a read.
 //   - Cancel cuts every send: a file not sent yet is not sent; one whose request had left is unknown (fetch cannot
 //     tell whether its body was complete, so it is never shown as not uploaded).
-import { attemptFor, holdAttempt, mergeStoredChanges, PER_COMPUTER, sendFile, type AttemptHold } from '@core';
+import { attemptFor, holdAttempt, mergeStoredChanges, onAuthPurge, PER_COMPUTER, sendFile, type AttemptHold } from '@core';
 import { useSyncExternalStore } from 'react';
 import { freshHash, freshListing, refreshFolders, UPLOAD_BY, uploadBlocks, uploadCall, uploadGate, uploadLock, uploadsOn, type FilesComputer, type HeldUpload } from './data';
 import { joinPath, partsOf } from './logic';
@@ -70,21 +70,35 @@ const setItem = (id: string, i: number, patch: Partial<Item>) => {
   if (!b) return;
   put({ ...b, items: b.items.map((x) => (x.i === i ? { ...x, ...patch } : x)) });
 };
+/** Batches of an account that signed out: shown to nobody any more. Hidden, not dropped: a run or a Continue that is still
+ *  out reads its batch to its end. */
+const signedOut = new Set<string>();
+const shownBatch = (id: string): Batch | undefined => (signedOut.has(id) ? undefined : batches.get(id));
 /** This tab's batches on a computer, oldest first. */
 export function useBatches(computer: string | undefined): readonly Batch[] {
   useSyncExternalStore(subscribe, () => version);
-  return computer ? [...batches.values()].filter((b) => b.computer === computer) : [];
+  return computer ? [...batches.values()].filter((b) => b.computer === computer && !signedOut.has(b.id)) : [];
 }
 export function useBatch(id: string | undefined): Batch | undefined {
-  return useSyncExternalStore(subscribe, () => (id ? batches.get(id) : undefined));
+  return useSyncExternalStore(subscribe, () => (id ? shownBatch(id) : undefined));
 }
 export function useCheckNotes(computer: string): readonly CheckNote[] {
   useSyncExternalStore(subscribe, () => version);
   return notes.filter((n) => n.computer === computer);
 }
 export function forgetNote(key: string): void { const i = notes.findIndex((n) => n.key === key); if (i >= 0) { notes.splice(i, 1); bump(); } }
+/** The person closed a line about files of a batch that ended: this tab forgets those files (never one that may have gone through). */
+export function forgetItems(id: string, states: readonly ('notSent' | 'taken' | 'refused')[]): void {
+  const b = batches.get(id);
+  if (!b || b.phase === 'running') return;
+  const items = b.items.filter((x) => !(states as readonly ItemState[]).includes(x.state));
+  if (items.length) { put({ ...b, items }); return; }
+  batches.delete(id);
+  files.delete(id);
+  bump();
+}
 /** Tests only. */
-export function resetUploads(): void { batches.clear(); files.clear(); notes.length = 0; runs.clear(); cancelledEarly.clear(); bump(); }
+export function resetUploads(): void { batches.clear(); files.clear(); notes.length = 0; runs.clear(); cancelledEarly.clear(); signedOut.clear(); bump(); }
 
 // ---- one batch's run ----
 interface Run {
@@ -101,6 +115,21 @@ interface Run {
 const runs = new Map<string, Run>();
 /** Batches cancelled while their hold was still being admitted (no run yet): they send nothing. */
 const cancelledEarly = new Set<string>();
+
+// The account is gone: what is still being sent stops, as Cancel stops it, and nothing of its batches is shown to the
+// next one. The files picked go with it.
+onAuthPurge(() => {
+  for (const [id, b] of batches) {
+    signedOut.add(id);
+    const r = runs.get(id);
+    if (!r) { if (b.phase === 'running') cancelledEarly.add(id); continue; }
+    r.stop = r.stop ?? 'CANCELLED';
+    try { r.ac.abort(); } catch { /* done */ }
+  }
+  files.clear();
+  notes.length = 0;
+  bump();
+});
 
 const newId = (): string => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10)).join('-'));
 
@@ -293,8 +322,10 @@ export function useUpload() {
         put({ ...back, phase: 'paused', code, items: back.items.map((x) => (x.state === 'queued' ? { ...x, state: 'notSent' as const, code } : x)) });
         return batches.get(id);
       };
-      // This batch's own hold, still held (its unknown files not all settled): go on under it.
-      const cur = uploadsOn(c.id)[0];
+      // This batch's own hold, still held (its unknown files not all settled): go on under it. Another batch's that only
+      // remembers files it never sent holds nothing back: admit replaces it, as for a new upload.
+      const found = uploadsOn(c.id)[0];
+      const cur = found && (found.meta?.batch === id || uploadBlocks(found)) ? found : undefined;
       if (cur) {
         const m = cur.meta;
         const h = attemptFor(cur.hold.id, UPLOAD_BY);

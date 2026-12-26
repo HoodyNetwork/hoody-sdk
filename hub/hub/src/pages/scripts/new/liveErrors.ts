@@ -10,7 +10,7 @@
 export type LiveVia = 'write' | 'idea';
 
 /** The action that fixes the case, primary first. The page shows the words; wiring the actions is up to it. */
-export type LiveAction = 'changeAddress' | 'tryAgain' | 'makeLive' | 'checkCode' | 'checkAgain' | 'back' | 'openScripts';
+export type LiveAction = 'changeAddress' | 'tryAgain' | 'makeLive' | 'checkCode' | 'writeCode' | 'checkAgain' | 'back' | 'openScripts';
 
 export interface LiveWordKey {
   key: string;

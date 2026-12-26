@@ -1,11 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, test } from '@app/e2e';
+import conv from '@kit/agent/Conversation.strings.en.json';
 import strings from './strings.en.json';
 
 const bot = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const text = (name: string, contents = 'notes') => ({ name, mimeType: 'text/plain', buffer: Buffer.from(contents) });
 const activity = (page: Page) => page.locator('[data-activity]');
 const attach = (page: Page) => activity(page).getByRole('button', { name: strings['files.attach'], exact: true });
+/** The first row of the menu that "Attach files" opens. */
+const upload = (page: Page) => page.getByRole('menuitem', { name: conv['agent.addUpload'] });
 const picker = (page: Page) => activity(page).locator('input[type=file]');
 const box = (page: Page) => activity(page).getByRole('textbox', { name: strings['say.label'], exact: true });
 const send = (page: Page) => activity(page).getByRole('button', { name: strings['say.send'], exact: true });
@@ -25,6 +28,7 @@ for (const width of [1440, 390]) {
       await gotoHub(page, bot, { state: 'botFiles' });
       const choosing = page.waitForEvent('filechooser');
       await attach(page).click();
+      await upload(page).click();
       await (await choosing).setFiles(text('brief.txt'));
       await expect(activity(page).getByText('brief.txt', { exact: true })).toBeVisible();
       // A paste event carries its clipboard only when built as a ClipboardEvent in the page.
@@ -48,7 +52,9 @@ for (const width of [1440, 390]) {
       await shot(page, 'composer-refusal', width);
       await expect(box(page)).toHaveValue('');
       await send(page).click();
-      await expect(activity(page).getByText(strings['say.sent'], { exact: true })).toBeVisible();
+      // Taken: the box is empty, and the conversation's line says that the Bot works.
+      await expect(activity(page).getByText('brief.txt', { exact: true })).toHaveCount(0);
+      await expect(activity(page).locator('[data-activity-line]').getByRole('status').first()).toContainText('Working'); // reason: the second region, the tasks' own, is spoken only
       await shot(page, 'file-only-sent', width);
     });
 
@@ -62,8 +68,8 @@ for (const width of [1440, 390]) {
       await expect(activity(page).getByText('brief.txt', { exact: true })).toBeVisible();
       await shot(page, 'held-with-files', width);
       await check.click();
-      await expect(activity(page).getByText(strings['say.sent'], { exact: true })).toBeVisible();
       await expect(check).toHaveCount(0);
+      await expect(activity(page).locator('[data-activity-line]').getByRole('status').first()).toContainText('Working'); // reason: the second region, the tasks' own, is spoken only
     });
 
     test('previews, downloads and deletes from Activity, and draws the archive rows', async ({ hubPage: page }) => {

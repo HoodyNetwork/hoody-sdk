@@ -10,6 +10,11 @@
   "conv.send.dismissed": "Se a mensagem foi enviada, ela aparece na conversa.",
   "conv.send.held": "Verifique a conversa primeiro. Sua última mensagem pode já ter sido enviada",
   "conv.send.unresolved": "Uma mensagem anterior desta conversa ainda está pendente de confirmação. Verifique essa mensagem primeiro.",
+  "conv.clear.title": "Limpar esta conversa?",
+  "conv.clear.body": "Todas as mensagens deste chat serão apagadas, inclusive para o agente. Isso não pode ser desfeito.",
+  "conv.clear.confirm": "Limpar",
+  "conv.clear.wait": "O comando /clear aguarda o fim da resposta do agente. Nada foi enviado.",
+  "conv.clear.files": "Esta conversa tem arquivos anexados para a próxima mensagem. Remova-os primeiro na página IA. Nada foi enviado.",
   "conv.stop.unknown": "O pedido de interrupção pode ter funcionado. A conversa mostra quando o turno termina.",
   "conv.stop.refused": "O turno não foi interrompido."
 }

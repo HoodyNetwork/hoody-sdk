@@ -23,5 +23,6 @@
   "tm.wholeCheckDesc": "Periksa apakah cabang chat ini sudah dibuat sebelumnya.",
   "tm.hoody": "Lanjutkan di Hoody",
   "tm.hoodyDesc": "Cabangkan percakapan ini ke chat baru dengan model Hoody. Chat ini tetap seperti semula.",
-  "tm.hoodyUsed": "Kuota paket chat ini sedang habis. Cabangkan percakapan ke chat baru dengan model Hoody. Chat ini tetap seperti semula."
+  "tm.hoodyUsed": "Kuota paket chat ini sedang habis. Cabangkan percakapan ke chat baru dengan model Hoody. Chat ini tetap seperti semula.",
+  "tm.hoodyUsedUntil": "Paket chat ini habis hingga {{time}}. Anda dapat melanjutkan di salinannya dengan model Hoody."
 }

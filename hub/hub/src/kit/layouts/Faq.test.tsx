@@ -10,6 +10,8 @@ import { hubHref, hubNavigate } from '../../app/hrefs';
 import { ConfirmDialog, Drawer } from '../overlays/Overlays';
 import { GalleryFaq } from '../gallery/layouts';
 import { Faq, FaqLink, type FaqItem } from './Faq';
+import { openQuestions } from './faq.testkit';
+import { QuestionsAsideContext } from './questionsAside';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -58,9 +60,126 @@ const settle = (ms = 5) =>
 
 const question = (name: RegExp | string) => screen.getByRole('button', { name });
 
+describe('Faq: the height above the card while a question is open (--faq-free)', () => {
+  const free = () => document.getElementById('faq')!.parentElement!.style.getPropertyValue('--faq-free');
+  let other: () => void = () => undefined;
+  function Page() {
+    const [items, setItems] = useState(ITEMS);
+    other = () => setItems(ITEMS.slice(1));
+    return <div><p>content</p><Faq faq={{ items }} /></div>;
+  }
+  /** The page at 120 px of free height (jsdom lays nothing out), with one question opened. */
+  const opened = async () => {
+    await mount('/', () => <Page />);
+    openQuestions();
+    expect(free(), 'the open row alone holds nothing').toBe('');
+    document.getElementById('faq')!.style.marginTop = '120px';
+    await userEvent.click(question('Why is a payout held?'));
+    expect(free()).toBe('120px');
+  };
+
+  it('is held from the first question on, until the row closes', async () => {
+    await opened();
+    await userEvent.click(question('Questions'));
+    expect(free()).toBe('');
+  });
+
+  it('is let go when the page shows other questions, and when the window changes its size', async () => {
+    await opened();
+    await act(async () => other());
+    expect(free()).toBe('');
+    await userEvent.click(question('Which purchases count?'));
+    expect(free()).toBe('120px');
+    await act(async () => void window.dispatchEvent(new Event('resize')));
+    expect(free()).toBe('');
+  });
+});
+
+describe('Faq: what the shell puts at the end of an open row', () => {
+  it('stands there only while the questions are open, and a press on it folds nothing', async () => {
+    const pressed = vi.fn();
+    await mount('/', () => (
+      <QuestionsAsideContext.Provider value={<button type="button" onClick={pressed}>Ask</button>}>
+        <Faq faq={{ items: ITEMS }} />
+      </QuestionsAsideContext.Provider>
+    ));
+    expect(screen.queryByText('Ask')).toBeNull();
+    await userEvent.click(question('Questions'));
+    await userEvent.click(question('Ask'));
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'true');
+    // Outside the heading, so the heading still reads "Questions".
+    expect(screen.getByRole('heading', { level: 2, name: 'Questions' })).not.toContainElement(question('Ask'));
+    await userEvent.click(question('Questions'));
+    expect(screen.queryByText('Ask')).toBeNull();
+  });
+
+  it('without it the open row holds nothing more', async () => {
+    await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    await userEvent.click(question('Questions'));
+    expect(question('Questions').closest('div')).toHaveTextContent(/^Questions3$/);
+  });
+});
+
 describe('Faq: the section', () => {
+  it('starts as one closed row: the title, how many there are, and no question in the page or the tab order', async () => {
+    const user = userEvent.setup();
+    await mount('/', () => (
+      <>
+        <Faq faq={{ items: ITEMS }} />
+        <button type="button">after</button>
+      </>
+    ));
+    const row = question('Questions');
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(row).toHaveAccessibleDescription(String(ITEMS.length));
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Page', 'Questions']);
+    // Hidden as a whole, which takes the questions out of a browser's tab order too (the test's own Tab ignores it).
+    for (const i of ITEMS) {
+      expect(screen.queryByRole('button', { name: i.q })).toBeNull();
+      expect(document.getElementById(`faq-${i.id}`)!.closest('[hidden]')).not.toBeNull();
+    }
+    await user.tab();
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('a press or Enter on the row opens the questions, a second one closes them; what was open under it stays open', async () => {
+    const user = userEvent.setup();
+    await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    await user.click(question('Questions'));
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'true');
+    await user.click(question(ITEMS[0]!.q));
+    question('Questions').focus();
+    await user.keyboard('{Enter}');
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: ITEMS[0]!.q })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(question(ITEMS[0]!.q)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('each new `asked` number opens the closed section; a render with the same number leaves it closed', async () => {
+    let ask: (n: number) => void = () => undefined;
+    function Page() {
+      const [n, setN] = useState(0);
+      const [, again] = useState(0);
+      ask = (v) => { setN(v); again((x) => x + 1); };
+      return <Faq faq={{ items: ITEMS }} asked={n} />;
+    }
+    await mount('/', () => <Page />);
+    // 0: not asked yet.
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => ask(1));
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'true');
+    await act(async () => fireEvent.click(question('Questions')));
+    await act(async () => ask(1));
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => ask(2));
+    expect(question('Questions')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('is one section titled Questions, with a heading level lower for each question (page root: 2 and 3)', async () => {
     await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    openQuestions();
     const title = screen.getByRole('heading', { level: 2, name: 'Questions' });
     expect(title.closest('section')).toHaveAttribute('id', 'faq');
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(ITEMS.map((i) => i.q));
@@ -68,6 +187,7 @@ describe('Faq: the section', () => {
 
   it('inside a list pane or inspector the levels are 3 and 4', async () => {
     await mount('/', () => <Faq faq={{ items: ITEMS }} titleLevel={3} />);
+    openQuestions();
     expect(screen.getByRole('heading', { level: 3, name: 'Questions' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(ITEMS.length);
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
@@ -75,6 +195,7 @@ describe('Faq: the section', () => {
 
   it('puts the anchor id on every item and keeps them all closed', async () => {
     await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    openQuestions();
     for (const i of ITEMS) {
       const root = document.getElementById(`faq-${i.id}`);
       expect(root).not.toBeNull();
@@ -84,6 +205,7 @@ describe('Faq: the section', () => {
 
   it('a closed answer is out of the tab order, and open it shows its text and its action as a link', async () => {
     await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    openQuestions();
     expect(screen.queryByRole('link', { name: /Program rules/ })).toBeNull();
     await act(async () => fireEvent.click(question(/Why is a payout held/)));
     expect(question(/Why is a payout held/)).toHaveAttribute('aria-expanded', 'true');
@@ -95,6 +217,9 @@ describe('Faq: the section', () => {
   it('Tab walks the questions and skips what is closed; Enter opens one', async () => {
     const user = userEvent.setup();
     await mount('/', () => <Faq faq={{ items: ITEMS }} />);
+    openQuestions();
+    await user.tab();
+    expect(document.activeElement).toBe(question('Questions'));
     await user.tab();
     expect(document.activeElement).toBe(question(ITEMS[0]!.q));
     await user.tab();

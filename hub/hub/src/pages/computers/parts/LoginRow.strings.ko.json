@@ -1,0 +1,11 @@
+{
+  "login.name": "이 기기의 로그인 정보",
+  "login.wanted": "프로그램이 사용자 이름과 비밀번호를 요구해요.",
+  "login.own": "{{user}}, 저장됨",
+  "login.ownPage": "{{user}}, Hub를 닫을 때까지",
+  "login.project": "{{user}}, 프로젝트 전체에 저장됨",
+  "login.projectPage": "{{user}}, Hub를 닫을 때까지 프로젝트 전체에 사용",
+  "login.signIn": "로그인",
+  "login.change": "변경",
+  "login.forget": "삭제"
+}

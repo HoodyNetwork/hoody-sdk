@@ -3,7 +3,7 @@
  Computers             │  Models & keys                                                           + Connect an account
  Files                 │  atlas uses Hoody Free for everything.
  Bots                  │
- Email               3 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Email               3 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
  Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
  Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
@@ -15,26 +15,26 @@ On this computer ▾     │    is a separate space with its own computers, keys
  Scripts               │                                                                                           █
  Logs                  │                                                                                           █
  Tunnels               │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
- Notes                 │  The AI providers this computer can use, and how each one connects.
+ Notes                 │  The AI providers this computer can use, and how each one connects.                       █
 ▌AI                    │  / Search                                                          2 accounts  [↻ Refresh]
  VMs                   │
-                       │    Provider                 How it connects         Status               Used by
-                       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
-                       │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+                       │    Provider                     How it connects          Status               Used by
+                       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+                       │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
                        │
                        │
-                       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
-Account                │  Use your own Claude plan through Claude Code on this computer.
- Plans & Billing       │  · Choose a realm
- Referrals             │    This computer is in more than one realm. A realm
- Keys and tokens       │    is a separate space with its own computers, keys
- API                   │    and settings. Pick it from the realm menu at the
- Notifications      26 │    top. Pick one there to see its default model.
- Account               │
+                       │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+Account                │  Sign in with your own Claude, Google or ChatGPT account. Its models then
+ Plans & Billing       │  answer on your own plan, not on Hoody AI credit.
+ Referrals             │  · Choose a realm
+ Keys and tokens       │    This computer is in more than one realm. A realm
+ API                   │    is a separate space with its own computers, keys
+ Notifications      26 │    and settings. Pick it from the realm menu at the
+ Account               │    top. Pick one there to see its default model.
                        │
- + Rent servers        │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
- Guide                 │  Use your own Antigravity sign-in on this computer.
- Support             2 │  · Choose a realm
-                       │    This computer is in more than one realm. A realm
-hub.example.test       │    is a separate space with its own computers, keys
+ + Rent servers        │  · Choose a realm
+ Guide                 │    This computer is in more than one realm. A realm
+ Support             2 │    is a separate space with its own computers, keys
+                       │    and settings. Pick it from the realm menu at the
+hub.example.test       │    top. Pick one there to see its default model.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -19,22 +19,22 @@ On atlas ▾             │  ▌ Daily digest  Read-only                     �
  AI    Waiting for you │  ▸ Advanced
  VMs                   │
                        │
-                       │  Questions
-                       │  ▸ What is a script?
-                       │  ▸ Do I need to know how to code?
-                       │  ▸ What can a script do?
-                       │  ▸ How does the assistant write a script?
-Account                │  ▸ How do I make a script run on a schedule?
- Plans & Billing       │  ▸ What is a public link, and how is its name chosen?
- Referrals             │  ▸ How does a script key work?
- Keys and tokens       │  ▸ Where do I keep secrets such as passwords or API keys?
- API                   │  ▸ What are magic comments, and what do the settings do?
- Notifications      26 │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

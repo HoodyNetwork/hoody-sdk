@@ -4,17 +4,17 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ────────────────────────────━━━━━━━━━─────────────────────────────────────────
- ── Storage ──────────────────────────────────────── [+ Make the disk bigger] ─
- The VM's disk, its disc drives and its shared folder.
- Size  64 GB
- Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                 [⋯]
- Drive 2 · /usr/share/virtio-win/virtio-win.iso                             [⋯]
- Drive 3 · Empty                                                            [⋯]
+ ── Storage ───────────────────────────────────────────────────────────────────
+ Disk                                                  [+ Make the disk bigger]
+   64 GB
 
-
-
-
-
+ Disc drives
+ Drive 1                                                                    [⋯]
+   /var/lib/hoody-vm/isos/win11.iso
+ Drive 2                                                                    [⋯]
+   /usr/share/virtio-win/virtio-win.iso
+ Drive 3                                                                    [⋯]
+   Empty
 
 
 

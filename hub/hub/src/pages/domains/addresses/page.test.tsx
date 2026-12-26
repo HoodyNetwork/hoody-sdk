@@ -538,8 +538,11 @@ describe('the words in every language', () => {
       for (const key of ['limit.changes', 'limit.line'])
         expect(words[key], `${file} ${key}`).not.toMatch(/today|heute|\bhoy\b|aujourd|hari ini|oggi|今日|本日|오늘|hoje|bugün|今天|اليوم/i);
   });
-  it('getting ready names no time', () => {
-    for (const [file, words] of files) expect(words['note.getting_ready'], file).not.toMatch(/\p{Nd}/u);
+  // Measured on 24 Dec 2026: 172 to 296 seconds from the press until the address opened.
+  it('getting ready says how long it usually takes: 3 to 5 minutes, never an exact time', () => {
+    for (const [file, words] of files)
+      for (const key of ['note.getting_ready', 'line.getting_ready'])
+        expect(words[key]!.match(/\p{Nd}+/gu), `${file} ${key}`).toEqual(['3', '5']);
   });
   it('what counts as a change names moving an address and taking it off its computer', () => {
     const names: Record<string, [string, string]> = {

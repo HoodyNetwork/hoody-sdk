@@ -90,7 +90,7 @@ export const FOLLOWS = {
   colour: [
     '--bar-bg', '--card-body', '--card-head', '--card-head-line', '--col-line', '--ctl-line-field', '--ctl-line-toggle', '--dt-mark-bar-acc', '--dt-mark-bar-ink',
     '--dt-mark-wash-acc', '--field-bg', '--field-line-hover', '--field-off-bg', '--field-off-ink', '--focus-ring', '--focus-ring-inset', '--hx-btn-off-line',
-    '--hx-btn-off-plate', '--hx-btn-off-text', '--hx-card-rail-line', '--hx-cc-body', '--hx-cc-head', '--hx-cc-icon', '--hx-count-line', '--hx-dim',
+    '--hx-btn-off-plate', '--hx-btn-off-text', '--hx-card-rail-line', '--hx-cc-body', '--hx-cc-head', '--hx-cc-icon', '--hx-chart-acc', '--hx-count-line', '--hx-dim',
     '--hx-do-pressed', '--hx-faq-bar-line', '--hx-faq-hover', '--hx-faq-open-bg', '--hx-field-bg', '--hx-field-ink', '--hx-folder-line', '--hx-folder-on',
     '--hx-folder-on-text', '--hx-folder-tab', '--hx-folder-tab-line', '--hx-folder-text', '--hx-info', '--hx-ledger-head-line', '--hx-ledger-line', '--hx-link',
     '--hx-mark-lit', '--hx-meter-edge', '--hx-meter-fill', '--hx-meter-tone', '--hx-muted', '--hx-notice-calm', '--hx-notice-text', '--hx-on-check',
@@ -154,7 +154,7 @@ export const KEPT = {
     '--option-row-h', '--pad-drawer', '--pad-menu', '--pad-surface', '--pad-surface-lg', '--picker-w', '--picker-w-browse', '--picker-w-wide', '--plate-pad-bottom', '--plate-pad-top', '--plate-pick-bar',
     '--plate-rail-w', '--plate-row-h', '--pop-row-gap', '--pop-row-x', '--r-live', '--row-h-2line', '--row-h-2line-dense', '--row-h-dense', '--scrollbar-inset',
     '--scrollbar-size', '--search-grow', '--search-max-w', '--seg-pad-inline', '--setting-ctl-max', '--setting-field-w', '--setting-label-w',
-    '--setting-value-w', '--sh-drawer', '--sh-pop', '--sp-px', '--stat-h', '--stat-pad-y', '--strip-btn', '--strip-more-w', '--swatch', '--switch-h',
+    '--setting-value-w', '--sh-drawer', '--sh-pop', '--sp-px', '--star-count-w', '--stat-h', '--stat-pad-y', '--strip-btn', '--strip-more-w', '--swatch', '--switch-h',
     '--switch-thumb', '--switch-w', '--tabs-gap', '--tabs-h', '--tabs-lift', '--tabs-pad', '--tb-ctl-h-default', '--th-h', '--ticket-cut-compact',
     '--ticket-entry-h', '--ticket-pip', '--ticket-stack-step', '--toast-w', '--tog-gap', '--tog-pad', '--toggle-box', '--toolbar-pad-y', '--toolbar-search-min',
     '--toolbar-search-min-tight', '--track-node', '--tracking-caps', '--tracking-code', '--tracking-faq', '--tracking-head', '--tracking-label', '--tracking-tag',

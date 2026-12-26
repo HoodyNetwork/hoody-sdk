@@ -20,7 +20,7 @@ On atlas ▾             │    Terminal: Start   Desktop: Start   Files: Start 
  VMs                   │    SSH command  ssh cedar.ssh.cloud.example [copy]                                           █
                        │    SSH key      Set [Manage key]                                                             █
                        │                                                                                              █
-                       │    Turn on Show usage to read CPU, memory and disk.                                          ▀
+                       │    Turn on Show usage to read CPU, memory and disk.                                          █
                        │    Your computers on this server share its cores, memory and disk.
                        │
                        │
@@ -30,7 +30,7 @@ Account                │  ── On cedar ────────────
  Keys and tokens       │   Programs                                      Shared by link
  API                   │   Start the computer to see them run ›          Permissions
  Notifications      26 │   Addresses                                      SSH key
- Account               │   None of your own yet ›                         SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
+ Account               │   See the list ›                                 SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
                        │  cedar in the Hub                               Replace on Connect
  + Rent servers        │   Files   Schedules   Logs   Bots   Board
  Guide                 │   SSH keys

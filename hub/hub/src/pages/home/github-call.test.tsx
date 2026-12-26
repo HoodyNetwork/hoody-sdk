@@ -1,4 +1,4 @@
-// The GitHub call in the Welcome panel: while the map has no computer on it, Home shows one short open-source caption
+// The GitHub call in the Welcome panel: while there is no computer yet, Home shows one short open-source caption
 // and one secondary link button carrying the GitHub mark to star the Hoody SDK repository. It promises no reward for a
 // star and shows no star count.
 import { renderPage, screen } from '@app/testing';
@@ -30,10 +30,10 @@ describe('Home: the GitHub call in the Welcome panel', () => {
     expect(panel()!.querySelectorAll('[data-variant="primary"]').length).toBe(0);
   });
 
-  it('with the computer on the map the call is not drawn', async () => {
+  it('with a computer the call is not drawn', async () => {
     await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
     await screen.findByRole('link', { name: en['intro.tour'] }, { timeout: 10000 });
-    expect(panel()!.querySelector('[data-intro-mini]')).not.toBeNull();
+    expect(panel()).not.toBeNull();
     expect(screen.queryByRole('link', { name: en['sdk.star'] })).toBeNull();
   });
 

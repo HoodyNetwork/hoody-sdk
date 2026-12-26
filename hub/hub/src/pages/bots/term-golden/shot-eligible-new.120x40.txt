@@ -3,38 +3,38 @@
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Email                 │ Computer                                        Name
- Domains               │ ┃ Choose a computer ▾                           │ plucky-ruby-cobra     [Suggest another name]
- Board                 │ With All realms selected, you’ll create a
- Demo                  │ Global Bot. For a Bot in just one realm, select
- Vault                 │ it in the realm menu first.
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-On this computer       │ Permissions and access
+ Email                 │ · Get a server for your first Bot
+ Domains               │   Take a shared plan, or rent a whole machine.
+ Board                 │    Get a server   Have an invite code?
+ Demo                  │
+ Vault                 │
+                       │
+On this computer       │
  Programs              │
- Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
  Scripts               │
- Logs                  │ Allow everything                                                                      [■ on ]
- Tunnels               │ This Bot’s tasks can run commands and change files without asking you. You can turn
- Notes                 │ this off later in Settings → Behaviour.
+ Logs                  │
+ Tunnels               │
+ Notes                 │
  AI                    │
- VMs                   │ Public link                                                                           [□ off]
-                       │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
-                       │ key.
+ VMs                   │
                        │
                        │
-                       │ Model
-                       │ Hoody Free ▂▄___                                                                [Change model]
+                       │
+                       │
+                       │
+                       │
 Account                │
- Plans & Billing       │ Instructions (optional)
- Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
- API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Choose a computer to create this Bot.
-hub.example.test       │                                                                          [Cancel]  Create Bot
+ Support             2 │
+                       │
+hub.example.test       │
  Page shortcuts paused

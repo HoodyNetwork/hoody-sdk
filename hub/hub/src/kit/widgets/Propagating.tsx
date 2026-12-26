@@ -27,7 +27,7 @@ export function PropagatingNote({ createdAt, variant = 'row', className }: Propa
   if (variant === 'row' && !fresh) return null;
   return (
     <p className={cx(s.propagating, className)}>
-      <Icon name="clock" size="sm" />
+      <Icon name="hourglass" size="sm" />
       <span>{t(variant === 'created' ? 'propagating.created' : 'propagating.row')}</span>
     </p>
   );

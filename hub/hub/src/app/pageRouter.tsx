@@ -23,6 +23,7 @@ import type { PageManifest } from '@kit/page';
 import { Skeleton } from '@kit/states/States';
 import { PageLoading } from '@kit/layouts/Layouts';
 import { makeT } from '@kit/strings';
+import { useWindowTitleState } from '@kit/windowTitle';
 import { useLocked } from '@core';
 import shellStrings from '@shell/strings.en.json';
 import { NavPending, PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '@shell/pageHost';
@@ -89,13 +90,15 @@ function AriaBridge({ children }: { children: ReactNode }) {
 const st = makeT(shellStrings);
 
 /** Sets the document title for the current page; "Locked · Hub" while this tab is locked, the
- *  page's title again at unlock. */
+ *  page's title again at unlock. A person's dashboard stands there by its own name. */
 function PageFrame({ page, children }: { page: PageManifest; children: ReactNode }) {
   const locked = useLocked();
+  const { detail } = useWindowTitleState();
+  const name = page.id === 'dashboards' ? detail : null;
   useEffect(() => {
     const t = makeT(page.strings);
-    document.title = locked ? st('lock.tabTitle') : `${t(page.title)} · Hub`;
-  }, [page, locked]);
+    document.title = locked ? st('lock.tabTitle') : `${name ?? t(page.title)} · Hub`;
+  }, [page, locked, name]);
   return <>{children}</>;
 }
 

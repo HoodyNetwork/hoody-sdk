@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ Two-step sign-in is on.                                                             │█
                        │  │ i 11 other browsers or devices are signed in.                                [Review] │█
 On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │
+ Programs              │                                                                                           ▀
  Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │  Display name                               Not set                 [Change display name]

@@ -18,7 +18,8 @@ test('80x24 then 120x40: a refused key leaves the focus in the key field, before
   await s.settle();
   const r0 = (s as unknown as { renderer: { root: unknown; stdin?: unknown } }).renderer;
   const tree = () => semanticsOf({ root: r0.root, stdin: r0.stdin } as never) as never;
-  expect(await replay(s, shotSteps({ click: 'role=textbox[name=/API key/]', keys: TYPE_KEY }), { tree, cols: 80, rows: 24 })).toBeNull();
+  // Google opens on its account; the key is the other way, and its field the next stop after that choice.
+  expect(await replay(s, shotSteps({ click: 'text=Use an API key', keys: ['Tab', ...TYPE_KEY] }), { tree, cols: 80, rows: 24 })).toBeNull();
   await s.settle();
   expect(s.frame).toContain('did not accept this key');
   const at = (): { role?: string; name?: string } | null => focusedNode(semanticsOf({ root: r0.root, stdin: r0.stdin } as never)) as never;

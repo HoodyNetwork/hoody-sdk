@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  The terminal Hub has no passcode lock.                                                   █
  Tunnels               │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.              █
  Notes                 │  [c Copy link] [r QR code]                                                                █
- AI    Waiting for you │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account           ▀
+ AI    Waiting for you │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account           █
  VMs                   │
                        │
                        │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────

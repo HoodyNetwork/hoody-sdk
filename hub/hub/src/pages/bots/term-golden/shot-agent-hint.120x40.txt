@@ -10,17 +10,17 @@
  Vault                 │                                                                                              █
                        │                                                                                              █
 On atlas ▾             │ (•) Hoody Agent                                                                              █
- Programs              │     Opens a draft in chat. Press Send when ready.                                            █
+ Programs              │     Works in the chat of this Hub.                                                           █
  Schedules             │ ( ) Your own agent                                                                           █
- Scripts               │     Connect once in Set up, then copy and paste.                                             █
+ Scripts               │     Claude Code, Codex or any other.                                                         █
  Logs                  │                                                                                              █
- Tunnels               │ Acts on                                                                                      █
- Notes                 │ Realm     ■ Personal f1f1…f1f1 [copy]           Computer  Every computer in this realm       █
+ Tunnels               │ Works in your realm Personal.                                                                █
+ Notes                 │ Realm id f1f1…f1f1 [copy]                                                                    █
  AI    Waiting for you │                                                                                              █
  VMs                   │ Choose a task                                                                                █
                        │                                                                                              █
                        │ Work with my Bots                                                                            █
-                       │ Your agent asks you what you want before it does anything.                                   █
+                       │ It asks you what you want first.                                                             █
                        │  ✦ Ask Hoody Agent   [Copy]                                                                  █
                        │ ▸ Show prompt                                                                                █
                        │                                                                                              █
@@ -30,11 +30,11 @@ Account                │ What is waiting on me                                
  Keys and tokens       │ ▸ Show prompt                                                                                █
  API                   │                                                                                              █
  Notifications      26 │ Answer their questions                                                                       █
- Account               │ Reply to each Bot one question at a time.                                                    ▀
+ Account               │ Reply to each Bot, one by one.                                                               ▀
                        │ [✦ Ask Hoody Agent]  [Copy]
  + Rent servers        │ ▸ Show prompt
  Guide                 │
- Support             2 │ Public URLs and keys
+ Support             2 │ Links and keys
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Page shortcuts paused

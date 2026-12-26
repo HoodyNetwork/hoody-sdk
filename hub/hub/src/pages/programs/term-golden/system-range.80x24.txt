@@ -12,13 +12,13 @@
        8000-8003 · 2/4 up                                                     █
        web                                                ● Running · 3 days ⋯█
        Port 3000                                                              █
-       backup                                               ● Finished       ⋯
-       docs-preview                                         ● Stopped        ⋯
-       ! Old rules draining
-       legacy-cron                                          ● Turned off     ⋯
-       report-builder                                     ● Starts when used ⋯
-       ! Restricts nothing
- ▾ Temporary programs · 1
+       backup                                               ● Finished       ⋯█
+       docs-preview                                         ● Stopped        ⋯█
+       ! Old rules draining                                                   █
+       legacy-cron                                          ● Turned off     ⋯█
+       report-builder                                     ● Starts when used ⋯█
+       ! Restricts nothing                                                    █
+ ▾ Temporary programs · 1                                                     █
        http-server                                 ● Running · Ends 09:40 AM ⋯
  ▸ System programs · 10 ✗ 1 problem
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

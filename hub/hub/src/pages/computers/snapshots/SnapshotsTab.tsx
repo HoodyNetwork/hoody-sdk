@@ -30,10 +30,10 @@
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
 import { TabColumn } from '../parts/TabA';
-import { AnatomySection, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
+import { AnatomySection, artSnapshot, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, Drawing, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
 import { useCan, useCore } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
+import { pressBefore, pressRealm, useAllProjects, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
 import { copyRoom, copyWait, selOf, serverWords, validName } from '../logic';
 import { usePaidWaitWords } from '../parts/create/Paid';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
@@ -68,7 +68,7 @@ function SharesRefused({ error, ways, busy, onNew, onShares }: { error: unknown;
   const t = useStrings(strings);
   const actions = ways ? (
     <>
-      {onNew ? <Button size="sm" {...(busy ? { isDisabled: true, disabledReason: t('row.busy') } : {})} onPress={onNew}>{t('snap.row.new')}</Button> : null}
+      {onNew ? <Button size="sm" icon="plus" {...(busy ? { isDisabled: true, disabledReason: t('row.busy') } : {})} onPress={onNew}>{t('snap.row.new')}</Button> : null}
       {onShares ? <Button size="sm" onPress={onShares}>{t('restore.openShares')}</Button> : null}
     </>
   ) : undefined;
@@ -154,6 +154,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // A typed name is the person's: a list read that moves (refetch, a new snapshot) never replaces it.
   const [typed, setTyped] = useState(false);
   const [from, setFrom] = useState<Snapshot | null>(null);
+  // The new computer's project is picked from every project; the others are read once its form opens.
+  const everyProject = useAllProjects(projects.data, from !== null);
   const [copyName, setCopyName] = useState('');
   const [project, setProject] = useState('');
   // The picked server; the one shown and sent is derived from the room below (`server`).
@@ -240,6 +242,26 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
     setTaking(false);
     done();
   };
+  // Without a take on hold the drawer opens on a fresh form: a number of days left over in the field would delete the
+  // next snapshot on a date nobody chose for it, and an old refusal is not about the new form. Asked at the close and
+  // again at the open: a hold the drawer was closed over ends in the list (Check again, Stop tracking).
+  const freshTake = () => {
+    if (take.held || take.busy || takeReading) return;
+    take.reset();
+    setTyped(false);
+    setName(freeName(defaultSnapName(), items));
+    setDays('');
+    setTakeStop(null);
+  };
+  const closeTake = () => {
+    freshTake();
+    setTaking(false);
+  };
+  const openTake = () => {
+    if (taking) return;
+    freshTake();
+    setTaking(true);
+  };
   const closeCopyProved = () => {
     made();
     setFrom(null);
@@ -250,7 +272,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   const shown = (o: Shown): Shown => (o && o.kind === 'failed' && isCode(o.code) ? { ...o, message: t(`err.${o.code}`) } : o);
   // The new computer is made in this realm, which refuses a project it does not hold (ProjectPick); a realm's refusal
   // also gets the note naming its possible rules. A refusal without the tab's own sentence keeps the kit's words.
-  const pick = realmProject(projects.data, projects.isError ? (projects.error ?? true) : undefined, projects.isFetching, project, shownRealm, c.project_id);
+  const pick = realmProject(everyProject.rows, projects.isError ? (projects.error ?? true) : undefined, projects.isFetching, project, shownRealm, c.project_id, everyProject.more);
   const copyRealm = realmRefused(copy.outcome, shownRealm);
   // Every refusal passes its facts to error= (Details, "Copy details for support"); one the tab has its own sentence for
   // shows that sentence in place of the kit's mapped one (`said`: the line's detail, the form's failedDetail).
@@ -395,7 +417,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // computer is in a state that cannot take one, and at the most snapshots it can hold (the kit also keeps it off
   // until the list is read).
   const takeReason = take.held ? t('take.heldReason') : !snapAllowed ? t('take.state') : full ? t('take.fullReason') : undefined;
-  const takeAction: ActionSpec = { id: 'take', label: t('take.go'), icon: 'plus', opens: 'dialog', busy: take.busy, onPress: () => setTaking(true), ...(takeReason ? { disabledReason: takeReason } : {}) };
+  const takeAction: ActionSpec = { id: 'take', label: t('take.go'), icon: 'plus', opens: 'dialog', busy: take.busy, onPress: openTake, ...(takeReason ? { disabledReason: takeReason } : {}) };
   // The menu's ask (`take=1`) waits for the list, as the head button does; then it opens the drawer only when Take is
   // on (a held take, a full list or the computer's state shows in the card instead) and the list is whole and fresh:
   // "full" judged from a partial or older list proves nothing, and the head button is off there too. Read once, then dropped.
@@ -405,7 +427,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   useEffect(() => {
     if (wantTake === undefined || (canSnap && !listRead)) return;
     setWantTake(undefined, { replace: true });
-    if (canSnap && listWhole && !takeReason) setTaking(true);
+    if (canSnap && listWhole && !takeReason) openTake();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openTake is made anew at every render
   }, [wantTake, setWantTake, canSnap, listRead, listWhole, takeReason]);
   const failed = list.isError && !list.data;
   const state: SectionState = failed
@@ -540,7 +563,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
               sortParam={false}
               onRowAction={false}
               countLabel={(n) => t('snap.countRows', { count: n })}
-              empty={<EmptyState icon="clock" size="sm" title={t('snap.empty')} body={t('snap.emptyBody')} />}
+              empty={<EmptyState icon="camera" size="sm" picture={<Drawing art={artSnapshot} />} title={t('snap.empty')} body={t('snap.emptyBody')} />}
               actions={rowActions}
             />
           </AnatomySection>
@@ -551,10 +574,12 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
       <ZipBackup computer={c} />
       <Drawer overlayId="computers-snapshots-tab-take" resizeKey="computers-snapshot-take"
         isOpen={taking && canSnap}
-        onOpenChange={(o) => !o && !take.busy && setTaking(false)}
+        // While the list is read before the send (`takeReading`), the take is on its way as while it is sent: the drawer
+        // stays, and it does not ask to discard what is sent anyway.
+        onOpenChange={(o) => { if (!o && !take.busy && !takeReading) closeTake(); }}
         title={t('take.title')}
         size="sm" height="fit"
-        dirty={(typed || days.trim() !== '') && !take.held && !take.busy}
+        dirty={(typed || days.trim() !== '') && !take.held && !take.busy && !takeReading}
         footer={
           take.held ? undefined : (
             <FormFooter
@@ -610,8 +635,9 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take-form" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} attempt={take.hold} onCheck={async () => { if (await take.check()) closeTakeProved(); }} onDismiss={take.dismiss} />
         ) : (
           <Stack>
-            <TextField label={t('field.snapName')} value={name} onChange={(v) => { setTyped(true); setName(v); }} description={t('field.snapRule')} errorMessage={(name ? !validSnapName(name) : typed) ? t('field.snapRule') : undefined} />
-            <TextField label={t('take.expiry')} value={days} onChange={setDays} inputMode="numeric" description={t('take.expiryHelp')} errorMessage={expiry === undefined ? t('take.expiryHelp') : undefined} />
+            {/* Off while the take is on its way: a change made now would not be in what is sent, and would be lost. */}
+            <TextField isDisabled={take.busy || takeReading} label={t('field.snapName')} value={name} onChange={(v) => { setTyped(true); setName(v); }} description={t('field.snapRule')} errorMessage={(name ? !validSnapName(name) : typed) ? t('field.snapRule') : undefined} />
+            <TextField isDisabled={take.busy || takeReading} label={t('take.expiry')} value={days} onChange={setDays} inputMode="numeric" description={t('take.expiryHelp')} errorMessage={expiry === undefined ? t('take.expiryHelp') : undefined} />
             {/* One Band: a full list is the stronger stop, then the computer's state, then what stopped the last press. */}
             {full ? (
               <Band tone="warn" size="table" /* noDetails: a count the list read, not a rejection */>{t('snap.full', { max: list.data?.max ?? 0 })}</Band>
@@ -638,7 +664,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         onOpenChange={(o) => !o && setRestoring(null)}
         title={t('restore.title', { name: restoring?.name ?? '' })}
         body={t('restore.body', { name: restoring?.name ?? '', computer: c.name })}
-        confirmIcon="clock"
+        confirmIcon="history"
         confirmLabel={t('restore.go')}
         tone="danger"
         onConfirm={() => { if (restoring) restoreNow(restoring); }}

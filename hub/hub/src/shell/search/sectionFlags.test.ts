@@ -20,7 +20,8 @@ describe('the designer section in Jump to', () => {
 
   it('is indexed at its section once the flag is on (the flag hides it; the reader still reads it)', () => {
     const on = searchIndex(files, readSrc, undefined, { __HUB_DESIGNER__: true });
-    expect(on.filter(isTheme)).toEqual([expect.objectContaining({ page: 'account', kind: 'section', label: 'Theme', to: '?section=theme' })]);
+    // The section and the rows of its own that always have the same name; a person's themes are items, not places.
+    expect(on.filter(isTheme).map((e) => `${e.page} ${e.kind} ${e.label}`)).toEqual(['account section Theme', 'account setting On now', 'account setting Add one from a file']);
     // Nothing else moves with the flag.
     expect(on.filter((e) => !isTheme(e))).toEqual(searchIndex(files, readSrc));
   });
@@ -50,6 +51,11 @@ describe('the reader and a flagged section', () => {
   it('leaves the section and its rows out while the flag is off, and reads them while it is on', () => {
     expect(run(flagged)()).toEqual(['section Alpha ?section=a']);
     expect(run(flagged, { __HUB_DESIGNER__: true })()).toEqual(['section Alpha ?section=a', 'section Beta ?section=b', 'setting Beta row ?section=b']);
+  });
+
+  it('a row named by what the person called it fails in a file that is not listed for it, so no row drops out unseen', () => {
+    const rows = "{ id: 'b', title: t('s.b'), content: <>{own.map((e) => <SettingRow key={e.id} label={e.name} />)}<SettingRow label={t('r.b')} /></> },";
+    expect(run(rows)).toThrow(/pages\/x\/view\.tsx: SettingRow label \{e\.name\} is neither a literal string key nor a row list's label/);
   });
 
   it('a flag named only in a comment before a section changes nothing', () => {

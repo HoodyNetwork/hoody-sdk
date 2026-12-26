@@ -17,6 +17,7 @@ describe('Bot attachment types', () => {
   it.each([
     ['hello.txt', 'hello\n', 'text', 'text/plain'],
     ['notes.md', '# Notes', 'markdown', 'text/markdown'],
+    ['run.py', '#!/usr/bin/env python3\nprint(1)\n', 'text', 'text/plain'],
     ['orders.csv', 'a,b\n1,"x,y"\n', 'csv', 'text/csv'],
     ['orders.json', '{"orders":42}', 'json', 'application/json'],
     ['misnamed.txt', bytesOf(still), 'image', 'image/gif'],

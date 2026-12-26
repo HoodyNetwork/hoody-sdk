@@ -1,5 +1,5 @@
-// cardSeen: whether the waiting card is on screen is asked about the screen without the dock's own "Waiting for you" bar. The
-// numbers of the first case are a phone's (390 x 844): a card of 358 px, 378 px free, a bar of 62 px.
+// cardSeen: the waiting card is in sight while a line of it is, and that is asked about the screen without the dock's own
+// "Waiting for you" bar. The numbers are a phone's (390 x 844): a card of 358 px, 378 px free, a bar of 62 px.
 import { describe, expect, it } from 'vitest';
 import { barRoomOf } from './activityScroll';
 import { cardSeen } from './activityScroll.pure';
@@ -16,50 +16,60 @@ function dockWith(under: string): HTMLElement {
 }
 
 describe('barRoomOf', () => {
-  it('the bar with its gap over the activity line', () => {
-    expect(barRoomOf(dockWith('<div data-activity-line=""></div>'))).toBe(62);
+  it('the bar with its gap over the chat box', () => {
+    expect(barRoomOf(dockWith('<div></div>'))).toBe(62);
   });
 
   // Counted whole, the bar went and came back without end beside Jump to newest.
   it('over Jump to newest, less the hairline that row gets back when the bar goes: the answer is then the same without the bar', () => {
-    const room = barRoomOf(dockWith('<div><button type="button">Jump</button></div>'));
+    const room = barRoomOf(dockWith('<div data-jump-newest=""><button type="button">Jump</button></div>'));
     expect(room).toBe(53);
     const withBar = { top: 168, bottom: 484 };
     const without = { top: 168, bottom: 484 + 53 };
-    for (let end = 530; end <= 550; end += 1) {
-      const c = { top: end - 200, bottom: end };
-      expect(cardSeen(c, withBar, room, 200), `card ends at ${end}`).toBe(cardSeen(c, without, 0, 200));
+    const answers = new Set<boolean>();
+    for (let start = 500; start <= 526; start += 1) {
+      const now = cardSeen(card(start, 200), withBar, room, 200);
+      expect(now, `card starts at ${start}`).toBe(cardSeen(card(start, 200), without, 0, 200));
+      answers.add(now);
     }
+    expect(answers.size, 'the places cover both answers').toBe(2);
   });
 });
 
 describe('cardSeen', () => {
-  it('a card that fits without the bar is seen, although the bar cuts it now; the bar gone, the answer stays', () => {
-    const withBar = { top: 168, bottom: 168 + 316 };
-    const atEnd = card(withBar.bottom - 358, 358);
-    expect(cardSeen(atEnd, withBar, 62, 0)).toBe(true);
-    expect(cardSeen(card(546 - 358, 358), { top: 168, bottom: 546 }, 0, 0)).toBe(true);
-    expect(cardSeen(atEnd, withBar, 0, 0), 'counted with the bar').toBe(false);
+  const space = { top: 168, bottom: 484 };
+
+  it('in sight whole, cut at the start, cut at the end, and taller than the space at any place that fills it', () => {
+    expect(cardSeen(card(180, 200), space)).toBe(true);
+    expect(cardSeen(card(100, 200), space), 'its buttons in view, its start above the edge').toBe(true);
+    expect(cardSeen(card(400, 200), space), 'its start in view, its buttons under the dock').toBe(true);
+    expect(cardSeen(card(100, 500), space)).toBe(true);
   });
 
-  it('a card too tall also without the bar is not seen at its end, with and without the bar', () => {
-    const withBar = { top: 168, bottom: 484 };
-    expect(cardSeen(card(484 - 390, 390), withBar, 62, 0)).toBe(false);
-    expect(cardSeen(card(546 - 390, 390), { top: 168, bottom: 546 }, 0, 0)).toBe(false);
+  it('a line of it counts, less does not, at either edge', () => {
+    expect(cardSeen(card(484 - 24, 200), space)).toBe(true);
+    expect(cardSeen(card(484 - 23, 200), space)).toBe(false);
+    expect(cardSeen(card(168 + 24 - 200, 200), space)).toBe(true);
+    expect(cardSeen(card(168 + 23 - 200, 200), space)).toBe(false);
+    expect(cardSeen(card(600, 200), space), 'below').toBe(false);
+    expect(cardSeen(card(-300, 200), space), 'above').toBe(false);
   });
 
-  it('a reader further up: only what the bar gives back below them counts', () => {
-    const withBar = { top: 168, bottom: 484 };
-    // The card's last 100 px are below the space, 200 px of log are left: nothing moves when the bar goes, 38 px stay hidden.
-    expect(cardSeen(card(384, 200), withBar, 62, 200)).toBe(false);
-    // 40 px below: the bar's room shows them.
-    expect(cardSeen(card(324, 200), withBar, 62, 200)).toBe(true);
+  it('a card lower than a line is in sight when all of it is', () => {
+    expect(cardSeen(card(300, 16), space)).toBe(true);
+    expect(cardSeen(card(476, 16), space)).toBe(false);
   });
 
-  it('a card taller than the space is seen while it fills the space from its start', () => {
-    const space = { top: 168, bottom: 484 };
-    expect(cardSeen(card(176, 500), space)).toBe(true);
-    expect(cardSeen(card(200, 500), space)).toBe(false);
-    expect(cardSeen(card(100, 500), space)).toBe(false);
+  it('what only the bar covers is in sight: the bar goes, and the answer stays', () => {
+    // 40 px of the card's start lie under the bar, with 200 px of log left below: nothing moves when it goes.
+    expect(cardSeen(card(506, 358), space, 62, 200)).toBe(true);
+    expect(cardSeen(card(506, 358), { top: 168, bottom: 546 }, 0, 200)).toBe(true);
+    expect(cardSeen(card(506, 358), space, 0, 200), 'counted with the bar').toBe(false);
+  });
+
+  it('at the log\'s end the bar lets the card down by its room as it goes', () => {
+    // A card that ends the log, its end 10 px into the space from above: 62 px further down 72 px of it show.
+    expect(cardSeen(card(168 + 10 - 200, 200), space, 62, 0)).toBe(true);
+    expect(cardSeen(card(168 + 10 - 200, 200), space, 62, 200)).toBe(false);
   });
 });

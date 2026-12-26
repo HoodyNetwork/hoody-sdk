@@ -33,12 +33,6 @@
   padding-block: 0;
 }
 
-/* "N more" under the open list: a text control on its own short line, at the rows' start edge. */
-.stripMore {
-  display: flex;
-  padding-block-end: var(--sp-2);
-}
-
 /* The heading is a borderless button: it starts on the rows' edge (kit Button --words-start). */
 .stripHead > :first-child {
   --words-start: 1;
@@ -201,13 +195,6 @@
   gap: var(--sp-2);
   flex: 0 1 auto;
   min-block-size: 0;
-}
-
-.progBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
 }
 
 /* The output box's look, on the web and in the terminal Hub. */

@@ -58,8 +58,8 @@
   "req.err.max_tokens": "çıktı sınırına ulaşıldı",
   "req.err.bad_tool_args": "geçersiz araç argümanları",
   "req.err.unknown": "bilinmeyen hata",
-  "speech_one": "Konuşma: {{count}} çağrı, {{cost}}",
-  "speech_other": "Konuşma: {{count}} çağrı, {{cost}}",
+  "speech_one": "Seslendirme: {{count}} çağrı, {{cost}}",
+  "speech_other": "Seslendirme: {{count}} çağrı, {{cost}}",
   "side_one": "Yan sorular: {{count}} çağrı, {{cost}}",
   "side_other": "Yan sorular: {{count}} çağrı, {{cost}}",
   "model.table": "Model istekleri, token’lar ve maliyet"

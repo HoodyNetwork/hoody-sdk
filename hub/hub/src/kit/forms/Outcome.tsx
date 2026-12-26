@@ -53,7 +53,9 @@ export interface OutcomeLineProps {
    *  It only raises: pending and failed are alerts already and stay so. */
   alert?: boolean;
   /** The rejection (core): the detail defaults to its mapped sentence (before the outcome's message; on pending the
-   *  unknown-outcome guidance), and a Details button shows its facts with "Copy details for support". Not on `done`. */
+   *  unknown-outcome guidance), and a Details button shows its facts with "Copy details for support". Not on `done`.
+   *  Without it, a refused outcome that carries its code or `facts` and no sentence of the page (no `message`, no
+   *  `detail`) says the same on its own (Outcome.pure.ts bareRefusal). */
   error?: unknown;
   /** Caller-provided explanation of the failure. */
   errorWords?: ErrorWordsOptions;
@@ -67,7 +69,7 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
   const ts = useStrings(stateStrings);
   const o = useOutcome(outcome);
   const [busy, check] = useCheck(onCheck, checking);
-  const { info, kind: shown } = useOutcomeFacts(o, error);
+  const { info, kind: shown } = useOutcomeFacts(o, error, detail !== undefined);
   if (!o || !shown) return null;
   const k = shown;
   // Facts saying pending under another kind: the page's title, sentence and message were written for that kind,

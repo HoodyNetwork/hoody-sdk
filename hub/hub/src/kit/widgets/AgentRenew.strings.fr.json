@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent sur {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent sur cet ordinateur",
+  "renew.line": "Si Hoody Agent dit qu’il n’a pas l’autorisation, renouvelez sa connexion. Il obtient alors le même accès qu’avec une nouvelle connexion, par exemple aux e-mails et aux domaines. La clé qu’il utilise actuellement est remplacée, même si vous la lui avez donnée vous-même. Les chats et les Bots continuent, mais une étape qui utilise Hoody ou un autre ordinateur à ce moment-là peut échouer.",
+  "renew.press": "Renouveler la connexion",
+  "renew.done": "Connexion renouvelée. Posez de nouveau votre question à Hoody Agent.",
+  "renew.refused": "La connexion n’a pas été renouvelée. Rien n’a changé.",
+  "renew.busy": "Une autre connexion est encore en cours. Réessayez dans un instant.",
+  "renew.unknown": "La connexion a peut-être été renouvelée. Impossible de le confirmer. Vous pouvez la renouveler encore une fois."
+}

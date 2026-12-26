@@ -3,12 +3,12 @@
 // links work. Commands and web requests can be created or edited here; scripts, agent timers and loops
 // are changed where they were made.
 import {
-  ActionMenu, AgentHint, Band, Button, CellLines, Disclosure, Row, RowNote, Stack, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, Switch, Tag, ComputerRequired, LinkedComputerPage, useLinkedComputer, TextButton, When, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, useMedia, usePageLink, useSearchParam, type MenuEntry, type Presentation, useStrings, type AskStartOutcome,
+  ActionMenu, AgentHint, Band, Button, CellLines, Disclosure, Row, RowNote, Stack, ConfirmDialog, DataTable, Drawing, EmptyState, FirstUseState, Icon, ListDetailPage, RestartLine, Switch, Tag, ComputerRequired, LinkedComputerPage, useLinkedComputer, TextButton, When, artSchedule, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, useMedia, usePageLink, useSearchParam, type MenuEntry, type Presentation, useStrings, type AskStartOutcome,
 } from '@kit';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { capture, chooseComputer, computerDisplayState, computerSel, useAgentScopeFacts } from '@core';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { type ActArgs, type SaveArgs, dismissAct, dismissSave, holdAct, holdSave, realmNow, settleAct, settleSave, useAct, useComputer, useComputerKey, useSave, useSchedules } from './data';
+import { type ActArgs, type SaveArgs, dismissAct, dismissSave, holdAct, holdSave, realmNow, settleAct, settleSave, useAct, useComputer, useComputerKey, useSave, useSchedules, useStartWebRequests } from './data';
 import { useScheduleFailAlert } from './failAlert';
 import { KIND_FILTERS, type SchedRow, type SourceKey, SHOW_FILTERS, SOURCE_KEYS, actFor, attentionRank, commandOf, confirmStands, countCreated, createBaseline, createProven, editProven, model, nextAt, proofOf, searchWords, statusOf } from './logic';
 import { links as botsLinks } from '../bots/links';
@@ -23,7 +23,7 @@ import { useListRetry } from './parts/listRetry';
 import { isHeld, onOffUnknown, opsStore, savedArgs, useOps } from './parts/ops';
 import { ScheduleFooter, hasFooter, rowEntries } from './parts/RowActions';
 import { EMPTY_ACTION_FOCUSED } from './parts/stateFocus';
-import { type Zone, labelText, lastShort, lastTone, nextShort, relText, scheduleText, sourceNote, whenText } from './parts/words';
+import { type Zone, agoText, labelText, lastShort, lastTone, nextShort, scheduleText, sourceNote, whenText, zoneOf } from './parts/words';
 import s from './parts/SummaryLine.module.css';
 import strings from './strings.en.json';
 
@@ -32,18 +32,39 @@ const col = createColumnHelper<SchedRow>();
 
 /** A source that did not answer: its plain sentence. `again`: reading it once more may list it (a read that failed or
  *  came back cut), so its line offers that; a program that is too old, turned off or closed to the Hub is not helped by it. */
-type SourceLine = { key: SourceKey; text: string; again: boolean };
+type SourceLine = { key: SourceKey; text: string; again: boolean; start?: boolean; /** Too old: the computer's restart helps. */ old?: boolean };
 const READ_AGAIN: ReadonlySet<string> = new Set(['failed', 'down', 'ok', 'not_checked', 'absent']);
 
+/** Saved web requests that do not run because their program stands still: the way to start it, then the list is read
+ *  again. A start that failed is said in its place, and may be tried again. */
+function StartWebRequests({ onStarted }: { onStarted: () => Promise<unknown> }) {
+  const t = useStrings(strings);
+  const start = useStartWebRequests();
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const press = async () => {
+    setState('busy');
+    const ok = await start();
+    if (ok) await onStarted();
+    setState(ok ? 'idle' : 'failed');
+  };
+  return (
+    <>
+      <TextButton isDisabled={state === 'busy'} onPress={() => void press()}>{t('n.curlStart')}</TextButton>
+      {state === 'failed' ? <RowNote>{t('n.curlFailed')}</RowNote> : null}
+    </>
+  );
+}
+
 /** Sources that did not answer: one quiet line (or a single expandable summary when multiple sources are missing). */
-function SourceSummary({ lines, onAgain }: { lines: SourceLine[]; onAgain: () => void }) {
+function SourceSummary({ lines, onAgain }: { lines: SourceLine[]; onAgain: () => Promise<unknown> }) {
   const t = useStrings(strings);
   if (lines.length === 1) {
     const l = lines[0]!;
     return (
       <Row gap={2} wrap align="center">
-        <RowNote>{l.text}</RowNote>
-        {l.again && <TextButton onPress={onAgain}>{t('band.retry')}</TextButton>}
+        {l.old ? <RestartLine onReady={onAgain}>{l.text}</RestartLine> : <RowNote>{l.text}</RowNote>}
+        {l.start ? <StartWebRequests onStarted={onAgain} /> : null}
+        {l.again && <TextButton onPress={() => void onAgain()}>{t('band.retry')}</TextButton>}
       </Row>
     );
   }
@@ -53,13 +74,20 @@ function SourceSummary({ lines, onAgain }: { lines: SourceLine[]; onAgain: () =>
     <Stack gap={1}>
       <Row gap={2} wrap align="center">
         <RowNote>{t('band.notListed', { what: names })}</RowNote>
-        {anyAgain && <TextButton onPress={onAgain}>{t('band.retry')}</TextButton>}
+        {anyAgain && <TextButton onPress={() => void onAgain()}>{t('band.retry')}</TextButton>}
       </Row>
       <Disclosure title={t('band.why')}>
         <Stack gap={1}>
-          {lines.map((l) => (
+          {lines.map((l) => (l.start ? (
+            <Row key={l.key} gap={2} wrap align="center">
+              <RowNote>{l.text}</RowNote>
+              <StartWebRequests onStarted={onAgain} />
+            </Row>
+          ) : l.old ? (
+            <Row key={l.key} gap={2} wrap align="center"><RestartLine onReady={onAgain}>{l.text}</RestartLine></Row>
+          ) : (
             <RowNote key={l.key}>{l.text}</RowNote>
-          ))}
+          )))}
         </Stack>
       </Disclosure>
     </Stack>
@@ -118,12 +146,16 @@ function Schedules() {
   const m = useMemo(() => (data.data ? model(data.data, mine) : null), [data.data, mine]);
   // A schedule that fails while the page is open: a browser alert for a person who has looked away (failAlert). Scoped by
   // the computer the rows were read from, never the one selected now (its rows may not have come yet).
-  useScheduleFailAlert(m?.rows, data.data?.computer ?? '');
+  useScheduleFailAlert(m?.rows, data.data?.computer ?? '', data.data?.computer === computerKey ? computer.data?.name : undefined);
   const now = data.data?.now ?? Date.now();
   const zone: Zone = useMemo(() => ({ offset: data.data?.utcOffset ?? null, mine }), [data.data?.utcOffset, mine]);
   // Only a schedule the page can edit opens the editor, however its key got into the URL.
   const editable = edit && edit !== 'new' ? m?.rows.find((r) => r.key === edit && r.can.edit) : undefined;
-  const editing: 'new' | SchedRow | undefined = edit === 'new' ? 'new' : editable;
+  // Once open it stays, with what was typed, while a read lacks its row: deleted meanwhile, or its program did not answer.
+  const openRow = useRef<{ key: string; row: SchedRow } | null>(null);
+  if (editable) openRow.current = { key: ok(editable.key), row: editable };
+  else if (openRow.current?.key !== ok(edit ?? '')) openRow.current = null;
+  const editing: 'new' | SchedRow | undefined = edit === 'new' ? 'new' : editable ?? openRow.current?.row;
   // The editor shown now, read after an await: a save or check that ends after its editor closed (and maybe another one
   // opened) never closes or clears the editor shown then.
   // Each opening of an editor is its own: closing and opening the same row (or New) again counts once more, so a save or
@@ -133,6 +165,8 @@ function Schedules() {
   const shownKey = editing ? ok(`save:${editing === 'new' ? 'new' : editing.key}`) : '';
   if (editOpening.current.key !== shownKey) editOpening.current = { key: shownKey, n: editOpening.current.n + 1 };
   editShown.current = shownKey ? `${shownKey}#${editOpening.current.n}` : '';
+  // The editor the page has drawn (its schedule key), '' while none is: one that only a link asks for is not up yet.
+  const editorUp = useRef('');
 
   // ── Actions (one request per press, never resent) ──────────────────────────────
 
@@ -227,15 +261,16 @@ function Schedules() {
 
   // A signed-out agent (its loops not read): the shared sign-in, its own button, here. Its proof is this page's own
   // read: signed in only while the loops answer ('ok'); any other state (failed, private, not read yet) proves nothing, so the
-  // box shows no "signed in" then.
-  const loopOut = m?.sources.loop.state === 'signed_out';
+  // box shows no "signed in" then. An older agent does not say whether it is signed out: the box says so and has Check again too.
+  const loopUnsure = m?.sources.loop.state === 'sign_in_unsure';
+  const loopOut = loopUnsure || m?.sources.loop.state === 'signed_out';
   const loopOk = m?.sources.loop.state === 'ok';
   const signInComp = useMemo<SignInComp | undefined>(
     () => (computerKey && computer.data ? {
       id: computerKey, name: computer.data.name,
-      agent: loopOk ? { writer: true } : loopOut ? { writer: false, writerWhy: 'login', signIn: 'offer' } : { writer: false, writerWhy: 'unread' },
+      agent: loopOk ? { writer: true } : loopOut ? { writer: false, writerWhy: 'login', signIn: 'offer', unsure: loopUnsure } : { writer: false, writerWhy: 'unread' },
     } : undefined),
-    [computerKey, computer.data, loopOk, loopOut],
+    [computerKey, computer.data, loopOk, loopOut, loopUnsure],
   );
   const reread = useCallback(async () => {
     const r = await data.refetch();
@@ -488,7 +523,7 @@ function Schedules() {
         cell: (c) => {
           const r = c.row.original;
           const rel = timeline && r.last.at != null && r.last.k !== 'started' && r.last.k !== 'ended_at'
-            ? relText(r.last.at, now, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? zone.mine)
+            ? agoText(r.last.at, now, zoneOf(zone, r.sched.zone))
             : null;
           const badge = <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
           return timeline && !termNameCell ? (
@@ -511,7 +546,7 @@ function Schedules() {
               const why = r.src === 'exec' ? t('on.inScripts') : r.src === 'raw' ? t('detail.readOnly') : undefined;
               return why ? <span className={s.tailSlot} role="img" aria-label={why} /> : <span className={s.tailSlot} aria-hidden="true" />;
             }
-            if (onOffUnknown(ops.get(ok(r.key)))) return <span className={s.tailSlot}><Icon name="clock" size="sm" label={t('on.unknown')} /></span>;
+            if (onOffUnknown(ops.get(ok(r.key)))) return <span className={s.tailSlot}><Icon name="hourglass" size="sm" label={t('on.unknown')} /></span>;
             const name = labelText(t, r.label);
             return (
               <span className={s.tailSlot}>
@@ -521,7 +556,7 @@ function Schedules() {
           }
           // Table mode: a script or hand-written line carries a mark with its reason, never an empty cell.
           if (!canToggle) return r.src === 'exec' ? <Icon name="minus" size="sm" label={t('on.inScripts')} /> : r.src === 'raw' ? <Icon name="minus" size="sm" label={t('detail.readOnly')} /> : null;
-          if (onOffUnknown(ops.get(ok(r.key)))) return <Icon name="clock" size="sm" label={t('on.unknown')} />;
+          if (onOffUnknown(ops.get(ok(r.key)))) return <Icon name="hourglass" size="sm" label={t('on.unknown')} />;
           const name = labelText(t, r.label);
           return <Switch aria-label={r.paused ? t('action.resumeName', { name }) : t('action.pauseName', { name })} label="" isSelected={!r.paused} isDisabled={isHeld(ops.get(ok(r.key)))} onChange={(on) => onPause(r, on)} />;
         },
@@ -613,7 +648,10 @@ function Schedules() {
   if (computer.data === null) {
     return <ComputerRequired state="none" header={stateHeader} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
-  if (computer.data && computer.data.status.toLowerCase() !== 'running') {
+  // An editor opened while it ran stays open over the list as last read, also before the first read has answered: what was typed is
+  // not lost with the computer.
+  const stopped = !!computer.data && computer.data.status.toLowerCase() !== 'running';
+  if (computer.data && stopped && !(editing && (m || editorUp.current === shownKey))) {
     return <ComputerRequired state="stopped" lifecycle={computer.data.lifecycle ?? computerDisplayState(computer.data.status)} header={stateHeader} name={name} title={t('st.title.stopped')} body={t('st.stopped', { name })} />;
   }
 
@@ -641,8 +679,10 @@ function Schedules() {
     );
   }
 
+  editorUp.current = shownKey;
+
   // A signed-out agent gets the shared sign-in box below in place of its line, when this session may sign it in (else the line
-  // stays, and the box's shared-access note says who can). A stopped Curl's line only says its schedules can't be listed (sourceNote), so no Start here.
+  // stays, and the box's shared-access note says who can). A stopped Curl's line says that its schedules can't be listed (sourceNote), and offers Start only when saved web requests wait for it.
   const signInOwnsLoop = loopOut && signIn.offered;
   // The box while the agent is signed out, and its result (signed in, may have been) after the loops answer again.
   const signInShows = loopOut || signIn.shown !== null;
@@ -650,9 +690,12 @@ function Schedules() {
     if (k === 'loop' && signInOwnsLoop) return [];
     const text = sourceNote(t, k, m.sources[k]);
     if (!text) return [];
-    // The agent's line offers no Check again while the sign-in box below shows: the box has its own.
-    return [{ key: k, text, again: READ_AGAIN.has(m.sources[k].state) && !(k === 'loop' && signInShows) }];
+    // The agent's line offers no Check again while the sign-in box below shows: the box has its own. Without the box (this session
+    // may not sign the agent in) an unsure agent's line keeps it: asking again may be all it takes.
+    return [{ key: k, text, again: k === 'loop' && loopUnsure ? signIn.box === null : READ_AGAIN.has(m.sources[k].state) && !(k === 'loop' && signInShows),start: k === 'curl' && !!m.sources[k].saved, old: m.sources[k].state === 'old' }];
   }) : [];
+  // Every missing schedule is a saved web request that does not run, which its line says: nothing "couldn't be read" then.
+  const onlySaved = !!m && m.unchecked.length > 0 && m.unchecked.every((k) => m.sources[k].saved);
   // Facts-only header subtitle; omit while loading or on a clean empty list, and don't repeat "At least N schedules"
   // when the toolbar count already carries it.
   const summary = m && (m.total > 0 || m.atLeast) ? (
@@ -672,13 +715,14 @@ function Schedules() {
   // The empty list's one action starts focused where stateFocus says so (the terminal: nothing else on the page would be).
   const emptyAction = (
     // eslint-disable-next-line jsx-a11y/no-autofocus -- off in the browser (stateFocus); in the terminal an empty list would leave nothing focused
-    <Button variant="primary" autoFocus={EMPTY_ACTION_FOCUSED} onPress={() => setEdit('new')}>{t('action.new')}</Button>
+    <Button variant="primary" icon="plus" autoFocus={EMPTY_ACTION_FOCUSED} onPress={() => setEdit('new')}>{t('action.new')}</Button>
   );
   const empty = m && m.atLeast ? (
-    <EmptyState icon="schedules" title={t('empty.title')} body={t('st.incomplete')} size="sm" action={emptyAction} />
+    <EmptyState icon="schedules" title={t('empty.title')} {...(onlySaved ? {} : { body: t('st.incomplete') })} size="sm" action={emptyAction} />
   ) : (
     <FirstUseState
       icon="schedules"
+      picture={<Drawing art={artSchedule} />}
       title={t('empty.title2', { name })}
       body={t('empty.body2')}
       action={emptyAction}
@@ -694,6 +738,17 @@ function Schedules() {
   const editOp = ops.get(editKey);
   // Only the save this editor sent: a save of another editor (still out, or answered late) shows nothing here.
   const editSaving = saving.key === editKey ? saving : { key: editKey, busy: false };
+  // Why the open editor can't be saved now: its computer does not run (the shared words say how it stands: the page's `status`
+  // says "stopped" for each), or a complete read lists the schedule as one the page does not edit, or not at all. A command
+  // whose name makes it the agent's timer now has another key: its crontab entry is still the one opened.
+  const openRef = editing && editing !== 'new' && !editable ? editing : undefined;
+  const editSource = openRef ? m?.sources[openRef.src === 'curl' ? 'curl' : 'cron'] : undefined;
+  const stillListed = !!openRef && !!m?.rows.some((r) => r.key === openRef.key || (openRef.ref.entry != null && r.ref.entry === openRef.ref.entry && r.ref.user === openRef.ref.user));
+  const editLost = computer.data && stopped
+    ? <ComputerRequired inline line state="stopped" lifecycle={computer.data.lifecycle ?? computerDisplayState(computer.data.status)} name={name} title={t('st.title.stopped')} />
+    : editSource?.state === 'ok' && editSource.complete
+      ? <Band tone="warn" size="table" /* noDetails: what the last read lists, not a rejection */>{t(stillListed ? 'st.noEdit' : 'detail.notFound')}</Band>
+      : undefined;
 
   const currentOp = current ? ops.get(ok(current.key)) : undefined;
 
@@ -715,7 +770,7 @@ function Schedules() {
                       <OpNote op={op} onCheck={() => void onCheck(op.row as SchedRow)} onDismiss={() => void onDismiss(op.row as SchedRow)} />
                     </Band>
                   ))}
-                  {notes.length > 0 ? <SourceSummary lines={notes} onAgain={() => void data.refetch()} /> : null}
+                  {notes.length > 0 ? <SourceSummary lines={notes} onAgain={() => data.refetch()} /> : null}
                 </>
               ),
             }
@@ -768,7 +823,7 @@ function Schedules() {
               {...(botsLink ? { onChat } : {})}
             />
           ) : m ? (
-            <EmptyState icon="warn" title={t('detail.notFound')} size="sm" />
+            <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" />
           ) : null
         }
         // The open schedule's Edit and Run now: the inspector's sticky footer (none when it offers neither).
@@ -790,6 +845,7 @@ function Schedules() {
           now={now}
           zone={zone}
           busy={editSaving.busy}
+          {...(editLost ? { lost: editLost } : {})}
           key={editKey}
           outcome={editOp?.status === 'unknown' ? { kind: 'pending' } : editSaving.outcome ? { kind: editSaving.outcome, ...(editSaving.code ? { code: editSaving.code } : {}) } : undefined}
           {...(editOp?.earlier ? {} : { onCheck: () => void onCheckSave(editKey) })}

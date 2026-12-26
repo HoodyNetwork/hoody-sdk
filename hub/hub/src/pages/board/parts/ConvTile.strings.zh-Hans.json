@@ -10,6 +10,11 @@
   "conv.send.dismissed": "如果发送成功，消息会出现在聊天中。",
   "conv.send.held": "先检查聊天：上一条消息可能已发送",
   "conv.send.unresolved": "发往此聊天的先前消息仍未确认结果。先检查该消息。",
+  "conv.clear.title": "要清空此对话吗？",
+  "conv.clear.body": "此聊天中的所有消息都会清除，智能体也无法再读取。此操作无法撤销。",
+  "conv.clear.confirm": "清除",
+  "conv.clear.wait": "/clear 要等智能体回复结束。未发送任何内容。",
+  "conv.clear.files": "此聊天中有准备随下一条消息发送的附件。先在 AI 页面移除附件。未发送任何内容。",
   "conv.stop.unknown": "停止操作可能已生效。本轮结束时会在聊天中显示。",
   "conv.stop.refused": "本轮未停止。"
 }

@@ -62,6 +62,50 @@ describe('DataTable virtual rows: data-vindex for the virtualizer, data-index fo
     expect(document.querySelector('[data-vindex]')).toBeNull();
   });
 
+  it('a table whose box is as tall as its rows goes by the box that scrolls around it, from where its rows begin', async () => {
+    // The table's box is 11,000 px, all of it laid out; the page around it shows 600 px, with 1,000 px above the rows.
+    const ALL = 250 * 44;
+    let y = 0;
+    const isPage = (el: Element) => (el as HTMLElement).dataset.testid === 'page';
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return isPage(this) ? 600 : ALL; });
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return isPage(this) ? ALL + 1000 : ALL; });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return rectOf(this.tagName === 'TBODY' ? 1000 - y : 0, 0); });
+    render(
+      <div data-testid="page" style={{ overflowY: 'auto' }}>
+        <DataTable label="Many" data={MANY} columns={COLUMNS} getRowId={(r) => r.id} presentation="table" pageSize={500} fill={false} />
+      </div>,
+    );
+    const drawn = () => rowEls().map((r) => Number(r.dataset.index));
+    expect(Math.min(...drawn())).toBe(0);
+    expect(drawn().length).toBeLessThan(40);
+    const page = document.querySelector<HTMLElement>('[data-testid="page"]')!;
+    Object.defineProperty(page, 'scrollTop', { configurable: true, get: () => y, set: (v: number) => { y = v; } });
+    // Row 100 at the page's top edge: 1,000 px, then a hundred rows of 44.
+    y = 1000 + 100 * 44;
+    fireEvent.scroll(page);
+    await flush();
+    expect(drawn()).toContain(100);
+    expect(drawn()).toContain(112);
+    expect(drawn()).not.toContain(0);
+    expect(drawn()).not.toContain(200);
+    // The spacer above holds the rows before the first one drawn, and nothing of what stands above the table.
+    expect(document.querySelector<HTMLElement>('tbody > tr:first-child > td')?.style.height).toBe(`${Math.min(...drawn()) * 44}px`);
+  });
+
+  it('fill={false} with a most height scrolls in its own box: it draws a window of its rows', () => {
+    big({ fill: false, maxHeight: 400 });
+    expect(rowEls().length).toBeGreaterThan(0);
+    expect(rowEls().length).toBeLessThan(250);
+  });
+
+  it('a box that takes its height from its rows is held open by a spacer of their whole height until it is measured', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(0);
+    big({ groupBy: undefined, groups: undefined });
+    expect(rowEls()).toHaveLength(0);
+    // The estimate of a table row is 44 px.
+    expect(document.querySelector<HTMLElement>('tbody > tr[aria-hidden="true"] > td')?.style.height).toBe(`${250 * 44}px`);
+  });
+
   it('ArrowDown and PageDown move focus by row index, to the row the index names, with data-vindex present', async () => {
     big();
     const r0 = rowEls().find((r) => r.dataset.rowId === 'r0')!;

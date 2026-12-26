@@ -1,6 +1,6 @@
 // The floating action button: the end glyph is the one the header button would
-// show (the plus only for a create, "New …"; the arrow otherwise; the action's own `glyph` when it names one), never a
-// forced plus. Collapsed to its glyph (content scrolled down) it shows its name as a tooltip on hover or focus; at full
+// show (the action's own `glyph` when it names one, the plus for `icon: 'plus'`, the arrow otherwise), never a forced plus
+// and never one read from the label's words. Collapsed to its glyph (content scrolled down) it shows its name as a tooltip on hover or focus; at full
 // width the label is the name and no tip shows.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -52,13 +52,13 @@ describe('Fab quiet', () => {
 });
 
 describe('Fab glyph', () => {
-  it('a create ("New …") shows the plus', async () => {
-    await mount(<Fab action={{ label: 'New note', onPress: () => undefined }} />);
+  it('an action that asks for the plus shows it, whatever its words', async () => {
+    await mount(<Fab action={{ label: 'Get a computer', icon: 'plus', onPress: () => undefined }} />);
     expect(glyphOf()).toBe('plus');
   });
 
-  it('an action that is not a create shows the arrow, not the plus', async () => {
-    await mount(<Fab action={{ label: 'Add key', onPress: () => undefined }} />);
+  it('an action that does not ask for it shows the arrow, also when its words start with "New"', async () => {
+    await mount(<Fab action={{ label: 'New value', onPress: () => undefined }} />);
     expect(glyphOf()).toBe('arrow');
   });
 
@@ -104,10 +104,27 @@ describe('Fab collapse: only when the glyph names the action', () => {
     expect(isSmall()).toBe(false);
   });
 
-  it('a create ("New …", the plus) collapses on scroll down', async () => {
-    await mount(<Fab action={{ label: 'New key', onPress: () => undefined }} />);
+  it('an action with the plus collapses on scroll down', async () => {
+    await mount(<Fab action={{ label: 'New key', icon: 'plus', onPress: () => undefined }} />);
+    // The shell reads which of the two is drawn: the wide one keeps a band of its own, the shrunk one floats over the list.
+    expect(document.querySelector('[data-hub-fab]')?.getAttribute('data-hub-fab')).toBe('');
     scrollDown();
     expect(isSmall()).toBe(true);
+    expect(document.querySelector('[data-hub-fab]')?.getAttribute('data-hub-fab')).toBe('small');
+  });
+
+  it('stays shrunk when the page is moved back to its new end by the room the shrunk button gives up, and grows on a real scroll up', async () => {
+    let seen = 500;
+    Object.defineProperties(main, { scrollHeight: { configurable: true, get: () => 900 }, clientHeight: { configurable: true, get: () => seen } });
+    const to = (y: number) => act(() => { main.scrollTop = y; fireEvent.scroll(main); });
+    await mount(<Fab action={{ label: 'New key', icon: 'plus', onPress: () => undefined }} />);
+    to(400);
+    expect(isSmall()).toBe(true);
+    seen = 556;
+    to(344);
+    expect(isSmall()).toBe(true);
+    to(300);
+    expect(isSmall()).toBe(false);
   });
 
   it('decorative marks replace a named glyph and stay with their label on scroll', async () => {
@@ -131,13 +148,13 @@ describe('Fab collapse: only when the glyph names the action', () => {
   });
   it('a shrunk float whose action changes to an arrow-only one grows back at once, with no scroll', async () => {
     function Swap() {
-      const [label, setLabel] = useState('New key');
+      const [shares, setShares] = useState(false);
       return (
         <>
-          <button type="button" onClick={() => setLabel('Share this realm')}>
+          <button type="button" onClick={() => setShares(true)}>
             swap
           </button>
-          <Fab action={{ label, onPress: () => undefined }} />
+          <Fab action={shares ? { label: 'Share this realm', onPress: () => undefined } : { label: 'New key', icon: 'plus', onPress: () => undefined }} />
         </>
       );
     }

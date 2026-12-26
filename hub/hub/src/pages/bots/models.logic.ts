@@ -7,6 +7,7 @@
 // - The helper lists' options: the Bot computer's catalogue with its readiness, ready models only.
 import { agent, providers } from '@core';
 import type { BotView, ModelRow } from './data';
+import { leadNow } from './logic';
 import strings from './strings.en.json';
 
 type Evidence = providers.Evidence;
@@ -62,6 +63,23 @@ export function restartState(bot: { sessionId?: string | null; sessionModel: str
   if (!bot.sessionId) return 'next';
   if (!bot.sessionModel || !resolved) return 'cant_tell';
   return norm(bot.sessionModel) === norm(resolved.spec) ? 'running' : 'waits';
+}
+
+/**
+ * The ordinary model the current conversation runs, when it is another one than `spec` (the ordinary model as saved, '' while unknown):
+ * a saved model counts from the next conversation. null when they are the same, when the conversation runs a plan's model or there is
+ * none, and when it cannot be told.
+ */
+export function ordinaryNow(bot: Pick<BotView, 'sessionId' | 'sessionModel' | 'lead'>, spec: string): string | null {
+  if (leadNow(bot) !== 'llm' || spec === '') return null;
+  return restartState(bot, { spec, source: 'own' }) === 'waits' ? bot.sessionModel : null;
+}
+
+/** Whether a saved ordinary model waits for the conversation to restart: null when a plan's model is on either side, which logic.ts
+ *  leadWaiting and its neighbours judge. */
+export function ordinaryRestart(bot: Pick<BotView, 'sessionId' | 'sessionModel' | 'lead'>, spec: string): RestartState | null {
+  if (bot.lead?.backend !== 'llm' || leadNow(bot) === 'acp') return null;
+  return restartState(bot, spec === '' ? null : { spec, source: 'own' });
 }
 
 /** A spec's readiness on the Bot's computer; no evidence or no spec proves nothing. */

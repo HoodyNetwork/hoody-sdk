@@ -197,7 +197,8 @@ function Chip({ f }: { f: FilterChip }) {
       </MenuTrigger>
     );
   } else {
-    const anyLabel = f.anyLabel ?? kt('table.filterAny');
+    const any: FilterOption = { value: '__any', label: f.anyLabel ?? kt('table.filterAny'), description: f.anyDescription };
+    const anyIds = optionIds(idBase, -1);
     body = (
       <MenuTrigger>
         {button}
@@ -210,8 +211,8 @@ function Chip({ f }: { f: FilterChip }) {
             onAction={(key) => f.onChange(key === '__any' ? undefined : String(key))}
           >
             {!f.required && (
-              <MenuItem id="__any" className={s.menuItem} textValue={anyLabel}>
-                {({ isSelected }) => <OptionRow o={{ value: '__any', label: anyLabel }} isSelected={isSelected} ids={optionIds(idBase, -1)} />}
+              <MenuItem id="__any" className={s.menuItem} textValue={any.label} aria-describedby={describedBy(anyIds, any)}>
+                {({ isSelected }) => <OptionRow o={any} isSelected={isSelected} ids={anyIds} />}
               </MenuItem>
             )}
             {f.options.map((o, i) => {

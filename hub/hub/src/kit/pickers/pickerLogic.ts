@@ -95,6 +95,30 @@ export function arrange(items: readonly PickerItem[], first: ReadonlySet<string>
   return groups.map((g, at) => ({ g, at })).sort((a, b) => rank(a.g) - rank(b.g) || a.at - b.at).map((x) => x.g);
 }
 
+/** What the rows given to a picker leave out of the caller's list: 'loading', the rest is still being read; 'missing', it
+ *  is not here (the read of it failed, with `error`, or the list is longer than a page reads). */
+export interface ListMore {
+  state: 'loading' | 'missing';
+  error?: unknown;
+  /** Reads the rest again. */
+  onRetry?: () => void;
+}
+
+/** The most rows a picker draws at once: a list of thousands opens as fast as a short one, and its search finds the others. */
+export const DRAWN_MAX = 200;
+
+/** The groups with only their first `max` rows, counted top to bottom. A group that keeps every row stays the same object. */
+export function cutRows(groups: readonly PickerGroup[], max: number): PickerGroup[] {
+  const out: PickerGroup[] = [];
+  let left = max;
+  for (const g of groups) {
+    if (left <= 0) break;
+    out.push(g.rows.length <= left ? g : { ...g, rows: g.rows.slice(0, left) });
+    left -= g.rows.length;
+  }
+  return out;
+}
+
 /** The next value after pressing row `id`: single picks it; multi toggles it, and never goes under `minPicked`. */
 export function toggled(mode: 'single' | 'multi', value: readonly string[], id: string, minPicked: number): { next: string[]; blocked: boolean } {
   if (mode === 'single') return { next: [id], blocked: false };

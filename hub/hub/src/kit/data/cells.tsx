@@ -8,6 +8,7 @@ import { useStrings } from '../strings';
 import { Meter } from '../widgets/Widgets';
 import { StatusPill } from './Display';
 import { useCellPlace } from './cellPlace';
+import { latinDir } from './latinDir';
 import { pctOf, progressWords, type Progress } from './cells.pure';
 import strings from './cells.strings.en.json';
 import s from './cells.module.css';
@@ -59,7 +60,7 @@ export function CellLines({ children, tip }: CellLinesProps) {
         const own = tip && first;
         first = false;
         return (
-          <span className={s.line}>
+          <span className={s.line} dir={latinDir(c)}>
             {own ? (
               <InfoTip text={tip.text} subject={tip.subject}>
                 {c}
@@ -119,7 +120,7 @@ export function MarkCell({ mark, children, after, gutter = true, weight, full, l
   return (
     <span className={weight === 'strong' ? `${s.marked} ${s.markedStrong}` : weight === 'quiet' ? `${s.marked} ${s.markedQuiet}` : s.marked}>
       {gutter || mark ? <span className={s.mark}>{mark || null}</span> : null}
-      <span className={s.markedText} data-weight={weight}>{text}</span>
+      <span className={s.markedText} dir={latinDir(children)} data-weight={weight}>{text}</span>
       {after ? <span className={s.markedAfter}>{after}</span> : null}
     </span>
   );

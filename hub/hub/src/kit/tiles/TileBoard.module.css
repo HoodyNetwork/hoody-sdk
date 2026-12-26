@@ -1,0 +1,148 @@
+/* TileBoard (TileBoard.tsx). Its rows are made for four columns and halve into two, so a dashboard on a page of its own never
+   takes the three a Hub page takes in between; Home keeps the Hub's own steps. One column on a phone is the grid's own rule. */
+
+/* Says what a tile is; its card is the item of the grid. */
+.place {
+  display: contents;
+}
+
+/* Tiles that share a row (rows.pure.ts) stand in one box over the whole width: under each other on a narrow page, side by
+   side as soon as each has the width of a phone, two in halves and three in thirds. */
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.row .place > [data-footprint] {
+  grid-column: auto;
+}
+
+/* A chart beside a table or a list takes that one's height, so a short table never stands in a tall, empty card
+   (Chart.tsx `fill`). */
+.place:has(+ .place :is([data-kind=table], [data-kind=list], [data-kind=computers])),
+.place:has(:is([data-kind=table], [data-kind=list], [data-kind=computers])) + .place {
+  --plot-least: 148px;
+}
+
+@container content (width >= 840px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .row.thirds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Four on a wide window. */
+@container content (width >= 1180px) {
+  .board.wide [data-flow] {
+    --tracks: 4;
+  }
+
+  /* The lead starts a row and stands over two, the two after it one above the other beside it (rows.pure.ts). */
+  .board.wide .place[data-shape=lead] > [data-footprint] {
+    grid-area: auto / 1 / span 2 / span 3;
+  }
+
+  .board.wide .place[data-shape=beside] > [data-footprint] {
+    grid-column: 4;
+  }
+}
+
+/* A dense page keeps the small letters in its tables. */
+.board[data-density=compact] {
+  --dense-letters: var(--t-small);
+}
+
+/* A screen on a wall is read from afar: it takes the whole width inside the page's own padding, its rows share the height
+   of the window under the title, and everything in a tile grows with its row: the figure, the title over it (--wall-title)
+   and the words beside it (--wall-text). None is wider than the window allows, and no figure is higher than its row leaves
+   it under the title and beside its other lines. */
+.wall {
+  --content-max-centered: 100%;
+  --rows-high: calc(100dvh - 5 * var(--sp-7));
+  --figure-most: 4;
+  --figure-at: center;
+}
+
+@container content (width >= 1180px) {
+  .wall {
+    --rows-high: calc(100dvh - 2.45 * var(--sp-7) - 1.5 * var(--wall-title));
+
+    /* One part of the height; a row with lines to read has more than one (shapes.ts rowShares, --row-part on each tile). */
+    --row-high: calc((100dvh - 6 * var(--sp-7)) / var(--tile-rows));
+    --wall-title: max(var(--fs-xl), min(var(--row-high) * 0.115, 2.1vi));
+    --wall-text: max(var(--fs-lg), min(var(--row-high) * 0.08, 1.45vi));
+    --figure-most: 12;
+    --t-title: var(--fw-head) calc(1.15 * var(--wall-title)) / var(--lh-tight) var(--font-head);
+    --t-section: var(--fw-head) var(--wall-title) / var(--lh-tight) var(--font-head);
+    --t-stat: var(--fw-head) var(--wall-title) / var(--lh-tight) var(--font-head);
+    --t-body: var(--fw-regular) var(--wall-text) / var(--lh-snug) var(--font-text);
+    --t-small: var(--fw-regular) var(--wall-text) / var(--lh-snug) var(--font-text);
+    --t-label: var(--fw-medium) calc(0.8 * var(--wall-text)) / var(--lh-snug) var(--font-text);
+    --fs-md: var(--wall-text);
+    --fs-sm: calc(0.85 * var(--wall-text));
+    --widget-row-h: calc(1.8 * var(--wall-text));
+
+    /* A line is as high as the letters in it, wherever its height is a length of its own (a list's rows). A name nobody can point
+       at takes a second line in place of being cut. */
+    --lh-box-body: calc(var(--lh-snug) * var(--wall-text));
+    --row-name: 60%;
+    --says-letters: calc(1.6 * var(--wall-text));
+  }
+
+  /* The line that asks for a connection stands over the rows and takes its height from them. */
+  .wall:has([data-kit=connect-line]) {
+    --rows-high: calc(100dvh - 4.25 * var(--sp-7) - 1.5 * var(--wall-title));
+  }
+
+  /* A list or a table shows as many rows as its row of the wall holds: nobody scrolls there. */
+  .wall .place > [data-footprint] {
+    --tile-high: calc(var(--row-high) * var(--row-part, 1));
+    --fp-body: calc(var(--tile-high) - 2.6 * var(--wall-title));
+
+    /* Names that take a second line make a list higher than its lines were counted: the card grows with them, and the rows of the wall
+       that have room give it (their tracks are shares of the window, never less than what they show). */
+    --list-most: calc(2 * var(--fp-body));
+    --figure-high: calc((var(--tile-high) - 2.2 * var(--wall-title) - 2 * var(--wall-text) - var(--sp-5)) * 0.95);
+  }
+
+  /* Its letters are as large as its lines allow: --down of them share the height of the card, and the widest, --across em,
+     has the card's width (Tile.tsx linesOf). Never smaller than the words of the other tiles. */
+  .wall [data-lines] {
+    container-type: inline-size;
+  }
+
+  .wall [data-lines] > * {
+    --wall-line: max(var(--wall-text), min((var(--fp-body) - var(--sp-7)) / var(--down) / 1.95, 92cqi / var(--across), 3 * var(--wall-text)));
+    --t-body: var(--fw-regular) var(--wall-line) / var(--lh-snug) var(--font-text);
+    --t-small: var(--fw-regular) var(--wall-line) / var(--lh-snug) var(--font-text);
+    --t-label: var(--fw-medium) calc(0.75 * var(--wall-line)) / var(--lh-snug) var(--font-text);
+    --fs-md: var(--wall-line);
+    --fs-sm: calc(0.85 * var(--wall-line));
+    --widget-row-h: calc(1.8 * var(--wall-line));
+    --lh-box-body: calc(var(--lh-snug) * var(--wall-line));
+  }
+
+  /* A row of a table is its letters and their padding, so few rows in a high card take larger ones. */
+  .wall [data-lines]:has(table) > * {
+    --wall-line: max(var(--wall-text), min(((var(--fp-body) - var(--sp-5)) / var(--down) - 2 * var(--sp-2) - var(--bw)) / 1.4, 92cqi / var(--across), 3 * var(--wall-text)));
+  }
+}
+
+@container content (width >= 600px) {
+  .wall [data-flow=ordered] {
+    grid-auto-rows: minmax(min-content, 1fr);
+    min-block-size: var(--rows-high);
+  }
+}
+
+@container content (width >= 1180px) {
+  .wall [data-flow=ordered] {
+    grid-template-rows: var(--row-parts);
+  }
+}

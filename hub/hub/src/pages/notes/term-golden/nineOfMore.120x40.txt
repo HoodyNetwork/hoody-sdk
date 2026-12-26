@@ -30,7 +30,7 @@ Account                │    dune This computer is starting. Its notes show whe
  Keys and tokens       │
  API                   │    fjord This computer is stopped. Computers
  Notifications      26 │
- Account               │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Account               │    granite Notes here is too old to list recent notes. Update…  Open Notes ⇗ · Restart granite
                        │
  + Rent servers        │    harbor No notes yet. Open Notes ⇗
  Guide                 │

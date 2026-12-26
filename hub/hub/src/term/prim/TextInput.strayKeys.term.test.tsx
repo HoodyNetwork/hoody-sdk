@@ -2,7 +2,7 @@
 // its paste there): a paste is inserted as editorText makes it (no BEL, C1 control or bidi override), already in the
 // first onChange; inside a layer too, for TextInput and FieldInput alike.
 //
-// The todos: keys and pastes in the same read as a Tab.
+// A paste in the same read as a Tab belongs to what the Tab reached. The todos: keys in the same read as a Tab.
 import { afterEach, expect, test } from 'bun:test';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { drawTest, type TestTerm } from './testing';
@@ -95,4 +95,50 @@ test.todo('one read: in a FilterChips range panel, From 2, Tab, 8, Enter: applie
 test.todo('one read: Tab from the last TextInput to a button, then 9: no input is edited');
 test.todo('one read: Tab, 8, Tab onto a button, then a paste: no input is edited');
 test.todo('one read: Tab, 8, Tab onto a button inside a modal layer, then Enter: the button is pressed, not the layer\'s Enter-in-a-field action');
-test.todo('one read: Tab from a visible field to a masked FieldInput, then a paste: the masked field gets it, the visible field never shows it');
+
+const oneRead = async (s: string): Promise<void> => {
+  (t!.renderer as unknown as { stdin: { emit(e: string, b: Buffer): void } }).stdin.emit('data', Buffer.from(s));
+  await new Promise((r) => setTimeout(r, 40));
+  await t!.settle();
+};
+const paste = (s: string): string => `\x1b[200~${s}\x1b[201~`;
+
+for (const where of ['page', 'layer'] as const) {
+  test(`${where}, one read: Tab, then a paste: the second input gets it, the first keeps its text`, async () => {
+    const seen: Seen = {};
+    await draw(seen, where);
+    await oneRead('\t' + paste('PASTED'));
+    expect(seen).toEqual({ b: ['PASTED'] });
+  });
+
+  test(`${where}, one read: Tab from the last input to a button, then a paste: no input is edited`, async () => {
+    const seen: Seen = {};
+    await draw(seen, where);
+    await oneRead('\t');
+    await oneRead('\t');
+    await oneRead('\t' + paste('PASTED'));
+    expect(seen).toEqual({});
+  });
+
+  test(`${where}, one read: Tab from a visible field to a masked FieldInput, then a paste: the masked field gets it, the visible field never shows it`, async () => {
+    const seen: Seen = {};
+    function Two() {
+      const [name, setName] = useState('');
+      const [secret, setSecret] = useState('');
+      return (
+        <Host where={where}>
+          <Box dir="column">
+            <TextInput value={name} onChange={(x) => { (seen.name ??= []).push(x); setName(x); }} width={16} />
+            <FieldInput mask value={secret} onChange={(x) => { (seen.secret ??= []).push(x); setSecret(x); }} width={16} />
+          </Box>
+        </Host>
+      );
+    }
+    t = await drawTest(<Two />, { width: 60, height: 14 });
+    await t.settle();
+    if (where === 'page') { t.mockInput.pressTab(); await t.settle(); }
+    await oneRead('\t' + paste('PASTED'));
+    expect(seen).toEqual({ secret: ['PASTED'] });
+    expect(await t.settle()).not.toContain('PASTED');
+  });
+}

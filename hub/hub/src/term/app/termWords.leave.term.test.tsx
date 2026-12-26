@@ -104,11 +104,13 @@ test('Remove all local data never says it signs the person out: it leaves the Hu
 
 test('no sentence a terminal draws says to sign in again without leaving the Hub first', () => {
   const account = webOf(ACCOUNT), term = TERM_WORDS[ACCOUNT]!;
-  // The password sheet's check line and the FAQ's last sentence, beside the "Leave the Hub" button.
+  // The password sheet's check line, beside the "Leave the Hub" button; what stopping the tracking means says nothing about signing in.
   expect(account['check.checkLinePw']!.split('Signing in again shows').length).toBe(2);
   expect(term['check.checkLinePw']).toBe(account['check.checkLinePw']!.replace('Signing in again shows', 'Signing in after you leave the Hub shows'));
-  expect(account['faq.checkAgain.a']!.split('signing in again shows').length).toBe(2);
-  expect(term['faq.checkAgain.a']).toBe(account['faq.checkAgain.a']!.replace('signing in again shows', 'signing in after you leave the Hub shows'));
+  for (const key of ['check.stopLine', 'check.dismissWarn']) {
+    expect(account[key]).toContain('stops following');
+    expect(account[key]).not.toMatch(/sign(ing)? in/i);
+  }
   // A 401 on a page (a shared-access session; an account session's ends the Hub instead): no button stands beside
   // these, so they say the whole way on.
   const KEYS = 'pages/keys/strings.en.json', STATES = 'kit/states/strings.en.json';
@@ -128,7 +130,7 @@ test('no sentence a terminal draws says to sign in again without leaving the Hub
   // object the kit's components read, so the app's one apply puts the terminal's sentences where they are drawn.
   expect(Object.keys(TERM_WORD_TABLES)).toContain(STATES);
   expect(TERM_WORD_TABLES[STATES]).toBe(kitStates as Record<string, string>);
-  for (const [name, key] of [[ACCOUNT, 'check.checkLinePw'], [ACCOUNT, 'faq.checkAgain.a'], [KEYS, 'ssh.read.signin.body'], [STATES, 'err.signedOut'], [STATES, 'err.tokenSession']] as const) {
+  for (const [name, key] of [[ACCOUNT, 'check.checkLinePw'], [KEYS, 'ssh.read.signin.body'], [STATES, 'err.signedOut'], [STATES, 'err.tokenSession']] as const) {
     expect({ key, namesLeave: /\b[Ll]eave the Hub\b/.test(TERM_WORDS[name]![key]!) }).toEqual({ key, namesLeave: true });
   }
 });

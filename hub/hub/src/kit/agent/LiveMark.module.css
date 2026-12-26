@@ -1,0 +1,67 @@
+/* LiveMark: a run of pixels round a picture's dark plate. Each pixel's box fills the plate less a hairline, so a move by its own
+   size (less the pixel) is the plate's side whatever the picture's size; --live-n is how many pixels of 2 px that side holds,
+   and the steps put every pixel on that grid (set on the pixel: a keyframe does not take a count from a variable). Only
+   transform moves; the run is a constant pace at every size. Kit tokens only. */
+.mark {
+  --live-n: 8;
+  --live-step: var(--dur-1);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.md { --live-n: 10; }
+.lg { --live-n: 14; }
+
+/* Left to right inside, mirrored as a whole on a right-to-left page, as a Bot's mark is. */
+.track {
+  position: absolute;
+  inset: 0;
+  direction: ltr;
+  pointer-events: none;
+}
+
+/* A Bot mark's cut corner: 3 of its 16 units. */
+.mark[data-cut] > .track { clip-path: polygon(0 0, 100% 0, 100% 81.25%, 81.25% 100%, 0 100%); }
+
+.mark:dir(rtl) > .track { transform: scaleX(-1); }
+
+.px {
+  position: absolute;
+  inset: var(--bw);
+  opacity: 0;
+}
+
+/* The highlight itself, as in the logo: the plate under it is dark in both themes. */
+.px::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--sp-half);
+  block-size: var(--sp-half);
+  background: var(--hx-acc);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each pixel starts in its place behind the first one (a delay before now), so the run is whole from its first frame. */
+  .px {
+    opacity: var(--live-o);
+    animation: walk calc(4 * var(--live-n) * var(--live-step)) steps(var(--live-n)) calc((var(--live-i) - 4 * var(--live-n)) * var(--live-step)) infinite;
+  }
+}
+
+/* Performance mode (kit/perf.ts): the plain picture. */
+:root[data-hx-perf] .px {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes walk {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(calc(100% - var(--sp-half)), 0); }
+  50% { transform: translate(calc(100% - var(--sp-half)), calc(100% - var(--sp-half))); }
+  75% { transform: translate(0, calc(100% - var(--sp-half))); }
+  100% { transform: translate(0, 0); }
+}

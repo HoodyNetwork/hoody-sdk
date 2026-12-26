@@ -37,6 +37,11 @@
 //     at least one waiting press is still live, so a press that was left neither prompts nor mints for nobody.
 //   - An ask that rides producer work already running (a Board mount's) brings no mint of its own: no prompt, and it
 //     takes what that work gives. A background ask (no codePrompt) never joins or waits on a press's ask.
+//   - {current: true} (agent-signin.ts renewAgentLogin): only a token of the current permission revision. The producer may
+//     answer with an older one the server still accepts (its mint failed; the answer carries `older`): that is
+//     BOOT_TOKEN_FAILED here, because the ask is for the current rights.
+//   - After a mint that failed or was cancelled the producer holds back for a while and answers with the older token. That is
+//     for asks nobody pressed for: every press says {pressed: true}, and the producer then tries (and asks) again.
 //   - Fixture mode answers FIXTURE_BOOT_TOKEN (not a credential) for a live context.
 import { api, type HubError } from './api';
 import { alive, identity, tokenSession, type Ctx } from './ctx';
@@ -49,7 +54,7 @@ const SCRIPT = '/auth/hub-boot-token.js';
 const LOAD_TIMEOUT_MS = 10_000;
 
 type MintFn = (method: unknown, path: unknown, body: unknown, opts?: { owner?: unknown; bind?: unknown } | null) => Promise<unknown>;
-interface Producer { ensure(uid: string, o?: { mint?: MintFn }): Promise<{ token?: unknown; state?: unknown }> }
+interface Producer { ensure(uid: string, o?: { mint?: MintFn; pressed?: true }): Promise<{ token?: unknown; state?: unknown; older?: unknown }> }
 type BootError = { code: 'STALE' | 'NOT_ALLOWED' | 'BOOT_TOKEN_FAILED' | 'BUSY' | 'CANCELLED' | 'UNAVAILABLE'; stale?: true };
 
 const fail = (code: BootError['code']): BootError => (code === 'STALE' ? { code, stale: true } : { code });
@@ -143,7 +148,7 @@ function load(): Promise<Producer | null> {
 }
 
 // The press-started asks running, by account: what a press joins (see the contract).
-interface Asked { res?: { token?: unknown; state?: unknown }; failed?: true; busy?: true; cancelled: boolean }
+interface Asked { res?: { token?: unknown; state?: unknown; older?: unknown }; failed?: true; busy?: true; cancelled: boolean }
 const presses = new Map<string, { ask: MintAsk; done: Promise<Asked> }>();
 
 // How long a press waits for an older ask of a dead context to settle (the producer's own reads carry no timeout).
@@ -174,7 +179,7 @@ async function pressAsk(p: Producer, ctx: Ctx, uid: string, still: () => boolean
     if (presses.get(uid) === was) break; // never spin on an entry that outlived its ask
   }
   const ask: MintAsk = { ctx, owner: uid, live: true, sends: 0, cancelled: false, stills: new Set([still]) };
-  const done = p.ensure(uid, { mint: mintFor(ask) }).then(
+  const done = p.ensure(uid, { mint: mintFor(ask), pressed: true }).then(
     (res): Asked => ({ res, cancelled: ask.cancelled }),
     (): Asked => ({ failed: true, cancelled: ask.cancelled }),
   ).finally(() => {
@@ -186,7 +191,7 @@ async function pressAsk(p: Producer, ctx: Ctx, uid: string, still: () => boolean
 }
 
 /** The boot token for ctx's account (see the contract). */
-export async function agentBootToken(ctx: Ctx, o?: { codePrompt?: boolean; still?: () => boolean }): Promise<string> {
+export async function agentBootToken(ctx: Ctx, o?: { codePrompt?: boolean; still?: () => boolean; current?: boolean }): Promise<string> {
   if (!alive(ctx) || !ctx.account) throw fail('STALE');
   if (tokenSession()) throw fail('NOT_ALLOWED');
   if (__HUB_FIXTURES__ && fixtureModeActive()) return FIXTURE_BOOT_TOKEN;
@@ -194,7 +199,7 @@ export async function agentBootToken(ctx: Ctx, o?: { codePrompt?: boolean; still
   if (!alive(ctx)) throw fail('STALE');
   if (!p) throw fail('UNAVAILABLE');
   const uid = String(ctx.account);
-  let res: { token?: unknown; state?: unknown };
+  let res: { token?: unknown; state?: unknown; older?: unknown };
   if (o && o.codePrompt) {
     const got = await pressAsk(p, ctx, uid, o.still ?? (() => true));
     // The answer belongs to the account it was asked for: once the context died, it is dropped unseen.
@@ -210,6 +215,7 @@ export async function agentBootToken(ctx: Ctx, o?: { codePrompt?: boolean; still
     }
     if (!alive(ctx)) throw fail('STALE');
   }
+  if (o?.current && res.older === true) throw fail('BOOT_TOKEN_FAILED');
   if ((res.state === 'ok' || res.state === 'degraded') && typeof res.token === 'string' && res.token) return res.token;
   throw fail(res.state === 'skipped' ? 'NOT_ALLOWED' : 'BOOT_TOKEN_FAILED');
 }

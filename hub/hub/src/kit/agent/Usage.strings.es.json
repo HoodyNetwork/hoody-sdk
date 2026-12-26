@@ -35,7 +35,7 @@
   "turn.empty": "No se encontró ninguna solicitud para este turno.",
   "turn.ambiguous": "Se asignaron aquí {{n}} de sus solicitudes solo porque coincide el número de tokens. La solicitud real podría ser otra idéntica.",
   "other.title": "Otros gastos",
-  "other.note": "Solicitudes que no corresponden a ningún turno de arriba: auxiliares que se ejecutaron en segundo plano, respuestas automáticas, compactación y preguntas aparte.",
+  "other.note": "Solicitudes que no corresponden a ningún turno de arriba: ayudantes que se ejecutaron en segundo plano, respuestas automáticas, compactación y preguntas aparte.",
   "req.tokens": "{{input}} de entrada, {{output}} de salida",
   "req.cached": "{{n}} en caché",
   "req.retries.one": "1 reintento",

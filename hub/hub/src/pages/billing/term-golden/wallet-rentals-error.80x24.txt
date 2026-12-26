@@ -8,12 +8,11 @@
  │    Available balance                                                      │█
  │   $0.01                                                                   │█
  │                                                                           │█
- │                                                                           │█
  │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │
- │   Review AI usage Your reservations                                       │
- └───────────────────────────────────────────────────────────────────────────┘
-
+ │   for servers only.                                                       │█
+ │   Review AI usage Your reservations                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
 
  Your servers
 
@@ -21,4 +20,5 @@
  ! Showing the last answer we got. It may be out of date.  Try again
  No answer from the server. Check your connection, then try again.
  ▸ Details
+   Tokyo Workshop                                ● Billing details unavailable
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

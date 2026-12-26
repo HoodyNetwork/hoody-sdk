@@ -5,6 +5,7 @@
 // Each card is named for the semantics tree by `textOf` (a grid row); the cards themselves only draw.
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type * as Web from './CardGrid';
+import { jumpTakes } from '../jumpWait';
 import { Box, isPressKey, usePaneSize, useFocusable, type Focusable } from '../../term/prim';
 import { mergeRefs, useSem } from '../../term/prim/semantics';
 import type { BoxRenderable } from '../../term/prim/otui';
@@ -41,6 +42,8 @@ export function CardGrid<T>({ label, items, keyOf, textOf, renderCard, onPick, f
       if (k.name === 'end') { go(keys.length - 1); return true; }
       if (isPressKey(k)) { const key = keys[at]; if (key !== undefined) onPick(key); return true; }
       const ch = k.sequence;
+      // The letter after a `g` typed on another control is the jump's.
+      if (typeof ch === 'string' && jumpTakes(ch)) return false;
       if (!k.ctrl && !k.meta && typeof ch === 'string' && ch.length === 1 && ch > ' ') {
         // The next card after the cursor whose name starts with the letter (React Aria's type-ahead, one letter).
         for (let n = 1; n <= keys.length; n++) {

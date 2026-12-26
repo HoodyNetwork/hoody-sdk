@@ -1,4 +1,6 @@
 {
+  "live.title": "Status langsung",
+  "live.help": "Frasa singkat tentang apa yang sedang dikerjakan Bot Anda, dan kira-kira berapa lama. Untuk memilih kata-katanya, Hub dapat mengirim judul tugas, nama alatnya, jenis file, jumlah, dan waktu ke model keputusan Hoody, dan tidak pernah mengirim pesan, isi file, perintah, atau alamat Anda.",
   "credit.loading": "Membaca kredit AI…",
   "credit.separate": "AI berbayar menggunakan kredit AI Anda. Mengisi saldo menambah dana dompet Anda secara terpisah.",
   "empty.reading": "Belum ada kuota server untuk ditampilkan.",
@@ -18,7 +20,7 @@
   "credit.button": "Tambah kredit AI",
   "credit.why": "Belum tersedia. Kredit AI sedang direncanakan. Untuk mendapatkan kuota AI lebih besar sekarang, pilih paket server yang lebih besar.",
   "aiu.lane.chat": "Obrolan",
-  "aiu.lane.decisions": "Keputusan cepat",
+  "aiu.lane.decisions": "Judul dan pengecekan cepat",
   "aiu.lane.search": "Pencarian web",
   "aiu.lane.speech": "Ucapan",
   "aiu.lane.transcription": "Transkripsi",

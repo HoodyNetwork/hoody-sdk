@@ -7,6 +7,7 @@ import type { Delegate } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
 import { elapsedOf, type BackgroundWords, type Elapsed, type StateWord, type StepWord, type TaskLine } from '../task.logic';
 import type strings from '../strings.en.json';
+import { reportLine } from './taskReport.pure';
 
 type T = Translate<typeof strings>;
 
@@ -48,7 +49,7 @@ export function taskLineWords(line: TaskLine | null, t: T, now: number): string 
     const summary = plainLine(scrubSecrets(line.summary), 140);
     return line.more > 0 ? t('work.waitingMore', { summary, count: line.more }) : summary;
   }
-  if (line.kind === 'report') return t('work.step.report', { report: plainLine(scrubSecrets(line.report), 140) });
+  if (line.kind === 'report') return t('work.step.report', { report: reportLine(line.report, 140) });
   if (line.kind === 'run') return runWords(line.run);
   return stepWords(line.word, line.since, t, now, line.run);
 }

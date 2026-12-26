@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "一度に送ったメッセージが多すぎます。少し待ってから再送信してください。",
   "textResult.service_unavailable": "現在、Botはこのメッセージを受け付けられません。再送信してください。",
   "textResult.other": "メッセージは送信されませんでした。",
-  "textDropped.access_revoked": "メッセージは送信されませんでした。送信者はこのBotにメッセージを送れなくなった可能性があります。",
+  "textDropped.access_revoked": "メッセージは送信されませんでした。送信者には、このBotにメッセージを送る権限がもうありません。",
   "textDropped.key_conflict": "Botがメッセージを届けられず、送信されませんでした。再送信してください。",
   "textDropped.file_unavailable": "Botがファイルを準備できず、メッセージは送信されませんでした。再送信してください。",
   "textDropped.file_busy": "待機中のメッセージやタスクに添付されすぎているファイルがあるため、メッセージは送信されませんでした。後でもう一度送信してください。",

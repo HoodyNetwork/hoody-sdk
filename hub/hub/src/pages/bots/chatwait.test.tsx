@@ -3,7 +3,7 @@
 // The Bots table's Chat apps cell says "2 groups waiting" and "Telegram privacy on"; the Bot's header offers "2 groups are waiting"
 // (to Chat apps); the Bots badge and Home's "Bots are waiting for you" count such a Bot (core botNeedsYou); a Telegram group the bot
 // cannot read says so on its row. An older agent's summary (no fields) shows none of it.
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { botNeedsYou, botWaiting } from '@core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { channelOf, chatsWaitingOf, privacyOnOf, rowOf } from './data';
@@ -79,7 +79,14 @@ describe('on the page', () => {
   it('the Bot header offers the waiting group and opens Chat apps', async () => {
     await renderPage(page, { state: 'chatsWaiting', path: `/bots?sel=${encodeURIComponent(KEY)}` });
     await userEvent.click(await screen.findByRole('button', { name: GROUPS_2 }));
-    expect(await screen.findByText('Support chat')).toBeInTheDocument();
+    // The waiting groups are the list's first row, with their answer; the app they ask in is the row after it.
+    const asks = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-app-asks]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(within(asks).getByText('Support chat')).toBeInTheDocument();
+    expect(within(asks).getByRole('button', { name: strings['flow.wait.go.requested'] })).toBeInTheDocument();
   });
 
   // The Bot's view can be a refetch behind the pause, so its attention still names a

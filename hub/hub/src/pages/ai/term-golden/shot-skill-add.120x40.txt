@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
+ Computers             │  ▌Skills   Instructions   Memory
+ Files                 │  Skills                                                                         + Add a skill
+ Bots                  │  Know-how for a task, such as filling in a PDF┌──────────────────────────────────────────────┐
+ Email               3 │  Bots’ helpers here, not by the Bot’s own conv│▌    Find one in the Skill Hub                │
+ Domains               │                                               │       Skills other people published. You read│
+ Board                 │  / Search                   State ▾  Where ▾  │       one before you install it.             │
+ Demo                  │                                               │  ↓  Bring over from Claude or Codex          │
+ Vault                 │      Name ↑                                   │       Copies the skills they already keep on │
+                       │  ▾ Needs you · 2                              │       this computer.                         │
+On atlas ▾             │        broken                                 │  ✎  Have one written                         │
+ Programs              │        Its SKILL.md could not be read, so agen│       Starts a new chat with an agent that   │
+ Schedules             │        deploy-check                           │       writes skills with you.                │
+ Scripts               │        Check a deploy before it goes out.     └──────────────────────────────────────────────┘
+ Logs                  │
+ Tunnels               │  ▾ Other skills · 4
+ Notes                 │        pdf-tools                                                  ● Off
+▌AI    Waiting for you │        Fill and read PDF forms.
+ VMs                   │        release-notes                                              ● Another copy is used
+                       │        Write release notes from the merged changes.
+                       │        release-notes                                              ● On
+                       │        The shop’s own release notes.
+                       │        sql-review                                                 ● On
+                       │        Review SQL migrations.
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  1
+ Page shortcuts paused

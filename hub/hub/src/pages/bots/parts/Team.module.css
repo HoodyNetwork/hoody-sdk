@@ -123,6 +123,19 @@
   content: '·';
 }
 
+/* On touch the computer's name is a larger tap area: a grid with the flag and the link in one cell (pane.module.css
+   .reachLink). The separator stands in a column of its own before them. Placed by itself it took a second row: the name
+   stood 11 px above the realm beside it, and the flag was clipped with the separator. */
+@media (pointer: coarse) {
+  .meta > span:has(> a)::before {
+    grid-area: 1 / 1;
+  }
+
+  .meta > span:has(> a) > * {
+    grid-area: 1 / 2;
+  }
+}
+
 /* The sentence takes the space between the mark and the time. The action keeps its width. */
 .foot {
   display: flex;

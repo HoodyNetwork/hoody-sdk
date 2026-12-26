@@ -2,30 +2,30 @@
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │   Skills   Instructions  ▌Memory
  Files                 │  Memory
- Bots                  │  What agents learned while working on atlas. Agents recall it when it
- Email               3 │  fits the task.
- Domains               │
- Board                 │  Memory of
- Demo                  │  (•) Realm Personal  ( ) Global
- Vault                 │  │ i Realm Personal · Choosing this realm's memory host… ·   Use this computer   Hide details
-                       │  │   memory on
+ Bots                  │  What agents learned while working in your projects.
+ Email               3 │  Used by chats and by your Bots' helpers here, not by the Bot's own ⓘ
+ Domains               │  conversation.
+ Board                 │
+ Demo                  │  │ i Realm Personal · Choosing the computer that keeps this realm's       [Use this computer]
+ Vault                 │  │   memory…
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │    ─────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │    Agents remember what they learn in realm Personal                                [■ on ]
- Logs                  │    Turns memory on or off for every agent in realm Personal on atlas. What is
- Tunnels               │    stored stays.
+ Programs              │  Agents remember what they learn                                                      [■ on ]
+ Schedules             │  Applies to every agent in realm Personal on atlas. Turning it off deletes nothing.
+ Scripts               │
+ Logs                  │  Memory of ⓘ                                                   (•) Realm Personal  ( ) Global
+ Tunnels               │
  Notes                 │
 ▌AI    Waiting for you │
- VMs                   │
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  ▾ Details
                        │
-                       │    Memory hosts
-                       │    State      Choosing a memory host             Computers  atlas · this computer
+                       │    Where it is kept
+                       │    State      Choosing the computer that keeps it
+                       │    Computers  atlas · this computer
                        │
-                       │
-                       │  ✗ Memory for realm Personal can't be read right now
-Account                │    Try again in a moment. Nothing was changed.
- Plans & Billing       │    [Try again]
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

@@ -238,7 +238,6 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'SrOnly', // words for a screen reader, with no space on the screen; it draws nothing
   'ArrangementProvider', // a context: hands a theme's page arrangements to the pages under it; it draws only its children
   'ThemeLayoutContext', // a context object (a theme's layout for the pages under it); it draws nothing
-  'WidgetFootprint', // a context object (the size a Home card is drawn at); it draws nothing
   'Composed', // draws only the page's own blocks, in the arrangement in force (with no theme, the page's own layout); no parts of its own (kit/layouts/composed/*.test.tsx)
   'ToolbarScope', // a plain div that sets the 32 toolbar tokens for what it wraps; it draws nothing of its own
   'SendQueue', // a class (Talk's capture frame queue, lazy chunk); it draws nothing
@@ -247,6 +246,12 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'PageBlock', // on the web it is its children (the page's CSS sets the gap); the terminal adds one blank row under them (layouts/PageBlock.term.tsx)
   'GateAllowAll', // a context: the host's "allow everything" ask that GateCard offers when set; it draws nothing
   'GateComputer', // a context: the computer that GateCard names in its heading when set; it draws nothing
+  'GateAsker', // a context: who asks on the card below it (a Bot's task), which GateCard names in its heading when set; it draws nothing
+  'GatePlace', // a context: where the card below it stands (its place in the row, the ask to go to it), read by GateCard; it draws nothing
+  'GateDrafts', // a context: the host's store of what a person wrote on waiting cards and did not send; it draws nothing
+  'GateDraftKey', // a context: the request the card below stands for in that store; it draws nothing
+  'SourceGate', // draws only GateCard, joined to its conversation's source; no parts of its own (kit/agent/SessionView.test.tsx, pages/bots/asks.pane.test.tsx)
   'DropArea', // a plain div that takes drops for what it wraps (data/drag.tsx); it draws only the drag's outline and hint
-  'ThemeDesignerEntry', // draws nothing while __HUB_DESIGNER__ is off (every build today); its panel gets a gallery specimen when the flag turns on
+  'OwnLook', // a plain box that sets a theme's colours for what it wraps; it draws nothing of its own
+  'NavGuard', // holds Back and a way out for the drawer's own step that is open; it draws nothing
 ];

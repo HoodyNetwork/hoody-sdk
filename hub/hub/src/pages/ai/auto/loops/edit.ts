@@ -27,8 +27,11 @@
 //     (paused, running, running again, gone); it is then told as what the list shows,
 //     never as this request's answer. A lost run now or end time is never settled from a read (a run count or an end
 //     time cannot say which request moved it): Check again shows the loop as it is now, and it stays
-//     unknown until the person stops tracking it.
+//     unknown until the person stops tracking it. A run now or a new loop still open outlives its store (kept.ts
+//     keepOpenSend): after a realm switch and back the new store starts from it, so neither is offered a second time. The new
+//     loop of a Replace is kept the same way, for New loop in that chat.
 import { agent, alive, api, capture, defineRoute, errorInfo, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route } from '@core';
+import { dropOpenSend, keepOpenSend, openSendKey, openSendOf, type OpenSend } from '../kept';
 
 // The chat's own listing is core's (agent.sessionRoutes.loops, read whole with limit 0); the changes are this page's.
 export const editRoutes = {
@@ -114,6 +117,8 @@ export interface Refusal {
   error?: unknown;
 }
 export type Settled = { ok: true; body: unknown } | { ok: false; err: Refusal };
+/** No answer that says what came of a change. */
+const isLost = (r: Settled): boolean => !r.ok && (r.err.kind === 'pending' || r.err.kind === 'stale');
 
 type Rec = Record<string, unknown>;
 const rec = (x: unknown): Rec | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Rec) : null);
@@ -254,9 +259,8 @@ export function identOf(a: Action, loopId: string | null, items: readonly Rec[])
   const loop = loopId ? items.find((l) => str(l.id) === loopId) : undefined;
   const state = str(loop?.state);
   if (!loop || !actionsFor(state).includes(a)) return null;
-  // Replace too: its new loop starts from the limits the row showed, so a limit set or changed
-  // meanwhile must not be deleted with the old loop and silently dropped from the new one.
-  if (a === 'restart' || a === 'replace') return `loop\n${loopId}\n${a}\n${limitsOf(loop)}`;
+  if (a === 'restart') return `loop\n${loopId}\n${a}\n${limitsOf(loop)}`;
+  if (a === 'replace') return `loop\n${loopId}\n${a}\n${boundsOf(loop)}`;
   return `loop\n${loopId}\n${a}${a === 'extend' && state === 'expired' ? '\nstarts' : ''}`;
 }
 
@@ -265,9 +269,16 @@ export function limitsOf(l: { max_cost_usd?: unknown; max_wall_ms?: unknown }): 
   return `${num(l.max_cost_usd)}\n${num(l.max_wall_ms)}`;
 }
 
+/** What bounds a loop as one key: its limits and whether it has an end time. A Replace is bound to it: its new loop starts
+ *  from what the row showed (draftOf), so a limit or an end set meanwhile must not go with the old loop and be missing in
+ *  the new one, which would spend on. */
+export function boundsOf(l: { max_cost_usd?: unknown; max_wall_ms?: unknown; expires_at?: unknown }): string {
+  return `${limitsOf(l)}\n${str(l.expires_at) === '' ? 'noEnd' : 'ends'}`;
+}
+
 /** Whether a read identity means what the confirm was opened for: `pid` is the meaning taken from the row the person
- *  saw ('starts' for an end time on an expired loop, the limits for a start again (limitsOf), else ''). A read that
- *  disagrees is never adopted. */
+ *  saw ('starts' for an end time on an expired loop, the limits for a start again (limitsOf), what bounds the loop for a
+ *  replace (boundsOf), else ''). A read that disagrees is never adopted. */
 export function agrees(a: Action, pid: string, ident: string): boolean {
   if (a === 'restart' || a === 'replace') return ident.endsWith(`\n${a}\n${pid}`);
   return ident.endsWith('\nstarts') === (a === 'extend' && pid === 'starts');
@@ -437,10 +448,33 @@ export interface ChangeStore {
   readonly ctx: Ctx;
 }
 
-/** The change store of loop `loopId` (null: a new loop) in chat `sid`. */
-export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx?: Ctx; now?: () => number }): ChangeStore {
+const RUN_NOW = { action: 'runNow' } as const;
+const NEW_LOOP = { action: 'replace', step: 'create' } as const;
+/** The id of the loop a create made; '' when its answer names none. */
+const newIdOf = (r: Settled): string => (r.ok ? str(rec(rec(r.body)?.loop)?.id) : '');
+/** An answer to a create that does not say whether a loop was made. */
+const noNewLoop = (r: Settled): boolean => (r.ok ? newIdOf(r) === '' : isLost(r));
+/** A create still open, with what Check again needs to find its loop. */
+interface OpenCreate extends OpenSend<Settled> { body: NewLoopBody; intervalMs: number; sentAt: number }
+
+/** The name a chat's new loop is kept under while nobody knows whether it was made: one sent from New loop, or by a Replace
+ *  (the row that began on is gone once its delete is proven, so New loop is where it is found again). */
+export const newLoopKey = (realm: string, sid: string): string => `new\n${realm}/${sid}`;
+
+/** The change store of loop `loopId` (null: a new loop) in chat `sid`. `key`: the loop's realm, chat and id (LoopRow.key), under
+ *  which a run now still open is found again by the store that replaces this one. `newKey` (newLoopKey): the chat's, under which
+ *  a new loop still open is found again by the store of the next new loop in that chat, which then sends nothing. */
+export function createChangeStore(o: { api: LoopsApi; loopId: string | null; key?: string; newKey?: string; ctx?: Ctx; now?: () => number }): ChangeStore {
   const ctx = o.ctx ?? capture();
   const now = o.now ?? Date.now;
+  const runAt = o.key === undefined ? null : openSendKey(ctx, o.key);
+  const newAt = o.newKey === undefined ? null : openSendKey(ctx, o.newKey);
+  /** The create this store tracks under `newAt`, sent by itself or taken over. */
+  let openNew: OpenCreate | null = null;
+  const dropNew = () => {
+    if (newAt !== null && openNew !== null) dropOpenSend(newAt, openNew);
+    openNew = null;
+  };
   let v: ChangeView = IDLE;
   let loopId = o.loopId;
   let intent: Intent | null = null;
@@ -472,6 +506,27 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
     else if (r.err.kind === 'pending') set({ phase: 'unsure', refusal: r.err });
     else set({ phase: 'refused', refusal: r.err });
   };
+  /** What came of a run now or a new loop (`is`), told to the store that tracks it: this one's own, or one sent by the store it
+   *  replaced. An answer that proves nothing says nothing new of one already shown as unknown. */
+  const hearing = (is: Partial<ChangeView>): OpenSend<Settled>['hear'] => {
+    const g = gen;
+    return (r) => {
+      const lost = is.step === 'create' ? noNewLoop(r) : isLost(r);
+      if (g !== gen || (v.phase === 'unsure' && lost)) return;
+      gen++;
+      v = { ...IDLE, ...is };
+      // A 2xx the Hub cannot read names no loop: it may have been made, so it is checked like a lost answer.
+      if (is.step === 'create' && r.ok && lost) return set({ phase: 'unsure' });
+      settle(r, is.step === 'create' ? { newId: newIdOf(r) || null } : {});
+    };
+  };
+  const sendRun = async (id: string) => {
+    const sent: OpenSend<Settled> = { hear: hearing(RUN_NOW) };
+    if (runAt !== null) keepOpenSend(runAt, sent);
+    const r = await o.api.runNow(id);
+    if (runAt !== null && !isLost(r)) dropOpenSend(runAt, sent);
+    sent.hear(r);
+  };
   const readBack = async (g: number) => {
     const l = await o.api.list();
     if (g !== gen) return;
@@ -481,16 +536,39 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
   };
   const createNew = async () => {
     if (!pendingNew) return;
-    const g = ++gen;
+    gen++;
     set({ phase: 'running', step: 'create', refusal: null, observed: null, candidates: [], awaitingCreate: false });
     sentAt = now();
+    const sent: OpenCreate = { ...pendingNew, sentAt, hear: hearing({ ...NEW_LOOP, hadOld: v.hadOld }) };
+    // One the chat still waits for keeps its place: this one's own answer must not let go of it.
+    if (newAt !== null && openSendOf<Settled>(newAt) === undefined) {
+      openNew = sent;
+      keepOpenSend(newAt, sent);
+    }
     const r = await o.api.create(pendingNew.body);
-    if (g !== gen) return;
-    const id = r.ok ? str(rec(rec(r.body)?.loop)?.id) : '';
-    // A 2xx the Hub cannot read names no loop: it may have been made, so it is checked like a lost answer.
-    if (r.ok && !id) return set({ phase: 'unsure', refusal: null });
-    settle(r, { newId: id || null });
+    if (newAt !== null && !noNewLoop(r)) dropOpenSend(newAt, sent);
+    sent.hear(r);
   };
+  const openRun = runAt === null ? undefined : openSendOf<Settled>(runAt);
+  if (openRun) {
+    openRun.hear = hearing(RUN_NOW);
+    v = { ...IDLE, ...RUN_NOW, phase: 'unsure' };
+  }
+  // Only a new loop's store takes over a create: a loop's own changes go on beside one that is open in its chat.
+  const takeOver = (): boolean => {
+    const open = newAt === null || o.loopId !== null ? undefined : (openSendOf<Settled>(newAt) as OpenCreate | undefined);
+    if (!open) return false;
+    openNew = open;
+    pendingNew = { body: open.body, intervalMs: open.intervalMs };
+    sentAt = open.sentAt;
+    // A Replace that sent it may still be on the page: its answer is told there too.
+    const there = open.hear;
+    const here = hearing(NEW_LOOP);
+    open.hear = (r) => { there(r); here(r); };
+    v = { ...IDLE, ...NEW_LOOP, phase: 'unsure' };
+    return true;
+  };
+  takeOver();
   return {
     ctx,
     view: () => v,
@@ -513,8 +591,9 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
       const read = await still(a, expect, g);
       if (!read) return;
       sentAt = now();
+      if (a === 'runNow') return sendRun(loopId);
       const guard = guarded && intent ? guardOf(intent, read) : undefined;
-      const r = a === 'delete' ? await o.api.remove(loopId) : a === 'runNow' ? await o.api.runNow(loopId) : await o.api.update(loopId, intent!, guard);
+      const r = a === 'delete' ? await o.api.remove(loopId) : await o.api.update(loopId, intent!, guard);
       if (g !== gen) return;
       if (a === 'delete' && r.ok) loopId = null;
       // The agent answers a start again with no state ({status: ok}, also when the loop was no longer stopped and only its
@@ -526,6 +605,8 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
     },
     replace: async (body, intervalMs, expect = null) => {
       if (busy()) return;
+      // One sent since this store was made (a Replace of a loop of the chat was still stopping the old one): told, not sent beside it.
+      if (takeOver()) return set({});
       pendingNew = { body, intervalMs };
       if (!loopId) {
         set({ ...IDLE, action: 'replace' });
@@ -574,6 +655,7 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
     },
     pick: (id) => {
       if (v.phase !== 'unsure' || v.reading || !v.candidates.some((c) => str(c.id) === id)) return;
+      dropNew();
       gen++;
       set({ phase: 'done', newId: id, candidates: [], observed: null, refusal: null });
     },
@@ -581,6 +663,8 @@ export function createChangeStore(o: { api: LoopsApi; loopId: string | null; ctx
     // retried replace deletes first again.
     forget: () => {
       if (v.phase !== 'unsure' && !v.awaitingCreate) return;
+      if (runAt !== null && v.action === 'runNow') dropOpenSend(runAt);
+      if (v.step === 'create') dropNew();
       gen++;
       set(IDLE);
     },

@@ -23,5 +23,6 @@
   "tm.wholeCheckDesc": "Veja se a ramificação anterior deste chat foi criada.",
   "tm.hoody": "Continuar na Hoody",
   "tm.hoodyDesc": "Ramifica esta conversa em um novo chat com um modelo da Hoody. Este chat fica como está.",
-  "tm.hoodyUsed": "O plano deste chat se esgotou por enquanto. Ramifique a conversa em um novo chat com um modelo da Hoody. Este chat fica como está."
+  "tm.hoodyUsed": "O plano deste chat se esgotou por enquanto. Ramifique a conversa em um novo chat com um modelo da Hoody. Este chat fica como está.",
+  "tm.hoodyUsedUntil": "O plano deste chat está esgotado até {{time}}. Você pode continuar em uma cópia dele com um modelo da Hoody."
 }

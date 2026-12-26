@@ -12,7 +12,7 @@ import { SettingsPage, type SettingsSection } from './Layouts';
 
 const sections: SettingsSection[] = [
   { id: 'profile', title: 'Profile', content: <p>p</p> },
-  { id: 'password', title: 'Password', content: <p>pw</p> },
+  { id: 'password', title: 'Password', content: <p>pw</p>, more: [{ id: 'passkeys', content: <p>keys</p> }] },
   { id: 'agent', title: 'Agent sign-in', also: ['device-code', 'gone'], content: <SubSection id="device-code" title="Device code">c</SubSection> },
 ];
 
@@ -63,6 +63,19 @@ describe('SettingsPage ?section= landing', () => {
     await act(async () => void (await router.navigate({ to: '/', search: { section: 'gone' } })));
     expect(landings()).toBe(2);
     expect(current()).toHaveTextContent('Agent sign-in');
+  });
+
+  it('further lines of a card (`more`) stand after its content, have no rail entry, and a link to them opens the card there', async () => {
+    const sub = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    await open('/?section=passkeys');
+    expect(landings()).toBe(1);
+    expect(current()).toHaveTextContent('Password');
+    const lines = document.querySelector('[data-section="password"] [data-place="passkeys"]')!;
+    expect(lines).toHaveTextContent('keys');
+    expect(screen.getByText('pw').compareDocumentPosition(lines) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('[data-nav="passkeys"]')).toBeNull();
+    // It landed on the lines themselves, not on the card's top.
+    expect(sub.mock.contexts).toContain(lines);
   });
 
   it('lands again when the param moves to another section while the page stays mounted', async () => {

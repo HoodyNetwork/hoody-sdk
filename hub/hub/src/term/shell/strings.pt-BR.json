@@ -46,6 +46,7 @@
   "loading": "Carregando…",
   "notFound": "Não há página neste endereço.",
   "leave.intro": "Sair do Hub agora?",
+  "leave.botDraft": "O que você escreveu na caixa de mensagem de um Bot não será mantido.",
   "leave.confirm": "Sair mesmo assim",
   "leave.body_one": "{{count}} envio ou alteração ainda está em andamento neste Hub. Se você sair, a operação será interrompida, mas pode já ter sido aplicada. Verifique depois.",
   "leave.body_many": "{{count}} de envios ou alterações ainda estão em andamento neste Hub. Se você sair, as operações serão interrompidas, mas cada uma pode já ter sido aplicada. Verifique depois.",

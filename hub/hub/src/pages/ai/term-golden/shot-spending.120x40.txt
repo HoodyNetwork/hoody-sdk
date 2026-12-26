@@ -5,36 +5,36 @@
  Bots                  │  Models & keys                                                           + Connect an account
  Email               3 │  atlas uses Hoody Free for everything.
  Domains               │
- Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  Demo                  │  ──────────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────
- Vault                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
-                       │  What each model has cost, as this computer recorded it.
-On atlas ▾             │  (•) 7 days  ( ) 30 days  ( ) All time
- Programs              │
- Schedules             │  / Search                                                            5 models  [↻ Refresh]
- Scripts               │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
+ Vault                 │  Live status                                                                      [■ on ]
+                       │  Short phrases about what your Bots are doing, and about how long it takes. To
+On atlas ▾             │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Programs              │  tool names, the kinds of files, counts and times, and never your messages, file
+ Schedules             │  contents, commands or addresses.
+ Scripts               │
  Logs                  │
- Tunnels               │      Model                Provider             Calls      Success          Recorded cost
- Notes                 │      Hoody Free           Hoody AI               412          99%       No cost recorded
-▌AI    Waiting for you │      GPT-5                OpenAI                  63          97%                  $4.82
- VMs                   │      GPT-5 mini           OpenAI                 130         100%            Under $0.01
+ Tunnels               │
+ Notes                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+▌AI    Waiting for you │  What each model has cost, as this computer recorded it.
+ VMs                   │  (•) 7 days  ( ) 30 days  ( ) All time
                        │
-                       │  ▾ Other models · 2
-                       │      gpt-4-turbo          OpenAI                   3          66%                  $0.11
-                       │      gpt-3.5-turbo        OpenAI                   9         100%       No cost recorded
+                       │  / Search                                                            5 models  [↻ Refresh]
+                       │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
                        │
-                       │
-Account                │  ── Advanced ─────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │  ▸ Show advanced
- Referrals             │                                                                                           ▄
- Keys and tokens       │                                                                                           █
- API                   │                                                                                           █
- Notifications      26 │  Questions                                                                                █
- Account               │  ▸ What changes when I pick a default model?                                              █
-                       │  ▸ Where is my key kept, and can I see it again?                                          █
- + Rent servers        │  ▸ Can I use my own Claude plan?                                                          █
- Guide                 │  ▸ What is an agent, and what does its tool list do?                                      █
- Support             2 │  ▸ What is the difference between turning a skill on and trusting it?
-                       │  ▸ What do instructions and memory add to my agents?
-hub.example.test       │  ▸ What are loops, TODOs and workflows?
+                       │      Model                   Provider             Calls      Success       Recorded cost
+                       │      Hoody Free              Hoody AI               412          99%    No cost recorded
+Account                │      GPT-5                   OpenAI                  63          97%               $4.82
+ Plans & Billing       │      GPT-5 mini              OpenAI                 130         100%         Under $0.01
+ Referrals             │
+ Keys and tokens       │  ▾ Other models · 2
+ API                   │      gpt-4-turbo             OpenAI                   3          66%               $0.11
+ Notifications      26 │      gpt-3.5-turbo           OpenAI                   9         100%    No cost recorded  █
+ Account               │                                                                                           █
+                       │                                                                                           █
+ + Rent servers        │  ── ▸ Advanced ───────────────────────────────────────────────────────────────────────────█
+ Guide                 │                                                                                           █
+ Support             2 │                                                                                           █
+                       │                                                                                           █
+hub.example.test       │  ▸ Questions  2                                                                           █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

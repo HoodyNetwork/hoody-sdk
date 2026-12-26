@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   New chat
+ Computers             │  ▌  Chats     Agents     Automations     Knowledge     Settings
+ Files                 │  / Search                   Filters ▾        (•) This computer  ( ) All computers  [↻ Refresh]
+ Bots                  │
+ Email               3 │
+ Domains               │  ✗ Chats
+ Board                 │    This computer can't reach Hoody right now. Try again in a moment.
+ Demo                  │    [Try again]
+ Vault                 │    ▸ Details
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ───────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │  atlas · Personal                                                                [AI settings]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

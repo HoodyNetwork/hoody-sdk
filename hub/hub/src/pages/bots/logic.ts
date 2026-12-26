@@ -3,7 +3,7 @@
 import type { BotRow, BotStatus, BotView, Delegate, Lead, LeadBackend, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, AddressState, KeyStatus, LinkAddress, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, ParallelMode, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
 import type { MicReason, RealmColor } from '@kit';
 import { cleanAgentText, scrubSecrets } from '@kit';
-import { computerHandle } from '@core';
+import { computerHandle, plan } from '@core';
 import { links as guideLinks } from '../guide/links';
 import strings from './strings.en.json';
 
@@ -123,10 +123,10 @@ export function labelProblem(s: string): LabelProblem {
   return LABEL_RE.test(s) ? null : 'invalid';
 }
 
-/** What the address will look like before it exists. An empty label shows the generated one. */
+/** What the address will look like before it exists. An empty label shows the generated one; '' when neither is known. */
 export function previewUrl(label: string, zone: string, suggested: string): string {
   const l = label === '' ? suggested : label;
-  return zone === '' ? '' : `https://${l}.${zone}`;
+  return zone === '' || l === '' ? '' : `https://${l}.${zone}`;
 }
 
 /** The model a New Bot starts on: Hoody's own, never a third party's. */
@@ -447,10 +447,11 @@ export function activityBotName(bot: { name: string }): string {
 const HIDDEN = '[hidden]';
 
 /** A user's or the Bot's message for the kit Prose: control characters, escape sequences and bidi overrides dropped, newlines
- *  kept, secrets hidden, bounded. It is scrubbed before it is cleaned, since cleaning can glue a key to the word before it; the
+ *  kept, secrets hidden. A message is whole, however long; only a caller that names `max` (an approval's summary) gets a bounded
+ *  text. It is scrubbed before it is cleaned, since cleaning can glue a key to the word before it; the
  *  scrub reads the text as the cleaner shows it, so nothing it cleans can show a key. The bound never cuts through a hidden marker or a surrogate pair. Prose draws it as React text, never
  *  as HTML, and checks each link address after the browser normalises it. */
-export function messageText(s: unknown, max = 4000): string {
+export function messageText(s: unknown, max = Infinity): string {
   const text = cleanAgentText(typeof s === 'string' ? scrubSecrets(s) : s).text;
   if (text.length <= max) return text;
   const mark = text.lastIndexOf(HIDDEN, max - 1);
@@ -537,21 +538,24 @@ export function botTint(seed: string): RealmColor {
   return TINTS[(h >>> 0) % TINTS.length] as RealmColor;
 }
 
-/** A Bot that waits on the person: a question or approval, a pause at its limit, or groups asking to be let in. A Bot
- *  another program serves has no actions here, so it never counts. */
+/** A Bot that waits on the person: a question or approval (its own or one of its tasks', data.ts rowOf), a pause at its
+ *  limit, or groups asking to be let in. A Bot another program serves has no actions here, so it never counts. The side bar
+ *  and Home count by the same rule (core botNeedsYou). */
 export function needsYou(r: Pick<BotRow, 'status' | 'chatsWaiting' | 'locked'>): boolean {
   return !r.locked && (r.status === 'waiting' || r.status === 'paused' || r.chatsWaiting > 0);
 }
 
 /** The counts of the summary above the list. `suspended`: the Bots paused after a sign-in change, which the computers
- *  report as a number (they are not rows). */
-export function listSummary(rows: readonly BotRow[], suspended: number): { bots: number; computers: number; working: number; needs: number; suspended: number; inChat: number } {
+ *  report as a number (they are not rows). `tasksUntold`: tasks working or waiting on the person whose agent does not say which
+ *  (it does not count the waiting ones): while there are any, "nothing waits" is not known. */
+export function listSummary(rows: readonly BotRow[], suspended: number): { bots: number; computers: number; working: number; needs: number; tasksUntold: number; suspended: number; inChat: number } {
   return {
     // The Bots paused after a sign-in change are Bots too: without them "Need you" could count more Bots than "Bots".
     bots: rows.length + suspended,
     computers: new Set(rows.map((r) => r.computerId)).size,
     working: rows.filter((r) => r.status === 'working').length,
     needs: rows.filter(needsYou).length,
+    tasksUntold: rows.reduce((n, r) => n + (r.locked || r.tasksWaiting !== undefined ? 0 : (r.tasksBusy ?? 0)), 0),
     suspended,
     inChat: rows.filter((r) => r.chatApps.length > 0).length,
   };
@@ -626,8 +630,10 @@ export function withOlder<P extends { rows: readonly { seq: number }[]; hasOlder
   return { ...page, rows, hasOlder: older.hasOlder };
 }
 
-export type GateState = 'idle' | 'running' | 'pending' | 'decided' | 'elsewhere' | 'failed';
-const GATE_ELSEWHERE = new Set(['gate_already_resolved', 'gate_already_answered', 'gate_cancelled']);
+export type GateState = 'idle' | 'running' | 'pending' | 'decided' | 'elsewhere' | 'notUsed' | 'failed';
+/** The refusal of an answer whose question took another one before, from another window or the same person's earlier one. */
+export const ANSWER_NOT_USED = 'gate_already_answered';
+const GATE_ELSEWHERE = new Set(['gate_already_resolved', 'gate_cancelled']);
 
 /**
  * What the gate card shows. A lock still held for an unknown answer shows on any gate (nothing is sent
@@ -642,6 +648,7 @@ export function gateStateOf(outcome: string, code: string | undefined, mine: boo
   if (outcome === 'done') return 'decided';
   if (outcome === 'failed' || outcome === 'not_sent' || outcome === 'stale') {
     if (code === 'gate_decision_pending') return 'pending';
+    if (code === ANSWER_NOT_USED) return 'notUsed';
     if (code && GATE_ELSEWHERE.has(code)) return 'elsewhere';
     return 'failed';
   }
@@ -680,6 +687,19 @@ export type AddressKind = 'chat' | 'openai' | 'anthropic' | 'mcp' | 'skill';
 /** The connect examples each address carries in its "How to use it" drawer: the curl call goes to the OpenAI-compatible
  *  address (/v1/chat/completions); the chat page and the skill file are opened, not called from code. */
 export const DOOR_EXAMPLES: Readonly<Record<AddressKind, readonly SnippetKind[]>> = { chat: [], openai: ['curl', 'openai'], anthropic: ['anthropic'], mcp: ['mcp'], skill: [] };
+
+/** The sentence for each reason the server switches a link off for; any other word reads the general one. */
+const LINK_OFF_WORDS = { suspended: 'link.off.suspended', host_off: 'link.off.host', global_off: 'link.off.global' } as const;
+type LinkOffWords = (typeof LINK_OFF_WORDS)[keyof typeof LINK_OFF_WORDS];
+const isOffReason = (r: string): r is keyof typeof LINK_OFF_WORDS => Object.hasOwn(LINK_OFF_WORDS, r);
+
+/** What the band over the link says. The server names its reason by a word of its own, so the page has the sentence for it. The
+ *  owner's own switch needs none (the card says "Link off"), and a frozen link's reason is a person's text, shown in the card. */
+export function linkBand(link: { status: string; statusReason: string | null }): 'link.unknownStatus' | 'link.door.off' | LinkOffWords | null {
+  if (link.status === 'unknown') return 'link.unknownStatus';
+  if (!link.statusReason || link.statusReason === 'owner_disabled' || link.status === 'frozen') return null;
+  return isOffReason(link.statusReason) ? LINK_OFF_WORDS[link.statusReason] : 'link.door.off';
+}
 
 /** Every address a link answers on. Only the chat page and the skill file are pages a person opens; the rest are copied into a client. */
 export function linkAddresses(url: string): Array<{ id: AddressKind; value: string; open?: string }> {
@@ -738,6 +758,20 @@ export function senderWho(who: string): { key: boolean; name: string } {
 
 type Translate = (key: string, params?: Record<string, string>) => string;
 type Sender = { via: string; who: string } | null;
+
+/** Whether the owner wrote or spoke a message here: no sender, or one without a name from the terminal app or by voice (the agent
+ *  names the key of anyone else who speaks, `key:<name>`). Every other door is another sender, also one without a name. */
+export function isOwnerSender(sender: Sender): boolean {
+  return sender === null || (sender.who === '' && (sender.via === '' || sender.via === 'tui' || sender.via === 'voice'));
+}
+
+/** Where the owner speaks to a Bot: the Hub and the terminal, a live call, a recording sent. A program's clip and a phone call come in
+ *  by voice without a name too, and so may a door this Hub does not know: another sender's. */
+const OWNER_VOICE: readonly VoiceOrigin[] = ['ws', 'realtime', 'rest'];
+/** isOwnerSender for a row of the thread, which also says where a spoken message came in. */
+function isOwnerRow(r: { sender?: Sender; voice?: LogVoice | null }): boolean {
+  return isOwnerSender(r.sender ?? null) && (!r.voice || OWNER_VOICE.includes(r.voice.origin));
+}
 
 function senderText(t: Translate, sender: Sender, doorText?: string): string {
   const door = doorOf(sender?.via ?? '');
@@ -798,13 +832,35 @@ export interface WorkersForm {
   effort: WorkerEffort;
   /** The delegated agent delegated helpers run with: absent for Claude Code, 'antigravity' for Antigravity. */
   agent?: 'antigravity';
-  /** The Antigravity model box holds typed text the agent would refuse (HelperModels ClaudeHelpers): Save waits until it is
-   *  corrected or cleared, so a save never goes out with a model other than the one the box shows. Never sent. */
-  modelEntryBad?: true;
   /** Helpers inside a task (Workers.parallel): drawn and sent only when the Bot read carries the setting. '' and null are unset. */
   pMode: ParallelMode;
   pMax: number | null;
+  /** The helpers follow the Bot's own model (Workers.follows): nothing is set for them, so the fields above are what they run on
+   *  now and are not sent. Absent where the agent does not say it. */
+  follow?: boolean;
 }
+
+type WorkerPatch = Pick<SettingsPatch, 'worker_backend' | 'allowed_worker_backends' | 'worker_delegated_agent' | 'worker_delegated_model' | 'worker_model' | 'worker_thinking' | 'worker_delegated_effort' | 'parallel_helpers' | 'max_parallel_helpers' | 'routing'>;
+
+/** The one write that takes every choice for the helpers away, so they follow the Bot (routing counts as a choice). */
+export const FOLLOW_BOT: Readonly<WorkerPatch> = {
+  worker_backend: null, allowed_worker_backends: null, worker_delegated_agent: null, worker_delegated_model: null, worker_delegated_effort: null, worker_model: null, worker_thinking: null, routing: { mode: 'off' },
+};
+
+/** What makes the helpers run on one model, a plan's or an ordinary one: that model and nothing else they may be given. */
+export function helperFieldsOf(spec: string): { worker_backend: WorkerBackend; allowed_worker_backends: WorkerBackend[]; worker_delegated_agent?: string; worker_delegated_model?: string; worker_model?: string } {
+  const to = plan.leadOfSpec(spec);
+  if (to.backend !== 'acp') return { worker_backend: 'llm', allowed_worker_backends: ['llm'], ...(spec !== '' ? { worker_model: spec } : {}) };
+  const model = to.model.trim();
+  return { worker_backend: 'acp', allowed_worker_backends: ['acp'], worker_delegated_agent: to.agent ?? 'claude', ...(model !== '' ? { worker_delegated_model: model } : {}) };
+}
+
+/** The model new helpers run on, as one spec, from what the view says of them; '' where it names none. */
+export const helpersSpec = (w: Workers): string =>
+  plan.specOfLead({ backend: w.backend, model: w.model, ...(w.agent === 'antigravity' ? { agent: 'antigravity' as const } : {}) }, w.options?.model ?? '');
+
+/** A combined model answers for the Bot alone: the agent never hands it on to helpers, so they cannot follow it. */
+export const isCombined = (spec: string): boolean => spec.startsWith('fusion/');
 
 /** The delegated agent a held policy names ('' and anything but Antigravity read as Claude Code, the agent's own default). */
 export const workerAgentOf = (agent: string): 'claude' | 'antigravity' => (agent === 'antigravity' ? 'antigravity' : 'claude');
@@ -831,11 +887,55 @@ export function workersFormOf(w: Workers): WorkersForm {
     llm: w.allowed.includes('llm'), acp: w.allowed.includes('acp'), backend: w.backend, model: w.model, hModel: o.model, hThinking: o.thinking, effort: o.effort,
     pMode: w.parallel?.mode ?? '', pMax: w.parallel?.max ?? null,
     ...(workerAgentOf(w.agent) === 'antigravity' ? { agent: 'antigravity' as const } : {}),
+    ...(w.follows !== undefined ? { follow: w.follows } : {}),
   };
 }
 
 /** The backends a form allows, in the agent's order. */
 export const workersAllowed = (f: Pick<WorkersForm, 'llm' | 'acp'>): WorkerBackend[] => [...(f.llm ? (['llm'] as const) : []), ...(f.acp ? (['acp'] as const) : [])];
+
+/** The model a form's helpers run on, as one spec ('' = the AI page's default): what their list shows. */
+export const helpersMain = (f: WorkersForm): string =>
+  plan.specOfLead({ backend: workersBackend(f), model: f.model, ...(f.agent === 'antigravity' ? { agent: 'antigravity' as const } : {}) }, f.hModel);
+
+/** The other model the Bot may hand a task to: a plan's beside an ordinary one, or the other way round. Null: only the one above. */
+export function helpersSecond(f: WorkersForm): string | null {
+  if (!f.llm || !f.acp) return null;
+  return workersBackend(f) === 'acp' ? f.hModel : helpersMain({ ...f, backend: 'acp' });
+}
+
+/** The delegated half of a form set to a plan's model: another agent or model starts on its own default effort. */
+function onPlan(f: WorkersForm, spec: string): Pick<WorkersForm, 'model' | 'effort' | 'agent'> {
+  const to = plan.leadOfSpec(spec);
+  const same = (to.agent === 'antigravity') === (f.agent === 'antigravity') && to.model.trim() === f.model.trim();
+  return { model: to.model.trim(), effort: same ? f.effort : '', agent: to.agent };
+}
+
+/** A form without the keys that are absent when unset, so it compares with the one the Bot's read gives. */
+function tidy(f: WorkersForm): WorkersForm {
+  const out = { ...f };
+  if (out.agent === undefined) delete out.agent;
+  return out;
+}
+
+/**
+ * A model picked for the helpers, a plan's or an ordinary one: it is theirs, with nothing else to allow (as in New Bot, helperFieldsOf).
+ * A second model stays while the pick is of the same kind as the one it replaces; a pick of the second one's own kind takes its place.
+ */
+export function helpersPick(f: WorkersForm, spec: string): WorkersForm {
+  const acp = plan.leadOfSpec(spec).backend === 'acp';
+  const both = f.llm && f.acp && (workersBackend(f) === 'acp') === acp;
+  const own: WorkersForm = { ...f, llm: !acp || both, acp: acp || both, backend: acp ? 'acp' : 'llm', ...(f.follow !== undefined ? { follow: false } : {}) };
+  return tidy(acp ? { ...own, ...onPlan(f, spec) } : { ...own, hModel: spec, hThinking: spec === f.hModel ? f.hThinking : '' });
+}
+
+/** The second model set or taken away (null); the first stays as it is. */
+export function helpersWithSecond(f: WorkersForm, spec: string | null): WorkersForm {
+  const backend = workersBackend(f);
+  if (spec === null) return tidy({ ...f, backend, llm: backend === 'llm', acp: backend === 'acp' });
+  const both: WorkersForm = { ...f, backend, llm: true, acp: true };
+  return tidy(backend === 'llm' ? { ...both, ...onPlan(f, spec) } : { ...both, hModel: spec, hThinking: spec === f.hModel ? f.hThinking : '' });
+}
 
 /** Why the form cannot be sent: at least one backend stays allowed. */
 export const workersProblem = (f: WorkersForm): 'none' | undefined => (f.llm || f.acp ? undefined : 'none');
@@ -844,6 +944,8 @@ export const workersProblem = (f: WorkersForm): 'none' | undefined => (f.llm || 
 export function workersDirty(f: WorkersForm, w: Workers): boolean {
   if (!w.known) return false;
   if (w.parallel && (f.pMode !== w.parallel.mode || f.pMax !== w.parallel.max)) return true;
+  if ((f.follow === true) !== (w.follows === true)) return true;
+  if (f.follow === true) return false;
   if (workersAllowed(f).join() !== w.allowed.join()) return true;
   if (workersBackend(f) !== w.backend) return true;
   if (w.options && f.llm && (f.hModel !== w.options.model || f.hThinking !== w.options.thinking)) return true;
@@ -856,13 +958,31 @@ export function workersDirty(f: WorkersForm, w: Workers): boolean {
  * The PATCH for the form: only what changed. The default is named only when it moves by the person's choice: when Claude Code is
  * taken away the agent itself moves a Claude Code default to Hoody models and keeps its agent and model. Claude Code needs its
  * agent, which the Hub names (the agent has the one choice). Nothing is sent when nothing changed.
+ *
+ * Helpers that follow the Bot (`follow`) have nothing set: what the view shows for them is never sent back. Following again is
+ * FOLLOW_BOT, once; a model of their own, where nothing was set, is the whole choice as the form shows it.
  */
-export function workersPatch(
-  f: WorkersForm,
-  w: Workers,
-): Pick<SettingsPatch, 'worker_backend' | 'allowed_worker_backends' | 'worker_delegated_agent' | 'worker_delegated_model' | 'worker_model' | 'worker_thinking' | 'worker_delegated_effort' | 'parallel_helpers' | 'max_parallel_helpers'> {
-  const out: ReturnType<typeof workersPatch> = {};
-  if (!w.known || workersProblem(f) !== undefined) return out;
+export function workersPatch(f: WorkersForm, w: Workers): WorkerPatch {
+  const out: WorkerPatch = {};
+  if (!w.known) return out;
+  // Helpers inside a task: not part of the worker policy the agent merges, so they never name the agent.
+  // '' and an emptied limit go back to unset with null; a limit the agent would refuse is not sent (the field holds it to 0..16).
+  const inside: WorkerPatch = {};
+  if (w.parallel) {
+    if (f.pMode !== w.parallel.mode) inside.parallel_helpers = f.pMode === '' ? null : f.pMode;
+    if (f.pMax !== w.parallel.max && (f.pMax === null || parallelMaxOk(f.pMax))) inside.max_parallel_helpers = f.pMax;
+  }
+  if (f.follow === true) return { ...(w.follows === true ? {} : FOLLOW_BOT), ...inside };
+  if (workersProblem(f) !== undefined) return out;
+  if (w.follows === true) {
+    const o = w.options !== undefined;
+    return {
+      worker_backend: workersBackend(f), allowed_worker_backends: workersAllowed(f),
+      ...(f.acp ? { worker_delegated_agent: formAgentOf(f), worker_delegated_model: f.model.trim(), ...(o ? { worker_delegated_effort: f.effort } : {}) } : {}),
+      ...(f.llm && o ? { worker_model: f.hModel, ...(f.hModel !== '' ? { worker_thinking: f.hThinking } : {}) } : {}),
+      ...inside,
+    };
+  }
   const allowed = workersAllowed(f);
   const backend = workersBackend(f);
   if (allowed.join() !== w.allowed.join()) out.allowed_worker_backends = allowed;
@@ -884,13 +1004,7 @@ export function workersPatch(
   }
   // The delegated agent is named whenever delegated helpers are allowed: the agent refuses a merged policy without one, whatever else the save changes.
   if (f.acp && w.agent !== agent && Object.keys(out).length > 0) out.worker_delegated_agent = agent;
-  // Helpers inside a task: not part of the worker policy the agent merges, so added after the agent is named (they never name it).
-  // '' and an emptied limit go back to unset with null; a limit the agent would refuse is not sent (the field holds it to 0..16).
-  if (w.parallel) {
-    if (f.pMode !== w.parallel.mode) out.parallel_helpers = f.pMode === '' ? null : f.pMode;
-    if (f.pMax !== w.parallel.max && (f.pMax === null || parallelMaxOk(f.pMax))) out.max_parallel_helpers = f.pMax;
-  }
-  return out;
+  return { ...out, ...inside };
 }
 
 /**
@@ -899,25 +1013,16 @@ export function workersPatch(
  */
 export function workersAfter(f: WorkersForm, w: Workers): Workers {
   if (!w.known) return w;
+  const parallel = w.parallel ? { parallel: { mode: f.pMode, max: f.pMax === null || parallelMaxOk(f.pMax) ? f.pMax : w.parallel.max } } : {};
+  // Following the Bot: what the helpers run on now is the agent's to say, on the next read.
+  if (f.follow === true) return { ...w, ...parallel, follows: true };
   const after: Workers = {
     known: true, backend: workersBackend(f), allowed: workersAllowed(f), agent: f.acp ? formAgentOf(f) : w.agent, model: f.acp ? f.model.trim() : w.model,
-    ...(w.parallel ? { parallel: { mode: f.pMode, max: f.pMax === null || parallelMaxOk(f.pMax) ? f.pMax : w.parallel.max } } : {}),
+    ...parallel, ...(w.follows !== undefined ? { follows: false } : {}),
   };
   if (!w.options) return after;
   const llm = f.llm ? { model: f.hModel, thinking: f.hModel === '' ? ('' as const) : f.hThinking } : { model: w.options.model, thinking: w.options.thinking };
   return { ...after, options: { ...llm, effort: f.acp ? f.effort : w.options.effort } };
-}
-
-/** An Antigravity helper model id as typed: a bare id or `antigravity/<id>`, by the agent's grammar (lowercase letters, digits,
- *  `.`, `_`, `-`, at most 128, a letter or digit first), never one of Claude Code's own aliases (the agent refuses those for
- *  Antigravity). The bare id, or null when the agent would refuse it. The agent stays the judge: a grammar-valid id this
- *  computer does not list is kept (a helper may run on another computer), and the agent checks it there. */
-const AGY_TYPED_ID = /^[a-z0-9][a-z0-9._-]{0,127}$/;
-const AGY_NOT_IDS: readonly string[] = ['sonnet', 'opus', 'haiku', 'default', 'opusplan'];
-export function agyTypedModelOf(text: string): string | null {
-  const t = text.trim();
-  const id = t.startsWith('antigravity/') ? t.slice('antigravity/'.length) : t;
-  return AGY_TYPED_ID.test(id) && !AGY_NOT_IDS.includes(id) ? id : null;
 }
 
 /** The words for a refused Helpers save, from the agent's code and details (never its text); undefined when it names nothing known. */
@@ -1065,21 +1170,27 @@ export function leadRefusalKey(
 /**
  * The typed codes a turn of the Bot's own Claude Code conversation ends with, as the agent sets them on the turn's [error] row
  * (`error_code`). The Hub words each one;
- * the agent's own sentence stays under Advanced details. A row without the field (an older agent, an untyped failure) is drawn
- * as the agent wrote it: the Hub never reads a cause out of the sentence.
+ * the agent's own sentence stays under Advanced details. A row without the field (an older agent, an untyped failure) says only
+ * that the message was not carried out: the Hub never reads a cause out of the sentence, and never shows it cut.
  */
 export const CLAUDE_FAIL_CODES = [
   'auth', 'budget', 'transport_dropped', 'step_limit_unavailable', 'step_report_failed', 'agent_error', 'delegated_sandbox_unavailable',
   'delegated_connect_timeout', 'delegated_launch_failed', 'conversation_reset', 'context_overflow', 'child_lost', 'conversation_not_found',
   'conversation_mismatch', 'prompt_replace_unavailable', 'system_prompt_empty', 'claude_surface_mismatch', 'claude_changed',
   'claude_version_unreadable', 'owned_compaction_unavailable', 'step_hold_missing', 'prompt_replace_incapable', 'rate_limit',
-  'acp_stalled',
+  'acp_stalled', 'delegated_not_enabled', 'delegated_not_installed',
 ] as const;
 export type ClaudeFailCode = (typeof CLAUDE_FAIL_CODES)[number];
 
 /** Codes a native turn (Hoody AI models) ends with too: they name Claude Code only on a row of the Bot's current Claude Code
  *  conversation. The others are Claude Code's own. */
 export const CLAUDE_SHARED_CODES: ReadonlySet<ClaudeFailCode> = new Set(['auth', 'context_overflow', 'rate_limit']);
+
+/** The same three on a turn of an ordinary model: a cause this page knows, with its own sentence and what to do (log.cause.*).
+ *  quota_wait_too_long is a limit too: the provider named a wait longer than the agent waits by itself (Hoody Free at its limit).
+ *  null: the cause is not known, and only then the row says that the Bot stopped before it could answer. */
+export const knownCauseOf = (code: string | undefined): 'auth' | 'context_overflow' | 'rate_limit' | null =>
+  code === 'quota_wait_too_long' ? 'rate_limit' : code === 'auth' || code === 'context_overflow' || code === 'rate_limit' ? code : null;
 
 /** What the owner does next, by code: log in, update, send again, wait, or switch to Hoody AI models. */
 export type ClaudeNextStep = 'login' | 'update' | 'updateClaude' | 'changed' | 'checkRuns' | 'wait' | 'again' | 'checkFirst';
@@ -1104,7 +1215,7 @@ export function claudeFailOf(code: string | undefined, onClaude: boolean): Claud
   const c = CLAUDE_FAIL_CODES.find((x) => x === code);
   if (!c || (CLAUDE_SHARED_CODES.has(c) && !onClaude)) return null;
   const next: ClaudeNextStep =
-    c === 'auth' || c === 'delegated_connect_timeout' || c === 'acp_stalled'
+    c === 'auth' || c === 'delegated_connect_timeout' || c === 'acp_stalled' || c === 'delegated_not_enabled' || c === 'delegated_not_installed'
       ? 'login'
       : CLAUDE_CAPABILITY.has(c)
         ? 'update'
@@ -1120,6 +1231,60 @@ export function claudeFailOf(code: string | undefined, onClaude: boolean): Claud
                   ? 'checkFirst'
                   : 'again';
   return { code: c, next };
+}
+
+/** What stands unanswered at the end of a Bot's thread: its newest row is a failed turn's, and what the person had written is the
+ *  message before it. null while the thread ends on anything else (task updates aside). `files`: the message carried files,
+ *  which only the person can attach again. `foreign`: another sender wrote it (a chat app, a key, a call); its words are never
+ *  given out, or they would go again in the owner's name. `mine`: the owner's own last words that nobody answered, also when another
+ *  sender wrote after them: for the box when the thread is put away, never for a button that sends. */
+export interface Unanswered {
+  seq: number;
+  code: string | undefined;
+  text: string;
+  files: boolean;
+  foreign: boolean;
+  mine: string;
+}
+export function unansweredOf(rows: readonly { seq: number; kind: string; text: string; errorCode?: string; peer?: unknown; files?: readonly unknown[] | null; sender?: Sender; voice?: LogVoice | null }[] | undefined): Unanswered | null {
+  const talk = (rows ?? []).filter((r) => !isTaskUpdate(r.kind as never));
+  const last = talk[talk.length - 1];
+  if (!last || last.kind !== 'error') return null;
+  let asked: (typeof talk)[number] | undefined;
+  let mine: (typeof talk)[number] | undefined;
+  for (let i = talk.length - 2; i >= 0 && !mine; i -= 1) {
+    const r = talk[i]!;
+    // An answer in between: what was asked before it is answered.
+    if (r.kind === 'bot') break;
+    if (r.kind !== 'user' || r.peer) continue;
+    asked ??= r;
+    if (isOwnerRow(r)) mine = r;
+  }
+  const own = asked === mine ? asked : undefined;
+  // null: there are files, and their details could not be read (files.logic fileRefsOf).
+  return { seq: last.seq, code: last.errorCode, text: own?.text ?? '', files: own?.files === null || (own?.files?.length ?? 0) > 0, foreign: asked !== own, mine: mine?.text ?? '' };
+}
+
+/** Whether a failed row can be the saved plan's. A row of the current conversation is what that conversation runs on (the view's
+ *  session_backend and its agent): a plan chosen since counts from the next one. A row that names no conversation, or another one,
+ *  is left to its code and to what the computer says of the plan. */
+export function failedOnPlan(bot: Pick<BotView, 'sessionId' | 'lead'>, row: { sessionId?: string | null } | undefined): boolean {
+  if (!bot.lead || bot.lead.backend !== 'acp') return false;
+  if (!row?.sessionId || row.sessionId !== bot.sessionId) return true;
+  return bot.lead.sessionBackend === 'acp' && (bot.lead.sessionAgent === 'antigravity') === (leadAgentOf(bot.lead) === 'antigravity');
+}
+
+/** The furthest a plan's limit can end from the turn that met it: a weekly window, and a day of slack. */
+const LIMIT_MAX_MS = 8 * 24 * 3600_000;
+
+/** When the limit a turn met ends (epoch ms), from that turn's own words: only a time a machine wrote, Unix seconds after a bar
+ *  ("limit reached|1766680800") or an ISO time with its zone. null when it names none, or none that a limit met at `at` can
+ *  have: a time in words ("resets 3pm") has no zone the Hub knows, so it is never guessed. */
+export function limitEndOf(words: string, at: number): number | null {
+  const unix = /\|(\d{10})\b/.exec(words);
+  const iso = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})/.exec(words);
+  const end = unix ? Number(unix[1]) * 1000 : iso ? Date.parse(iso[0]) : NaN;
+  return Number.isFinite(end) && end > at && end - at <= LIMIT_MAX_MS ? end : null;
 }
 
 /** The words (string keys) for a failure of the Bot's own conversation while it runs on Antigravity: the causes it shares with

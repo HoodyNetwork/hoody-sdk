@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { aliasRoutes, answers, reply } from '@core';
 import type * as Core from '@core';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -150,8 +151,9 @@ describe('Programs: Ports & aliases tab', () => {
     await renderPage(page, { path: PATH });
     await aliasesTable();
     expect(screen.queryByRole('button', { name: strings['pa.why.q'] })).toBeNull();
+    openQuestions();
     await userEvent.click(screen.getByRole('button', { name: strings['faq.ownDomain.q'] }));
-    expect(await screen.findByText(/Add a CNAME record for a name under your domain/)).toBeInTheDocument();
+    expect(await screen.findByText(/Add a CNAME record for a name such as app\.example\.com/)).toBeInTheDocument();
     expect(JSON.stringify(strings)).not.toContain('Your domain points to');
   });
 

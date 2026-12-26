@@ -1,5 +1,5 @@
 // Settings → Rules & hooks: when a control cannot be shown, the page says why and what to do. With no computer
-// the notice is a size="sm" EmptyState, which shows its body (a compact one would drop it, kit/states/States.compact.test);
+// it is the kit's ComputerRequired state with the page's own reason;
 // under All realms with a computer in several realms the one realm picker at the top says it; under All
 // realms with a computer in one realm, or none, the page shows that realm, or Global (aiRealm.ts).
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ describe('Rules & safety says why a control is missing', () => {
     await renderPage(page, { path: '/ai/rules', computer: false });
     const body = await screen.findByText(strings['rules.noComputer'], {}, SLOW);
     expect(body).toBeInTheDocument();
-    // Drawn by the page's own state (notHere), under the page header, with nothing else on the page
+    // Drawn under the page header, with nothing else on the page
     expect(screen.getAllByRole('heading', { name: strings['rules.title'] }).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole('heading', { name: strings['rules.emergency.title'] })).toBeNull();
     expect(document.querySelectorAll('section[data-hub-section]')).toHaveLength(0);
@@ -285,6 +285,8 @@ describe('Emergency controls: Pause all and Stop everything, their words in view
     expect(within(group).getByText(ss('rules.stop.help'))).toBeVisible();
     const stop = within(group).getByRole('button', { name: ss('rules.stop.open') });
     expect(stop).not.toHaveAttribute('aria-disabled', 'true');
+    // Both stand in their row's end cell, on the edge the switches above have, not in the value column that starts mid-row.
+    for (const b of [pause, stop]) expect(b.closest('[data-sg-actions]')).not.toBeNull();
     expect(pauseLabel.compareDocumentPosition(stopLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // No section of the old two remains
     expect(headings('Pause all')).toHaveLength(0);

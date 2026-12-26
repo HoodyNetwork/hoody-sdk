@@ -23,14 +23,17 @@
 // the same way) shows it again with Check again, and the row's Change stays off until a read-back shows the model or the
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
 import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
-import { hostEnv, providers, type HandoffDest } from '@core';
-import { membershipState } from './modelAccounts';
+import { hostEnv, plan, providers, type HandoffDest } from '@core';
+import { PlanScreen } from '../../board/links';
+import { checkClaude, heldOnRow, sendClaude, stopClaude, useHeldClaude, type HeldClaude } from '../claudeHold';
+import { planNameOf, planSpecOf } from '../planDefault';
+import { membershipState, noStateOf } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chooserApi } from '../data';
 import { DECIDE, FREE, impactOf, modelLabel, names, tagOf } from '../logic';
 import { checkHeld, sendHeld, stopHeld, useHeldModel, type HeldModel, type ModelAt } from '../modelHold';
-import { shownComputer } from '../shownGate';
+import { onlyOn, shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, type Ui } from './outcome';
@@ -60,9 +63,10 @@ function newestEvidence(mine: providers.Evidence | null, page: providers.Evidenc
 
 /** The chooser's rules for one row: its purpose, the current spec usable after a settled catalogue failure, and never
  *  Hoody Decide. Confirm judges with the same object. */
-function rulesOf(part: Part, current: string): providers.JudgeRules {
-  const r = providers.rulesFor(part === 'bots' ? 'bot' : 'default', { fallback: current ? [current] : [] });
-  return { ...r, eligible: (spec, ev) => spec !== DECIDE && r.eligible(spec, ev) };
+function rulesOf(part: Part, current: string, claude: boolean): providers.JudgeRules {
+  const r = providers.rulesFor(part === 'bots' ? 'bot' : 'default', { fallback: current ? [current] : [], plans: claude });
+  // `claude`: Claude's own models are in the list like any other. Google's keep their own section.
+  return { ...r, eligible: (spec, ev) => spec !== DECIDE && plan.planModelOf(spec)?.member !== 'antigravity' && r.eligible(spec, ev) };
 }
 
 /** Choose the default models and keep each change on its own row. */
@@ -83,7 +87,7 @@ export function DefaultSection() {
   const [ui, setUi] = useState<Partial<Record<Part, RowUi>>>({});
   const [dlg, setDlg] = useState<Ui | undefined>();
   // The held change whose Stop tracking warning is open (the page's own words).
-  const [stopAsk, setStopAsk] = useState<HeldModel | null>(null);
+  const [stopAsk, setStopAsk] = useState<{ stop: () => Promise<boolean> } | null>(null);
   const lastPart = useRef<Part>('helper');
   // "Use Hoody Free" on the summary lands here with ?pick=free: the same impact confirm as picking it by hand.
   useEffect(() => {
@@ -99,18 +103,27 @@ export function DefaultSection() {
   const holdAt = useMemo((): ModelAt | null => (m.computer && m.target && m.realm ? { project: m.target.project.id, computer: m.computer.id, realm: m.realm } : null), [m.computer, m.target, m.realm]);
   const helperHeld = useHeldModel(holdAt, d?.helper.agent ?? '');
   const botsHeld = useHeldModel(holdAt, 'bot');
+  // Claude as the default (planDefault.ts): only where the agent says which of its models is stored.
+  const stored = m.planDefault ?? null;
+  const claudeOn = stored !== null && m.claude?.selected === true;
+  const claudeSpec = planSpecOf(stored, claudeOn);
+  const claudeHeldNow = useHeldClaude(holdAt);
   // Check again reads only from the computer this render shows (`on`), the one whose holds it draws.
   const on = shownComputer();
   // While a save runs, its row shows the dialog busy, not held.
   const heldOf = (p: Part): HeldModel | null => (busy && change?.part === p ? null : p === 'helper' ? helperHeld : botsHeld);
   // Read only while Change or its impact dialog is open: a closed chooser asks nothing.
   const open = pick !== null || change !== null;
-  const own = useModelCatalogue(open ? m.target : null, { reads: (tg, ctx) => ({ catalogue: m.readerFor(tg, ctx) }) });
+  const part = pick ?? change?.part ?? null;
+  const withClaude = part === 'helper' && stored !== null;
+  const own = useModelCatalogue(open ? m.target : null, {
+    claude: withClaude,
+    reads: (tg, ctx) => ({ catalogue: m.readerFor(tg, ctx), ...(withClaude && m.realm ? { acp: () => onlyOn(api, on).acp(m.realm ?? '') } : {}) }),
+  });
   const pageEv = useMemo(() => evidenceOfAi(m), [m]);
   const cat = useMemo(() => ({ ...own, evidence: newestEvidence(own.evidence, pageEv, own.scope) }), [own, pageEv]);
-  const part = pick ?? change?.part ?? null;
-  const current = part && d ? (part === 'helper' ? d.helper.effective : d.bots.effective) : '';
-  const rules = useMemo(() => (part ? rulesOf(part, current) : null), [part, current]);
+  const current = part && d ? (part === 'helper' ? claudeSpec ?? d.helper.effective : d.bots.effective) : '';
+  const rules = useMemo(() => (part ? rulesOf(part, current, withClaude) : null), [part, current, withClaude]);
   const chooserComputer = useMemo(() => {
     if (!m.computer || !m.target) return null;
     const c = m.target.container;
@@ -120,9 +133,15 @@ export function DefaultSection() {
   if (load === 'loading') return <Skeleton variant="rows" rows={2} />;
   if (!m.realm) return <EmptyState size="sm" icon="realm" title={t('def.chooseRealm')} body={t('def.chooseRealmBody')} />;
   if (load === 'error' || !d || !m.cat) return <ErrorState size="compact" title={t('def.loadFailed')} onRetry={reload} />;
+  const nameOf = (spec: string): string => planNameOf(spec, stored) ?? modelLabel(m.named, spec);
+  // While its own change is on its way the dialog shows it, not the row.
+  const claudeHeld: HeldClaude | null = stored !== null && !busy && claudeHeldNow && heldOnRow(claudeHeldNow) ? claudeHeldNow : null;
+  const chatsOn = claudeOn ? null : m.claude?.selected ? t('now.claude') : m.antigravity?.selected ? t('now.agy') : null;
   const rows: Array<{ part: Part; label: string; hint: string; spec: string }> = [
-    { part: 'helper', label: t('def.helper'), hint: t('def.helperHint'), spec: d.helper.effective },
-    { part: 'bots', label: t('def.bots'), hint: d.bots.model ? t('def.botsOwn') : t('def.botsFollow'), spec: d.bots.effective },
+    // Chats on the person's own plan (the switch in Claude's or Antigravity's section) do not use this model: said here, so the
+    // row never reads as what a new chat runs on.
+    { part: 'helper', label: t('def.helper'), hint: claudeSpec !== null ? t('def.claudeHint', { model: modelLabel(m.named, d.helper.effective) }) : chatsOn ? t('def.helperPlan', { name: chatsOn }) : t('def.helperHint'), spec: claudeSpec ?? d.helper.effective },
+    { part: 'bots', label: t('def.bots'), hint: d.bots.model ? t('def.botsOwn') : claudeSpec !== null ? t('def.botsStay') : t('def.botsFollow'), spec: d.bots.effective },
   ];
   const agentOf = (p: Part) => (p === 'helper' ? d.helper.agent : 'bot');
 
@@ -132,7 +151,7 @@ export function DefaultSection() {
     const ev = cat.evidence;
     const v = providers.judge(change.choice, change.spec, ev, cat.scope, rules);
     if (!v.ok) {
-      const model = modelLabel(m.named, change.spec);
+      const model = nameOf(change.spec);
       if (v.why === 'unread') return setDlg({ kind: 'failed', message: t('def.unread') });
       setChange(null);
       setDlg(undefined);
@@ -149,12 +168,18 @@ export function DefaultSection() {
     }
     const unknown = v.readiness === 'unknown';
     if (!holdAt) return;
+    const claudePick = change.part === 'helper' ? plan.planModelOf(change.spec) : null;
+    if (claudePick) return saveClaude(change.spec, claudePick.model, unknown);
+    // Claude is the default and this very model does the other work already: only Claude goes.
+    if (change.part === 'helper' && claudeOn && change.spec === d.helper.effective) return leaveClaude(change.spec, unknown);
     setBusy(true);
     // The page's api sends to the computer shown at the call: sendHeld sends nothing if that moved during the lock wait,
     // and its read-back goes to that computer or nowhere.
     const r = await sendHeld(api, holdAt, agentOf(change.part), change.spec, unknown, { defaultAgent: d.helper.agent }, { followsShown: true, on });
     setBusy(false);
     if (r.state === 'stale') return;
+    // The model is stored; new chats use it once Claude is no longer the default.
+    if (r.state === 'saved' && change.part === 'helper' && claudeOn) return leaveClaude(change.spec, unknown);
     if (r.state === 'saved') {
       setChange(null);
       setDlg(undefined);
@@ -173,7 +198,42 @@ export function DefaultSection() {
   };
 
   const savedText = (spec: string, unknown: boolean) =>
-    unknown ? t('def.savedUnknown', { computer: m.computer?.name ?? t('name.computer') }) : t('def.saved', { model: modelLabel(m.named, spec) });
+    unknown ? t('def.savedUnknown', { computer: m.computer?.name ?? t('name.computer') }) : t('def.saved', { model: nameOf(spec) });
+
+  // A change of the realm's default agent (claudeHold.ts), its answer on the helper's row. `kept`: what the row says when the
+  // default did not change. The page reads again whatever came of it, so the row shows what is stored.
+  const sendDefault = async (spec: string, unknown: boolean, sent: Parameters<typeof sendClaude>[2], kept: string) => {
+    if (!holdAt) return;
+    setBusy(true);
+    const r = await sendClaude(api, holdAt, sent, on);
+    setBusy(false);
+    if (r.state === 'stale') return;
+    const out: Ui | null = r.state === 'saved'
+      ? { kind: 'done', message: savedText(spec, unknown) }
+      : r.state === 'kept' ? { kind: 'failed', message: kept }
+        : r.state === 'failed' ? (sent.kind === 'backend' ? { kind: 'failed', message: kept } : failedUi(r.err))
+          : r.state === 'not_held' || r.state === 'held' ? { kind: 'not_sent', message: sent.kind === 'backend' ? kept : t('def.notHeld') } : null;
+    setChange(null);
+    setDlg(undefined);
+    setUi((u) => ({ ...u, helper: out && out.kind !== 'pending' ? { spec, out, ...(r.state === 'saved' ? { unknown } : {}) } : undefined }));
+    reload();
+  };
+  // The stored effort is the default agent's own: it goes along only from one Claude model to another, never Antigravity's.
+  const saveClaude = (spec: string, model: string, unknown: boolean) =>
+    sendDefault(spec, unknown, { kind: 'model', v: model, on: claudeOn, effort: claudeOn ? stored.effort : '' }, t('def.claudeKept', { model: nameOf(d.helper.effective) }));
+  const leaveClaude = (spec: string, unknown: boolean) => sendDefault(spec, unknown, { kind: 'backend', v: '' }, t('def.hoodyKept', { model: nameOf(spec) }));
+  // Check again of such a change: one read, nothing sent.
+  const checkDefault = async (h: HeldClaude): Promise<boolean> => {
+    if (!m.realm) return false;
+    const r = await checkClaude(api, m.realm, h, on);
+    if (r.state === 'saved') {
+      setUi((u) => ({ ...u, helper: undefined }));
+      reload();
+      return true;
+    }
+    if (r.state === 'not_confirmed') setUi((u) => ({ ...u, helper: { spec: '', out: { kind: 'pending' }, still: h.id } }));
+    return false;
+  };
 
   // Check again reads the held change's model back (a read, never a resend); core lets the hold go once the list shows it.
   const check = async (part: Part): Promise<boolean> => {
@@ -183,7 +243,14 @@ export function DefaultSection() {
     if (r.state === 'saved') {
       setChange(null);
       setDlg(undefined);
-      setUi((u) => ({ ...u, [part]: { spec: h.model, out: { kind: 'done', message: savedText(h.model, h.unknown) }, unknown: h.unknown } }));
+      // Claude is still the default: the model is stored, but new chats do not use it yet (as in save()).
+      const claudeStays = part === 'helper' && claudeOn;
+      setUi((u) => ({
+        ...u,
+        [part]: claudeStays
+          ? { spec: h.model, out: { kind: 'failed', message: t('def.hoodyKept', { model: nameOf(h.model) }) } }
+          : { spec: h.model, out: { kind: 'done', message: savedText(h.model, h.unknown) }, unknown: h.unknown },
+      }));
       reload();
       return true;
     }
@@ -193,12 +260,15 @@ export function DefaultSection() {
 
   const impact = change ? impactOf(change.part, d, m.bots) : null;
   const target = change ? m.named.find((x) => x.spec === change.spec) : undefined;
+  const toClaude = !!change && plan.planModelOf(change.spec) !== null;
   return (
     <div>
       <SettingGroup variant="value">
         {rows.map((r) => {
           const model = m.named.find((x) => x.spec === r.spec);
-          const held = heldOf(r.part);
+          const model1 = heldOf(r.part);
+          const plan1 = r.part === 'helper' && !model1 ? claudeHeld : null;
+          const held = model1 ?? plan1;
           // A held change shows over any earlier note of the row; a pending note without a hold is gone (settled elsewhere).
           const note = ui[r.part];
           const mine = held ? null : note && note.out.kind !== 'pending' ? note : null;
@@ -222,8 +292,8 @@ export function DefaultSection() {
               outcome={held ? { kind: 'pending' } : mine?.out}
               // noDetails: an unknown answer has no rejection to show; the hold keeps only the model sent.
               detail={held ? (note?.still === held.id ? t('def.stillNot') : t('err.notConfirmed')) : mine?.out.message}
-              onCheck={held ? () => check(r.part) : undefined}
-              onStop={held && !held.inFlight ? () => setStopAsk(held) : undefined}
+              onCheck={plan1 ? () => checkDefault(plan1) : held ? () => check(r.part) : undefined}
+              onStop={held && !held.inFlight ? () => setStopAsk({ stop: () => (plan1 ? stopClaude(plan1) : model1 ? stopHeld(model1) : Promise.resolve(false)) }) : undefined}
               actions={
                 <>
                   {needsKey ? (
@@ -236,7 +306,7 @@ export function DefaultSection() {
                       {t('now.useFree')}
                     </Button>
                   ) : null}
-                  <Button size="sm" variant="secondary" data-def-change={r.part} isDisabled={held !== null} onPress={() => setPick(r.part)}>
+                  <Button size="sm" variant="secondary" data-def-change={r.part} isDisabled={held !== null || (r.part === 'helper' && stored !== null && claudeHeldNow !== null)} onPress={() => setPick(r.part)}>
                     {t('def.change')}
                   </Button>
                 </>
@@ -244,9 +314,10 @@ export function DefaultSection() {
             >
               <Row gap={2} wrap>
                 <Row gap={1}>
-                  <span>{modelLabel(m.named, r.spec)}</span>
+                  <span>{nameOf(r.spec)}</span>
                   <SpeedBars spec={r.spec} onOwn={held === null ? () => setPick(r.part) : undefined} />
                 </Row>
+                {!model && r.spec === claudeSpec && (m.claude?.inUse ? <Tag>{t('tag.plan')}</Tag> : <StatusPill tone="warn" dot>{t('acc.setup')}</StatusPill>)}
                 {model && (model.ready === 'needs_key' ? (
                   <StatusPill tone="warn" dot>{tagOf(model) || t('tag.unknown')}</StatusPill>
                 ) : (
@@ -294,10 +365,12 @@ export function DefaultSection() {
               offer={{ endpoint: true, claude: false }}
               // The page's own reading of Claude Code (the connect drawer's rule): Anthropic's setup offers the Claude plan too.
               hasClaudePlan={claudePlanOf(m)}
-              accounts={{
+              // With Claude's models in the list its sign-in stands in the list's place, and the choice goes on after it.
+              {...(withClaude && m.realm ? { accountRealm: m.realm, planSignIn: { realm: m.realm, screen: PlanScreen } } : {})}
+              accounts={withClaude ? undefined : {
                 mode: 'setup',
-                claude: membershipState(m.claude),
-                antigravity: membershipState(m.antigravity),
+                claude: membershipState(m.claude, true) ?? noStateOf(m.claude, m.loads.claude),
+                antigravity: membershipState(m.antigravity) ?? noStateOf(m.antigravity, m.loads.claude),
                 onSetup: (id) => { setPick(null); setAgain(null); goto(id); },
               }}
               api={chooserApi(api)}
@@ -335,7 +408,7 @@ export function DefaultSection() {
           if (hostEnv().browserPage !== true) return;
           for (const ms of [0, 150, 400]) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-def-change="${part}"]`)?.focus(), ms);
         }}
-        title={t('impact.title', { model: change ? modelLabel(m.named, change.spec) : '' })}
+        title={t('impact.title', { model: change ? nameOf(change.spec) : '' })}
         confirmLabel={t('impact.save')}
         onConfirm={() => void save()}
         // The picker that opened this confirm closes with it: Escape returns to the row's Change button.
@@ -352,18 +425,29 @@ export function DefaultSection() {
               label={t('impact.for', { what: t(change.part === 'bots' ? 'def.bots' : 'def.helper'), computer: m.computer?.name ?? t('name.computer') })}
               value={
                 <span className={s.impactHead}>
+                  {toClaude && <ProviderMark id="claude" name={t('now.claude')} size="sm" />}
                   {target && <ProviderMark id={target.providerId} name={target.providerLabel} size="sm" />}
-                  <span>{modelLabel(m.named, change.spec)}</span>
+                  <span>{nameOf(change.spec)}</span>
                 </span>
               }
               beside={<SpeedBars spec={change.spec} />}
               meta={target ? { value: target.providerLabel } : undefined}
             >
               <Points className={s.list}>
-                <Point>{change.part === 'helper' ? t('impact.helper') : t('impact.bots')}</Point>
-                {impact.known && impact.follow && impact.follow.length > 0 && change.part === 'bots' && <Point>{t('impact.follow', { names: names(impact.follow) })}</Point>}
-                {impact.known && impact.own.length > 0 && <Point>{t('impact.own', { names: names(impact.own) })}</Point>}
-                {!impact.known && <Point>{t('impact.unknown')}</Point>}
+                {toClaude ? (
+                  <><Point>{t('impact.claude')}</Point><Point>{t('impact.claudeRest')}</Point></>
+                ) : (
+                  <>
+                    {change.part === 'helper' ? (
+                      <><Point>{t('impact.helper')}</Point>{claudeOn && <Point>{t('impact.claudeOff')}</Point>}</>
+                    ) : (
+                      <Point>{t('impact.bots')}</Point>
+                    )}
+                    {impact.known && impact.follow && impact.follow.length > 0 && change.part === 'bots' && <Point>{t('impact.follow', { names: names(impact.follow) })}</Point>}
+                    {impact.known && impact.own.length > 0 && <Point>{t('impact.own', { names: names(impact.own) })}</Point>}
+                    {!impact.known && <Point>{t('impact.unknown')}</Point>}
+                  </>
+                )}
                 {impact.agents.length > 0 && <Point>{t('impact.agents', { names: names(impact.agents) })}</Point>}
                 {target && target.pay === 'own_key' && <Point>{t('impact.yourKey', { provider: target.providerLabel })}</Point>}
               </Points>
@@ -384,7 +468,7 @@ export function DefaultSection() {
         onConfirm={() => {
           const h = stopAsk;
           setStopAsk(null);
-          if (h) void stopHeld(h);
+          if (h) void h.stop();
         }}
       />
     </div>

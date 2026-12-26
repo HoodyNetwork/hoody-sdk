@@ -8,7 +8,7 @@ export default definePage({
   title: 'title',
   description: 'Connect agents and tools to Hoody and browse API examples and documentation.',
   // In the sidebar right after Keys, outside the Help foot; shell/nav.ts NAV_PLACE places it (this matches it).
-  nav: { group: 'account', order: 35, icon: 'hoody-code', label: 'nav' },
+  nav: { group: 'account', order: 35, icon: 'hoody-api', label: 'nav' },
   // Connect and the list-detail reference share /api. Search parameters choose the view and operation.
   layout: 'list-detail',
   subLayouts: { connect: 'detail' },

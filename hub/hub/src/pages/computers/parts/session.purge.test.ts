@@ -6,10 +6,17 @@ import { runAuthPurge } from '@core/realm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { accessAskTesting, resetAccessAsks } from './AccessDrawer';
 import { agentPollTesting, resetAgentStartsForTests } from './Firewall';
+import { runFoldersForTests } from './Run';
 
 afterEach(() => {
   resetAccessAsks();
   resetAgentStartsForTests();
+});
+
+it('Run a command: the folder last used on a computer is gone with the account', () => {
+  runFoldersForTests.set('atlas', '/srv/ada');
+  runAuthPurge();
+  expect(runFoldersForTests.size).toBe(0);
 });
 
 describe('computers: session-owned Agent state ends with the account', () => {

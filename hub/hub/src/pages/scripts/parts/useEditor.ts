@@ -25,8 +25,23 @@ export interface Draft {
   base: Base;
 }
 /** Drafts kept while the person looks at another script of the page, by project, computer and full path (draftKey). Held by
- *  the page only (no storage): leaving Scripts drops them. */
+ *  the page only (no storage): leaving Scripts drops them, so that asks first (useUnsavedCode). */
 export type DraftStore = Map<string, Draft>;
+/** Typed code of one script that leaving Scripts would drop: not saved, or its save is under way. */
+export type UnsavedCode = 'changed' | 'saving';
+
+/** What the page holds of unsaved code, told by each script's editor (`tell`, by draftKey): the page's leave question. */
+export function useUnsavedCode(): { tell: (key: string, now: UnsavedCode | null) => void; any: boolean; saving: boolean } {
+  const [by, setBy] = useState<ReadonlyMap<string, UnsavedCode>>(() => new Map());
+  const tell = useCallback((key: string, now: UnsavedCode | null) => setBy((was) => {
+    if ((was.get(key) ?? null) === now) return was;
+    const next = new Map(was);
+    if (now === null) next.delete(key);
+    else next.set(key, now);
+    return next;
+  }), []);
+  return { tell, any: by.size > 0, saving: [...by.values()].every((u) => u === 'saving') };
+}
 
 const baseOf = (f: ScriptFile): Base => {
   const s = splitKey(f.content);
@@ -35,6 +50,10 @@ const baseOf = (f: ScriptFile): Base => {
 /** The key of a kept draft: the project and computer the editor was opened on, and the script's full path. A container id
  *  alone is not unique across projects. */
 export const draftKey = (target: Target | null, item: { compId: string; path: string }): string => `${target?.project.id ?? ''}\u0000${itemKey(item)}`;
+/** The kept text of a script no list holds any more (somebody deleted it), by what its address still says: the end of its
+ *  computer's id and its path. */
+export const typedAt = (drafts: DraftStore, at: { handle: string; rootRel: string } | null): string | undefined =>
+  at ? [...drafts].find(([key]) => key.endsWith(`${at.handle.slice(-4)}\u0000${at.rootRel}`))?.[1].text : undefined;
 const sameBase = (a: Base, b: Base): boolean => a.revision === b.revision && a.body === b.body && a.keys.join('\n') === b.keys.join('\n');
 
 /** The Code tab can write this script (and shows its save bar): the computer keeps revisions, ownership is known, and no idea
@@ -43,7 +62,7 @@ export function canWriteCode(item: Pick<ScriptItem, 'managed'>, comp: Pick<CompS
   return !!comp.caps?.revisions && comp.instances !== null && !item.managed;
 }
 
-export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => void, t: (k: never, v?: Record<string, string | number>) => string, drafts?: DraftStore) {
+export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => void, t: (k: never, v?: Record<string, string | number>) => string, drafts?: DraftStore, onUnsaved?: (key: string, now: UnsavedCode | null) => void) {
   const file = useFile(item.id);
   const versions = useVersions(item.id, !!comp.caps?.history);
   const validate = useValidate();
@@ -119,17 +138,31 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
       savedBody.current = null;
       setNote((n) => (n?.kind === 'stale' ? null : n));
     }
-    setDraft((d) => (d === null || (d.text === d.base.body && !sameBase(d.base, fresh)) || (savedHere && d === d0) ? { text: fresh.body, base: fresh } : d));
+    // The computer holds exactly this text (its save went through while another script was open): there is nothing left to save.
+    if (d0?.text === fresh.body) setConflict(false);
+    setDraft((d) => (d === null || ((d.text === d.base.body || d.text === fresh.body) && !sameBase(d.base, fresh)) || (savedHere && d === d0) ? { text: fresh.body, base: fresh } : d));
   }, [fresh, reading, dirty]);
 
-  // Kept while the person opens another script of the page; a clean one is dropped.
-  useEffect(() => () => {
-    if (!drafts) return;
+  // Kept while the person opens another script of the page, and taken out when this one is opened again; a clean one is dropped,
+  // and one that is saved and was only not read back yet.
+  const kept = useCallback((): Draft | null => {
     const d = draftRef.current;
-    // A deleted script's draft is gone with it (forget): a script opened later at the same path starts from its own read.
-    if (d && d.text !== d.base.body) drafts.set(key, d);
-    else drafts.delete(key);
-  }, [drafts, key]);
+    return d && d.text !== d.base.body && d.text !== savedBody.current ? d : null;
+  }, []);
+  useEffect(() => {
+    drafts?.delete(key);
+    return () => {
+      // A deleted script's draft is gone with it (forget): a script opened later at the same path starts from its own read.
+      const d = kept();
+      if (d) drafts?.set(key, d);
+    };
+  }, [drafts, key, kept]);
+
+  // The page's leave question: told while this script is open, and once more when it is left for another one. Its draft is
+  // kept then, never as "saving": no answer reaches this editor any more, and a way out must not wait for one.
+  const unsaved = !dirty ? null : saving ? 'saving' : 'changed';
+  useEffect(() => onUnsaved?.(key, unsaved), [onUnsaved, key, unsaved]);
+  useEffect(() => () => onUnsaved?.(key, kept() ? 'changed' : null), [onUnsaved, key, kept]);
 
   const text = draft?.text ?? null;
   const baseBody = draft?.base.body ?? null;
@@ -198,7 +231,15 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
       if (vv.verdict === 'needs_fix') return;
       const opId = newOpId(rand);
       const r = await save.run(() => write.mutateAsync({ compId: comp.id, path: item.path, content: placed.text, ifRevision: d.base.revision, opId, expectRoute: expectRoute(routeOf(item.path), item.path), target, still }));
-      if (!live.current) return;
+      if (!live.current) {
+        // It went through while another script was open: what was kept is saved. Not when this one is open again by now: that
+        // editor holds the draft and sees it in its next read. The file is read first, so the script opens with what was saved.
+        if (r?.outcome !== 'done' || drafts?.get(key) !== d) return;
+        onUnsaved?.(key, null);
+        await file.refetch().catch(() => null);
+        if (drafts.get(key) === d) drafts.delete(key);
+        return;
+      }
       if (r?.outcome === 'pending') {
         const vars = { compId: comp.id, path: item.path, content: '', ifRevision: null, opId };
         // A press core refused because an earlier send of this lock is still held sent nothing under this op id: what was
@@ -225,7 +266,7 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
       savingNow.current = false;
       if (live.current) setSaving(false);
     }
-  }, [saving, save, canWrite, onOpened, comp.id, validate, write, item.path, op, scope, readAgain, onSaved, t]);
+  }, [saving, save, canWrite, onOpened, comp.id, validate, write, item.path, op, scope, readAgain, onSaved, t, drafts, key, onUnsaved, file]);
 
   const check = useCallback(async () => {
     // After a remount this mount sent nothing: the send to check is the one held row of this script on this computer, by the op
@@ -364,6 +405,7 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
       draftRef.current = null;
       savedBody.current = null;
       drafts?.delete(key);
+      onUnsaved?.(key, null);
     },
     checking,
     note,

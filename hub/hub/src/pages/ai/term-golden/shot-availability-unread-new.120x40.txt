@@ -5,11 +5,11 @@
  Bots                  │  What should we do?
  Email                 │
  Domains               │
- Board                 │  AI chats run on a computer.
- Demo                  │  We couldn’t check Free plan availability.
- Vault                 │  [View shared plans]  Bare metal  Add funds
-                       │  Adding funds tops up your wallet. Choose a server separately.
-On this computer       │  Try again
+ Board                 │
+ Demo                  │  · AI chats run on a computer.
+ Vault                 │    We couldn’t check Free plan availability.
+                       │
+On this computer       │     Get a server   Try again
  Programs              │
  Schedules             │
  Scripts               │

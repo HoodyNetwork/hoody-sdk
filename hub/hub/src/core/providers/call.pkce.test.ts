@@ -42,6 +42,14 @@ describe('the OpenRouter sign-in calls', () => {
       ['DELETE', '/providers/:pid/auth/oauth/:job', { pid: 'openrouter', job: 'j1' }],
     ]);
   });
+  it('sign out names the provider: OpenRouter\'s and ChatGPT\'s sign-ins are each removed on their own', async () => {
+    await providersApi().signOut('openrouter');
+    await providersApi().signOut('openai');
+    expect(W.seen.map((s) => [s.method, s.path, s.input.params])).toEqual([
+      ['DELETE', '/providers/:pid/auth/oauth', { pid: 'openrouter' }],
+      ['DELETE', '/providers/:pid/auth/oauth', { pid: 'openai' }],
+    ]);
+  });
   it('code: one POST with the code as a secret body key, wiped from the caller\'s object after the send', async () => {
     const body = { code: 'abcd1234' };
     await providersApi().pkceCode('openrouter', 'j1', body);

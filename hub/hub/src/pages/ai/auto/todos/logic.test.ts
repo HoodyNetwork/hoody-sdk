@@ -1,7 +1,7 @@
 // TODOs, pure parts: the tab each todo belongs to, the thread from getTodo, and when the store poll cursor
 // says the list is out of date.
 import { describe, expect, it } from 'vitest';
-import { cursorOf, moved, threadOf, todoList, todoRow } from './logic';
+import { TABS, cursorOf, firstTab, moved, threadOf, todoList, todoRow } from './logic';
 
 const NOW = Date.parse('2026-10-27T12:00:00Z');
 const raw = (o: Record<string, unknown> = {}) => ({ id: 'todo_1', num: 1, title: 'Rotate keys', state: 'ready', priority: 1, rank: 1, realm: 'global', revision: 3, ...o });
@@ -45,6 +45,17 @@ describe('todos: tabs', () => {
     expect(tab({ wake_at: '2026-10-28T00:00:00Z' })).toBe('snoozed');
     expect(tab({ wake_at: '2026-10-26T00:00:00Z' })).toBe('open');
     expect(tab({ wake_at: 'soon' })).toBe('open');
+  });
+  it('Waiting for you stands first; the page opens on it when something waits, else on To do', () => {
+    expect(TABS).toEqual(['waiting', 'open', 'running', 'snoozed', 'done']);
+    const rows = [todoRow(raw({ state: 'done' }), NOW), todoRow(raw({ pending_proposals: 1 }), NOW)];
+    expect(firstTab(rows)).toBe('waiting');
+    expect(firstTab(rows.slice(0, 1))).toBe('open');
+    expect(firstTab([])).toBe('open');
+  });
+  it('the line under a title is the first line of the details with words in it', () => {
+    expect(todoRow(raw({ body: '\n  Use the vault.\nThen tell the team.' }), NOW).about).toBe('Use the vault.');
+    expect(todoRow(raw(), NOW).about).toBe('');
   });
 });
 

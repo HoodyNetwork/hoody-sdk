@@ -180,7 +180,7 @@ test('money: every declared money route is refused at the wire', () => {
   // Every money change the Hub declares today is among those refused, by the real route objects.
   const money = Object.entries(commerceRoutes).filter(([, r]) => isChangeCall(r, (r as { method: string }).method));
   // rentalAutoRenewRoute: a dedicated rental's wallet renewal switch (PUT /rentals/:id/auto-renew).
-  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'billingTermRoute', 'buyRoute', 'checkoutRoute', 'claimRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'rentalAutoRenewRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
+  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'billingTermRoute', 'buyRoute', 'checkoutRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'rentalAutoRenewRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
   for (const [n, r] of money) expect(isMoneyRoute(r), n).toBe(true);
   // ...and exactly those: a new Hoody change the rule refuses (a project "transfer", an "order" of items) turns this red,
   // so every new refusal is a deliberate edit here, never a page change that silently stops working.

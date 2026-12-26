@@ -1,19 +1,23 @@
 // Vitest: the Referrals page's questions. The builder is the one list the page's "Questions"
-// section, the not-eligible line, the Join confirm and the Withdraw explainer read: ten questions in a fixed order (they
+// section, the not-eligible line, the Join confirm and the Withdraw explainer read: nine questions in a fixed order (they
 // include who may withdraw and how Creator is counted), each answered from its own strings, each short enough to stay a
 // quick answer. The share is never a number here: the level card and the Join confirm show the API's rate_percent.
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
-const IDS = ['rate', 'notCounted', 'window', 'bareMetal', 'hold', 'spend', 'withdraw', 'creator', 'privacy', 'eligible'] as const;
+const EARN = ['rate', 'window', 'notCounted', 'eligible', 'creator', 'privacy'] as const;
+const CREDIT = ['hold', 'spend', 'withdraw'] as const;
+const IDS = [...EARN, ...CREDIT] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('referrals pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the ten questions in order, each id once, each read from its own strings', () => {
+  it('lists the nine questions in order under their two headings, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
+    for (const id of EARN) expect(byId[id].group, id).toBe(strings['faq.group.earn']);
+    for (const id of CREDIT) expect(byId[id].group, id).toBe(strings['faq.group.credit']);
     for (const i of items) {
       expect(i.id).toMatch(/^[a-z][a-zA-Z0-9]*$/);
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -25,30 +29,35 @@ describe('referrals pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a short question and every answer a short plain paragraph with no number for the share', () => {
+  it('every question is a short question and every answer short and plain (paragraphs of one line, or lists) with no number for the share', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
       expect(i.q.length).toBeLessThanOrEqual(80);
-      expect(i.a.length).toBeGreaterThan(30);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{|%/);
+      expect(i.a.length, i.id).toBeGreaterThan(30);
+      expect(i.a.length, i.id).toBeLessThanOrEqual(330);
+      expect(i.a).not.toMatch(/<|\{\{|%/);
+      for (const block of i.a.split('\n\n')) {
+        const lines = block.split('\n');
+        expect(lines.length === 1 || lines.every((l) => l.startsWith('- ')), i.id).toBe(true);
+      }
     }
   });
 
-  it('the answers keep every limit the old "How you earn" list named, and the not-eligible rule word for word', () => {
-    expect(byId.rate.a).toBe('You earn a share of what each person you invite pays for servers by card or crypto, without tax and after refunds: paid plans (renewals too), and bare-metal rentals and reservations once delivered.');
+  it('the answers keep every limit the program sets, and the not-eligible rule', () => {
+    expect(byId.rate.a).toBe('A share of what each person you invite pays for servers by card or crypto, without tax and after refunds. Renewals count too.');
     expect(byId.window.a).toMatch(/12 months/);
-    expect(byId.window.a).toMatch(/90 days of their signup/);
-    expect(byId.bareMetal.a).toMatch(/three calendar months from their first bare-metal service start/);
-    expect(byId.bareMetal.a).toMatch(/Prepaid purchases earn only on the service/);
-    expect(byId.hold.a).toMatch(/60 days from activation/);
-    expect(byId.withdraw.a).toBe('Only accounts at the Creator level can ask to take Referral credit out as money: a Creator asks Hoody support about withdrawing their credit.');
-    expect(byId.withdraw.a).not.toMatch(/turns? withdrawals? on|switch/i);
-    // The level is fixed when the month's first qualifying purchase is processed, not at its start
-    expect(byId.creator.a).toContain("set from this count when that month's first qualifying purchase is processed; until then it's a preview and can still change.");
+    expect(byId.window.a).toMatch(/within 90 days of signing up/);
+    expect(byId.window.a).toMatch(/Bare metal: three calendar months from their first bare-metal start/);
+    expect(byId.window.a).toMatch(/Prepaid: only the part inside that time/);
+    expect(byId.hold.a).toMatch(/^\*\*60 days\*\* after the purchase activates, from the start of the next day \(UTC\)/);
+    expect(byId.hold.a).toMatch(/What you owe is taken from it first\./);
+    expect(byId.notCounted.a).toBe('- Setup fees\n- Hoody AI and domains\n- Any part paid with promotional, bonus or Referral credit');
+    expect(byId.withdraw.a).toBe('Only Creators can ask for it: write to Hoody support.');
+    expect(byId.creator.a).toContain("A person counts if that credit was active before the month began and wasn't fully taken back.");
+    // The level is fixed when the month's first qualifying purchase is processed, not at its start: Where you stand says it
+    expect(strings['stand.note']).toContain("This month's level can still change until its first qualifying purchase is processed.");
+    expect(byId.privacy.a).toBe('No. You see **totals only**, never who signed up.');
     expect(byId.creator.a).not.toMatch(/at the start of that month/);
-    expect(byId.eligible.a).toBe(
-      "Any delivered server purchase counts, including a plan, bare-metal rental or fulfilled reservation, if some of what you paid by card or crypto remains unrefunded. Credits and promotions don't count toward that paid amount.",
-    );
+    expect(byId.eligible.a).toBe("Any delivered server purchase, if part of what you paid by card or crypto was not refunded. Credits and promotions don't count.");
   });
 });

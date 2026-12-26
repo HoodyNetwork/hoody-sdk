@@ -2,7 +2,7 @@
 // sent), never a prefill of the conversation open before. One press, one start. The box keeps the text until the
 // agent took it; not sent or maybe sent, it keeps it and says so.
 import { act, render, renderHook, screen, userEvent } from '@app/testing';
-import { setAskForFixtures, useAskDock, type AskStartOutcome } from '@kit/ask';
+import { setAskForFixtures, useAskDock, type AskDock, type AskStartOutcome } from '@kit/ask';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetActionHolds } from './data';
 import { AskStrip } from './parts/AskStrip';
@@ -120,6 +120,31 @@ describe('Home quick ask', () => {
     closeDock();
     expect(screen.getByRole('status')).toBe(st);
     expect(st).toHaveTextContent(strings['ask.startNotSent']);
+  });
+
+  it('the question is for the named computer: another computer\'s panel does not take it', async () => {
+    render(<AskStrip name="atlas" computer="c-atlas" />);
+    await userEvent.setup().type(box(), 'Hello');
+    await userEvent.setup().click(askBtn());
+    const take = (computer: string) => {
+      let got: ReturnType<AskDock['takeDraft']>;
+      const d = dock();
+      act(() => { got = d.takeDraft(computer); });
+      return got;
+    };
+    expect(take('c-other')).toBeUndefined();
+    expect(take('c-atlas')).toMatchObject({ text: 'Hello', start: true, computer: 'c-atlas' });
+  });
+
+  it('another computer is shown before the panel took the question: it ends as not sent, and the text stays', async () => {
+    const r = render(<AskStrip name="atlas" computer="c-atlas" />);
+    await userEvent.setup().type(box(), 'Hello');
+    await userEvent.setup().click(askBtn());
+    r.rerender(<AskStrip name="borealis" computer="c-borealis" />);
+    expect(screen.getByRole('status')).toHaveTextContent(strings['ask.startNotSent']);
+    expect(dock().draft).toBeUndefined();
+    closeDock();
+    expect(screen.getByRole('textbox', { name: /borealis/ })).toHaveValue('Hello');
   });
 
   it('a second, different start while one is held is told "not sent"; the held one goes', () => {

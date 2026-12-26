@@ -10,6 +10,11 @@
   "conv.send.dismissed": "Mesaj gönderildiyse sohbette görünür.",
   "conv.send.held": "Önce sohbeti kontrol edin. Son mesajınız gönderilmiş olabilir",
   "conv.send.unresolved": "Bu sohbette daha önceki bir mesajın durumu hâlâ belirsiz. Önce o mesajı kontrol edin.",
+  "conv.clear.title": "Bu konuşma temizlensin mi?",
+  "conv.clear.body": "Bu sohbetin tüm mesajları ajan için de silinir. Bu işlem geri alınamaz.",
+  "conv.clear.confirm": "Temizle",
+  "conv.clear.wait": "/clear, ajanın yanıtı bitene kadar bekler. Hiçbir şey gönderilmedi.",
+  "conv.clear.files": "Bu sohbette sonraki mesaj için ekli dosyalar var. Önce bunları Yapay zeka sayfasında kaldırın. Hiçbir şey gönderilmedi.",
   "conv.stop.unknown": "Durdurma işlemi gerçekleşmiş olabilir. Turun ne zaman bittiği sohbette görünür.",
   "conv.stop.refused": "Ajanın turu durdurulmadı."
 }

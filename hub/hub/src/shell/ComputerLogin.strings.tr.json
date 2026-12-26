@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} bir kullanıcı adı ve parola istiyor.",
+  "line.lapsed": "{{name}} için kayıtlı giriş artık çalışmıyor.",
+  "line.signIn": "Oturum aç",
+  "line.notNow": "Şimdi değil",
+  "form.title": "Oturum aç: {{name}}",
+  "form.titleUnnamed": "Bu bilgisayarda oturum aç",
+  "form.body": "Bu bilgisayarın erişim ayarları bir kullanıcı adı ve parola istiyor. Hub bunları bilgisayarın tüm programları için kullanır.",
+  "form.again": "Kayıtlı giriş artık çalışmıyor. Yenisini girin.",
+  "form.user": "Kullanıcı adı",
+  "form.password": "Parola",
+  "form.remember": "Bu cihazda hatırla",
+  "form.rememberHelp": "Hub oturumunu kapatana kadar bu tarayıcıda şifreli olarak saklanır.",
+  "form.project": "Bu projedeki diğer bilgisayarlar için de kullan",
+  "form.projectHelp": "Yalnızca bir bilgisayar giriş istediğinde.",
+  "form.ownerUnread": "Hub bu projenin kime ait olduğunu denetleyemedi. Oturum açarken de denetleyemezse bu giriş yalnızca bu bilgisayar için geçerli olur.",
+  "form.signIn": "Oturum aç",
+  "form.missing": "Kullanıcı adını ve parolayı girin.",
+  "try.wrong": "Kullanıcı adı veya parola yanlış.",
+  "try.closed": "Bu giriş doğru ama bu programı açmıyor.",
+  "try.busy": "Çok fazla yanlış giriş yapıldı. 10 dakika bekleyip tekrar deneyin.",
+  "try.unreachable": "Bilgisayar yanıt vermediği için Hub girişi denetleyemedi. Tekrar deneyin."
+}

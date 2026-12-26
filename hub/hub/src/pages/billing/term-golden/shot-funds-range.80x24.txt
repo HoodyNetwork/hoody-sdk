@@ -12,13 +12,13 @@
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
  Amount                                                                       █
- ┃ $ 20                                                                    USD▀
+ ┃ $ 20                                                                    USD█
  ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
 
  [$50] [$100]
 
-
-   Payment method                                              Balance after
-   Card                                                        —
+ Payment method                                                  Balance after
+ Card                                                            —
+ You add                                                                     —
  ──────────────────────────────────────────────────────────────────────────────
                                               [Cancel]  [Continue to payment ⇗]

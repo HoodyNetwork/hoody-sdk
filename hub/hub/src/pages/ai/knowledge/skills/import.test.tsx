@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { forgetPresses } from './data';
 import { skillRules, type SkillOpts } from './fixtures';
 import SkillsView from './List';
+import add from './add.strings.en.json';
 import strings from './strings.en.json';
 
 let sent: FixtureRequest[] = [];
@@ -34,7 +35,9 @@ async function show(o: SkillOpts = {}) {
 const drawer = () => screen.getByRole('dialog', { name: strings['imp.title'] });
 async function scan(o: SkillOpts = {}, tool: 'claude' | 'codex' = 'claude') {
   await show(o);
-  await userEvent.click(screen.getByRole('button', { name: strings['list.import'] }));
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${add.add}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(add['way.import']) }));
+  await screen.findByRole('dialog', { name: strings['imp.title'] });
   await userEvent.click(within(drawer()).getByRole('radio', { name: strings[`imp.tool.${tool}`] }));
   await within(drawer()).findByText(strings[`imp.where.${tool}`]);
 }
@@ -85,7 +88,7 @@ describe('Import: scan', () => {
   it('Codex’s built-in skills are marked', async () => {
     await scan({}, 'codex');
     expect(await within(drawer()).findByText(strings['imp.system'])).toBeInTheDocument();
-    // Claude Code is scanned first (the drawer opens on it), then Codex once picked.
+    // Claude is scanned first (the drawer opens on it), then Codex once picked.
     expect(gets('/skills/import/scan').map((q) => q.query)).toEqual([{ source: 'claude' }, { source: 'codex' }]);
   });
 });
@@ -277,11 +280,14 @@ describe('Import: one skill per request', () => {
 // Each scanned skill is one kit ItemList row named for it, its state one pill (cannot be read, check
 // first, built into Codex), what it brings as facts, its action in the row; its commands and files in one Disclosure.
 describe('each skill is one kit row', () => {
-  it('a skill to check first: one row with its pill, its facts and Import; commands and files folded together', async () => {
+  it('a skill to check first: one row with its pill, what it does, only the exceptions as facts, and Bring over; commands and files folded together', async () => {
     await scan();
     const list = within(drawer()).getByRole('list', { name: 'review' });
     expect(within(list).getByText(strings['imp.st.check'])).toBeInTheDocument();
-    expect(within(list).getByText(fill(strings['imp.into'], { folder: 'review' }))).toBeInTheDocument();
+    expect(within(list).getByText('Review a change before it lands.')).toBeInTheDocument();
+    expect(within(list).getAllByRole('term').map((x) => x.textContent)).toEqual([strings['imp.f.sensitive'], strings['hub.commandsLabel']]);
+    // The folder has the skill's own name: said only when it is another.
+    expect(within(list).queryByText(fill(strings['imp.into'], { folder: 'review' }))).toBeNull();
     expect(within(list).getByRole('button', { name: strings['imp.go'] })).toBeInTheDocument();
     expect(within(entry('review')).getByText(fill(strings['imp.cmdsFiles_other'], { count: 2 }))).toBeInTheDocument();
   });

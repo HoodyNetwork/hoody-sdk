@@ -20,9 +20,10 @@ import { defineConfig, type Plugin } from 'vite';
 import { coreBarrelFor, hubDesignerFor, hubFixturesFor, hubReadyThemesFor } from './vite.modes';
 import { configDefaults } from 'vitest/config';
 import { creditedStylesheets } from './scripts/build-credits.ts';
+import { drawingProblems } from './scripts/build-drawings.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
-import { languageTables, languageTags, translated } from './scripts/lang-tables.ts';
-import { checkHosts, pageFiles, readSrc, searchIndex, searchIndexModule, SRC_DIR, type SectionFlags } from './scripts/search-index-gen.ts';
+import { languageTables, languageTags, translatedIn } from './scripts/lang-tables.ts';
+import { pagesIndex, SEARCH_INDEX, searchIndexModule, SRC_DIR, type SectionFlags } from './scripts/search-index-gen.ts';
 import { NODE_ISOLATED, NODE_SHARED } from './vitest.lists.mts';
 import { expandsFromDisk } from './scripts/vitest-cache-scan.ts';
 
@@ -91,6 +92,21 @@ function flagCredit(): Plugin {
   };
 }
 
+/** Stops a build that loads a drawing with the start of the Hub, or a scene before the words of its page or with another
+ *  page (scripts/build-drawings.ts). */
+function drawingPlaces(): Plugin {
+  return {
+    name: 'hub-drawing-places',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const files = Object.values(bundle).flatMap((out) => (out.type === 'chunk' ? [{ fileName: out.fileName, isEntry: out.isEntry, imports: out.imports, dynamicImports: out.dynamicImports, modules: out.moduleIds }] : []));
+      const problems = drawingProblems(files);
+      if (problems.length > 0) this.error(`drawings in the wrong place (HUB-GUIDE.md "Drawings and scenes"):\n  ${problems.join('\n  ')}`);
+    },
+  };
+}
+
 function devOnly(): Plugin {
   return {
     name: 'hub-dev-only',
@@ -114,6 +130,7 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/agent/code.ts',
   'kit/agent/decisionEvidence.ts',
   'kit/agent/displayShot.ts',
+  'kit/agent/live/eval/run.ts',
   'kit/agent/sessionImage.ts',
   'kit/agent/states/AgentStates.tsx',
   'kit/ask.ts',
@@ -156,13 +173,24 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/theme/designer/fixtures/contract-v3.ts',
   'kit/theme/designer/result.ts',
   'kit/theme/designer/route.ts',
+  'kit/theme/designer/tilesGuide.ts',
   'kit/theme/designer/wiring.live.ts',
   'kit/theme/designer/words.ts',
+  'kit/theme/look/contrast.ts',
+  'kit/theme/look/css.ts',
   'kit/theme/v3/catalogue.ts',
   'kit/theme/v3/contract.ts',
   'kit/theme/v3/documents.ts',
+  'kit/theme/v3/keeper.ts',
+  'kit/theme/v3/kept.ts',
+  'kit/theme/v3/patch.ts',
+  'kit/theme/v3/program.ts',
+  'kit/theme/v3/read.ts',
   'kit/theme/v3/text.ts',
+  'kit/theme/v3/tiles.ts',
   'kit/theme/v3/walk.ts',
+  'kit/widgets/Chart.pure.ts',
+  'kit/widgets/figures.pure.ts',
 ];
 function kitPure(): Plugin {
   return {
@@ -606,7 +634,9 @@ const STRINGS_DEFAULT = 'export default';
  *   reads a table (src/standalone/language.ts). So `localized` comes straight from kit/lang.ts and no module waits: in
  *   one chunk, a module every strings file waits on stops the bundle's lazy module inits for ever.
  */
-export function hubLanguages(opts: { translations: boolean | 'page' } = { translations: true }): Plugin {
+export function hubLanguages(opts: { translations: boolean | 'page'; designer?: boolean } = { translations: true }): Plugin {
+  // The designer's tables are translated only in a build with its flag on (scripts/lang-tables.ts translated).
+  const parts = { designer: opts.designer === true };
   const src = path.join(HUB, 'src');
   const boot = opts.translations === 'page' ? path.join(src, 'kit', 'lang.ts') : path.join(src, 'app', 'lang-boot.ts');
   return {
@@ -622,7 +652,7 @@ export function hubLanguages(opts: { translations: boolean | 'page' } = { transl
       if (id.startsWith('\0' + LANGUAGE)) {
         const tag = id.slice(1 + LANGUAGE.length);
         if (!languageTags(src).includes(tag)) this.error(`hub-languages: no translation "${tag}"`);
-        return `export default JSON.parse(${JSON.stringify(JSON.stringify(languageTables(src, tag)))});\n`;
+        return `export default JSON.parse(${JSON.stringify(JSON.stringify(languageTables(src, tag, parts)))});\n`;
       }
       return null;
     },
@@ -632,7 +662,7 @@ export function hubLanguages(opts: { translations: boolean | 'page' } = { transl
       const file = id.startsWith(PAGE_BOOT) ? id.slice(PAGE_BOOT.length) : id;
       if (!file.endsWith('strings.en.json') || !file.startsWith(src + path.sep)) return null;
       const rel = path.relative(src, file).split(path.sep).join('/');
-      if (!translated(rel)) return null;
+      if (!translatedIn(rel, parts)) return null;
       const at = code.indexOf(STRINGS_DEFAULT);
       if (at < 0 || code.indexOf(STRINGS_DEFAULT, at + 1) >= 0) this.error(`hub-languages: ${rel} is not a JSON module with one default export`);
       return {
@@ -653,8 +683,6 @@ export function hubLanguages(opts: { translations: boolean | 'page' } = { transl
   };
 }
 
-const SEARCH_INDEX = 'virtual:hub-search-index';
-
 /**
  * Jump to's deep index (settings sections and rows, page tabs, FAQ questions), read from the pages' sources by
  * scripts/search-index-gen.ts each time the module loads: built with the bundle, again in dev when a page file changes,
@@ -669,17 +697,11 @@ function searchIndexPlugin(flags: SectionFlags): Plugin {
     },
     load(id) {
       if (id !== '\0' + SEARCH_INDEX) return null;
-      const files = pageFiles();
-      checkHosts(files);
       // Every file the reader opened, the strings tables included, is a dependency: an edit to one serves a new index.
       // Only files that exist (a probe for a missing faq.ts is no dependency; Vite would try to load it). A new page file
       // reaches the index through an edit to a file that imports it, or at the next load.
       const read = new Set<string>();
-      const index = searchIndex(files, (rel) => {
-        const text = readSrc(rel);
-        if (text !== undefined) read.add(rel);
-        return text;
-      }, undefined, flags);
+      const index = pagesIndex(flags, read);
       for (const f of read) this.addWatchFile(path.join(SRC_DIR, f));
       return searchIndexModule(index);
     },
@@ -785,7 +807,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin({ __HUB_DESIGNER__: designer }), vitestCacheKeys(define, tsconfig), flagCredit(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages({ translations: true, designer }), searchIndexPlugin({ __HUB_DESIGNER__: designer }), vitestCacheKeys(define, tsconfig), flagCredit(), drawingPlaces(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
     define,
     resolve: {
       alias: [

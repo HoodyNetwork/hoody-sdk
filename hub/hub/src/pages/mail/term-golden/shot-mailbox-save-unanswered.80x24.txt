@@ -6,8 +6,8 @@
  ━━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────
  ── Name and signature ───────────────────────────────────────────────────────█
  Display name                                                                 █
- │ Ada Lovelace                                                               ▀
- The name people see next to your address.
+ │ Ada Lovelace                                                               █
+ The name people see next to your address.                                    █
  Signature
  │ Ada
    Sent from Hoody

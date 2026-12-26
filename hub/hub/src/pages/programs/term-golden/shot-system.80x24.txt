@@ -13,12 +13,12 @@
                                                                               █
  ── Sandbox ──────────────────────────────────────────────────────────────────█
  Limits what this program can reach: files, network and resources.            █
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ RIGHT NOW                                                                 │
- │ System programs keep the sandbox they ship with. You can view it          │
- │ here but not change it.                                                   │
- └───────────────────────────────────────────────────────────────────────────┘
+ System programs keep the sandbox they ship with. You can view it here but not█
+ change it.                                                                   ▀
 
+
+ Saved policy
+ None
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

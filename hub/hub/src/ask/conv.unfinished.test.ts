@@ -17,7 +17,7 @@ const user = (id: string, via: C.Via): C.UserMsg => ({ id, text: 'msg ' + id, at
 const W: ExportWords = {
   untitled: 'Untitled', you: 'You', assistant: 'Assistant', earlier: 'Earlier.', unfinished: 'UNFINISHED', cut: (n) => `Cut ${n}`,
   attached: (n) => n, step: { ok: 'ok', failed: 'failed', running: 'running', unknown: 'unknown' },
-  decided: { once: 'o', session: 's', deny: 'd', answered: 'a', declined: 'x', elsewhere: 'e', ended: 'n' },
+  decided: { once: 'o', session: 's', deny: 'd', answered: 'a', declined: 'x', elsewhere: 'e', notUsed: 'u', ended: 'n' },
 };
 
 /** A turn that wrote "First part.", took a follow-up (its commit frame in the stream: the part before it is accepted, so it draws

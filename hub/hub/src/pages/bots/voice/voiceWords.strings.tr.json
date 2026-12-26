@@ -51,7 +51,7 @@
   "textResult.idempotency_keys_exhausted": "Bir kerede çok fazla mesaj gönderildi. Biraz bekleyip tekrar gönderin.",
   "textResult.service_unavailable": "Bot şu anda bu mesajı alamadı. Tekrar gönderin.",
   "textResult.other": "Mesaj gönderilmedi.",
-  "textDropped.access_revoked": "Mesaj gönderilmedi. Gönderenin bu Bot'a mesaj gönderme izni artık olmayabilir.",
+  "textDropped.access_revoked": "Mesaj gönderilmedi. Gönderenin bu Bot'a mesaj gönderme izni artık yok.",
   "textDropped.key_conflict": "Mesaj gönderilmedi. Bot mesajı iletemedi. Tekrar gönderin.",
   "textDropped.file_unavailable": "Mesaj gönderilmedi. Bot mesajın dosyalarını hazırlayamadı. Tekrar gönderin.",
   "textDropped.file_busy": "Mesaj gönderilmedi. Bir dosya, bekleyen çok fazla mesaja veya göreve ekli. Daha sonra tekrar gönderin.",

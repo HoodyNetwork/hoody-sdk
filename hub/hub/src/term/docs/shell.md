@@ -69,14 +69,16 @@ useKeyHint({ keys: [t('hint.save'), t('hint.close')], typing: [t('hint.typing'),
 ## A terminal too small
 
 `src/term/shell/TooSmall.tsx`. The frame needs 80 columns and 24 rows (`MIN_COLS`, `MIN_ROWS`). In a smaller
-terminal it is not squeezed in. A full-screen layer says how large the terminal is and how large it must be.
+terminal it is not squeezed in. A full-screen layer says how large the terminal is and how large it must be, under the
+small Hoody mark (left out where the rows are few, so the title stays on the first one).
 
 - The page stays mounted under it. Typed text, an open palette or drawer, and the focus are there again once the
   terminal is large enough. A scroll position can move, because the page is laid out at the small size meanwhile.
 - It takes every key, paste and click. `q` leaves, as everywhere, except while the Hub is locked. Ctrl+C and Ctrl+Z
   keep their rules. The Ctrl+C note is drawn on the last row, above it.
 - A layer opened after it, such as the quit question, is drawn above it.
-- Tests: `src/term/shell/too-small.term.test.tsx`. Every other test that draws the shell uses 80x24 or larger.
+- Its last line is the web Hub's address, for a phone: whole, or not at all where it does not fit (none when the host gave no web origin).
+- Tests: `src/term/shell/too-small.term.test.tsx`, `src/term/shell/too-small-address.term.test.tsx`. Every other test that draws the shell uses 80x24 or larger.
 
 ## The Ask dock
 
@@ -87,7 +89,7 @@ terminal it is not squeezed in. A full-screen layer says how large the terminal 
   is a full-screen sheet on the overlay layer.
 - **Open state.** The kit's `useAskDock()`: the same store as the web.
 - **The key.** Alt+J opens it, enters a pane that is open but was left, and closes it from inside. The web's Ctrl+J is a line feed in a terminal. The chord is in the `?`
-  sheet and in the palette ("Open or close Agent").
+  sheet and in the palette ("Go to Agent, or back to the page", found by "open" and "close" too).
 - **Focus.** The dock is its own `FocusRoot`. Opening moves the focus in: to where it was left, else to the first
   tab stop. In the pane, Esc goes back to the page and the dock stays open. A click in the pane goes back in.
   In the sheet, Esc closes.
@@ -107,6 +109,6 @@ terminal it is not squeezed in. A full-screen layer says how large the terminal 
 
 ## Leaving
 
-- `q` asks first when work is running or something is unsaved. It does nothing while a text field has the focus.
+- `q` asks first when work is running, something is unsaved or words stand in a Bot's message box. It does nothing while a text field has the focus.
 - Ctrl+C asks the same. A second Ctrl+C soon after leaves without asking.
 - Ctrl+Z suspends.

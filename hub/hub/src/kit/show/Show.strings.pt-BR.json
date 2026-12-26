@@ -1,0 +1,41 @@
+{
+  "way.picture": "Mostrar minha tela",
+  "way.picture.desc": "Uma imagem de uma janela, uma guia ou da sua tela",
+  "way.photo": "Tirar uma foto",
+  "way.choose": "Escolher uma foto",
+
+  "off.framed": "Abra o Hub em uma guia própria para mostrar sua tela",
+  "off.full": "Esta mensagem não aceita mais imagens",
+  "blind": "O modelo deste chat não consegue ver imagens. Escolha outro modelo primeiro.",
+
+  "asking": "Escolha o que mostrar na janela do navegador",
+
+  "picture.body": "Nada foi enviado. Confira a imagem primeiro.",
+  "picture.use": "Adicionar à mensagem",
+  "picture.again": "Capturar de novo",
+  "picture.undo": "Desfazer",
+  "picture.tool": "O que a caixa desenhada faz",
+  "picture.black": "Cobrir",
+  "picture.cut": "Cortar",
+  "picture.black.hint": "Arraste sobre o que a IA não deve ver.",
+  "picture.cut.hint": "Arraste sobre a parte que você quer manter.",
+  "picture.alt": "A imagem da sua tela",
+  "picture.keys": "As setas posicionam uma caixa, Shift e as setas mudam o tamanho, Enter aplica, Esc remove.",
+  "picture.standing": "Enter aplica a caixa, Esc a remove.",
+  "picture.box":"Caixa: a {{x}}% da esquerda, a {{y}}% do topo, {{w}}% de largura, {{h}}% de altura.",
+  "picture.changed": "A imagem mudou.",
+  "picture.whole": "Esta é a sua tela inteira. Para mostrar menos, clique em Capturar de novo e escolha uma só janela.",
+
+  "said.system": "Seu sistema não permite que este navegador veja a tela. Autorize nas configurações de privacidade e tente de novo.",
+  "said.system.mac": "Seu Mac não permite que este navegador veja a tela. Autorize em Ajustes do Sistema, Privacidade e Segurança, Gravação do Áudio do Sistema e da Tela, e abra o navegador de novo.",
+  "said.failed": "O navegador não entregou nenhuma imagem. Tente de novo.",
+  "said.large": "Esta imagem é grande demais para o chat. Corte e deixe só a parte que importa.",
+
+  "paste.body": "Este navegador não consegue capturar a imagem para você. Faça você a captura de tela:",
+  "paste.mac": "Pressione Control, Shift, Command e 4 e arraste sobre a parte que quer mostrar.",
+  "paste.windows": "Pressione Windows, Shift e S e arraste sobre a parte que quer mostrar.",
+  "paste.linux": "Pressione Print Screen, escolha a parte que quer mostrar e copie.",
+  "paste.other": "Faça uma captura de tela como de costume no seu dispositivo e copie.",
+  "paste.then": "Depois, cole na caixa de mensagem.",
+  "paste.ok": "Entendi"
+}

@@ -1,5 +1,5 @@
-// Vitest: in Add a program, each Kit tile draws its own program's icon. SQLite draws the
-// kit's database icon, not the notes page icon (Notes draws its brand icon), and no two Kit tiles share a glyph.
+// Vitest: in Add a program, each Kit tile draws its own program's official mark: Files, SQLite and Notes their marks,
+// never the folder, the database or the document, and no two Kit tiles share a glyph.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
 import { Icon, type IconName } from '@kit';
 import { cleanup, render, screen, within } from '@testing-library/react';
@@ -46,14 +46,18 @@ beforeEach(() => { bootFixtureCore({ rules: [] }); });
 afterEach(() => { cleanup(); });
 
 describe('Add a program: Kit tile icons', () => {
-  it('SQLite draws the database icon, not the notes page icon', async () => {
-    const want = { db: glyph('database'), notes: glyph('notes') };
+  it.each([
+    ['sqlite', 'kit-sqlite', 'database'],
+    ['notes', 'kit-notes', 'notes'],
+    ['files', 'kit-files', 'files'],
+  ] as const)('%s draws its official mark %s, not the icon of a thing (%s)', async (program, mark, thing) => {
+    const want = { mark: glyph(mark), thing: glyph(thing) };
     const rows = await kitRows();
-    const sqlite = svgOfRow(rows, S['program.sqlite']!);
-    expect(sqlite).toBe(want.db);
-    expect(sqlite).not.toBe(want.notes);
+    const drawn = svgOfRow(rows, S[`program.${program}`]!);
+    expect(drawn).toBe(want.mark);
+    expect(drawn).not.toBe(want.thing);
     // An unknown icon name draws an empty svg: the row must draw a real shape.
-    expect(sqlite).toMatch(/<path d="M/);
+    expect(drawn).toMatch(/<path d="M/);
   });
 
   it('no two Kit tiles share a glyph', async () => {

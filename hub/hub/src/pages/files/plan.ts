@@ -92,11 +92,14 @@ export interface DeletePlan {
   /** The words the person types to arm Delete, or null for a plain confirm. */
   readonly typed: string | null;
   readonly protected: boolean;
-  /** The storage's label when every item is on one other disk ('' for a PC share or one not listed). */
+  /** An item is on another disk: the storage's label when all those are on one ('' for a PC share or one not listed). */
   readonly foreign: string | null;
   readonly unknownCount: boolean;
   /** An item is inside a folder another computer shares with this one: it is deleted on that computer. */
   readonly received: boolean;
+  /** Not every item is in the same kind of place (this computer, another disk, a received folder): `foreign` and
+   *  `received` are then true of some of them only. */
+  readonly mixed: boolean;
   /** An item is, holds or is inside a folder this computer shares: the other computer loses it too. */
   readonly shared: boolean;
 }
@@ -106,6 +109,7 @@ export function planDelete(items: readonly DeleteItem[], realOf: (path: string) 
   const list = mounts?.items ?? [];
   let refused: DeleteRefusal | null = null;
   let prot = false, unknownCount = false, foreign: string | null = null, typed = false, received = false, shared = false;
+  const places = new Set<'here' | 'disk' | 'received'>();
   for (const it of items) {
     const real = realOf(it.path);
     if (it.path === '/' || real === '/' || partsOf(it.path).length === 0) { refused = 'root'; break; }
@@ -124,17 +128,20 @@ export function planDelete(items: readonly DeleteItem[], realOf: (path: string) 
     }
     // What a received folder holds is another computer's files, not this computer's system.
     if (protectedPath(real) && !inReceivedShare(real)) { prot = true; typed = true; }
-    if (foreignDisk(real, list)) {
+    const place = inReceivedShare(real) ? 'received' : foreignDisk(real, list) ? 'disk' : 'here';
+    places.add(place);
+    if (place === 'disk') {
       typed = true;
       const m = list.find((x) => inside(real, x.path));
       foreign = foreign === null || foreign === (m?.label ?? '') ? (m?.label ?? '') : '';
     }
     if (!known) typed = true;
   }
-  if (refused) return { refused, typed: null, protected: false, foreign: null, unknownCount: false, received: false, shared: false };
+  if (refused) return { refused, typed: null, protected: false, foreign: null, unknownCount: false, received: false, mixed: false, shared: false };
+  const mixed = places.size > 1;
   // Several items are always typed: one press must not take a whole selection without its count read back.
-  if (items.length > 1) return { refused: null, typed: `${items.length} items`, protected: prot, foreign, unknownCount, received, shared };
-  return { refused: null, typed: typed ? items[0]!.name : null, protected: prot, foreign, unknownCount, received, shared };
+  if (items.length > 1) return { refused: null, typed: `${items.length} items`, protected: prot, foreign, unknownCount, received, mixed, shared };
+  return { refused: null, typed: typed ? items[0]!.name : null, protected: prot, foreign, unknownCount, received, mixed, shared };
 }
 
 // ── What a fresh listing proves ──────────────────────────────────────────────────────────────

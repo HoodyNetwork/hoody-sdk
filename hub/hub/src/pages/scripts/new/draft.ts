@@ -31,6 +31,13 @@ export interface Draft {
   settingsConfirmed: boolean;
   code: string;
   codeEdited: boolean;
+  /** The way a build was started on, while its script may still take the place of `code`: set when a build is asked for (the person
+   *  agreed first when the code was theirs), null again once they change the code. Undefined: no build was asked for in this tab. */
+  takes?: Way | null;
+  /** The attempt whose script `code` came from (it may be edited since): reading that attempt again never touches the code. */
+  scriptOf?: number;
+  /** The computer the current attempt began on, once the draft was moved to another one. */
+  builtOn?: Binding | null;
   /** The current attempt n (0: no build started). */
   attempt: number;
   /** Rebuilt from a stored attempt. */
@@ -46,6 +53,10 @@ export interface BuiltWith { description: string; route: string; schedule: strin
 export function newDraft(id: string, way: Way): Draft {
   return { id, way, binding: null, description: '', idea: null, fields: {}, route: '', routeTouched: false, schedule: null, link: false, linkAcknowledged: true, settingsConfirmed: true, code: '', codeEdited: false, attempt: 0, restored: false, builtWith: null };
 }
+
+/** Whether a build's script may take the place of the draft's code now: only on the way it was asked for, and never over code the person
+ *  typed since. Otherwise the script is kept beside the code and the person chooses. */
+export const takesBuild = (d: Draft): boolean => (d.takes === undefined ? d.way === 'ai' && !d.codeEdited : d.takes === d.way);
 
 /** The steps of a way. An idea without fields has no Fill it in. */
 export function stepsOf(way: Way, ideaHasFields: boolean): StepId[] {

@@ -16,7 +16,7 @@ describe('tunnels: the header line', () => {
     expect(line.closest('header')?.querySelector('h1[data-hub-title]')).not.toBeNull();
     // The subtitle is the header's <p>; the context row is a <div>.
     expect(line.closest('p')).toBeNull();
-    expect(line.textContent).toContain(`${intro} 2 sessions connected to atlas`);
+    expect(line.textContent).toMatch(/^2 sessions connected to atlas · /);
   });
 
   it('the intro alone stays the subtitle', async () => {

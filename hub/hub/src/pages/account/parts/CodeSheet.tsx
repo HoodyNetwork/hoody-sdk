@@ -217,7 +217,8 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
     // The status already shows the change: it is done, so the form is not offered again (a repeat would burn another code).
     if (landed?.()) {
       onDone(undefined);
-      close();
+      // Closed meanwhile (Back, the URL): the page has one `sheet` for them all, so the one open now is not this one's to close.
+      if (aliveRef.current) close();
     }
   };
 

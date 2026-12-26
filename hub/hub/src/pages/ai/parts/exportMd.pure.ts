@@ -13,7 +13,7 @@ export interface ExportWords {
   attached: (name: string) => string;
   /** (a step a person refused takes the word of the decision, `decided.deny`) */
   step: Record<Exclude<StepView['state'], 'denied'>, string>;
-  decided: Record<'once' | 'session' | 'deny' | 'answered' | 'declined' | 'elsewhere' | 'ended', string>;
+  decided: Record<'once' | 'session' | 'deny' | 'answered' | 'declined' | 'elsewhere' | 'notUsed' | 'ended', string>;
 }
 
 /** The most one block of text carries into the file. */

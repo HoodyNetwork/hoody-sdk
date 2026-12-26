@@ -22,12 +22,18 @@ describe('account: the Security card with failed reads', () => {
 
   it('with no read answered: one line for all, one Try again in it, and never "not verified" or "off"', async () => {
     await renderPage(page, { state: 'error' });
-    const list = await screen.findByRole('list', { name: strings['sum.railTitle'] }, SLOW);
-    const card = list.closest('[data-section="security"]') as HTMLElement;
+    const line = (await screen.findByText(strings['sum.allUnknown'], undefined, SLOW)).closest('[role="alert"]') as HTMLElement;
+    const card = line.closest('[data-section="security"]') as HTMLElement;
     expect(within(card).queryByText(strings['sum.emailNo'])).toBeNull();
     expect(within(card).queryByText(strings['2fa.off'])).toBeNull();
-    const row = within(list).getByText(strings['sum.allUnknown']).closest('li') as HTMLElement;
-    expect(within(row).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(line).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
+    expect(within(card).getAllByRole('button', { name: strings['sum.tryAgain'] })).toHaveLength(1);
+    expect(within(card).queryByRole('list', { name: strings['sum.railTitle'] })).toBeNull();
+  });
+
+  it('with no read answered, that line still says why: Details, with the facts to copy for support', async () => {
+    await renderPage(page, { state: 'error' });
+    const line = (await screen.findByText(strings['sum.allUnknown'], undefined, SLOW)).closest('[role="alert"]') as HTMLElement;
+    expect(within(line).getByRole('button', { name: /details/i })).toBeInTheDocument();
   });
 });

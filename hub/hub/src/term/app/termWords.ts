@@ -27,6 +27,7 @@ import ai from '../../pages/ai/strings.en.json';
 import billing from '../../pages/billing/strings.en.json';
 import bots from '../../pages/bots/strings.en.json';
 import botsPartsPeers from '../../pages/bots/parts/Peers.strings.en.json';
+import botsReady from '../../pages/bots/ready/Ready.strings.en.json';
 import computers from '../../pages/computers/strings.en.json';
 import computersPartsAccessDrawer from '../../pages/computers/parts/AccessDrawer.strings.en.json';
 import computersPartsFirewall from '../../pages/computers/parts/Firewall.strings.en.json';
@@ -69,9 +70,15 @@ import programsSandbox from '../../pages/programs/sandbox/strings.en.json';
 import kitDataGroupNotes from '../../kit/data/GroupNotes.strings.en.json';
 import kitStates from '../../kit/states/strings.en.json';
 import computersExitIp from '../../pages/computers/parts/ExitIp.strings.en.json';
+import kitTilesTile from '../../kit/tiles/Tile.strings.en.json';
+import accountMyThemes from '../../pages/account/parts/myThemes.strings.en.json';
+import agentSignIn from '../../app/agentSignIn.strings.en.json';
+import botsPartsWorkAlone from '../../pages/bots/parts/WorkAlone.strings.en.json';
 import words from './termWords.json';
 
 export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> = {
+  'kit/tiles/Tile.strings.en.json': kitTilesTile,
+  'pages/account/parts/myThemes.strings.en.json': accountMyThemes,
   'ask/strings.en.json': ask,
   'kit/forms/forms.strings.en.json': kitFormsForms,
   'kit/perf.strings.en.json': kitPerf,
@@ -94,6 +101,7 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'pages/billing/strings.en.json': billing,
   'pages/bots/strings.en.json': bots,
   'pages/bots/parts/Peers.strings.en.json': botsPartsPeers,
+  'pages/bots/ready/Ready.strings.en.json': botsReady,
   'pages/computers/strings.en.json': computers,
   'pages/computers/parts/AccessDrawer.strings.en.json': computersPartsAccessDrawer,
   'pages/computers/parts/Firewall.strings.en.json': computersPartsFirewall,
@@ -136,6 +144,8 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'kit/data/GroupNotes.strings.en.json': kitDataGroupNotes,
   'kit/states/strings.en.json': kitStates,
   'pages/computers/parts/ExitIp.strings.en.json': computersExitIp,
+  'app/agentSignIn.strings.en.json': agentSignIn,
+  'pages/bots/parts/WorkAlone.strings.en.json': botsPartsWorkAlone,
 };
 export const TERM_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = words;
 

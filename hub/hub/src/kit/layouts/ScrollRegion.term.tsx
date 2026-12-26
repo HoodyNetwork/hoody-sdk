@@ -5,6 +5,8 @@ import { useRef } from 'react';
 import type * as Web from './ScrollRegion';
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { Box, Scroll, Text, useFocusable } from '../../term/prim';
+import { hubKey } from '../../term/shell/hubKey';
+import { jumpTakes } from '../jumpWait';
 import { useFocusSem } from './termParts';
 import { scrollStep } from './termScroll';
 
@@ -17,6 +19,8 @@ export const ScrollRegion: typeof Web.ScrollRegion = ({ label, children, axis = 
     onKey: (k) => {
       const r = ref.current;
       if (!r || r.isDestroyed) return false;
+      // `g` came just before: `l` and `h` name the page to go to (Logs, Home), and scroll nothing.
+      if (jumpTakes(hubKey(k).key)) return false;
       const side = axis !== 'block';
       if (k.name === 'down' || k.name === 'j') { r.scrollBy(1); return true; }
       if (k.name === 'up' || k.name === 'k') { r.scrollBy(-1); return true; }

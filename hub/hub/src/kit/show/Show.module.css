@@ -1,0 +1,55 @@
+/* Show: the picture before it goes (Show.tsx, PictureEditor.tsx). */
+.hint,
+.warn {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.warn { color: var(--hx-warn); }
+
+/* A picture is looked at and drawn on: as wide as the widest dialog and nearly down to the window's end, so small text can still be
+   found and the whole picture is in view. Written twice to stand over the dialog's own size, whichever file loads first. */
+.wide.wide {
+  inline-size: min(var(--dialog-w-xl), 100%);
+  max-block-size: 78vh;
+}
+
+.view {
+  max-block-size: 42vh;
+  overflow: auto;
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-1);
+  background: var(--hx-table-head-bg);
+}
+
+/* The whole picture in the box. The finger or the mouse draws on it and never scrolls it. */
+.fit,
+.actual {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.fit {
+  max-inline-size: 100%;
+  max-block-size: calc(42vh - 2 * var(--bw));
+  margin-inline: auto;
+}
+
+/* The ring is around the frame: one drawn inside a canvas would be under its picture. */
+.fit:focus-visible,
+.actual:focus-visible { outline: none; }
+
+.view:has(canvas:focus-visible) { box-shadow: var(--focus-ring); }
+
+.steps {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  list-style: decimal;
+  font: var(--t-body);
+}
+
+.file { display: none; }

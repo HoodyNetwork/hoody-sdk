@@ -12,9 +12,9 @@
    lab-02                  ● Stopped                     1 GB           1    ⋯█
    lab-03                  ● Stopped                     1 GB           1    ⋯█
    lab-04                  ● Stopped                     1 GB           1    ⋯█
-   lab-05                  ● Stopped                     1 GB           1    ⋯▀
-   lab-06                  ● Stopped                     1 GB           1    ⋯
- ── This computer ────────────────────────────────────────────────────────────
+   lab-05                  ● Stopped                     1 GB           1    ⋯█
+   lab-06                  ● Stopped                     1 GB           1    ⋯█
+ ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.
  ─────────────────────────────────────────────────────────────────────────────
 

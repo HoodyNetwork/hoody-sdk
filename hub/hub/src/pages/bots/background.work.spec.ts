@@ -1,5 +1,5 @@
 // Playwright: the Bot's tasks at work in the background (parts/BackgroundWork). An idle Bot with one task on an approval and one
-// working: the line above the message bar says both and sits right above the message box; hovering it shows each task at work;
+// working: the conversation's line says both, once, above the message box; hovering its button shows each task at work;
 // a press opens the panel with every open task; a task's title opens its own view, where its request is approved in place
 // (the panel decides nothing). The header says the tasks, not Idle. At 390 and 1440 wide nothing runs past its box.
 import { expect } from '@playwright/test';
@@ -16,11 +16,13 @@ for (const width of [390, 1440]) {
       await hubPage.setViewportSize({ width, height: 900 });
     });
 
-    test('the line sits right above the message box, says both, and the header is not Idle', async ({ hubPage: page }) => {
+    test("the conversation's line says both, once, above the message box, and the header is not Idle", async ({ hubPage: page }) => {
       await gotoHub(page, BASE, { state: 'tasksBackground' });
-      const line = page.getByRole('button', { name: fill(strings['bg.trigger'], { summary: SUMMARY }) });
+      const opener = page.getByRole('button', { name: fill(strings['bg.trigger'], { summary: SUMMARY }) });
+      const line = page.locator('#hub-main [data-line-slot] [data-activity-line]').filter({ has: opener });
       await expect(line).toBeVisible();
       await expect(line).toContainText(SUMMARY);
+      await expect(page.locator('#hub-main [data-activity]').getByText(SUMMARY, { exact: true })).toHaveCount(1);
       const dock = page.locator('[data-say-dock]');
       const box = dock.getByRole('textbox').first(); // reason: the message box is the dock's first text field (a reason field may follow)
       const a = await line.boundingBox();
@@ -69,10 +71,22 @@ for (const width of [390, 1440]) {
       await expect(page).toHaveURL(/wsel=s-wait/);
       const allow = view.getByRole('button', { name: /^Allow once/ });
       await expect(allow).toBeVisible();
-      // A press counts only once the button has stood for 500 ms (kit useStandingPress), so it is brought into view first: on a
+      // A press counts only once the button has stood for a moment (kit useStandingPress), so it is brought into view first: on a
       // phone the click itself would scroll to it and press at once.
       await allow.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(1000);
+      // The task's saved progress comes above the card a moment after it opens and moves the button once more, so what counts
+      // is a whole second at one place, not a second from now.
+      await allow.evaluate((el) => new Promise<void>((done) => {
+        let top = NaN;
+        let since = 0;
+        const look = (at: number): void => {
+          const now = el.getBoundingClientRect().top;
+          if (now !== top) { top = now; since = at; }
+          if (at - since >= 1000) done();
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }));
       await allow.click();
       await expect(view.getByRole('button', { name: /^Allow once/ })).toHaveCount(0);
       await noSideScroll(page);

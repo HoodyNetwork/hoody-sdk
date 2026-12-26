@@ -1,13 +1,13 @@
 // ComputerPicker: the trigger shows the picked computer (name, realm, state in words), the panel lists the caller's
 // rows with search, a pick reaches onChange once and closes, the same pick or a disabled row changes nothing, and
 // loading and a value not among the rows never show a stale name.
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { ComputerPicker as Picker } from './ComputerPicker';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComputerPicker, type ComputerChoice } from './ComputerPicker';
 import strings from './ComputerPicker.strings.en.json';
 
@@ -65,6 +65,39 @@ describe('ComputerPicker', () => {
     expect(within(list).queryByText('atlas')).toBeNull();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(seen).toEqual(['borealis']);
+  });
+
+  describe('the search box as the list opens', () => {
+    const pointer = (kind: 'fine' | 'coarse') =>
+      vi.spyOn(window, 'matchMedia').mockImplementation((media) => ({ matches: media === `(pointer: ${kind})`, media, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => true }));
+    // React Aria's dialog leaves the focus where it is when it is already inside, and asks `instanceof Document` for that. This test
+    // window's document says no to it (a browser's says yes), so its dialog would always take the focus back.
+    const { Document: Doc } = document.defaultView!;
+    beforeEach(() => { Object.defineProperty(Doc, Symbol.hasInstance, { configurable: true, value: (x: unknown) => x === document }); });
+    afterEach(() => { Reflect.deleteProperty(Doc, Symbol.hasInstance); vi.restoreAllMocks(); });
+    it('takes what is typed at once where there is a mouse, and Escape leads back to the button', async () => {
+      pointer('fine');
+      render(<Host computers={ROWS} />);
+      await userEvent.click(trigger());
+      const list = await screen.findByRole('dialog');
+      const box = within(list).getByRole('searchbox', { name: strings.search });
+      await waitFor(() => expect(box).toHaveFocus());
+      await userEvent.keyboard('bor');
+      expect(box).toHaveValue('bor');
+      expect(within(list).queryByText('atlas')).toBeNull();
+      await userEvent.clear(box);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(trigger()).toHaveFocus();
+    });
+    it('waits for a tap on a touch screen, where the keyboard would cover the list', async () => {
+      pointer('coarse');
+      render(<Host computers={ROWS} />);
+      await userEvent.click(trigger());
+      const list = await screen.findByRole('dialog');
+      await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+      expect(within(list).getByRole('searchbox', { name: strings.search })).not.toHaveFocus();
+    });
   });
 
   it('changes nothing for the computer already picked, or for a row that is off', async () => {

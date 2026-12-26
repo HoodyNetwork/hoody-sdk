@@ -1,0 +1,14 @@
+{
+  "waits_other": "{{feed}} 피드: 질문{{count}}개가 기다려요",
+  "in": "{{feed}} 피드에 있어요",
+  "open": "열기",
+  "openOne": "{{feed}} 피드 열기",
+  "row": "피드",
+  "put": "피드에 넣기",
+  "begin": "피드 시작하기",
+  "visitors": "방문자에게 열려 있으면 넣을 수 없어요",
+  "beside": "대화 옆에 피드 보기",
+  "besideWaits_other": "대화 옆에 피드 보기: 질문 {{count}}개가 기다려요",
+  "close": "피드 닫기",
+  "page": "피드 페이지 열기"
+}

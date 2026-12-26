@@ -12,14 +12,14 @@ import { Icon } from '../icons';
 import { Heading } from '../layouts/anatomy/Heading';
 import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
-import { HoodyLoader } from '../states/HoodyLoader';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import { useNow } from '../useNow';
 import { AttachChip, AttachList } from './AttachChips';
 import { StoredPicture } from './StepPictures';
+import { bringCard, cardPlaceIn } from './cardPlace';
 import { focusCard } from './focusCard';
-import { DecidedLine, GateCard } from './GateCard';
+import { DecidedLine } from './GateCard';
 import { JumpToNewest } from './JumpToNewest';
 import { NeedsBar } from './NeedsBar';
 import { MessageCopy, Prose, ReplyBox, ReplyFooter } from './Reply';
@@ -29,12 +29,16 @@ import { ResultRow } from './ResultRow';
 import { RetryDialog } from './RetryDialog';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
-import { gateIdOf, isActive, limitKeyOf, type ActiveSource, type ConversationSource, type ConvBlock, type CreditLinks, type SendOutcome, type GateEntry, type RowAction } from './source';
-import { useApprovalHold } from './useApprovalHold';
+import { gateIdOf, isActive, limitKeyOf, signInKeyOf, type ConversationSource, type ConvBlock, type CreditLinks, type SignInTurn, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useNotUsed } from './notUsed';
+import { NotUsedCard } from './NotUsedCard';
+import { SourceGate } from './SourceGate';
 import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
 import { useElapsedWords } from './elapsed';
+import { LiveMark } from './LiveMark';
+import { usePageSeen } from './pageSeen';
 import { useSteadyPhase, type BarPhase } from './steadyPhase';
 import { StatusSlot } from './StatusSlot';
 import { ReviewStrip } from './ReviewStrip';
@@ -69,7 +73,7 @@ function rowActionsOn(b: Extract<ConvBlock, { k: 'user' }>, row: RowCtx): RowAct
 
 /** Send again, Retry, Edit and Remove under a user message (`on` = rowActionsOn, not empty). The source's capability table is the truth at the
  *  press, and says why a button cannot act. `lead`: a note stands before them, so the first one is separated from it by a dot. */
-function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row: RowCtx; on: readonly RowAction[] }) {
+function RowActions({ b, row, on, sendAgain = false }: { b: Extract<ConvBlock, { k: 'user' }>; row: RowCtx; on: readonly RowAction[]; /** Retry is called Send again: what stopped the turn is put right. */ sendAgain?: boolean }) {
   const t = useStrings(strings);
   const why = useWhy();
   const [full, setFull] = useState(false);
@@ -105,7 +109,7 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
         {on.map((a, i) => (
           <span key={a} className={s.rowAction}>
             {i > 0 && <span aria-hidden="true">·</span>}
-            <TextButton isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : LABEL[a])}</TextButton>
+            <TextButton isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : a === 'retry' && sendAgain ? 'sv.resend' : LABEL[a])}</TextButton>
           </span>
         ))}
       </span>
@@ -242,6 +246,8 @@ export interface SessionViewProps {
   upgradeHref?: string;
   /** The host's way on when the newest turn met its model's limit (ContinueOnHoody), drawn under the line that says so. */
   limitOffer?: ReactNode;
+  /** The host's way on when the newest turn stopped on the sign-in of the plan it runs on, drawn under that line in place of its Retry. */
+  signIn?: (turn: SignInTurn) => ReactNode;
   /** Conversation state and the operations available on it. */
   source: ConversationSource;
   /** Choose the component size for the available space. */
@@ -322,7 +328,8 @@ function turnClock(blocks: readonly ConvBlock[]): { since: number | undefined; s
 function WorkBar({ phase, stop, since, steps, mark, leaving }: { phase: BarPhase; stop?: ConvStop | null; since?: number; steps: number; mark: unknown; leaving: boolean }) {
   const t = useStrings(strings);
   const time = useElapsedWords();
-  const now = useNow(true);
+  // Out of sight the clock stands still, as the mark's pixels do.
+  const now = useNow(usePageSeen());
   // When this page last saw the conversation change.
   const [seen, setSeen] = useState(() => ({ mark, at: Date.now() }));
   if (seen.mark !== mark) setSeen({ mark, at: Date.now() });
@@ -337,7 +344,9 @@ function WorkBar({ phase, stop, since, steps, mark, leaving }: { phase: BarPhase
   return (
     <StatusSlot leaving={leaving} data-work-slot="">
     <div className={s.work} data-work-bar data-phase={phase.k}>
-      <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <HoodyLoader size="md" />}</span>
+      <LiveMark on={phase.k !== 'lost' && phase.k !== 'waiting' && !leaving} size="lg">
+        <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <Icon name="logo" />}</span>
+      </LiveMark>
       <div className={s.workBody}>
         <span className={cx(s.workWords, on && s.workOn)} role="status" title={on}>{words}</span>
         {phase.k === 'catching_up' && <span className={s.workStep}>{t('sv.work.catchingUpWhy')}</span>}
@@ -445,17 +454,24 @@ const wasAtEnd = (seen: { current: Seen }, el: HTMLElement) => {
   return (Math.abs(el.scrollTop - s.top) < 1 && s.sh - s.ch - el.scrollTop <= FOLLOW_LINE) || clamped(seen, el);
 };
 
+/** The first waiting card, when the log's end would cut it: its key and the place that shows it from its start (cardPlace.ts). */
+const tallCard = (el: HTMLElement): { key: string; at: number } | null => {
+  const card = el.querySelector<HTMLElement>('[data-gate-wrap]');
+  const at = card ? cardPlaceIn(el, card) : null;
+  return card && at !== null ? { key: card.getAttribute('data-gate-key') ?? '', at } : null;
+};
+
 /** Render saved history, current work and outstanding decisions. */
-export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer }: SessionViewProps) {
+export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer, signIn }: SessionViewProps) {
   const t = useStrings(strings);
-  const why = useWhy();
   const agentName = useAgentName();
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
   // The gates that wait for the person: a decision on its way or of unknown outcome is not waiting (its card says so).
   const waiting = snap.gates.filter((g) => g.decision === null);
-  // One card gone and another in its place: a press meant for the first answers nothing.
-  const armed = useGateArm(snap.gates.map(gateIdOf).join(' '));
-  const holdOf = useApprovalHold(source);
+  // What the person typed for a question that was already answered: its card stays, with the words, until they close it.
+  const unused = useNotUsed(source, snap.blocks);
+  // One card gone and another in its place: a press meant for the first answers nothing, and closes nothing.
+  const armed = useGateArm([...unused.cards.map((k) => `unused:${k.key}`), ...snap.gates.map(gateIdOf)].join(' '));
   const scroller = useRef<HTMLDivElement>(null);
   const seen = useRef<Seen>({ sh: 0, ch: 0, top: 0 });
   // One rule: while the reader is at the end, the view follows ANY change at the end of the transcript (a new block, a
@@ -480,8 +496,8 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     const saved = scroller.current?.querySelectorAll<HTMLElement>('[data-saved-message]');
     return saved?.[saved.length - 1];
   }, []);
-  // Whether the first waiting gate's card is fully inside the visible log (the Needs-you bar shows when it is not), and
-  // whether it can be: a card taller than the log never is, so Show cannot bring the log to its end.
+  // Whether the first waiting gate's card is in sight (the Needs-you bar shows when it is not), and whether all of it can be:
+  // a card taller than the log never is, so Show cannot bring the log to its end.
   const [firstSeen, setFirstSeen] = useState(true);
   const [cardFits, setCardFits] = useState(true);
   const measureGate = useCallback(() => {
@@ -489,16 +505,43 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     const card = el?.querySelector<HTMLElement>('[data-gate-wrap]');
     if (!el || !card) { setFirstSeen(true); setCardFits(true); return; }
     const a = el.getBoundingClientRect(), b = card.getBoundingClientRect();
-    setFirstSeen(b.top >= a.top - 1 && b.bottom <= a.bottom + 1);
+    // Any part of it that can be made out, a line high: over a card half in view the bar covers more of what it points to.
+    setFirstSeen(Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= Math.min(FOLLOW_LINE, b.height));
     setCardFits(b.height <= a.height + 1);
+  }, []);
+  // The place of a waiting card the log's end would cut (cardPlace.ts): what it asks is read before its buttons. The log puts a card
+  // there once, and again while it still stands there (the layout above it changed); a reader who scrolls on, down to its buttons
+  // or up the transcript, is left there. `top` is where it was put.
+  const placed = useRef<{ key: string; top: number } | null>(null);
+  /** To the newest content: a waiting card's start where the end would cut it, else the end. */
+  const toLatest = useCallback((el: HTMLElement) => {
+    const card = tallCard(el);
+    if (card) {
+      el.scrollTop = card.at;
+      note(seen, el);
+      placed.current = { key: card.key, top: el.scrollTop };
+    } else {
+      placed.current = null;
+      scrollToEnd(seen, el);
+    }
+    setBehind(false);
   }, []);
   const follow = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
-    if (wasAtEnd(seen, el)) { scrollToEnd(seen, el); setBehind(false); } // a position that cannot move (all content fits) sends no scroll event
-    else { setBehind(true); note(seen, el); }
+    const was = placed.current;
+    const card = tallCard(el);
+    // At the card, or below its start: the reader has not gone up the transcript.
+    const on = was !== null && el.scrollTop >= was.top - 1;
+    const stay = was !== null && card?.key === was.key && Math.abs(el.scrollTop - was.top) >= 1;
+    if (!stay && (on || wasAtEnd(seen, el))) toLatest(el); // a position that cannot move (all content fits) sends no scroll event
+    else {
+      if (!stay) placed.current = null; // that card has gone while the reader was up the transcript
+      setBehind(!card || el.scrollTop < card.at - FOLLOW_LINE);
+      note(seen, el);
+    }
     measureGate();
-  }, [measureGate]);
+  }, [measureGate, toLatest]);
   useLayoutEffect(follow, [snap, follow]);
   useLayoutEffect(() => {
     const version = previousHistory.current;
@@ -549,21 +592,25 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_LINE) setBehind(false);
+    const card = tallCard(el);
+    if (el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_LINE || (card && el.scrollTop >= card.at - FOLLOW_LINE)) setBehind(false);
     if (above && (latestSaved()?.getBoundingClientRect().bottom ?? Infinity) > el.getBoundingClientRect().top) setAbove(false);
     // A move of the position is noted with the layout it found; the late event of our own move (position unchanged) is not,
     // and a clamp is followed to the end, not noted as a move away from it.
     if (Math.abs(el.scrollTop - seen.current.top) >= 1) {
-      if (clamped(seen, el)) { scrollToEnd(seen, el); setBehind(false); } else note(seen, el);
+      if (clamped(seen, el)) toLatest(el); else note(seen, el);
     }
+    // Back at the card's start (the reader's own move, or the frame's Show): it is held there again.
+    if (card && Math.abs(el.scrollTop - card.at) < 1) placed.current = { key: card.key, top: el.scrollTop };
     measureGate();
   };
-  // Show: the first waiting card comes into view and takes focus, as on arrival. The bar itself decides nothing.
+  // Show: the first waiting card comes into view, a tall one from its start, and takes focus, as on arrival. The bar itself decides
+  // nothing.
   const showGate = () => {
     const el = scroller.current;
     const card = el?.querySelector<HTMLElement>('[data-gate-wrap]');
     if (!el || !card) return;
-    card.scrollIntoView?.({ block: 'nearest' });
+    bringCard(el, card);
     focusCard(card);
     measureGate();
   };
@@ -571,12 +618,11 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     const el = scroller.current;
     setBehind(false);
     if (el) {
-      scrollToEnd(seen, el);
+      toLatest(el);
       // The button goes away with this press: keyboard focus moves to the log, at the newest content, not to the page.
       el.focus({ preventScroll: true });
     }
   };
-  const active = isActive(source);
   const needsBar = waiting.length > 0 && (waiting.length > 1 || !firstSeen);
   // Show's card is the newest thing in the log (the one waiting card, drawn last) and Show brings all of it into view.
   const showIsNewest = waiting.length === 1 && snap.gates[snap.gates.length - 1] === waiting[0] && cardFits;
@@ -591,7 +637,8 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const limitKey = limitKeyOf(snap.blocks);
-  const drawn = queuedAfterCards(snap.blocks, snap.gates.length > 0);
+  const signInKey = signIn ? signInKeyOf(snap.blocks) : null;
+  const drawn = queuedAfterCards(unused.blocks, snap.gates.length > 0);
   // A message queued while a card waits is drawn after the card, which on a small screen can be below the visible log (the card
   // came into view on arrival, so the reader is not at the end and the follow rule moves nothing). The newest one comes into view
   // once, when it first appears: the person just sent it and must see where it went.
@@ -624,47 +671,9 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     setArrive({ keys: new Set([...arrive.keys, ...heads.map((b) => b.key)]), texts: new Set([...arrive.texts, ...heads.map((b) => b.text)]), key: fresh });
   }
   const arriving = (key: string) => arrive?.key === key ? '' : undefined;
-  const gateCard = (g: GateEntry) => {
-    const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
-    // The capability is the one truth: a card whose action is refused cannot act, whatever else the card knows, and says why. It is
-    // asked for this very card: another card's state never speaks for it.
-    const cap = source.can(action, g.ref);
-    // While the turn that asks is being stopped its card takes no answer; a Stop that failed or has no answer gives it back.
-    // A helper's request outlives the turn: the Stop is not its own.
-    const ending = stopping && !g.helper;
-    const unavailable = !cap.ok ? why(cap) : ending ? t('sv.work.stopping') : undefined;
-    // Checked again where the action is taken: the card may have been drawn before the facts changed.
-    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a, g.ref).ok;
-    const checkCap = source.can('check');
-    // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
-    const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
-    return (
-      <GateCard
-        gate={g.gate}
-        declineRefused={g.declineRefused}
-        pending={g.decision === 'sending'}
-        unknown={g.decision === 'unknown'}
-        gone={g.decision === 'unknown' && !!g.gone}
-        sent={g.sent}
-        addressing={g.addressing}
-        held={g.held}
-        helper={g.helper ? { name: g.helperName ?? '' } : false}
-        unavailable={unavailable}
-        hold={holdOf(cap)}
-        canStop={!!stop}
-        typing={typing}
-        onDecide={(choice, reason) => { if (!ending && armed() && may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
-        onAnswer={(a) => { if (!ending && armed() && may(action)) void (source as ActiveSource).answer(g.ref, a); }}
-        onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
-          ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
-          : undefined}
-        onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
-        checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
-        onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
-        dismissAttempt={dismissTok !== false ? `${g.key}:${dismissTok}` : undefined}
-      />
-    );
-  };
+  const gateCard = (g: GateEntry) => (
+    <SourceGate source={source} g={g} snap={snap} stopping={stopping} canStop={!!stop} typing={typing} armed={armed} onAnswer={unused.answer} />
+  );
   return (
     <div className={s.root} data-size={size}>
       {top}
@@ -697,11 +706,31 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
                 ? <div key={`author:${i === 0 ? '' : (turn[i - 1] as ConvBlock).key}`} className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} fallbackTime={b.area === 'recent' && !i ? t('sv.earlier') : undefined} /></div>
                 : null,
               <div key={b.key} className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>,
-              recovery && b === recovery.failure ? <div key={`recovery:${b.key}`} className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div> : null,
+              // The plan's sign-in first: a Retry before it would fail the same way, so it comes with the card, as Send again.
+              signIn && b.k === 'line' && b.key === signInKey ? (
+                <div key={`signIn:${b.key}`} className={s.turnRecovery}>
+                  {signIn({
+                    code: b.end?.code ?? '',
+                    text: turn.reduce((x, y) => (y.k === 'user' ? y.text : x), ''),
+                    at: turn.reduce((x, y) => (y.k === 'user' ? y.at : x), 0),
+                    again: recovery && b === recovery.failure ? <RowActions b={recovery.message} row={row} on={['retry']} sendAgain /> : null,
+                  })}
+                </div>
+              ) : recovery && b === recovery.failure ? <div key={`recovery:${b.key}`} className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div> : null,
               limitOffer && b.key === limitKey ? <div key={`limit:${b.key}`} className={s.turnRecovery}>{limitOffer}</div> : null,
             ])}
           </section>;
         })}
+        {unused.cards.map((k) => (
+          <div key={`unused:${k.key}`} className={s.gate}>
+            <NotUsedCard typed={k.typed} typing={typing} onClose={() => {
+              if (!armed()) return;
+              unused.close(k.key);
+              // The button goes away with this press: the keyboard goes to the log, not to the page.
+              scroller.current?.focus({ preventScroll: true });
+            }} />
+          </div>
+        ))}
         {snap.gates.map((g) => <div key={gateIdOf(g)} className={s.gate} data-gate-key={gateIdOf(g)} {...(g === waiting[0] ? { 'data-gate-wrap': '' } : {})}>{gateCard(g)}</div>)}
         {/* Messages queued while a card waits come after it: the agent reads them once the card is answered. */}
         {!reading && drawn.after.map((b, n) => (

@@ -211,10 +211,11 @@ describe('the AI page on a chat asleep on the computer', () => {
     expect(box().value).toBe('still there?');
     expect(box()).not.toBeDisabled();
     expect(box().getAttribute('aria-disabled')).not.toBe('true');
-    // The chat line says it plainly; the row is Not sent; the text stays in the box, which still takes typing.
+    // The chat line says it plainly; the text stays in the box, which still takes typing, and only there: a row in the chat would be a
+    // second copy that could be sent too.
     expect(screen.queryByText(ask['ask.gone'])).toBeNull();
     expect(screen.queryByText(ask['ask.dormant'])).toBeNull();
-    expect(screen.getAllByText('still there?').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('still there?')).toEqual([box()]);
     fireEvent.change(box(), { target: { value: 'still there? copy' } });
     expect(box().value).toBe('still there? copy');
   });

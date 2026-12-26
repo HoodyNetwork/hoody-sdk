@@ -20,5 +20,5 @@ export function lookFromV1(s: ThemeSeeds): Json {
 
 /** A v1 kept theme as a v3 document: its look, everything else follows the account ("account"), density untouched. */
 export function documentFromV1(name: string, s: ThemeSeeds): Json {
-  return { v: 3, cv: CURRENT.cv, name, reason: 'Made before whole-Hub themes.', look: lookFromV1(s), nav: 'account', layout: 'account' };
+  return { v: 3, cv: CURRENT.cv, name, reason: 'Made before whole-Hub themes.', look: lookFromV1(s), nav: 'account', layout: 'account', tiles: [], own: [] };
 }

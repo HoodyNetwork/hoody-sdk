@@ -1,7 +1,7 @@
 // Resolver conformance: ONE case table, run through every consumer of the canonical resolver (resolve.ts TermResolver):
 // the graph tool (graph/modres.ts), the runtime loader's syntax rewrite (loader.ts rewriteImports), the typecheck's
 // module-resolution hook (typecheck.ts termModuleResolution) and the ship bundler's plugin (build/plugin.ts). Each must
-// land on the same file (or refuse the same import). The fixture hub is built under tmp/term-build; packages
+// land on the same file (or refuse the same import). The fixture hub is built under .term-cache/tmp; packages
 // resolve through a node_modules symlink to the real install.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { termModuleResolution } from './typecheck';
 import { newLedger, termBuildPlugin } from './build/plugin';
 import { transformContext } from './loader';
 
-const SCRATCH = path.join(path.resolve(import.meta.dirname, '../../../..'), 'tmp', 'term-build', 'conformance-' + process.pid);
+const SCRATCH = path.join(import.meta.dirname, '..', '..', '.term-cache', 'tmp', 'conformance-' + process.pid);
 const HUB = path.join(SCRATCH, 'hub');
 const S = (p: string): string => path.join(HUB, 'src', p);
 

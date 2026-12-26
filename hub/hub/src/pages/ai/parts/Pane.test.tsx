@@ -153,6 +153,20 @@ describe('the pane on the chat routes', () => {
     expect(rowsShown().sort()).toEqual([k('s-today'), k('s-wait')].sort());
   });
 
+  // Agents has no index of its own: its side column shows the chats too. The agents table owns the plain address keys.
+  it('/ai/agents keeps the chat list in the pane, with address keys of its own', async () => {
+    const router = await open(`/ai/agents?folder=${encodeURIComponent('/home/ada/projects/shop')}`);
+    const nav = await screen.findByRole('navigation', { name: strings['pane.label'] });
+    await waitFor(() => expect(nav.querySelector(`tr[data-row-id="${k('s-today')}"]`)).not.toBeNull());
+    // The plain key is not the pane's: every folder's chats show.
+    expect(nav.querySelectorAll('tr[data-row-id]').length).toBeGreaterThan(2);
+    await act(async () => { await router.navigate({ to: `/ai/agents?chatfolder=${encodeURIComponent('/home/ada/projects/shop')}` } as never); });
+    await waitFor(() => expect([...nav.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual([k('s-today'), k('s-wait')].sort()));
+    // The other sections keep their index, and no chat list.
+    await act(async () => { await router.navigate({ to: '/ai/knowledge/skills' } as never); });
+    await waitFor(() => expect(nav.querySelector('tr[data-row-id]')).toBeNull());
+  });
+
   it('a folder page list (folder prop) shows that folder only, offers no folder filter and claims no total', async () => {
     function Folder({ at }: { at: ChatsAt }) {
       return <ChatList at={at} chats={useChats(at)} handle={HANDLE} computerName="atlas" folder="/home/ada/projects/shop" />;
@@ -584,6 +598,21 @@ describe('the All computers chat list', () => {
     await userEvent.click(within(row as HTMLElement).getByText('Ship the storefront'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/s-bor'));
     expect(router.state.location.search).toMatchObject({ computer: `borealis.${borealis.id.slice(-4)}`, realm: ACME });
+  });
+
+  it('All computers: a computer\'s header says on keyboard focus which server it runs on', async () => {
+    const named = { ...shell, computers: [atlas, borealis].map((c) => ({ id: c.id, name: String(c.name), running: true, server: { name: `Host of ${c.name}`, city: 'Denver' } })) as ShellData['computers'] };
+    await open('/ai', { world: allWorld() }, 'all', [], named);
+    await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
+    await userEvent.click(scopeRadio(strings['scope.all']));
+    await waitFor(() => expect(drawn()).toEqual(expect.arrayContaining(['# atlas', '# borealis'])));
+    // A key first: React Aria shows a tip on focus only while the keyboard is the input in use, and Shift alone does not count.
+    await userEvent.keyboard('{F8}');
+    for (const name of ['atlas', 'borealis']) {
+      const header = [...document.querySelectorAll<HTMLElement>('table button[aria-expanded]')].find((el) => el.textContent?.includes(name))!;
+      act(() => header.focus());
+      await waitFor(() => expect([...screen.getByRole('tooltip').querySelectorAll('bdi')].map((b) => b.textContent)).toEqual([`Host of ${name}`, 'Denver']));
+    }
   });
 
   it('All computers: the chat open on another computer is the list\'s marked row (its own computer\'s row, not the top bar\'s)', async () => {

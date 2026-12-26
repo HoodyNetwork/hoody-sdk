@@ -19,7 +19,7 @@ type Obj = Record<string, unknown>;
 /** A thinking level in any caller's vocabulary ('' = the default: the caller's inherit label). */
 export type ThinkingLevel = '' | 'off' | 'on' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
-export type PickSource = 'provider' | 'fusion' | 'claude_code';
+export type PickSource = 'provider' | 'fusion' | 'claude_code' | 'google_plan';
 
 /** One model as the callers already build it (core agent choices, providers.list rows, the kit's ModelChoice). */
 export interface PickBase {
@@ -61,6 +61,8 @@ const strs = (v: unknown): string[] | null => (Array.isArray(v) && v.every((x) =
 export interface PickRowsOptions {
   /** Claude Code's efforts (its ClaudeSet), for Claude Code rows. */
   claudeEfforts?: readonly string[];
+  /** The same of Google's plan (its GoogleSet), for its rows. */
+  googleEfforts?: readonly string[];
 }
 
 /**
@@ -77,8 +79,8 @@ export function pickRows(base: readonly PickBase[], cat: providers.Catalogue | n
   for (const b of base) {
     if (!b.spec || seen.has(b.spec)) continue;
     seen.add(b.spec);
-    if (b.source === 'claude_code') {
-      const efforts = o.claudeEfforts ?? [];
+    if (b.source === 'claude_code' || b.source === 'google_plan') {
+      const efforts = (b.source === 'claude_code' ? o.claudeEfforts : o.googleEfforts) ?? [];
       out.push({ ...b, window: null, priceIn: null, priceOut: null, reasoning: efforts.length > 0 ? true : null, images: null, tools: null, efforts: efforts.length ? efforts : null, members: null, at: extra++ });
       continue;
     }
@@ -278,6 +280,8 @@ export interface ViewOptions {
   recent: readonly string[];
   /** The caller's inherit row label (shown first when the search is empty or matches it). */
   inherit?: { label: string } | null;
+  /** Picking a plan's model signs in on the spot: its rows count as usable whatever their readiness. */
+  plans?: boolean;
   fold?: (s: string) => string;
 }
 
@@ -291,8 +295,10 @@ const cmpLabel = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivit
  * Group order: groups with a ready model first (Hoody AI, then the Suggested providers in their order, then by
  * name), then the rest by how many rows match (most first), then by name; ensembles last.
  */
-function groupRank(id: string, ready: Ready): [number, number] {
+function groupRank(id: string, ready: Ready, plans = false): [number, number] {
   if (id === FUSION_GROUP) return [3, 0];
+  // A plan the caller can sign in to on the spot: right after Hoody AI, signed in or not.
+  if (plans && id === CLAUDE_GROUP) return [0, 0];
   if (ready !== 'ready') return [2, 0];
   if (id === HOODY_GROUP) return [0, -1];
   const s = providers.SUGGESTED.indexOf(id);
@@ -331,7 +337,9 @@ export function pickView(ix: PickIndex, f: PickFilters, o: ViewOptions): PickVie
     const g = ix.group[i]!;
     const band = priceBandOf(r.priceIn);
     let m = 0;
-    if (!readinessHolds(r.ready, f.readiness)) m |= B_READY;
+    // A plan's row that its caller can sign in to on the spot stands among those that can be used.
+    const can: Ready = o.plans === true && (r.source === 'claude_code' || r.source === 'google_plan') ? 'ready' : r.ready;
+    if (!readinessHolds(can, f.readiness)) m |= B_READY;
     if (provSet && !provSet.has(g)) m |= B_PROV;
     if (f.thinking && r.reasoning !== true) m |= B_THINK;
     if (f.images && r.images !== true) m |= B_IMG;
@@ -347,8 +355,8 @@ export function pickView(ix: PickIndex, f: PickFilters, o: ViewOptions): PickVie
     // A value's count: every other filter passes (the bit itself may fail: the count is for the value, not the state).
     if ((m & ~B_READY) === 0) {
       facets.readiness.all++;
-      if (r.ready === 'ready') facets.readiness.ready++;
-      else if (r.ready === 'needs_key') facets.readiness.setup++;
+      if (can === 'ready') facets.readiness.ready++;
+      else if (can === 'needs_key') facets.readiness.setup++;
     }
     if ((m & ~B_PROV) === 0) provCount.set(g, (provCount.get(g) ?? 0) + 1);
     if ((m & ~B_THINK) === 0 && r.reasoning === true) facets.thinking++;
@@ -363,8 +371,8 @@ export function pickView(ix: PickIndex, f: PickFilters, o: ViewOptions): PickVie
   // Provider facets: every group of the catalogue (a chip for a provider never disappears while typing).
   for (const [id, label] of ix.groupLabel) facets.providers.push({ id, label, ready: ix.groupReady.get(id) ?? 'unknown', count: provCount.get(id) ?? 0 });
   facets.providers.sort((a, b) => {
-    const [ka, sa] = groupRank(a.id, a.ready);
-    const [kb, sb] = groupRank(b.id, b.ready);
+    const [ka, sa] = groupRank(a.id, a.ready, o.plans);
+    const [kb, sb] = groupRank(b.id, b.ready, o.plans);
     return ka - kb || sa - sb || (ka === 2 ? b.count - a.count : 0) || cmpLabel(a.label, b.label);
   });
 
@@ -409,8 +417,8 @@ export function pickView(ix: PickIndex, f: PickFilters, o: ViewOptions): PickVie
   // matchedAt is in the agent's order (the pass walks ix.order), so each group's rows already are: no sort per keystroke.
   const groupOrder = [...groups.keys()].map((id) => ({ id, ready: ix.groupReady.get(id) ?? ('unknown' as Ready), n: groupMatched.get(id) ?? 0, label: ix.groupLabel.get(id) ?? id }));
   groupOrder.sort((a, b) => {
-    const [ka, sa] = groupRank(a.id, a.ready);
-    const [kb, sb] = groupRank(b.id, b.ready);
+    const [ka, sa] = groupRank(a.id, a.ready, o.plans);
+    const [kb, sb] = groupRank(b.id, b.ready, o.plans);
     return ka - kb || sa - sb || (ka === 2 ? b.n - a.n : 0) || cmpLabel(a.label, b.label);
   });
   for (const g of groupOrder) {

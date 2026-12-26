@@ -1,9 +1,8 @@
 // The Domains page's Free addresses view: every address of the account, what the plan includes and what is left of it.
 // `?new=1` opens Get a free address, `?address=<name>.<domain>` one address.
-import { AnatomySection, Band, Button, DataTable, Disclosure, EmptyState, HeldBand, PageLinkTo, StatStrip, TablePage, useDataView, useGo, useSearchParam, useStrings, type PageViews, type Stat, type ViewFilter } from '@kit';
+import { AnatomySection, artDomain, Band, Button, DataTable, Disclosure, Drawing, EmptyState, HeldBand, Icon, PageLinkTo, StatStrip, TablePage, useDataView, useGo, useSearchParam, useStrings, type PageViews, type Stat, type ViewFilter } from '@kit';
 import { useMemo } from 'react';
 import { links as billingLinks } from '../../billing/links';
-import { Globe } from '../parts/Collection';
 import type { View } from '../parts/common';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
@@ -58,7 +57,7 @@ export function AddressesView({ views }: { views: PageViews<View> }) {
     <>
       <TablePage
         header={{
-          title: p('title'), appearance: 'display', leading: <Globe large />, subtitle: t('help'),
+          title: p('title'), appearance: 'display', leading: <Icon name="page-domains" />, subtitle: t('help'),
           primary: none ? undefined : { label: t('get'), icon: 'plus', onPress: get, isDisabled: book.createOff !== undefined, disabledReason: book.createOff },
         }}
         views={views}
@@ -96,7 +95,7 @@ export function AddressesView({ views }: { views: PageViews<View> }) {
             storageKey="domains-addresses"
             empty={
               <EmptyState
-                icon="globe" title={t('empty.title')} body={t('empty.body')}
+                icon="link" picture={<Drawing art={artDomain} />} title={t('empty.title')} body={t('empty.body')}
                 action={<Button variant="primary" icon="plus" onPress={get} isDisabled={book.createOff !== undefined} disabledReason={book.createOff}>{t('get')}</Button>}
               />
             }

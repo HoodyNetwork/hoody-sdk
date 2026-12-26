@@ -11,7 +11,7 @@ import m from './ProviderMark.module.css';
 import { providerLogo } from './providerLogos';
 
 export interface ProviderMarkProps {
-  /** The provider id ('hoody-ai' draws the brand icon). */
+  /** The provider id ('hoody-ai' draws the brand icon, 'claude' the mark of a person's own Claude account). */
   id: string;
   /** The name shown next to the mark (its first letter is the monogram). */
   name: string;
@@ -21,10 +21,10 @@ export interface ProviderMarkProps {
 
 /** Identify a provider by its mark. */
 export function ProviderMark({ id, name, size = 'sm' }: ProviderMarkProps) {
-  if (id === providers.HOODY)
+  if (id === providers.HOODY || id === 'claude')
     return (
       <span className={size === 'md' ? s.markMd : s.mark} aria-hidden="true">
-        <Icon name="hoody-ai" size="sm" />
+        <Icon name={id === 'claude' ? 'claude' : 'hoody-ai'} size="sm" />
       </span>
     );
   const logo = providerLogo(id);

@@ -229,7 +229,6 @@
   "why.instant.line": "预订需要更长时间",
   "row.computers": "电脑",
   "row.vms.value": "在支持的机器上可用 KVM",
-  "show.specs": "完整硬件详情",
   "show.track": "打开某条预订，查看交付详情和收据。",
   "show.bare": "用一台物理服务器创建数千台电脑",
   "show.vms": "可同时运行的 Hoody 电脑数量取决于硬件配置和工作负载。",

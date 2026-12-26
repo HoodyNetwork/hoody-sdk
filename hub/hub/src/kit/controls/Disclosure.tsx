@@ -10,6 +10,8 @@ import s from './Disclosure.module.css';
 export interface DisclosureProps {
   /** "More options", "Advanced details". */
   title: string;
+  /** A few muted words right after the title, on its line ("Claude tools"). The terminal leaves them out. */
+  aside?: string;
   /** One muted line on what is inside ("Model, memory and the schedule"). */
   description?: ReactNode;
   /** Content supplied by the caller. */
@@ -36,10 +38,14 @@ export interface DisclosureProps {
    *  at the row's end). Off by default: the label sits at the top of the press. Look only; a fold with a description,
    *  a fine pointer and the terminal are unchanged. */
   centred?: boolean;
+  /** A further part of a card, folded: the title stands on the grey band from edge to edge of the card, as a
+   *  SubSection's, and what it holds stands under it on the card's text edge. Folds in a row share one line,
+   *  and the last one ends the card: put them last in it, in one box. Look only; the terminal is unchanged. */
+  part?: boolean;
 }
 
 /** Toggle a labelled region without moving its trigger. */
-export function Disclosure({ title, description, children, defaultExpanded, isExpanded, onExpandedChange, className, id, level, triggerRef, heading = true, centred = false }: DisclosureProps) {
+export function Disclosure({ title, aside, description, children, defaultExpanded, isExpanded, onExpandedChange, className, id, level, triggerRef, heading = true, centred = false, part = false }: DisclosureProps) {
   // React Aria takes `id` as the item's key in a DisclosureGroup and never writes it to the DOM, so the root's DOM id is
   // set on the element itself (a layout effect: before any landing effect of a parent reads it).
   const root = useRef<HTMLDivElement>(null);
@@ -55,7 +61,7 @@ export function Disclosure({ title, description, children, defaultExpanded, isEx
     <AriaButton slot="trigger" className={s.trigger} ref={triggerRef}>
       <Icon name="chevron-right" size="sm" className={s.chevron} />
       <span className={s.text}>
-        <span className={s.title}>{title}</span>
+        <span className={s.title}>{title}{aside !== undefined && <> <span className={s.aside}>{aside}</span></>}</span>
         {description && <span className={s.description}>{description}</span>}
       </span>
     </AriaButton>
@@ -63,7 +69,7 @@ export function Disclosure({ title, description, children, defaultExpanded, isEx
   return (
     <AriaDisclosure
       ref={root}
-      className={cx(s.disclosure, !heading && s.rowFold, !heading && centred && s.rowFoldCentred, className)}
+      className={cx(s.disclosure, !heading && s.rowFold, !heading && centred && s.rowFoldCentred, part && s.partFold, className)}
       data-row-fold={heading ? undefined : ''}
       defaultExpanded={defaultExpanded}
       isExpanded={isExpanded}

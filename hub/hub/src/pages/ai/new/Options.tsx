@@ -7,9 +7,9 @@ import { pageFaq } from '../faq';
 import aiStrings from '../strings.en.json';
 import { folderLink } from '../links';
 import { NO_PATH_READS, usePathReads } from '../parts/mentionFiles';
-import type { ClaudeRead, FoldersRead } from './data';
+import type { FoldersRead } from './data';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
-import { folderChoices, folderOk, typedFolder, type Approvals, type ApprovalsStart, type Choices, type RunsWith } from './logic';
+import { folderChoices, folderOk, typedFolder, type Approvals, type ApprovalsStart, type Choices } from './logic';
 import strings from './NewChat.strings.en.json';
 import s from './NewChat.module.css';
 
@@ -23,25 +23,17 @@ export interface OptionsDrawerProps {
   /** The computer the choices are for: the folder field is that computer's (a typed path and its pending choice are never
    *  re-chosen on another computer, whose home folder may read it otherwise). */
   computerId: string;
-  choices: Pick<Choices, 'folder' | 'approvals' | 'runsWith' | 'autoReview'>;
+  choices: Pick<Choices, 'folder' | 'approvals' | 'autoReview'>;
   /** No approvals choice is in force yet (the saved one still opens, or does not open on this browser, and none was picked
    *  here): the Approvals control shows no segment, so pressing Default is a pick (shown as chosen, it could not be pressed). */
   approvalsUnset?: boolean;
   /** What a chat started now does about approvals (logic approvalsStart): the Approvals row says that, never more. */
   approvalsStart: ApprovalsStart;
   folders: FoldersRead;
-  claude: ClaudeRead;
-  /** Claude Code may be read here (one realm, a running computer): Check again is offered only then. */
-  claudeReadable: boolean;
   onFolder: (path: string | null) => void;
   onApprovals: (a: Approvals) => void;
   /** Automatic review on or off for this start (absent: the row is not offered). */
   onAutoReview?: (on: boolean) => void;
-  onRunsWith: (r: RunsWith) => void;
-  /** Models & keys → Claude Code. */
-  setUpClaude: string;
-  /** Models & keys → Antigravity. */
-  setUpAgy?: string;
 }
 
 export function OptionsDrawer(p: OptionsDrawerProps) {

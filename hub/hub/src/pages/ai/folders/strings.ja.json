@@ -233,7 +233,7 @@
   "write.worktreeListed": "{{path}}は一覧にあります",
   "write.worktreeNotListed": "{{path}}は一覧にありません",
   "write.worktreeReadFailed": "ワークツリー一覧を再読み込みできなかったため、何も表示されません",
-  "write.cost.free": "込み",
+  "write.cost.free": "料金込み",
   "write.cost.unknown": "料金情報なし",
   "write.cost.usd": "${{usd}}",
   "write.busyReason": "このフォルダーへの書き込みを送信中"

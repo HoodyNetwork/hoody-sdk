@@ -7,12 +7,12 @@
  Domains               │
  Board                 │ How do you want to use Claude on atlas?
  Demo                  │ (•) Use your Claude account
- Vault                 │     via Claude Code on atlas
+ Vault                 │     on atlas
                        │     Anthropic's terms for Claude Code
 On atlas ▾             │
- Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Programs              │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │     Not signed in to Claude Code                     Open a terminal to sign in  Do it myself
+ Scripts               │     Not signed in to Claude                          Open a terminal to sign in  Do it myself
  Logs                  │
  Tunnels               │
  Notes                 │ ( ) Use an API key

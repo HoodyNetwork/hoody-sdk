@@ -9,32 +9,32 @@
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
                        │  Support replies                                                                  [■ on ]
-On atlas ▾             │  Email me when support replies to one of my tickets. The email names no ticket
- Programs              │  and shows none of its text.
- Schedules             │
- Scripts               │  Product updates                                                                  [■ on ]
- Logs                  │  Email me about new features and announcements from Hoody. Sign-in, security and
- Tunnels               │  service emails always arrive, whatever you choose here.
+On atlas ▾             │  When support answers. The email names no ticket and shows no text.
+ Programs              │
+ Schedules             │  Product updates                                                                  [■ on ]
+ Scripts               │  News from Hoody. Sign-in, security and service emails always arrive.
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI    Waiting for you │
- VMs                   │
-                       │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-                       │  Other places that act on your account.
+ AI    Waiting for you │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ VMs                   │  Other places that act on your account.
                        │  API keys
                        │    Make, rename and remove the keys your tools sign in with.
                        │  Billing
                        │    Your plan, balance and payments.
-Account                │  Referrals
- Plans & Billing       │    Your link, codes and Referral credit.
- Referrals             │  Notifications                                                                            ▄
- Keys and tokens       │    Messages about your account, and browser alerts.                                       █
- API                   │                                                                                           █
- Notifications      26 │                                                                                           █
-▌Account               │  ── This device ──────────────────────────────────────────────────────────────────────────█
-                       │  What the Hub keeps on this device. Nothing here changes your account or                  █
- + Rent servers        │  your computers.                                                                          ▀
- Guide                 │
- Support             2 │  Language                                   [English ▾]
-                       │  The language the Hub is written in.
-hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │  Referrals
+                       │    Your link, codes and Referral credit.
+Account                │  Notifications
+ Plans & Billing       │    Messages about your account, and browser alerts.
+ Referrals             │
+ Keys and tokens       │
+ API                   │  ── This device ──────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  What the Hub keeps on this device. Nothing here changes your account or                  █
+▌Account               │  your computers.                                                                          █
+                       │                                                                                           █
+ + Rent servers        │  Language                                   [English ▾]                                   █
+ Guide                 │  The language the Hub is written in.                                                      █
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────▀
+                       │
+hub.example.test       │  Performance mode                                                                 [□ off]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

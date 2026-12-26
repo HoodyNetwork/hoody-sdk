@@ -9,16 +9,16 @@
  key.                                                                         █
                                                                      [copy]   █
     $ ssh atlas.ssh.cloud.example                                             █
-                                                                              ▀
+
    SSH key                                          [Manage key] [Replace key]
    Key added Sep 13, 2026
 
    With the command line
    Install it, sign in, then open a shell on atlas.
-   01  Install it: curl -fsSL https://install.hoody.com | sh [copy]
+   01  Install it:
+       curl -fsSL https://install.hoody.com | sh [copy]
        The installer: install.hoody.com
-   02  Sign in: hoody login [copy]
+   02  Sign in:
+       hoody login [copy]
        Libraries for your own code: sdk.hoody.com
-   03  Open a shell on atlas: hoody shell c0a7…00a1 [copy]
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

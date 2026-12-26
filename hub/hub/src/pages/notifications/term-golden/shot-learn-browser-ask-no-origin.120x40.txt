@@ -6,35 +6,35 @@
  Email               3 │
  Domains               │  ‹ 1   Where you see them   Browser alerts   On your phone   Questions
  Board                 │  ──────────────────────────━━━━━━━━━━━━━━━━───────────────────────────────────────────────────
- Demo                  │
- Vault                 │  @ Email
-                       │  Many are also emailed.
-On atlas ▾             │  Which notices are emailed
- Programs              │
- Schedules             │
- Scripts               │  ── Browser alerts ───────────────────────────────────────────────────────────────────────
- Logs                  │  Alerts are optional, and they are turned on in the Hub on the web.
- Tunnels               │  ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser tab, so
- Notes                 │  a terminal cannot show them. (on your Hub's web address)
- AI    Waiting for you │  [c Copy link]
- VMs                   │  /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/learn#browser
+ Demo                  │  The Inbox
+ Vault                 │  Keeps notices after you read them.
+                       │  How the Inbox keeps notices
+On atlas ▾             │
+ Programs              │  Browser alerts
+ Schedules             │  Pop-ups while the Hub is open.
+ Scripts               │  How browser alerts work
+ Logs                  │
+ Tunnels               │  @ Email
+ Notes                 │  Many are also emailed.
+ AI    Waiting for you │  Which notices are emailed
+ VMs                   │
                        │
-                       │
-                       │  ── On your phone ────────────────────────────────────────────────────────────────────────
-                       │  The Hub works in your phone’s browser. The bell and the Inbox can show new notices while
-                       │  the Hub is open and in front.
-                       │  Browser alerts depend on your phone’s browser. A test alert, where offered above, shows
-                       │  what yours does.                                                                         ▄
-                       │  iPhone and iPad Android                                                                  █
+                       │  ── Browser alerts ───────────────────────────────────────────────────────────────────────
+                       │  Alerts are optional, and they are turned on in the Hub on the web.
+                       │  ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser tab, so
+                       │  a terminal cannot show them. (on your Hub's web address)
+                       │  [c Copy link]                                                                            █
+                       │  /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/learn#browser               █
+                       │                                                                                           █
 Account                │                                                                                           █
- Plans & Billing       │                                                                                           █
- Referrals             │                                                                                           █
- Keys and tokens       │  Questions                                                                                █
- API                   │  ▸ What am I notified about?                                                              █
-▌Notifications      26 │  ▸ How do the count and the Inbox work?                                                   █
- Account               │  ▸ How soon does a new notice show up?                                                    █
-                       │  ▸ What are browser alerts?                                                               █
- + Rent servers        │  ▸ Will I be told when the Hub is closed?                                                 █
- Guide                 │  ▸ How do I get alerts on an iPhone or iPad?                                              █
- Support             2 │  ▸ How do I get alerts on Android?                                                        █
+ Plans & Billing       │  ── On your phone ────────────────────────────────────────────────────────────────────────█
+ Referrals             │  The Hub works in your phone’s browser. The bell and the Inbox can show new notices while █
+ Keys and tokens       │  the Hub is open and in front.                                                            █
+ API                   │  Browser alerts depend on your phone’s browser. A test alert, where offered above, shows  █
+▌Notifications      26 │  what yours does.                                                                         █
+ Account               │  iPhone and iPad Android                                                                  █
+                       │                                                                                           █
+ + Rent servers        │                                                                                           █
+ Guide                 │                                                                                           █
+ Support             2 │  ▸ Questions  7                                                                           █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

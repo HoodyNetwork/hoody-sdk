@@ -4,37 +4,37 @@
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  / Search programs          (•) Any  ( ) Running 10  ( ) Stopped 5  ( ) Problems 4           █
- Board                 │  19 programs  [↻ Refresh]                                                                    █
- Demo                  │                                                                                              █
- Vault                 │      Name                                State                     Ports                     █
-                       │  ▌   ! nightly-sync                      ✗ Ended with an error     —                        ⋯█
-On atlas ▾             │      ! worker                            ✗ Not working             —                        ⋯█
-▌Programs              │      ! mystery                           ● Can't tell              —                        ⋯█
- Schedules             │        api                               ● Running                 8000-8003 · 2/4 up       ⋯█
- Scripts               │        backup                            ● Finished                —                        ⋯█
- Logs                  │        docs-preview                      ● Stopped                 —                        ⋯█
- Tunnels               │        legacy-cron                       ● Turned off              —                        ⋯█
- Notes                 │        report-builder                    ● Starts when used        —                        ⋯█
- AI    Waiting for you │        web                               ● Stopped                 3000                     ⋯█
- VMs                   │                                                                                              █
-                       │  ▾ Temporary programs · 1                                                                    █
-                       │        http-server                       ● Running · Ends 09:40 AM —                        ⋯█
-                       │                                                                                              █
-                       │  ▸ System programs · 9 ✗ 1 problem                                                           █
-                       │                                                                                              █
-                       │                                                                                              █
-Account                │  Questions                                                                                   █
- Plans & Billing       │  ▸ What is a program, and what are Running programs and Apps?                                █
- Referrals             │  ▸ What are the system programs, and is it safe to stop one?                                 █
- Keys and tokens       │  ▸ What is the difference between Keep it and Run once?                                      █
- API                   │  ▸ When does a start count as done, and what happens when a program stops?                   █
- Notifications      26 │  ▸ What does a sandbox limit, and what do the starting points do?                            █
- Account               │  ▸ What do the network choices and allowed ranges do?                                        █
-                       │  ▸ When do new sandbox limits take effect, and what does removing them do?                   █
- + Rent servers        │  ▸ What if a change may have gone through?                                                   █
- Guide                 │  ▸ Which open ports get a web address?
- Support             2 │  ▸ Why are some ports counted but not shown?
-                       │  ▸ What is the difference between a port's address and an alias?
-hub.example.test       │  ▸ How do I create an alias?
+ Domains               │  / Search programs          (•) Any  ( ) Running 10  ( ) Stopped 5  ( ) Problems 4
+ Board                 │  19 programs  [↻ Refresh]
+ Demo                  │
+ Vault                 │      Name                               State                      Ports
+                       │  ▌   ! nightly-sync                     ✗ Ended with an error      —                         ⋯
+On atlas ▾             │      ! worker                           ✗ Not working              —                         ⋯
+▌Programs              │      ! mystery                          ● Can't tell               —                         ⋯
+ Schedules             │        api                              ● Running                  8000-8003 · 2/4 up        ⋯
+ Scripts               │        backup                           ● Finished                 —                         ⋯
+ Logs                  │        docs-preview                     ● Stopped                  —                         ⋯
+ Tunnels               │        legacy-cron                      ● Turned off               —                         ⋯
+ Notes                 │        report-builder                   ● Starts when used         —                         ⋯
+ AI    Waiting for you │        web                              ● Stopped                  3000                      ⋯
+ VMs                   │
+                       │  ▾ Temporary programs · 1
+                       │        http-server                      ● Running · Ends 09:40 AM  —                         ⋯
+                       │
+                       │  ▸ System programs · 9 ✗ 1 problem
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ✓ Site Guard is ready
+ │   Its first answer comes in its chat.
+
+ This computer does not have: pdftotext
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                      [Close]  Open Site Guard

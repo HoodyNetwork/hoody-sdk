@@ -4,9 +4,10 @@
 // before its send and sends nothing unless the loop is still listed and still offers it, as the identity the confirm
 // captured (identOf). Starting a stopped loop again sends both limits as listed and is
 // bound to them.
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetKeptForTests } from '../kept';
 import {
-  actionsFor, agrees, bodyOf, candidates, createChangeStore, draftOf, editRoutes, EMPTY_DRAFT, guardOf, identOf, intentBody, limitsOf, parseLoops, proofOf, SKEW_MS,
+  actionsFor, agrees, bodyOf, candidates, createChangeStore, draftOf, editRoutes, EMPTY_DRAFT, guardOf, identOf, intentBody, limitsOf, newLoopKey, parseLoops, proofOf, SKEW_MS,
   type ChangeStore, type Draft, type Intent, type LoopsApi, type NewLoopBody, type Settled,
 } from './edit';
 
@@ -274,8 +275,10 @@ describe('identOf: what a loop confirm is bound to', () => {
     ['start again on a stopped L1 with no limits', ['restart', 'L1', [{ id: 'L1', state: 'stopped' }]], 'loop\nL1\nrestart\n0\n0'],
     ['start again on a finished L1 (its run limit: not offered)', ['restart', 'L1', [{ id: 'L1', state: 'ended' }]], null],
     ['start again on a running L1 (not offered)', ['restart', 'L1', [{ id: 'L1', state: 'running' }]], null],
-    ['replace carries the limits (its new loop starts from them)', ['replace', 'L1', [{ id: 'L1', state: 'running', max_cost_usd: 2, max_wall_ms: 60_000 }]], 'loop\nL1\nreplace\n2\n60000'],
-    ['replace on a loop with no limits', ['replace', 'L1', [{ id: 'L1', state: 'paused' }]], 'loop\nL1\nreplace\n0\n0'],
+    ['replace carries the limits (its new loop starts from them)', ['replace', 'L1', [{ id: 'L1', state: 'running', max_cost_usd: 2, max_wall_ms: 60_000 }]], 'loop\nL1\nreplace\n2\n60000\nnoEnd'],
+    ['replace on a loop with no limits', ['replace', 'L1', [{ id: 'L1', state: 'paused' }]], 'loop\nL1\nreplace\n0\n0\nnoEnd'],
+    ['replace on a loop with an end time', ['replace', 'L1', [{ id: 'L1', state: 'running', expires_at: '2026-11-30T12:00:00Z' }]], 'loop\nL1\nreplace\n0\n0\nends'],
+    ['start again on a stopped L1 with an end time (it keeps that end)', ['restart', 'L1', [{ id: 'L1', state: 'stopped', expires_at: '2026-11-30T12:00:00Z' }]], 'loop\nL1\nrestart\n0\n0'],
   ])('%s', (_n, args, want) => expect(identOf(...args)).toBe(want));
 });
 
@@ -289,8 +292,9 @@ describe('agrees: a read means what the confirm was opened for', () => {
     ['a start again shown with a $2 limit, read with it', ['restart', '2\n0', 'loop\nL1\nrestart\n2\n0'], true],
     ['a start again shown with a $2 limit, read with $5 (another limit)', ['restart', '2\n0', 'loop\nL1\nrestart\n5\n0'], false],
     ['a start again shown with no limits, read with a running-time limit', ['restart', '0\n0', 'loop\nL1\nrestart\n0\n3600000'], false],
-    ['a replace shown with no limits, read with a $5 limit (set meanwhile)', ['replace', '0\n0', 'loop\nL1\nreplace\n5\n0'], false],
-    ['a replace shown with a $5 limit, read with it', ['replace', '5\n0', 'loop\nL1\nreplace\n5\n0'], true],
+    ['a replace shown with no limits, read with a $5 limit (set meanwhile)', ['replace', '0\n0\nnoEnd', 'loop\nL1\nreplace\n5\n0\nnoEnd'], false],
+    ['a replace shown with a $5 limit, read with it', ['replace', '5\n0\nnoEnd', 'loop\nL1\nreplace\n5\n0\nnoEnd'], true],
+    ['a replace shown without an end, read with one (set meanwhile)', ['replace', '0\n0\nnoEnd', 'loop\nL1\nreplace\n0\n0\nends'], false],
   ])('%s', (_n, args, want) => expect(agrees(...args)).toBe(want));
 });
 
@@ -419,7 +423,7 @@ describe('the change store', () => {
     it('a Replace confirmed on L1 deletes nothing when L1 no longer offers it', async () => {
       const f = fakeApi({ pre: [listed()] });
       const s = store(f.api, 'L1', f.f);
-      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n0\n0');
+      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n0\n0\nnoEnd');
       expect(f.writes()).toEqual([]);
       expect(s.view()).toMatchObject({ phase: 'refused', notSent: 'changed' });
     });
@@ -427,14 +431,22 @@ describe('the change store', () => {
     it('a Replace confirmed on L1 with no limits deletes nothing when L1 now has a spending limit', async () => {
       const f = fakeApi({ pre: [listed({ id: 'L1', state: 'running', max_cost_usd: 5 })] });
       const s = store(f.api, 'L1', f.f);
-      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n0\n0');
+      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n0\n0\nnoEnd');
+      expect(f.writes()).toEqual([]);
+      expect(s.view()).toMatchObject({ phase: 'refused', notSent: 'changed' });
+    });
+    // The new loop never ends then: an end set meanwhile would go with the old loop, and the new one would spend on.
+    it('a Replace confirmed on L1 without an end deletes nothing when L1 now has one', async () => {
+      const f = fakeApi({ pre: [listed({ id: 'L1', state: 'running', expires_at: '2026-11-30T12:00:00Z' })] });
+      const s = store(f.api, 'L1', f.f);
+      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n0\n0\nnoEnd');
       expect(f.writes()).toEqual([]);
       expect(s.view()).toMatchObject({ phase: 'refused', notSent: 'changed' });
     });
     it('a Replace confirmed with the limits L1 still has deletes, then creates', async () => {
       const f = fakeApi({ pre: [listed({ id: 'L1', state: 'running', max_cost_usd: 5 })] });
       const s = store(f.api, 'L1', f.f);
-      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n5\n0');
+      await s.replace(NEW, 600_000, 'loop\nL1\nreplace\n5\n0\nnoEnd');
       expect(f.writes()[0]).toEqual({ op: 'remove', id: 'L1' });
     });
     it('the same identity is sent', async () => {
@@ -528,6 +540,59 @@ describe('the change store', () => {
     await s.check();
     expect(s.view()).toMatchObject({ phase: 'unsure', observed: 'same', now: { state: 'paused', runCount: 8, expiresAt: '' } });
     expect(f.writes()).toEqual([{ op: 'runNow', id: 'L1' }]);
+  });
+
+  describe('a run now still open when its store is replaced (a realm switch and back)', () => {
+    beforeEach(() => resetKeptForTests());
+    const keyed = (api: LoopsApi, key = 'r1/S/L1') => createChangeStore({ api, loopId: 'L1', key, now: () => T });
+    it('its answer lost: the new store starts as unknown and runs nothing again, until the person stops tracking it', async () => {
+      const f = fakeApi({ replies: { runNow: [lost] } });
+      f.f.s = keyed(f.api);
+      await f.f.s.run('runNow', undefined, null);
+      const next = keyed(f.api);
+      expect(next.view()).toMatchObject({ phase: 'unsure', action: 'runNow' });
+      expect(next.holds()).toBe(true);
+      await next.run('runNow', undefined, null);
+      expect(f.writes()).toEqual([{ op: 'runNow', id: 'L1' }]);
+      // Another loop is not held by it.
+      expect(keyed(f.api, 'r1/S/L2').view().phase).toBe('idle');
+      next.forget();
+      expect(next.view().phase).toBe('idle');
+      expect(keyed(f.api).view().phase).toBe('idle');
+    });
+    it.each<[string, Settled, object]>([
+      ['done', ok(), { phase: 'done', action: 'runNow' }],
+      ['refused', refused(), { phase: 'refused', action: 'runNow' }],
+    ])('still on its way, within the same context: the new store waits, and its answer (%s) settles it there', async (_n, reply, want) => {
+      let answer!: (r: Settled) => void;
+      const f = fakeApi();
+      f.api.runNow = () => new Promise((res) => (answer = res));
+      f.f.s = keyed(f.api);
+      const out = f.f.s.run('runNow', undefined, null);
+      await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+      const next = keyed(f.api);
+      expect(next.view().phase).toBe('unsure');
+      answer(reply);
+      await out;
+      expect(next.view()).toMatchObject(want);
+      expect(keyed(f.api).view().phase).toBe('idle');
+    });
+    // What a realm switch brings: core tells every answer to a send whose context ended as pending.
+    it('still on its way over a realm switch: its answer comes as pending, the new store stays unknown and sends nothing', async () => {
+      let answer!: (r: Settled) => void;
+      const f = fakeApi();
+      f.api.runNow = vi.fn(() => new Promise<Settled>((res) => (answer = res)));
+      f.f.s = keyed(f.api);
+      const out = f.f.s.run('runNow', undefined, null);
+      await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+      const next = keyed(f.api);
+      answer(lost);
+      await out;
+      expect(next.view()).toMatchObject({ phase: 'unsure', action: 'runNow' });
+      await next.run('runNow', undefined, null);
+      expect(f.api.runNow).toHaveBeenCalledTimes(1);
+      expect(keyed(f.api).view().phase).toBe('unsure');
+    });
   });
 
   it('a lost end time is never settled by a read, even one showing the asked end', async () => {
@@ -702,6 +767,141 @@ describe('the change store', () => {
       expect(f.writes()).toEqual([{ op: 'create', arg: NEW }]);
       expect(f.sent.filter((x) => x.op === 'list')).toHaveLength(2);
       expect(f.sent.filter((x) => x.op === 'pre')).toHaveLength(0);
+    });
+
+    describe('still open when its store is replaced (a realm switch and back)', () => {
+      beforeEach(() => resetKeptForTests());
+      const mine = { id: 'L9', prompt: 'Ping the build', interval_ms: 600_000, created_at: new Date(T).toISOString() };
+      const keyed = (api: LoopsApi, newKey = newLoopKey('r1', 'S'), at = T) => createChangeStore({ api, loopId: null, newKey, now: () => at });
+      it.each<[string, Settled]>([['its answer lost', lost], ['an answer that names no loop', ok()]])('%s: the new store starts as unknown and makes nothing again; Check again finds the loop by what was sent', async (_n, reply) => {
+        const f = fakeApi({ replies: { create: [reply] }, list: [listed(mine)] });
+        await keyed(f.api).replace(NEW, 600_000, null);
+        // The new store is made an hour later: the look-alikes are still those since the send.
+        const next = keyed(f.api, newLoopKey('r1', 'S'), T + 3_600_000);
+        expect(next.view()).toMatchObject({ phase: 'unsure', action: 'replace', step: 'create', hadOld: false });
+        expect(next.holds()).toBe(true);
+        await next.replace({ ...NEW, prompt: 'Something else' }, 600_000, null);
+        expect(f.writes()).toEqual([{ op: 'create', arg: NEW }]);
+        // Another chat is not held by it.
+        expect(keyed(f.api, newLoopKey('r1', 'S2')).view().phase).toBe('idle');
+        await next.check();
+        expect(next.view()).toMatchObject({ phase: 'unsure', candidates: [mine] });
+        next.pick('L9');
+        expect(next.view()).toMatchObject({ phase: 'done', newId: 'L9' });
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it('let go by the person, it is offered again', async () => {
+        const f = fakeApi({ replies: { create: [lost] } });
+        await keyed(f.api).replace(NEW, 600_000, null);
+        keyed(f.api).forget();
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it.each<[string, Settled, object]>([
+        ['made', ok({ loop: { id: 'L9' } }), { phase: 'done', newId: 'L9' }],
+        ['refused', refused(), { phase: 'refused', step: 'create' }],
+      ])('its answer (%s) is definite: nothing is kept', async (_n, reply, want) => {
+        const f = fakeApi({ replies: { create: [reply] } });
+        const s = keyed(f.api);
+        await s.replace(NEW, 600_000, null);
+        expect(s.view()).toMatchObject(want);
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it('still on its way: its answer comes as pending, the new store stays unknown', async () => {
+        let answer!: (r: Settled) => void;
+        const f = fakeApi();
+        f.api.create = vi.fn(() => new Promise<Settled>((res) => (answer = res)));
+        const out = keyed(f.api).replace(NEW, 600_000, null);
+        await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+        const next = keyed(f.api);
+        expect(next.view().phase).toBe('unsure');
+        answer(lost);
+        await out;
+        await next.replace(NEW, 600_000, null);
+        expect(next.view()).toMatchObject({ phase: 'unsure', step: 'create' });
+        expect(f.api.create).toHaveBeenCalledTimes(1);
+      });
+
+      // The row a Replace began on is gone: its new loop is found again where the chat's next one would be started.
+      const row = (api: LoopsApi, id = 'L1') => createChangeStore({ api, loopId: id, key: `r1/S/${id}`, newKey: newLoopKey('r1', 'S'), now: () => T });
+      it('the new loop of a Replace, its answer lost: New loop in that chat starts as unknown and starts none; Check again finds it by what was sent', async () => {
+        const f = fakeApi({ replies: { create: [lost] }, list: [listed(mine)] });
+        f.f.s = row(f.api);
+        await f.f.s.replace(NEW, 600_000, null);
+        expect(f.f.s.view()).toMatchObject({ phase: 'unsure', step: 'create', hadOld: true });
+        // The loop itself, and another one of the chat, are not held by it.
+        expect(row(f.api).view().phase).toBe('idle');
+        expect(row(f.api, 'L2').view().phase).toBe('idle');
+        expect(keyed(f.api, newLoopKey('r1', 'S2')).view().phase).toBe('idle');
+        const next = keyed(f.api);
+        expect(next.view()).toMatchObject({ phase: 'unsure', step: 'create' });
+        await next.replace(NEW, 600_000, null);
+        expect(f.writes().map((w) => w.op)).toEqual(['remove', 'create']);
+        await next.check();
+        next.pick('L9');
+        expect(next.view()).toMatchObject({ phase: 'done', newId: 'L9' });
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it('New loop opened on that chat before the Replace sent its new loop: Start loop says it is unknown, and sends none', async () => {
+        const f = fakeApi({ replies: { create: [lost] } });
+        const early = keyed(f.api);
+        expect(early.view().phase).toBe('idle');
+        f.f.s = row(f.api);
+        await f.f.s.replace(NEW, 600_000, null);
+        let told = 0;
+        early.subscribe(() => { told++; });
+        await early.replace({ ...NEW, prompt: 'Something else' }, 600_000, null);
+        expect(f.writes().map((w) => w.op)).toEqual(['remove', 'create']);
+        expect(early.view()).toMatchObject({ phase: 'unsure', step: 'create' });
+        expect(told).toBe(1);
+        // Let go of there, the person's own is sent.
+        early.forget();
+        await early.replace({ ...NEW, prompt: 'Something else' }, 600_000, null);
+        expect(f.writes().map((w) => w.op)).toEqual(['remove', 'create', 'create']);
+      });
+
+      it('let go where the Replace was, New loop offers one again', async () => {
+        const f = fakeApi({ replies: { create: [lost] } });
+        f.f.s = row(f.api);
+        await f.f.s.replace(NEW, 600_000, null);
+        f.f.s.forget();
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it.each<[string, Settled, object]>([
+        ['made', ok({ loop: { id: 'L9' } }), { phase: 'done', newId: 'L9' }],
+        ['refused', refused(), { phase: 'refused', step: 'create' }],
+      ])('the answer to a Replace still on its way (%s) is told where it was sent and in New loop', async (_n, reply, want) => {
+        let answer!: (r: Settled) => void;
+        const f = fakeApi();
+        f.api.create = vi.fn(() => new Promise<Settled>((res) => (answer = res)));
+        const old = row(f.api);
+        f.f.s = old;
+        const out = old.replace(NEW, 600_000, null);
+        await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+        const next = keyed(f.api);
+        expect(next.view().phase).toBe('unsure');
+        answer(reply);
+        await out;
+        expect(old.view()).toMatchObject({ ...want, hadOld: true });
+        expect(next.view()).toMatchObject(want);
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
+
+      it('a Replace that goes through does not let go of another new loop the chat still waits for', async () => {
+        const f = fakeApi({ replies: { create: [lost, ok({ loop: { id: 'L3' } })] } });
+        await keyed(f.api).replace(NEW, 600_000, null);
+        f.f.s = row(f.api);
+        await f.f.s.replace({ ...NEW, prompt: 'Something else' }, 600_000, null);
+        expect(f.f.s.view()).toMatchObject({ phase: 'done', newId: 'L3' });
+        const next = keyed(f.api);
+        expect(next.view()).toMatchObject({ phase: 'unsure', step: 'create' });
+        next.forget();
+        expect(keyed(f.api).view().phase).toBe('idle');
+      });
     });
 
     it('run without an old loop sends nothing', async () => {

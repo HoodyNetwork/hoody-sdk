@@ -1,7 +1,8 @@
-// Vitest: a script's and a web request's past runs keep their row ids from one read to the next. The table keeps the
-// cursor and an open run by id; ids by place (e0, c0: the newest) handed them to another run when a new run came in
-// first. Each run is known by the kit's own id (an exec fire's runId, a curl job's id), by its time only when it has no
-// id. A key two runs of one read share is ambiguous: neither keeps an identity, so an open row on it closes.
+// Vitest: a script's past runs keep their row ids from one read to the next. The table keeps the cursor and an open run by
+// id; ids by place (e0: the newest) handed them to another run when a new run came in first. Each run is known by the
+// kit's own id (an exec fire's runId), by its time only when it has no id. A key two runs of one read share is
+// ambiguous: neither keeps an identity, so an open row on it closes. A web request has no past runs to read: the curl
+// kit's job list does not say which schedule made a job.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import { readHistory, runIds } from './data';
@@ -20,7 +21,6 @@ afterEach(() => { calls.length = 0; });
 const execRow = { key: 'exec:a', src: 'exec', ref: { path: 'jobs/sync.ts' }, can: { history: true } } as unknown as SchedRow;
 const curlRow = { key: 'curl:a', src: 'curl', ref: { job: 'j1' }, can: { history: true } } as unknown as SchedRow;
 const fire = (runId: string, ts: string, status = 'error') => ({ runId, ts, status, scriptPath: 'jobs/sync.ts', expression: '* * * * *', durationMs: 5, error: `boom ${runId}` });
-const job = (id: string, created_at: string, status = 'failed') => ({ id, created_at, status });
 
 async function read(row: SchedRow, answer: unknown): Promise<string[]> {
   const p = readHistory(row, null);
@@ -35,19 +35,16 @@ describe('readHistory: run ids stay with their run', () => {
     expect(after[1]).toBe(before[0]);
     expect(after[0]).not.toBe(before[0]);
   });
-  it('web requests: a new job first leaves the older job its id', async () => {
-    const before = await read(curlRow, { items: [job('j-old', '2026-10-25T08:00:00Z')] });
-    const after = await read(curlRow, { items: [job('j-new', '2026-10-25T08:05:00Z'), job('j-old', '2026-10-25T08:00:00Z')] });
-    expect(after[1]).toBe(before[0]);
-    expect(after[0]).not.toBe(before[0]);
+  it('a web request reads nothing: the kit has no list of one schedule\'s jobs, and all jobs would be other schedules\' too', async () => {
+    expect(await readHistory(curlRow, null)).toEqual({ runs: [], partial: true });
+    expect(calls).toHaveLength(0);
   });
   it('the same run with its time written another way keeps its id (the id alone names it)', async () => {
     const before = await read(execRow, { entries: [fire('r-a', '2026-10-25T08:00:00Z')] });
     const after = await read(execRow, { entries: [fire('r-a', '2026-10-25T08:00:00.000Z')] });
     expect(after[0]).toBe(before[0]);
-    const lost = await read(curlRow, { items: [job('j-a', '2026-10-25T08:00:00Z')] });
-    const noTime = await read(curlRow, { items: [{ id: 'j-a', status: 'failed' }] });
-    expect(noTime[0]).toBe(lost[0]);
+    const noTime = await read(execRow, { entries: [{ runId: 'r-a', status: 'error' }] });
+    expect(noTime[0]).toBe(before[0]);
   });
 });
 
@@ -60,8 +57,8 @@ describe('readHistory: runs that cannot be told apart', () => {
     expect(new Set(after).size).toBe(3);
   });
   it('a third run alike comes in: none of the earlier alike ids is reused', async () => {
-    const before = await read(curlRow, { items: [job('j-x', '2026-10-25T08:00:00Z'), job('j-x', '2026-10-25T08:00:00Z')] });
-    const after = await read(curlRow, { items: [job('j-x', '2026-10-25T08:00:00Z'), job('j-x', '2026-10-25T08:00:00Z'), job('j-x', '2026-10-25T08:00:00Z')] });
+    const before = await read(execRow, { entries: [fire('r-w', '2026-10-25T08:00:00Z'), fire('r-w', '2026-10-25T08:00:00Z')] });
+    const after = await read(execRow, { entries: [fire('r-w', '2026-10-25T08:00:00Z'), fire('r-w', '2026-10-25T08:00:00Z'), fire('r-w', '2026-10-25T08:00:00Z')] });
     for (const id of before) expect(after).not.toContain(id);
     expect(new Set(after).size).toBe(3);
   });
@@ -81,9 +78,9 @@ describe('readHistory: runs that cannot be told apart', () => {
     expect(four[0]).toBe(three[0]);
   });
   it('a key that leaves a read and comes back starts closed (a new id)', async () => {
-    const one = await read(curlRow, { items: [job('j-t', '2026-10-25T08:00:00Z')] });
-    await read(curlRow, { items: [job('j-u', '2026-10-25T08:05:00Z')] });
-    const three = await read(curlRow, { items: [job('j-u', '2026-10-25T08:05:00Z'), job('j-t', '2026-10-25T08:00:00Z')] });
+    const one = await read(execRow, { entries: [fire('r-g', '2026-10-25T08:00:00Z')] });
+    await read(execRow, { entries: [fire('r-u', '2026-10-25T08:05:00Z')] });
+    const three = await read(execRow, { entries: [fire('r-u', '2026-10-25T08:05:00Z'), fire('r-g', '2026-10-25T08:00:00Z')] });
     expect(three[1]).not.toBe(one[0]);
     expect(new Set(three).size).toBe(2);
   });

@@ -40,7 +40,7 @@ export function ProvidedDomains({ domains, error, account, addresses, onRetry }:
       title: pd.name,
       meta: meta(pd.isDefault ? t('provided.kindDefault') : null, pd.name),
       status: pd.usable ? { tone: 'ok', label: t('provided.ready') } : { tone: 'neutral', label: t(`provided.reason.${pd.reason ?? 'other'}`) },
-      ...(pd.usable ? { actions: { inline: [{ id: `new-${pd.id}`, label: t('provided.newAddress'), name: t('provided.newAddressName', { domain: pd.name }), href: links.newMailbox }] as const } } : {}),
+      ...(pd.usable ? { actions: { inline: [{ id: `new-${pd.id}`, icon: 'plus', label: t('provided.newAddress'), name: t('provided.newAddressName', { domain: pd.name }), href: links.newMailbox }] as const } } : {}),
     };
     if (sub === null || sub.platformDomainId !== pd.id) return [row];
     const mine: ItemProps = {

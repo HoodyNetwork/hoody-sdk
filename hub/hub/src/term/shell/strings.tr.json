@@ -46,6 +46,7 @@
   "loading": "Yükleniyor…",
   "notFound": "Bu adreste sayfa yok.",
   "leave.intro": "Hub'dan şimdi çıkılsın mı?",
+  "leave.botDraft": "Bir Bot'un mesaj kutusuna yazdıklarınız saklanmaz.",
   "leave.confirm": "Yine de çık",
   "leave.body_one": "Bu Hub'da {{count}} yükleme veya değişiklik hâlâ sürüyor. Çıkarsanız işlem durur ama tamamlanmış olabilir. Sonra tekrar kontrol edin.",
   "leave.body_other": "Bu Hub'da {{count}} yükleme veya değişiklik hâlâ sürüyor. Çıkarsanız işlemler durur ama her biri tamamlanmış olabilir. Sonra tekrar kontrol edin.",

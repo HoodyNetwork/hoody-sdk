@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                                                   [Use with your agent]
+ Computers             │  Storage connected to atlas. Choose another computer in Browse.
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ─────────━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  Connected storage  Can't tell
+ Board                 │  Open as folders    Can't tell
+ Demo                  │  Waiting to upload  Can't tell
+ Vault                 │  Own disk           12 GB of 40 GB ████░░░░░░
+                       │
+On atlas ▾             │
+ Programs              │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
+ Schedules             │  Files written to a storage folder that have not reached the storage yet,
+ Scripts               │  to deliver, download or discard.
+ Logs                  │  ✗ This didn't load
+ Tunnels               │    This computer asks for a user name and password.
+ Notes                 │    [Try again]  Open its permissions
+ AI    Waiting for you │    ▸ Details
+ VMs                   │
+                       │
+                       │  ── Connected storage ────────────────────────────────────────────────────────  Add storage  ─
+                       │  Connect storage you have elsewhere, then open it as a folder on this
+                       │  computer.
+                       │  ✗ This didn't load
+                       │    This computer asks for a user name and password.
+Account                │    [Try again]  Open its permissions
+ Plans & Billing       │    ▸ Details
+ Referrals             │
+ Keys and tokens       │
+ API                   │  i Shared folders are managed in the Hub on the web.
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

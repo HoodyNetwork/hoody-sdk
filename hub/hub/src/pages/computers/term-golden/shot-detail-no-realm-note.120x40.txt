@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │    CPU          4 dedicated cores
 On atlas ▾             │    Memory       8 GB
- Programs              │    Disk         200 GB                                                                       ▄
+ Programs              │    Disk         200 GB
  Schedules             │    SSH command  ssh atlas.ssh.cloud.example [copy]                                           █
  Scripts               │    SSH key      Set [Manage key]                                                             █
  Logs                  │                                                                                              █
@@ -23,8 +23,8 @@ On atlas ▾             │    Memory       8 GB
                        │   1 of 3 running ›                              Who can open its programs                    █
                        │   Addresses                                     Access rules apply                           █
                        │   1 of your own ›                               Permissions                                  █
-                       │  atlas in the Hub                                SSH key                                     ▀
-Account                │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+                       │  atlas in the Hub                                SSH key                                     █
+Account                │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026 ▀
  Plans & Billing       │   SSH keys                                      Replace on Connect
  Referrals             │
  Keys and tokens       │
@@ -34,7 +34,7 @@ Account                │   Files   Schedules   Logs   Bots   Board        SHA2
                        │  is made.                                       Locatio│ atlas is in no realm, so it is       │
  + Rent servers        │  ── Software ─────────────────────────────────  Datacen│ listed only when All realms is       │
  Guide                 │                                                 Paid un│ chosen. A key limited to a realm     │
- Support             2 │  Hoody Kit                                      Project│ can't see or manage it.              │
+ Support             2 │  Hoody Kit ● On                                 Project│ can't see or manage it.              │
                        │  Terminal, files, desktop, browser, editor and  Colour └──────────────────────────────────────┘
 hub.example.test       │  the Hoody agent.                               Realms                  [What no realm means]
  Page shortcuts paused

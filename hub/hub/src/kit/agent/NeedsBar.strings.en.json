@@ -2,6 +2,8 @@
   "needs.label": "Waiting for you",
   "needs.more": "{{n}} more",
   "needs.show": "Show",
+  "needs.whoWaits": "{{who}} waits for your OK:",
+  "needs.whoAsks": "{{who}} asks:",
   "needs.approve": "Allow {{what}}?",
   "needs.approveTool": "Allow this action?",
   "needs.askQuestion": "A question is waiting.",

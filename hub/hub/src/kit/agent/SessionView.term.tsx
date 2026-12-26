@@ -25,7 +25,7 @@ import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
-import { DecidedLine, GateCard } from './GateCard';
+import { DecidedLine } from './GateCard';
 import { NeedsBar } from './NeedsBar';
 import { GateAskedContext, GateBringContext, type GateBring } from './gateBring';
 import { estimateRows, windowOf } from './sessionWindow';
@@ -37,8 +37,10 @@ import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
 import { Author, SentText, useAgentName } from './SentMessage';
 import { sentCopy } from './SentMessage.pure';
-import { gateIdOf, isActive, limitKeyOf, type ActiveSource, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
-import { useApprovalHold } from './useApprovalHold';
+import { gateIdOf, isActive, limitKeyOf, signInKeyOf, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useNotUsed } from './notUsed';
+import { NotUsedCard } from './NotUsedCard';
+import { SourceGate } from './SourceGate';
 import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
@@ -253,15 +255,16 @@ const READ_MAX: Partial<Record<SessionViewProps['size'], number>> = { xl: 100, x
 const READ_DEFAULT = 95;
 
 /** Terminal SessionView — render saved history, current work and outstanding decisions. */
-export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer }: SessionViewProps) => {
+export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer, signIn }: SessionViewProps) => {
   const t = useStrings(strings);
   const tj = useStrings(jumpStrings);
   const tt = useStrings(termStrings);
-  const why = useWhy();
   const agentName = useAgentName();
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
   const [prefixHeight, setPrefixHeight] = useState(0);
   const waiting = snap.gates.filter((g) => g.decision === null);
+  // What the person typed for a question that was already answered: its card stays, with the words, until they close it.
+  const unused = useNotUsed(source, snap.blocks);
   const box = useRef<ScrollBoxRenderable | null>(null);
   const [view, setView] = useState<View>({ top: 0, h: 24, w: 80, max: 0 });
   const measured = useRef(new Map<string, { w: number; h: number }>());
@@ -315,7 +318,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
 
   const cap = READ_MAX[size] ?? READ_DEFAULT;
   const width = Math.max(10, cap ? Math.min(cap, view.w) : view.w);
-  const blocks = snap.blocks;
+  const blocks = unused.blocks;
   const heights = useMemo(() => blocks.map((b, i) => {
     const m = measured.current.get(b.key);
     return m && m.w === width ? m.h : estimateRows(b, width) + (agentLeads(blocks, i) ? 1 : 0);
@@ -392,15 +395,15 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
     if (!b || !g || g.isDestroyed) return;
     b.scrollChildIntoView(g, { align: 'nearest' });
   }, [bring]);
-  // Whether the first waiting card is on screen (the Waiting line shows when it is not, or more than one waits).
+  // Whether the first waiting card is in sight (the Waiting line shows when it is not, or more than one waits): any part of it,
+  // two rows high, as one of them is the frame's edge.
   const cardSeen = (() => {
     const b = gateBox.current, g = gateNode.current;
     if (!b || !g || g.isDestroyed || b.isDestroyed) return true;
     const vp = b.viewport;
-    return g.y >= vp.y && g.y + Math.min(g.height, vp.height) <= vp.y + vp.height;
+    return Math.min(g.y + g.height, vp.y + vp.height) - Math.max(g.y, vp.y) >= Math.min(2, g.height);
   })();
 
-  const active = isActive(source);
   const needsBar = waiting.length > 0 && (waiting.length > 1 || !cardSeen);
   // The host hands a Stop only while a turn can be stopped: with it the row is never away, whatever else the snapshot says.
   // The source's own word counts beside the host's press: a Stop pressed in another view of this chat, or one whose answer is late.
@@ -411,51 +414,15 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const reading = nothing && snap.facts.state === 'loading';
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
   // A request that goes moves the next card to its place, under a click meant for the first.
-  const armed = useGateArm(snap.gates.map(gateIdOf).join(' '), { arrivals: false });
-  const holdOf = useApprovalHold(source);
-  const gateCard = (g: GateEntry) => {
-    const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
-    // For this very card, as on the web: another card's state never speaks for it.
-    const cap = source.can(action, g.ref);
-    // While the turn that asks is being stopped its card takes no answer; a Stop that failed or has no answer gives it back.
-    // A helper's request outlives the turn: the Stop is not its own.
-    const ending = stopping && !g.helper;
-    const unavailable = !cap.ok ? why(cap) : ending ? t('sv.work.stopping') : undefined;
-    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a, g.ref).ok;
-    const checkCap = source.can('check');
-    // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
-    const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
-    return (
-      <GateCard
-        gate={g.gate}
-        declineRefused={g.declineRefused}
-        pending={g.decision === 'sending'}
-        unknown={g.decision === 'unknown'}
-        gone={g.decision === 'unknown' && !!g.gone}
-        sent={g.sent}
-        addressing={g.addressing}
-        held={g.held}
-        helper={g.helper ? { name: g.helperName ?? '' } : false}
-        unavailable={unavailable}
-        hold={holdOf(cap)}
-        canStop={!!stop}
-        typing={typing}
-        onDecide={(choice, reason) => { if (!ending && armed() && may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
-        onAnswer={(a) => { if (!ending && armed() && may(action)) void (source as ActiveSource).answer(g.ref, a); }}
-        onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
-          ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
-          : undefined}
-        onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
-        checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
-        onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
-        dismissAttempt={dismissTok !== false ? `${g.key}:${dismissTok}` : undefined}
-      />
-    );
-  };
+  const armed = useGateArm([...unused.cards.map((k) => `unused:${k.key}`), ...snap.gates.map(gateIdOf)].join(' '), { arrivals: false });
+  const gateCard = (g: GateEntry) => (
+    <SourceGate source={source} g={g} snap={snap} stopping={stopping} canStop={!!stop} typing={typing} armed={armed} onAnswer={unused.answer} />
+  );
 
   // The transcript: spacers outside the window (one per run), blocks inside it.
   const items: ReactNode[] = [];
   const limitKey = limitKeyOf(blocks);
+  const signInKey = signIn ? signInKeyOf(blocks) : null;
   let gap = 0, gapKey = '';
   const flushGap = () => { if (gap > 0) items.push(<Box key={'gap:' + gapKey} height={gap} shrink={0} />); gap = 0; };
   blocks.forEach((b, i) => {
@@ -473,6 +440,8 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} fallbackTime={b.area === 'recent' && blocks[i - 1]?.operation !== b.operation ? t('sv.earlier') : undefined} /> : null}
         <Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />
         {b.key === limitKey ? limitOffer : null}
+        {/* The message's own row keeps its Retry here (the terminal has no row under the failure), so no second one is handed over. */}
+        {signIn && b.k === 'line' && b.key === signInKey ? signIn({ code: b.end?.code ?? '', text: '', at: blocks.reduce((x, y) => (y.k === 'user' ? y.at : x), 0), again: null }) : null}
       </Box>,
     );
   });
@@ -492,7 +461,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
           )}
         </Scroll>
       </Box>
-      {snap.gates.length > 0 ? (
+      {snap.gates.length + unused.cards.length > 0 ? (
         // Approvals live OUTSIDE the transcript's scroll, pinned between it and the composer: nothing the agent writes can
         // draw here (the transcript clips to its own box), so a card is told apart by where it is, not only by how it looks
         // (a reply may print a look-alike frame; it stays in the transcript, above the area). The area takes what its
@@ -502,6 +471,11 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         <Box dir="column" shrink={0} height={Math.max(3, Math.min(gatesH ?? Infinity, Math.floor(rootH * 0.6)))}>
           <Scroll grow={1} shrink={1} scrollRef={gateBox} padX={1} followFocus>
             <Box dir="column" shrink={0} width="100%" maxWidth={cap} alignSelf="center" onSize={(_w: number, h: number) => { setGatesH((o) => (o === h ? o : h)); }}>
+              {unused.cards.map((k, ki) => (
+                <Box key={`unused:${k.key}`} dir="column" shrink={0} pad={{ bottom: ki < unused.cards.length - 1 || snap.gates.length > 0 ? 1 : 0 }}>
+                  <NotUsedCard typed={k.typed} typing={typing} onClose={() => { if (armed()) unused.close(k.key); }} />
+                </Box>
+              ))}
               {snap.gates.map((g, gi) => (
                 <Box key={gateIdOf(g)} dir="column" shrink={0} pad={{ bottom: gi < snap.gates.length - 1 ? 1 : 0 }} boxRef={(n: BoxRenderable | null) => { const id = gateIdOf(g); if (n) gateNodes.current.set(id, n); else gateNodes.current.delete(id); if (g === waiting[0]) gateNode.current = n; }}>
                   <GateAskedContext.Provider value={askedFor(gateIdOf(g))}>{gateCard(g)}</GateAskedContext.Provider>

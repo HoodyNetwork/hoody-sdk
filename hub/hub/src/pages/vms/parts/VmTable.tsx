@@ -10,7 +10,7 @@
 // The section draws the list read's states (first read, failed, kept rows after a failure); the table draws its own
 // "no VMs yet". The page shows this section only while the VM program answers or is still being asked (parts/gate.ts).
 import {
-  AnatomySection, Band, Button, createColumnHelper, DataTable, EmptyState, formatBinaryBytes, HeldBand, LinkButton, MarkCell, StatusPill, useDataView, useGo, usePageLink, useStrings,
+  AnatomySection, Band, Button, artVm, createColumnHelper, DataTable, Drawing, EmptyState, formatBinaryBytes, HeldBand, LinkButton, MarkCell, shownInOrder, StatusPill, useDataView, useGo, usePageLink, useStrings,
   type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -129,7 +129,8 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         t('list.spec.cores', { count: s.vcpus, n: s.vcpus }),
         ...(s.diskBytes !== null ? [t('list.spec.disk', { size: formatBinaryBytes(s.diskBytes) })] : []),
       ];
-      return parts.join(' · ');
+      // Joined, a count stands right after a Latin word ("RAM · 8 …"): on a right-to-left page it needs its own order again.
+      return shownInOrder(parts.join(' · '));
     },
     [specs, t],
   );
@@ -162,7 +163,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         cell: (c) => fact(c.row.original, (s) => (s.diskBytes === null ? '' : formatBinaryBytes(s.diskBytes))),
       }),
       col.display({
-        id: 'specList', header: t('list.col.memory'), meta: { list: 'meta', table: false },
+        id: 'specList', header: t('list.col.memory'), meta: { list: 'meta', table: false, listWraps: true },
         cell: (c) => specMeta(c.row.original),
       }),
       col.display({
@@ -326,6 +327,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
           empty={
             <EmptyState
               icon="hoody-kit"
+              picture={notAllowed ? undefined : <Drawing art={artVm} />}
               title={t('list.empty.title', { name })}
               body={t(notAllowed ? 'list.empty.notAllowed' : 'list.empty.body')}
               action={onNew ? <Button variant="primary" icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && serversHref ? <LinkButton href={serversHref}>{t('st.shared.action')}</LinkButton> : undefined}

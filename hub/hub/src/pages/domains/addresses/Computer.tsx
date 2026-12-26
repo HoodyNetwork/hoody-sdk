@@ -15,9 +15,11 @@ export interface ComputerAddressesProps {
   /** The port an app's "Give it an address" was pressed on. */
   readonly ask: number | null;
   readonly onAsked: () => void;
+  /** The heading of the sections around it, where they are groups of one page (the computer's own tab). */
+  readonly headingStyle?: 'group';
 }
 
-export default function ComputerAddresses({ computer, name, appOf, ask, onAsked }: ComputerAddressesProps) {
+export default function ComputerAddresses({ computer, name, appOf, ask, onAsked, headingStyle }: ComputerAddressesProps) {
   const t = useStrings(strings);
   const list = useAddresses(computer);
   const [open, setOpen] = useState<string | null>(null);
@@ -39,10 +41,11 @@ export default function ComputerAddresses({ computer, name, appOf, ask, onAsked 
   return (
     <>
       <AnatomySection
+        {...(headingStyle ? { headingStyle } : {})}
         id="addresses"
         title={t('title')}
         description={t('helpHere')}
-        actions={{ secondary: [{ id: 'getAddress', label: t('get'), icon: 'globe', opens: 'dialog', ...(book.createOff ? { disabledReason: book.createOff } : {}), onPress: () => setOwn(true) }] }}
+        actions={{ secondary: [{ id: 'getAddress', label: t('get'), icon: 'link', opens: 'dialog', ...(book.createOff ? { disabledReason: book.createOff } : {}), onPress: () => setOwn(true) }] }}
         notices={
           <>
             {Array.from(book.changes.held).map((h) => (
@@ -66,7 +69,7 @@ export default function ComputerAddresses({ computer, name, appOf, ask, onAsked 
             bare
             noViewMenu
             sortParam={false}
-            empty={<EmptyState icon="globe" size="sm" title={t('empty.title')} body={t('empty.here', { name })} />}
+            empty={<EmptyState icon="link" size="sm" title={t('empty.title')} body={t('empty.here', { name })} />}
             actions={book.actions}
           />
         ) : null}

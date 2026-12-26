@@ -14,7 +14,7 @@
  │ Choose a computer ▾                                                        █
                                                                               █
  Port                                                                         █
- │ [−] 80                                                                  [+]█
+ │ [−] 80                   [+]                                               █
  Usually 80 or 3000.                                                          █
 
  [x] Also send acme-storefront.com to www.acme-storefront.com

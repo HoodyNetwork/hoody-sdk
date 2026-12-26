@@ -102,10 +102,13 @@
 /* Prefix/suffix: the border moves to this box so its slots sit inside the field. A plain element, so
    React Aria sets no state on it: the same looks come from its own hover and focus and from the field's state. It grows
    with a multiline input. */
+
+/* The whole box is the field (framePress.ts); a control in it brings its own pointer. */
 .slotBox {
   display: flex;
   align-items: center;
   min-width: 0;
+  cursor: text;
 }
 
 .field .slotBox {

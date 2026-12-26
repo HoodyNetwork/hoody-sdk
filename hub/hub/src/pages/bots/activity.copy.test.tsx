@@ -35,7 +35,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Copy on a message of the log', () => {
   for (const reading of [true, false]) {
-    it(`writes the message as it was written, the person's and the Bot's; a task row has none (${reading ? 'Messages tab' : 'archive, Board tile'})`, async () => {
+    it(`writes the message as it was written, the person's and the Bot's; a task row has none of these (its report has its own: taskReport.test.tsx) (${reading ? 'Messages tab' : 'archive, Board tile'})`, async () => {
       expect(await copies([
         row(1, { kind: 'user', text: 'List the **files**' }),
         row(2, { text: '## Done\n\n- `a`\n- b' }),

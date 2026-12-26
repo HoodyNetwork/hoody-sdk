@@ -8,27 +8,27 @@
  Board                 │    Access         Developer
  Demo                  │    En┌──────────────────────────────────────────────────────────┐
  Vault                 │      │ ! Delete ci-deploy?                                Esc × │
-                       │    La│ ──────────────────────────────────────────────────────── │
-On atlas ▾             │    Ma│ Anything that uses ci-deploy stops working at once.      │
- Programs              │    Ke│                                                          │
- Schedules             │    Wo│ • This cannot be undone.                                 │
- Scripts               │    In│                                                          │
- Logs                  │    Al│                                   [Cancel]  [Delete key] │
+                       │    Ma│ ──────────────────────────────────────────────────────── │
+On atlas ▾             │    Ke│ Anything that uses ci-deploy stops working at once.      │
+ Programs              │    Wo│                                                          │
+ Schedules             │    In│ • This cannot be undone.                                 │
+ Scripts               │    Al│                                                          │
+ Logs                  │      │                                   [Cancel]  [Delete key] │
  Tunnels               │      └──────────────────────────────────────────────────────────┘
- Notes                 │
- AI    Waiting for you │    Rights
- VMs                   │    ▾ Computers  7 of 15
-                       │      See computers         Read
+ Notes                 │    Rights
+ AI    Waiting for you │    ▾ Computers  7 of 15
+ VMs                   │      See computers         Read
                        │      Change computers      Write
                        │      Start                 Write
                        │      Stop                  Write
                        │      Restart               Write
                        │      Run commands (shell)  Write
-Account                │      Read logs             Read
- Plans & Billing       │    ▾ Projects  1 of 7
- Referrals             │      See projects  Write
-▌Keys and tokens       │    ▾ Other  1 of 10
- API                   │      Events  Read
+                       │      Read logs             Read
+Account                │    ▾ Projects  1 of 7
+ Plans & Billing       │      See projects  Write
+ Referrals             │    ▾ Other  1 of 10
+▌Keys and tokens       │      Events  Read
+ API                   │
  Notifications      26 │
  Account               │
                        │

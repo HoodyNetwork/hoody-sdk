@@ -7,18 +7,18 @@
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
  │                                    │  │ Next renewals and end dates       │█
  │    Available balance               │  │                                   │█
- │                                    │  │ T Tokyo Workshop                  │
- │                                    │  │   Rental ends Nov 14, 2026        │
- │   ◷ Loading…                       │  │                                   │
- │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁              │  │ S Swift Otter                     │
- │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁                   │  │   Renews Nov 22, 2026             │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Your reservations                │  │                                   │
+ │                                    │  │ T Tokyo Workshop                  │▀
+ │   ◷ Loading…                       │  │   Rental ends Nov 14, 2026        │
+ │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁              │  │                                   │
+ │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁                   │  │ S Swift Otter                     │
+ │   Review AI usage                  │  │   Renews Nov 22, 2026             │
+ │                                    │  │                                   │
+ │   Your reservations                │  │ Manage servers and renewals       │
  └────────────────────────────────────┘  └───────────────────────────────────┘
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │  GitHub bonus                                                             │
- │ Claim $10.00 in wallet credit.                                            │
- │ [Claim bonus] GitHub account: @octocat                                    │
+
+ Your servers                                           How to cancel a server
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
+ the date shown.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

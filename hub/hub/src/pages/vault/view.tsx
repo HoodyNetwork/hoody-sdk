@@ -12,6 +12,7 @@ import {
   Band,
   Button,
   DataTable,
+  Drawing,
   EmptyState,
   InfoTip,
   ListDetailPage,
@@ -22,6 +23,7 @@ import {
   NoAccessState,
   StatusPill,
   Tag,
+  artVault,
   statusPillMetrics,
   createColumnHelper,
   formatBinaryBytes,
@@ -99,6 +101,7 @@ function AccountVault() {
   const [editing, openEdit, closeEdit] = useDrawerParam('edit');
   const editKey = editing?.startsWith(REPLACE) ? editing.slice(REPLACE.length) : undefined;
   const editOpen = editing === 'new' || (editKey !== undefined && keyProblem(editKey) === null);
+  const editRow = editKey === undefined ? undefined : list.data?.find((r) => r.key === editKey);
   // A saved entry to open once its drawer has closed: the close may step back in history, which lands later, so
   // opening it at once would race the close (and the drawer's guard would ask to discard what was just saved).
   const [openAfterClose, setOpenAfterClose] = useState<string | null>(null);
@@ -393,6 +396,7 @@ function AccountVault() {
             empty={
               <EmptyState
                 icon="lock"
+                picture={<Drawing art={artVault} />}
                 title={t('empty.title')}
                 body={t('empty.body')}
                 action={
@@ -430,7 +434,7 @@ function AccountVault() {
           ) : list.data ? (
             <>
               <Holds holds={holds} nameOf={nameOf} />
-              <EmptyState icon="warn" title={t('detail.notFound')} action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
+              <EmptyState icon="not-found" title={t('detail.notFound')} action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
             </>
           ) : null
         }
@@ -443,7 +447,7 @@ function AccountVault() {
           {...(editKey === undefined
             ? {}
             : // Unknown until the list answered (undefined), never "none": the drawer waits before offering to edit it.
-              { entryKey: editKey, encryptFirst, ...(list.data ? { metadata: list.data.find((r) => r.key === editKey)?.metadata ?? null } : {}) })}
+              { entryKey: editKey, encryptFirst, onReadList: () => void list.refetch({ cancelRefetch: false }), ...(list.data ? { metadata: editRow?.metadata ?? null } : {}), ...(editRow ? { version: editRow.updated_at, wasEncrypted: looksEncrypted(editRow, seen) } : {}) })}
           onClose={closeEdit}
           onSaved={(k) => {
             setOpenAfterClose(k);
@@ -460,7 +464,7 @@ function AccountVault() {
           onSaved={(file, count) => setExported({ file, count })}
         />
       )}
-      {importSeen && <ImportDialog isOpen={importing} onOpenChange={setImporting} partition={partition} partitionName={partitionName} onReport={addImportReport} />}
+      {importSeen && <ImportDialog isOpen={importing} onOpenChange={setImporting} partition={partition} partitionName={partitionName} seen={seen} onReport={addImportReport} />}
       <ClearDialog
         isOpen={clearing && clearLeft === 0}
         onOpenChange={setClearing}
@@ -468,6 +472,10 @@ function AccountVault() {
         partitionName={partitionName}
         rows={list.data ?? []}
         waiting={clearLeft > 0}
+        onListMoved={() => {
+          void list.refetch();
+          void stats.refetch();
+        }}
         onResult={(c) => {
           setClearResult(c);
           setClearUntil(rateUntil(c));

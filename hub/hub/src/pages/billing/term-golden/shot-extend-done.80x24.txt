@@ -6,19 +6,19 @@
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
  │                                    │  │ Next renewals and end dates       │█
- │    Available balance               │  │                                   │▀
- │   $42.50                           │  │ T Tokyo Workshop                  │
+ │    Available balance               │  │                                   │█
+ │   $42.50                           │  │ T Tokyo Workshop                  │▀
  │                                    │  │   Rental ends Nov 14, 2026        │
- │                                    │  │                                   │
- │   Pays for servers and domains.    │  │ S Swift Otter                     │
- │   Bonus and Referral credit        │  │   Renews Nov 22, 2026             │
- │   normally pay for servers only.   │  │                                   │
- │   Review AI usage                  │  │ Manage servers and renewals       │
- │                                    │  │                                   │
+ │   Pays for servers and domains.    │  │                                   │
+ │   Bonus and Referral credit        │  │ S Swift Otter                     │
+ │   normally pay for servers only.   │  │   Renews Nov 22, 2026             │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │ Manage servers and renewals       │
  │   Your reservations                │  │                                   │
- └────────────────────────────────┌────────────────────────────────────── F6 ─┐
-                                  │ ✓ Extended. Swift Otter is now  × Dismiss │
- ┌────────────────────────────────│   rented until Dec 12, 2026,              │
- │  GitHub bonus                  │   and $35.00 was charged.                 │
- │ Claim $10.00 in wallet credit. └───────────────────────────────────────────┘
+ └────────────────────────────────────┘  └───────────────────────────────────┘
+                                  ┌────────────────────────────────────── F6 ─┐
+ ▾ Receipts this visit            │ ✓ Extended. Swift Otter is now  × Dismiss │
+   Confirmed charges shown here du│   rented until Dec 12, 2026,              │
+   have their own history.        │   and $35.00 was charged.                 │
+   Extended. Swift Otter is now re└───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

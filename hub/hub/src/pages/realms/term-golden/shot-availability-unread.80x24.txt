@@ -4,21 +4,21 @@
  settings.
  ✓1 Name and colour  ▌2 Computers   3 Create
  ──────────────────────────────────────────────────────────────────────────────
- ▸ Your choices                                                               █
- ── Add computers (optional) ─────────────────────────────────────────────────█
- Each computer you pick joins this realm and keeps its other realms and       █
- its project. Skip this to start empty.                                       █
- · No computers yet                                                           █
-   The realm can start empty.                                                 █
-   [Get a computer]                                                           █
- We couldn’t check Free plan availability.                                    █
- [View shared plans]  Bare metal  Add funds                                   █
- Adding funds tops up your wallet. Choose a server separately.                █
- Try again
+ ▸ Your choices
+ ── Add computers (optional) ──────────────────────────────────────────────────
+ Each computer you pick joins this realm and keeps its other realms and
+ its project. Skip this to start empty.
+ · Get a server to start your first computer
+   We couldn’t check Free plan availability.
+   [Get a server]  Try again
 
- Questions
- ▸ What is a realm?
- ▸ What is in a new realm?
+
+
+
+
+
+
+ ▸ Questions  5
  ──────────────────────────────────────────────────────────────────────────────
  [Back]                                                      [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

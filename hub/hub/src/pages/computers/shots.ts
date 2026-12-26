@@ -47,6 +47,7 @@ export default [
   { name: 'eligible', state: 'eligible', realm: 'all', computer: false },
   { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false },
   { name: 'many', extra: ['390-dark'] },
+  { name: 'making', state: 'making' },
   // A sign-in that may not restart: the failed computer (ember) shows Restart off, its reason on hover.
   { name: 'no-restart', state: 'noRestart', act: [{ hover: 'role=button[name="Restart"]' }, { waitFor: 'css=[data-hub-reason]' }], extra: ['390-dark'] },
   { name: 'long', state: 'long' },
@@ -75,6 +76,10 @@ export default [
   { name: 'detail-overview-realms-list', state: 'realms30', path: sel, click: 'role=button[name=/^(Show ids|\\+[0-9]+ more): all 30 realms of atlas/]' },
   // List hidden (the \\ shortcut; 768 and 390 have no list beside the detail, so there it opens the 3-realm list).
   { name: 'detail-overview-nolist', state: 'realms3', path: sel, act: [{ waitFor: 'role=heading[name="Details"]' }, { press: 'Backslash' }, { click: 'role=button[name=/^(Show ids|\\+[0-9]+ more): all 3 realms of atlas/]' }] },
+  // The computer asks for a login: the shell's quiet line, and the row under Access that leads to the form.
+  { name: 'detail-overview-login', state: 'login', path: sel, act: [{ hover: 'text=Login on this device' }], extra: ['390-dark'] },
+  // The same computer's desktop: Sign in stands in the frame's place. End, then five back: a phone's tab strip cuts the tab off.
+  { name: 'detail-desktop-login', state: 'login', path: sel, act: [{ waitFor: 'text=Login on this device' }, { click: 'role=tab[name="Overview"]' }, { press: 'End' }, ...Array.from({ length: 5 }, () => ({ press: 'ArrowLeft' })),{ hover: 'css=[data-program-door] >> role=button[name="Sign in"]' }], extra: ['390-dark'] },
   { name: 'detail-overview-stopped', path: '?sel=cedar.00c3' },
   // A computer whose server ended: the band over the Overview, with the date.
   { name: 'detail-overview-expired', state: 'detailExpired', path: sel, extra: ['1350-dark'] },
@@ -85,6 +90,9 @@ export default [
   { name: 'detail-run-unknown', state: 'pendingOps', path: `${sel}&tab=run`, click: 'role=textbox[name="Command"]', keys: ['l', 's', 'Enter'] },
   { name: 'detail-programs', path: `${sel}&tab=programs` },
   { name: 'detail-advanced', path: `${sel}&tab=ports` },
+  // Free addresses: named on Overview, listed between the ports and the aliases.
+  { name: 'detail-addresses', state: 'addresses', path: sel, waitForText: 'corner-bakery', extra: ['390-dark'] },
+  { name: 'detail-ports-addresses', state: 'addresses', path: `${sel}&tab=ports`, waitForText: 'corner-bakery', extra: ['390-dark'] },
   { name: 'detail-ports-empty', state: 'portsEmpty', path: `${sel}&tab=ports` },
   { name: 'detail-ports-error', state: 'portsError', path: `${sel}&tab=ports` },
   { name: 'detail-no-realm', state: 'noRealm', realm: 'all', path: sel },
@@ -174,6 +182,9 @@ export default [
   { name: 'servers', path: '/servers' },
   { name: 'servers-many', state: 'serversMany', path: '/servers' },
   { name: 'servers-error', state: 'serversError', path: '/servers' },
+  // None of n12's computers in the picked realm: its card and its panel say how many the account has there.
+  { name: 'servers-elsewhere', state: 'elsewhere', path: '/servers' },
+  { name: 'server-elsewhere', state: 'elsewhere', path: '/servers?server=n12', act: [{ hover: 'role=heading[name="Server control"]' }] },
   // Server control on a rented dedicated server (n12): the two reboots, their confirms and their started answers; a reboot whose answer was lost
   // (held, "may have run"); a server it is not offered on (fra-7, part of a shared server): no Server control at all.
   { name: 'server-control', path: '/servers?server=n12', act: [{ waitFor: 'role=heading[name="Server control"]' }, { hover: 'role=heading[name="Server control"]' }] },
@@ -205,6 +216,8 @@ export default [
   { name: 'ni-on', state: 'netNoInternet', path: `${sel}&tab=network`, act: [{ waitFor: 'role=button[name="Allow internet access"]' }, { hover: 'role=heading[name="Internet access"]' }] },
   { name: 'ni-group', state: 'netNoInternet', path: `${sel}&tab=network`, act: [{ waitFor: 'text=Blocks internet access: 3 rules' }, { hover: 'text=Blocks internet access: 3 rules' }] },
   { name: 'ni-partial', state: 'netNoInternetPartial', path: `${sel}&tab=network`, act: [{ waitFor: 'text=Finish blocking' }, { hover: 'role=heading[name="Internet access"]' }] },
+  // The computer's own network setting blocks everything, whatever the rules say.
+  { name: 'ni-setting', state: 'netSettingBlocks', path: `${sel}&tab=network`, act: [{ waitFor: 'text=network setting blocks all outgoing traffic' }, { hover: 'role=heading[name="Internet access"]' }] },
   { name: 'fw-add', state: 'netDirect', path: `${sel}&tab=network`, click: 'role=button[name="Add a rule"]' },
   { name: 'fw-add-myip', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=button[name="Add a rule"]' }, { click: 'role=button[name="Add my IP"]' }, { waitFor: 'Added' }] },
   { name: 'fw-presets', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=group[name="Firewall"] >> role=button[name="More actions"]' }, { waitFor: 'role=menuitem[name="Block a port…"]' }] },

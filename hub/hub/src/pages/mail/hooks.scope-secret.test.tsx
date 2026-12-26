@@ -2,8 +2,10 @@
 // Create and Save need a ticked mailbox or the confirmed "every mailbox in all realms" choice. A rotated secret is gone
 // once Settings is left. The incoming kind says what its answer can do.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
+import { queryClient } from '@core/query';
+import { MB_MAIN, MB_WORK, world } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -69,6 +71,58 @@ describe('editing a webhook in one realm\'s view', () => {
     await userEvent.click(tick);
     await waitFor(() => expect(within(d).getAllByText(strings['need.mailbox']).length).toBeGreaterThan(0), WAIT);
     expect(disabled(within(d).getByRole('button', { name: strings['hook.save'] }))).toBe(true);
+  });
+
+  it('a mailbox being deleted that it names: unticked, its box stays and can be ticked again', async () => {
+    const r = row({ mailbox_ids: [MB_WORK] });
+    await renderPage(page, { path: `/mail/hooks/${ID}?edit=1`, shell: ALL_VIEW, rules: [reply(routes.hook, () => answers.ok(r)), reply(routes.hooks, () => answers.ok({ items: [r] })), ...world({ workDeleting: true })] });
+    const d = await drawer(strings['hook.edit']);
+    const work = () => within(d).getByRole('checkbox', { name: /^work@/ });
+    await waitFor(() => expect(work()).toBeChecked(), WAIT);
+    await userEvent.click(work());
+    await waitFor(() => expect(work()).not.toBeChecked(), WAIT);
+    await userEvent.click(work());
+    await waitFor(() => expect(work()).toBeChecked(), WAIT);
+  });
+
+  it('unticked, then Show all realms: the form opened again in All realms still has its box', async () => {
+    const r = row({ mailbox_ids: [MB_WORK] });
+    const rules = [reply(routes.hook, () => answers.ok(r)), reply(routes.hooks, () => answers.ok({ items: [r] })), ...world({ workDeleting: true })];
+    await renderPage(page, { path: `/mail/hooks/${ID}?edit=1`, shell: REALM_VIEW, rules });
+    const d = await drawer(strings['hook.edit']);
+    const box = await within(d).findByRole('checkbox', { name: /^work@/ }, WAIT);
+    await userEvent.click(box);
+    await waitFor(() => expect(within(d).getByRole('checkbox', { name: /^work@/ })).not.toBeChecked(), WAIT);
+    await userEvent.click(within(d).getByRole('button', { name: strings['realm.showAll'] }));
+    cleanup();
+    await renderPage(page, { path: `/mail/hooks/${ID}?edit=1`, shell: ALL_VIEW, rules });
+    const again = await drawer(strings['hook.edit']);
+    expect(await within(again).findByRole('checkbox', { name: /^work@/ }, WAIT)).not.toBeChecked();
+  });
+});
+
+describe('a mailbox ticked here that another tab deletes meanwhile', () => {
+  it('its box stays, ticked, and can be unticked, so nothing is sent that is not shown', async () => {
+    let deleting = false;
+    const sent: unknown[] = [];
+    const later = world({ workDeleting: true }).filter((x) => x.route === routes.mailboxes).map((x) => ({ ...x, when: () => deleting }));
+    expect(later).toHaveLength(1);
+    await renderPage(page, { path: '/mail/hooks?new=1', shell: ALL_VIEW, rules: [reply(routes.hookAdd, (q) => { sent.push(q.body); return answers.ok({ hook: null, secret: 'whsec_x0123456789abcdef' }); }), ...later, ...world()] });
+    const d = await drawer(strings['hook.add']);
+    const work = () => within(d).getByRole('checkbox', { name: /^work@/ });
+    const main = () => within(d).getAllByRole('checkbox').find((c) => c.getAttribute('value') === MB_MAIN)!;
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['hook.url'] }), 'https://hooks.example.test/in');
+    await userEvent.click(await within(d).findByRole('checkbox', { name: /^work@/ }, WAIT));
+    await userEvent.click(main());
+    await waitFor(() => expect(work()).toBeChecked(), WAIT);
+    deleting = true;
+    await act(async () => { await queryClient.invalidateQueries(); });
+    expect(work()).toBeChecked();
+    await userEvent.click(work());
+    await waitFor(() => expect(work()).not.toBeChecked(), WAIT);
+    await userEvent.click(within(d).getByRole('button', { name: strings['hook.create'] }));
+    await waitFor(() => expect(sent).toHaveLength(1), WAIT);
+    expect((sent[0] as { mailbox_ids?: unknown[] }).mailbox_ids).toEqual([MB_MAIN]);
   });
 });
 

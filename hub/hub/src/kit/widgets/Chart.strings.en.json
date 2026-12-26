@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}: read the values",
+  "sr.range": "From {{from}} to {{to}}.",
+  "sr.series": "{{name}}: lowest {{low}}, highest {{high}}, latest {{last}}.",
+  "sr.none": "{{name}}: no value.",
+  "noValue": "No value",
+  "empty": "No values yet",
+  "entry": "Entry {{n}}",
+  "col.time": "Time",
+  "col.entry": "Entry",
+  "cut": "Only the latest {{n}} values are drawn."
+}

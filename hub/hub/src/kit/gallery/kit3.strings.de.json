@@ -80,6 +80,7 @@
   "tile.fill": "Eine Kachel mit gestricheltem Rand, Füllung und Inhalt untereinander",
   "tile.plain": "Schlicht und zentriert, nur mit Rand",
   "problems.title": "Probleme aus der Codeprüfung",
+  "stateRow.title": "Zeilen mit Zustand",
   "problems.label": "Probleme",
   "problems.labelPlain": "Probleme (schreibgeschützt)",
   "problems.notDefined": "„fetch“ ist nicht definiert",

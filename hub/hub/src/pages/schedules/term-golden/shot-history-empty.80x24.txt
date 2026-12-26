@@ -13,12 +13,12 @@
  in 2 days   Oct 25, 02:00                                                    █
  in 3 days   Oct 26, 02:00                                                    █
  in 4 days   Oct 27, 02:00                                                    █
- in 5 days   Oct 28, 02:00                                                    ▀
+ in 5 days   Oct 28, 02:00                                                    █
 
 
  History
- Times are in the computer's time zone.
  No runs yet.
+
  ──────────────────────────────────────────────────────────────────────────────
                                                               [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

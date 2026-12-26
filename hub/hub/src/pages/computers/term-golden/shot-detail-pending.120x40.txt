@@ -33,7 +33,7 @@ Account                │    Your computers on this server share its cores, mem
  Account               │   Programs                                      Shared by link
                        │   Start the computer to see them run ›          Permissions
  + Rent servers        │   Addresses                                      SSH key
- Guide                 │   None of your own yet ›                         SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
+ Guide                 │   See the list ›                                 SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
  Support             2 │  cedar in the Hub                               Replace on Connect
                        │   Files   Schedules   Logs   Bots   Board
 hub.example.test       │   SSH keys

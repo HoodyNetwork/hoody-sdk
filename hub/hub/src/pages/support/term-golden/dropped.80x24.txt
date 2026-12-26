@@ -13,12 +13,12 @@
     <b>bold</b> **subject**                9 days ago  ◷ Waiting for support
     A ticket with many messages            9 days ago  ◷ Waiting for support
 
- Questions
- ▸ What should I never put in a ticket?
- ▸ Why does my message look plain?
- ▸ Why is there a limit on tickets?
 
 
 
 
+
+
+
+ ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

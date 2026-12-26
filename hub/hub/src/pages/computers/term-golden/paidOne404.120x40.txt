@@ -12,11 +12,11 @@
 On atlas ▾             │                                                                                              █
  Programs              │                                                                                              █
  Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
- Scripts               │ Technical name                                                                   fra-7 [copy]█
- Logs                  │ Server ID       5e00…0007 [copy]                                                             █
- Tunnels               │ Plan            Paid                                                                         █
- Notes                 │ Place           DE Frankfurt                                                                 █
- AI    Waiting for you │ Status          ✗ Payment overdue                                                            █
+ Scripts               │ Plan            Paid                                                                         █
+ Logs                  │ Place           DE Frankfurt                                                                 █
+ Tunnels               │ Status          ✗ Payment overdue                                                            █
+ Notes                 │ Technical name                                                                   fra-7 [copy]█
+ AI    Waiting for you │ Server ID       5e00…0007 [copy]                                                             █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

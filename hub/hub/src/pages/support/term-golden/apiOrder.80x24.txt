@@ -10,10 +10,6 @@
   • Computer will not start after re…      9 days ago  ! Waiting for you
                                                                     [Load more]
 
- Questions
- ▸ What should I never put in a ticket?
- ▸ Why does my message look plain?
- ▸ Why is there a limit on tickets?
 
 
 
@@ -21,4 +17,8 @@
 
 
 
+
+
+
+ ▸ Questions  3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

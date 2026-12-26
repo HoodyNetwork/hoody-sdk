@@ -1,0 +1,7 @@
+{
+  "open": "Ekibe sor",
+  "label": "Hangi konuda yardıma ihtiyacınız var?",
+  "withPage": "Birlikte gönderilir: bu sayfa ({{page}}). Parola, anahtar veya erişim belirteci yapıştırmayın.",
+  "withComputer": "Birlikte gönderilir: bu sayfa ({{page}}) ve bilgisayarınızın adı ({{computer}}). Parola, anahtar veya erişim belirteci yapıştırmayın.",
+  "sent": "Gönderildi. Destek sayfasında yanıtlıyoruz."
+}

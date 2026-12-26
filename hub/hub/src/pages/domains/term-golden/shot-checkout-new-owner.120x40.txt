@@ -9,7 +9,7 @@
  Demo                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Vault                 │ How many years?                                                                              █
                        │                                                                                              █
-On this computer       │ │ 1 year ▾                                                                                   █
+On this computer       │ ┃ 1 year ▾                                                                                   █
  Programs              │                                                                                              █
  Schedules             │ [x] Renew automatically from my wallet, 35 days before it expires                            █
  Scripts               │                                                                                              █

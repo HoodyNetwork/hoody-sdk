@@ -14,6 +14,14 @@ describe('the deep index of the pages', () => {
     expect(DEEP).toEqual(index);
   });
 
+  it('lists each place once, also a section its page draws in two layouts (AI settings with and without a computer)', () => {
+    for (const all of [index, indexFlagsOn]) {
+      const places = all.map((e) => [e.page, e.kind, e.label, e.to].join(' | '));
+      expect(places.filter((p, i) => places.indexOf(p) !== i)).toEqual([]);
+    }
+    expect(index.filter((e) => e.label === 'Live status')).toEqual([expect.objectContaining({ page: 'ai', kind: 'setting', to: '/models?section=allowance' })]);
+  });
+
   it('finds the passcode lock and lands on its section', () => {
     expect(index).toContainEqual(expect.objectContaining({ page: 'account', kind: 'section', label: 'Passcode lock', to: '?section=passcode' }));
     // Its row is named as the section in every state, so there is one place for it, not one for each state.
@@ -35,7 +43,20 @@ describe('the deep index of the pages', () => {
     // A row list: the 17 notification kinds of Get notified.
     expect(index.filter((e) => e.page === 'notifications' && e.kind === 'setting' && e.to === '/learn?section=kinds').length).toBe(17);
     at('notifications', 'Planned maintenance.', '/learn?section=kinds');
-    expect(index.filter((e) => e.kind === 'setting').length).toBeGreaterThanOrEqual(62);
+    // Each row counts once: a second place of one row never hides that another row is gone.
+    expect(new Set(index.filter((e) => e.kind === 'setting').map((e) => `${e.page} ${e.label}`)).size).toBeGreaterThanOrEqual(57);
+  });
+
+  it('holds a part under a section (Your own plans: Google, ChatGPT) by its own name; each plan\'s rows open at that plan only', () => {
+    const to = (label: string) => index.filter((e) => e.page === 'ai' && e.label === label).map((e) => `${e.kind} ${e.to}`);
+    expect(to('Google')).toEqual(['section /models?section=antigravity']);
+    expect(to('Use your Google plan')).toEqual(['setting /models?section=antigravity']);
+    expect(to('ChatGPT on this computer')).toEqual(['section /models?section=chatgpt']);
+    expect(to('Your own plans')).toEqual(['section /models?section=claude']);
+    for (const label of ['Claude', 'Use Claude', 'Claude on this computer', 'Settings on other computers', 'Files this would copy']) expect(to(label), label).toEqual(['setting /models?section=claude']);
+    for (const label of ['Quota left', 'Your Google plan', 'Google on this computer']) expect(to(label), label).toEqual(['setting /models?section=antigravity']);
+    // Both plans can copy their sign-in to another computer.
+    expect(to('Sign-in on other computers')).toEqual(['setting /models?section=claude', 'setting /models?section=antigravity']);
   });
 
   it('the matcher finds the real entries the way people type them (passcode, PIN, sign in, signin, login)', () => {
@@ -99,15 +120,25 @@ describe('the deep index of the pages', () => {
   it('holds every question of every page FAQ, landing on its anchor', () => {
     for (const f of files.filter((x) => /^pages\/[^/]+\/faq\.ts$/.test(x))) {
       const page = f.split('/')[1]!;
-      const ids = [...readSrc(f)!.matchAll(/\bid:\s*'([a-zA-Z0-9]+)',\s*q:/g)].map((m) => m[1]);
+      const ids = [...readSrc(f)!.matchAll(/\bid:\s*'([a-zA-Z0-9]+)',\s*q:[^\n]*/g)].map((m) => ({ id: m[1]!, link: /\bon: 'link'/.test(m[0]) }));
       expect(ids.length, f).toBeGreaterThan(0);
-      for (const id of ids) expect(index.some((e) => e.page === page && e.kind === 'faq' && e.to.endsWith(`#faq-${id}`)), `${f} ${id}`).toBe(true);
+      // A question on 'link' stands on no page (a FaqLink shows it where it is asked): it is no place to jump to.
+      for (const { id, link } of ids) expect(index.some((e) => e.page === page && e.kind === 'faq' && e.to.endsWith(`#faq-${id}`)), `${f} ${id}`).toBe(!link);
     }
-    // The AI page's questions are drawn by Settings → Models & keys, at /ai/models; Notifications' by Get notified.
-    expect(index.find((e) => e.page === 'ai' && e.kind === 'faq')?.to).toMatch(/^\/models#faq-/);
+    // The AI tab's questions are drawn each on its own screen; Notifications' by Get notified.
+    const ai = (id: string) => index.find((e) => e.page === 'ai' && e.kind === 'faq' && e.to.endsWith(`#faq-${id}`))?.to;
+    expect([ai('defaultModel'), ai('rulesHooks'), ai('connections'), ai('autoRun')]).toEqual(['/models#faq-defaultModel','/rules#faq-rulesHooks', '/connections#faq-connections', '/auto/todos#faq-autoRun']);
     expect(index.find((e) => e.page === 'notifications' && e.kind === 'faq')?.to).toMatch(/^\/learn#faq-/);
     // New realm draws its page FAQ in view.tsx at the page path.
     expect(index.find((e) => e.page === 'realms' && e.kind === 'faq')?.to).toBe('#faq-whatIs');
+  });
+
+  it('a question and the words of its answer carry no star of a bold mark', () => {
+    const faq = index.filter((e) => e.kind === 'faq');
+    expect(faq.length).toBeGreaterThan(20);
+    expect(faq.filter((e) => /\*/.test(e.label + e.words)).map((e) => e.to)).toEqual([]);
+    expect(wordsOf('Kept for **30 days**, then gone.')).toMatch(/\bdays\b/);
+    expect(wordsOf('Kept for **30 days**, then gone.')).not.toContain('*');
   });
 
   it('holds every tab of the tabs kept in the URL', () => {
@@ -161,6 +192,17 @@ describe('the reader fails closed', () => {
     ]);
   });
 
+  it('a section drawn in two layouts stands once with the words of both; the same name at another place stays', () => {
+    const at = (id: string, row: string) => `<SettingsPage sections={[{ id: '${id}', title: t('s.a'), content: <>${row}</> }]} />`;
+    const src = `${head}${at('a', "<SettingRow label={t('r.a')} />")}\n${at('a', "<SettingRow label={t('r.a')} help={t('r.h')} />")}\n${at('b', "<SettingRow label={t('r.a')} />")}`;
+    expect(run({ 'pages/x/view.tsx': src })()).toEqual([
+      { page: 'x', kind: 'section', label: 'Alpha', to: '/sub?section=a', words: '' },
+      { page: 'x', kind: 'setting', label: 'Row', to: '/sub?section=a', under: 'Alpha', words: 'row help' },
+      { page: 'x', kind: 'section', label: 'Alpha', to: '/sub?section=b', words: '' },
+      { page: 'x', kind: 'setting', label: 'Row', to: '/sub?section=b', under: 'Alpha', words: '' },
+    ]);
+  });
+
   it('rejects a dynamic status in place of a stable setting name', () => {
     const row = "<SettingRow label={web ? (status ?? t('r.h')) : t('r.a')} />";
     expect(run({ 'pages/x/view.tsx': settings(row) })).toThrow(/neither a literal string key/);
@@ -176,6 +218,12 @@ describe('the reader fails closed', () => {
 
   it('a section whose title is not a literal key', () => {
     expect(run({ 'pages/x/view.tsx': `${head}<SettingsPage sections={[{ id: 'a', title: t('s.a'), content: null }, { id: 'b', title: name, content: null }]} />` })).toThrow(/section "b" has a title that is not a literal string key/);
+  });
+
+  it('a part under a section that has no name here, or cannot be read', () => {
+    const view = (more: string) => ({ 'pages/x/view.tsx': `${head}<SettingsPage sections={[{ id: 'a', title: t('s.a'), content: null, more: ${more} }]} />` });
+    expect(run(view("[{ id: 'b', content: null }]"))).toThrow(/part "b" of a section has no name/);
+    expect(run(view('others'))).toThrow(/the parts of a section this script cannot read/);
   });
 
   it('a row label that is neither a key nor a row list', () => {
@@ -226,6 +274,16 @@ describe('the reader fails closed', () => {
     const view = `${head}const faqs = pageFaq(t); <Page faq={showQuestions ? faqs : undefined} />`;
     expect(run({ ...faq, 'pages/x/view.tsx': view })()[0]).toMatchObject({ to: '/sub#faq-one' });
     expect(run({ ...faq, 'pages/x/view.tsx': view.replace('? faqs', '? faqs.byId.one') })).toThrow(/no file of the page draws/);
+  });
+
+  it('reads each question at the screen it is on; one on "link" is no place; one on a screen no file draws fails', () => {
+    const faq = (on: string) => ({ 'pages/x/faq.ts': `${head}const items = [{ id: 'one', q: t('faq.one.q'), a: t('faq.one.a'), on: '${on}' }];` });
+    const views = { 'pages/x/view.tsx': `${head}<Page faq={{ items, on: 'first' }} />`, 'pages/x/b.tsx': `${head}<Page faq={open ? { items, on: 'second' } : undefined} />` };
+    const two = { ...listed, hosts: { ...listed.hosts, 'pages/x/b.tsx': '/b' } };
+    expect(run({ ...views, ...faq('first') }, two)()).toMatchObject([{ to: '/sub#faq-one' }]);
+    expect(run({ ...views, ...faq('second') }, two)()).toMatchObject([{ to: '/b#faq-one' }]);
+    expect(run({ ...views, ...faq('link') }, two)()).toEqual([]);
+    expect(run({ ...views, ...faq('third') }, two)).toThrow(/question "one" is on "third", which no file of the page draws/);
   });
 
   it('a FAQ no file draws as a list', () => {

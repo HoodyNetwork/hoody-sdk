@@ -14,10 +14,10 @@
 
  ── Where it runs ────────────────────────────────────────────────────────────
  Server      SG Swift Otter [copy]
- Kind        ┌─ What no realm means ────────────────┐                         ▄
+ Kind        ┌─ What no realm means ────────────────┐                         █
  Location    │ atlas is in no realm, so it is       │                         █
  Datacenter  │ listed only when All realms is       │                         █
- Paid until  │ chosen. A key limited to a realm     │                         █
+ Paid until  │ chosen. A key limited to a realm     │                         ▀
  Project     │ can't see or manage it.              │
  Colour      └──────────────────────────────────────┘
  Realms      [What no realm means] Not in a realm · Add to a realm

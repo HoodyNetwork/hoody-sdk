@@ -22,6 +22,16 @@ export function withArrival(ms: number, now?: () => number): () => void {
   return () => { ARRIVAL.ms = was.ms; ARRIVAL.repeatMs = was.repeatMs; ARRIVAL.now = was.now; };
 }
 
+/** Two clicks within this many ms are one double click. */
+export const DOUBLE_MS = 400;
+let openedAt = -Infinity;
+/** A click opened something (a row's folder, its drawer): the second click of a double click may still be on its way. */
+export function clickOpened(): void { openedAt = ARRIVAL.now(); }
+/** This click is the second one of the double click whose first one opened something: it lands on what came up under the
+ *  mouse (the next folder's row, the strip beside the drawer), which the person never aimed at, so it does nothing. Off
+ *  with the guard, for the replays that run at machine speed. */
+export const secondOfOpening = (): boolean => ARRIVAL.ms > 0 && ARRIVAL.now() - openedAt < DOUBLE_MS;
+
 let holds = 0;
 let held: (() => void) | null = null;
 /** A replay of recorded steps (a page session of the gates, a test file): the steps run at machine speed and each stands

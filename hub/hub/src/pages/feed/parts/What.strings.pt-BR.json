@@ -1,0 +1,16 @@
+{
+  "bots_one": "Seu Bot {{bots}} pergunta, você toca em uma resposta, e surgem rascunhos. Nada sai sem o seu sim.",
+  "bots_many": "Seus Bots {{bots}} perguntam, você toca em uma resposta, e surgem rascunhos. Nada sai sem o seu sim.",
+  "bots_other": "Seus Bots {{bots}} perguntam, você toca em uma resposta, e surgem rascunhos. Nada sai sem o seu sim.",
+  "nobody": "Chegam perguntas pequenas, você toca em uma resposta, e surgem rascunhos. Nada sai sem o seu sim.",
+  "short_one": "Seu Bot {{bots}} pergunta, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "short_many": "Seus Bots {{bots}} perguntam, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "short_other": "Seus Bots {{bots}} perguntam, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "many_one": "Seu Bot pergunta, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "many_many": "Seus {{count}} Bots perguntam, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "many_other": "Seus {{count}} Bots perguntam, você toca, surgem rascunhos. Nada sai sem o seu sim.",
+  "shortNobody": "Você toca em uma resposta, surgem rascunhos. Nada sai sem o seu sim.",
+  "more_one": "mais {{count}}",
+  "more_many": "mais {{count}}",
+  "more_other": "mais {{count}}"
+}

@@ -31,6 +31,7 @@ import { OtpDialog } from '../../shell/OtpDialog';
 import { ShellView, ShownPageWait } from '../../shell/pageHost';
 import { ContributionsProvider } from '../../shell/contributions';
 import { PagesProvider } from '../../shell/pageLinks';
+import { QuestionsAsideProvider } from '../../shell/QuestionsAside';
 import { RenameRealmsProvider } from '../../shell/RenameRealms';
 import { setShortcutsOpener } from '../../shell/shortcutsOpen';
 import { claimPageKeyOrder } from '../../shell/pageShortcuts';
@@ -427,6 +428,7 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
     // The content pane's place on the screen, for what must stay inside it (a drawer): beside the sidebar while it
     // shows, under the top bar's row and above the status line's.
     <PaneEdges left={showSide ? SIDEBAR_COLS : 0} top={1} bottom={1}>
+    <QuestionsAsideProvider pages={pages}>
     <Box dir="column" width="100%" height="100%">
       {/* Tab regions in the web's DOM order (shell/AppShell.tsx: sidebar, top bar, main), whatever is drawn first:
           Tab walks the sidebar, then the top bar, then the page; F6 / Shift+F6 jump between them (the skip link). */}
@@ -471,6 +473,7 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
       {/* Last, so a layer opened in the same commit (the Ask sheet, when a shrink crosses 120 columns) is under it. */}
       <TooSmall onQuit={actions.quit} />
     </Box>
+    </QuestionsAsideProvider>
     </PaneEdges>
   );
 }

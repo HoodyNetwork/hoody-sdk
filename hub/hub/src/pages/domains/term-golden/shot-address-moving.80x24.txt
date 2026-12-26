@@ -3,22 +3,22 @@
  ──────────────────────────────────────────────────────────────────────────────
  https://team-dashboard.link.example/  [copy]                                 █
                                                                               █
- ● Moving                                                                     █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- [Cancel the move]                                                            █
+ State                               ● Moving    [Cancel the move] [Turn off] █
+                                                                              █
                                                                               █
  Computer                                                                     █
  │ ● atlas ▾                                                                  █
                                                                               █
  What it opens (unavailable)                                                  █
  │ Another app, by port ▾                                                     █
-                                                                              █
- Port the app listens on (unavailable)                                        █
- │ 8443                                                                       █
-                                                                              █
- [x] The app serves HTTPS itself                                              █
-                                                                              █
+
+ Port the app listens on (unavailable)
+ │ 8443
+
+ [x] The app serves HTTPS itself
+
  ─────────────────────────────────────────────────────────────────────────────
- This address
  ──────────────────────────────────────────────────────────────────────────────
  No changes yet.                                                [Close]   Save

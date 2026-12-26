@@ -11,5 +11,6 @@
   "file.not_file": "{{path}} bukan file.",
   "file.too_big": "{{path}} terlalu besar untuk dilampirkan.",
   "file.unreadable": "{{path}} tidak dapat dibaca.",
-  "file.unsupported": "File tidak dapat dilampirkan lewat path di sini."
+  "file.unsupported": "File tidak dapat dilampirkan lewat path di sini.",
+  "file.reading": "Membaca file Anda. Pengiriman menunggu sampai file ditambahkan."
 }

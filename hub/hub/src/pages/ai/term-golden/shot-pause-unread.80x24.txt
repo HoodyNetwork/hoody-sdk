@@ -5,7 +5,7 @@
         What should we do?                                                     █
  Give an agent a task on atlas, or just chat with a model. To use another      █
  computer, pick it in the top bar.                                             █
- ■ Personal · ✓ atlas (Running)                                                █
+ ■ Personal · ✓ atlas (Running) · SG Swift Otter                               █
                                                                                █
                                                                                █
  ┌───────────────────────────────────────────────────────────────────────────┐ █

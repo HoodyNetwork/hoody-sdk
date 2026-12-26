@@ -7,7 +7,7 @@
  Domains               │    Its computer has no web address yet, so its
  Board                 │    Notes cannot be opened from here. Refresh in a
  Demo                  │    moment, or check the computer in Computers.
- Vault                 │    [↻ Refresh]  Open Computers
+ Vault                 │    [↻ Refresh]  [Open Computers]
                        │
 On atlas ▾             │
  Programs              │

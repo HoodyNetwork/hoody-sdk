@@ -22,9 +22,9 @@ On atlas ▾             │  Last stop  Stopped yesterday · exit 0
                        │
                        │  Used at next start    Nothing
                        │  Inbound firewall now  Rules of an earlier run stay until that run stops
-                       │  Running program       Not reported. The computer does not say whether the running program is
-                       │                        the sandboxed one: a policy applies when the program starts.
-Account                │
+                       │  Running program       Not reported
+                       │
+Account                │  ▸ What this means
  Plans & Billing       │  ▸ Technical details
  Referrals             │
  Keys and tokens       │

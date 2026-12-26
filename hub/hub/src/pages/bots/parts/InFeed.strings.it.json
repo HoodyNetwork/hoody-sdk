@@ -1,0 +1,18 @@
+{
+  "waits_one": "Nel Feed {{feed}}: {{count}} domanda in attesa",
+  "waits_many": "Nel Feed {{feed}}: {{count}} domande in attesa",
+  "waits_other": "Nel Feed {{feed}}: {{count}} domande in attesa",
+  "in": "Nel Feed {{feed}}",
+  "open": "Apri",
+  "openOne": "Apri il Feed {{feed}}",
+  "row": "Feed",
+  "put": "Aggiungilo a un Feed",
+  "begin": "Avvia un Feed",
+  "visitors": "Non finché ha visitatori",
+  "beside": "Mostra il Feed accanto alla conversazione",
+  "besideWaits_one": "Mostra il Feed accanto alla conversazione: {{count}} domanda in attesa",
+  "besideWaits_many": "Mostra il Feed accanto alla conversazione: {{count}} domande in attesa",
+  "besideWaits_other": "Mostra il Feed accanto alla conversazione: {{count}} domande in attesa",
+  "close": "Chiudi il Feed",
+  "page": "Apri la pagina del Feed"
+}

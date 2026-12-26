@@ -66,7 +66,7 @@ Each item says what the terminal build does not do and what you meet because of 
 
 - Navigation blockers are handled in two places: the wrapper in `src/term/app/history.ts` and the loader delta
   `history-blockers`.
-- `src/term/kit/` and `src/term/manifest.json` are read by the graph tool.
+- `src/term/kit/` is read by the graph tool. `src/term/manifest.json` is not; only a test opens it.
 - Some scripts pass the flavour name `'dev'` for `fixture`.
 
 <!-- docs-check: absent scripts/term/secrets.allow.json -->

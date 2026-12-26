@@ -10,6 +10,6 @@
   "stop.stopped": "Risposta interrotta",
   "stop.alreadyFinished": "La risposta era già terminata",
   "stop.mayNotHaveStopped": "Potrebbe non essersi interrotta. Controlla la conversazione",
-  "stage.stt": "In ascolto",
-  "stage.tts": "Sta parlando"
+  "stage.stt": "Trascrizione",
+  "stage.tts": "Sintesi vocale"
 }

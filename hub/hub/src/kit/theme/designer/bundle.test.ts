@@ -4,17 +4,17 @@
 // designer (its attributes, its own strings, the Jump to result of its section):
 //   - the web Hub: the production vite build (NODE_ENV production, the flag as vite.modes.ts sets it) of this tree,
 //     always fresh, into hub/.term-cache/designer-bundle, with source maps: the scan reads the emitted .js/.css/.html,
-//     and the maps' sources (the emitted module graph) hold no module of kit/theme/designer;
+//     and the maps' sources (the emitted module graph) hold no module of DESIGNER_ONLY but the two of BUILT_UNLOADED,
+//     and none at all in what the page loads at its start, which holds no part of a dashboard (DASHBOARDS_OWN) either;
 //   - the one-file Hub: the assembled file (scripts/build-single.ts, its vite stage kept beside it), both scanned,
-//     and the same stage built again with source maps, whose sources hold no module of kit/theme/designer;
+//     and the same stage built again with source maps, whose sources hold none but those two;
 //   - the terminal Hub: the ship bundle (scripts/term-bundle.ts) into a fresh directory under the system temporary
-//     directory; its module graph holds Entry.term.tsx alone of kit/theme/designer (kit/theme/v3 is the shared
-//     document format, not checked), and
+//     directory; its module graph holds Entry.term.tsx alone of kit/theme/designer and the named few of TERM_SHARED, and
 //     no file of it (the bundle, the packed style tables) holds a marker. (The packed style tables still carry the
 //     panel's stylesheet entries: class names and cell styles, no code, no text; every *.module.css is packed.)
 // The terminal loader and the ship build set the flag themselves; their source is checked here.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -31,32 +31,65 @@ export const DESIGNER_MARKERS = [
   'data-designer-bar',
   'data-designer-card',
   'end.refusedTwice',
-  'Make a theme with AI',
+  'Making your draft',
   '?section=theme',
+  'data-hx-own-look', // the box of a page with its own look (kit/theme/look/OwnLook.tsx)
+  'data-own-theme', // a row of the person's own themes (pages/account/parts/MyThemes.tsx)
+  'hoody.hub-theme', // the vault keys they are kept under (core/hubThemes.ts, kit/theme/v3/kept.ts)
 ] as const;
+/** What only the designer and a document with its own look load, besides kit/theme/designer: the sheets
+ *  (kit/theme/look) and the parts of the format that write, repair, explain and keep a document, or check its tiles. */
+export const DESIGNER_ONLY = /^src\/kit\/theme\/(designer\/|look\/|v3\/(answer|connections|draft|examples|keeper|kept|patch|program|prompt|short|tilesRead)\.ts$)/;
+
+/** The two of DESIGNER_ONLY a web or one-file build holds while the flag is off: the Dashboards page is hidden then but still
+ *  built, in pieces nothing asks for. It draws a dashboard in its own look and reads what stands behind its data. */
+const BUILT_UNLOADED: readonly string[] = ['src/kit/theme/look/OwnLook.tsx', 'src/kit/theme/v3/connections.ts'];
+/** The three the terminal holds, being one file: the document reader (v3/read.ts) checks tiles with the first, the hidden
+ *  Dashboards page needs the second, and its OwnLook draws its content alone. The sheets never. */
+const TERM_SHARED: readonly string[] = ['src/kit/theme/v3/tilesRead.ts', 'src/kit/theme/v3/connections.ts', 'src/kit/theme/look/OwnLook.term.tsx'];
+/** What draws and feeds a dashboard: a web build holds it (the hidden Dashboards page), its start never. One export of a
+ *  value of it from core/index.live.ts would bring it there. */
+const DASHBOARDS_OWN = /^src\/(kit\/tiles\/|core\/(dashboardSources|dashboardActions|ownData|ownChoices)\.ts$|pages\/dashboards\/(host|view|Choose|HomeTiles)\.tsx$)/;
+/** The pieces of the start that have no source map: the bundler's own, and the engine's boot. */
+const UNMAPPED_START = /^(rolldown-runtime|engineBoot)\b/;
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const HUB = path.resolve(HERE, '../../../..');
 const OUT = path.join(HUB, '.term-cache', 'designer-bundle');
 
-/** Every source a build's source maps name (the emitted module graph), hub-relative where it is under hub/src. */
+/** The sources one source map names, hub-relative where they are under hub/src. */
+function sourcesOf(map: string): string[] {
+  const m = JSON.parse(readFileSync(map, 'utf8')) as { sources?: string[] };
+  return (m.sources ?? []).map((s) => {
+    const abs = path.resolve(path.dirname(map), s);
+    return abs.startsWith(HUB + path.sep) ? path.relative(HUB, abs) : s;
+  });
+}
+/** Every source a build's source maps name (the emitted module graph). */
 export function mapSources(root: string): string[] {
   const out: string[] = [];
   const walk = (d: string): void => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       const f = path.join(d, e.name);
       if (e.isDirectory()) walk(f);
-      else if (e.name.endsWith('.map')) {
-        const m = JSON.parse(readFileSync(f, 'utf8')) as { sources?: string[] };
-        for (const s of m.sources ?? []) {
-          const abs = path.resolve(path.dirname(f), s);
-          out.push(abs.startsWith(HUB + path.sep) ? path.relative(HUB, abs) : s);
-        }
-      }
+      else if (e.name.endsWith('.map')) out.push(...sourcesOf(f));
     }
   };
   walk(root);
   return out;
+}
+
+/** The pieces a page loads at its start: the scripts its HTML names (its module preloads too) and everything they import at
+ *  once. A piece asked for on demand (`import('./x.js')`) is not one of them. `read` answers a piece's code by its name. */
+export function startPieces(html: string, read: (piece: string) => string): string[] {
+  const seen = new Set<string>();
+  const go = (piece: string): void => {
+    if (seen.has(piece)) return;
+    seen.add(piece);
+    for (const m of read(piece).matchAll(/\b(?:from|import)\s*["']\.\/([\w.~-]+\.js)["']/g)) go(m[1]!);
+  };
+  for (const m of html.matchAll(/<(?:script|link)\b[^>]*\/assets\/([\w.~-]+\.js)["'][^>]*>/g)) go(m[1]!);
+  return [...seen];
 }
 
 /** Each marker → the files that hold it. */
@@ -86,13 +119,12 @@ function buildInto(dist: string): { status: number | null; log: string } {
   return run(process.execPath, ['--max-old-space-size=8192', VITE, 'build', '--config', path.join(HUB, 'vite.config.mts'), '--logLevel', 'warn', '--sourcemap', '--outDir', path.join(dist, 'public', 'auth', 'hub'), '--emptyOutDir'], path.join(HUB, '..'), env);
 }
 
-/** A web or one-file module graph (its maps' sources) holds no designer module. kit/theme/v3 is not checked: it is the
- *  shared document format, which the shell's stored-theme reader (core/hubReadyTheme) and the EN layouts
- *  (kit/layouts/composed) import too, and every v3 module the designer's production code reads (read, documents,
- *  catalogue, contract, walk) is one of those; the designer's own code lives in kit/theme/designer alone. */
+/** A web or one-file module graph (its maps' sources) holds no module of DESIGNER_ONLY but BUILT_UNLOADED. The rest of kit/theme/v3 (read,
+ *  documents, catalogue, contract, tiles, walk) is the shared document format, which the shell's stored-theme reader
+ *  (core/hubReadyTheme) and the EN layouts (kit/layouts/composed) import too. */
 function expectNoDesignerModules(sources: readonly string[]): void {
   expect(sources.filter((s) => s.startsWith('src/kit/')).length, 'no kit module in the maps: the graph check would be vacuous').toBeGreaterThan(100);
-  expect(sources.filter((s) => s.startsWith('src/kit/theme/designer/'))).toEqual([]);
+  expect(sources.filter((s) => DESIGNER_ONLY.test(s) && !BUILT_UNLOADED.includes(s))).toEqual([]);
 }
 
 /** The one-file Hub's vite stage alone (vite.single.config.mts), with source maps: its module graph. */
@@ -120,10 +152,10 @@ export const termModules = (bundle: string): string[] => [...bundle.matchAll(/^\
 
 describe('the designer bundle scan', () => {
   it('each marker is in the source it stands for (a renamed attribute, key or section would make the scan vacuous)', () => {
-    const src = ['Panel.tsx', 'Entry.tsx'].map((f) => readFileSync(path.join(HERE, f), 'utf8')).join('\n');
+    const src = ['Panel.tsx', 'PreviewBar.tsx', 'Entry.tsx', '../look/OwnLook.tsx', '../../../pages/account/parts/MyThemes.tsx'].map((f) => readFileSync(path.join(HERE, f), 'utf8')).join('\n');
     for (const m of DESIGNER_MARKERS.filter((x) => x.startsWith('data-'))) expect(src, m).toContain(m);
     expect(lineStrings).toHaveProperty(['end.refusedTwice']);
-    expect(Object.values(panelStrings)).toContain('Make a theme with AI');
+    expect(Object.values(panelStrings)).toContain('Making your draft');
     expect(readFileSync(path.join(HUB, 'src/pages/account/view.tsx'), 'utf8')).toMatch(/\.\.\.\(__HUB_DESIGNER__ \? \[\{ id: 'theme',/);
   });
 
@@ -151,6 +183,15 @@ describe('the designer bundle scan', () => {
       // The module graph: a designer module (the wiring, the route, the client) that carries no marker is still found.
       const sources = mapSources(root);
       expectNoDesignerModules(sources);
+      // What the page loads at its start holds none of them, the two of BUILT_UNLOADED neither.
+      const assets = path.join(root, 'assets');
+      const start = startPieces(readFileSync(path.join(root, 'index.html'), 'utf8'), (piece) => readFileSync(path.join(assets, piece), 'utf8'));
+      const mapOf = (piece: string): string => path.join(assets, `${piece}.map`);
+      expect(start.filter((piece) => !existsSync(mapOf(piece)) && !UNMAPPED_START.test(piece)), 'a piece of the start has no source map: nobody looked into it').toEqual([]);
+      const atStart = start.flatMap((piece) => (existsSync(mapOf(piece)) ? sourcesOf(mapOf(piece)) : []));
+      expect(atStart, 'the start was not found: the check would be vacuous').toContain('src/app/main.tsx');
+      expect(atStart.filter((s) => s.startsWith('src/kit/')).length, 'no kit module at the start: the check would be vacuous').toBeGreaterThan(0);
+      expect(atStart.filter((s) => DESIGNER_ONLY.test(s) || DASHBOARDS_OWN.test(s))).toEqual([]);
       rmSync(OUT, { recursive: true, force: true });
     },
     900_000,
@@ -189,7 +230,7 @@ describe('the designer bundle scan', () => {
       const bundle = readFileSync(path.join(out, 'hub-term.js'), 'utf8');
       const mods = termModules(bundle);
       expect(mods.length, 'no module headers: the graph check would be vacuous').toBeGreaterThan(1000);
-      expect(mods.filter((m) => m.startsWith('src/kit/theme/designer/'))).toEqual(['src/kit/theme/designer/Entry.term.tsx']);
+      expect(mods.filter((m) => DESIGNER_ONLY.test(m) && !TERM_SHARED.includes(m))).toEqual(['src/kit/theme/designer/Entry.term.tsx']);
       // Every file of the ship output (the bundle, the packed style tables), not the bundle alone.
       const shipped = readdirSync(out).filter((f) => /\.(js|json)$/.test(f)).map((f) => [f, readFileSync(path.join(out, f), 'utf8')] as [string, string]);
       expect(shipped.some(([f]) => /^css-tables.*\.json$/.test(f)), 'no packed style tables were scanned').toBe(true);
@@ -198,6 +239,12 @@ describe('the designer bundle scan', () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   }, 900_000);
+
+  it('startPieces follows what is imported at once, never what is asked for on demand', () => {
+    const pieces: Record<string, string> = { 'a-1.js': 'import"./b-2.js";import{x as y}from"./c-3.js";const later=()=>import("./d-4.js")', 'b-2.js': 'export*from"./c-3.js"', 'c-3.js': '', 'd-4.js': 'import"./e-5.js"', 'p-6.js': '' };
+    const html = '<script type="module" crossorigin src="/auth/hub/assets/a-1.js"></script><link rel="modulepreload" href="/auth/hub/assets/p-6.js"><link rel="stylesheet" href="/auth/hub/assets/s.css">';
+    expect(startPieces(html, (piece) => pieces[piece]!).sort()).toEqual(['a-1.js', 'b-2.js', 'c-3.js', 'p-6.js']);
+  });
 
   it('termModules reads the module headers', () => {
     expect(termModules('x\n// src/kit/a.ts\ncode // src/no.ts\n// src/kit/theme/designer/Entry.term.tsx\n')).toEqual(['src/kit/a.ts', 'src/kit/theme/designer/Entry.term.tsx']);

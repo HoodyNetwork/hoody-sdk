@@ -23,14 +23,14 @@ On atlas ▾             │   A ada@hoody.email  2  │ ada.hoody.email        
                        │                         │ / Search             Filters ▾
                        │                         │ 3 addresses  [↻ Refresh]  View options ▾
                        │                         │
-                       │                         │   Address                            Kind ↑        State
-Account                │                         │ ▌ ada@hoody.email                     Mailbox      ● Active        ⋯
- Plans & Billing       │                         │   orders@hoodymail.test               Mailbox      ● Active        ⋯
- Referrals             │                         │   work@ada.hoody.email                Mailbox      ● Active        ⋯
- Keys and tokens       │                         │
+                       │                         │ ▌ ada@hoody.email                                         ● Active ⋯
+Account                │                         │    Mailbox  · Ada
+ Plans & Billing       │                         │
+ Referrals             │                         │   orders@hoodymail.test                                   ● Active ⋯
+ Keys and tokens       │                         │    Mailbox  · Orders
  API                   │                         │
- Notifications      26 │                         │
- Account               │                         │
+ Notifications      26 │                         │   work@ada.hoody.email                                    ● Active ⋯
+ Account               │                         │    Mailbox  · Ada at work
                        │                         │
  + Rent servers        │                         │
  Guide                 │                         │

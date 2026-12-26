@@ -1,7 +1,7 @@
 // Vitest: Home and the tour (pages/onboarding). Home opens the tour by itself once per account and only on what it
 // read: an account session whose whole list is one computer still being made. An account whose one computer runs stays
 // on Home and gets the Welcome with the tour marked, once, never over a stored Hide; the Welcome links the tour later.
-import { act, renderPage, screen, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { accountPref } from '@core';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { beingMade, offersTour, opensTour, parsePrefs, type Prefs } from './logi
 import './testWaits';
 import { tourOpened } from './view';
 import page from './page';
+import startStrings from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 
 describe('logic', () => {
@@ -97,8 +98,25 @@ describe('rendered', () => {
     expect(router.state.location.pathname).toBe('/home');
   });
 
+  it('Start here is open: the Welcome waits and nothing is stored, "What is Hoody?" still opens it', async () => {
+    await loadWith({ onboarding: true });
+    expect(screen.getByRole('heading', { name: startStrings.title })).toBeInTheDocument();
+    expect(document.querySelector('[aria-labelledby="home-welcome-lead"]')).toBeNull();
+    expect(homePrefs().get().toured).not.toBe(true);
+    await userEvent.click(screen.getAllByRole('button', { name: strings['intro.reopen'] })[0]!);
+    expect(await screen.findByText(strings['intro.lead'])).toBeInTheDocument();
+  });
+
+  it('Start here put away: the Welcome comes and says that the computer is ready, with the computer drawn and no map', async () => {
+    await loadWith({ onboarding: true, checklistHidden: true });
+    const panel = document.querySelector('[aria-labelledby="home-welcome-lead"]') as HTMLElement;
+    expect(within(panel).getByText(strings['intro.arrived'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    expect(panel.querySelector('[data-intro-picture] [data-drawing]')).not.toBeNull();
+    expect(panel.querySelector('[data-intro-stage]')).toBeNull();
+  });
+
   it('the first computer already runs and Home never opened the tour: Home stays, the Welcome shows with the tour marked, and toured is stored', async () => {
-    const first = await renderPage(page, { state: 'newAccount', realm: 'all' });
+    const first = await loadWith({ checklistHidden: true });
     const link = await screen.findByRole('link', { name: strings['intro.tour'] }, { timeout: 10000 });
     expect(link.getAttribute('href')).toMatch(/onboarding/);
     expect(first.router.state.location.pathname).toBe('/home');
@@ -109,10 +127,10 @@ describe('rendered', () => {
   });
 
   it('a later load of that account (toured stored): no Welcome by itself; the same load without the flag offers it', async () => {
-    const control = await loadWith({});
+    const control = await loadWith({ checklistHidden: true });
     expect(screen.getByRole('link', { name: strings['intro.tour'] })).toBeTruthy();
     control.unmount();
-    await loadWith({ toured: true });
+    await loadWith({ toured: true, checklistHidden: true });
     expect(screen.queryByText(strings['intro.lead'])).toBeNull();
     expect(screen.queryByRole('link', { name: strings['intro.tour'] })).toBeNull();
   });

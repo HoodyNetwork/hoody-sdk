@@ -2,7 +2,7 @@
 // content-hugging output block with client-side find and a single aligned control bar.
 import { hostEnv } from '@core';
 import { programChoices } from '../pickers';
-import { ActionMenu, EmptyState, NumberField, ProgramPicker, RowNote, SegmentedControl, Skeleton, useBusyMark } from '@kit';
+import { ActionMenu, EmptyState, NumberField, ProgramPicker, Row, RowNote, SegmentedControl, Skeleton, useBusyMark } from '@kit';
 import { Fragment, useMemo, useRef } from 'react';
 import type { ProgramsState } from '../controller';
 import { findLines } from '../logic';
@@ -59,7 +59,7 @@ export function ProgramOutput({ t, state, channel, port, find, failed = false, o
   if (!state || !cur) return <Skeleton variant="detail" immediate />;
   return (
     <div className={hostEnv().browserPage ? s.prog : `${s.prog} ${s.outTerm}`} ref={root}>
-      <div className={s.progBar}>
+      <Row gap={2} wrap>
         <ProgramPicker label={t('prog.pick')} programs={programChoices(state.list, t)} value={cur.id} onChange={onProgram} />
         {/* A port is an identifier, not a quantity: never grouped ("8081", not "8,081"); inline without floating label. */}
         {cur.range && (
@@ -89,10 +89,10 @@ export function ProgramOutput({ t, state, channel, port, find, failed = false, o
             },
           ]}
         />
-      </div>
+      </Row>
       {waiting ? <Skeleton variant="detail" immediate />
         : !snap || 'busy' in snap ? null
-        : 'big' in snap ? <EmptyState place="frame" icon="warn" title={t('prog.tooBig')} size="sm" />
+        : 'big' in snap ? <EmptyState place="frame" icon="logs" title={t('prog.tooBig')} size="sm" />
         : !lines.length ? (
           <>
             <EmptyState place="frame" icon="logs" title={q ? t('st.noMatch') : t('prog.empty')} size="sm" />

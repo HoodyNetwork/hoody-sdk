@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}：读取数值",
+  "sr.range": "从{{from}}到{{to}}。",
+  "sr.series": "{{name}}：最低 {{low}}，最高 {{high}}，最新 {{last}}。",
+  "sr.none": "{{name}}：没有数值。",
+  "noValue": "没有数值",
+  "empty": "还没有数值",
+  "entry": "条目 {{n}}",
+  "col.time": "时间",
+  "col.entry": "条目",
+  "cut": "只绘制最新的 {{n}} 个数值。"
+}

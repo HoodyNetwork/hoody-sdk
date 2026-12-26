@@ -90,4 +90,4 @@ test('the real tree: every module the rule refuses holds one of the three expans
   walk(src);
   const why = /import\s*\.\s*meta\s*(?:\.\s*glob|[^\s.])|import\s*\(\s*`|new URL|\\u/;
   for (const f of refused) expect([f, why.test(fs.readFileSync(path.join(src, f), 'utf8'))]).toEqual([f, true]);
-});
+}, 120_000); // reads every file of hub/src

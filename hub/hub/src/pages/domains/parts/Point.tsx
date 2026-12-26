@@ -11,10 +11,10 @@
 // Replace sends the ids of the records in the way the page listed (replace_record_ids): the API deletes them only if they
 // are exactly the ones in the way now, else it refuses and deletes nothing, and the page lists the new set.
 import {
-  AnatomySection, Band, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, NumberField, PickerField, Stack,
+  AnatomySection, Band, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, LeaveGuard, NumberField, PickerField, Stack,
   StaticTable, StatusPill, TextButton, focusSection, formatDateTime, useComputerChoice, useStrings,
 } from '@kit';
-import { computerPresentation, computerHref, computerSel, useComputersAll } from '@core';
+import { computerPresentation, computerHref, computerSel, computersMore, useComputersAll } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invalidate, useLimits, useRecords, useTlds, useWrite, type PointVars, type UnpointVars } from '../data';
 import { abuseHeld, pointConflicts, recordData, rowRef, tldFor, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
@@ -23,6 +23,8 @@ import { RefusalBand, heldEntries, ofDomain, useFocusHandOff, useRefusal, type T
 
 // Ports are whole numbers written without grouping (8080, never 8,080).
 const WHOLE: Intl.NumberFormatOptions = { useGrouping: false, maximumFractionDigits: 0 };
+/** The search value that takes the form away on the same page. */
+const TAB = ['tab'] as const;
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/.test(v);
 /** The point's state as the page says it: active only once the read says the records are served (the zone published);
  *  otherwise it is being published (also when the read says nothing of publishing), or its publishing failed for now
@@ -111,6 +113,39 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const apex = offered || (redirects && !apexUnknown) ? (apexPick ?? (d.point ? redirects : true)) : redirects;
   const apexMode = apex ? 'redirect' : 'none';
   const [replace, setReplace] = useState(false);
+  // The point is gone (stopped here or in another tab), or another device pointed it elsewhere: a form that only showed the
+  // one before shows what counts now, or it would count as a change nobody made and one press would put the old one back.
+  // What the person had changed in it stays.
+  const lastPoint = useRef(d.point);
+  // The port field hands its number over when it is left or on Enter: digits typed in it until then are the person's too. The
+  // text it had when it got the focus, or since then when the form's port last changed (handed over, or another device's
+  // shown); null: it has no focus.
+  const portBox = useRef<HTMLInputElement>(null);
+  const [portBegan, setPortBegan] = useState<string | null>(null);
+  useEffect(() => setPortBegan((began) => (began === null ? null : portBox.current?.value ?? '')), [port]);
+  /** Shows what the domain points to now in a form that only showed the one before; true when the form changed. */
+  const follow = (): boolean => {
+    if (portBegan !== null && portBox.current?.value !== portBegan) return false;
+    const fields = (p: Domain['point']) => ({ computer: p?.computerId, port: p ? (p.port ?? Number.NaN) : 80 });
+    const was = fields(lastPoint.current);
+    const now = fields(d.point);
+    // The redirect's box, touched before that point was made, says what the point had: no change of the person's any more.
+    // Left as it is, it would put an old redirect back, or take a new one away, once another device changed it.
+    const apexMade = lastPoint.current !== null && apexPick === (lastPoint.current.apex === 'redirect');
+    const apexMoved = apexMade && d.point !== null && apexPick !== (d.point.apex === 'redirect');
+    lastPoint.current = d.point;
+    const moved = was.computer !== now.computer || !Object.is(was.port, now.port);
+    const untouched = computer === was.computer && Object.is(port, was.port) && (d.point !== null || apexPick === null || apexMade);
+    const follows = moved && untouched;
+    if (apexMoved || (follows && apexMade)) setApex(null);
+    if (!follows) return apexMoved;
+    setComputer(now.computer);
+    setPort(now.port);
+    setPortTyped(false);
+    return true;
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` is made anew in each render and reads only these
+  useEffect(() => { follow(); }, [d.point, computer, port, apexPick, portBegan]);
   const [asking, setAsking] = useState(false);
   const refusal = useRefusal();
   // The API refused with records in the way this page had not shown (its list was older): said so until the next point.
@@ -166,6 +201,8 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
                           : undefined;
   const send = async () => {
     if (off || computer === undefined) return;
+    // Enter, with digits typed and taken back while another device pointed the domain elsewhere: the form shows that first.
+    if (follow()) return;
     const prev = d.point ? { computerId: d.point.computerId, apex: d.point.apex, port: d.point.port } : null;
     const r = await point.run({
       domain: d.name, computerId: computer, port: portless ? null : port, apex: apexMode, replaceConflicts: replace, prev,
@@ -247,9 +284,14 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
       }))}
     />
   ) : null;
+  // Changed in the form and not sent: the form shows other values than the point has (a new point: than it starts with).
+  // Not while a point may have gone through (its band stays), nor between an answer and the read that shows it.
+  const changed = computer !== d.point?.computerId || !Object.is(port, d.point ? (d.point.port ?? Number.NaN) : 80) || (apexPick !== null && apexPick !== (d.point ? redirects : true)) || replace;
+  const unsaved = changed && !waiting && !(answer !== null && readAt <= answer.at);
   const hasNotice = held.length > 0 || refusal.shown !== null || Boolean(answer?.until) || records.isError || locked.length > 0 || limits.data?.pointing === false || (custom && !(toCreate && toCreate.length > 0));
   return (
     <>
+      <LeaveGuard active={unsaved} saving={point.running} params={TAB} />
       {d.point && (
         <AnatomySection
           id="domains-point-now"
@@ -257,13 +299,15 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
           state={{ kind: 'ready' }}
           actions={{
             secondary: [{
-              id: 'stop', label: t('point.stop'), icon: 'x', tone: 'danger', opens: 'dialog',
+              // Quiet here: the red button is the one in its question.
+              id: 'stop', label: t('point.stop'), icon: 'x', opens: 'dialog',
               disabledReason: limits.data?.pointing === false ? t('point.off.pointOff') : waiting ? t('point.off.waiting') : undefined,
               onPress: () => { setAskedFor(d.point?.computerId ?? null); setAsking(true); },
             }],
           }}
         >
           <Facts
+            layout="spec"
             label={t('point.now')}
             items={[
               pointedName !== undefined
@@ -334,6 +378,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
                 <ComputerPicker
                   label={t('point.computer')}
                   computers={computers.loading ? undefined : choices}
+                  more={computersMore(computers)}
                   value={computer}
                   onChange={setComputer}
                   placeholder={t('point.pick')}
@@ -343,9 +388,12 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
               </PickerField>
               {portless ? null : (
                 <NumberField
+                  width="sm"
                   label={t('point.port')}
                   description={httpsOnly ? t('point.portHelpHttps', { tld: tldLabel }) : t('point.portHelp')}
                   value={port}
+                  inputRef={portBox}
+                  onFocusChange={(on) => setPortBegan(on ? portBox.current?.value ?? '' : null)}
                   onChange={(v) => {
                     setPort(v);
                     setPortTyped(true);

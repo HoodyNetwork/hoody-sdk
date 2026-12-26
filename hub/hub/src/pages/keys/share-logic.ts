@@ -8,6 +8,11 @@
 import { attemptFor, capsOf, heldAttempts, minimumHeld, parseAllowlist } from "@core";
 import type { Catalogue, RawToken, Tree } from "./types";
 
+/** Most addresses the API stores on one key, a share included (its ip_whitelist). Realm rules and Bot links take fewer. */
+export const KEY_IPS_MAX = 1000;
+/** A key's typed address list, held to the API's own limit: a list made elsewhere can be edited here at any size. */
+export const parseKeyIps = (text: string) => parseAllowlist(text, KEY_IPS_MAX);
+
 export const SHARE_RE = /^[0-9a-f]{24}$/;
 export const TOKEN_RE = /^hdy_[0-9a-f]{24}_[0-9a-f]{48}$/;
 export const PREFIX = "hoody share ";
@@ -696,9 +701,9 @@ const endProblem = (at: number | null, now: number): ShareLimitProblem | null =>
   at === null || !Number.isFinite(at) ? "date" : at <= now ? "timePast" : at > now + SHARE_MAX_DAYS * DAY ? "dateFar" : null;
 
 const ipsProblem = (ips: string): ShareLimitProblem | null => {
-  const list = parseAllowlist(ips);
+  const list = parseKeyIps(ips);
   if (list.errors.length) return "ips";
-  // Every entry is fine but there are more than the Hub takes: its own words, not "use IPv4 addresses".
+  // Every entry is fine but there are more than the API takes: its own words, not "use IPv4 addresses".
   if (list.tooMany) return "ipsMany";
   // Text with no address in it (only commas) would send no list, so the share would work from anywhere.
   return ips.trim() && !list.entries.length ? "ipsNone" : null;
@@ -750,7 +755,7 @@ export function shareBodyV3(
     deny_reauthorization: true,
     expires_at: new Date(end).toISOString(),
   };
-  const ips = parseAllowlist(limits.ips).entries;
+  const ips = parseKeyIps(limits.ips).entries;
   if (ips.length) body.ip_whitelist = ips;
   return body;
 }
@@ -897,7 +902,7 @@ export function shareFieldEditBody(
   }
   const ips = after.ips ?? "";
   if (ipsProblem(ips)) return null;
-  const list = parseAllowlist(ips).entries;
+  const list = parseKeyIps(ips).entries;
   const sent = list.length ? list : ["*"];
   return sameAddresses(before.ip_whitelist, sent) ? null : { ip_whitelist: sent };
 }

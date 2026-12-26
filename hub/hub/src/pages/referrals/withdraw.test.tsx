@@ -56,7 +56,7 @@ describe('Withdraw Referral credit: an explainer that sends nothing', () => {
     expect(dialog.textContent).not.toMatch(/paused/i);
     await user().click(d.getByText(strings['withdraw.more']));
     expect(await screen.findByText(strings['faq.withdraw.a'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(strings['faq.withdraw.a']).toMatch(/a Creator asks Hoody support about withdrawing their credit/);
+    expect(strings['faq.withdraw.a']).toMatch(/Only Creators can ask for it: write to Hoody support/);
     expect(strings['faq.withdraw.a']).not.toMatch(/paused/i);
   });
 
@@ -70,7 +70,6 @@ describe('Withdraw Referral credit: an explainer that sends nothing', () => {
   it('every withdraw line stays one short sentence or two, and the page rules agree on who may withdraw', () => {
     for (const k of ['withdraw.creator', 'withdraw.line'] as const) expect(strings[k].length).toBeLessThanOrEqual(150);
     expect(strings['join.creditOnly']).toMatch(/except that Creators can ask Hoody support about withdrawing their credit/);
-    expect(strings['faq.spend.a']).toMatch(/except that Creators can ask Hoody support about withdrawing their credit/);
     // The API has no withdrawal switch; no string describes one
     expect(Object.values(strings).filter((v) => /turns? (withdrawals?|it) on/i.test(v))).toEqual([]);
   });

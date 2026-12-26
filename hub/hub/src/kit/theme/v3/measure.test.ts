@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit';
 import { ICON_NAMES } from '../../icons';
 import { NAV_PLACE } from '../../../shell/nav';
-import { homeCards } from '../../../pages/home/parts/contributions';
+import { discoverPages } from '../../../app/pages';
+import { homeCards, isRows } from '../../../pages/home/parts/contributions';
 import { ORDER as WEB_WIDGET_ORDER } from '../../../pages/home/widgets/store';
 import { HOME_CARD_ORDER } from './catalogue';
 import { buildFull } from './documents';
@@ -44,15 +45,18 @@ let measured: Promise<{ text: string; sizes: Record<string, number> }> | null = 
 /** The catalogue as the code says it now (once per run). */
 function measure() {
   return (measured ??= (async () => {
+    // Only pages the Hub has: one that app/pages.ts leaves out is no destination of a theme.
+    const has = new Set(discoverPages().pages.map((p) => p.id));
     const pages = (await Promise.all(Object.entries(mods).map(async ([p, load]) => ({ dir: join(SRC, 'pages', p.split('/')[4]!), m: (await load()).default }))))
-      .filter((x) => x.m.id !== 'demo')
+      .filter((x) => x.m.id !== 'demo' && has.has(x.m.id))
       .sort((a, b) => a.m.id.localeCompare(b.m.id));
     const nav = pages
       .filter((x) => x.m.nav)
       .map((x) => ({ id: x.m.id, group: NAV_PLACE[x.m.id]?.group ?? x.m.nav!.group, order: NAV_PLACE[x.m.id]?.order ?? x.m.nav!.order, icon: x.m.nav!.icon, labelKey: `${x.m.id}:${x.m.nav!.label}` }))
       .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
     const cmdDest = pages.flatMap((x) => (x.m.commands ?? []).filter((c) => c.to).map((c) => ({ id: `${x.m.id}.${c.id}`, labelKey: `${x.m.id}:${c.label}`, to: c.to!, icon: (c as { icon?: string }).icon ?? null })));
-    const widgets = pages.flatMap((x) => (x.m.widgets ?? []).map((w) => ({ page: x.m.id, id: w.id, size: w.size, order: w.order })));
+    // A quiet row under Needs you is no card a theme could place.
+    const widgets = pages.flatMap((x) => (x.m.widgets ?? []).filter((w) => !isRows({ pageId: x.m.id, id: w.id })).map((w) => ({ page: x.m.id, id: w.id, size: w.size, order: w.order })));
     // The false-positive corpus (every label text in 12 locales) is NOT written here: text.test.ts builds it in memory
     // from the strings files, so the runtime JSON carries ids only.
 

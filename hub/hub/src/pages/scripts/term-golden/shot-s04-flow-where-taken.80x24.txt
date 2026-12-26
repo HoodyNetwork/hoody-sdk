@@ -10,10 +10,10 @@
  ┃ ● atlas ▾                                                                  █
  Address                                                                      █
  ┃ /count-last-week                                                    ✗ Taken█
- ✗ /count-last-week is already used by weather.ts. Pick another address.
- Use /count-last-week-2
- https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
- When it runs
+ ✗ /count-last-week is already used by weather.ts. Pick another address.      █
+ [Use /count-last-week-2]                                                     █
+ https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ             █
+ When it runs                                                                 ▀
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │
  │     called                         │ │     It also runs by itself at the  │

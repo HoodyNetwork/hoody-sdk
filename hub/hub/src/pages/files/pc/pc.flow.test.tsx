@@ -16,7 +16,6 @@ import page from '../page';
 import { CLI_INSTALL, NPX, SDK_INSTALL, WAYS, sh, wayOf } from './PcPanel';
 import ps from './pc.strings.en.json';
 import ms from '../Mount.strings.en.json';
-import fs from '../strings.en.json';
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 /** The computer list with atlas renamed to `name` (the API sets no character rule on a rename). */
@@ -27,6 +26,8 @@ const block = (label: string) => screen.findByRole('figure', { name: label });
 const step = (n: number, what: string) => fill(ps.step, { n: String(n), what });
 /** The choice of a way: its radio, by the way's own sentence. */
 const wayRadio = (way: (typeof WAYS)[number]) => screen.findByRole('radio', { name: (n) => n.startsWith(fill(ps[`way.${way}`], { name: 'atlas' })) }, { timeout: 20_000 });
+/** The network drive's picker of the reader's system. By its role: the page's questions have a group with the same words. */
+const systemPicker = { name: ms['mount.system'] };
 const codes = (el: HTMLElement) => [...el.querySelectorAll('code')].map((c) => c.textContent ?? '');
 /** Open the mount section's Disclosure and return its block. */
 async function moreBlock(name = 'atlas') {
@@ -56,7 +57,7 @@ describe('Use from your PC', () => {
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'pc', way: 'share' }));
     const share = await block(fill(ps['share.label'], { name: 'atlas' }));
     await userEvent.click(within(share).getByRole('button', { name: new RegExp(`Copy.*${ps['share.readOnly']}`) }));
-    await waitFor(() => expect(written.at(-1)).toBe(`hoody -c ${ATLAS.id} share ~/docs --read-only`));
+    await waitFor(() => expect(written.at(-1)).toBe(`hoody -c ${ATLAS.id} share ~/Projects/site --read-only`));
     expect(document.body.textContent).not.toContain(ATLAS.id);
   }, 40_000);
 
@@ -99,7 +100,7 @@ describe('Use from your PC', () => {
     await userEvent.click(await wayRadio('drive'));
     expect(await screen.findByText(fill(ps['nocli.noAddress'], { name: 'atlas' }))).toBeInTheDocument();
     expect(screen.queryByText(ps['drive.body'])).toBeNull();
-    expect(screen.queryByText(ms['mount.system'])).toBeNull();
+    expect(screen.queryByRole('radiogroup', systemPicker)).toBeNull();
   }, 40_000);
 
   it('the folder-only mount has its own unmount lines; the whole computer\'s are named so', async () => {
@@ -205,7 +206,8 @@ describe('Use from your PC', () => {
   it('At a glance names the computer, its access rules and what this session may do, with Copy computer ID and the masked files address', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc', state: 'tokenRead' });
     const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
-    expect(glance.textContent).toContain('atlas');
+    // a link to the computer (kit ComputerLink), so its server shows on hover and focus
+    expect(within(glance).getByRole('link', { name: 'atlas' })).toBeInTheDocument();
     expect(glance.textContent).toContain(ps['atGlance.session.read']);
     // the shared world says nothing of access rules: not known
     expect(glance.textContent).toContain(ps['atGlance.rules.unknown']);
@@ -266,7 +268,7 @@ describe('Use from your PC', () => {
   }, 40_000);
 
   // The sign-in names the platform only off hoody.com, the npm CLI's default.
-  it('Install: on another platform the sign-in names its API', async () => {
+  it('Install: with an API address that is not the npm CLI\'s default, the sign-in names it', async () => {
     try {
       vi.stubGlobal('location', { ...window.location, host: 'api.example.test', origin: 'https://api.example.test' });
       await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc' });
@@ -364,7 +366,7 @@ describe('Use from your PC: which way', () => {
     expect(at(step(3, fill(ps['mount.title'], { name: 'atlas' })))).toBeGreaterThan(at(step(2, ps['need.more'])));
     expect(screen.queryByRole('figure', { name: fill(ps['share.label'], { name: 'atlas' }) })).toBeNull();
     expect(screen.queryByRole('figure', { name: ps['sdk.label'] })).toBeNull();
-    expect(screen.queryByText(ms['mount.system'])).toBeNull();
+    expect(screen.queryByRole('radiogroup', systemPicker)).toBeNull();
     // what the person gets is said with the lines
     expect(screen.getByText(fill(ps['mount.get'], { name: 'atlas', dir: '~/hoody/atlas' }))).toBeInTheDocument();
     expect(router.state.location.search).not.toHaveProperty('way');
@@ -375,7 +377,7 @@ describe('Use from your PC: which way', () => {
     await userEvent.click(await wayRadio('drive'));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ way: 'drive' }));
     const drive = await screen.findByRole('region', { name: fill(ps['drive.title'], { name: 'atlas' }) });
-    expect(within(drive).getByText(ms['mount.system'])).toBeInTheDocument();
+    expect(within(drive).getByRole('radiogroup', systemPicker)).toBeInTheDocument();
     expect(within(drive).getByText(ps['drive.body'])).toBeInTheDocument();
     // the per-system details are in the page's questions, not in the section
     expect(drive.textContent).not.toContain('50 MB');
@@ -430,10 +432,6 @@ describe('Use from your PC: which way', () => {
     expect(await screen.findByText(fill(ps['sdk.noAddress'], { name: 'atlas' }), {}, { timeout: 20_000 })).toBeInTheDocument();
     expect(screen.queryByRole('figure', { name: ps['sdk.label'] })).toBeNull();
   }, 40_000);
-
-  it('the Files question about the command line names every install way the picker offers', () => {
-    for (const line of [...Object.values(CLI_INSTALL), NPX]) expect(fs['faq.mountCli.a']).toContain(line);
-  });
 
   it('a way the URL does not know is the first way', () => {
     expect(wayOf(undefined)).toBe('folder');

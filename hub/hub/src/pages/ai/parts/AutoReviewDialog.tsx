@@ -17,7 +17,7 @@
 // or a lost computer closes it and refuses Save.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { agent } from '@core';
-import { Band, ConfirmDialog, StatusLine, Switch, TextButton, useStrings, type FaqItem, type OutcomeLike } from '@kit';
+import { Band, ConfirmDialog, InlineActions, StatusLine, Switch, TextButton, useStrings, type FaqItem, type OutcomeLike } from '@kit';
 import type { ChatId } from './closeAttempts';
 import { checkAutoReview, reviewRefusalKey, sendAutoReview, type AutoReviewAttempt, type AutoReviewAttempts } from './reviewAttempts';
 import newStrings from '../new/NewChat.strings.en.json';
@@ -200,9 +200,7 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       ) : null}
       {/* The other half of the same thing: one review of the last reply, now. Not while the switch holds a change nobody saved
           (leaving would drop it) or one that is still out. */}
-      <div>
-        <TextButton icon="search" isDisabled={nowWhy !== ''} disabledReason={nowWhy} onPress={reviewNow.onPress}>{t('menu.reviewNow')}</TextButton>
-      </div>
+      <InlineActions actions={[{ id: 'review-now', label: t('menu.reviewNow'), icon: 'search', onPress: reviewNow.onPress, ...(nowWhy !== '' ? { disabledReason: nowWhy } : {}) }]} />
     </ConfirmDialog>
   );
 }

@@ -3,7 +3,7 @@
  Computers             │  Models & keys                                                           + Connect an account
  Files                 │  atlas uses Hoody Free for everything.
  Bots                  │
- Email                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Email                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
  Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
  Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
@@ -22,19 +22,19 @@ On this computer       │  AI helper and tasks                        Hoody Fre
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                           1 account  [↻ Refresh]
                        │
-                       │    Provider                   How it connects         Status               Used by
-                       │    H Hoody AI                 Included with Hoody     ● Ready              0 Bots
+                       │    Provider                       How it connects          Status               Used by
+                       │    H Hoody AI                     Included with Hoody      ● Ready              0 Bots
 Account                │
  Plans & Billing       │  Only Hoody AI is connected. Hoody Free works without a key.
  Referrals             │
  Keys and tokens       │
- API                   │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Notifications         │  Use your own Claude plan through Claude Code on this computer.
- Account               │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │
- + Rent servers        │  Claude Code on this computer                   [Open a terminal to install] Do it myself
- Guide                 │  Claude Code is not installed
- Support               │
+ API                   │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Notifications         │  Sign in with your own Claude, Google or ChatGPT account. Its models then
+ Account               │  answer on your own plan, not on Hoody AI credit.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │
+ + Rent servers        │
+ Guide                 │  Claude on this computer                        [Open a terminal to install] Do it myself
+ Support               │  Claude is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

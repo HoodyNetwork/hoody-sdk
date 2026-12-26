@@ -6,7 +6,7 @@
   "mark.kit": "{{name}} · {{kit}}",
   "mark.hub": "Este Hub · {{path}}",
   "mark.other": "Outro computador · {{host}}",
-  "mark.state.stopped": "{{label}} (desativado)",
+  "mark.state.stopped": "{{label}} (desligado)",
   "mark.state.starting": "{{label}} (iniciando)",
   "mark.state.attention": "{{label}} (requer atenção)",
   "mark.state.gone": "{{label}} (não está mais neste realm)",

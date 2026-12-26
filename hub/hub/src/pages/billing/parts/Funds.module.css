@@ -137,7 +137,7 @@
 
 @container funds (inline-size < 460px) {
   .sheet { column-gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
-  .amountAfter { font: var(--t-stat); }
+  .amountAfter { font: var(--t-stat); font-variant-numeric: tabular-nums; } /* `font` puts the digits back to the face's own widths */
 }
 
 /* Fit long amounts or a narrow drawer by putting the result on its own row. */

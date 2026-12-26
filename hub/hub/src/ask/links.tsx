@@ -61,22 +61,29 @@ export function useOnArrival(): (path: string, then: () => void) => void {
   };
 }
 
-/** Follow a served page from an action slot of the dock, using the quieter treatment inside a notice. A dock that covers the
- *  page (a phone's full-screen sheet; a narrow terminal) closes once the page changed, or the page it opened would stay hidden
- *  and inert under it; when the page asks first and the person stays, the dock stays too. A side pane stays open beside the page. */
-export function ToPageButton({ page, path, label, quiet }: { page: AskPage; path: string; label: string; quiet?: boolean }) {
-  const open = usePageTarget(page, path);
+/** For a link pressed in the dock. A dock that covers the page (a phone's full-screen sheet; a narrow terminal) closes once
+ *  the page changed, or the page it opened would stay hidden and inert under it; when the page asks first and the person
+ *  stays, the dock stays too. A side pane stays open beside the page. */
+export function useLeaveSheet(): { covers: () => boolean; follow: (href: string) => void } {
   const dock = useAskDock();
   // A terminal knows its own sheet: its width in pixels says nothing about how the dock is drawn there (phoneNow is false).
   const termSheet = useTermSheet();
   const onArrival = useOnArrival();
+  // Asked at the press: the dock is what it is then, also when the window was resized since it was drawn.
+  const covers = () => termSheet || phoneNow();
+  return { covers, follow: (href) => { if (covers()) onArrival(href, dock.close); } };
+}
+
+/** Follow a served page from an action slot of the dock (useLeaveSheet), using the quieter treatment inside a notice. */
+export function ToPageButton({ page, path, label, quiet }: { page: AskPage; path: string; label: string; quiet?: boolean }) {
+  const open = usePageTarget(page, path);
+  const dock = useAskDock();
+  const { covers, follow } = useLeaveSheet();
   if (!open) return null;
   const variant = quiet ? 'ghost' : 'secondary';
   const size = quiet ? 'sm' : 'md';
-  // Asked at the press: the dock is what it is then, also when the window was resized since it was drawn.
-  const covers = () => termSheet || phoneNow();
   return 'href' in open
-    ? <LinkButton href={open.href} variant={variant} size={size} onPress={() => { if (covers()) onArrival(open.href, dock.close); }}>{label}</LinkButton>
+    ? <LinkButton href={open.href} variant={variant} size={size} onPress={() => follow(open.href)}>{label}</LinkButton>
     : <Button variant={variant} size={size} onPress={() => { if (covers()) dock.close(); open.onPress(); }}>{label}</Button>;
 }
 

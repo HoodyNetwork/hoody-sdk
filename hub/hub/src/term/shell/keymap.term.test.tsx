@@ -5,7 +5,7 @@
 // |---|---|---|
 // | 1 | Mod K is Ctrl+K and opens the palette, also while typing | 'Mod K' |
 // | 2 | ? / [ run the shell's single keys; never while typing | 'single shell keys' |
-// | 3 | g then a letter jumps to the JUMPS page; the key after g is always taken; a slow second key is plain | 'g jumps' |
+// | 3 | g then a letter jumps to the JUMPS page; a character after g is always taken, but ?; a slow second key is plain | 'g jumps', 'g, then' |
 // | 4 | q quits outside a field; in a field it is the field's letter | 'q' |
 // | 5 | Ctrl-C interrupts in every state, locked and typing included; Ctrl-Z suspends | 'Ctrl-C' |
 // | 6 | Alt R / Alt C open the switchers | 'Alt chords' |
@@ -15,6 +15,7 @@
 // | 10 | hubKey: letters, Shift, symbols with their US code, named keys, Alt from meta | 'hubKey' |
 // | 11 | Every TABLE row is bound, unbound with a reason, or a component group's | 'TABLE coverage' |
 // | 12 | g then a capital letter (Shift or Caps Lock) jumps as its lower case, as on the web (shell/keys.ts) | 'g then a capital' |
+// | 13 | g then a letter that names no page is a typed word: the guard holds back the rest | 'g and a letter that names no page' |
 import { expect, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
 import { addPageShortcutList, type PageShortcut } from '../../shell/pageShortcuts.pure';
@@ -92,6 +93,51 @@ test('g jumps', () => {
   s.tick(1500);
   s.press(k('q'));
   expect(s.log).toEqual(['go /logs', 'quit']);
+});
+
+test('g, then a key that is no character: it does its own work, and the jump still waits', () => {
+  const s = setup();
+  for (const name of ['down', 'return', 'tab']) {
+    s.press(k('g'));
+    expect(s.press(k(name)), name).toBe(false);
+    expect(s.km.pending(), name).toEqual(['g']);
+    s.press(k('s'));
+  }
+  expect(s.log).toEqual(['go /schedules', 'go /schedules', 'go /schedules']);
+  // Esc ends the jump and does nothing else.
+  s.press(k('g'));
+  expect(s.press(k('escape'))).toBe(true);
+  expect(s.km.pending()).toBeNull();
+});
+
+test('g, then ?: the key list opens, each time, and no jump waits any more', () => {
+  const s = setup();
+  s.press(k('g'));
+  s.press(k('?', { shift: true }));
+  expect(s.km.pending()).toBeNull();
+  expect(s.km.guard.block(raw('?'))).toBe(false);
+  s.press(k('?', { shift: true }));
+  expect(s.log).toEqual(['help', 'help']);
+});
+
+test('g and a letter that names no page: a word, and the guard holds back the rest of it', () => {
+  const s = setup();
+  s.press(k('g'));
+  expect(s.km.guard.block(raw('u'))).toBe(false);
+  expect(s.press(k('u'))).toBe(true);
+  expect(s.km.guard.block(raw('q'))).toBe(true);
+  expect(s.km.status()?.text).toContain('Nothing here takes typing');
+  // Any other key ends it, and so does a Space in the place of the letter.
+  expect(s.km.guard.block(raw('left'))).toBe(false);
+  expect(s.km.guard.block(raw('q'))).toBe(false);
+  s.press(k('g'));
+  s.press(k('space'));
+  expect(s.km.guard.block(raw('q'))).toBe(false);
+  // A page's letter jumps and holds nothing back (settle 0 here).
+  s.press(k('g'));
+  s.press(k('l'));
+  expect(s.km.guard.block(raw('q'))).toBe(false);
+  expect(s.log).toEqual(['go /logs']);
 });
 
 test('g then a capital', () => {

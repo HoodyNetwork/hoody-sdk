@@ -9,12 +9,12 @@
  Demo                  │                                                                                              █
  Vault                 │    What would you like to call it?                                                           █
                        │                                                                                              █
-On atlas ▾             │    │ ada-studio                                         Check                                █
+On atlas ▾             │    │ ada-studio                                                               Check          █
  Programs              │                                                                                              █
  Schedules             │    Endings to check                                                                          █
  Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █
- Logs                  │    Changing this starts a new check. Names you type with an                                  █
- Tunnels               │    ending are checked as typed.                                                              █
+ Logs                  │    Changing this starts a new check. Names you type with an ending are checked as            █
+ Tunnels               │    typed.                                                                                    █
  Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
  VMs                   │  Results                                                                                     █

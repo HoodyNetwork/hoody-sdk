@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import strings from './strings.en.json';
 
-const KEYS = ['bot.stopAt', 'bot.stopMoved', 'bot.stopLater', 'bot.stopMenu', 'bot.stopEnded', 'bot.stopBody', 'say.queued'] as const;
+const KEYS = ['bot.stopAt', 'bot.stopMoved', 'bot.stopLater', 'bot.stopMenu', 'bot.stopEnded', 'bot.stopBody'] as const;
 
 describe('the words of Stop', () => {
   it.each(KEYS)('%s says "reply", never "turn"', (k) => {

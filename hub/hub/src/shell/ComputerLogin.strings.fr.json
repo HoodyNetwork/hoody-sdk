@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} demande un nom d’utilisateur et un mot de passe.",
+  "line.lapsed": "L’identifiant enregistré pour {{name}} ne fonctionne plus.",
+  "line.signIn": "Se connecter",
+  "line.notNow": "Pas maintenant",
+  "form.title": "Se connecter à {{name}}",
+  "form.titleUnnamed": "Se connecter à cet ordinateur",
+  "form.body": "Les paramètres d’accès de cet ordinateur demandent un nom d’utilisateur et un mot de passe. Le Hub les utilise pour tous ses programmes.",
+  "form.again": "L’identifiant enregistré ne fonctionne plus. Saisissez le nouveau.",
+  "form.user": "Nom d’utilisateur",
+  "form.password": "Mot de passe",
+  "form.remember": "Mémoriser sur cet appareil",
+  "form.rememberHelp": "Conservé chiffré dans ce navigateur jusqu’à ce que vous vous déconnectiez du Hub.",
+  "form.project": "L’utiliser aussi pour les autres ordinateurs de ce projet",
+  "form.projectHelp": "Seulement là où un ordinateur demande un identifiant.",
+  "form.ownerUnread": "Le Hub n’a pas pu vérifier à qui appartient ce projet. Si cela échoue encore quand vous vous connectez, cet identifiant ne servira que pour cet ordinateur.",
+  "form.signIn": "Se connecter",
+  "form.missing": "Saisissez le nom d’utilisateur et le mot de passe.",
+  "try.wrong": "Nom d’utilisateur ou mot de passe incorrect.",
+  "try.closed": "Cet identifiant est correct, mais il n’ouvre pas ce programme.",
+  "try.busy": "Trop de tentatives incorrectes. Attendez 10 minutes, puis réessayez.",
+  "try.unreachable": "L’ordinateur n’a pas répondu, le Hub n’a donc pas pu vérifier l’identifiant. Réessayez."
+}

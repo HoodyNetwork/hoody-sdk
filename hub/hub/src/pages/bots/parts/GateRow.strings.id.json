@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "Meminta persetujuan Anda",
+  "gateRow.question": "Mengajukan pertanyaan kepada Anda",
+  "gateRow.end.open": "Menunggu Anda",
+  "gateRow.end.gone": "Tidak lagi menunggu",
+  "gateRow.end.approved": "Diizinkan sekali",
+  "gateRow.end.allowed_session": "Diizinkan untuk sesi ini",
+  "gateRow.end.denied": "Ditolak",
+  "gateRow.end.answered": "Dijawab",
+  "gateRow.end.auto_approved": "Diizinkan oleh setelan Anda",
+  "gateRow.end.timed_out": "Tidak dijawab tepat waktu",
+  "gateRow.end.superseded": "Digantikan pesan yang lebih baru"
+}

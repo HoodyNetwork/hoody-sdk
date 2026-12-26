@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Add Site Guard                                                                       [× Close]
+ Computers             │ After Add it answers in its chat. It may ask one more thing there.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │ Its questions
+ Board                 │
+ Demo                  │ Which website should I watch? * (required)
+ Vault                 │ │ https://shop.example
+                       │ For example: https://shop.example
+On atlas ▾             │
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │ Where it lives
+ Scripts               │
+ Logs                  │ Computer
+ Tunnels               │ │ ● SG atlas ▾
+ Notes                 │ This Bot will belong only to the Personal realm.
+ AI    Waiting for you │
+ VMs                   │ Name
+                       │ ┃ Site Guard
+                       │ ✗ A Bot of another account already has this name on this computer. Choose another name.
+                       │
+                       │ [Use the name Site Guard 2]
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+Account                │ The model that answers
+ Plans & Billing       │
+ Referrals             │ Model
+ Keys and tokens       │ Hoody Free                                                                      [Change model]
+ API                   │ atlas cannot use the proposed Claude Haiku 5.5 now, so it starts on Hoody Free.
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ▷ Runs its programs without asking you each time
+hub.example.test       │                                                                                 [Cancel]  Add
+ Typing · page shortcuts paused

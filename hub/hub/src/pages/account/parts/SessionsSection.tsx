@@ -252,7 +252,7 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
               ]
             : []
         }
-        empty={<EmptyState icon="lock" size={web ? 'compact' : 'sm'} title={t(kind === 'active' ? 's.noneActive' : 's.noneEnded')} />}
+        empty={<EmptyState icon="devices" size={web ? 'compact' : 'sm'} title={t(kind === 'active' ? 's.noneActive' : 's.noneEnded')} />}
       />
       {q.moreError && <ErrorState size="sm" title={t('s.moreFailed')} error={q.moreError} onRetry={() => void q.refetch()} />}
     </>

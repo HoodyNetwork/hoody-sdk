@@ -14,7 +14,7 @@
                                                                               █
                                                                               █
  ── API reference ────────────────────────────────────────────────────────────█
- [Browse all 1537 endpoints →]                                                █
+ [Browse all 1578 endpoints →]                                                █
 
  Ways to connect  Keys and tokens  Documentation ⇗  SDK on GitHub ⇗
 

@@ -2,12 +2,13 @@
   "title.add": "Tambah hook",
   "title.edit": "Edit hook ini",
   "title.done": "Hook tersimpan",
-  "field.event": "Dijalankan",
+  "danger": "Hook ini berjalan di {{computer}} dengan hak akses Anda, setiap kali, dan dapat mengubah atau menghapus file.",
+  "field.event": "Kapan dijalankan",
   "field.matcher": "Hanya untuk alat",
   "field.matcher.hint": "Kosongkan agar berlaku untuk semua alat.",
   "field.command": "Perintah",
   "field.timeout": "Batas waktu (detik)",
-  "field.timeout.hint": "Kosong: gunakan bawaan agen.",
+  "field.timeout.hint": "Kosong: batas yang biasa.",
   "field.name": "Nama",
   "field.description": "Fungsi",
   "field.savedIn": "Disimpan di",
@@ -93,6 +94,6 @@
   "remove.unread": "Tidak dikirim. Daftar tidak dapat dibaca ulang saat tombol ditekan, sehingga tidak ada yang dihapus. Coba lagi.",
   "remove.unsafe": "Hook lama saat ini tidak dapat dihapus dari sini. Tidak ada yang dihapus. Lihat daftar.",
   "refuse.when": "Hook ini memiliki kondisi yang tidak dapat ditampilkan di halaman ini, sehingga penggantinya tidak dapat mempertahankan kondisi tersebut. Tidak ada yang dikirim.",
-  "refuse.when_event": "Hook ini hanya berjalan jika suatu kondisi terpenuhi. Hanya “Saat agen menyelesaikan giliran” dan “Saat agen bantu selesai” yang mendukung kondisi. Pertahankan salah satunya. Tidak ada yang dikirim.",
+  "refuse.when_event": "Hook ini hanya berjalan jika suatu kondisi terpenuhi. Hanya “Saat agen selesai menjawab” dan “Saat agen bantu selesai bekerja” yang mendukung kondisi. Pertahankan salah satunya. Tidak ada yang dikirim.",
   "notsent.CAPABILITY_MISSING": "Hook ini memiliki kondisi, tetapi agen di komputer ini tidak mendukung kondisi. Kondisi akan hilang dari hook baru. Perbarui agen. Tidak ada yang diubah."
 }

@@ -2,7 +2,7 @@
 // whose outcome is unknown locks the drawer (Check again reads the profile back, nothing is resent).
 import { Button, Drawer, DrawerCancel, OutcomeBanner, TextField, useStrings } from '@kit';
 import { hostEnv } from '@core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pressContext, useArmedHolds, useProfile, useRename } from '../data';
 import { errorWords, nameProblem, nameRefusal, refusal } from '../logic';
 import strings from '../strings.en.json';
@@ -51,6 +51,16 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
   // Stop tracking of the render it was opened in, so its confirm frees exactly these.
   const shownRows = armed.token(), shownV = armed.version();
 
+  // This drawer is still the one shown. An answer that comes after it was closed still says what happened, but never
+  // closes the drawer opened since: the page has one `sheet` for them all.
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
   const close = () => {
     setValue(null);
     setError(undefined);
@@ -78,7 +88,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
     locks.settle('name', stillOut(r), ep);
     if (r.outcome === 'done') {
       onDone(before, asked);
-      close();
+      if (aliveRef.current) close();
     } else if (!stillOut(r) && (r.outcome === 'failed' || r.outcome === 'not_sent')) {
       // No password is asked here: a bare 401 is a session that ended, never a wrong password.
       // Too many renames says the wait when the answer named one.
@@ -103,7 +113,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
     if (proven && !r.isError && (own ? releaseOp('name', v) : locks.snapshot().get('name') === undefined)) {
       // The read-back proved the profile holds the asked name: that is the name saved.
       onDone(sentFrom, r.data?.alias ?? shown.trim());
-      close();
+      if (aliveRef.current) close();
     } else {
       // An inconclusive Check again is the person's refresh: the warning is shown over the holds held now.
       armed.retake();

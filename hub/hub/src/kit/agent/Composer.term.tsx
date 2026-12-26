@@ -13,7 +13,7 @@
 // host's counter applies), a path or a dropped file's path too: a paste never attaches or reads a file. A path pasted to ask
 // about it (~/.ssh/id_ed25519) must never send that file's contents on the next Enter, and a host may refuse files (New
 // chat, an agent that takes none, a full list).
-import { isValidElement, useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { isValidElement, useCallback, useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type * as Web from './Composer';
 import type { ComposerProps, ComposerNote } from './Composer';
 import { Box, Text } from '@term/prim';
@@ -26,6 +26,7 @@ import { formatNumber } from '../format';
 import { ActionMenu } from '../overlays/Menu';
 import { useStrings } from '../strings';
 import { GATE_SEND, useGateSend } from './gateSend';
+import { PickComputer } from './PickComputer';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit } from './mention';
 import { slashMatches, slashQuery, slashRunOf, type SlashCommand } from './slash';
 import { KeyLine } from './termKeyLine';
@@ -79,7 +80,8 @@ function RowButton({ label, onPress, disabled, busy, primary, why }: { label: st
   );
 }
 
-function Notes({ notes, hold, maySend }: { notes: readonly ComposerNote[]; hold: string | null; maySend: () => boolean }): ReactElement {
+/** `ranHost`: the draft named a host command and the host carried it out, so nothing is sent. */
+function Notes({ notes, hold, ranHost, maySend }: { notes: readonly ComposerNote[]; hold: string | null; ranHost: () => boolean; maySend: () => boolean }): ReactElement {
   return (
     <>
       {notes.map((x) => (
@@ -89,10 +91,11 @@ function Notes({ notes, hold, maySend }: { notes: readonly ComposerNote[]; hold:
             : <Box dir="column">{x.text.map((l, i) => <Text key={i} colour={x.warn ? 'warn' : 'muted'}>{l}</Text>)}</Box>}
           {x.error === undefined || x.error === null ? null : <ErrorDetails error={x.error} mode="button" />}
           {x.end}
+          {x.pick !== undefined && <PickComputer id={x.pick} />}
           {/* Send it now waits while Send does for the "/" list. */}
           {x.sends ? (
             <TextButton literal isDisabled={!!x.sends.isDisabled || hold !== null} disabledReason={hold ?? undefined}
-              onPress={() => { if (hold === null && !x.sends?.isDisabled && maySend()) x.sends?.onPress(); }}>{x.sends.label}</TextButton>
+              onPress={() => { if (hold === null && !x.sends?.isDisabled && !ranHost() && maySend()) x.sends?.onPress(); }}>{x.sends.label}</TextButton>
           ) : null}
         </Box>
       ))}
@@ -110,7 +113,16 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   /** The rows the key line took when it was last drawn, and in which chat (`keepPlace`); null before the box ever had the focus. */
   const [kept, setKept] = useState<{ of: string; rows: number } | null>(null);
   const place = p.keepPlace;
-  const maySend = useGateSend({ gateId: p.gateId, onHeld: p.onGateHeld, writing: () => ed.current?.focused === true || focused || draft !== '' || p.attachments.length > 0 || p.notes.some((x) => x.sends !== undefined), separateMs: GATE_SEND.heldKeyMs });
+  /** Reads of files by path still out: nothing is sent meanwhile, or the message would go without its file. */
+  const readsOut = useRef(0);
+  /** The same, as drawn: Send is off meanwhile and says why. */
+  const [readingFiles, setReadingFiles] = useState(false);
+  /** The chat this composer writes to, as the host's pictures know it: a file asked for in another chat adds nothing here. */
+  const chat = p.screenshot?.chat ?? (p.show ? p.show.chat : undefined);
+  const chatNow = useRef(chat);
+  chatNow.current = chat;
+  const gateSend = useGateSend({ gateId: p.gateId, onHeld: p.onGateHeld, writing: () => ed.current?.focused === true || focused || draft !== '' || p.attachments.length > 0 || p.notes.some((x) => x.sends !== undefined), separateMs: GATE_SEND.heldKeyMs });
+  const maySend = useCallback((repeat?: boolean): boolean => readsOut.current === 0 && gateSend(repeat), [gateSend]);
   /** The key before this send came from a key held down, where the terminal says so. */
   const repeated = useRef(false);
   // 'input' listeners a host put on the handle (the dock's draft claim): told on every edit the person makes here
@@ -243,15 +255,24 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     return () => clearTimeout(id);
   }, [waitList]);
   const listHold = waitList && !holdOver;
-  const holdWhy = listHold ? t('agent.slashHold') : null;
+  // A command the host carries out needs no file, so it never waits for one.
+  const fileHold = readingFiles && !hostCmd;
+  const holdWhy = listHold ? t('agent.slashHold') : fileHold ? tt('file.reading') : null;
   const openList = p.slash?.open;
   useEffect(() => { if (slashDraft) openList?.(); }, [slashDraft, openList]);
-  // The other ways to send (the Send menu, a note's Send it now) wait by the same rules as Send.
-  const sendMenu = p.sendMenu?.map((i) => (holdWhy !== null ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (maySend()) i.onAction(); } }));
+  /** The draft names a host command and the host carried it out: nothing goes to the agent. */
+  const ranHost = (): boolean => {
+    if (!hostCmd || hostCmd.cmd.run?.(hostCmd.args) === false) return false;
+    p.setDraft('');
+    setSlashOn(false);
+    ed.current?.focus();
+    return true;
+  };
+  // The other ways to send (the Send menu, a note's Send it now) go by the same rules as Send: a host command is carried out,
+  // never sent as text, and a "/" draft waits for the list.
+  const sendMenu = p.sendMenu?.map((i) => (holdWhy !== null ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (!ranHost() && maySend()) i.onAction(); } }));
   const send = (repeat = false) => {
-    const host = hostCmd;
-    if (host && host.cmd.run?.(host.args) !== false) { p.setDraft(''); setSlashOn(false); ed.current?.focus(); return; }
-    if (listHold) return;
+    if (ranHost() || listHold) return;
     if (p.canSend) { if (maySend(repeat)) p.onSend(); ed.current?.focus(); }
   };
   // Files by path.
@@ -266,13 +287,23 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     if (!p.onAddFiles) return;
     const files: File[] = [];
     const refused: string[] = [];
-    for (const x of paths) {
-      const r = await readLocalFile(x);
-      if (r.k === 'file') files.push(r.file);
-      else refused.push(tt(`file.${r.why}`, { path: x }));
+    const from = chat;
+    readsOut.current++;
+    setReadingFiles(true);
+    try {
+      for (const x of paths) {
+        const r = await readLocalFile(x);
+        if (r.k === 'file') files.push(r.file);
+        else refused.push(tt(`file.${r.why}`, { path: x }));
+      }
+      if (chatNow.current !== from) return;
+      setFileNote(refused.length ? refused.join(' ') : null);
+      // From here on the host holds a send back itself until it has taken them.
+      if (files.length) p.onAddFiles(files);
+    } finally {
+      readsOut.current--;
+      if (readsOut.current === 0) setReadingFiles(false);
     }
-    setFileNote(refused.length ? refused.join(' ') : null);
-    if (files.length) p.onAddFiles(files);
   };
   /** PgUp / PgDn in an open menu: a menu's height up or down, held at its ends; null: another key. */
   const paged = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean }, at: number, n: number): number | null => {
@@ -310,13 +341,13 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const armed = p.auto?.shown === true;
   const live = isValidElement(p.talk);
   const counter = n >= Math.floor(p.max * COUNTER_SHARE) ? <Text colour={over ? 'danger' : 'muted'}>{(over ? '! ' : '') + t('agent.counter', { n: formatNumber(n), max: formatNumber(p.max) })}</Text> : null;
-  const sendOff = (!p.canSend && !hostCmd) || listHold;
+  const sendOff = (!p.canSend && !hostCmd) || listHold || fileHold;
   // "/" and "@" are named only while they open a list (an agent's pane or a Bot's chat may have neither): "/" in an empty box, "@"
   // while the "/" list is not open. The Page keys scroll what is behind only while neither list is open.
   const keyLine = <KeyLine line={[tt('keys.send'), tt('keys.newLine'), ...(p.slash && composerPlain(draft) === '' ? [tt('keys.commands')] : []), ...(p.mention && !slashShown && !live ? [tt('keys.files')] : []), ...(slashShown || mentionShown ? [] : [tt('keys.scroll')])].join(' · ')} />;
   return (
     <Box dir="column" shrink={0} {...(p.flush ? {} : { padX: 1 })}>
-      <Notes notes={p.notes} hold={holdWhy} maySend={maySend} />
+      <Notes notes={p.notes} hold={holdWhy} ranHost={ranHost} maySend={maySend} />
       {live ? p.captions : null}
       {slashShown ? <InlineMenu label={t('agent.slashList')} rows={slashRows} active={active} note={slashNote} onPick={(i) => pick(matches[i] as SlashCommand)} /> : null}
       {mentionShown ? <InlineMenu label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} /> : null}

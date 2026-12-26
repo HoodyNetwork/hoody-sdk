@@ -16,20 +16,20 @@ On atlas ▾             │  No alias for system programs: their address still 
  Logs                  │
  Tunnels               │  ── Sandbox ──────────────────────────────────────────────────────────────────────────────────
  Notes                 │  Limits what this program can reach: files, network and resources.
- AI    Waiting for you │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- VMs                   │  │ RIGHT NOW                                                                                 │
-                       │  │ System programs keep the sandbox they ship with. You can view it                          │
-                       │  │ here but not change it.                                                                   │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
+ AI    Waiting for you │  System programs keep the sandbox they ship with. You can view it here but not change it.
+ VMs                   │
                        │
                        │  Saved policy
-Account                │  None
+                       │  None
+                       │
+                       │  Used at next start    Nothing
+                       │  Inbound firewall now  No inbound rules
+Account                │  Running program       Not reported
  Plans & Billing       │
- Referrals             │  Used at next start    Nothing
- Keys and tokens       │  Inbound firewall now  No inbound rules
- API                   │  Running program       Not reported. The computer does not say whether the running program is
- Notifications      26 │                        the sandboxed one: a policy applies when the program starts.
+ Referrals             │  ▸ What this means
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

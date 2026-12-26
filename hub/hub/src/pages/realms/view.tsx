@@ -1,4 +1,4 @@
-import { FreePlanAvailability } from '@kit';
+import { FreePlanAvailability, useServerStep } from '@kit';
 // New realm: a flow wizard (WizardPage variant flow: a step strip over the page) in three steps kept in the URL (?step=), with a summary aside.
 //   1. Name and colour. The name is checked against every realm's name, read fresh from the vault on open.
 //   2. Computers, optional: every computer of the account; each picked one keeps its other realms.
@@ -10,7 +10,7 @@ import { FreePlanAvailability } from '@kit';
 // Switching to the new realm is the shell's (a ?realm= link): pages never switch realms.
 import {
   AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, IconMark, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
-  Monogram, Stack, StepList, TextButton, TextField, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, useIsPhone, usePageLink, useServedPageLink, useShellData, useStrings, useWizardStep, type OutcomeLike,
+  Monogram, Stack, StepList, SubSection, TextField, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, useIsPhone, usePageLink, useServedPageLink, useShellData, useStrings, useWizardStep, type OutcomeLike,
 } from '@kit';
 import { REALM_LIMIT_CODE, REALM_PALETTE, computerShownState, foldRealmAlias, hostEnv, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -51,6 +51,7 @@ export default function NewRealmPage() {
   const go = useGo();
   const nameRef = useRef<HTMLInputElement>(null);
   const computersPage = useServedPageLink('computers');
+  const serverStep = useServerStep();
   const homePage = usePageLink('home');
   // The account's Realm limit, read again when the wizard opens (the realm list's answer carries it). While the API says
   // it is reached nothing starts: the name is the first thing Create saves, and a realm past the limit could take no
@@ -228,9 +229,21 @@ export default function NewRealmPage() {
   );
 
   const emptyComputers = !picker.error && !picker.loading && (rows?.length ?? 0) === 0;
-  const allPicked = Boolean(rows && rows.length > 0 && rows.every((r) => view.selected.has(r.id)));
-  const toggleAll = () => view.setSelected(allPicked ? new Set() : new Set((rows ?? []).map((r) => r.id)));
-  const computersState = emptyComputers
+  // Select all is about the computers listed: under a search only those it leaves, and its words say so. One picked before
+  // and hidden now stays picked.
+  const listed = view.matchedRows;
+  const allPicked = listed.length > 0 && listed.every((r) => view.selected.has(r.id));
+  const toggleAll = () => {
+    const ids = new Set(view.selected);
+    for (const r of listed) {
+      if (allPicked) ids.delete(r.id);
+      else ids.add(r.id);
+    }
+    view.setSelected(ids);
+  };
+  // No server either: the way to one, in the step's body.
+  const noServer = emptyComputers ? serverStep : null;
+  const computersState = emptyComputers && !noServer
     ? {
         kind: 'notHere' as const,
         icon: 'computer' as const,
@@ -240,7 +253,6 @@ export default function NewRealmPage() {
       }
     : READY;
   const computersStep = (
-    <>
     <AnatomySection
       id="new-realm-computers"
       state={computersState}
@@ -255,7 +267,9 @@ export default function NewRealmPage() {
         ) : undefined
       }
     >
-      {picker.error ? (
+      {noServer ? (
+        <FreePlanAvailability size="sm" accent={false} mode={noServer.mode} onRefresh={noServer.refresh} />
+      ) : picker.error ? (
         // A step body has room for the whole sentence: the small state wraps it, where compact cuts it to one line.
         <ErrorState size="sm" error={picker.error} title={t('pick.error')} onRetry={picker.refetch} />
       ) : (
@@ -269,14 +283,12 @@ export default function NewRealmPage() {
           selectable="pick"
           fill={false}
           countLabel={(n) => t('pick.count', { count: n })}
-          {...(isBrowser && (rows?.length ?? 0) > 0 ? { toolbarEnd: <Button size="sm" onPress={toggleAll}>{allPicked ? t('pick.clearAll') : t('pick.selectAll')}</Button> } : {})}
+          {...(isBrowser && listed.length > 0 ? { toolbarEnd: <Button size="sm" onPress={toggleAll}>{view.isFiltered ? (allPicked ? t('pick.clearShown') : t('pick.selectShown')) : allPicked ? t('pick.clearAll') : t('pick.selectAll')}</Button> } : {})}
           sortParam={false}
           noViewMenu
         />
       )}
     </AnatomySection>
-    {emptyComputers && <FreePlanAvailability compact />}
-    </>
   );
 
   // Nothing was sent at all (the name was refused here): back to step 1 with the names read again.
@@ -483,7 +495,7 @@ function Results({
           <Row gap={2} align="center" wrap>
             <StatusPill dot columnLabels={columnLabels} tone={toneOf(it)}>{t(itemLabel(it))}</StatusPill>
             {it.state === 'failed' && it.error != null ? <ErrorDetails error={it.error} mode="button" /> : null}
-            {singleInlineSend ? <TextButton onPress={() => void e.sendComputers()}>{t(sendKey)}</TextButton> : null}
+            {singleInlineSend ? <Button size="sm" onPress={() => void e.sendComputers()}>{t(sendKey)}</Button> : null}
           </Row>
         );
       },
@@ -564,18 +576,24 @@ function Results({
       {done && (
         <AnatomySection id="new-realm-done" state={READY} title={doneTitle} {...(n.code === 'RENAMED' ? { description: t('name.renamed', { name: s.alias }) } : {})}>
           {e.limitRefused() && <LimitRefused error={s.items.find((it) => it.code === REALM_LIMIT_CODE)?.error} />}
-          {s.items.length > 0 && itemsBlock}
-          {sum.kind === 'part' && counts.map((k) => <RowNote key={k}>{t(`count.${k}`, { count: sum[k] })}</RowNote>)}
-          {/* Only computers a read or an answer proved in the realm are listed. */}
+          {/* What was made comes first, as the steps before showed it. Only computers a read or an answer proved in the realm
+              are listed. */}
           <Facts
-            layout="plain"
-            columns={1}
+            layout="spec"
+            columns={3}
             items={[
               { label: t('summary.name'), value: s.alias },
               { label: t('summary.color'), value: <ColourName color={color} label={t(`color.${color}`)} /> },
               { label: t('done.joined'), value: joined.length ? joined.join(', ') : t('done.joinedNone') },
             ]}
           />
+          {s.items.length > 0 && (
+            <SubSection title={t('items.title')} state={READY}>
+              {/* How many got in and how many did not, one line each, above the rows they sum up. */}
+              {sum.kind === 'part' && counts.map((k) => <RowNote key={k}>{t(`count.${k}`, { count: sum[k] })}</RowNote>)}
+              {itemsBlock}
+            </SubSection>
+          )}
           {canOpen && <RowNote>{t('done.newComputersV')}</RowNote>}
           {/* The shell's realm-link key, so the shell switches to the new realm first (?realm= is only the Computers
               filter: without it a computer from Get lands in no realm). */}

@@ -57,6 +57,12 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     // A send of unknown outcome is never shown as sent or as failed.
     expect(note('unknown')).toEqual({ text: w('ask.mayHave') });
     expect(note('notSent')).toEqual({ text: w('ask.notSent'), bad: true });
+    // Why it was not sent stands beside it, as in the dock; a plain failure has nothing to add, and words of their own stand alone.
+    expect(note('notSent', 'ask.agentOut')).toEqual({ text: `${w('ask.notSent')} · ${w('ask.agentOut')}`, bad: true });
+    expect(note('notSent', 'ask.otherAccount')).toEqual({ text: `${w('ask.notSent')} · ${w('ask.otherAccount')}`, bad: true });
+    expect(note('notSent', 'ask.failed')).toEqual({ text: w('ask.notSent'), bad: true });
+    expect(note('notSent', 'ask.questionChanged')).toEqual({ text: w('ask.questionChanged'), bad: true });
+    expect(note('notSent', 'ask.withdrawn')).toEqual({ text: w('ask.withdrawn') });
     expect(note('refused')).toEqual({ text: w('ask.refused'), bad: true });
     expect(note('superseded')).toEqual({ text: w('ask.superseded') });
     expect(blocksOf([{ k: 'user', key: 'b', msg: user({ text: '' }) }])[0]).toMatchObject({ note: { text: w('ask.reachedAgent') } });

@@ -22,6 +22,8 @@
 //   covers nothing: the version, Download (the Hoody's download address, a new tab) and Dismiss, which drops it for this
 //   page load. Not in focus mode or under maintenance (like the row's other bands); never on the served Hub (core keeps no
 //   offer there).
+// - The picked computer asks for a user name and password (ComputerLogin.tsx ComputerLoginBand) → a band in the same row: Sign
+//   in opens the Hub's form, Not now hides it until the page is loaded again. Not in focus mode or under maintenance.
 // - Announcement bars (NoticeRow, AnnouncementStack, AnnouncementRow): the bars at the top of the shell: platform news the operator posts (an incident, maintenance, good news,
 // a notice), one row each, above the top bar and the sidebar. Data: core/announcements.ts (the summary poll's bars,
 // closing, views); this file draws them.
@@ -72,6 +74,7 @@ import {
 import { focusPage } from './focusPage';
 import { MaintenanceArt } from './MaintenanceArt';
 import { type PageLink, placeUnder, segment, usePageLink, useServingPage } from './pageLinks';
+import { ComputerLoginBand } from './ComputerLogin';
 import { SoftLaunchNotice } from './SoftLaunchNotice';
 import { requestSignOut, useSendsKeptAtSignOut } from './signOut';
 import strings from './strings.en.json';
@@ -437,7 +440,7 @@ const LEAVE_FALLBACK_MS = 1_000;
 const LOOK: Record<BarKind, { band: BandTone; pill: Tone; icon: IconName }> = {
   incident: { band: 'danger', pill: 'danger', icon: 'error' },
   maintenance: { band: 'warn', pill: 'warn', icon: 'clock' },
-  good_news: { band: 'ok', pill: 'ok', icon: 'sparkle' },
+  good_news: { band: 'ok', pill: 'ok', icon: 'check-circle' },
   notice: { band: 'neutral', pill: 'neutral', icon: 'info' },
 };
 
@@ -529,6 +532,7 @@ export function NoticeRow({ hidden = false }: NoticeRowProps) {
     <div ref={setEl} className={s.annRow} data-hub-notice-row="" data-hub-notice-pinned={shows && bars.some(pinned) ? '' : undefined}>
       {shows ? <AnnouncementStack bars={bars} /> : soft ? <SoftLaunchNotice hidden={hidden} /> : null}
       {!off && !hidden && <FileOfferBand />}
+      {!off && !hidden && <ComputerLoginBand />}
       <ArrivalSay bars={bars} />
     </div>
   );

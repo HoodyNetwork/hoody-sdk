@@ -18,7 +18,7 @@ import f from '../../pages/scripts/new/Flow.module.css';
 import gd from '../../pages/guide/parts/guide.module.css';
 import { ownRules } from './ownRules';
 
-beforeEach(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 90, height = 16): Promise<string[]> {

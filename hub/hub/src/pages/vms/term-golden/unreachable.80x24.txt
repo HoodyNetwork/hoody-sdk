@@ -6,19 +6,19 @@
  │ ! Cannot reach the VM service inside atlas. Check that the computer Details
  │   and its VM program are running, and that its access rules let you
  │   in.
- ── VMs ──────────────────────────────────────────────────────────────────────█
- · The VMs inside atlas cannot be shown yet.                                  █
-   Check that atlas is running and that its VM                                █
-   program is running inside it. Then check again.                            █
-    Check again                                                               █
- ── This computer ────────────────────────────────────────────────────────────█
- VMs need a bare-metal server, with KVM on for the computer.                  █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Run VMs on this computer                                             [■ on ] █
- Bare metal · KVM is on for this computer.                                    ▀
+ ── VMs ───────────────────────────────────────────────────────────────────────
+ · The VMs inside atlas cannot be shown yet.
+   Check that atlas is running and that its VM
+   program is running inside it. Then check again.
+    Check again
+ ── This computer ─────────────────────────────────────────────────────────────
+ VMs need a bare-metal server, with KVM on for the computer.
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Run VMs on this computer                                              [■ on ]
+ Bare metal · KVM is on for this computer.
 
 
- Questions
- ▸ What is a VM?
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

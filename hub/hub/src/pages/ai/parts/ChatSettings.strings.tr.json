@@ -32,7 +32,7 @@
   "helpers.now.off": "Yardımcılar teker teker çalışır.",
   "helpers.now.limit": "Yardımcılar aynı anda çalışır, en fazla {{n}} tanesi birlikte.",
   "helpers.now.none": "Yardımcılar aynı anda çalışır, kendi sınırları yoktur.",
-  "helpers.src.default": "Hiçbir şey ayarlamadı: varsayılan.",
+  "helpers.src.default": "Ayarlanmadı: varsayılan geçerli.",
   "helpers.src.agent": "Sohbetin ajanı ayarladı.",
   "helpers.src.session": "Bu sohbet için ayarlandı.",
   "helpers.err.invalid": "Bilgisayar bu ayarı reddetti. Hiçbir şey değişmedi.",

@@ -1076,6 +1076,26 @@ describe('lockView tries (not only its own answers)', () => {
   });
 });
 
+describe('lockCount', () => {
+  it('moves at every lock, also of a tab locked already (left with onLeave, a lock message); not for a changed record or an unlock', async () => {
+    await withPasscode({ onLeave: true });
+    const a = await load();
+    await flush();
+    const start = a.m.lockCount();
+    let told = 0;
+    a.m.onLockChange(() => { told += 1; });
+    for (const x of bus) if (x.tab === a) x.onStorage(KEY, map.get(KEY) as string);
+    expect(told).toBe(1);
+    expect(a.m.lockCount()).toBe(start);
+    a.m.leaveTab();
+    expect(a.m.lockCount()).toBe(start + 1);
+    for (const x of bus) if (x.tab === a) x.onData({ t: 'lock', uid: UID });
+    expect(a.m.lockCount()).toBe(start + 2);
+    expect(await a.m.checkPasscode(PASS)).toEqual({ k: 'unlocked' });
+    expect(a.m.lockCount()).toBe(start + 2);
+  });
+});
+
 describe('the record changed in another tab', () => {
   it('a storage change of this account\'s record tells the lock view, without changing the locked state; another account\'s does not', async () => {
     await withPasscode();

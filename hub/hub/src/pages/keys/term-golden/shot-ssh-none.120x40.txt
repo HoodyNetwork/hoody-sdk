@@ -1,30 +1,30 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Keys and tokens                                                         [Use with your agent]
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
- Files                 │  own key, with an end date.
+ Computers             │  Each computer holds one key. Pick another computer in the top bar to
+ Files                 │  change its own.
  Bots                  │
  Email               3 │   API keys 5 keys   SSH keys   Shared access 0 shares
  Domains               │  ──────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  Each computer holds one key. Pick another computer in the top bar to change its own.
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Computer                                     atlas
 On atlas ▾             │
- Programs              │  Computer                                     atlas
+ Programs              │  Current key                                  No SSH key on atlas yet.           Set SSH key
  Schedules             │
- Scripts               │  Current key                                  No SSH key on atlas yet.          Set SSH key
+ Scripts               │
  Logs                  │
- Tunnels               │
+ Tunnels               │  ▸ Questions  7
  Notes                 │
- AI    Waiting for you │  Questions
- VMs                   │  ▸ Can I see a key's secret again?
-                       │  ▸ What is an API key for?
-                       │  ▸ Which realms does a key work in?
-                       │  ▸ What can a key do, and what does Full mean?
-                       │  ▸ When does a key stop working, and can I limit where it works from?
-                       │  ▸ How does the SSH key work?
-                       │  ▸ What does sharing a realm give someone?
-Account                │  ▸ What do I send to the person I share with?
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
 ▌Keys and tokens       │

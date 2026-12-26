@@ -5,7 +5,7 @@
  Bots                  │  Models & keys                                                           + Connect an account
  Email               3 │  atlas uses Hoody Free for everything.
  Domains               │
- Board                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
  Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
                        │  The model your AI helper and your Bots use unless told otherwise.                        █
@@ -14,7 +14,7 @@ On atlas ▾             │  ────────────────�
  Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
  Scripts               │  The model for chat and everyday work on                                                  █
  Logs                  │  this computer.                                                                           █
- Tunnels               │                                                                                           ▀
+ Tunnels               │                                                                                           █
  Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
 ▌AI    Waiting for you │  Bots follow the default.
  VMs                   │
@@ -24,17 +24,17 @@ On atlas ▾             │  ────────────────�
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                          2 accounts  [↻ Refresh]
                        │
-Account                │    Provider                 How it connects         Status               Used by
- Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Referrals             │  ▌ O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+Account                │    Provider                     How it connects          Status               Used by
+ Plans & Billing       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+ Referrals             │  ▌ O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
  Keys and tokens       │                                                                   ┌──────────────────────┐
  API                   │                                                                   │▌    Replace key      │
- Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────│  ✓  Test             │
- Account               │  Use your own Claude plan through Claude Code on this computer.   │──────────────────────│
-                       │  ─────────────────────────────────────────────────────────────────│     Disconnect       │
- + Rent servers        │                                                                   └──────────────────────┘
- Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
- Support             2 │  Claude Code is not installed
-                       │
-hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │  ── Your own plans ───────────────────────────────────────────────│  ✓  Test             │
+ Account               │  Sign in with your own Claude, Google or ChatGPT account. Its mode│──────────────────────│
+                       │  answer on your own plan, not on Hoody AI credit.                 │     Disconnect       │
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────└──────────────────────┘
+ Guide                 │
+ Support             2 │  Claude on this computer                        [Open a terminal to install] Do it myself
+                       │  Claude is not installed
+hub.example.test       │
  Page shortcuts paused

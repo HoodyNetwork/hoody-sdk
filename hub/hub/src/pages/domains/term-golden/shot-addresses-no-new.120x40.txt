@@ -17,23 +17,23 @@ On atlas ▾             │  Free with your plan    Of 25 in any 24 hours    Of
  Tunnels               │    Address                             Opens                             State
  Notes                 │  ▌ corner-bakery.link.example          App on port 3000, on atlas        ● Live              ⋯
  AI    Waiting for you │    still-river-falcon-42.link.example  App on port 8001, on atlas        ● Getting ready     ⋯
- VMs                   │                                        This page shows it as soon as
-                       │                                        it's ready.
+ VMs                   │                                        Usually 3 to 5 minutes. This
+                       │                                        page shows it as soon as it's
+                       │                                        ready.
                        │    team-dashboard.link.example         App on port 8443, on atlas        ● Moving            ⋯
                        │                                        Moving to atlas. It opens on
                        │                                        cedar until atlas is ready.
                        │    signup-form.link.example            Script /hooks/signup, on cedar    ● Live              ⋯
-                       │    summer-menu.link.example            App on port 3000, on atlas        ● Off               ⋯
-Account                │                                        You turned it off.
- Plans & Billing       │
- Referrals             │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │  ▸ Who can open it?
- API                   │  ▸ What counts as a change?
- Notifications      26 │  ▸ Does turning it off stop everyone at once?
- Account               │  ▸ Can I move it to another computer?
-                       │  ▸ What happens to the name when I delete it?
- + Rent servers        │  ▸ Is it the same as an alias or my own domain?
- Guide                 │
+Account                │    summer-menu.link.example            App on port 3000, on atlas        ● Off               ⋯
+ Plans & Billing       │                                        You turned it off.
+ Referrals             │
+ Keys and tokens       │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
+ API                   │  ▸ Who can open it?
+ Notifications      26 │  ▸ What counts as a change?
+ Account               │  ▸ Does turning it off stop everyone at once?
+                       │  ▸ Can I move it to another computer?
+ + Rent servers        │  ▸ What happens to the name when I delete it?
+ Guide                 │  ▸ Is it the same as an alias or my own domain?
  Support             2 │
                        │
 hub.example.test       │

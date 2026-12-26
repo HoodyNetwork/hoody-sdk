@@ -1173,7 +1173,8 @@ describe('Board: tiles', () => {
   it('two tiles side by side get two frames and a divider with a text value', async () => {
     await open(withTiles(tileOf(atlas, 'terminal'), tileOf(atlas, 'files')));
     expect(await screen.findByTitle('terminal-1 on atlas')).toBeInTheDocument();
-    expect(screen.getByTitle('files-1 on atlas')).toBeInTheDocument();
+    // Each tile brings its frame by itself: the second one may come a moment after the first.
+    expect(await screen.findByTitle('files-1 on atlas')).toBeInTheDocument();
     const sep = screen.getByRole('separator');
     // The kit Splitter owns the value (aria-valuenow is the kit's, never written by the page).
     expect(sep.getAttribute('aria-valuetext')).toBe('50 %');
@@ -1636,17 +1637,23 @@ describe('Board: parent keys', () => {
     const s = withTiles(tileOf(atlas, 'terminal'));
     // The terminal (left) is active, an empty slot is on its right.
     await open(must(onActive(s, (b) => must(focusSlot(must(splitAt(b, b.active, 'right', rand)).board, b.active)))));
-    const f = await screen.findByTitle('terminal-1 on atlas');
+    // The frame is on the page a moment before the Board knows its window: an effect after the drawing takes it. A
+    // message sent in between is dropped, and nothing sends it again. Only that effect has asked for a window so far.
+    const f = await waitFor(() => {
+      const frame = screen.getByTitle<HTMLIFrameElement>('terminal-1 on atlas');
+      expect(frameWins.has(frame), 'the Board has taken the window of the frame').toBe(true);
+      return frame;
+    });
     const before = area().getAttribute('aria-activedescendant');
     const origin = new URL(f.getAttribute('src') ?? '').origin;
     // Right origin, wrong window (this page's own): ignored.
     act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'hoody-parent-key', v: 1, chord: 'right' }, origin, source: window })); });
     expect(area().getAttribute('aria-activedescendant')).toBe(before);
     // Right window, wrong origin: ignored.
-    act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'hoody-parent-key', v: 1, chord: 'right' }, origin: 'https://elsewhere.example', source: (f as HTMLIFrameElement).contentWindow })); });
+    act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'hoody-parent-key', v: 1, chord: 'right' }, origin: 'https://elsewhere.example', source: f.contentWindow })); });
     expect(area().getAttribute('aria-activedescendant')).toBe(before);
     // Its own window and origin: the chord moves to the next tile.
-    act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'hoody-parent-key', v: 1, chord: 'right' }, origin, source: (f as HTMLIFrameElement).contentWindow })); });
+    act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'hoody-parent-key', v: 1, chord: 'right' }, origin, source: f.contentWindow })); });
     await waitFor(() => expect(area().getAttribute('aria-activedescendant')).not.toBe(before));
   });
 });

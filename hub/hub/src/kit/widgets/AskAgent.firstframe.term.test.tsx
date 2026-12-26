@@ -36,7 +36,7 @@ function Ask() {
 }
 
 let t: TestTerm | null = null;
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 beforeEach(() => { startFixtureMode(); });
 afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); resetCore(); }); // signed out for the next file (one process)

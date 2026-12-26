@@ -1,14 +1,24 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Settings sections                                              Advanced ▾  █
+                                                                              █
+                                                                              █
+   ── Advanced ─────────────────────────────────────────────────────────────  █
+   For people who connect their own programs to this Bot. You can look at     █
+   these values here, not change them.                                        █
+   ─────────────────────────────────────────────────────────────────────────  █
+                                                                              █
+   Replies later                    Off                                       █
+   On: a program gets the Bot's                                               █
+   answer at once, without waiting                                            █
+   for its helpers.                                                           █
+                                                                              █
+   Waits for a reply                30 seconds                                █
+   How long an answer to a program                                            █
+   waits for helpers the Bot has
+   just started. Not used while
+   “Replies later” is on.
 
-   Settings sections                                               Advanced ▾
-
-
-   ── Advanced ─────────────────────────────────────────── [Set in Helpers] ─
-   Model routing is configured in Helpers. The other runtime limits are
-   read-only.
-   Model routing        Off
-   Replies later        Off
-   Waits for a reply    30 seconds
-   Realtime items kept  200
+   Live items kept                  200

@@ -3,22 +3,29 @@
 import type { IconName } from '@kit';
 import { sourceOf, type DataItem } from '../logic';
 
-/** The app of a visit, by the name the computer's proxy gives it. */
+/** The app of a visit, by the name the computer's proxy gives it: each program of Hoody's shows its official mark. */
 const APP_ICON: Readonly<Record<string, IconName>> = {
   agent: 'agent',
   app: 'apps',
   browser: 'browser',
-  code: 'scripts',
-  cron: 'schedules',
-  daemon: 'programs',
+  code: 'kit-code',
+  cron: 'kit-cron',
+  curl: 'kit-curl',
+  daemon: 'kit-daemon',
   display: 'display',
-  exec: 'scripts',
-  files: 'files',
-  notes: 'notes',
-  notifications: 'bell',
-  run: 'apps',
-  sqlite: 'database',
+  egress: 'kit-egress',
+  exec: 'kit-exec',
+  files: 'kit-files',
+  logs: 'logs',
+  notes: 'kit-notes',
+  notifications: 'kit-notifications',
+  pipe: 'kit-pipe',
+  run: 'kit-run',
+  sqlite: 'kit-sqlite',
   terminal: 'terminal',
+  tunnel: 'kit-tunnel',
+  vm: 'kit-vm',
+  watch: 'kit-watch',
 };
 const SOURCE_ICON: Readonly<Record<Exclude<ReturnType<typeof sourceOf>, 'visits'>, IconName>> = {
   bots: 'bot',
@@ -34,5 +41,5 @@ export function rowIcon(it: DataItem): IconName {
   const source = sourceOf(it);
   if (source !== 'visits') return SOURCE_ICON[source];
   const app = String((it.row as { serviceName?: unknown }).serviceName ?? '');
-  return Object.hasOwn(APP_ICON, app) ? (APP_ICON[app] as IconName) : 'globe';
+  return Object.hasOwn(APP_ICON, app) ? (APP_ICON[app] as IconName) : 'link';
 }

@@ -1,11 +1,12 @@
 // A computer's desktops (the proxy's `desktop` service): desktop N is https://<project>-<computer>-desktop-<N>.<server>.
 // <proxy domain>. Opening it starts terminal session and display 1600 + N with a desktop environment (hoody-terminal's
 // display redirect) and lands on that display's web viewer, so opening the address is the start: there is no other
-// call. Terminal and display ids stop at 9999 (Hub rule), so N runs 1..8399.
+// call. The proxy keeps terminal ids 1601..4500 for desktops (4501 on are agents'), so N runs 1..2900: it refuses the
+// address of a higher one.
 //
 // Contract, in plain words:
 //   - desktopsOf(body) → the desktop numbers the terminal kit's session list shows (GET /api/v1/terminal/sessions:
-//     a row with desktop_mode true and a terminal id 1601..9999), sorted, without repeats; desktop 1 always first,
+//     a row with desktop_mode true and a terminal id 1601..4500), sorted, without repeats; desktop 1 always first,
 //     since it opens whether or not it was started before. Anything else in a row (command history included) is
 //     never kept. Not a list: [1].
 //   - desktopShellOf(body, n) → whether the session list shows desktop N's session (terminal id 1600 + N, desktop_mode
@@ -23,7 +24,7 @@ import { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, d
 import strings from './strings.en.json';
 
 export const DESKTOP_OFFSET = 1600;
-export const DESKTOP_MAX = 9999 - DESKTOP_OFFSET;
+export const DESKTOP_MAX = 4500 - DESKTOP_OFFSET;
 
 /** The display a desktop shows (and the terminal session it runs): 1600 + N. */
 export const desktopDisplay = (n: number): number => DESKTOP_OFFSET + n;

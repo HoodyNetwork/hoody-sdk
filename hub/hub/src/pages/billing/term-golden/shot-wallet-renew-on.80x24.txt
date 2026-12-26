@@ -8,17 +8,17 @@
  │    Available balance               │  │                                   │█
  │   $120.00                          │  │ T Tokyo Workshop                  │█
  │                                    │  │   Renews Nov 13, 2026             │█
- │                                    │  │                                   │█
- │   Pays for servers and domains.    │  │ Manage servers and renewals       │
- │   Bonus and Referral credit        │  │                                   │
- │   normally pay for servers only.   │  │                                   │
- │   Review AI usage                  │  │                                   │
+ │   Pays for servers and domains.    │  │                                   │█
+ │   Bonus and Referral credit        │  │ Manage servers and renewals       │█
+ │   normally pay for servers only.   │  │                                   │█
+ │   Review AI usage                  │  │                                   │▀
  │                                    │  │                                   │
  │   Your reservations                │  │                                   │
  └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
- Your servers
+ Your servers                                           How to cancel a server
  With auto-renew on, a bare-metal server renews from your wallet, never your
  card. If it is off or the balance is too low, the rental ends unless you
+ extend it.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

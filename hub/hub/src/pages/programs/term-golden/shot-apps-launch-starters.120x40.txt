@@ -5,36 +5,36 @@
  Bots                  │                                                                                              █
  Email               3 │ ┃ /  Search apps, programs and coding agen…     [All categories ▾]                           █
  Domains               │                                                                                              █
- Board                 │ ── Opened recently on atlas ───────────────────────────────────────────────────── [See all] ─█
- Demo                  │   ( ) V VS Code                                                              ● Starting     ⋯█
- Vault                 │         Web                                                                                  █
+ Board                 │ ── Opened recently on atlas ─────────────────────────────────────────────────────────────────█
+ Demo                  │   ( )  VS Code                                                               · Starting     ⋯█
+ Vault                 │        Web                                                                                   █
                        │                                                                                              █
-On atlas ▾             │   ( ) F Firefox                                                              ● Warming up   ⋯█
-▌Programs              │         Display                                                                              █
+On atlas ▾             │   ( )  Firefox                                                               · Warming up   ⋯█
+▌Programs              │        Display                                                                               █
  Schedules             │                                                                                              █
- Scripts               │   ( ) S sqlite-web                                                           ● Check needed ⋯█
- Logs                  │         Web                                                                                  █
+ Scripts               │   ( )  sqlite-web                                                            ● Check needed ⋯█
+ Logs                  │        Web                                                                                   █
  Tunnels               │                                                                                              █
- Notes                 │   ( ) J JupyterLab                                                           ● Ready        ⋯█
- AI    Waiting for you │         Web                                                                                  █
+ Notes                 │   ( )  JupyterLab                                                            · Ready        ⋯█
+ AI    Waiting for you │        Web                                                                                   █
  VMs                   │                                                                                              █
-                       │   ( ) O Open WebUI                                                           ✗ Port in use  ⋯▀
-                       │         Web
+                       │   ( )  Open WebUI                                                            ✗ Port in use  ⋯▀
+                       │        Web
                        │
+                       │ See all
                        │
                        │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
-                       │   ( )  Claude Code                                                         ● Installed      ⋯
-Account                │        By Anthropic
- Plans & Billing       │
- Referrals             │   ( )  Codex CLI                                                           ● Not installed  ⋯
- Keys and tokens       │        By OpenAI
- API                   │
- Notifications      26 │   ( )  Gemini CLI                                                          ● Couldn't check ⋯
- Account               │        By Google
+Account                │   ( )  Claude Code                                                         · Installed      ⋯
+ Plans & Billing       │        By Anthropic
+ Referrals             │
+ Keys and tokens       │   ( )  Codex CLI                                                           · Not installed  ⋯
+ API                   │        By OpenAI
+ Notifications      26 │
+ Account               │   ( )  Gemini CLI                                                          · Couldn't check ⋯
+                       │        By Google
+ + Rent servers        │
+ Guide                 │   ( )  OpenCode                                                            · Couldn't check ⋯
+ Support             2 │        Open source
                        │
- + Rent servers        │   ( )  OpenCode                                                            ● Couldn't check ⋯
- Guide                 │        Open source
- Support             2 │
-                       │
-hub.example.test       │ ── Ready to install ⓘ ───────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Typing · page shortcuts paused

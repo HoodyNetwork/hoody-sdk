@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { blockIds, CURRENT, LOCALES } from '../v3/catalogue';
 import { contractDefs, DOCUMENT_CONTRACT, nodeKinds, SENTINELS } from '../v3/contract';
 import { buildFull, buildSimple } from '../v3/documents';
+import { dashboardExamples } from '../v3/examples';
 import { schemaOf } from '../v3/prompt';
 import { CONFORM_CODES } from '../v3/read';
 import { documentFromV1 } from '../v3/seeds';
+import { HOODY_SEEDS } from '../derive';
+import { lookFromV1 } from '../v3/seeds';
 import { assertContract, NODE_KINDS, walk, walkAll, type ContractNode } from './contract';
 import { byteLength, PROMPT_CAP_BYTES, renderContract } from './contractPrompt';
 import { fullSchema, MESSAGES_MAX_SCHEMA_BYTES, schemaFor, type Schema } from './jsonSchema';
-import { conformNotes, designerContract, designerTree, isCodeLikeText, preview, read, readyFull, servedAll, TEXT_REFUSAL_CASES, textsOf, toDesignerNode, type Served, type V3Proposal } from './v3adapter';
+import { NO_NEEDS_YOU } from './session';
+import { BUTTON_SIGNS, conformNotes, designerContract, designerTree, isCodeLikeText, preview, read, readyFull, servedAll, TEXT_REFUSAL_CASES, textsOf, toDesignerNode, type Served, type V3Proposal } from './v3adapter';
 import { vendorWord } from './words';
 
 type O = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -91,14 +95,14 @@ describe('contract translation', () => {
       if (n.kind === 'list' && n.unique !== undefined) seen.unique.add(n.unique);
       if (n.kind === 'text' && n.allowEmpty !== undefined) seen.allowEmpty.add(n.allowEmpty);
     });
-    expect([...seen.idList].sort()).toEqual(['blocks', 'destinations', 'icons', 'labelKeys']);
+    expect([...seen.idList].sort()).toEqual(['blocks', 'destinations', 'icons', 'labelKeys', 'sources']);
     expect([...seen.unique].sort()).toEqual(['=', 'block', 'id']);
     expect([...seen.allowEmpty].sort()).toEqual([false, true]);
     expect([...seen.place].sort()).toEqual(Object.keys(CURRENT.pages).sort());
   });
   it('keeps every key in order, as required keys', () => {
     const root = toDesignerNode(DOCUMENT_CONTRACT) as Extract<ContractNode, { kind: 'object' }>;
-    expect(root.fields.map((f) => f.key)).toEqual(['v', 'cv', 'name', 'reason', 'look', 'nav', 'layout']);
+    expect(root.fields.map((f) => f.key)).toEqual(['v', 'cv', 'name', 'reason', 'look', 'nav', 'layout', 'tiles', 'own']);
   });
   it('an unknown v3 kind throws, never dropped', () => {
     expect(() => toDesignerNode({ kind: 'optional' } as never)).toThrow(/unknown v3 node kind/);
@@ -107,7 +111,9 @@ describe('contract translation', () => {
     const dc = designerContract();
     expect(dc.lists.destinations).toEqual(CURRENT.destinationIds);
     expect(dc.lists.labelKeys).toEqual(CURRENT.labelKeys);
-    expect(dc.lists.icons).toEqual(CURRENT.iconIds);
+    // Every icon is offered or a button's sign, and every sign is an icon there is.
+    expect(CURRENT.iconIds.filter((id) => !dc.lists.icons.includes(id)).sort()).toEqual([...BUTTON_SIGNS].sort());
+    expect(dc.lists.icons.every((id) => CURRENT.iconIds.includes(id))).toBe(true);
     expect(dc.lists.regions).toEqual(CURRENT.regionIds);
     expect(dc.sentinelWords).toEqual(SENTINELS);
     expect(dc.blocks.map((b) => b.id).sort()).toEqual([...blockIds(CURRENT)].sort());
@@ -156,7 +162,9 @@ function documents(): Record<string, O> {
   designed.nav.groups[0].label = { text: allLocales('Work') };
   designed.nav.groups[0].entries[0].label = { text: allLocales('Work') };
   designed.layout.shell.states.focus = 'inherit';
+  // A tablet that follows desktop has room only where desktop's Ask lies over the page (the reader refuses a push there).
   designed.layout.shell.tiers.tablet = 'inherit';
+  designed.layout.shell.tiers.desktop.ask = 'overlay';
   const builtin = clone(SIMPLE);
   builtin.layout = { shell: 'simple', tokens: 'default', density: 'default', pages: Object.fromEntries(CURRENT.pageIds.map((p) => [p, 'default'])) };
   return {
@@ -167,6 +175,7 @@ function documents(): Record<string, O> {
     builtin,
     followers: { ...clone(SIMPLE), look: 'account', nav: 'default', layout: 'account' },
     readyLook: { ...clone(SIMPLE), look: { builtin: 'hoody' } },
+    ...Object.fromEntries(dashboardExamples().map((e) => [`dashboard ${e.id}`, e.doc as O])),
   };
 }
 
@@ -176,12 +185,18 @@ describe('sizes of the real contract (the prompt cap)', () => {
   const schema = JSON.stringify(fullSchema(dc));
   const wire = JSON.stringify(schemaFor(dc, 'messages'));
   it('records the rendered prompt and the schemas', () => {
-    // The v3 contract (21 named definitions): the full schema equals v3's own schemaOf "defs"
-    // rendering (24,165 bytes, sizes.out.json). Written out in place the Messages schema would be about 69 KB, over
+    // The prompt carries the layout guide, the tiles guide and two worked documents. The v3 contract (27 named
+    // definitions): the full schema equals v3's own schemaOf "defs" rendering. Written out in place it would be over
     // MESSAGES_MAX_SCHEMA_BYTES, so it keeps $defs/$ref: whether Messages takes $ref has not been checked live
     // (until then a Messages model gets plain text: client.ts MESSAGES_SCHEMA_LIVE_CHECKED). Exact, so a contract change
     // shows up here (then update the numbers).
-    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 32516, schema: 24278, messages: 19718 });
+    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 49135, schema: 37167, messages: 22123 });
+  });
+  it('asks for example numbers wherever a tile shows the person’s own data, and shows them in its worked dashboard', () => {
+    expect(prompt).toContain('- "example" of values and computer: always small made-up values, with every field or word the tiles read');
+    expect(prompt).toContain('The Hub marks them as an example until the person connects.');
+    const shop = JSON.parse(prompt.split('\n').find((l) => l.startsWith('{') && l.includes('"name":"My shop"'))!) as O;
+    expect(shop.own.map((e: O) => typeof e.example)).toEqual(['object', 'object']);
   });
   it('the rendered prompt fits the 48 KiB cap', () => {
     expect(byteLength(prompt)).toBeLessThanOrEqual(PROMPT_CAP_BYTES);
@@ -201,7 +216,7 @@ describe('sizes of the real contract (the prompt cap)', () => {
   it('the first line and the sentinel legend: v3’s three sentinel words, "none" is no sentinel', () => {
     const lines = prompt.split('\n');
     // Only the current cv: cv 1 is the reader's test catalogue, never one to write a proposal at.
-    expect(lines[0]).toBe('Theme document: version 3, catalogue version 2 (the catalogue below; write cv 2), at most 32768 bytes.');
+    expect(lines[0]).toBe('Theme document: version 3, catalogue version 3 (the catalogue below; write cv 3), at most 32768 bytes.');
     expect(designerContract().cv).toEqual({ current: CURRENT.cv });
     // The document's cv key offers the current one alone, in the prompt and in the response schema.
     const root = designerContract().contract;
@@ -213,16 +228,19 @@ describe('sizes of the real contract (the prompt cap)', () => {
     expect(legend).toEqual(['"default"', '"account"', '"inherit"']);
   });
   it('every block line carries its addresses', () => {
-    for (const b of dc.blocks) expect(prompt).toContain(`  ${b.id} (`);
+    // The places of the tiles are alike: one line says them all.
+    const alone = dc.blocks.filter((b) => !b.id.startsWith('home.tile-'));
+    for (const b of alone) expect(prompt).toContain(`  ${b.id}: page ${b.page}; at `);
+    expect(prompt).toContain('  home.tile-1 to home.tile-24, each: page home; at main/dashboard; slots cards; ');
     expect(prompt).toContain('blocks (a block sits only at one of its addresses');
-    expect(prompt.match(/; at [^;]+; slots /g)?.length).toBe(dc.blocks.length);
+    expect(prompt.match(/; at [^;]+; slots /g)?.length).toBe(alone.length + 1);
   });
 });
 
 describe('reading (proposal mode)', () => {
   it('FULL and SIMPLE are accepted; the read carries the strict document, the normalized one and the text', () => {
     const p = accepted(FULL);
-    expect(p.sourceCv).toBe(2);
+    expect(p.sourceCv).toBe(3);
     expect(p.text).toBe(JSON.stringify(FULL));
     expect(p.skipped).toEqual([]);
     expect(read(JSON.stringify(SIMPLE)).ok).toBe(true);
@@ -298,6 +316,27 @@ describe('preview (v3’s single gate) and conform notes (v3’s conform)', () =
     expect(notes).toContainEqual({ code: 'empty-page', path: '/layout/pages/computers' });
     expect(notes.every((n) => (CONFORM_CODES as readonly string[]).includes(n.code))).toBe(true);
     expect(conformNotes(accepted(d), { served: { ...ALL, destinations: new Set() } })).toContainEqual({ code: 'empty-nav', path: '/nav' });
+  });
+  it('a design in place of Home without "Needs you" is a note; with it, beside Home and on a wall there is none', () => {
+    const d = clone(FULL);
+    const { slots } = d.layout.pages.home.views.main.dashboard;
+    slots.lead = slots.lead.filter((b: O) => b.block !== 'home.needs-you');
+    const codes = (doc: O, place?: 'home' | 'beside' | 'screen') => conformNotes(accepted(doc), { served: ALL, place });
+    expect(codes(d, 'home')).toEqual([{ code: NO_NEEDS_YOU, path: '/layout/pages/home' }]);
+    for (const place of ['beside', 'screen', undefined] as const) expect(codes(d, place), place).toEqual([]);
+    expect(codes(FULL, 'home')).toEqual([]);
+    // A Home the document leaves at "default" is the usual one, and that has it.
+    const usual = clone(FULL);
+    usual.layout.pages.home = 'default';
+    expect(codes(usual, 'home')).toEqual([]);
+  });
+  it('colours that are hard to read are a note beside the others, and the draft still stands', () => {
+    const d = clone(FULL);
+    d.look = lookFromV1(HOODY_SEEDS);
+    expect(conformNotes(accepted(d), { served: ALL })).toEqual([]);
+    d.look = clone(d.look);
+    d.look.colours.dark.ink = '#3a3636';
+    expect(conformNotes(accepted(d), { served: ALL })).toContainEqual(expect.objectContaining({ code: 'contrast-text', path: '/look/colours/dark/ink', half: 'dark' }));
   });
   it('the served stand-in serves everything the catalogue lists', () => {
     expect([...ALL.pages]).toEqual(CURRENT.pageIds);

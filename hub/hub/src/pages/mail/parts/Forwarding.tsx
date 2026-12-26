@@ -2,7 +2,7 @@
 // complaint) and rules (a source, confirmed destinations, keep a copy or forward only, and filters). Shown only once
 // forwarding is released and included, and only on a key that may read account settings.
 import {
-  AnatomySection, Band, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, EmptyState, FormSection, NoAccessState, Notice, RadioGroup, Select, StatusPill, SettingGroup, SettingSwitch, TablePage, TextField,
+  AnatomySection, artForward, Band, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, NoAccessState, Notice, RadioGroup, Select, StatusPill, SettingGroup, SettingSwitch, TablePage, TextField,
   createColumnHelper, formatDate, formatNumber, isMailAddress, maskId, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useSearchParam, useStrings, type RowActionEntry,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import { source, useAllPages, useWrite, type RuleVars } from '../data';
 import { DEST_STATES, FWD_MODES, ROUTING_DOMAIN_STATES, allows, destPaused, destRestart, destSuppressed, receiveOnly, ruleEditWidens, type Address, type Destination, type Domain, type FwdMode, type FwdRule, type Paged } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, LimitBand, NotIncluded, ReceiveOnlyBand, StoppedBand, limitReason, receiveOnlyText, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, ReceiveOnlyBand, STATE_ROOM, StoppedBand, limitReason, receiveOnlyText, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
 
 const dcol = createColumnHelper<Destination>();
 const rcol = createColumnHelper<FwdRule>();
@@ -59,7 +59,7 @@ export function Forwarding() {
   const dcols = useMemo(
     () => [
       dcol.accessor('address', { header: t('col.address'), meta: { pinned: true } }),
-      dcol.accessor('state', { header: t('col.state'), meta: { width: '160px', priority: 1, list: 'status' }, cell: (c) => <StatusPill tone={c.getValue() === 'confirmed' ? 'ok' : c.getValue() === 'pending' ? 'info' : destPaused(c.getValue()) ? 'warn' : 'neutral'} dot>{t(`fwd.state.${c.getValue()}`)}</StatusPill> }),
+      dcol.accessor('state', { header: t('col.state'), meta: { size: 'fit', priority: 1, list: 'status', fitMetrics: statusPillMetrics(true), fitPad: STATE_ROOM, fitText: (r) => t(`fwd.state.${r.state}`) }, cell: (c) => <StatusPill tone={c.getValue() === 'confirmed' ? 'ok' : c.getValue() === 'pending' ? 'info' : destPaused(c.getValue()) ? 'warn' : 'neutral'} dot>{t(`fwd.state.${c.getValue()}`)}</StatusPill> }),
       dcol.accessor((r) => r.lastConfirmAt ?? 0, { id: 'sent', header: t('fwd.lastSent'), meta: { width: '140px', priority: 3 }, cell: (c) => (c.getValue() ? formatDate(c.getValue()) : '') }),
     ],
     [t],
@@ -71,7 +71,7 @@ export function Forwarding() {
       rcol.accessor((r) => r.destinationIds.map(destName).join(', '), { id: 'to', header: t('fwd.to'), meta: { width: '30%', priority: 1, listLabel: true } }),
       rcol.accessor('mode', { header: t('fwd.mode'), meta: { width: '120px', priority: 3 }, cell: (c) => t(`fwd.modes.${c.getValue()}`) }),
       // A rule left on whose address paused is paused by that address: the pill says so, so its own Pause is not mistaken for the fix.
-      rcol.accessor('effectiveState', { header: t('col.state'), meta: { size: 'fit', priority: 2, list: 'status', fitMetrics: statusPillMetrics(true), fitText: (r) => t(ruleStateKey(r)) }, cell: (c) => <StatusPill tone={c.getValue() === 'active' ? 'ok' : 'neutral'} dot>{t(ruleStateKey(c.row.original))}</StatusPill> }),
+      rcol.accessor('effectiveState', { header: t('col.state'), meta: { size: 'fit', priority: 2, list: 'status', fitMetrics: statusPillMetrics(true), fitPad: STATE_ROOM, fitText: (r) => t(ruleStateKey(r)) }, cell: (c) => <StatusPill tone={c.getValue() === 'active' ? 'ok' : 'neutral'} dot>{t(ruleStateKey(c.row.original))}</StatusPill> }),
     ],
     [t, dests.data, ctx.mailboxes, addrs.data, doms.data], // eslint-disable-line react-hooks/exhaustive-deps -- names come from these reads
   );
@@ -197,7 +197,7 @@ export function Forwarding() {
         {tab === 'rules' ? (
           <AnatomySection id="mail-fwd-rules" title={t('fwd.rulesTitle')} headless state={{ kind: 'ready' }} flush>
           <DataTable label={t('fwd.tab.rules')} countLabel={(n) => t('fwd.ruleCount', { count: n })} columns={rcols} view={rview} actions={ruleActions} onRetry={() => void rules.refetch()} onRefresh={() => void rules.refetch()} noMatch={t('fwd.noMatchRules')} storageKey="mail-fwd-rules"
-            empty={<EmptyState icon="forward" title={t('empty.rules.title')} body={t(confirmedOne || dests.data === undefined ? 'empty.rules.bodyReady' : 'empty.rules.body')} size="sm"
+            empty={<EmptyState icon="forward" picture={<Drawing art={artForward} />} title={t('empty.rules.title')} body={t(confirmedOne || dests.data === undefined ? 'empty.rules.bodyReady' : 'empty.rules.body')} size="sm"
               action={dests.data === undefined ? undefined : confirmedOne ? <Button variant="primary" icon="plus" isDisabled={ruleOff !== undefined} disabledReason={ruleOff} onPress={() => openAdd('rule')}>{t('fwd.newRule')}</Button> : addDestButton} />} />
           </AnatomySection>
         ) : (
@@ -264,6 +264,7 @@ function AddDestination({ onClose, onAdded, off }: { onClose: () => void; onAdde
   };
   return (
     <Drawer resizeKey="mail-fwd-dest" overlayId="mail-fwd-dest" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.addDest')} subtitle={t('fwd.confirmNote')} dirty={address !== ''} busy={add.running}
+      {...(add.running ? {} : { guardParams: NEW_PARAM })}
       reasonIcon="info" reason={add.held.length > 0 ? undefined : (off ?? (ok ? undefined : (bad ?? t('need.address'))))}
       primary={<Button variant="primary" busy={add.running} isDisabled={!ok || add.held.length > 0 || off !== undefined} disabledReason={add.held.length > 0 ? t('held.create') : (off ?? (ok ? undefined : (bad ?? t('need.address'))))} onPress={() => void submit()}>{t('fwd.addGo')}</Button>}
     >
@@ -279,7 +280,7 @@ function AddDestination({ onClose, onAdded, off }: { onClose: () => void; onAdde
 function AddRule({ destinations, onClose, off }: { destinations: readonly Destination[]; onClose: () => void; off?: string }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
-  const owned = (ctx.mailboxes ?? []).filter((m) => m.role === 'owner');
+  const owned = (ctx.mailboxes ?? []).filter((m) => m.role === 'owner' && m.state === 'active');
   const [kind, setKindRaw] = useState<RuleVars['sourceKind']>('mailbox');
   const [picked, setSrc] = useState<string | undefined>(owned[0]?.id);
   // An address of one of your mailboxes, or a custom domain you proved: every page of each.
@@ -319,6 +320,7 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
   };
   return (
     <Drawer resizeKey="mail-fwd-rule" overlayId="mail-fwd-rule" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.newRule')} dirty={!sameSet(to, onlyTo) || kind !== 'mailbox' || picked !== owned[0]?.id || tag !== '' || mode !== 'keep_copy' || allowOnly} busy={add.running}
+      {...(add.running ? {} : { guardParams: NEW_PARAM })}
       subtitle={t('fwd.today', { used: fpd?.used === undefined ? '-' : formatNumber(fpd.used), max: formatNumber(fpd?.max ?? 0) })}
       reasonIcon="info" reason={add.held.length > 0 ? undefined : why}
       primary={<Button variant="primary" busy={add.running} isDisabled={why !== undefined || add.held.length > 0} disabledReason={add.held.length > 0 ? t('held.create') : why} onPress={() => void submit()}>{t('fwd.createRule')}</Button>}

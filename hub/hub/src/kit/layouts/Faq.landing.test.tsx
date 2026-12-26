@@ -79,6 +79,9 @@ const settle = (ms = 5) =>
   });
 
 const question = (id: string) => screen.getByRole('button', { name: ITEMS.find((i) => i.id === id)!.q });
+const row = () => screen.getByRole('button', { name: 'Questions' });
+/** The section is its closed row and no question in it is open. */
+const allClosed = () => row().getAttribute('aria-expanded') === 'false' && ITEMS.every((i) => document.querySelector(`#faq-${i.id} button`)?.getAttribute('aria-expanded') === 'false');
 const entry = (r: { state: { location: { state: unknown } } }) => (r.state.location.state as { __TSR_key?: string }).__TSR_key;
 
 /** A ResizeObserver and an IntersectionObserver the test fires by hand. */
@@ -303,29 +306,60 @@ describe('Faq landing', () => {
     const router = await mount('/p#faq-nope', () => <Faq faq={{ items: ITEMS }} />);
     await settle();
     expect(router.state.location.hash).toBe('faq-nope');
-    expect(ITEMS.every((i) => question(i.id).getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(allClosed()).toBe(true);
     expect(scrolls).toHaveLength(0);
-    expect(document.activeElement).not.toBe(question('rate'));
+    expect(document.getElementById('faq')!.contains(document.activeElement)).toBe(false);
+  });
+
+  it('opens the closed section on the way to its question, once per entry: closed again there it stays closed, a new entry opens it', async () => {
+    const router = await mount('/p', () => <Faq faq={{ items: ITEMS }} />);
+    expect(allClosed()).toBe(true);
+    await act(async () => { await router.navigate({ href: '/p#faq-hold' } as never); });
+    await settle();
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(question('hold'));
+    await act(async () => fireEvent.click(row()));
+    await settle();
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => { await router.navigate({ href: '/p?again=1#faq-rate' } as never); });
+    await settle();
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(question('rate'));
+  });
+
+  it('Back to an entry that named a question opens the section again, and lands nowhere a second time', async () => {
+    const router = await mount('/p#faq-hold', () => <Faq faq={{ items: ITEMS }} />);
+    await settle();
+    await act(async () => { await router.navigate({ href: '/p?n=2' } as never); });
+    await act(async () => fireEvent.click(row()));
+    expect(row()).toHaveAttribute('aria-expanded', 'false');
+    const before = scrolls.length;
+    await act(async () => router.history.back());
+    await settle();
+    expect(router.state.location.hash).toBe('faq-hold');
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
+    expect(scrolls).toHaveLength(before);
   });
 
   it('a hash that is not a FAQ one is left alone', async () => {
     await mount('/p#connect', () => <Faq faq={{ items: ITEMS }} />);
     await settle();
     expect(scrolls).toHaveLength(0);
-    expect(ITEMS.every((i) => question(i.id).getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(allClosed()).toBe(true);
   });
 
   it('only the faq- prefix names a question: a hash that merely ends in an item id lands nowhere', async () => {
     await mount('/p#xxxxrate', () => <Faq faq={{ items: ITEMS }} />);
     await settle();
     expect(scrolls).toHaveLength(0);
-    expect(ITEMS.every((i) => question(i.id).getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(allClosed()).toBe(true);
   });
 
-  it('#faq names the section: scrolled to and its title focused', async () => {
+  it('#faq names the section: opened, scrolled to and its row focused', async () => {
     await mount('/p#faq', () => <Faq faq={{ items: ITEMS }} />);
     await settle();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Questions' }));
+    expect(document.activeElement).toBe(row());
+    expect(row()).toHaveAttribute('aria-expanded', 'true');
     expect(scrolls).toHaveLength(1);
   });
 
@@ -484,7 +518,7 @@ describe('Faq landing waits for a reachable target', () => {
     ));
     await settle(40);
     expect(scrolls).toHaveLength(0);
-    expect(question('rate')).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('#faq-rate button')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('a hash naming a FAQ inside an open modal leaves nothing pending when the modal closes with it: idle again, and a section drawn later on that entry lands', async () => {

@@ -65,6 +65,29 @@ describe('CodeBlock with lines', () => {
     expect(written).toEqual(['/logs']);
   });
 
+  it('a command in a sentence breaks between its words first: each word is one piece, the text stays exact', () => {
+    render(<p>Run <Code wholeWords>/opt/hoody-agent  logout</Code> there.</p>);
+    const code = screen.getByTitle('/opt/hoody-agent  logout', { normalizer: (x) => x });
+    expect(code.textContent).toBe('/opt/hoody-agent  logout');
+    expect([...code.children].map((w) => w.textContent)).toEqual(['/opt/hoody-agent', 'logout']);
+    // From the left on a right-to-left page too: its words are boxes of their own there.
+    expect(code).toHaveAttribute('dir', 'ltr');
+    expect(idsCss).toMatch(/\.codeWord\s*\{[^}]*display:\s*inline-block[^}]*max-inline-size:\s*100%/);
+  });
+
+  // On a right-to-left page the first would be drawn as "* * * 2 0", another timer, and the second as "setprivacy/".
+  it.each(['0 2 * * *', '/setprivacy', '~/bots/chief', '/home/user/my-shop', 'git commit -m "إصلاح الدفع" && git push'])('code reads from the left in every language, alone and with its Copy: %s', async (value) => {
+    render(<><Code>{value}</Code><CodeLine value={value} copyLabel="Copy it" /></>);
+    const shown = screen.getAllByTitle(value);
+    expect(shown.map((x) => [x.textContent, x.getAttribute('dir')])).toEqual([[value, 'ltr'], [value, 'ltr']]);
+    await press('Copy it');
+    expect(written).toEqual([value]);
+  });
+  it('a way through the page’s own menus is no code: it follows the page', () => {
+    render(<CodeLine pageWords>الإعدادات → الدردشة</CodeLine>);
+    expect(screen.getByTitle('الإعدادات → الدردشة')).not.toHaveAttribute('dir');
+  });
+
   it('a placeholder line shows a token, refuses Copy with the reason, and blocks Copy all', async () => {
     const withGap = [...lines, { caption: 'Open the agent', code: ['hoody agent ', { placeholder: 'computer' }] as const }];
     render(<CodeBlock lang="plain" label="CLI" lines={withGap} placeholderReason="Pick a computer first" />);

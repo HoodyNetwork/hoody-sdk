@@ -6,16 +6,19 @@
 // openableSheet). Set up two-step opens only while two-step sign-in reads off, so its command is left out while it is
 // on or its status is not read (the two-step section stays: Turn off is there). The same reads as view.tsx: the
 // session kind; the core's identity or the page's own, either saying suspended; the page's two-step status.
-import { capture, useCore } from '@core';
+import { capture, hostEnv, useCore } from '@core';
 import type { SearchHide } from '@kit';
 import { useIdentity, useTwoFactor } from './data';
 import { twoStepRead, type TwoStepRead } from './logic';
 
-/** What Account leaves out for this account and session; null: it draws every place. */
-export function accountHide(state: { suspended: boolean; token: boolean; twoStep: TwoStepRead }): SearchHide | null {
+/** What Account leaves out for this account and session; null: it draws every place. `terminal`: the Security card is the
+ *  web's alone (view.tsx); the terminal has a section for each of its lines. */
+export function accountHide(state: { suspended: boolean; token: boolean; twoStep: TwoStepRead; terminal?: boolean }): SearchHide | null {
   if (state.token) return { only: [], commands: ['password', 'twofa', 'sessions'] };
   if (state.suspended) return { only: ['?section=sessions', '?section=history'], commands: ['password', 'twofa'] };
-  return state.twoStep === 'off' ? null : { hide: [], commands: ['twofa'] };
+  const hide = state.terminal ? ['?section=security'] : [];
+  if (state.twoStep !== 'off') return { hide, commands: ['twofa'] };
+  return hide.length > 0 ? { hide } : null;
 }
 
 export default function useAccountSearchHide(): SearchHide | null {
@@ -26,5 +29,6 @@ export default function useAccountSearchHide(): SearchHide | null {
     suspended: core?.banned === true || identity.data?.banned === true,
     token: capture().page?.kind === 'token',
     twoStep: twoStepRead(twofa),
+    terminal: hostEnv().browserPage !== true,
   });
 }

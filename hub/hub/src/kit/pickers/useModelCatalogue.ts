@@ -9,6 +9,9 @@
 //     per 10 s). At most one read runs per visit; a trigger during one sets a single "again" flag.
 //   - A failed read keeps the last accepted evidence (`failedAt` says when it failed; the evidence keeps its own
 //     age). With no evidence yet, the failure is the evidence: a settled failed part, never "loading".
+//   - The first read of a visit that offers the plans shows them as soon as they are in: evidence whose catalogue is
+//     `loading` (a slow list of other models holds no plan's model). It settles nothing: `settledSeq` and an attempt
+//     wait for the whole read.
 //   - Background evidence never acts. Its only effect beyond new rows is settling the live setup attempt, and only
 //     with a read that started after the attempt opened (seq >= minSeq).
 //   - Each visit of a scope (from the commit that shows it to the commit that shows another, or unmount) has a
@@ -38,6 +41,9 @@ export interface CatalogueReads {
 export interface CatalogueOptions {
   /** The caller offers Claude Code rows: read the Claude part. */
   claude?: boolean;
+  /** The realm the Claude part is read in ('global' or a realm id: where the Bot or chat lives). Absent: the context's, which
+   *  that read refuses unsent while All realms is selected. */
+  realm?: string;
   /** Specs an older agent probes first: the current, the default and the remembered spec. */
   wanted?: readonly string[];
   /** The reads for a computer, bound to the read's captured context (default: providersApi + agentApi). */
@@ -152,8 +158,8 @@ export function settleAttempt(ev: Evidence, a: { provider: string; spec?: string
   return a.intent === 'choose' && spec ? { kind: 'not_yet' } : { kind: 'ready_now' };
 }
 
-const defaultReads = (target: Target, ctx: Ctx): CatalogueReads => {
-  const a = agent.agentApi(target);
+const defaultReads = (target: Target, ctx: Ctx, realm?: string): CatalogueReads => {
+  const a = agent.agentApi(target, realm);
   return { catalogue: providers.providersApi(target, { ctx }), acp: () => a.acp() };
 };
 
@@ -161,7 +167,10 @@ const defaultReads = (target: Target, ctx: Ctx): CatalogueReads => {
 async function readClaudePart(acp: NonNullable<CatalogueReads['acp']>): Promise<Part<agent.ClaudeSet>> {
   const r = await acp();
   if (!r.ok && r.err.status !== 404) return { state: 'failed', err: r.err };
-  return { state: 'ok', value: agent.claudeSetOf(r) };
+  // Google's plan stands in the same answer: read with it, only where the agent names it. A 404 that does not say "no such agent"
+  // (a realm its login does not serve) tells nothing of either plan.
+  const google: agent.GoogleSet | null = r.ok ? agent.googleSetOf(r.body) : agent.noClaudeCode(r.err) ? null : { state: 'unknown', models: [] };
+  return { state: 'ok', value: { ...agent.claudeSetOf(r), ...(google && (google.state !== 'absent' || google.missing) ? { google } : {}) } };
 }
 
 /** One visit of a scope: from the commit that shows it to the commit that shows another (or unmount). */
@@ -277,12 +286,19 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
       pressSeq.current = s;
       setRetrying(true);
     }
-    const r = (opts.current.reads ?? defaultReads)(t, ctx);
+    const r = (opts.current.reads ?? ((tg: Target, c: Ctx) => defaultReads(tg, c, opts.current.realm)))(t, ctx);
     const offerClaude = claudeRef.current && !!r.acp;
-    void Promise.all([
-      providers.readCatalogue(r.catalogue, opts.current.wanted ?? []),
-      offerClaude ? readClaudePart(r.acp!) : Promise.resolve(null),
-    ])
+    // Owned by the visit that started it: once that visit ended, the answer is dropped, even when the scope
+    // later comes back to the same value.
+    const owns = () => mounted.current && visit.current.gen === v.gen && s > accepted.current && alive(ctx) && providers.sameScope(sc, scopeRef.current);
+    const claudeRead = offerClaude
+      ? readClaudePart(r.acp!).then((cl) => {
+        // The first look at this computer: the plans are known, the list of the other models is still out.
+        if (cl.state === 'ok' && shown.current === null && owns()) setEvidence({ seq: s, scope: sc, at: clock(), catalogue: { state: 'loading' }, claude: cl });
+        return cl;
+      })
+      : Promise.resolve(null);
+    void Promise.all([providers.readCatalogue(r.catalogue, opts.current.wanted ?? []), claudeRead])
       .then(
         ([cat, cl]) => ({ cat, cl }),
         () => null,
@@ -290,10 +306,7 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
       .then((got) => {
         const mine = running.current?.seq === s;
         if (mine) running.current = null;
-        // Owned by the visit that started it: once that visit ended, the answer is dropped, even when the scope
-        // later comes back to the same value.
-        const owned = mounted.current && visit.current.gen === v.gen && s > accepted.current && alive(ctx) && providers.sameScope(sc, scopeRef.current);
-        if (owned) {
+        if (owns()) {
           accepted.current = s;
           setSettledSeq(s);
           const cat: Part<Snapshot> = got ? got.cat : { state: 'failed', err: { kind: 'failed', code: '', status: 0, retryAfter: null, details: {} } };

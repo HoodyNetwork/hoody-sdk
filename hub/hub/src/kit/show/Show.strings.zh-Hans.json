@@ -1,0 +1,41 @@
+{
+  "way.picture": "展示我的屏幕",
+  "way.picture.desc": "窗口、标签页或屏幕的一张图像",
+  "way.photo": "拍照",
+  "way.choose": "选择照片",
+
+  "off.framed": "在单独的标签页中打开 Hub，才能展示屏幕",
+  "off.full": "此消息无法再添加图像",
+  "blind": "此聊天的模型看不到图像。请先选择其他模型。",
+
+  "asking": "请在浏览器窗口中选择要展示的内容",
+
+  "picture.body": "尚未发送任何内容。请先查看图像。",
+  "picture.use": "添加到消息",
+  "picture.again": "重新截取",
+  "picture.undo": "撤销",
+  "picture.tool": "所画方框的作用",
+  "picture.black": "涂黑",
+  "picture.cut": "裁剪",
+  "picture.black.hint": "拖动选中不想让 AI 看到的部分。",
+  "picture.cut.hint": "拖动选中要保留的部分。",
+  "picture.alt": "屏幕图像",
+  "picture.keys": "方向键移动方框，Shift 加方向键调整大小，Enter 应用，Escape 取消方框。",
+  "picture.standing": "Enter 应用方框，Escape 取消方框。",
+  "picture.box":"方框：距左侧 {{x}}%，距顶部 {{y}}%，宽 {{w}}%，高 {{h}}%。",
+  "picture.changed": "图像已更改。",
+  "picture.whole": "这是整个屏幕。如需缩小范围，请按“重新截取”并选择一个窗口。",
+
+  "said.system": "系统不允许此浏览器查看屏幕。请在隐私设置中允许，然后重试。",
+  "said.system.mac": "Mac 不允许此浏览器查看屏幕。请依次打开“系统设置”、“隐私与安全”和“录屏与系统录音”，允许后重新打开浏览器。",
+  "said.failed": "浏览器没有提供图像。请重试。",
+  "said.large": "这张图像对聊天来说太大。请裁剪出需要的部分。",
+
+  "paste.body": "此浏览器无法直接截取图像。请自行截图：",
+  "paste.mac": "按 Control、Shift、Command 和 4，然后拖动选中要展示的部分。",
+  "paste.windows": "按 Windows、Shift 和 S，然后拖动选中要展示的部分。",
+  "paste.linux": "按 Print Screen，选择要展示的部分并复制。",
+  "paste.other": "在设备上照常截图并复制。",
+  "paste.then": "然后粘贴到消息框中。",
+  "paste.ok": "知道了"
+}

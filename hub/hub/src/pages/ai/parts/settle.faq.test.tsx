@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event';
 import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageFaq } from '../faq';
+import { answerParts } from '../faq.testing';
 import aiStrings from '../strings.en.json';
 // The fixture side of core's seam (pageFixtures): New chat reads the computer's realms through it (../data useComputer),
 // and this harness renders the tab at /ai without app/testing (which loads it), so without this New chat draws FIXTURES_NOT_INSTALLED.
@@ -79,7 +80,7 @@ async function linksTheAnswer(d: HTMLElement): Promise<string> {
   placedLikeTheKitFaq(d, link);
   await act(async () => { fireEvent.click(link); });
   const peek = await screen.findByRole('dialog', { name: PEEK });
-  expect(within(peek).getByText(ANSWER)).toBeInTheDocument();
+  for (const part of answerParts(ANSWER, peek)) expect(part).toBeInTheDocument();
   expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   return peek.textContent ?? '';
 }

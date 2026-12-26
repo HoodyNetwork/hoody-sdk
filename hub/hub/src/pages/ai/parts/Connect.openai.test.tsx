@@ -19,10 +19,10 @@ const ON = { computer: { id: 'c1', name: 'atlas' }, target: { project: { id: 'p1
 const api = new Proxy({} as Api, { get: (_t, call) => () => Promise.resolve(call === 'auth' ? { ok: true, body: { auth: { oauth_stored: false, api_key_stored: false } } } : err()) });
 const env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false, visible: () => Promise.resolve(), newKey: () => 'idem-1', digest: () => Promise.resolve('fp-1'), alive: () => true };
 const TARGET = {};
-function tree(caps: Record<string, boolean>, version: 'loading' | 'ok') {
+function tree(caps: Record<string, boolean>, version: 'loading' | 'error' | 'ok', reload: () => void = () => undefined) {
   const m = { cat: CAT, caps, accounts: [], ...ON, realm: 'global', realmIds: [], acpDefaultCap: true, bundle: { snap: null, at: 0, err: null }, loads: { catalogue: 'ok', claude: 'ok', version }, claude: null };
   return (
-    <AiProvider value={{ m, api, env, reload: () => undefined, connect: () => undefined, goto: vi.fn() } as unknown as AiCtx}>
+    <AiProvider value={{ m, api, env, reload, connect: () => undefined, goto: vi.fn() } as unknown as AiCtx}>
       <ConnectDrawer target={TARGET} onClose={() => undefined} />
     </AiProvider>
   );
@@ -60,5 +60,16 @@ describe('the OpenAI account card in the connect drawer', () => {
     r.rerender(tree({}, 'ok'));
     expect(card(d)).toBeEnabled();
     expect(card(d)).toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.unavailable']));
+  });
+
+  it('when the version cannot be read the card says so with "Check again", never that the agent is too old; a press reads again', async () => {
+    const reload = vi.fn();
+    render(tree({}, 'error', reload));
+    const d = await screen.findByRole('dialog');
+    expect(card(d)).toBeEnabled();
+    expect(card(d)).toHaveAccessibleDescription(`${cards['mc.account.unknown']}\n${cards['mc.account.retry']}`);
+    await userEvent.click(card(d));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(within(d).queryByLabelText(/OpenAI API key/)).toBeNull();
   });
 });

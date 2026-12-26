@@ -11,5 +11,6 @@
   "file.not_file": "{{path}} não é um arquivo.",
   "file.too_big": "{{path}} é grande demais para anexar.",
   "file.unreadable": "Não foi possível ler {{path}}.",
-  "file.unsupported": "Aqui não é possível anexar arquivos pelo caminho."
+  "file.unsupported": "Aqui não é possível anexar arquivos pelo caminho.",
+  "file.reading": "Lendo seus arquivos. O envio aguarda até que eles sejam anexados."
 }

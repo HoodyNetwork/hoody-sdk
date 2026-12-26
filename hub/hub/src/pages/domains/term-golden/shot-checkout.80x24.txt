@@ -7,7 +7,7 @@
  ─────────────────────────────────────────────────────────────────────────────█
  How many years?                                                              █
                                                                               █
- │ 1 year ▾                                                                   █
+ ┃ 1 year ▾                                                                   █
                                                                               █
  [x] Renew automatically from my wallet, 35 days before it expires            █
                                                                               █

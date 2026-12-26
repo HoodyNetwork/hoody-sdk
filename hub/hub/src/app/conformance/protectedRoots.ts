@@ -67,14 +67,6 @@ export const PROTECTED_ROOTS: readonly ProtectedRoot[] = [
   { id: 'header-readout', group: 'payment', file: 'kit/layouts/HeaderReadout.tsx', root: 'export function HeaderReadout(', why: 'the balance in warn, pending and error' },
   { id: 'ledger-strip', group: 'payment', file: 'kit/data/Ledger.tsx', root: 'data-ledger-strip=""', why: 'a shortfall under a money list' },
   { id: 'billing-band', group: 'payment', file: 'pages/billing/parts/Bits.tsx', root: '<div data-band={dataAttr} data-outcome={outcome}>', why: 'every billing page band, whatever its tone: the held top-up, payment returns, a suspended account' },
-  {
-    id: 'billing-held-bonus',
-    group: 'payment',
-    file: 'pages/billing/parts/WalletRail.tsx',
-    root: '<CutFrame innerClassName={s.walletBonus} role="group" aria-labelledby="bill-bonus" data-card="bonus">',
-    holds: ["t('bonus.ghBonusCheck')", '<HoldDismiss', '<Band tone="warn" size="table">'],
-    why: 'the bonus card while a claim is unknown: Check again and Dismiss, and its warning',
-  },
 ];
 
 /** Today's raw page alerts and outcomes per hub/src file under pages/ (a JSX element carrying `role="alert"` or

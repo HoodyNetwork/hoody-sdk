@@ -212,6 +212,9 @@ describe('Delete Bot, the confirm', () => {
     expect(await within(dialog).findByText(strings['delete.loss'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['delete.link'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['delete.tasks'])).toBeInTheDocument();
+    // What stays is said too.
+    expect(within(dialog).getByText(strings['delete.files'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.timers'])).toBeInTheDocument();
   });
 
   it('says nothing of a link for a Bot the read shows has none', async () => {

@@ -3,22 +3,22 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ──────━━━━━━━━────────────────────────────────────────────────────────────────
- ── Images ──────────────────────────────── [+ Add from a link] [Open Files] ─█
+ ── Images ⓘ ────────────────────────────── [+ Add from a link] [Open Files] ─█
  Installer images (ISO) kept on this computer.                                █
  ✗ This didn't load                                                           █
    The server had a problem. Try again in a moment.                           █
    [Try again]                                                                █
    ▸ Details                                                                  █
- Already have the file? Put it on this computer with Files, then pick it when █
- you create the VM.                                                           █
  ── Downloads ────────────────────────────────────────────────────────────────█
  Images being fetched from a link. A finished one shows under Images.         █
- ubuntu-24.04.1-live-server-amd64.iso i Downloading                        [⋯]
-   releases.ubuntu.com · 1 GB / 2.7 GB (38%)
- rescue.iso i Downloading                                                  [⋯]
-   mirror.example.org · 126 MB
- debian-13.1.0-amd64-netinst.iso i Checking
-   cdimage.debian.org
+ ubuntu-24.04.1-live-server-amd64.iso i Downloading                        [⋯]█
+   releases.ubuntu.com · 1 GB / 2.7 GB (38%)                                  █
+ rescue.iso i Downloading                                                  [⋯]█
+   mirror.example.org · 126 MB                                                █
+ debian-13.1.0-amd64-netinst.iso i Checking                                   █
+   cdimage.debian.org                                                         █
  debian-13.1.0-amd64-DVD-1.iso ✓ Done                                      [⋯]
    cdimage.debian.org · Not checked against a SHA-256
+ installer.iso ✗ Failed                                                    [⋯]
+   downloads.example.net · The site answered 404 for this link
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

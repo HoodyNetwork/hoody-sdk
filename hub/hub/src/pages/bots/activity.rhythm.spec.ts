@@ -3,8 +3,8 @@
 // list hidden, beside the list, and on a phone:
 // - one start edge: every row, the person's plate, the Bot's prose, the table, the waiting card and the chat box start at
 //   the same x (within 1 px), and the rows are as wide as the chat box;
-// - more space between turns than within one: a turn is --sp-7 (32 px) wide, --sp-6 (24 px) on a phone, at least twice a
-//   task row under its message (--sp-3, 12 px); the first row has none;
+// - more space between turns than within one: a turn is --sp-7 (32 px) wide, on a phone too, and a task row stands
+//   under its message at most three quarters of that away (--sp-6, 24 px: the message's Copy); the first row has none;
 // - every message has its sender line and its time above its words;
 // - prose keeps a reading measure (at most about 80 characters a line) and a heading is never smaller than the body;
 // - nothing runs past the screen's end on a phone, and the table fits the column;
@@ -59,7 +59,8 @@ const measure = (page: Page) =>
         return {
           l: r.left, w: r.width, gap: prev ? Math.round(r.top - prev.bottom) : null, space: li.getAttribute('data-space'), authored,
           sender: byline ? (byline.textContent ?? '').trim().length > 0 : null, time: byline ? !!byline.querySelector('time') : null,
-          prose: box(li.querySelector('[data-presentation]'))?.left ?? null,
+          // A message's words. A task's report is prose too, inside its card's inset (taskReport.spec.ts).
+          prose: authored ? box(li.querySelector('[data-presentation]'))?.left ?? null : null,
           senderAbove: byline ? byline.getBoundingClientRect().bottom <= (box(byline.nextElementSibling)?.top ?? Infinity) + 0.5 : null,
         };
       }),
@@ -80,7 +81,7 @@ for (const [name, width, height, path] of [['wide, list hidden', 1440, 900, `${U
     const m = await measure(page);
     expect(m, 'a thread with rows and a chat box').not.toBeNull();
     const edge = m!.say!.l;
-    const turn = width < 600 ? 24 : 32;
+    const turn = 32;
     for (const [i, r] of m!.rows.entries()) {
       expect(Math.abs(r.l - edge), `row ${i} starts at the column's start`).toBeLessThanOrEqual(1);
       expect(Math.abs(r.w - m!.say!.w), `row ${i} is as wide as the chat box`).toBeLessThanOrEqual(1);
@@ -92,8 +93,9 @@ for (const [name, width, height, path] of [['wide, list hidden', 1440, 900, `${U
       if (i === 0) expect(r.space).toBe('first');
       if (r.space === 'turn') expect(Math.abs((r.gap ?? 0) - turn), `row ${i}: a turn's space`).toBeLessThanOrEqual(1);
       if (r.space === 'attach') {
-        expect(Math.abs((r.gap ?? 0) - 12), `row ${i}: under its message`).toBeLessThanOrEqual(1);
-        expect(turn).toBeGreaterThanOrEqual(2 * (r.gap ?? 0));
+        // The room of the message's Copy; the row still belongs to its message.
+        expect(Math.abs((r.gap ?? 0) - 24), `row ${i}: under its message`).toBeLessThanOrEqual(1);
+        expect(r.gap ?? 0).toBeLessThanOrEqual(0.75 * turn + 1);
       }
     }
     expect(m!.rows.filter((r) => r.space === 'turn').length, 'the fixture has turns to measure').toBeGreaterThan(3);

@@ -532,7 +532,7 @@ describe('rendered', () => {
     expect(screen.getByText(strings['hero.checkWaiting'])).toBeTruthy();
     expect(screen.getByText(strings['wait.invitation'])).toBeTruthy();
     expect(screen.getByText(strings['wait.time'])).toBeTruthy();
-    expect(document.querySelector('[data-wait-art="invite"]')).toBeTruthy();
+    expect(document.querySelector('[data-art="invite"] [data-drawing]')).toBeTruthy();
   });
 
   const answerBlock = async () =>

@@ -84,8 +84,8 @@ describe('Save and counts', () => {
     expect(saveDraft(CAT, 'files', { view: 'folder', params: { path: '/srv', sort: 'size' } })).toEqual({ view: 'folder', params: { path: '/srv', sort: 'size' } });
   });
   it('options the chosen view does not take stay in the draft but are not saved', () => {
-    const d: Draft = { view: 'editor', params: { path: '/a.md', sort: 'size', hideSidebar: true, theme: 'nord' } };
-    expect(saveDraft(CAT, 'files', d)).toEqual({ view: 'editor', params: { path: '/a.md', theme: 'nord' } });
+    const d: Draft = { view: 'editor', params: { path: '/a.md', sort: 'size', hideSidebar: true, font: 'hack' } };
+    expect(saveDraft(CAT, 'files', d)).toEqual({ view: 'editor', params: { path: '/a.md', font: 'hack' } });
     expect(saveDraft(CAT, 'browser', { view: 'status', params: { iframe_url: 'https://x.test/', maximize_new_windows: false } })).toEqual({ view: 'status', params: { maximize_new_windows: false } });
   });
   it('"N changed" counts kept options and views that differ from the start view', () => {

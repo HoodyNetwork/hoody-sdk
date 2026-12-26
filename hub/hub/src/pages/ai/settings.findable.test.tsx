@@ -85,10 +85,11 @@ describe('the words name MCP and hooks', () => {
     expect([as['models.title'], as['connections.title'], as['rules.title']]).toEqual(['Models & keys', 'Connections & MCP', 'Rules & hooks']);
   });
 
-  it('the subtitles say what each page holds: MCP servers on Connections & MCP, rules and hooks on Rules & hooks', () => {
-    expect(as['connections.subtitle']).toMatch(/\bMCP servers\b/);
+  it('the subtitles say what each page holds: accounts and tools on Connections & MCP (its title names MCP), rules and hooks on Rules & hooks', () => {
+    expect(as['connections.title']).toMatch(/\bMCP\b/);
+    expect(as['connections.subtitle']).toMatch(/\baccounts and tools\b/i);
     expect(as['rules.subtitle']).toMatch(/\brules\b/i);
-    expect(as['rules.subtitle']).toMatch(/\bhooks\b/);
+    expect(as['rules.subtitle']).toMatch(/\bhooks\b/i);
   });
 
   it('under All realms the one realm picker names hooks too, and both bodies still name the realm menu and the phone square', () => {
@@ -122,7 +123,8 @@ describe('Settings in the switcher', () => {
     expect(within(sw).getByRole('link', { name: ps['switch.settings'] })).toHaveAttribute('aria-current', 'page');
     const index = await screen.findByRole('list', { name: ps['settings.label'] }, SLOW);
     const items = within(index).getAllByRole('link');
-    expect(items.map((a) => a.textContent)).toEqual([ps['settings.models'], ps['settings.connections'], ps['settings.rules']]);
+    // Each row is the page's name and, under it, what it is for.
+    expect(items.map((a) => a.textContent)).toEqual(['models', 'connections', 'rules'].map((id) => `${ps[`settings.${id}`]}${ps[`settings.${id}.sum`]}`));
     expect(items.map(hrefOf)).toEqual([links.list, links.connections, links.rules]);
     for (const [i, id] of ['models', 'connections', 'rules'].entries()) {
       if (id === shown) expect(items[i]).toHaveAttribute('aria-current', 'page');

@@ -1,8 +1,9 @@
-// Playwright ("Mono caps tag"): a StatusPill is one 20 px tag with square corners, its words in Geist
-// Mono 10.5 px capitals, a 6 px square dot, and one tone map (ok green, warn yellow, bad red, neutral grey: fill, edge,
-// text and dot). A Tag takes the same box and tone map in plain Geist 11 px: it may hold a name a person typed, so it is
-// never set in capitals. In light the values are the design's; dark pairs are derived, and in both themes a
-// tag's words are 4.5:1 or more on its own fill. The Logs Result cell's "Failed" is a readable tag inside its column.
+// Playwright: a StatusPill is a state as a dot (or an icon) and a word on one line, in the text font as written, never
+// capitals, with no plate of its own; its word and its dot take the tone's ink and dot (ok, warn, bad, neutral). A Tag is
+// metadata on a small tinted plate, in the same font: it may hold a name a person typed. Sizes and colours are read off the
+// look's own tokens, so a new shade needs no change here. In both themes the words are 4.5:1 or more on what is under them,
+// and wherever a page draws one (a Logs row, a computer's card, a TODO's state column) its words are whole and inside
+// their place. (The file keeps its old name: the pill was once a tag in mono capitals.)
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import gallery from '../gallery/strings.en.json';
@@ -12,19 +13,46 @@ import todos from '../../pages/ai/auto/todos/List.strings.en.json';
 import { links as aiLinks } from '../../pages/ai/links';
 import { choosePresentation } from '@app/e2e-toolbar';
 
-/** The design's light values (fill / edge / text / dot), as the browser reports them. */
-const LIGHT = {
-  ok: ['rgb(214, 248, 226)', 'rgb(127, 207, 159)', 'rgb(11, 90, 54)', 'rgb(20, 163, 90)'],
-  warn: ['rgb(241, 243, 214)', 'rgb(206, 213, 115)', 'rgb(91, 99, 0)', 'rgb(166, 179, 0)'],
-  bad: ['rgb(255, 224, 218)', 'rgb(238, 146, 130)', 'rgb(183, 25, 2)', 'rgb(254, 54, 27)'],
-  neutral: ['rgb(237, 237, 237)', 'rgb(196, 196, 196)', 'rgb(96, 96, 96)', 'rgb(156, 156, 156)'],
-} as const;
-type Role = keyof typeof LIGHT;
+/** The tones a pill may take, as their tokens are named (--hx-tag-<role>-ink, -dot, -bg, -edge). */
+const ROLES = ['ok', 'warn', 'bad', 'neutral'] as const;
+type Role = (typeof ROLES)[number];
+
+/** What the look's tokens say, resolved as the browser reports them. */
+interface Look {
+  height: number;
+  family: string;
+  size: string;
+  weight: string;
+  corner: string;
+  tones: Record<Role, { ink: string; dot: string; bg: string; edge: string }>;
+}
+
+const lookOfPage = (page: Page): Promise<Look> =>
+  page.evaluate((roles) => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;block-size:var(--tag-h);font-family:var(--font-text);font-size:var(--fs-sm);font-weight:var(--fw-medium);border-radius:var(--r-1)';
+    document.body.append(probe);
+    const cs = getComputedStyle(probe);
+    const color = (token: string) => {
+      probe.style.color = `var(${token})`;
+      return getComputedStyle(probe).color;
+    };
+    const out = {
+      height: probe.getBoundingClientRect().height,
+      family: cs.fontFamily,
+      size: cs.fontSize,
+      weight: cs.fontWeight,
+      corner: cs.borderTopLeftRadius,
+      tones: Object.fromEntries(roles.map((r) => [r, { ink: color(`--hx-tag-${r}-ink`), dot: color(`--hx-tag-${r}-dot`), bg: color(`--hx-tag-${r}-bg`), edge: color(`--hx-tag-${r}-edge`) }])),
+    };
+    probe.remove();
+    return out as Look;
+  }, ROLES);
 
 interface Read {
   text: string;
   height: number;
-  radii: string[];
+  corner: string;
   family: string;
   size: string;
   transform: string;
@@ -33,18 +61,19 @@ interface Read {
   padStart: string;
   padEnd: string;
   borderWidth: string;
-  borderStyle: string;
   fill: string;
   edge: string;
   ink: string;
-  /** Contrast of the words against the tag's own fill, laid over the page under it. */
+  /** Contrast of the words against what is painted under them: the tag's own fill, laid over the page. */
   contrast: number;
   /** The words fit: nothing is clipped inside the tag. */
   fits: boolean;
   /** No ancestor that hides its overflow (a table cell, a list column) cuts the tag. */
   uncut: boolean;
-  /** The dot (null when the tag has none): its size, corners and colour. */
-  dot: { w: number; h: number; radius: string; fill: string } | null;
+  /** The dot (null when the tag has none): its size and colour. */
+  dot: { w: number; h: number; fill: string } | null;
+  /** An icon is drawn beside the words. */
+  icon: boolean;
 }
 
 /** The tags whose words are `texts`, looked for inside `scope` (a selector; the page's main area by default). */
@@ -79,16 +108,15 @@ async function readTags(page: Page, texts: string[], scope = '#hub-main'): Promi
       // The tag: the innermost drawn flex span whose words are `text` (a page's own wrapper around it may match too).
       const hits = all.filter((e) => (e.textContent ?? '').trim() === text && e.getBoundingClientRect().height > 0 && getComputedStyle(e).display.includes('flex'));
       const el = hits.find((e) => !hits.some((o) => o !== e && e.contains(o)));
-      if (!el) { out.push({ text, height: 0 } as Read); continue; }
+      if (!el) { out.push({ text, height: 0, dot: null } as Read); continue; }
       const cs = getComputedStyle(el);
       const fill = over(rgba(cs.backgroundColor), ground(el));
       const dotEl = [...el.children].find((c) => c.getAttribute('aria-hidden') === 'true' && c.tagName === 'SPAN') as HTMLElement | undefined;
-      const ds = dotEl ? getComputedStyle(dotEl) : null;
       const r = dotEl?.getBoundingClientRect();
       out.push({
         text,
         height: el.getBoundingClientRect().height,
-        radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius],
+        corner: cs.borderTopLeftRadius,
         family: cs.fontFamily,
         size: cs.fontSize,
         transform: cs.textTransform,
@@ -97,7 +125,6 @@ async function readTags(page: Page, texts: string[], scope = '#hub-main'): Promi
         padStart: cs.paddingInlineStart,
         padEnd: cs.paddingInlineEnd,
         borderWidth: cs.borderTopWidth,
-        borderStyle: cs.borderTopStyle,
         fill: cs.backgroundColor,
         edge: cs.borderTopColor,
         ink: cs.color,
@@ -113,7 +140,8 @@ async function readTags(page: Page, texts: string[], scope = '#hub-main'): Promi
           }
           return true;
         })(),
-        dot: ds && r ? { w: r.width, h: r.height, radius: ds.borderTopLeftRadius, fill: ds.backgroundColor } : null,
+        dot: dotEl && r ? { w: r.width, h: r.height, fill: getComputedStyle(dotEl).backgroundColor } : null,
+        icon: (el.querySelector(':scope > svg')?.getBoundingClientRect().width ?? 0) > 0,
       });
     }
     probe.remove();
@@ -121,112 +149,136 @@ async function readTags(page: Page, texts: string[], scope = '#hub-main'): Promi
   }, [texts, scope] as const);
 }
 
-function expectPill(r: Read, at: string): void {
-  expect.soft(r.height, `${at}: 20 px tall`).toBe(20);
-  expect.soft(r.radii, `${at}: square corners`).toEqual(['0px', '0px', '0px', '0px']);
-  expect.soft(r.family, `${at}: Geist Mono`).toMatch(/^"?Geist Mono"?/);
-  expect.soft(r.size, `${at}: 10.5 px`).toBe('10.5px');
-  expect.soft(r.transform, `${at}: capitals`).toBe('uppercase');
-  expect.soft(r.weight, `${at}: medium`).toBe('500');
-  expect.soft(r.tracking, `${at}: 0.04em tracking`).toBe('0.42px');
-  expect.soft([r.padStart, r.padEnd], `${at}: 7 px sides`).toEqual(['7px', '7px']);
-  expect.soft([r.borderWidth, r.borderStyle], `${at}: a 1 px edge`).toEqual(['1px', 'solid']);
-  expect.soft(r.contrast, `${at}: words on the tag's fill`).toBeGreaterThanOrEqual(4.5);
+/** The words of a pill or a tag: one line of the text font as written, readable, whole, and not cut by its place. */
+function expectWords(r: Read, look: Look, at: string): void {
+  expect.soft(r.height, `${at}: drawn, one line tall`).toBe(look.height);
+  expect.soft(r.family, `${at}: the text font`).toBe(look.family);
+  expect.soft([r.size, r.weight], `${at}: the small text size, medium`).toEqual([look.size, look.weight]);
+  expect.soft([r.transform, r.tracking], `${at}: as written`).toEqual(['none', 'normal']);
+  expect.soft(r.contrast, `${at}: words on what is under them`).toBeGreaterThanOrEqual(4.5);
   expect.soft(r.fits, `${at}: the words fit`).toBe(true);
   expect.soft(r.uncut, `${at}: not cut by its cell or column`).toBe(true);
 }
 
-function expectDot(r: Read, at: string): void {
-  expect.soft(r.dot, `${at}: has a dot`).not.toBeNull();
-  if (!r.dot) return;
-  expect.soft([r.dot.w, r.dot.h, r.dot.radius], `${at}: a 6 px square dot`).toEqual([6, 6, '0px']);
+/** A pill: words with no plate, in the tone's ink, and the tone's dot (6 px), or an icon in its place. */
+function expectPill(r: Read, look: Look, role: Role | 'accent', dot: boolean, at: string): void {
+  expectWords(r, look, at);
+  expect.soft([r.fill, r.borderWidth, r.padStart, r.padEnd], `${at}: no plate of its own`).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px', '0px']);
+  expect.soft([r.dot !== null, r.icon], `${at}: ${dot ? 'a dot, no icon' : 'an icon, no dot'}`).toEqual([dot, !dot]);
+  if (r.dot) expect.soft([r.dot.w, r.dot.h], `${at}: a 6 px dot`).toEqual([6, 6]);
+  if (role === 'accent') return;
+  expect.soft(r.ink, `${at}: the ${role} ink`).toBe(look.tones[role].ink);
+  if (r.dot) expect.soft(r.dot.fill, `${at}: the ${role} dot`).toBe(look.tones[role].dot);
 }
 
-function expectTone(r: Read, role: Role, at: string): void {
-  const [fill, edge, ink, dot] = LIGHT[role];
-  expect.soft([r.fill, r.edge, r.ink], `${at}: the ${role} fill, edge and text`).toEqual([fill, edge, ink]);
-  if (r.dot) expect.soft(r.dot.fill, `${at}: the ${role} dot`).toBe(dot);
-}
-
+/** The gallery's samples: words, tone, and whether a dot stands before them (Degraded carries an icon instead). */
 const PILLS: [string, Role | 'accent', boolean][] = [
-  [gallery['pill.neutral'], 'neutral', false],
+  [gallery['pill.neutral'], 'neutral', true],
   [gallery['pill.ok'], 'ok', true],
   [gallery['pill.danger'], 'bad', true],
   [gallery['pill.info'], 'neutral', true],
-  [gallery['pill.accent'], 'accent', false],
+  [gallery['pill.accent'], 'accent', true],
+  [gallery['pill.warn'], 'warn', false],
 ];
 
+/** Every outcome word drawn in the Logs rows: the row's level, and whether the word is whole and inside its row. */
+const rowOutcomes = (page: Page, words: string[]) =>
+  page.evaluate((want) => {
+    const out: { key: string; text: string; level: string; fits: boolean; inside: boolean }[] = [];
+    for (const row of document.querySelectorAll<HTMLElement>('#hub-main button[data-key]')) {
+      const box = row.getBoundingClientRect();
+      const pill = [...row.querySelectorAll('span')].find((e) => want.includes((e.textContent ?? '').trim()) && getComputedStyle(e).display.includes('flex'));
+      const r = pill?.getBoundingClientRect();
+      out.push({
+        key: row.dataset.key ?? '',
+        text: (pill?.textContent ?? '').trim(),
+        level: row.dataset.level ?? '',
+        fits: !pill || pill.scrollWidth <= pill.clientWidth + 0.5,
+        inside: !r || (r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5),
+      });
+    }
+    return out;
+  }, words);
+
+/** rowOutcomes() of every loaded row. The list draws only the rows in view and a few around them, so it is read from the
+ *  top to the end, most of a screen at a time; a row met twice counts once. */
+async function allRowOutcomes(page: Page, words: string[]) {
+  const list = page.getByRole('region', { name: logs.list, exact: true });
+  await expect(list.locator('button[data-key]').first()).toBeVisible(); // reason: the first drawn row means the list is up
+  const seen = new Map<string, Awaited<ReturnType<typeof rowOutcomes>>[number]>();
+  for (let more = true; more; ) {
+    for (const row of await rowOutcomes(page, words)) seen.set(row.key, row);
+    more = await list.evaluate(async (el) => {
+      const from = el.scrollTop;
+      el.scrollTop = from + el.clientHeight * 0.8;
+      for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+      return el.scrollTop > from + 1;
+    });
+  }
+  expect(seen.size, 'every loaded row was read').toBe(Number(await list.getAttribute('data-rows')));
+  return [...seen.values()];
+}
+
 for (const theme of ['light', 'dark'] as const) {
-  test(`a StatusPill is the 20 px mono caps tag with a 6 px square dot, in its tone (${theme})`, async ({ page }) => {
-    await page.setViewportSize({ width: 1350, height: 900 });
-    await gotoHub(page, '/_kit?tab=data', { theme });
-    await expect(page.getByText(gallery['pill.ok'], { exact: true }).first()).toBeVisible(); // reason: Healthy is also a Facts value on this tab; either drawn means the tab is up
-    const rows = await readTags(page, [...PILLS.map(([t]) => t), gallery['pill.warn']]);
-    for (const [i, [text, role, dot]] of PILLS.entries()) {
-      const r = rows[i]!;
-      expectPill(r, `${theme} ${text}`);
-      if (dot) expectDot(r, `${theme} ${text}`);
-      if (theme === 'light' && role !== 'accent') expectTone(r, role, `${theme} ${text}`);
-    }
-    // Degraded carries an icon, not a dot: the box and the warn tone still hold.
-    const warn = rows[PILLS.length]!;
-    expectPill(warn, `${theme} ${gallery['pill.warn']}`);
-    if (theme === 'light') expectTone(warn, 'warn', `${theme} ${gallery['pill.warn']}`);
-    // Dark: each tone is its own pair, never the light fill.
-    if (theme === 'dark') for (const [i, [text, role]] of PILLS.entries()) if (role !== 'accent') expect.soft(rows[i]!.fill, `dark ${text}: a dark fill`).not.toBe(LIGHT[role][0]);
-  });
-
-  test(`a Tag takes the same box and tone in plain Geist 11 px, never capitals (${theme})`, async ({ page }) => {
-    await page.setViewportSize({ width: 1350, height: 900 });
-    await gotoHub(page, '/_kit?tab=pieces', { theme });
-    await expect(page.getByText(pieces['tag.plain'], { exact: true }).first()).toBeVisible(); // reason: Included is on several plan cards; one drawn means the tab is up
-    const [plain, accent] = await readTags(page, [pieces['tag.plain'], pieces['plan.next']]);
-    for (const r of [plain!, accent!]) {
-      const at = `${theme} ${r.text}`;
-      expect.soft(r.height, `${at}: 20 px tall`).toBe(20);
-      expect.soft(r.radii, `${at}: square corners`).toEqual(['0px', '0px', '0px', '0px']);
-      expect.soft(r.family, `${at}: plain Geist`).not.toMatch(/Mono/);
-      expect.soft(r.size, `${at}: 11 px`).toBe('11px');
-      expect.soft(r.transform, `${at}: as written`).toBe('none');
-      expect.soft([r.padStart, r.padEnd], `${at}: 7 px sides`).toEqual(['7px', '7px']);
-      expect.soft(r.contrast, `${at}: words on the tag's fill`).toBeGreaterThanOrEqual(4.5);
-      expect.soft(r.fits, `${at}: the words fit`).toBe(true);
-    }
-    if (theme === 'light') expectTone(plain!, 'neutral', `${theme} ${plain!.text}`);
-  });
-
-  for (const width of [1350, 2400, 390]) {
-    test(`the Logs Result cell's Failed is a readable tag inside its column at ${width} (${theme})`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await gotoHub(page, '/logs?src=everything&sev=failed', { theme });
-      await expect(page.getByText(logs['out.failed'], { exact: true }).first()).toBeVisible(); // reason: every failed row carries it; the first drawn means the list is up
-      const [r] = await readTags(page, [logs['out.failed']]);
-      expectPill(r!, `${theme} ${width} Failed`);
-      expectDot(r!, `${theme} ${width} Failed`);
-      if (theme === 'light') expectTone(r!, 'bad', `${theme} ${width} Failed`);
-      // Every outcome tag in the list keeps its words whole and lies inside its column, both edges.
-      const cells = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#hub-main button[data-key] > span:nth-child(2)')].map((c) => {
-        const p = c.firstElementChild as HTMLElement | null;
-        return p ? { text: (p.textContent ?? '').trim(), fits: p.scrollWidth <= p.clientWidth + 0.5, inside: ((pr, cr) => pr.left >= cr.left - 0.5 && pr.right <= cr.right + 0.5)(p.getBoundingClientRect(), c.getBoundingClientRect()) } : null;
-      }).filter((x) => x !== null));
-      expect(cells.length).toBeGreaterThan(0);
-      expect(cells.filter((c) => !c.fits || !c.inside), `${theme} ${width}: outcome tags cut or past their column`).toEqual([]);
+  // The default look, and the base look every other one is built on.
+  for (const style of ['studio', 'hoody'] as const) {
+    test(`a StatusPill is a dot or an icon and its word in the tone's ink (${style}, ${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1350, height: 900 });
+      await gotoHub(page, '/_kit?tab=data', { theme, look: style });
+      await expect(page.getByText(gallery['pill.ok'], { exact: true }).first()).toBeVisible(); // reason: Healthy is also a Facts value on this tab; either drawn means the tab is up
+      const look = await lookOfPage(page);
+      const rows = await readTags(page, PILLS.map(([t]) => t));
+      for (const [i, [text, role, dot]] of PILLS.entries()) expectPill(rows[i]!, look, role, dot, `${style} ${theme} ${text}`);
+      // The tones say different things, so no two of them may look the same.
+      expect(new Set(ROLES.map((r) => look.tones[r].ink)).size, `${style} ${theme}: each tone has its own ink`).toBe(ROLES.length);
     });
 
-    // The Failed list holds one outcome only, so this list (every severity) proves each outcome
-    // the default fixture serves is drawn, the widest ("Too many requests") among them, and then checks each one's
-    // geometry. Problem (another 4xx) and Turned away (a script's) are not in the default fixture.
-    test(`every Logs outcome the fixture serves is drawn whole inside its column at ${width} (${theme})`, async ({ page }) => {
+    test(`a Tag is a small tinted plate in the text font, never capitals (${style}, ${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1350, height: 900 });
+      await gotoHub(page, '/_kit?tab=pieces', { theme, look: style });
+      await expect(page.getByText(pieces['tag.plain'], { exact: true }).first()).toBeVisible(); // reason: Included is on several plan cards; one drawn means the tab is up
+      const look = await lookOfPage(page);
+      const [plain, accent] = await readTags(page, [pieces['tag.plain'], pieces['plan.next']]);
+      for (const r of [plain!, accent!]) {
+        const at = `${style} ${theme} ${r.text}`;
+        expectWords(r, look, at);
+        expect.soft([r.corner, r.borderWidth], `${at}: a framed plate`).toEqual([look.corner, '1px']);
+        expect.soft(r.padStart, `${at}: the same room on both sides`).toBe(r.padEnd);
+        expect.soft(parseFloat(r.padStart), `${at}: the words stand clear of the frame`).toBeGreaterThanOrEqual(4);
+      }
+      const { bg, edge, ink } = look.tones.neutral;
+      expect([plain!.fill, plain!.edge, plain!.ink], `${style} ${theme}: the neutral plate, frame and ink`).toEqual([bg, edge, ink]);
+    });
+  }
+
+  for (const width of [1350, 2400, 390]) {
+    test(`a failed Logs row says Failed, whole and inside its row, at ${width} (${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await gotoHub(page, '/logs?src=everything&sev=failed', { theme });
+      await expect(page.locator('#hub-main button[data-key]').getByText(logs['out.failed'], { exact: true }).first()).toBeVisible(); // reason: every failed row carries it; the first drawn means the list is up
+      const [r] = await readTags(page, [logs['out.failed']], '#hub-main button[data-key]');
+      expectPill(r!, await lookOfPage(page), 'bad', true, `${theme} ${width} Failed`);
+      const rows = await rowOutcomes(page, [logs['out.failed']]);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.filter((x) => x.text !== logs['out.failed'] || x.level !== 'danger'), `${theme} ${width}: a row of the Failed list that does not say so`).toEqual([]);
+      expect(rows.filter((x) => !x.fits || !x.inside), `${theme} ${width}: a word cut or past its row`).toEqual([]);
+    });
+
+    // The Failed list holds one outcome only, so this list (every severity) proves each outcome the default fixture serves
+    // is drawn, the widest ("Too many requests") among them, and then checks each one's geometry. Problem (another 4xx)
+    // and Turned away (a script's) are not in the default fixture. A row that went well says nothing: its word would stand
+    // on nearly every line.
+    test(`every Logs problem the fixture serves is said whole inside its row, a good row says nothing, at ${width} (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await gotoHub(page, '/logs?src=everything', { theme });
-      const want = [logs['out.ok'], logs['out.notFound'], logs['out.tooMany'], logs['out.failed'], logs['out.refused']];
-      for (const w of want) await expect(page.getByText(w, { exact: true }).first()).toBeVisible(); // reason: each outcome drawn, not just some
-      const cells = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#hub-main button[data-key] > span:nth-child(2)')].map((c) => {
-        const p = c.firstElementChild as HTMLElement | null;
-        return p ? { text: (p.textContent ?? '').trim(), fits: p.scrollWidth <= p.clientWidth + 0.5, inside: ((pr, cr) => pr.left >= cr.left - 0.5 && pr.right <= cr.right + 0.5)(p.getBoundingClientRect(), c.getBoundingClientRect()) } : null;
-      }).filter((x) => x !== null));
-      expect([...new Set(cells.map((c) => c.text))].sort(), `${theme} ${width}: the outcomes in the Result column`).toEqual([...want].sort());
-      expect(cells.filter((c) => !c.fits || !c.inside), `${theme} ${width}: outcome tags cut or past their column`).toEqual([]);
+      const want = [logs['out.notFound'], logs['out.tooMany'], logs['out.failed'], logs['out.refused']];
+      const rows = await allRowOutcomes(page, [...want, logs['out.ok'], logs['out.problem'], logs['out.turned']]);
+      expect([...new Set(rows.map((x) => x.text).filter(Boolean))].sort(), `${theme} ${width}: the words in the list`).toEqual([...want].sort());
+      const good = rows.filter((x) => x.level === 'ok' || x.level === 'neutral');
+      expect(good.length, `${theme} ${width}: the list holds rows that went well`).toBeGreaterThan(0);
+      expect(good.filter((x) => x.text), `${theme} ${width}: a good row that carries a word`).toEqual([]);
+      expect(rows.filter((x) => (x.level === 'danger' || x.level === 'warn') && !x.text), `${theme} ${width}: a problem row that says nothing`).toEqual([]);
+      expect(rows.filter((x) => !x.fits || !x.inside), `${theme} ${width}: a word cut or past its row`).toEqual([]);
     });
   }
 
@@ -234,15 +286,14 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 1350, height: 1000 });
     await gotoHub(page, '/computers', { theme });
     await choosePresentation(page.locator('#hub-main'), 'cards');
+    const look = await lookOfPage(page);
     const state = (name: string, tone: string): Locator => page.getByRole('article', { name, exact: true }).locator(`[data-tone="${tone}"]`);
     for (const [name, tone, role] of [['atlas', 'run', 'ok'], ['ember', 'fail', 'bad']] as const) {
       const at = state(name, tone);
       await expect(at).toBeVisible({ timeout: 15_000 });
       await at.evaluate((e, n) => e.setAttribute('data-d12-card', n), name);
       const [r] = await readTags(page, [(await at.textContent())!.trim()], `[data-d12-card="${name}"]`);
-      expectPill(r!, `${theme} ${name} card`);
-      expectDot(r!, `${theme} ${name} card`);
-      if (theme === 'light') expectTone(r!, role, `${theme} ${name} card`);
+      expectPill(r!, look, role, true, `${theme} ${name} card`);
     }
   });
 
@@ -252,17 +303,15 @@ for (const theme of ['light', 'dark'] as const) {
       await gotoHub(page, `${aiLinks.todos}?tab=waiting`, { theme });
       const two = todos['waiting.proposals_other'].replace('{{count}}', '2');
       await expect(page.getByText(two, { exact: true })).toBeVisible({ timeout: 20_000 });
-      for (const r of await readTags(page, [two, todos['tab.waiting']])) {
-        expectPill(r, `${theme} ${width} ${r.text}`);
-        if (theme === 'light') expectTone(r, 'warn', `${theme} ${width} ${r.text}`);
-      }
+      const look = await lookOfPage(page);
+      for (const r of await readTags(page, [two, todos['tab.waiting']])) expectPill(r, look, 'warn', true, `${theme} ${width} ${r.text}`);
       // The other supported words, one run and the longest count, set in the same tag in its cell: whole and uncut too.
       const one = todos['waiting.proposals_one'];
       const many = todos['waiting.proposals_other'].replace('{{count}}', '99');
       for (const words of [one, many]) {
         await page.getByText(two, { exact: true }).evaluate((e, w) => { e.setAttribute('data-d12-words', ''); (e.lastChild as Text).data = w; }, words);
         const [r] = await readTags(page, [words]);
-        expectPill(r!, `${theme} ${width} ${words}`);
+        expectPill(r!, look, 'warn', true, `${theme} ${width} ${words}`);
         await page.locator('[data-d12-words]').evaluate((e, w) => { (e.lastChild as Text).data = w; }, two);
       }
     });

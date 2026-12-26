@@ -12,7 +12,9 @@ const URL = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const rows = (page: Page) =>
   page.evaluate(() => {
     const h = Array.from(document.querySelectorAll('#hub-main header')).find((e) => e.querySelector('h2')?.textContent?.trim() === 'Chief')!;
-    const meta = h.querySelector('h2')!.parentElement!.nextElementSibling;
+    // The facts stand in one box of the meta line.
+    const line = h.querySelector('h2')!.parentElement!.nextElementSibling;
+    const meta = line?.children.length === 1 ? line.firstElementChild : line;
     const acts = h.lastElementChild!;
     const parts = [h.querySelector('h2')!, ...(meta ? Array.from(meta.children) : [])];
     const tops = parts.map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.top + r.height / 2).sort((a, b) => a - b);
@@ -37,7 +39,7 @@ for (const [name, state, extra] of [
       await expect(page.getByRole('heading', { level: 2, name: 'Chief' })).toBeVisible();
       await page.waitForTimeout(300);
       const r = await rows(page);
-      expect(r.metaKids, 'the meta line holds the computer, the model, Auto-approve and "+N"').toBeGreaterThanOrEqual(4);
+      expect(r.metaKids, 'the meta line holds the computer, the model and Allow everything, none folded away').toBeGreaterThanOrEqual(3);
       expect(r.lines, 'the name\'s line and one meta line').toBeLessThanOrEqual(2);
       expect(r.beside, 'the actions beside them, not on a row of their own').toBe(true);
     });
@@ -45,12 +47,13 @@ for (const [name, state, extra] of [
 }
 
 // A running Bot that needs a fix: Stop and Fix are the actions that matter then, so Bot settings and the
-// Details toggle lead the Bot's ⋯ (Details alone left the meta 32 px short).
-// Stop, Fix, More and the list toggle fit beside the name and the meta line in the 722 px header with the list beside it,
+// Details toggle stand as icons beside the Bot's ⋯ (in words they left the meta short of room).
+// Stop, Fix, the two icons, More and the list toggle fit beside the name and the meta line in the 722 px header with the list beside it,
 // and with it folded away. The reason beside the name lets the button say only "Fix".
-for (const [name, state] of [
-  ['a chat app with no owner (Fix in Chat apps)', 'chatAppAttention'],
-  ['a model whose provider needs a key (Fix in settings)', 'needsKey'],
+for (const [name, state, quiet] of [
+  ['a chat app with no owner (Fix in Chat apps)', 'chatAppAttention', ['Bot settings', 'Details']],
+  // Fix opens the settings itself: no second button for them.
+  ['a model whose provider needs a key (Fix in settings)', 'needsKey', ['Details']],
 ] as const) {
   for (const dir of ['ltr', 'rtl'] as const) {
     test(`a running Bot needing a fix at 1350 px: ${name} (${dir})`, async ({ page }) => {
@@ -66,16 +69,14 @@ for (const [name, state] of [
         expect(r.lines, `${where}: the name's line and one meta line`).toBe(2);
         expect(r.beside, `${where}: the actions beside them, not on a row of their own`).toBe(true);
         const head = page.getByRole('heading', { level: 2, name: 'Chief' }).locator('xpath=ancestor::header[1]');
-        await expect(head.getByRole('button', { name: /^(Bot settings|Details)$/ }), `${where}: Bot settings and Details are not header buttons`).toHaveCount(0);
+        // They stay on the header on every tab, here as icons right before the ⋯: named, with no words drawn.
+        const icons = head.getByRole('button', { name: /^(Bot settings|Details)$/ });
+        await expect(icons, `${where}: ${quiet.join(' and ')} as icons on the header`).toHaveCount(quiet.length);
+        for (const label of quiet) await expect(head.getByRole('button', { name: label, exact: true })).toHaveText('');
       }
-      // Bot settings and Details lead the ⋯; Details opens the panel as the button did.
-      await page.getByRole('heading', { level: 2, name: 'Chief' }).locator('xpath=ancestor::header[1]').getByRole('button', { name: 'More actions' }).click();
-      const items = page.getByRole('menuitem');
-      // nth(0)/nth(1): the order of the first two entries is the point.
-      await expect(items.nth(0)).toHaveText(/^Bot settings/);
-      await expect(items.nth(1)).toHaveText('Details');
-      await items.nth(1).click();
-      await expect(page.getByRole('complementary', { name: 'Details' })).toBeVisible();
+      await page.getByRole('heading', { level: 2, name: 'Chief' }).locator('xpath=ancestor::header[1]').getByRole('button', { name: 'Details' }).click();
+      // Beside the thread, or over it where the page has no room for a third column.
+      await expect(page.getByRole('complementary', { name: 'Details' }).or(page.getByRole('dialog', { name: 'Details' }))).toBeVisible();
     });
   }
 }

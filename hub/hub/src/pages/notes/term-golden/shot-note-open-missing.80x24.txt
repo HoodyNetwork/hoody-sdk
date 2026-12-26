@@ -5,7 +5,7 @@
    It may be in another realm, or no longer on this
    account. Choose its realm, or look for it in
    Computers.
-   [↻ Refresh]  Open Computers
+   [↻ Refresh]  [Open Computers]
 
 
 

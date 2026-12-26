@@ -28,13 +28,13 @@ Account                │  confirmed.                                          
  Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │  Saved policy                                                                                ▀
- API                   │  Files are read-only except /hoody/storage/apps/web/data
- Notifications      26 │  Ports named: 8000 (listening is not limited in this network mode)
- Account               │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
-                       │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
- + Rent servers        │  The computer's own and the platform's connections are not filtered
- Guide                 │  Other ports it listens on are not filtered (listening is not limited in this network mode)
- Support             2 │  Memory up to 256M
+ API                   │  Files      Files are read-only except /hoody/storage/apps/web/data
+ Notifications      26 │  Network    Ports named: 8000 (others allowed)
+ Account               │             New IPv4 TCP connections from outside: only from 203.0.113.0/24
+                       │             New IPv4 TCP connections per address: at most 50/s
+ + Rent servers        │             Not filtered: computer and platform
+ Guide                 │             Not filtered: other ports it listens on
+ Support             2 │  Resources  Memory up to 256M
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

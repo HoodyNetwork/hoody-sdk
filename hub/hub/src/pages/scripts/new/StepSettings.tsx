@@ -5,7 +5,7 @@
 // code that is checked and written is the code that carries them. Secrets (the caller key is placed on its own) and the
 // schedule (step 2 writes it) are not here. print and parse change nothing anywhere, so a lost answer changes nothing:
 // the code here stays as it was and the person can try again.
-import { Band, Disclosure, ErrorState, InlineActions, Select, SettingRow, Skeleton, Stack, SubSection, Switch, TextField, useStrings } from '@kit';
+import { Band, Disclosure, ErrorState, InlineActions, RestartLine, Select, SettingRow, Skeleton, Stack, SubSection, Switch, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { labelOf, categoryOf, settingsFields, commentsOf } from './StepSettings.pure';
 export { settingsFields, printReplyOf, applyEdits, verifiedText, commentsOf, putInCode } from './StepSettings.pure';
@@ -68,7 +68,7 @@ export function StepSettings(p: StepSettingsProps) {
   const body = () => {
     if (p.schemaState === 'pending') return <Skeleton rows={3} />;
     if (p.schemaState === 'error') return <ErrorState size="sm" error={p.schemaError} onRetry={p.onRetrySchema} />;
-    if (!p.schema) return <p className={f.note}>{t('magic.noSchemaBody')}</p>;
+    if (!p.schema) return <p className={f.note}><RestartLine onReady={p.onRetrySchema}>{t('magic.noSchemaBody')}</RestartLine></p>;
     if (read.state === 'unread') return <ErrorState size="sm" title={t('flow.settings.unread')} error={read.error} onRetry={() => setAgain((x) => x + 1)} />;
     // Fields stay hidden until the header is read: a blank field must never stand for "not set" when it is.
     if (read.state === 'reading') return <Skeleton rows={3} />;

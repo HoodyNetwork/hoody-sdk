@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Schedules                         [Use with your agent]   + New schedule   [⋯]
+ 6 schedules on atlas · next: call-the-dentist tomorrow
+ / Search schedules     Filters ▾      6 schedules  [↻ Refresh]  View options ▾
+   Next run ↑         Name                              Last result
+ ▌ Due now              ask-about-the-flight            · Not finished yet    ⋯
+   tomorrow             call-the-dentist                · Not run yet         ⋯
+   Doesn't run again    back-up-photos   Agent timer    ! Cut off             ⋯
+   Can't tell           renew-the-passport              · Can't tell          ⋯
+   Doesn't run again    send-the-invoice                ✓ Done                ⋯
+   Doesn't run again    water-the-plants                ! Missed              ⋯
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

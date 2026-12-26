@@ -51,6 +51,9 @@ export interface TabItem<K extends string = string> {
    * count string ("12", "99+"); any other badge, and every badge without a unit, renders as given.
    */
   badgeUnit?: (n: number) => string;
+  /** `attention`: the badge counts what waits for the person, so it stands on the accent, as the count of a list's section that
+   *  needs them does. Left out: a plain muted count. The terminal draws both alike; the unit says what the count is. */
+  badgeTone?: 'attention';
   /**
    * Something on this tab needs a look, seen from the bar ("No access rules" on Permissions): a warn icon after the
    * label in the warning tone, and this sentence as the kit tooltip while the pointer rests on the tab or the tab has
@@ -298,7 +301,8 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
     ro?.observe(el);
     for (const child of el.children) ro?.observe(child);
     // The whole subtree is watched: a badge that moves from one tab to another of the same
-    // width changes no size, yet which side hides a badge changes. Only the scroller's own children get a size watch.
+    // width changes no size, yet which side hides a badge changes. So does a tab's mark that comes to need a look once its
+    // state is read (data-tab-look, an attribute alone). Only the scroller's own children get a size watch.
     const mo = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver((records) => {
       for (const r of records) {
         if (visibility && r.target === tabs) {
@@ -312,7 +316,7 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       }
       update();
     });
-    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    mo?.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-tab-look'] });
     return () => {
       el.removeEventListener('scroll', update);
       el.removeEventListener('wheel', onWheel);
@@ -416,11 +420,13 @@ function WarnTipWatch<K extends string>({ id, hovered, focused, onAsk }: { id: K
   return null;
 }
 
-/** A tab's marks (TabItem.marks). Decoration: the tab's description says them, its tooltip names them. */
+/** A tab's marks (TabItem.marks). Decoration: the tab's description says them, its tooltip names them. The marks are plain;
+ *  one dot after them says that one of them needs the person (red: one failed), and the tooltip says which. */
 function Marks({ items, max }: { items: readonly TabMark[]; max: number }) {
   const { shown, more } = shownMarks(items, max);
+  const look = !marksNeedLook(items) ? undefined : items.some((m) => m.dot === 'danger') ? 'danger' : 'warn';
   return (
-    <span className={s.marks} aria-hidden="true" data-tab-look={marksNeedLook(items) ? '' : undefined}>
+    <span className={s.marks} aria-hidden="true" data-tab-look={look}>
       {shown.map((m) => (
         <span key={m.id} className={s.mark} data-mark={m.id} data-quiet={m.quiet || undefined} data-dot={m.dot}>
           <Icon name={m.icon} />
@@ -808,7 +814,7 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
                           const b = badgeParts(x.badge, x.badgeUnit);
                           const unit = b.unit === null ? null : ` ${b.unit}`;
                           return (
-                            <span className={s.badge}>
+                            <span className={s.badge} data-tone={x.badgeTone}>
                               {b.count}
                               {unit !== null && <span className={s.badgeUnit}>{unit}</span>}
                             </span>

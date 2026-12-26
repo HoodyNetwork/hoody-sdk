@@ -18,19 +18,19 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     let frame = await s.settle();
     for (let i = 0; i < 40 && !frame.includes('AI USE'); i++) { await new Promise((r) => setTimeout(r, 250)); frame = await s.settle(); }
     const lines = frame.split('\n');
-    // The first card's server (Bright Lynx): Chat at its limit, Quick decisions near it, each with its mark.
+    // The first card's server (Bright Lynx): Chat at its limit, Titles and quick checks near it, each with its mark.
     expect(lines.some((l) => l.includes('AI USE'))).toBe(true);
     expect(laneLine(lines, 'Chat')).toMatch(/Chat\s+[█░]+ ✗ 100%/);
-    expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+ ! 80%/);
+    expect(laneLine(lines, 'Titles and quick checks')).toMatch(/Titles and quick checks\s+[█░]+ ! 80%/);
     expect(laneLine(lines, 'Web search')).toMatch(/Web search\s+[█░]+ 20%/);
-    expect(lines.join('\n')).not.toMatch(/Chat\d|decisions\d|SpeechNot/);
+    expect(lines.join('\n')).not.toMatch(/Chat\d|checks\d|SpeechNot/);
   }, 240_000);
 }
 
 // 160 rows: the servers' lanes stand far down the page.
-test('120x160: Wallet & usage: each lane name is whole on its line ("Quick decisions" never wraps)', async () => {
-  s = await renderPage({ page: 'billing', fx: 'bonus-claimed', path: '/billing?view=wallet', cols: 120, rows: 160 });
+test('120x160: Wallet & usage: each lane name is whole on its line ("Titles and quick checks" never wraps)', async () => {
+  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', cols: 120, rows: 160 });
   const lines = (await s.settle()).split('\n');
-  expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+\s+10%/);
-  expect(lines.some((l) => l.replace(/^.*│/, '').trim() === 'decisions')).toBe(false);
+  expect(laneLine(lines, 'Titles and quick checks')).toMatch(/Titles and quick checks\s+[█░]+\s+10%/);
+  expect(lines.some((l) => l.replace(/^.*│/, '').trim() === 'checks')).toBe(false);
 }, 240_000);

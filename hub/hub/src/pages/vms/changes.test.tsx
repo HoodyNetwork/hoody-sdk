@@ -3,6 +3,7 @@
 // the VM's state; a lost answer is held, never shown as done or refused, never sent again, and freed only by a read
 // that proves it or by Stop tracking; a refusal reads as a refusal; a question is bound to the VM that opened it.
 import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { heldChanges } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
 // fixtures.ts first: it imports fixtures.power and calls its states(), so it must start the cycle.
@@ -42,7 +43,7 @@ const listOf = async (state: string, vm: string) => {
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
 const rowState = async (table: HTMLElement, word: string) => waitFor(() => expect(within(table).getByText(word)).toBeInTheDocument(), WAIT);
 const openRowMenu = async (table: HTMLElement) => userEvent.click(within(table).getByRole('button', { name: 'Row actions' }));
-const dialogOf = async (title: string) => screen.findByRole('alertdialog', { name: title }, WAIT).catch(() => screen.findByRole('dialog', { name: title }, WAIT));
+const dialogOf = (title: string) => findDialog({ name: title }, WAIT);
 
 describe('the list: each row offers the action its state calls for', () => {
   it('stopped: Start. running: Shut down. paused: Resume. not created: Remove in menu. being created: nothing', async () => {

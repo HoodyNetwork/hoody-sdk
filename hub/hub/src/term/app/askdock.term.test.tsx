@@ -6,7 +6,7 @@
 // | 1 | From Schedules at 120 columns, Alt+J opens a pane on the right (the page stays drawn beside it) with the focus in its field; typed text lands there; Alt+J closes it and the focus is back on the same list row | 'pane: open, type, close' |
 // | 2 | In the pane, Esc goes back to the page (same row) and the pane stays open; a click in the pane takes the keys again; the text is kept | 'pane: Esc leaves, click enters' |
 // | 3 | Below 120 columns the dock is a full-screen sheet over the page; Esc closes it and the focus is back on the row; the page kept its state (its row) | 'sheet below 120' |
-// | 4 | The palette has "Open or close Agent" with Alt+J, and runs it; the ? sheet lists Alt+J for it (never Ctrl+J) | 'palette and sheet' |
+// | 4 | The palette has "Go to Agent, or back to the page" with Alt+J (found by "close agent" too), and runs it; the ? sheet lists Alt+J for it (never Ctrl+J) | 'palette and sheet' |
 // | 5 | The pane is resizable through the pane-width store (its rule: Home = narrowest, Enter = default) | 'pane width' |
 // | 6 | An open pane keeps the keys even when its panel has nothing to focus (a panel that failed to load): text typed on AI never reaches its chat list (the defect: entering emitted the page's focus store, read as a click on the page, so the pane gave the keys back) | 'keys stay in the dock' |
 // | 8 | With the keys in the pane, a click on the page row that already has the page's focus gives the keys back to the page (nothing moved, but the person asked for the page) | 'pane: a click on the focused page row leaves' |
@@ -197,8 +197,8 @@ test('palette and sheet', async () => {
   await open('/schedules');
   await key('k', { ctrl: true });
   let f = await typeText('close agent');
-  f = await until((x) => x.includes('Open or close Agent'));
-  expect(f).toMatch(/Open or close Agent.*Alt\+J/);
+  f = await until((x) => x.includes('Go to Agent, or back to the page'));
+  expect(f).toMatch(/Go to Agent, or back to the page.*Alt\+J/);
   await key('return');
   f = await until((x) => x.includes('DOCK-STAND-IN'));
   expect(f).toContain('DOCK-STAND-IN');
@@ -207,8 +207,8 @@ test('palette and sheet', async () => {
   // The ? sheet: Alt+J for Agent, no Ctrl+J anywhere.
   await key('escape');
   f = await key('?');
-  f = await until((x) => x.includes('Open or close Agent'));
-  expect(f).toMatch(/Alt\+J\s+Open or close Agent/);
+  f = await until((x) => x.includes('Go to Agent, or back to the page'));
+  expect(f).toMatch(/Alt\+J\s+Go to Agent, or back to the page/);
   expect(f).not.toContain('Ctrl+J');
 });
 

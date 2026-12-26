@@ -102,7 +102,7 @@
   font-variant-numeric: tabular-nums;
   line-height: var(--lh-box-offer);
   letter-spacing: var(--tracking-head);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal; /* "From $29.90" breaks between its words, a figure never */
 }
 
 /* Words in the price's place (no figure read yet): a title's size on the figure's own line, so the card keeps its height
@@ -660,6 +660,24 @@
   }
 
   .grid[data-cols] .marks:empty {
+    display: none;
+  }
+}
+
+/* Two on halves in a narrow place on a wide page (a list's column beside an open item): the grid's own box tells, not the
+   page. Under two cards of 252 px and their gap they stand one below the other, as on a phone. */
+@container plan-grid-box (width < 520px) {
+  .grid[data-cols=two] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid[data-cols=two] > .card,
+  .grid[data-cols=two] > .card > .inner {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grid[data-cols=two] .marks:empty {
     display: none;
   }
 }

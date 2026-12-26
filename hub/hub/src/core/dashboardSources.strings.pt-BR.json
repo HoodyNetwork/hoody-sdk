@@ -1,0 +1,19 @@
+{
+  "bot.waits": "Esperando você",
+  "program.running": "Em execução",
+  "program.starting": "Iniciando",
+  "program.stopping": "Parando",
+  "program.stopped": "Parado",
+  "program.fault": "Não funciona",
+  "program.unknown": "Estado desconhecido",
+  "computers.fine_one": "{{count}} computador, sem falhas",
+  "computers.fine_many": "{{count}} computadores, sem falhas",
+  "computers.fine_other": "{{count}} computadores, sem falhas",
+  "computers.fault_one": "{{count}} computador está com falha",
+  "computers.fault_many": "{{count}} computadores estão com falha",
+  "computers.fault_other": "{{count}} computadores estão com falha",
+  "bots.fine": "Nenhum Bot está esperando você",
+  "bots.waits_one": "{{count}} Bot está esperando você",
+  "bots.waits_many": "{{count}} Bots estão esperando você",
+  "bots.waits_other": "{{count}} Bots estão esperando você"
+}

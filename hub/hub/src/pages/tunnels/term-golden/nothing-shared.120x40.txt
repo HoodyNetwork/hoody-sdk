@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
- Computers             │  Publish an app from your device through atlas, or give atlas access to a
- Files                 │  service on your device. 1 session connected to atlas · tunnel program
- Bots                  │  running since 3 hours ago
+ Computers             │  1 session connected to atlas · tunnel program running since 3 hours ago
+ Files                 │
+ Bots                  │  / Search by address or…    Filters ▾     1 entry  [Sort by port (highest first)]  [↻ Refresh]
  Email               3 │
- Domains               │  / Search by address or…    Filters ▾     1 entry  [Sort by port (highest first)]  [↻ Refresh]
- Board                 │
- Demo                  │  ▾ Device at 203.0.113.x · 1 ● Connected
- Vault                 │  ▌     Connected, nothing shared                                                             ⋯
+ Domains               │  ▾ Device at 203.0.113.x · 1 ● Connected
+ Board                 │  ▌   ◷ Connected, nothing shared                                                             ⋯
+ Demo                  │
+ Vault                 │
                        │
 On atlas ▾             │
- Programs              │  Questions
- Schedules             │  ▸ What is a tunnel for?
- Scripts               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Logs                  │  ▸ Which port on the computer should I use?
-▌Tunnels               │  ▸ Which ports does the Hub warn about?
- Notes                 │  ▸ When do I tick the password box?
- AI    Waiting for you │  ▸ Why did my tunnel fail to open?
- VMs                   │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+▌Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
                        │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -146,7 +146,7 @@ export function OpenTop({ target, file, decodedText, onOpen }: { target: Target;
   const studio = studioUrlFor(target, file);
   const probes = useProbes({ computer: target, kind, enabled: exec && file.type === 'file' && !studio });
   // A database opens in SQLite Studio: no exec, no launcher, no probe. One the studio can't take keeps the programs.
-  if (studio) return <LinkButton variant="secondary" icon="database" href={studio} iconEnd="external">{t('ow.sqlite.open')}</LinkButton>;
+  if (studio) return <LinkButton variant="secondary" icon="kit-sqlite" href={studio} iconEnd="external">{t('ow.sqlite.open')}</LinkButton>;
   if (!exec || file.type !== 'file') return null;
   const top = topOf(probes, chosen);
   if (top === 'checking') return <Spinner label={t('ow.chooser.topChecking')} />;
@@ -431,7 +431,7 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
         {studio ? (
           <SubSection title={t('ow.sqlite.section')} state={{ kind: 'ready' }}>
             <div className={s.row}>
-              <LinkButton variant="secondary" icon="database" href={studio} iconEnd="external">{t('ow.sqlite.name')}</LinkButton>
+              <LinkButton variant="secondary" icon="kit-sqlite" href={studio} iconEnd="external">{t('ow.sqlite.name')}</LinkButton>
               <span className={s.note}>{t('ow.sqlite.note')}</span>
             </div>
           </SubSection>

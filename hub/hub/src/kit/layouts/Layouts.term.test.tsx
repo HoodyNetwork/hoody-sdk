@@ -37,8 +37,8 @@ test('Panel tones carry a mark (mono) and the notice sits after the body', async
 test('TablePage: the table fills; with questions the page scrolls as one document and the FAQ is drawn', async () => {
   const { frame } = await draw(() => <TablePage header={{ title: 'Keys' }} faq={{ items: [{ id: 'what', q: 'What is it?', a: 'A key.' }] }}><Text>table</Text></TablePage>, 60, 12);
   expect(frame).toContain('Keys');
-  expect(frame).toContain('Questions');
-  expect(frame).toContain('▸ What is it?');
+  expect(frame).toContain('▸ Questions  1');
+  expect(frame).not.toContain('What is it?');
 });
 
 test('TablePage: its table takes the first focus even with questions under it; ↓ moves the row cursor at once', async () => {
@@ -86,6 +86,29 @@ test('SettingsPage wide: a section menu beside the sections; j walks it and writ
   const f = await t!.settle();
   expect(f).toMatch(/▌Security/);
   expect((router.state.location.search as Record<string, string>).section).toBe('security');
+});
+
+const ASKED = { items: [{ id: 'what', q: 'What is it?', a: 'A key.' }] };
+test('SettingsPage: walking the menu onto Questions leaves them closed; Enter on the entry opens them', async () => {
+  const { router } = await draw(() => <SettingsPage header={{ title: 'Account' }} sections={SECTIONS.slice(0, 2)} faq={ASKED} />, 120, 30);
+  t!.mockInput.pressTab();
+  await t!.settle();
+  for (let i = 0; i < 2; i++) { t!.mockInput.pressKey('j'); await t!.settle(); await new Promise((r) => setTimeout(r, 20)); }
+  const walked = await t!.settle();
+  expect(walked).toMatch(/▌Questions/);
+  expect((router.state.location.search as Record<string, string>).section).toBe('faq');
+  expect(walked).toContain('▸ Questions  1');
+  t!.mockInput.pressEnter();
+  await t!.settle();
+  const opened = await t!.settle();
+  expect(opened).toContain('▾ Questions  1');
+  expect(opened).toContain('What is it?');
+});
+
+test('SettingsPage: a link with ?section=faq opens the questions', async () => {
+  await draw(() => <SettingsPage header={{ title: 'Account' }} sections={SECTIONS.slice(0, 2)} faq={ASKED} />, 120, 30, '/page?section=faq');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(await t!.settle()).toContain('▾ Questions  1');
 });
 
 test('SettingsPage narrow: the menu is a strip above the sections', async () => {

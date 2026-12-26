@@ -248,7 +248,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
           body={asked && question ? t('ask.body', { name: nameText }) : undefined}
           consequences={asked && question ? [
             ...(question.dep ? [t(`dep.${question.dep}` as 'dep.agent')] : []),
-            t(asked.act === 'restart' ? 'ask.restartFoot' : 'ask.foot'),
+            // This page runs through the daemon: once it is stopped, nothing can be started from here.
+            t(asked.act === 'restart' ? 'ask.restartFoot' : question.dep === 'daemon' ? 'ask.footDaemon' : 'ask.foot'),
           ] : []}
           consequenceIcons={question?.dep ? ['warn', 'programs'] : ['programs']}
           confirmIcon={asked?.act === 'restart' ? 'reload' : 'stop'}
@@ -270,8 +271,11 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
         {showMain ? (
         <>
         <AnatomySection id="glance" title={t('detail.glance')} headless={row.scope === 'temporary'}>
-          <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
-          {showStartup && row.can.boot ? <SettingRow fact label={t('fact.startup')}>{startup}</SettingRow> : null}
+          {/* Startup is one more line of the same list: no gap sets it apart. */}
+          <Stack gap={0}>
+            <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
+            {showStartup && row.can.boot ? <SettingRow fact label={t('fact.startup')}>{startup}</SettingRow> : null}
+          </Stack>
         </AnatomySection>
         <Ports
           key={row.key}

@@ -1,8 +1,9 @@
-import { Button, CountryFlag, CutFrame, Icon, Row, RowNote, Stack } from '@kit';
+import { CountryFlag, CutFrame, Icon, Row, RowNote, Stack } from '@kit';
 import { Rack } from '../concept/Rack';
 import s from '../concept/Showroom.module.css';
 import { money } from '../servers/logic';
 import { type BareBandProps, barePillars } from './BareBand.pure';
+import { BrowseMachines } from './BrowseMachines';
 import { EmailLine } from './PlanOffer';
 
 export type { BareBandProps } from './BareBand.pure';
@@ -34,7 +35,7 @@ export function BareBand({ t, open, facts, quiet, email }: BareBandProps) {
               <bdi className={s.amount}>{t('buy.perMonthShort', { price: money(facts.fromCents) })}</bdi>
             </div>
           )}
-          <Button variant={quiet ? 'secondary' : 'primary'} iconEnd="arrow-right" onPress={open}>{t('plans.browseMachines')}</Button>
+          <BrowseMachines t={t} open={open} quiet={quiet} />
         </Stack>
       </div>
       <div className={s.pillars}>

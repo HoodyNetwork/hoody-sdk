@@ -1,4 +1,4 @@
-// The light under the mouse on Home's picture (BandLight.tsx, bandLight.ts, bandLight.pure.ts): the right band for a
+// The light under the mouse on a page's picture (BandLight.tsx, bandLight.ts, bandLight.pure.ts): the right band for a
 // point, only on the bare background, only with a mouse and a look that has a lit picture, everything removed after use,
 // and text on the page still reads over a lit mark.
 import { readFileSync } from 'node:fs';

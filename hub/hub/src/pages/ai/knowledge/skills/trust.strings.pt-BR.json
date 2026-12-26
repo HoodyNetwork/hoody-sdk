@@ -1,4 +1,7 @@
 {
+  "run.title": "Comandos executados ao carregar",
+  "run.ifTrusted": "Se você marcar a skill como confiável, estes comandos serão executados neste computador, em seu nome, sempre que um agente a carregar.",
+  "run.now": "Estes comandos são executados neste computador, em seu nome, sempre que um agente carrega a skill.",
   "grant.open": "Revisar e confiar…",
   "grant.title": "Confiar em {{name}}?",
   "grant.confirm": "Confiar",
@@ -12,8 +15,8 @@
   "grant.tools": "Ferramentas solicitadas",
   "grant.model": "Modelo solicitado",
   "grant.changed": "Os arquivos mudaram após a instalação. A lista mostra o que está no computador agora, com as mudanças feitas desde a instalação.",
-  "grant.bindInstalled": "Marca como confiáveis os arquivos tal como foram instalados. Se os arquivos mudaram no computador desde então, o agente recusa e nenhum arquivo é marcado como confiável.",
-  "grant.bindNow": "Marca como confiáveis os arquivos que estiverem no computador no momento em que o agente aplicar a mudança, incluindo qualquer alteração feita depois que você abriu esta tela.",
+  "grant.bindInstalled": "Marca como confiáveis os arquivos tal como foram instalados. Se os arquivos mudaram no computador desde então, a alteração é recusada e nenhum arquivo é marcado como confiável.",
+  "grant.bindNow": "Marca como confiáveis os arquivos que estiverem no computador no momento em que a mudança for aplicada, incluindo qualquer alteração feita depois que você abriu esta tela.",
   "grant.moved": "A skill mudou enquanto esta tela estava aberta. Nada foi enviado. Revise a skill de novo.",
   "revoke.open": "Revogar confiança…",
   "revoke.title": "Revogar a confiança em {{name}}?",
@@ -26,7 +29,7 @@
   "held.revoke": "A revogação da confiança em {{name}} pode ter sido aplicada. Use Verificar de novo para ler a lista. Nada será reenviado.",
   "held.elsewhere": "Uma alteração de confiança em {{name}} enviada de outra página pode ter sido aplicada. Resolva a pendência nessa página.",
   "err.notFound": "O computador não tem registro de instalação desta skill, então não é possível definir a confiança. Nada mudou.",
-  "err.refusedGrant": "O agente recusou a alteração. Nada mudou. Se os arquivos mudaram no computador, revise a skill de novo.",
+  "err.refusedGrant": "A alteração foi recusada. Nada mudou. Se os arquivos mudaram no computador, revise a skill de novo.",
   "dismiss": "Parar de acompanhar",
   "dismissTitle": "Parar de acompanhar esta alteração?",
   "dismissBody": "O Hub para de verificar. A alteração ainda pode ter sido aplicada. A lista mostra o que está no computador."

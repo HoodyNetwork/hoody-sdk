@@ -191,6 +191,35 @@ describe('focus and rendering', () => {
     expect(document.activeElement).toHaveAttribute('data-spec', 'openai/o3');
   });
 
+  // mutant: any blur to nothing counted as "still in the list": the next change of the rows took the focus back.
+  it('after a press beside the list, a row that disappears pulls no focus into it', async () => {
+    const less = [GROUPS[0]!, { ...GROUPS[1]!, options: GROUPS[1]!.options.filter((o) => o.spec !== 'openai/gpt-5-mini') }];
+    const { rerender } = render(<Box />);
+    act(() => screen.getByRole('option', { name: /gpt-5-mini/ }).focus());
+    await userEvent.click(document.body);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<Box groups={less} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  // mutants: a neighbour takes the focus when the rows come from another answer, or when the option only moved to the
+  // list's other part. Moving the focus is then the caller's (ModelBrowser: the same model, else the heading).
+  it('another answer without the focused option: no neighbour takes the focus', () => {
+    const { rerender } = render(<Box read="loading" />);
+    act(() => screen.getByRole('option', { name: /gpt-5-mini/ }).focus());
+    rerender(<Box read="ok" groups={[GROUPS[0]!]} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('the focused option moves to the other part of the list: no neighbour takes the focus', () => {
+    const part = (id: string, groups: ListGroup[]) => <ModelListbox id={id} optionBase="lb" labelledBy="h" groups={groups} read="ok" onActivate={() => undefined} />;
+    const { rerender } = render(<>{part('lb', GROUPS)}{part('lb-more', MANY)}</>);
+    act(() => screen.getByRole('option', { name: /hoody-free/ }).focus());
+    rerender(<>{part('lb', [GROUPS[1]!])}{part('lb-more', [...MANY, GROUPS[0]!])}</>);
+    expect(screen.getByRole('option', { name: /hoody-free/ })).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('an arrow move re-renders at most two options', async () => {
     const seen: string[] = [];
     render(<Box groups={MANY} renderProbe={(spec) => seen.push(spec)} />);

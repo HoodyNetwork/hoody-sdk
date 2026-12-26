@@ -5,7 +5,7 @@
 // once and never resent: a lost answer is held under its lock until a fresh status read of the same computer and realm
 // shows it, or the person dismisses it.
 // The source id 'ai-github' is the held changes' sender name: it stays when the section moves under the /ai routes.
-import { coreSource, isRealmOrGlobal, useCurrentComputer, useRealms, useRunner, type HeldChange, type SourceTable, type Target } from '@core';
+import { coreSource, isRealmOrGlobal, onAuthPurge, useCurrentComputer, useRealms, useRunner, type HeldChange, type SourceTable, type Target } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAiRealm } from '../../aiRealm';
 import { activeProved, deviceOf, loginProved, logoutProved, statusOf, type AccountIdentity, type DeviceStart, type GhStatus, type LoginIdentity } from './logic';
@@ -275,6 +275,19 @@ function placeState(place: string): Place {
 function changed(): void { outVersion++; for (const f of outListeners) f(); }
 const subscribeOut = (f: () => void) => { outListeners.add(f); return () => { outListeners.delete(f); }; };
 const NO_KEYS: readonly string[] = [];
+// The Hub account signed out: which GitHub accounts it linked or logged out of is not the next one's to see, on a computer
+// both can open. A wait still out writes nothing here afterwards (`signOuts`, taken when it was sent); a log-out's answer
+// finds its attempt gone.
+let signOuts = 0;
+onAuthPurge(() => {
+  signOuts++;
+  late.clear();
+  logouts.clear();
+  codes.clear();
+  lateVersion++;
+  for (const f of lateListeners) f();
+  changed();
+});
 /** The log-outs of `at`: the keys marked logged out, and the steps of a log-out's life (see above). */
 export function useLogouts(at: GitHubAt) {
   useSyncExternalStore(subscribeOut, () => outVersion, () => outVersion);
@@ -365,12 +378,13 @@ export function useDeviceLogin(at: GitHubAt) {
     handle.current = device.handle;
     setShown(view);
     countWait(place, 1);
+    const sentIn = signOuts;
     try {
       const p = await loginRun({ ...at, device, activate, before });
       const name = ((p.data ?? {}) as { login?: string }).login ?? '';
       if (alive.current) {
         if (p.outcome === 'done') setLinked(name);
-      } else if (p.outcome === 'done' || p.outcome === 'failed') {
+      } else if (sentIn === signOuts && (p.outcome === 'done' || p.outcome === 'failed')) {
         setLate(place, { kind: p.outcome, code: p.code ?? '', login: name });
       }
     } finally {

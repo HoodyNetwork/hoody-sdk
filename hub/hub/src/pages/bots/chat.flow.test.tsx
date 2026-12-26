@@ -53,16 +53,21 @@ describe('waiting on the person, without a click', () => {
     expect(dots(tab)).toEqual([['telegram', 'still'], ['slack', 'still'], ['discord', 'still']]);
   });
 
-  it("each app's row names what waits, and Review opens the app's Chats on the asking group", async () => {
+  it("what waits is said in words, and Review opens the app's Chats on the asking group", async () => {
     await open('channelGroupAsks');
     const row = await screen.findByRole('row', { name: /Support chat/ });
-    // The Needs you cell names the first wait (the asking group, waitingOf order) and how many more; the row menu holds each.
-    const first = strings['apps.need.requested_one'].replace('{{count}}', '1');
-    expect(within(row).getByText(strings['apps.needsMore'].replace('{{first}}', first).replace('{{count}}', '1'))).toBeInTheDocument();
+    // The asking group has a row of its own over the apps; the app's row says its own wait, and its menu holds each fix.
+    const asks = document.querySelector<HTMLElement>('[data-app-asks="ch-tg"]')!;
+    const first = strings['flow.wait.requested_one'].replace('{{count}}', '1');
+    expect(within(asks).getByText(first)).toBeInTheDocument();
+    expect(asks).toHaveTextContent('Support chat');
+    expect(within(row).queryByText(first)).toBeNull();
+    expect(within(row).getByText(strings['flow.wait.privacy'])).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: strings['flow.wait.go.privacy'] })).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['flow.wait.go.privacy']}`) })).toHaveTextContent(strings['flow.wait.privacy']);
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['flow.wait.go.requested']}`) })).toHaveTextContent(first);
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(within(row).getByRole('button', { name: strings['flow.wait.go.requested'] }));
+    await userEvent.click(within(asks).getByRole('button', { name: strings['flow.wait.go.requested'] }));
     const d = await drawer();
     expect(within(d).getByRole('region', { name: strings['chan.rail.chats'] })).toBeInTheDocument();
     expect(within(d).getByText(strings['flow.chat.requestedLine'])).toBeInTheDocument();

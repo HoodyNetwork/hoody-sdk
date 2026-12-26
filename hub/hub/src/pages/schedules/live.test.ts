@@ -17,7 +17,9 @@ function world(over: Partial<Record<ReadName, () => Promise<unknown>>> = {}): Ca
     runs: () => ok({ runs: [{ run_id: 'r1', entry_id: ID, user: 'user', status: 'finished', started_at: '2026-10-23T00:00:00Z', exit_code: 0 }] }),
     execList: () => ok({ schedules: [{ scriptRel: 'a.ts', expression: '0 6 * * *' }] }),
     curlList: () => ok({ items: [{ id: ID, cron: '0 0 9 * * *', request: {} }, { id: 'bad' }] }),
-    loops: () => ok({ items: [{ id: 'loop_1', session_id: 's', interval_ms: 6e5, state: 'running' }], meta: { total: 1 } }),
+    curlSaved: () => ok({ entries: [] }),
+    loops: () => ok({ items: [{ id: 'loop_1',session_id: 's', interval_ms: 6e5, state: 'running' }], meta: { total: 1 } }),
+    once: () => fail(404),
   };
   return (name) => (over[name] ?? base[name])();
 }
@@ -46,11 +48,16 @@ describe('loadSchedules', () => {
     expect(r.exec.state).toBe('private');
     expect(r.cron.state).toBe('ok');
   });
-  it('reads the agent\'s restriction_unknown as signed out, any other loop failure as failed', async () => {
-    const out = await loadSchedules(world({ loops: () => Promise.reject({ status: 503, code: 'restriction_unknown' }) }), ver);
+  it('reads the agent\'s refusal by what it says of its sign-in, any other loop failure as failed', async () => {
+    const loops = async (e: object) => (await loadSchedules(world({ loops: () => Promise.reject(e) }), ver)).loop.state;
+    const out = await loadSchedules(world({ loops: () => Promise.reject({ status: 503, code: 'restriction_unknown', details: { cause: 'login_refused' } }) }), ver);
     expect(out.loop.state).toBe('signed_out');
     expect(out.loop.complete).toBe(false);
     expect(out.cron.state).toBe('ok');
+    expect(await loops({ status: 409, code: 'hoody_auth_expired' })).toBe('signed_out');
+    // An older agent names no cause: nobody knows. Hoody could not be asked: a failed read, which Check again may end.
+    expect(await loops({ status: 503, code: 'restriction_unknown' })).toBe('sign_in_unsure');
+    expect(await loops({ status: 503, code: 'restriction_unknown', details: { cause: 'platform_unavailable' } })).toBe('failed');
     expect((await loadSchedules(world({ loops: () => fail(503) }), ver)).loop.state).toBe('failed');
   });
   it('does not read curl or the agent without the overview', async () => {

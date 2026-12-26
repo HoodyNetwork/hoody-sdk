@@ -21,9 +21,11 @@ type Expiry = 'never' | 'days';
 interface Draft { content: string; type: string; strength: string; concepts: string; files: string; expiry: Expiry; days: string }
 const EMPTY: Draft = { content: '', type: 'fact', strength: '7', concepts: '', files: '', expiry: 'never', days: '' };
 
-/** The page's New memory: its header action (the button and its form) and its toolbar notice (a held save, found or
- *  not); `on` false reads nothing. `onOpen` opens a memory of this project by id (the saved one, or the one a read found). */
-export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen: (id: string) => void): { action: ReactNode; notice: ReactNode } {
+/** The page's New memory: `start` opens the form (the one button, in the header or in the empty list, is NewMemoryButton),
+ *  the form (kept in one place, so the button may move while it is open) and its toolbar notice (a held save, found or
+ *  not); `on` false reads nothing. `onOpen` opens a memory of this project by id (the saved one, or the one a read
+ *  found). */
+export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen: (id: string) => void): { start: () => void; form: ReactNode; notice: ReactNode } {
   const t = useStrings(strings);
   const runner = useCreate(at, project);
   // The project's newest memories (the list's first page, every type): their ids go with a save as `before`.
@@ -70,29 +72,30 @@ export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen:
   };
   const heldKey = runner.elsewhere ? 'create.heldElsewhere' : found !== null ? 'create.foundHeld' : createProvable(runner.held) ? 'create.held' : 'create.heldExpiry';
   const notice = pending ? <Held text={t(heldKey)} readOnly={runner.elsewhere !== null} onCheck={check} onDismiss={dismiss} onOpen={openFound} dismissBody={t('create.dismissBody')} /> : null;
-  const action = (
-    <>
-      <Button size="sm" variant="secondary" icon="plus" onPress={() => setOpen(true)}>{t('create.new')}</Button>
-      {open && (
-        <CreateDrawer
-          draft={draft}
-          onDraft={setDraft}
-          runner={runner}
-          listReady={list.isSuccess}
-          listError={list.error}
-          onRetryList={() => void list.refetch()}
-          held={pending}
-          heldKey={heldKey}
-          onOpenFound={openFound}
-          onDismiss={dismiss}
-          onSend={send}
-          onCheck={check}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
-  return { action, notice };
+  const form = open ? (
+    <CreateDrawer
+      draft={draft}
+      onDraft={setDraft}
+      runner={runner}
+      listReady={list.isSuccess}
+      listError={list.error}
+      onRetryList={() => void list.refetch()}
+      held={pending}
+      heldKey={heldKey}
+      onOpenFound={openFound}
+      onDismiss={dismiss}
+      onSend={send}
+      onCheck={check}
+      onClose={() => setOpen(false)}
+    />
+  ) : null;
+  return { start: () => setOpen(true), form, notice };
+}
+
+/** The button that opens the form, the same wherever it stands. */
+export function NewMemoryButton({ onPress }: { onPress: () => void }) {
+  const t = useStrings(strings);
+  return <Button size="sm" variant="secondary" icon="plus" onPress={onPress}>{t('create.new')}</Button>;
 }
 
 type Runner = ReturnType<typeof useCreate>;

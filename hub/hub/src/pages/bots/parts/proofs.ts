@@ -213,7 +213,7 @@ interface ViewFacts {
   sessionId: string | null;
   /** The worker policy of the view; null when the view carries none (an agent that does not report it proves nothing about it).
    *  `parallel`: helpers inside a task ('' / null = unset), absent when the view could not read it. */
-  workers: { backend: string; allowed: string[]; agent: string; model: string; parallel?: { mode: string; max: number | null } } | null;
+  workers: { backend: string; allowed: string[]; agent: string; model: string; parallel?: { mode: string; max: number | null }; follows?: boolean } | null;
   /** What the Bot's own conversation runs on (backend, delegated_model); null when the view carries none this Hub can read. */
   lead: { backend: string; delegatedModel: string; delegatedAgent?: 'antigravity' } | null;
 }
@@ -264,7 +264,7 @@ function workersFacts(w: unknown): ViewFacts['workers'] {
   const parallel = p && (p.mode === '' || p.mode === 'auto' || p.mode === 'off') && (p.max === null || (typeof p.max === 'number' && Number.isInteger(p.max) && p.max >= 0 && p.max <= 16))
     ? { mode: p.mode, max: p.max as number | null }
     : undefined;
-  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model, ...(parallel ? { parallel } : {}) };
+  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model, ...(parallel ? { parallel } : {}), ...(typeof w.follows === 'boolean' ? { follows: w.follows } : {}) };
 }
 
 /** The view of this Bot from reads[i]: its own id and uid must be the Bot's. An empty uid names no incarnation: no view. */
@@ -318,6 +318,8 @@ export interface KeyFacts {
   access?: 'chat' | 'full';
   /** Whether somebody chose that right; absent when the answer does not say it. */
   accessChosen?: boolean;
+  /** Whether the key can send files; absent when the answer does not say it. */
+  files?: boolean;
 }
 /** One Bot URL. A detached link has `botKey` and `botUid` ''. */
 export interface LinkFacts {
@@ -352,7 +354,7 @@ function keyFromRaw(k: unknown): KeyFacts | null {
   if (!(k.expires_at === null || typeof k.expires_at === 'string') || !(k.notes === null || typeof k.notes === 'string')) return null;
   // The agent omits holder_note when a key has none: absent and null are no note, but a value of any other type is a malformed key, never an empty note.
   if (k.holder_note !== undefined && k.holder_note !== null && typeof k.holder_note !== 'string') return null;
-  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: k.ipv4_allow, expiresAt: k.expires_at as string | null, notes: (k.notes as string | null) ?? '', holderNote: typeof k.holder_note === 'string' ? k.holder_note : '', rotatedAt: k.rotated_at as string | null, ...(k.access === 'chat' || k.access === 'full' ? { access: k.access } : {}), ...(typeof k.access_chosen === 'boolean' ? { accessChosen: k.access_chosen } : {}) };
+  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: k.ipv4_allow, expiresAt: k.expires_at as string | null, notes: (k.notes as string | null) ?? '', holderNote: typeof k.holder_note === 'string' ? k.holder_note : '', rotatedAt: k.rotated_at as string | null, ...(k.access === 'chat' || k.access === 'full' ? { access: k.access } : {}), ...(typeof k.access_chosen === 'boolean' ? { accessChosen: k.access_chosen } : {}), ...(typeof k.files === 'boolean' ? { files: k.files } : {}) };
 }
 
 function linkFromRaw(u: unknown): LinkFacts | null {
@@ -568,6 +570,8 @@ interface SettingsIdentity extends Rec {
   /** Helpers inside a task the save sent: the mode ('' = sent null, unset) and the limit ('unset' = sent null); absent or null: not sent. */
   parallelMode?: string | null;
   parallelMax?: number | 'unset' | null;
+  /** The save took every choice for the helpers away (worker_backend sent as null): they follow the Bot. Absent: not sent. */
+  workerFollow?: true | null;
 }
 const rulesKey = (lines: readonly string[]): string => digest(lines.map((l) => l.trim()).filter((l) => l !== '').join('\n'));
 
@@ -585,6 +589,7 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
   identity: (v) => {
     const patch = isObj(v.patch) ? v.patch : {};
     const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(patch, k) && patch[k] !== undefined;
+    const set = (k: string): boolean => has(k) && patch[k] !== null;
     return {
       ...idOf(v),
       revision: isCount(v.revision) ? v.revision : null,
@@ -597,10 +602,12 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       allowedComputers: has('allowed_computers') ? setKey(strs(patch.allowed_computers)) : null,
       allowedAgents: has('allowed_agents') ? setKey(strs(patch.allowed_agents)) : null,
       rules: Array.isArray(v.rules) ? rulesKey(strs(v.rules)) : null,
-      workerBackend: has('worker_backend') ? str(patch.worker_backend).trim() : null,
-      workerAllowed: has('allowed_worker_backends') ? setKey(strs(patch.allowed_worker_backends)) : null,
-      workerAgent: has('worker_delegated_agent') ? str(patch.worker_delegated_agent).trim() : null,
-      workerModel: has('worker_delegated_model') ? str(patch.worker_delegated_model).trim() : null,
+      // null is "nothing set": the view then shows what follows from the Bot, so it is proved by the follow flag, not by a value.
+      workerBackend: set('worker_backend') ? str(patch.worker_backend).trim() : null,
+      workerAllowed: set('allowed_worker_backends') ? setKey(strs(patch.allowed_worker_backends)) : null,
+      workerAgent: set('worker_delegated_agent') ? str(patch.worker_delegated_agent).trim() : null,
+      workerModel: set('worker_delegated_model') ? str(patch.worker_delegated_model).trim() : null,
+      ...(patch.worker_backend === null ? { workerFollow: true as const } : {}),
       leadBackend: has('backend') ? str(patch.backend).trim() : null,
       leadModel: has('delegated_model') ? str(patch.delegated_model).trim() : null,
       ...(has('delegated_agent') ? { leadAgent: str(patch.delegated_agent).trim() } : {}),
@@ -609,7 +616,7 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
     };
   },
   validate: (answers, i) => {
-    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel, i.leadAgent, i.parallelMode, i.parallelMax].some((x) => x !== null && x !== undefined);
+    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel, i.leadAgent, i.parallelMode, i.parallelMax, i.workerFollow].some((x) => x !== null && x !== undefined);
     return touched && typeof i.revision === 'number' ? pickView(answers, 0, i.botKey, i.uid) : null;
   },
   judge: (i, v) => {
@@ -626,12 +633,14 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
     // The worker policy is read back as the agent reports it (effective values). A view with none proves nothing about it.
     if ([i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel].some((x) => x !== null)) {
       const w = v.workers;
-      if (!w) return undefined;
+      // A choice was sent, and the view says that none is set: it did not hold, though the values may read the same.
+      if (!w || w.follows === true) return undefined;
       if (i.workerBackend !== null && w.backend !== i.workerBackend) return undefined;
       if (i.workerAllowed !== null && setKey(w.allowed) !== i.workerAllowed) return undefined;
       if (i.workerAgent !== null && w.agent !== i.workerAgent) return undefined;
       if (i.workerModel !== null && w.model !== i.workerModel) return undefined;
     }
+    if (i.workerFollow === true && v.workers?.follows !== true) return undefined;
     // Helpers inside a task: the pair as the view reads it ('' / null = unset). A view that could not read it proves nothing.
     const pMode = i.parallelMode ?? null;
     const pMax = i.parallelMax ?? null;
@@ -776,6 +785,8 @@ interface KeyFields {
   access?: string;
   /** The press kept the key's right as the owner's own choice. */
   chosen?: true;
+  /** Whether the press let the key send files; undefined when it sent nothing of it (not compared). */
+  files?: boolean;
 }
 /**
  * A key's name and notes are stored exactly as sent (the notes verbatim, the name case-insensitively unique per link).
@@ -788,12 +799,13 @@ const keyFields = (f: unknown, untouchedIsNone = false): KeyFields | null => {
   if (!isObj(f)) return null;
   // An edit sends only the fields the person changed (data.ts editKeyBody): one left out is neither sent nor compared.
   const left = (v: unknown) => v === undefined && !untouchedIsNone;
-  return { name: left(f.name) ? undefined : exactKey(f.name), allow: left(f.allowlist) ? undefined : allowKey(strs(f.allowlist)), expires: left(f.expiresAt) ? undefined : optStr(f.expiresAt), notes: left(f.notes) ? undefined : exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null, ...(typeof f.access === 'string' ? { access: f.access } : {}), ...(f.accessChosen === true ? { chosen: true as const } : {}) };
+  return { name: left(f.name) ? undefined : exactKey(f.name), allow: left(f.allowlist) ? undefined : allowKey(strs(f.allowlist)), expires: left(f.expiresAt) ? undefined : optStr(f.expiresAt), notes: left(f.notes) ? undefined : exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null, ...(typeof f.access === 'string' ? { access: f.access } : {}), ...(f.accessChosen === true ? { chosen: true as const } : {}), ...(typeof f.files === 'boolean' ? { files: f.files } : {}) };
 };
 const keyMatches = (k: KeyFacts, f: KeyFields): boolean => (f.name === undefined || exactKey(k.name) === f.name) && (f.allow === undefined || allowKey(k.allowlist) === f.allow) && (f.expires === undefined || sameTime(k.expiresAt, f.expires)) && (f.notes === undefined || exactKey(k.notes) === f.notes) && (f.holder === null || exactKey(k.holderNote ?? '') === f.holder)
   // A right that was already there proves nothing while the answer says that nobody has chosen it yet.
   && (f.access === undefined || (k.access === f.access && k.accessChosen !== false))
-  && (f.chosen === undefined || k.accessChosen === true);
+  && (f.chosen === undefined || k.accessChosen === true)
+  && (f.files === undefined || k.files === f.files);
 
 /**
  * Mint a key. A live key name is unique per link (case-insensitively), so a second mint of the same name could only be

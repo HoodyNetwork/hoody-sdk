@@ -2,6 +2,8 @@
   "struct.kitRestyle": {
     "pages/computers/parts/ComputerCard.tsx": 1,
     "pages/computers/parts/Bits.tsx": 2,
+    "pages/feed/parts/FeedCard.tsx": 2,
+    "pages/feed/parts/OwnCard.tsx": 1,
     "pages/home/parts/QuickActions.tsx": 1
   },
   "struct.globalReach": {
@@ -28,7 +30,6 @@
     "pages/billing/parts/Funds.tsx": 1,
     "pages/ai/agents/AgentsView.tsx": 1,
     "pages/ai/agents/Tools.tsx": 4,
-    "pages/ai/agents/Overview.tsx": 2,
     "pages/ai/folders/Repository.tsx": 1,
     "pages/scripts/parts/AgentSignIn.tsx": 1,
     "pages/scripts/parts/AiDrawer.tsx": 2,

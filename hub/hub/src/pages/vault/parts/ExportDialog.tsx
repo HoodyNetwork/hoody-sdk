@@ -4,7 +4,7 @@
 // close. The read values live only in the run; a file with entries left out waits for an explicit Save file, held in a
 // ref that a close or a new run drops. Nothing here logs or toasts a value; the page says the download started (the
 // browser may still be asked where to save it, or refuse), never that the file was saved.
-import { Band, ConfirmDialog, RadioGroup, SecretInput, Stack, useStrings } from '@kit';
+import { Band, ChoiceCards, ConfirmDialog, SecretInput, Stack, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
 import { exportFileName, runExport, saveExport, type ExportMode, type ExportProgress, type ExportRun } from '../exportVault';
@@ -185,8 +185,8 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
         onConfirm={press}
       >
         <Stack gap={3}>
-          <RadioGroup<ExportMode>
-            variant="cards"
+          {/* One card under the other: side by side their sentences break into five short lines. */}
+          <ChoiceCards<ExportMode>
             label={t('export.mode')}
             value={mode}
             isDisabled={busy || !!heldInfo}
@@ -197,8 +197,8 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
               setPwRefused(null);
             }}
             options={[
-              { value: 'encrypted', label: t('export.encrypted'), description: cryptoOk ? t('export.encryptedDesc') : t('export.noCrypto') },
-              { value: 'readable', label: t('export.readable'), description: t('export.readableDesc') },
+              { value: 'encrypted', name: t('export.encrypted'), line: cryptoOk ? t('export.encryptedDesc') : t('export.noCrypto') },
+              { value: 'readable', name: t('export.readable'), line: t('export.readableDesc') },
             ]}
           />
           {mode === 'encrypted' && cryptoOk && !heldInfo && (

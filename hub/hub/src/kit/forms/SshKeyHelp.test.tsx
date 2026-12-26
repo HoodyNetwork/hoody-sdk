@@ -3,10 +3,11 @@
 // the key file for the computer, since a computer refuses a key another computer already uses.
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { interpolate } from '../strings';
 import strings from './SshKeyHelp.strings.en.json';
-import { guessKeyOs, sshKeyCommands, SshKeyHelp } from './SshKeyHelp';
+import { guessKeyOs, sshKeyCommands, SshKeyFinish, SshKeyHelp } from './SshKeyHelp';
 import { Form } from './more';
 import type * as CoreMod from '@core';
 import * as real from './sshKey';
@@ -14,8 +15,9 @@ import type * as SshKeyMod from './sshKey';
 import { openSshPrivate, sshKeyFileName } from './sshKey';
 
 // A shell line is coloured in parts (CodeBlock lang="shell"): find it by the whole line's text, on the innermost element.
+// Two commands to paste together share one box: a line that is not its last ends with the line break.
 const shLine = (want: string | RegExp) => (_: string, el: Element | null) => {
-  const is = (t: string | null) => (typeof want === 'string' ? t === want : want.test(t ?? ''));
+  const is = (t: string | null) => (typeof want === 'string' ? (t ?? '').replace(/\n$/, '') === want : want.test(t ?? ''));
   return !!el && is(el.textContent) && ![...el.children].some((c) => is(c.textContent));
 };
 
@@ -43,21 +45,30 @@ vi.mock('./sshKey', async (orig) => {
 });
 
 // What each download got: the file name and its text, read at the moment of the download.
-const saved: Array<{ name: string; text: string }> = [];
+const saved: Array<{ name: string; text: string; type: string | undefined }> = [];
 vi.mock('@core', async (orig) => {
   const mod = await orig<typeof CoreMod>();
   return {
     ...mod,
-    save: (name: unknown, parts: unknown) => {
+    save: (name: unknown, parts: unknown, o?: { type?: string }) => {
       if (failSave) throw new Error('blocked');
       const bytes = (parts as Uint8Array[])[0] ?? new Uint8Array(0);
-      saved.push({ name: String(name), text: new TextDecoder().decode(bytes) });
+      saved.push({ name: String(name), text: new TextDecoder().decode(bytes), type: o?.type });
       return { ok: true, name: String(name), bytes: bytes.length };
     },
   };
 });
 
 const open = () => userEvent.click(screen.getByRole('button', { name: strings['sshhelp.title'] }));
+/** The other way, behind its own fold. */
+const openTerminal = () => userEvent.click(screen.getByRole('button', { name: strings['sshhelp.term.fold'] }));
+/** The open step: the one with a heading, which takes the focus. */
+const stepHeading = (key: 'sshhelp.step.file' | 'sshhelp.step.save' | 'sshhelp.step.finish') => screen.getByRole('heading', { name: new RegExp(strings[key]) });
+/** Make a key, then download it. */
+const makeAndDownload = async () => {
+  await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+  await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
+};
 const zero = (b: Uint8Array) => b.every((x) => x === 0);
 
 beforeEach(() => {
@@ -74,6 +85,7 @@ describe('kit SshKeyHelp: the terminal steps', () => {
   it('each system gets its own commands, all on a key file named for the computer', async () => {
     render(<SshKeyHelp computer="Atlas One" os="linux" />);
     await open();
+    await openTerminal();
     expect(screen.getByText(shLine('mkdir -p ~/.ssh'))).toBeInTheDocument();
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f ~/.ssh/hoody-atlas-one-ab12 -C hoody-atlas-one-ab12'))).toBeInTheDocument();
     expect(screen.getByText(shLine('cat ~/.ssh/hoody-atlas-one-ab12.pub'))).toBeInTheDocument();
@@ -85,12 +97,29 @@ describe('kit SshKeyHelp: the terminal steps', () => {
     expect(screen.getByText(shLine('New-Item -ItemType Directory -Force "$env:USERPROFILE\\.ssh" | Out-Null'))).toBeInTheDocument();
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f "$env:USERPROFILE\\.ssh\\hoody-atlas-one-ab12" -C hoody-atlas-one-ab12'))).toBeInTheDocument();
     expect(screen.getByText(shLine('Get-Content "$env:USERPROFILE\\.ssh\\hoody-atlas-one-ab12.pub" | Set-Clipboard'))).toBeInTheDocument();
-    expect(screen.getByText(strings['sshhelp.intro.windows'])).toBeInTheDocument();
+    expect(screen.getByText(strings['sshhelp.open.windows'])).toBeInTheDocument();
+    expect(screen.getByText(strings['sshhelp.note.openssh'])).toBeInTheDocument();
+  });
+
+  it('is folded behind its own line: making a key here is the one way that is open', async () => {
+    render(<SshKeyHelp computer="atlas" os="linux" />);
+    await open();
+    const fold = screen.getByRole('button', { name: strings['sshhelp.term.fold'] });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: strings['sshhelp.make.go'] })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Copy the command/ })).toBeNull();
+    await userEvent.click(fold);
+    // The system first, since the commands follow it; then make, copy and paste.
+    expect(screen.getByRole('radiogroup', { name: strings['sshhelp.os'] })).toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: strings['sshhelp.steps'] })).getAllByRole('listitem');
+    expect(steps.map((x) => x.getAttribute('data-step'))).toEqual(['term-make', 'term-copy', 'term-paste']);
   });
 
   it('each step\'s Copy button names the command, never "Copy Copy …"', async () => {
     render(<SshKeyHelp computer="Atlas One" host="atlas.n12.fixture.invalid" os="mac" />);
     await open();
+    await openTerminal();
     expect(screen.getByRole('button', { name: 'Copy the command: Copy the public key' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy the command: Make the key' })).toBeInTheDocument();
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
@@ -124,11 +153,15 @@ describe('kit SshKeyHelp: the terminal steps', () => {
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f ~/.ssh/hoody-key-ab12 -C hoody-key-ab12'))).toBeInTheDocument();
   });
 
-  it('says to keep the private half, and how to answer the passphrase and file-exists questions', async () => {
+  it('each warning stands at its step: the passphrase and file-exists questions at Make, which half to paste at Copy', async () => {
     render(<SshKeyHelp computer="atlas" os="linux" />);
     await open();
-    expect(screen.getByText(interpolate(strings['sshhelp.private'], { file: 'hoody-atlas-ab12' }))).toBeInTheDocument();
-    expect(screen.getByText(strings['sshhelp.passphrase'])).toBeInTheDocument();
+    await openTerminal();
+    const step = (id: string) => within(document.querySelector<HTMLElement>(`[data-step="${id}"]`) as HTMLElement);
+    expect(step('term-make').getByText(strings['sshhelp.note.folder'])).toBeInTheDocument();
+    expect(step('term-make').getByText(strings['sshhelp.note.passphrase'])).toBeInTheDocument();
+    expect(step('term-make').getByText(strings['sshhelp.note.exists'])).toBeInTheDocument();
+    expect(step('term-copy').getByText(interpolate(strings['sshhelp.note.pub'], { file: 'hoody-atlas-ab12' }))).toBeInTheDocument();
   });
 
   it('guesses the system from the browser, Linux when unknown; file names keep letters, digits and dashes', () => {
@@ -160,32 +193,33 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     await userEvent.click(dl);
     expect(saved).toHaveLength(1);
     expect(saved[0]?.name).toBe('hoody-atlas-ab12');
+    // Not left to the browser to guess: Chrome reads an untyped key file as text and saves it as hoody-atlas-ab12.txt.
+    expect(saved[0]?.type).toBe('application/octet-stream');
     expect(saved[0]?.text).toMatch(/^-----BEGIN OPENSSH PRIVATE(?:) KEY-----\n[A-Za-z0-9+/=\n]+\n-----END OPENSSH PRIVATE KEY-----\n$/);
     expect(zero(handed[0] as Uint8Array)).toBe(true);
     expect(screen.queryByRole('button', { name: strings['sshhelp.made.download'] })).toBeNull();
     expect(screen.getByText(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-ab12$/)).toBeInTheDocument();
-    expect(screen.getByText(shLine('mv -n ~/Downloads/"hoody-atlas-ab12" ~/.ssh/hoody-atlas-ab12 && chmod 600 ~/.ssh/hoody-atlas-ab12'))).toBeInTheDocument();
     expect(screen.getByText(interpolate(strings['sshhelp.saved.body'], { file: 'hoody-atlas-ab12' }))).toBeInTheDocument();
+    expect(screen.getByText(shLine('mv -n ~/Downloads/"hoody-atlas-ab12" ~/.ssh/hoody-atlas-ab12 && chmod 600 ~/.ssh/hoody-atlas-ab12'))).toBeInTheDocument();
     // The private key's text is nowhere on the page.
     expect(document.body.textContent ?? '').not.toContain('PRIVATE KEY');
   });
 
-  it('"Use this key" fills the form with the public line only', async () => {
-    const got: string[] = [];
-    render(<SshKeyHelp computer="atlas" os="linux" onKey={(k) => { got.push(k); }} />);
+  it('the download puts the public line, and only that, into the form\'s field; nothing goes there before it', async () => {
+    const got: Array<[string, string]> = [];
+    render(<SshKeyHelp computer="atlas" os="linux" onKey={(k, file) => { got.push([k, file]); }} />);
     await open();
     await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
-    expect(screen.queryByRole('button', { name: strings['sshhelp.saved.use'] })).toBeNull();
-    await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
-    // The live region is there, empty, before the press, so the confirmation is announced.
-    const before = screen.getAllByRole('status');
-    expect(screen.queryByText(strings['sshhelp.saved.used'])).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.use'] }));
+    const dl = await screen.findByRole('button', { name: strings['sshhelp.made.download'] });
+    expect(got).toHaveLength(0);
+    await userEvent.click(dl);
     expect(got).toHaveLength(1);
-    expect(got[0]).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-ab12$/);
-    const live = screen.getByText(strings['sshhelp.saved.used']).closest('[role="status"]');
-    expect(live).not.toBeNull();
-    expect(before).toContain(live);
+    expect(got[0]?.[0]).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-atlas-ab12$/);
+    expect(got[0]?.[1]).toBe('hoody-atlas-ab12');
+    expect(screen.getByText(strings['sshhelp.saved.used'])).toBeInTheDocument();
+    // Nothing left to press or to copy for it.
+    expect(screen.queryByRole('button', { name: strings['sshhelp.saved.use'] })).toBeNull();
+    expect(screen.queryByText(strings['sshhelp.saved.public'])).toBeNull();
   });
 
   it('"Use this key" is shown off, not hidden, while the field it fills is locked (isDisabled)', async () => {
@@ -200,78 +234,141 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     expect(got).toHaveLength(0);
   });
 
-  // Once the key is taken, "How do I get a key?" folds away; opened again it still holds everything. Only a
-  // taken key folds it: a use the host refused, or whose outcome is not known, keeps it open.
-  describe('after "Use this key"', () => {
+  // One step is open at a time; the button that was pressed goes with its step, so the focus goes to the next one.
+  it('goes step by step: each press closes its step, opens the next and takes the focus there', async () => {
+    render(<SshKeyHelp computer="atlas" os="linux" finishesAfterSave onKey={() => true} />);
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+    const dl = await screen.findByRole('button', { name: strings['sshhelp.made.download'] });
+    expect(document.activeElement).toBe(stepHeading('sshhelp.step.file'));
+    const state = (id: string) => document.querySelector(`[data-step="${id}"]`)?.getAttribute('data-state');
+    expect([state('file'), state('save')]).toEqual(['now', 'later']);
+    // What must be known before the press stands at the press.
+    expect(screen.getByText(strings['sshhelp.step.file.why'])).toBeInTheDocument();
+    // The other way is gone while a key made here is on its way.
+    expect(screen.queryByRole('button', { name: strings['sshhelp.term.fold'] })).toBeNull();
+    await userEvent.click(dl);
+    expect(document.activeElement).toBe(stepHeading('sshhelp.step.save'));
+    expect([state('file'), state('save')]).toEqual(['done', 'now']);
+  });
+
+  it('a slow key that is ready leaves the focus where the person moved to', async () => {
+    let release = () => {};
+    gate = new Promise<void>((r) => (release = r));
+    render(
+      <>
+        <SshKeyHelp computer="atlas" os="linux" onKey={() => true} />
+        <input aria-label="elsewhere" />
+      </>,
+    );
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+    const elsewhere = screen.getByRole('textbox', { name: 'elsewhere' });
+    await userEvent.click(elsewhere);
+    await act(async () => { release(); });
+    expect(await screen.findByRole('button', { name: strings['sshhelp.made.download'] })).toBeInTheDocument();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('Discard brings the other way back and gives the focus to Make a key', async () => {
+    render(<SshKeyHelp computer="atlas" os="linux" />);
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.discard'] }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
+    expect(screen.getByRole('button', { name: strings['sshhelp.term.fold'] })).toBeInTheDocument();
+  });
+
+  // The order of the last step is the order of the person's hands: a form that shows the commands itself after its save
+  // has only "press Save" here; a form that closes on save has the commands here, under the line that says it closes.
+  it('the last step says to press the form\'s own save button, by its words; commands wait for the save', async () => {
+    const connect = shLine('ssh -i ~/.ssh/hoody-atlas-ab12 -o IdentitiesOnly=yes atlas.n12.fixture.invalid');
+    const first = render(<SshKeyHelp computer="atlas" host="atlas.n12.fixture.invalid" os="linux" saveLabel="Replace key" finishesAfterSave onKey={() => true} />);
+    await open();
+    await makeAndDownload();
+    expect(screen.getByText(interpolate(strings['sshhelp.save.press'], { button: 'Replace key' }))).toBeInTheDocument();
+    expect(screen.queryByText(connect)).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    first.unmount();
+    render(<SshKeyHelp computer="atlas" host="atlas.n12.fixture.invalid" os="linux" saveLabel="Get computer" onKey={() => true} />);
+    await open();
+    await makeAndDownload();
+    const closes = screen.getByText(interpolate(strings['sshhelp.save.closes'], { button: 'Get computer' }));
+    expect(closes.compareDocumentPosition(screen.getByText(connect)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // The field and the help say the same thing: what the field no longer holds is offered again, never said to be there.
+  describe('the key and the form\'s field', () => {
+    const title = () => screen.getByRole('button', { name: strings['sshhelp.title'] });
+    const Host = ({ busy = false }: { busy?: boolean }) => {
+      const [text, setText] = useState('');
+      return (
+        <>
+          <textarea aria-label="field" value={text} onChange={(e) => setText(e.target.value)} />
+          <SshKeyHelp computer="atlas" os="linux" value={text} saveLabel="Save key" finishesAfterSave isDisabled={busy} onKey={setText} />
+        </>
+      );
+    };
+    const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'field' });
     const toSaved = async () => {
       await open();
-      await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
-      await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
+      await makeAndDownload();
     };
-    const title = () => screen.getByRole('button', { name: strings['sshhelp.title'] });
-    const use = () => screen.getByRole('button', { name: strings['sshhelp.saved.use'] });
 
-    it('a taken key folds the help away, focus goes to its title, and opening it again shows the same key and steps', async () => {
-      render(<SshKeyHelp computer="atlas" os="linux" onKey={() => true} />);
+    it('cleared by hand: "not in use yet" and "Use this key" bring the same key back, focus on the step', async () => {
+      render(<Host />);
       await toSaved();
-      const line = screen.getByText(/^ssh-ed25519 /).textContent;
-      await userEvent.click(use());
-      await vi.waitFor(() => expect(title()).toHaveAttribute('aria-expanded', 'false'));
-      expect(document.activeElement).toBe(title());
-      await userEvent.click(title());
-      expect(title()).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByText(/^ssh-ed25519 /).textContent).toBe(line);
-      expect(screen.getByText(shLine('mv -n ~/Downloads/"hoody-atlas-ab12" ~/.ssh/hoody-atlas-ab12 && chmod 600 ~/.ssh/hoody-atlas-ab12'))).toBeInTheDocument();
+      const line = field().value;
+      expect(line).toMatch(/^ssh-ed25519 /);
+      await userEvent.clear(field());
+      expect(screen.queryByText(strings['sshhelp.saved.used'])).toBeNull();
+      expect(screen.getByText(interpolate(strings['sshhelp.saved.notYetOn'], { computer: 'atlas' }))).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: strings['sshhelp.saved.public'] })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.use'] }));
+      expect(field().value).toBe(line);
       expect(screen.getByText(strings['sshhelp.saved.used'])).toBeInTheDocument();
+      expect(document.activeElement).toBe(stepHeading('sshhelp.step.save'));
     });
 
-    it('a key the host takes later (a send that answers done) folds it then', async () => {
-      let done!: (v: boolean) => void;
-      render(<SshKeyHelp computer="atlas" os="linux" useSets onKey={() => new Promise<boolean>((r) => { done = r; })} />);
+    it('"Didn\'t get the file?" empties the field at once and makes another key, which fills it again', async () => {
+      tags.push('term', 'one1', 'two2');
+      render(<Host />);
       await toSaved();
-      await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.useSet'] }));
-      expect(title()).toHaveAttribute('aria-expanded', 'true');
-      await act(async () => { done(true); });
-      await vi.waitFor(() => expect(title()).toHaveAttribute('aria-expanded', 'false'));
-    });
-
-    it('a late answer folds it but leaves focus where the person moved to', async () => {
-      let done!: (v: boolean) => void;
-      render(
-        <>
-          <SshKeyHelp computer="atlas" os="linux" useSets onKey={() => new Promise<boolean>((r) => { done = r; })} />
-          <input aria-label="elsewhere" />
-        </>,
-      );
-      await toSaved();
-      await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.useSet'] }));
-      const elsewhere = screen.getByRole('textbox', { name: 'elsewhere' });
-      await userEvent.click(elsewhere);
-      await act(async () => { done(true); });
-      await vi.waitFor(() => expect(title()).toHaveAttribute('aria-expanded', 'false'));
-      expect(document.activeElement).toBe(elsewhere);
-    });
-
-    it('a refused use, an unknown outcome, or a form that says nothing keeps it open', async () => {
-      for (const onKey of [() => false, () => Promise.resolve(false), () => Promise.reject(new Error('lost')), () => undefined]) {
-        const { unmount } = render(<SshKeyHelp computer="atlas" os="linux" onKey={onKey} />);
-        await toSaved();
-        await userEvent.click(use());
-        await act(async () => { await Promise.resolve(); });
-        expect(title()).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByText(/^ssh-ed25519 /)).toBeInTheDocument();
-        unmount();
-      }
-    });
-
-    it('an answer that lands after the key was made again folds nothing', async () => {
-      let done!: (v: boolean) => void;
-      render(<SshKeyHelp computer="atlas" os="linux" onKey={() => new Promise<boolean>((r) => { done = r; })} />);
-      await toSaved();
-      await userEvent.click(use());
+      expect(field().value).toMatch(/hoody-atlas-one1$/);
       await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.again'] }));
-      await act(async () => { done(true); });
+      expect(field().value).toBe('');
+      await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
+      expect(field().value).toMatch(/hoody-atlas-two2$/);
       expect(title()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('"Didn\'t get the file?" leaves another text in the field alone', async () => {
+      render(<Host />);
+      await toSaved();
+      await userEvent.clear(field());
+      await userEvent.type(field(), 'my own key');
+      await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.again'] }));
+      expect(field().value).toBe('my own key');
+    });
+
+    it('a field that refuses the key keeps it here, to use again or to copy', async () => {
+      render(<SshKeyHelp computer="atlas" os="linux" finishesAfterSave onKey={() => false} />);
+      await toSaved();
+      expect(screen.queryByText(strings['sshhelp.saved.used'])).toBeNull();
+      expect(screen.getByRole('button', { name: strings['sshhelp.saved.use'] })).toBeEnabled();
+      expect(screen.getByText(/^ssh-ed25519 /)).toBeInTheDocument();
+    });
+
+    it('once the key was sent, neither "press Save" nor "nothing was sent" is said again', async () => {
+      let line = '';
+      const { rerender } = render(<SshKeyHelp computer="atlas" os="linux" saveLabel="Save key" finishesAfterSave sentKeys={[]} onKey={(k) => { line = k; }} />);
+      await toSaved();
+      const press = interpolate(strings['sshhelp.save.press'], { button: 'Save key' });
+      expect(screen.getByText(press)).toBeInTheDocument();
+      rerender(<SshKeyHelp computer="atlas" os="linux" saveLabel="Save key" finishesAfterSave sentKeys={[line]} onKey={() => {}} />);
+      expect(screen.queryByText(press)).toBeNull();
+      rerender(<SshKeyHelp computer="atlas" os="linux" saveLabel="Save key" finishesAfterSave sentKeys={[line]} value="" onKey={() => {}} />);
+      expect(screen.queryByText(interpolate(strings['sshhelp.saved.notYetOn'], { computer: 'atlas' }))).toBeNull();
     });
   });
 
@@ -327,6 +424,10 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
     expect(await screen.findByText(strings['sshhelp.make.unsupported'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['sshhelp.made.download'] })).toBeNull();
+    // It opens by itself, and the focus is on it.
+    const fold = screen.getByRole('button', { name: strings['sshhelp.term.fold'] });
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(fold);
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f ~/.ssh/hoody-atlas-ab12 -C hoody-atlas-ab12'))).toBeInTheDocument();
   });
 });
@@ -376,26 +477,43 @@ describe('kit sshKey: OpenSSH formats', () => {
   });
 });
 
-// "Use this key" fills the form, so it waits while the enclosing Form is locked. Making
-// another key sends nothing to the form and stays live.
+// The help fills the form's field, so it leaves the field alone while the enclosing Form is locked: "Use this key" is
+// there then, and waits. Making another key sends nothing to the form and stays live.
 describe('kit SshKeyHelp: inside a locked Form', () => {
-  it('"Use this key" is disabled and the form gets no key; Make another stays live', async () => {
+  it('the form gets no key; "Use this key" is off until the lock goes, Make another stays live', async () => {
     const got: string[] = [];
     const Host = ({ locked }: { locked: boolean }) => (
       <Form locked={locked} onSubmit={() => undefined}>
         <SshKeyHelp computer="atlas" os="linux" onKey={(k) => { got.push(k); }} />
       </Form>
     );
-    const { rerender } = render(<Host locked={false} />);
+    const { rerender } = render(<Host locked />);
     await open();
-    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
+    await makeAndDownload();
     const use = screen.getByRole('button', { name: strings['sshhelp.saved.use'] });
-    expect(use).toBeEnabled();
-    rerender(<Host locked />);
     expect(use).toBeDisabled();
     await userEvent.click(use);
     expect(got).toEqual([]);
     expect(screen.getByRole('button', { name: strings['sshhelp.saved.again'] })).toBeEnabled();
+    rerender(<Host locked={false} />);
+    expect(use).toBeEnabled();
+    await userEvent.click(use);
+    expect(got).toHaveLength(1);
+    // Locked again (the save is out): a new key does not take the sent one out of the field.
+    rerender(<Host locked />);
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.again'] }));
+    expect(got).toHaveLength(1);
+  });
+});
+
+describe('kit SshKeyFinish', () => {
+  it('named for the computer, it starts with "now uses the key", which takes the focus; without, it takes none', () => {
+    const { unmount } = render(<SshKeyFinish file="hoody-atlas-ab12" host="atlas.n12.fixture.invalid" os="linux" savedOn="atlas" />);
+    expect(screen.getByText(interpolate(strings['sshhelp.done'], { computer: 'atlas' })).closest('p')).toHaveFocus();
+    expect(screen.getByText(shLine('ssh -i ~/.ssh/hoody-atlas-ab12 -o IdentitiesOnly=yes atlas.n12.fixture.invalid'))).toBeInTheDocument();
+    unmount();
+    render(<SshKeyFinish file="hoody-atlas-ab12" os="linux" />);
+    expect(document.body).toHaveFocus();
+    expect(screen.getByText(strings['sshhelp.connectLater'])).toBeInTheDocument();
   });
 });

@@ -1,0 +1,6 @@
+{
+  "what": "Bot, konuşmayı sürdürdüğünüz biridir. Ajan ise yardımcılarının üstlendiği bir roldür.",
+  "see": "Ajanları görün",
+  "model": "Yardımcılar için seçilen model, ajanın kendi modelinden önce gelir.",
+  "default": "Bot'unuzdan başka birini istemezseniz yardımcı varsayılan ajan olarak çalışır."
+}

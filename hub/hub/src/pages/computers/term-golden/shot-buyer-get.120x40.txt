@@ -2,10 +2,10 @@
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ The Free plan isn’t available for your account or region right now. Paid plans are available.
- Email                 │ [View shared plans]  Bare metal  Add funds
- Domains               │ Adding funds tops up your wallet. Choose a server separately.
- Board                 │
+ Bots                  │ · Get a server to start your first computer
+ Email                 │   The Free plan isn’t available for your account
+ Domains               │   or region right now.
+ Board                 │    Get a server
  Demo                  │
  Vault                 │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Page shortcuts paused

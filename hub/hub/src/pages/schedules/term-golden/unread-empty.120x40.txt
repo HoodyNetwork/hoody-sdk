@@ -7,7 +7,7 @@
  Domains               │  · No schedules found
  Board                 │    Some sources couldn't be read, so schedules may
  Demo                  │    be missing here.
- Vault                 │     New schedule
+ Vault                 │     + New schedule
                        │
 On atlas ▾             │
  Programs              │

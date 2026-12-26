@@ -12,7 +12,8 @@ import { focusGate, GateCard } from './parts/GateCard';
 import S from './strings.en.json';
 
 type Vars = { approve: boolean; reason?: string; answer?: string };
-const gate = (type: Gate['type'], summary = 'Run the release step'): Gate => ({ id: 'g1', generation: 1, type, summary, tool: null, advanced: null });
+/** Without a summary of its own an approval has its whole text, which can be allowed; one line alone never can (gate.whole.test.tsx). */
+const gate = (type: Gate['type'], summary?: string): Gate => ({ id: 'g1', generation: 1, type, summary: summary ?? 'Run the release step', tool: null, advanced: null, ...(type === 'confirm' && summary === undefined ? { text: 'Run the release step' } : {}) });
 const bot = (g: Gate) => ({ gate: g }) as unknown as BotView;
 function change(over: Partial<Change<{ replayed: boolean }, Vars>> = {}) {
   const run = vi.fn(async (_v: Vars) => ({ outcome: 'done' as const }));
@@ -28,8 +29,10 @@ describe('the Bot gate card (kit GateCard)', () => {
     const buttons = screen.getAllByRole('button').map((b) => b.textContent ?? '');
     const once = buttons.findIndex((b) => b.includes(K['agent.allowOnce']));
     const deny = buttons.findIndex((b) => b.includes(K['agent.deny']));
-    expect(once).toBe(0);
-    expect(deny).toBeGreaterThan(once);
+    // Before it only what belongs to the command (its Copy).
+    expect(once).toBeGreaterThan(-1);
+    expect(buttons.slice(0, once).length).toBeLessThanOrEqual(1);
+    expect(deny).toBe(once + 1);
     expect(screen.getByRole('button', { name: K['agent.addReason'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(K['agent.allowSession']) })).toBeNull();
     expect(screen.getByText(S['allow.gateWhy'])).toBeInTheDocument();
@@ -118,9 +121,21 @@ describe('the Bot gate card (kit GateCard)', () => {
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }));
     rerender(<GateCard bot={bot(gate('confirm'))} change={{ ...c, outcome: 'done' } as typeof c} />);
     expect(screen.getByText(K['agent.d.once'])).toBeInTheDocument();
+    expect(screen.getByText(S['gate.next.once'])).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     rerender(<GateCard bot={bot(gate('confirm'))} change={{ ...c, outcome: 'failed', code: 'gate_already_resolved', idem: 'r1', details: { request_id: 'r2' } } as typeof c} />);
     expect(screen.getByText(K['agent.d.elsewhere'])).toBeInTheDocument();
+    // What the other decision was is not known here, so nothing is said of what the Bot does.
+    expect(screen.queryByText(S['gate.next.once'])).toBeNull();
+  });
+
+  it('a denial says that the Bot does not run it and is told so', async () => {
+    const c = change();
+    const { rerender } = render(<GateCard bot={bot(gate('confirm'))} change={c} />);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${K['agent.deny']}`) }));
+    rerender(<GateCard bot={bot(gate('confirm'))} change={{ ...c, outcome: 'done' } as typeof c} />);
+    expect(screen.getByText(K['agent.d.deny'])).toBeInTheDocument();
+    expect(screen.getByText(S['gate.next.deny'])).toBeInTheDocument();
   });
 
   it('a definite refusal says it did not go through and the card can decide again', async () => {
@@ -210,9 +225,12 @@ describe('where the page puts the keyboard (focusGate)', () => {
   const link = 'See [the plan](https://example.com/plan) first.';
   it('an approval: the card itself, never the link or a button; typed words send nothing, y on a button does', async () => {
     const c = change();
-    const { container } = render(<GateCard bot={bot(gate('confirm', link))} change={c} />);
+    const { container, rerender } = render(<GateCard bot={bot(gate('confirm', link))} change={c} />);
     expect(screen.getByRole('link', { name: 'the plan' })).toBeInTheDocument();
     focusGate(container as HTMLElement);
+    expect(screen.getByRole('region', { name: K['agent.needsApproval'] })).toHaveFocus();
+    // Its whole call has come: the card can be allowed, and the keyboard is where it was.
+    rerender(<GateCard bot={bot(gate('confirm', link))} change={c} whole={{ read: { k: 'text', text: 'npm run release' }, again: () => undefined }} />);
     expect(screen.getByRole('region', { name: K['agent.needsApproval'] })).toHaveFocus();
     await userEvent.keyboard('yes, but not now{Enter}');
     expect(c.run).not.toHaveBeenCalled();
@@ -252,6 +270,7 @@ describe('the Bots gate adapter', () => {
     expect(gateShowOf('decided', 'answer', false)).toEqual({ k: 'decided', kind: 'answered' });
     expect(gateShowOf('elsewhere', 'once', true)).toEqual({ k: 'decided', kind: 'once' });
     expect(gateShowOf('elsewhere', 'once', false)).toEqual({ k: 'decided', kind: 'elsewhere' });
+    expect(gateShowOf('notUsed', 'answer', false)).toEqual({ k: 'decided', kind: 'notUsed' });
     expect(gateShowOf('idle', null, false)).toEqual({ k: 'open', sending: false, failed: false });
   });
 });

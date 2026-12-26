@@ -10,22 +10,22 @@
 // whose check was refused shows "Not checked yet" until Try again. With no ending on sale a name typed alone is not sent
 // at all: the full names typed with it are checked, and the page says why.
 import {
-  Band, Button, CardEdge, CardScope, CellLines, DataTable, DetailPage, Form, Icon, Lead, PageLinkTo, Row, RowNote, SegmentedControl, Stack, StatusLine, StatusPill, SubSection, TextField, createColumnHelper, focusSection, formatDate, statusPillMetrics, useCardCut, useDataView, useDrawerParam, useGo, useLiveLocation, usePathname, useSearchParam, useStrings, type ViewFilter,
+  artDomain, Band, Button, CardEdge, CardScope, CellLines, DataTable, DetailPage, Drawing, Form, Icon, Lead, PageLinkTo, Row, RowNote, SegmentedControl, Stack, StatusLine, StatusPill, SubSection, TextField, createColumnHelper, focusSection, formatDate, statusPillMetrics, useCardCut, useContainerNarrow, useDataView, useDrawerParam, useGo, useLiveLocation, usePathname, useSearchParam, useStrings, type ViewFilter,
 } from '@kit';
 import { hostEnv } from '@core';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { runCursor, useCheckRun, useTlds, useWrite, type BuyVars, type CheckRun } from '../data';
+import { runCursor, useCheckRun, useLimits, useTlds, useWrite, type BuyVars, type CheckRun } from '../data';
 import {
   CHECK_MAX, FIND_BATCH, QUOTABLE, cheapestEndings, findQueue, isChecked, firstBatches, firstYearCents, isBareName, liveOffers, lowestFirstYear, namesOf, nextOfferEnd, popularEndings, priceWords, rankByFirstYear, renewJumps, tldFor, turnsAnswered,
   type CheckResult, type EndingMode, type FindQueue, type Tld,
 } from '../logic';
 import strings from '../strings.en.json';
 import { links } from '../links';
-import { Amount, Globe, LowestPrice, Name, POPULAR, RenewalNote } from './Collection';
-import { Orbit } from './Orbit';
+import { Amount, LowestPrice, Name, POPULAR, RenewalNote } from './Collection';
 import s from './Domains.module.css';
 import { CheckoutDrawer } from './Checkout';
 import { CHECK_TONE, heldFor, refusalText, useViews, type T } from './common';
+import { moneyHere } from './money';
 
 /** One row of the results: a name's answer, or a name still being checked (`pending`), in its place in the search. */
 interface FindRow extends CheckResult {
@@ -114,7 +114,7 @@ function EndingCard({ card: { ending, first, then, offer }, lowest = false }: { 
       <CardScope>
         <Stack gap={2}>
           <Row gap={1} wrap justify="between">
-            <Lead>{ending}</Lead>
+            <Lead><bdi>{ending}</bdi></Lead>
             {lowest && <LowestPrice popular wrap />}
           </Row>
           <Amount value={t(offer.discount || then !== first ? 'find.available' : 'find.fee', { price: first })} />
@@ -145,7 +145,12 @@ export function Find() {
    *  under either, so their search is the same whatever the choice). */
   const modeFor = (names: readonly string[]): EndingMode => (names.some(isBareName) ? mode : 'suggested');
   const tlds = useTlds();
+  // Whether a row's press opens a checkout that can take the order: buying is switched on and this Hub may charge. Not
+  // known yet, or no: the row offers the price only.
+  const buyable = useLimits().data?.purchase === true && moneyHere();
   const privacyKnown = (tlds.data ?? []).some((r) => r.whoisPrivacy !== null);
+  // Below this the table would drop a price column: one card per name, which says the renewal and the least term.
+  const cards = useContainerNarrow(privacyKnown ? 1070 : 900);
   const [quoteRaw, openQuote, closeQuote] = useDrawerParam('quote');
   // The name a link asks the price of, as the check names it (lower case, no trailing dot): "Example.COM" opens too.
   const quoteName = quoteRaw ? namesOf(quoteRaw)[0] : undefined;
@@ -351,15 +356,36 @@ export function Find() {
   const cheapView = search?.mode === 'cheapest';
   // Compare actual available quotes, never the catalogue rate for a premium or taken name (nor a name being checked).
   const lowestName = lowestFirstYear(rows ?? [], (r) => (!r.pending && QUOTABLE.has(r.status) ? r.price : null))?.name;
-  const columns = useMemo(
-    () => [
-      // Keep a full line for the name, including endings longer than the usual three letters. A long name cut in a
-      // narrow terminal keeps its ending (two endings of one name never read the same).
-      col.accessor('name', { header: t('col.name'), meta: { pinned: true, minWidth: 160, listWraps: true, cut: 'start' }, cell: (c) => (
-        <Row gap={2} wrap>
+  const columns = useMemo(() => {
+    // The first year of a name with a price, in the table and in a list row alike. With the renewal column hidden
+    // (`own`), its words come here: a different renewal (louder at twice the first year) and a longer least term (also
+    // beside a first year not known yet).
+    const firstLines = (r: FindRow, own: boolean) => {
+      const p = priceWords(r.price);
+      const min = own ? tldFor(r.name, tlds.data)?.minYears : undefined;
+      const least = min && min > 1 ? <RowNote>{t('find.minimum', { count: min })}</RowNote> : null;
+      // The renewal when it differs or is not known (never left out because the first year is not known).
+      const renewal = own && (p.then === null || p.then !== p.first)
+        ? <RenewalDiffers first={firstYearCents(r.price)} renew={r.price?.renewCents} price={p.then} />
+        : null;
+      if (!p.first && !renewal && !least) return t('notYet');
+      return (
+        <CellLines>
+          {p.first ? <Amount value={p.first} /> : t('notYet')}
+          {renewal}
+          {p.first && p.list && p.discountEnds ? <RowNote>{t('prices.off', { price: p.list, date: formatDate(p.discountEnds) })}</RowNote> : null}
+          {least}
+        </CellLines>
+      );
+    };
+    return [
+      // Keep a full line for the name, including endings longer than the usual three letters. A long name wraps, and one
+      // cut in a narrow terminal keeps its ending (two endings of one name never read the same).
+      col.accessor('name', { header: t('col.name'), meta: { pinned: true, minWidth: 160, wraps: true, listWraps: true, cut: 'start' }, cell: (c) => (
+        <CellLines>
           <Name name={c.getValue()} />
           {c.getValue() === lowestName && <LowestPrice />}
-        </Row>
+        </CellLines>
       ) }),
       // The results' order: Cheapest first year by the price each check answered; else what a person acts on first, the
       // lowest first year at the top.
@@ -375,35 +401,14 @@ export function Find() {
         // The table's First year column: the price (a running discount says its list price and end date, wrapping), or,
         // for a name without a price, why. List rows and cards use the list-only fields below instead, so a reason never
         // reads under the "First year" label.
-        meta: { priority: 2, align: 'end', wraps: true, list: false, minWidth: 150 },
-        cell: (c) => (QUOTABLE.has(c.row.original.status) ? firstWords(t, c.row.original) : whyNot(t, c.row.original)),
+        meta: { priority: 2, align: 'end', wraps: true, list: false, minWidth: 280 },
+        cell: ({ row: { original: r }, table }) => (QUOTABLE.has(r.status) ? firstLines(r, !table.getColumn('then')?.getIsVisible()) : <RowNote>{whyNot(t, r)}</RowNote>),
       }),
       col.accessor((r) => firstYearCents(r.price), {
         id: 'firstList',
         header: t('col.firstYear'),
         meta: { table: false, list: 'meta', listLabel: true, listWraps: true, cut: 'never', fitText: (r: FindRow) => (QUOTABLE.has(r.status) ? firstWords(t, r) : '') },
-        cell: ({ row: { original: result }, table }) => {
-          if (!QUOTABLE.has(result.status)) return '';
-          const p = priceWords(result.price);
-          // With the renewal column hidden, its words come here: a different renewal (louder at twice the first year)
-          // and a longer least term (also beside a first year not known yet).
-          const own = !table.getColumn('then')?.getIsVisible();
-          const min = own ? tldFor(result.name, tlds.data)?.minYears : undefined;
-          const least = min && min > 1 ? <RowNote>{t('find.minimum', { count: min })}</RowNote> : null;
-          // The renewal when it differs or is not known (never left out because the first year is not known).
-          const renewal = own && (p.then === null || p.then !== p.first)
-            ? <RenewalDiffers first={firstYearCents(result.price)} renew={result.price?.renewCents} price={p.then} />
-            : null;
-          if (!p.first) return renewal || least ? <CellLines>{t('notYet')}{renewal}{least}</CellLines> : t('notYet');
-          return (
-            <CellLines>
-              <Amount value={p.first} />
-              {renewal}
-              {p.list && p.discountEnds ? <RowNote>{t('prices.off', { price: p.list, date: formatDate(p.discountEnds) })}</RowNote> : null}
-              {least}
-            </CellLines>
-          );
-        },
+        cell: ({ row: { original: r }, table }) => (QUOTABLE.has(r.status) ? firstLines(r, !table.getColumn('then')?.getIsVisible()) : ''),
       }),
       col.accessor((r) => r.price?.renewCents ?? null, {
         id: 'then',
@@ -419,7 +424,8 @@ export function Find() {
           const figure = !p ? t('price.renewUnknown')
             : renewJumps(firstYearCents(r.price), r.price?.renewCents)
               ? <StatusPill plain icon="warn" tone="warn" tip={t('price.renewJumpTip')}>{p}</StatusPill>
-              : <Amount value={p} />;
+              // Quieter than the first year beside it: that is the price paid now.
+              : p;
           if (!min || min <= 1) return figure;
           return (
             <CellLines>
@@ -442,9 +448,8 @@ export function Find() {
         header: t('col.note'),
         meta: { table: false, list: 'meta', card: 'foot', listWraps: true },
       }),
-    ],
-    [t, privacyKnown, tlds.data, lowestName, cheapView],
-  );
+    ];
+  }, [t, privacyKnown, tlds.data, lowestName, cheapView]);
   // All | Available only: the names that can be bought now (a name still being checked joins once it answers
   // Available). Load more still checks more endings while only the available names show. Stable between renders (the
   // kit's contract): the view recounts only when the words change.
@@ -564,7 +569,7 @@ export function Find() {
   // The checkout choices an Add funds return carries (`co`) belong to the name of the address that carries them: gone
   // with that price link, they never reach another name's checkout (the name's own checkout takes them as it opens).
   const [co, setCo] = useSearchParam('co');
-  // See the price (or a held order) of another name over them: its address is pushed with a copy of them (the link's
+  // The price (Buy, See the price, or a held order) of another name over them: its address is pushed with a copy of them (the link's
   // own address keeps them, for Back and Try again), and its checkout is drawn only once the copy left that address.
   const [pushedOver, setPushedOver] = useState<{ co: string; name: string } | null>(null);
   if (co === undefined && pushedOver !== null) setPushedOver(null);
@@ -634,7 +639,7 @@ export function Find() {
   const fullOnly = typed.length > 0 && typed.length <= CHECK_MAX && typed.every((n) => n.includes('.'));
   return (
     <DetailPage
-      header={{ title: t('find.title'), subtitle: t('find.subtitle'), appearance: 'display', leading: <Globe large /> }}
+      header={{ title: t('find.title'), subtitle: t('find.subtitle'), appearance: 'display', leading: <Icon name="page-domains" /> }}
       views={views}
       banner={endingsFailed ? (
         <Band tone="warn" icon="warn" error={tlds.error} actions={<Button variant="secondary" size="sm" icon="reload" busy={tlds.isFetching} onPress={() => void tlds.refetch()}>{t('tryAgain')}</Button>}>
@@ -694,7 +699,7 @@ export function Find() {
             />
           </Stack>
         </div>
-        <Orbit />
+        <div className={s.art}><Drawing art={artDomain} grain={3} /></div>
         {/* Its line (no card scope: it holds a form and the artwork, never a card). Last: the panel is a two-column grid,
             and in the terminal the line is an unsized node in flow, so first it would take the form's column. */}
         <CardEdge />
@@ -732,7 +737,7 @@ export function Find() {
               </Band>
             ) : paused ? (
               // A pause has its own way on, also when every row already shows.
-              <Band tone="neutral" icon="clock" actions={<Button variant="secondary" size="sm" busy={checks.busy} onPress={(e) => pressed(e, loadMore)}>{t('find.carryOn')}</Button>} /* noDetails: a state of the search, not a failed request */>
+              <Band tone="neutral" icon="pause" actions={<Button variant="secondary" size="sm" busy={checks.busy} onPress={(e) => pressed(e, loadMore)}>{t('find.carryOn')}</Button>} /* noDetails: a state of the search, not a failed request */>
                 {t('find.paused')}
               </Band>
             ) : null}
@@ -741,18 +746,20 @@ export function Find() {
                 <DataTable
                   fill={false}
                   label={t('find.results')}
+                  // A table compares names and prices, where every price column has room.
+                  presentation={cards ? 'cards' : undefined}
                   columns={columns}
                   view={view}
-                  presentation="cards"
                   toolbarSize="32"
                   onRetry={checks.retry}
                   // A check of the search on its way is kept: read again, it would be answered twice.
                   onRefresh={() => (run && onItsWay(run) ? undefined : checks.rerun())}
                   noMatch={t('noMatch')}
                   countLabel={(n) => t('find.count', { count: n })}
-                  // Only a name with a price has one to open; the others say why in their footer.
+                  // Only a name with a price has a checkout to open; the others say why in their footer. The card shows
+                  // the price already, so the button says Buy wherever the checkout can take the order.
                   actions={(r) => (heldNames.has(r.name) ? [{ id: 'held', label: t('find.reviewHeld'), inline: true, onAction: () => seePrice(r.name) }]
-                    : QUOTABLE.has(r.status) ? [{ id: 'price', label: t('find.seePrice'), inline: true, onAction: () => seePrice(r.name) }]
+                    : QUOTABLE.has(r.status) ? [{ id: 'price', label: buyable ? t('buy.ctaNoPrice') : t('find.seePrice'), inline: true, onAction: () => seePrice(r.name) }]
                       : [])}
                   storageKey="domains-results"
                   // Available only with no name available: still checking, no definite answer yet, or none so far.

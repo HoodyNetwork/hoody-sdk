@@ -1,11 +1,11 @@
-// The Shared folders section's pure parts: which rows a scope shows, what the Hub knows of each end, and the
-// pill each state draws. No reads and no React: SharesSection.tsx draws what these say.
+// The Shared folders section's pure parts: which rows a scope shows, what the Hub knows of each end, the pill each
+// state draws and the line under it. No reads and no React: SharesSection.tsx draws what these say.
 // A share always joins two computers of one owner, so "all my computers" is one list: the shares those computers give
 // plus any share they receive that list does not hold (a source the realm view cannot list). Showing both
 // lists there would show every share twice.
 import { computerHandle, computerState } from '@core';
 import type { Tone } from '@kit';
-import type { ShareStateKind } from './state';
+import type { ShareState, ShareStateKind } from './state';
 import type { ShareList, ShareRow } from './wire';
 
 /** 'this': the computer shown (gives and receives). 'all': every computer of the realm view (gives, then receives). */
@@ -62,3 +62,34 @@ export const SHARE_PILL = {
   unclear: { tone: 'neutral', dot: false },
   on: { tone: 'ok', dot: false },
 } as const satisfies Record<ShareStateKind, { tone: Tone; dot: boolean }>;
+
+/** The line under a share (strings `line.<this>`): its state's own, or a closer one where the reason says more. */
+export type ShareLine = ShareStateKind
+  | 'unconfirmed' | 'unconfirmedHere' | 'unconfirmedSome' | 'unconfirmedNone' | 'noAnswer' | 'restoring' | 'stillOpen' | 'stillOpenRetry';
+
+/** Which line a share shows. A closer line stands only on the state its reason gives: a change the Hub is sending, an
+ *  expired or an older share keep their own. A share with a whole project has no computer to name, so its lines speak of
+ *  "some", "no" or "this" computer (the API gives 'this' to the receiving computer's own list only). */
+export function shareLine({ kind, reason }: Pick<ShareState, 'kind' | 'reason'>, { targetType }: Pick<ShareRow, 'targetType'>): ShareLine {
+  const one = targetType === 'computer';
+  switch (reason) {
+    case 'PARTLY_CONNECTED':
+    case 'OWN_SOME_NOT_CONNECTED':
+      return kind !== 'unclear' ? kind : one ? 'unconfirmed' : 'unconfirmedSome';
+    case 'NONE_CONNECTED':
+      return kind !== 'unclear' ? kind : one ? 'unconfirmed' : 'unconfirmedNone';
+    case 'OWN_NOT_CONNECTED':
+      return kind !== 'unclear' ? kind : one ? 'unconfirmed' : 'unconfirmedHere';
+    case 'SOURCE_NO_ANSWER':
+      return kind === 'interrupted' ? 'noAnswer' : kind;
+    case 'SOURCE_RESTORING':
+      return kind === 'waiting' ? 'restoring' : kind;
+    // Never "doesn't see it" while the servers have not taken the access away.
+    case 'SWITCHED_OFF_DRAINING':
+      return kind === 'off' || kind === 'failed' || kind === 'waiting' ? 'stillOpen' : kind;
+    case 'TEARDOWN_INCOMPLETE':
+      return kind === 'failed' || kind === 'interrupted' ? 'stillOpenRetry' : kind === 'off' ? 'stillOpen' : kind;
+    default:
+      return kind;
+  }
+}

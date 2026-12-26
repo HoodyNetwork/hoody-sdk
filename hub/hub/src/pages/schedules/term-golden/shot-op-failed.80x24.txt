@@ -8,7 +8,7 @@
    rclone: Failed to sync: couldn't connect to remote:photos (dial            █
    tcp: i/o timeout)                                                          █
                                                                               █
- Schedule  Every 15 minutes
+ Schedule  Every 15 minutes                                                   ▀
 
  Status                              [■ on ]
 

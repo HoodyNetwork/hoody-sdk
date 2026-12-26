@@ -10,6 +10,7 @@
 // | 5 | With the name's outcome unknown, choosing another page asks to stay; Cancel stays, Leave goes | 'leave guard' |
 // | 6 | A shared-access session at 80x24 shows the no-access sentences whole, with no way to make a realm | 'pinned' |
 // | 7 | With 24 computers picked at 80x24, Your choices shows the count and every name: scrolling the page reaches each one | 'many picked' |
+// | 8 | Select all under a search takes only the computers shown, and one picked before and hidden now stays: Create writes these and no other | 'select all under a search' |
 import { afterEach, expect, test } from 'bun:test';
 import { fixtureWorld } from '@core';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -232,5 +233,31 @@ test('many picked', async () => {
   }
   expect(all.filter((n) => !seen.has(n))).toEqual([]);
   expect(counted).toBe(true);
+  expect(s.failures).toEqual([]);
+}, 240_000);
+
+test('select all under a search', async () => {
+  s = await renderPage({ page: 'realms', fx: 'many', path: '/realms/new', cols: 120, rows: 40 });
+  expect(await until(() => shows(rs['name.help']))).toBe(true);
+  act(queryAllByRole(tree(), 'textbox', { name: rs['name.label'] })[0]!, 'type', 'Studio');
+  await s.settle();
+  await press(rs.next);
+  await pick(isAtlas);
+  const search = queryAllByRole(tree(), 'searchbox', { name: ks['search.label'] })[0];
+  expect(search).toBeDefined();
+  act(search!, 'focus');
+  await s.settle();
+  await s.keys.type('node-0');
+  expect(await until(() => !rowWith(isAtlas) && !!rowWith((n) => n.includes('node-01')))).toBe(true);
+  act(queryAllByRole(tree(), 'checkbox', { name: ks['table.selectAll'] })[0]!, 'click', undefined, { force: true });
+  await s.settle();
+  await press(rs.next);
+  expect(await until(() => enabled(buttons(rs.create)).length > 0)).toBe(true);
+  await press(rs.create);
+  // Counted once the wizard is gone: everything it had to write is written then.
+  expect(await until(() => computerSends().length > 0 && !shows(step(3)))).toBe(true);
+  // atlas and node-01 to node-09, once each (fixtures.ts manyRows: the ids count up with the names).
+  const sent = computerSends().filter((x) => x.method === 'PUT').map((x) => /[0-9a-f]{24}/.exec(x.path)?.[0]);
+  expect(sent.sort()).toEqual([atlas.id, ...Array.from({ length: 9 }, (_, i) => `c0a7159${String(i).padStart(17, '0')}`)].sort());
   expect(s.failures).toEqual([]);
 }, 240_000);

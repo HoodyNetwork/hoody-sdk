@@ -14,14 +14,14 @@ On atlas ▾             │    when you create the VM.
  Schedules             │
  Scripts               │
  Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What is a VM?
- AI    Waiting for you │  ▸ Why can't my computer run VMs?
-▌VMs                   │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+▌VMs                   │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
 Account                │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

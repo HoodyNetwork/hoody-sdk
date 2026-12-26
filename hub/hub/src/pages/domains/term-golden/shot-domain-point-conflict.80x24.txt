@@ -15,7 +15,7 @@
  │ Choose a computer ▾                                                        █
                                                                               █
  Port                                                                         █
- │ [−] 80                                                                  [+]█
+ │ [−] 80                   [+]                                               █
  Usually 80 or 3000.
 
  ( ) Replace the record

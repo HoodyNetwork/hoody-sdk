@@ -8,9 +8,9 @@
  recognise.
 
  This device's address ⓘ             !                            [Try again]
-                                     Couldn't read this device's              ▄
+                                     Couldn't read this device's
                                      address                                  █
- / Search by device…    Filters ▾                                             ▀
+ / Search by device…    Filters ▾                                             █
  12 sessions  [End all other sessions]  [↻ Refresh]
     Device               Signed in with    Last seen ↓ IP / country
   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG

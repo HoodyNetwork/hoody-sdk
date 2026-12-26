@@ -28,6 +28,28 @@ describe('a framed table in a flush body', () => {
     expect(rule('.flush > [data-table-frame]:last-child,\n.flush > :last-child > [data-table-frame]:last-child')).toMatch(/border-block-end\s*:\s*0\s*;/);
   });
 
+  it('the last row draws no line right above the card\'s, a frame\'s or a footer\'s; with none of them under it, it keeps its own', () => {
+    const table = readFileSync(join(import.meta.dirname, '../data/DataTable.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const last = '> .scroll > .table:not(.cards, .icons) > tbody > tr:last-child';
+    expect(table).toContain(`.framed:not(.rail) ${last},\n.wrap:not(.fill):has(> .footer) ${last} {\n  --row-line: transparent;\n}`);
+    // A rail may be taller than its rows, so its last row keeps the line; the scroll box runs one line under the frame's
+    // or the footer's, and the rail clips it there in every look.
+    expect(table).toMatch(/\.framed\.rail \{\s*overflow: clip;\s*\}/);
+    expect(table).toMatch(/\.framed\.rail > \.scroll \{\s*margin-block-end: calc\(-1 \* var\(--bw\)\);\s*\}/);
+    expect(table).toMatch(/\.framed\.rail > \.footer \{\s*position: relative;\s*z-index: var\(--z-raised\);\s*\}/);
+    // In a flush body the body decides; this rule comes later and weighs more than the ones above.
+    const ends = '.wrap:last-child:not(:has(> .footer))';
+    expect(table).toContain(`:global([data-flush]) > ${ends} ${last},\n:global([data-flush]) > :last-child > ${ends} ${last} {\n  --row-line: var(--flush-end-line);\n}`);
+    expect(rule('.flush')).toMatch(/--flush-end-line\s*:\s*initial\s*;/);
+    expect(rule('.panel > .flush:last-child,\n.panel > .flush:has(+ .panelNoticeFlush)')).toMatch(/--flush-end-line\s*:\s*transparent\s*;/);
+    // Every row's line is the variable, never a line of its own colour beside it, and a nested table starts anew.
+    for (const row of ['.tr', '.ledger .tr', '.expandedRow', '.groupRow', '.rail .groupRow.groupRowEnd']) {
+      const esc = row.replace(/\./g, '\\.');
+      expect(new RegExp(`(?:^|[},])\\s*${esc} > td\\s*\\{[^}]*border-block-end(?:-color)?:[^;]*var\\(--row-line, var\\(--hx-`).test(table), row).toBe(true);
+    }
+    expect(table).toMatch(/\n\.table \{[^}]*--row-line: initial;/);
+  });
+
   it('a flush body sets the table\'s edges to the head band\'s inset: toolbar and first column start, toolbar and last column end', () => {
     const body = rule('.flush');
     for (const v of ['--dt-toolbar-inset', '--dt-toolbar-end', '--dt-first-inset', '--dt-actions-end']) {

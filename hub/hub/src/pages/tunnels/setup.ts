@@ -119,6 +119,14 @@ export function checkSetup(i: SetupInput): SetupCheck {
 export const placeKey = (row: { id: string; sessionId: string; bindId: number | null }): string =>
   row.sessionId ? `${row.sessionId}~${row.bindId ?? 'idle'}` : row.id;
 
+/** The row an open row id names now: the same id, else the same place under its other id (its device dropped, or came
+ *  back, since it was opened). */
+export function openRow<R extends { id: string; sessionId: string; bindId: number | null }>(rows: readonly R[], id: string | undefined): R | undefined {
+  if (id === undefined) return undefined;
+  const place = id.replace(/^r~/, '');
+  return rows.find((x) => x.id === id) ?? rows.find((x) => x.sessionId !== '' && placeKey(x) === place);
+}
+
 const isThisLaptop = (host: string): boolean => {
   const h = host.toLowerCase();
   return h === '' || h === 'localhost' || /^127(\.\d{1,3}){3}$/.test(h);

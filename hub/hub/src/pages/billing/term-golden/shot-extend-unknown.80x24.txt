@@ -6,19 +6,19 @@
  │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │ ( ) 90 days                                                        │  │█
- │   │     $99.00 · until Feb 10, 2027                                    │  │▀
- │   │                                                                    │  │
- │   │ New end date                                         Dec 12, 2026  │  │
- │   │ Charged now, at most                                     $35.00 ⓘ  │  │
+ │   │     $99.00 · until Feb 10, 2027                                    │  │█
+ │   │                                                                    │  │▀
+ │   │ New end date                                         Dec 12, 2026▄ │  │
+ │   │ Charged now, at most                                     ⓘ $35.00█ │  │
  │   │ Wallet balance                                             $42.50█ │  │
  │   │                                                                  █ │  │
  │   │ ◷ This may have gone through                                     █ │  │
  │   │ We could not confirm the extension. Check again reads your       █ │  │
  │   │ rental; nothing is sent again, and it can't be charged twice.    █ │  │
- │   │                                                                  █ │  │
- └───│ [Check again]                                                    █ │──┘
+ └───│                                                                  █ │──┘
+     │ [Check again]                                                    █ │
      │ [Stop tracking]                                                  █ │
- ┌───│                                                                    │──┐
- │  G│                                           [Close]  [Extend rental] │  │
- │ Cl└────────────────────────────────────────────────────────────────────┘  │
+ Your│                                                                    │ver
+ Auto│                                           [Close]  [Extend rental] │
+ neve└────────────────────────────────────────────────────────────────────┘on
  Page shortcuts paused

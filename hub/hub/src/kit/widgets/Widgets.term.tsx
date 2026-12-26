@@ -151,7 +151,7 @@ export const WidgetProgress: typeof Web.WidgetProgress = ({ done, total, label }
  *  width in a row and exactly one row in a column. Placed in a column itself, the box's basis of 0 was a height: a bar
  *  under its label (a server's Usage, a capacity line) took no row and was drawn over the line under it, and a
  *  min-height on it did not reach its column's own height, so the line after the bar was lost instead. */
-export const Meter: typeof Web.Meter = ({ value = 0, label, tone, indeterminate, size = 'sm' }) => {
+export const Meter: typeof Web.Meter = ({ value = 0, label, tone, words, indeterminate, size = 'sm' }) => {
   const t = useStrings(strings);
   const [measured, onSize] = useBoxSize();
   const cells = size === 'fill' ? (measured?.width ?? 0) : BAR;
@@ -172,7 +172,7 @@ export const Meter: typeof Web.Meter = ({ value = 0, label, tone, indeterminate,
   const litBar = Math.min(barCells, Math.ceil((v / 100) * barCells));
   // As the web's role="meter": the level in words names warn and danger for a reader (they draw alike in mono).
   const pct = v > 0 && v < 0.1 ? '<0.1' : String(Math.round(v * 10) / 10);
-  const valueText = t(shown === 'danger' ? 'meterVeryHigh' : shown === 'warn' ? 'meterHigh' : 'meterValue', { pct });
+  const valueText = words ?? t(shown === 'danger' ? 'meterVeryHigh' : shown === 'warn' ? 'meterHigh' : 'meterValue', { pct });
   return box(
     <Text sem={{ role: 'meter', value: valueText, ...(label !== undefined ? { name: label } : {}) }}>
       <Text colour={shown === 'neutral' ? 'ink' : TONE[shown]}>{'█'.repeat(size === 'fill' ? litBar : lit)}</Text>

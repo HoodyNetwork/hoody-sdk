@@ -62,10 +62,9 @@ describe('account: two-step sign-in that could not be read', () => {
 describe('account: nothing could be read', () => {
   it('the checklist is one line with one Try again', async () => {
     await renderPage(page, { state: 'error' });
-    const list = await checklist();
-    expect(within(list).getByText(S['sum.allUnknown'])).toBeInTheDocument();
-    expect(within(list).getAllByRole('button', { name: S['sum.tryAgain'] })).toHaveLength(1);
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    const line = (await screen.findByText(S['sum.allUnknown'], undefined, SLOW)).closest('[role="alert"]') as HTMLElement;
+    expect(within(line).getAllByRole('button', { name: S['sum.tryAgain'] })).toHaveLength(1);
+    expect(within(await section('security')).getAllByRole('button', { name: S['sum.tryAgain'] })).toHaveLength(1);
   });
 
   it('the profile says why it did not load', async () => {

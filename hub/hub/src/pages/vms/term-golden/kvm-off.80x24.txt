@@ -13,10 +13,10 @@
    lab-03                  ● Stopped                     1 GB           1    ⋯█
    lab-04                  ● Stopped                     1 GB           1    ⋯█
    lab-05                  ● Stopped                     1 GB           1    ⋯█
-   lab-06                  ● Stopped                     1 GB           1    ⋯
- ── This computer ────────────────────────────────────────────────────────────
- VMs need a bare-metal server, with KVM on for the computer.
- ─────────────────────────────────────────────────────────────────────────────
+   lab-06                  ● Stopped                     1 GB           1    ⋯█
+ ── This computer ────────────────────────────────────────────────────────────█
+ VMs need a bare-metal server, with KVM on for the computer.                  █
+ ─────────────────────────────────────────────────────────────────────────────▀
 
  Run VMs on this computer                                             [□ off]
  KVM is off, so no VM can start. VMs can still be made and changed.

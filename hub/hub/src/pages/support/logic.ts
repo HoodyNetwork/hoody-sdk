@@ -303,15 +303,58 @@ export function browsingCountry(t: Translate<typeof strings>, code: string) {
   };
 }
 
-/** The counter measures only the buyer's message. The API limits apply to the entire ticket body. */
-export function serverRequest(text: string, place: ReturnType<typeof browsingCountry>) {
+/** A one-field form's ticket body: the message, then the note of where it was written. `size` measures only the person's
+ *  message; the API limits apply to the entire body. */
+function withNote(text: string, note: string | undefined) {
   const message = text.trim().replace(/\r\n?/g, '\n');
   const size = bodySize(message);
-  const body = size.chars > 0 && place ? message + '\n\n' + place.note : message;
+  const body = size.chars > 0 && note ? message + '\n\n' + note : message;
   const problem = size.chars === 0 ? 'new.need.message'
     : Array.from(body).length > 16_000 ? 'text.tooLong'
     : bodyProblem(body === message ? size : bodySize(body));
+  return { message, body, size, problem } as const;
+}
+
+export function serverRequest(text: string, place: ReturnType<typeof browsingCountry>) {
+  const { body, size, problem } = withNote(text, place?.note);
   return { draft: { category: 'sales', subject: SERVER_SUBJECT, body } as const, size, problem } as const;
+}
+
+/** Where "Ask the team" was pressed: the page, by its id, its title in the Hub's language and in English, and the chosen
+ *  computer's name. */
+export interface AskedFrom {
+  readonly pageId: string;
+  readonly page: string;
+  readonly pageEnglish: string;
+  readonly computer?: string;
+}
+
+/** The category of a question asked on a page; any other page's is Other. */
+const PAGE_CATEGORY: ReadonlyMap<string, Category> = new Map([
+  ['account', 'account'], ['notifications', 'account'],
+  ['billing', 'billing'], ['referrals', 'affiliates'],
+  ['computers', 'computers'], ['programs', 'computers'], ['vms', 'computers'],
+  ['files', 'files'], ['domains', 'networking'], ['tunnels', 'networking'],
+  ['ai', 'ai'], ['bots', 'bots'],
+]);
+
+const ASK_SUBJECT_WORDS = 60;
+/** The first words of a message on one line, as a ticket's subject can hold them: no control or hidden characters, no pile
+ *  of accent marks. */
+function firstWords(message: string): string {
+  const line = cleanText(message, true).replace(/\s+/gu, ' ').replace(/\p{C}+/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').trim();
+  const chars = Array.from(line);
+  if (chars.length <= ASK_SUBJECT_WORDS) return line;
+  const cut = chars.slice(0, ASK_SUBJECT_WORDS).join('');
+  return `${cut.replace(/\s+\S*$/u, '')}…`;
+}
+
+/** The ticket "Ask the team" sends. Support triages in English, so the page stands in English in the subject and note. */
+export function askTeam(text: string, from: AskedFrom) {
+  const { message, body, size, problem } = withNote(text, `Page: ${from.pageEnglish}${from.computer ? `\nComputer: ${from.computer}` : ''}`);
+  const words = firstWords(message);
+  const subject = words ? `${from.pageEnglish}: ${words}` : from.pageEnglish;
+  return { draft: { category: PAGE_CATEGORY.get(from.pageId) ?? 'other', subject, body } as const, size, problem } as const;
 }
 
 /** The cursors a paged list reads, put right after a refresh: each later page must continue from the cursor its

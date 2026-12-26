@@ -12,9 +12,9 @@ const png = 'image/png';
 const jpeg = 'image/jpeg';
 const gif = 'image/gif';
 const extension = /\.([^.]+)$/u;
-// The bytes decide, as the agent's sniff does (a name never makes text opaque): the HTML tags its sniff knows, XML, SVG,
-// PDF and a script line.
-const opaqueText = /^\s*(?:%PDF-|#!|<!-{2}|<\?xml|<(?:!doctype\s+html|html|head|body|script|iframe|style|svg|h1|div|font|table|a|title|b|br|p)(?=[\s/>]|$))/iu;
+// The bytes decide, as the agent's sniff does (a name never makes text opaque): the HTML tags its sniff knows, XML, SVG
+// and PDF. A script is text, also with a #! line. The agent sorts the examples of files.types.json the same way.
+const opaqueText = /^\s*(?:%PDF-|<!-{2}|<\?xml|<(?:!doctype\s+html|html|head|body|script|iframe|style|svg|h1|div|font|table|a|title|b|br|p)(?=[\s/>]|$))/iu;
 
 function csvOk(text: string): boolean {
   // Match quoted fields and record width. Blank lines carry no record.

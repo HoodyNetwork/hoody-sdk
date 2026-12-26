@@ -1,10 +1,10 @@
 // The computers page: a list/detail layout. The list is a DataTable; the selection (a short
 // handle, never the full id) and the tab live in the URL, so Back and deep links work. The Servers
 // view is the second half of the page.
-import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, SR_ONLY, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, usePageArrangement, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside } from '@kit';
+import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, SR_ONLY, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, usePageArrangement, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside, Drawing, artComputerNone } from '@kit';
 import { chooseComputer, hostEnv, namesOneComputer, useAgentScopeFacts, useCan, useComputersAll, useSetupState } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { pressBefore, useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
+import { placeWait, pressBefore, useAllProjects, useAllUsage, useCaps, useComputers, useCurrentComputerId, useEveryComputer, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
 import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, pickByHandle, projectsInView, selOf, type Op } from './logic';
 import { useOut } from './parts/useOut';
 import strings from './strings.en.json';
@@ -24,6 +24,7 @@ import { serverOf } from './parts/upgrade';
 import type { ComputerAction } from './parts/menu';
 import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldRedeem } from './parts/HeldRedeem';
+import { MakingNote } from './parts/MakingNote';
 import { useLifecycleOps } from './parts/ops';
 import { PickComputer } from './parts/PickComputer';
 import { ProjectDrawer } from './parts/ProjectDrawers';
@@ -39,9 +40,6 @@ import { pageFaq } from './faq';
 import { serverFilterOptions } from './parts/serverShown';
 
 // 'create' and 'newProject' may carry the computer Get a computer is copying, so New project returns to that copy.
-/** How long an opening drawer waits for its fresh servers read before it shows the servers already known. */
-// Longer than the bounded subscriptions read (15 s plus core's slack), so a slow plan read is still waited for.
-const PLACE_WAIT_MS = 21_000;
 /** The block each view's table screen draws in the table's place (catalogue: computers.table, servers-table, projects-table). */
 const TABLE_BLOCK = { computers: 'computers.table', servers: 'computers.servers-table', projects: 'computers.projects-table' } as const;
 
@@ -79,14 +77,16 @@ export default function ComputersPage() {
   // Until that read answers the drawer is given no servers (it shows them loading), so it never picks a default from the
   // older list.
   const placeOpen = overlay?.kind === 'create' || overlay?.kind === 'copy' ? overlay.kind : null;
+  // The project choice of those two drawers offers every project: the page's own list at once, the others behind it.
+  const everyProject = useAllProjects(projects.data, placeOpen !== null);
   // `freshFor`: the drawer whose opening read has answered; from the first render of an opening it is not that one.
   const [freshFor, setFreshFor] = useState<string | null>(null);
   useEffect(() => {
     if (!placeOpen) return;
     let live = true;
     const done = () => { if (live) setFreshFor(placeOpen); };
-    // A read that does not answer never keeps the drawer waiting: after PLACE_WAIT_MS it shows what is known.
-    const late = setTimeout(done, PLACE_WAIT_MS);
+    // A read that does not answer never keeps the drawer waiting: after placeWait.ms it shows what is known.
+    const late = setTimeout(done, placeWait.ms);
     void placeRefetch().finally(done);
     return () => { live = false; clearTimeout(late); setFreshFor(null); };
   }, [placeOpen, placeRefetch]);
@@ -167,8 +167,19 @@ export default function ComputersPage() {
   // second computer with the same tail. Until then only a link that names one computer for certain (selOf) selects; a
   // link from before waits, and when two computers match it (or part of the list cannot be read) the person picks.
   const readToEnd = absence === 'gone' || (absence === 'unknown' && !allPages.capped);
+  // How many computers are on a server counts every realm's (a reboot stops them all), and only from a list read to its
+  // end. Under All realms this page's own list is that one; with a realm picked the account's list is read for it, on the
+  // Servers view only and only by the account's own login (a token sees its realm). undefined: not known, no number.
+  const whole = listRead && readToEnd;
+  const inRealm = shownRealm !== 'all';
+  const every = useEveryComputer(view === 'servers' && inRealm && ownAccount);
+  const everyone = inRealm ? every.rows : whole ? list : undefined;
+  // That list fit one page: only then is the number said as the whole one in the question before a reboot.
+  const sure = inRealm ? every.sure : listRead && absence === 'gone';
   // Offline, a page still to come is not being read: part of the list is missing, as after a page that failed.
   const waiting = absence === 'loading' && !allPages.paused;
+  const firstOut = computers.isPending && computers.fetchStatus !== 'paused';
+  const howRead = whole ? 'whole' : !computers.isError && (waiting || firstOut) ? 'counting' : 'partial';
   const pick = pickByHandle(list ?? [], sel, readToEnd ? 'whole' : waiting ? 'reading' : 'partial');
   const undecided = pick.length > 0 || (absence === 'loading' && sel !== undefined && !namesOneComputer(sel));
   const named = undecided ? undefined : findByHandle(list ?? [], sel, { byTail: readToEnd });
@@ -347,7 +358,7 @@ export default function ComputersPage() {
     },
     { key: 's', label: t('key.start'), run: () => selected && start && onAction(selected, start), enabled: !!selected && !!start && !lifecycleOut(selected) },
     { key: 'x', label: t('key.stop'), run: () => selected && onAction(selected, 'stop'), enabled: !!selected && ops.includes('stop') && !lifecycleOut(selected) },
-    { key: 't', label: t('key.terminal'), run: () => selected && onAction(selected, 'openTerminal'), enabled: !!selected },
+    { key: 't', label: t('key.terminal'), run: () => selected && onAction(selected, 'openTerminal'), enabled: !!selected && !!programUrl(selected, 'terminal') },
     // No copy key: a page key has no kit way to copy. The menus' Copy terminal URL copies the link (its item copies on
     // its own, then calls onAction, so onAction never copies).
   ]);
@@ -383,10 +394,12 @@ export default function ComputersPage() {
         servers={placeShown}
         serversError={place.isError}
         serverError={place.error}
-        onServersRetry={() => void placeRefetch()}
-        projects={projects.data}
+        onServersRetry={placeRefetch}
+        projects={everyProject.rows}
+        projectsMore={everyProject.more}
         realms={realms.data}
         computers={list}
+        counted={everyone}
         canCopy={allows(caps, 'copy')}
         startFrom={overlay?.kind === 'create' ? overlay.from : undefined}
         projectsBusy={projects.isFetching}
@@ -449,7 +462,7 @@ export default function ComputersPage() {
       />
       {/* A computer from another realm, then the Realms drawer with the realm shown now ticked. */}
       <ImportDrawer isOpen={overlay?.kind === 'import'} realms={realms.data} {...(overlay?.kind === 'import' && overlay.from ? { initial: overlay.from.id } : {})} onClose={closeOverlay} onPick={(c) => openOverlay({ kind: 'realms', c, add: shownRealm })} />
-      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={projects.data} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={placeShown} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
+      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={everyProject.rows} projectsMore={everyProject.more} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={placeShown} serversError={place.isError} serverError={place.error} onServersRetry={() => void placeRefetch()} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
       <AliasDrawer c={overlay?.kind === 'alias' ? overlay.c : null} port={overlay?.kind === 'alias' ? (overlay.port ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <RemoveAlias c={overlay?.kind === 'removeAlias' ? overlay.c : null} alias={overlay?.kind === 'removeAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <AliasEditDrawer c={overlay?.kind === 'editAlias' ? overlay.c : null} alias={overlay?.kind === 'editAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} />
@@ -458,11 +471,13 @@ export default function ComputersPage() {
   );
 
   // The page's recovery bands, in every layout (the empty list included): held deletes of computers the list no longer
-  // shows (their rows are gone, so their bands show above the list) and a held invite code (the account's).
+  // shows (their rows are gone, so their bands show above the list) and a held invite code (the account's). Under them, the
+  // word about a new computer that takes long to be made.
   const heldDeletes = (
     <>
       <HeldRedeem />
       <HeldDeletes listed={listRead && absence !== 'loading' ? list.map((c) => c.id) : undefined} onDone={() => void reload()} />
+      <MakingNote computers={list} />
     </>
   );
 
@@ -511,6 +526,7 @@ export default function ComputersPage() {
       <ProjectsView
         projects={projectsLoading && (shownProjects?.length ?? 0) === 0 ? undefined : shownProjects}
         computers={list}
+        everyone={everyone}
         realms={realms.data}
         loading={projectsLoading}
         error={projectsError}
@@ -527,7 +543,7 @@ export default function ComputersPage() {
   if (view === 'servers') {
     return tableRoot(
       out.has.market && !noServer ? { ...header, primary: { label: t('srv.market'), onPress: () => out.market() } } : header,
-      <ServersView servers={servers.data} subs={subs.data} computers={list} known={{ computers: !computers.isError, subs: !subs.isError }} loading={servers.isPending} error={servers.error} onRetry={() => (void servers.refetch(), subs.refetch())} zero={noServer ? zeroIn : undefined} />,
+      <ServersView servers={servers.data} subs={subs.data} subsError={subs.error} computers={list} read={howRead} everyone={everyone} sure={sure} known={{ computers: !computers.isError, subs: !subs.isError }} loading={servers.isPending} error={servers.error} onRetry={() => (void servers.refetch(), subs.refetch(), retryList(), every.retry())} zero={noServer ? zeroIn : undefined} />,
     );
   }
 
@@ -574,6 +590,7 @@ export default function ComputersPage() {
       empty={
         <EmptyState
           icon="computer"
+          picture={<Drawing art={artComputerNone} />}
           title={t('empty.title')}
           body={t('empty.body')}
           action={allows(caps, 'create') ? <Button icon="plus" onPress={() => openOverlay({ kind: 'create' })}>{t('action.get')}</Button> : undefined}

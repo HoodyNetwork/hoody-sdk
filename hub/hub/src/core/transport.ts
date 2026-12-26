@@ -222,7 +222,7 @@ export const answers = {
   lost: (delayMs = 300): FixtureAnswer => ({ network: true, delayMs }),
   /** The answer arrives after the context moved on (it is dropped, or pending for a change). */
   late: <R>(body: R, delayMs = 800): FixtureAnswer<R> => ({ status: 200, body, delayMs, late: true }),
-  refused: (status: number, code: string): FixtureAnswer => ({ status, body: { error: code } }),
+  refused: (status: number, code: string, details?: Record<string, unknown>): FixtureAnswer => ({ status, body: { error: code, ...(details ? { details } : {}) } }),
   /** A text/plain answer sent as it is (a file's lines). */
   text: (body: string, delayMs?: number): FixtureAnswer<string> => ({ status: 200, body, delayMs, raw: true, headers: { 'content-type': 'text/plain; charset=utf-8' } }),
   /** Bytes sent as they are (a picture a kit program answers), with their media type. */

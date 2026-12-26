@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots › Ready-made Bots › Site Guard
+ Computers             │  Site Guard   Good first Bot    Not tested yet                                          + Add
+ Files                 │  Tells you when your website is down, and when it is back.
+▌Bots                  │
+ Email               3 │   lives on, which has to stay on.
+ Domains               │   The AI runs when there is news, and for one short line a week.
+ Board                 │
+ Demo                  │  ── How it goes ─────────────────────────────────────────────────────────────────────────────
+ Vault                 │  YOU ────────────────────────────────────────────────────────────────────────────────────────
+                       │  01  Press Add and answer 1 question
+On atlas ▾             │      Which website should I watch?                                                           █
+ Programs              │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
+ Schedules             │      any time.                                                                               █
+ Scripts               │                                                                                              █
+ Logs                  │  SITE GUARD ─────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │  02  Looks every 15 minutes                                                                  █
+ Notes                 │      Its own program does this, without AI.                                                  █
+ AI    Waiting for you │  03  Writes to you when something is wrong or new                                            █
+ VMs                   │      In its chat on your Bots page, and in Telegram, Slack or Discord if you connect them.   █
+                       │      Writes to you by itself, usually at most 4 messages a day. Urgent news comes in         █
+                       │      addition.                                                                               █
+                       │                                                                                              █
+                       │  ── Good to know ────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │  What it may touch                               What it is told not to do                   █
+Account                │   Reads public web pages                         × Send anything to anyone but you           █
+ Plans & Billing       │   Keeps files in its own folder                  × Sign in or fill in a form on the website  █
+ Referrals             │  ◷ Runs on a timer, also while you are away      These are instructions, not locks. Nothing  █
+ Keys and tokens       │   No sign-in needed                              checks them unless you set up a limits      █
+ API                   │  ▷ Runs its programs without asking you each     checker.                                    █
+ Notifications      26 │    time
+ Account               │
+                       │  ── Details ─────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Everything it is made with, for whoever wants to read it.
+ Guide                 │  Its job  Watches one website and speaks up only when something is wrong or right again.
+ Support             2 │  Version  1.0.0, by Hoody.
+                       │
+hub.example.test       │  ▾ Instructions
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

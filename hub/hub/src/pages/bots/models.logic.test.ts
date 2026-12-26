@@ -4,8 +4,9 @@
 // the Bot computer's own catalogue with its readiness (never the unscoped models read).
 import { providers } from '@core';
 import { describe, expect, it } from 'vitest';
-import type { BotView } from './data';
-import { botModelLabel, helperOptions, modelRolesOf, resolveBotModel, restartState } from './models.logic';
+import type { BotView, Lead } from './data';
+import { failedOnPlan } from './logic';
+import { botModelLabel, helperOptions, modelRolesOf, ordinaryNow, ordinaryRestart, resolveBotModel, restartState } from './models.logic';
 
 type Evidence = providers.Evidence;
 
@@ -85,6 +86,44 @@ describe('does a saved Bot model wait for a restart', () => {
   it('a session that has not said its model, or a model that cannot be resolved: cannot tell', () => {
     expect(restartState({ sessionId: 's1', sessionModel: null }, own)).toBe('cant_tell');
     expect(restartState({ sessionId: 's1', sessionModel: 'openai/gpt-5' }, null)).toBe('cant_tell');
+  });
+});
+
+describe('an ordinary model saved while the conversation runs another one', () => {
+  const FREE = providers.FREE;
+  const llm: Lead = { backend: 'llm', delegatedModel: '', sessionBackend: null };
+  const at = (over: Partial<Pick<BotView, 'sessionId' | 'sessionModel' | 'lead'>> = {}) => ({ sessionId: 's1', sessionModel: 'openai/gpt-5', lead: llm, ...over });
+  it('the one that runs is named, and the saved one waits', () => {
+    expect(ordinaryNow(at(), FREE)).toBe('openai/gpt-5');
+    expect(ordinaryRestart(at(), FREE)).toBe('waits');
+  });
+  it('the same one, none reported, no conversation, or a saved one nobody could read: no other one is named', () => {
+    expect(ordinaryNow(at({ sessionModel: FREE }), FREE)).toBeNull();
+    expect(ordinaryNow(at({ sessionModel: null }), FREE)).toBeNull();
+    expect(ordinaryNow(at({ sessionId: null, sessionModel: null }), FREE)).toBeNull();
+    expect(ordinaryNow(at(), '')).toBeNull();
+    expect(ordinaryRestart(at({ sessionModel: null }), FREE)).toBe('cant_tell');
+    expect(ordinaryRestart(at(), '')).toBe('cant_tell');
+    expect(ordinaryRestart(at({ sessionId: null, sessionModel: null }), FREE)).toBe('next');
+  });
+  it('a plan saved or running is judged by its own rules; the ordinary model that still runs is named', () => {
+    const planNext: Lead = { backend: 'acp', delegatedModel: 'opus', sessionBackend: null };
+    expect(ordinaryRestart(at({ lead: planNext }), FREE)).toBeNull();
+    expect(ordinaryNow(at({ lead: planNext }), FREE)).toBe('openai/gpt-5');
+    const planNow: Lead = { backend: 'llm', delegatedModel: 'opus', sessionBackend: 'acp' };
+    expect(ordinaryRestart(at({ lead: planNow, sessionModel: 'opus' }), FREE)).toBeNull();
+    expect(ordinaryNow(at({ lead: planNow, sessionModel: 'opus' }), FREE)).toBeNull();
+  });
+  it('a failed row is the plan\'s only where its conversation can have run on it', () => {
+    const claude: Lead = { backend: 'acp', delegatedModel: 'opus', sessionBackend: 'acp' };
+    const row = { sessionId: 's1' };
+    expect(failedOnPlan(at({ lead: claude }), row)).toBe(true);
+    expect(failedOnPlan(at({ lead: { ...claude, sessionBackend: null } }), row)).toBe(false);
+    expect(failedOnPlan(at({ lead: { ...claude, sessionAgent: 'antigravity' } }), row)).toBe(false);
+    expect(failedOnPlan(at({ lead: { ...claude, delegatedAgent: 'antigravity', sessionAgent: 'antigravity' } }), row)).toBe(true);
+    expect(failedOnPlan(at({ lead: { ...claude, sessionBackend: null } }), {})).toBe(true);
+    expect(failedOnPlan(at({ lead: { ...claude, sessionBackend: null } }), undefined)).toBe(true);
+    expect(failedOnPlan(at(), row)).toBe(false);
   });
 });
 

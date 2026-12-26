@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  New chat
+ ▌  Chats     Agents     Automations     Knowledge     Settings
+
+  │
+  │  The agent on atlas can't confirm its sign-in right now.
+  │
+  │  [Sign the agent in] [Check again]
+  │
+  │  It then stays signed in to your Hoody account until you sign out with
+  │  hoody logout on this device or its key ends (Keys page).
+  │
+
+  Show all computers
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+ atlas · Personal                                                 [AI settings]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

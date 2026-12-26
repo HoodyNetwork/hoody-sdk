@@ -2,39 +2,39 @@
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                                                                                              █
- Email               3 │ │ The Bot itself            │                                                                █
- Domains               │ │▌Model                     │   ── Model ──────────────────────────────────────────────────  █
- Board                 │ │ Behaviour                 │   Choose a model or use an account on this computer. Account   █
- Demo                  │ │ Voice                     │   changes apply when the conversation restarts.                █
- Vault                 │ │ The helpers it starts     │   i Update the agent on atlas to use a membership.             █
-                       │ │ Helpers                   │   ┌─────────────────────────────────────────────────────────┐  █
-On atlas ▾             │ │ Guardrails and limits     │   │                                                         │  █
- Programs              │ │                           │   │         Current                   Hoody AI · Included   │  █
- Schedules             │ │                           │   │         Hoody Free ▂▄___                                │  █
- Scripts               │ │ Advanced                  │   │                                                         │  █
- Logs                  │                             │   └─────────────────────────────────────────────────────────┘  █
- Tunnels               │                             │                                                                █
- Notes                 │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
- AI    Waiting for you │                             │   │   model?                                                   █
- VMs                   │                             │                                                                █
-                       │                             │   Ready to use                                 Showing 5 of 5  █
-                       │                             │                                                                █
-                       │                             │   │ / Search models and providers                              █
-                       │                             │                                                                █
-                       │                             │    ( ) Agent's default                                         █
-                       │                             │        Uses the agent's configured model, also when that cha…  █
-Account                │                             │                                                                █
- Plans & Billing       │                             │    H Hoody AI                                        Included  █
- Referrals             │                             │    (•) Hoody Free ▂▄___ Current · Recommended                  █
- Keys and tokens       │                             │    ( ) Hoody Fast                                              ▀
- API                   │                             │
- Notifications      26 │                             │   Use your own account
- Account               │                             │   ┌─────────────────────────────────────────────────────────┐
-                       │                             │   │ ( ) OpenAI account                                      │
- + Rent servers        │                             │   │     Sign in with ChatGPT                                │
- Guide                 │                             │   │     OpenAI models                                       │
- Support             2 │                             │   └─────────────────────────────────────────────────────────┘
-                       │                             │   Answers run on your own plan, not on Hoody AI credit.
-hub.example.test       │                             │
+▌Bots                  │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │▌Model                     │   ── Model ───────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   What your Bot thinks with when it answers you. A pick is
+ Demo                  │ │ Voice                     │   saved at once and counts from the next conversation.
+ Vault                 │ │ The helpers it starts     │   i The agent on atlas is too old to answer with your Claude
+                       │ │ Helpers                   │     or Google plan. A restart brings the latest version.
+On atlas ▾             │ │ Guardrails and limits     │     Restart atlas
+ Programs              │ │                           │   (•) Hoody Free
+ Schedules             │ │                           │       Included
+ Scripts               │ │ Advanced                  │   ( ) Claude
+ Logs                  │                             │       Your key
+ Tunnels               │                             │   ( ) Gemini
+ Notes                 │                             │       Your key
+ AI    Waiting for you │                             │   ( ) ChatGPT
+ VMs                   │                             │       Your ChatGPT account
+                       │                             │   More models
+                       │                             │
+                       │                             │   Its helpers use this model too. Change in Helpers
+                       │                             │   ▸ Which model should I pick?
+                       │                             │
+                       │                             │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
  Page shortcuts paused

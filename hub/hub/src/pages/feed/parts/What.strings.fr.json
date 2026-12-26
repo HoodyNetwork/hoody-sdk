@@ -1,0 +1,16 @@
+{
+  "bots_one": "Votre Bot {{bots}} vous pose une question, vous touchez une réponse, et un brouillon arrive. Rien ne sort sans votre accord.",
+  "bots_many": "Vos Bots {{bots}} vous posent des questions, vous touchez une réponse, et un brouillon arrive. Rien ne sort sans votre accord.",
+  "bots_other": "Vos Bots {{bots}} vous posent des questions, vous touchez une réponse, et un brouillon arrive. Rien ne sort sans votre accord.",
+  "nobody": "De petites questions arrivent, vous touchez une réponse, et un brouillon apparaît. Rien ne sort sans votre accord.",
+  "short_one": "Votre Bot {{bots}} demande, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "short_many": "Vos Bots {{bots}} demandent, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "short_other": "Vos Bots {{bots}} demandent, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "many_one": "Votre Bot demande, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "many_many": "Vos {{count}} Bots demandent, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "many_other": "Vos {{count}} Bots demandent, vous répondez, un brouillon suit. Rien ne sort sans votre accord.",
+  "shortNobody": "Vous touchez une réponse, un brouillon arrive. Rien ne sort sans votre accord.",
+  "more_one": "{{count}} autre",
+  "more_many": "{{count}} autres",
+  "more_other": "{{count}} autres"
+}

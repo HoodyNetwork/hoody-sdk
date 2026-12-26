@@ -8,16 +8,25 @@ import './netns-first';
 import '../../src/term/env/install-strict';
 import { installNetGuard } from './test-net-guard';
 import type * as AskMod from '../../src/kit/ask';
+import type * as IdleMod from '../../src/term/app/idle';
 import type * as StrictGlobalsMod from '../../src/term/env/strict-globals';
 
 // The outside-world fence next (test-net-guard.ts): minimal environment, isolated HOME, no
 // outbound network beyond a listener the test opened, no subprocess. Before the loader and anything it pulls in.
 await installNetGuard();
 const path = (await import('node:path')).default;
-const { installTermLoader } = await import('./loader');
+const { installTermLoader, serveAround } = await import('./loader');
 const { SRC } = await import('./resolve');
 
 installTermLoader({ flavour: 'dev', fixtures: true });
+// The timer ledger before anything here loads React (kit/ask.ts below does): React's scheduler keeps the setImmediate it
+// finds as it loads (src/term/app/idle.ts). When only render.ts turned the ledger on, after this file, the ledger never saw
+// React's own work, and settle() could end while a press was still being drawn (the first QR dialog of a process:
+// pages/computers/opened.term.test.tsx). Fixture delays are held only once render.ts asks for it.
+(await import(path.join(SRC, 'term/app/idle.ts')) as typeof IdleMod).trackTimers();
+// The sample world has one time in every test file (sample-clock.ts): a sample module reads the fixture clock while it loads,
+// whichever file of the process loads it first. Before any hub/src module that could load one.
+serveAround((await import('./sample-clock')).onFixtureClock);
 await import(path.join(SRC, 'term/env/preinstall.ts'));
 // Router-core's scroll restoration calls scrollTo unguarded on every memory-router mount (tests that mount a router
 // without App.tsx printed 'scrollTo is not defined'): the same no-op the app installs.

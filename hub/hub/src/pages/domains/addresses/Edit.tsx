@@ -1,7 +1,7 @@
 // One address: its link to copy, its state in plain words (read again every few seconds while it is on its way), what it
 // opens and on which computer, and turning it off, taking it off its computer or deleting it. Save sends one request with
 // only what changed, so it counts as one change.
-import { AddressField, Band, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, InlineActions, PageLinkTo, PickerField, Stack, StatusPill, useStrings } from '@kit';
+import { AddressField, Band, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, PageLinkTo, PickerField, SettingGroup, SettingRow, Stack, StatusPill, useStrings } from '@kit';
 import { useState } from 'react';
 import { links as supportLinks } from '../../support/links';
 import type { AskKind } from './Confirm';
@@ -51,7 +51,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
   const attachWait = newComputer && a.computerId === null && now.soonAt ? t('limit.soon', { at: at(now.soonAt) }) : undefined;
   const off = locked ?? midMove ?? (appWaits && newTarget ? t('act.moving') : undefined) ?? wait ?? attachWait ?? (newComputer && opensReading(fields, reading) ? t('need.reading') : target === null ? t('need.opens') : newTarget && targetReserved(target) ? t('need.port') : !newComputer && !newTarget ? t(a.computerId ? 'need.changes' : 'need.computer') : undefined);
   const waiting = gone ? t('edit.gone') : held.length > 0 ? t('act.waiting') : changes.running ? t('act.running') : undefined;
-  const stopsOff = waiting ? { disabledReason: waiting } : {};
+  const stopsOff = { isDisabled: waiting !== undefined, disabledReason: waiting };
   const onOff = waiting ?? wait;
   const turnsOn = state === 'off' && !a.domainOff;
   const cancels = a.move?.canCancel === true;
@@ -99,22 +99,30 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
               </Band>
             ) : null}
             <AddressField url={a.url} label={t('edit.address')} />
-            {gone ? null : <StatusPill plain dot live={state === 'getting_ready' || state === 'moving'} tone={STATE_TONE[state]}>{t(`state.${state}`)}</StatusPill>}
-            {!gone && (cancels || turnsOn) ? (
-              <InlineActions
-                label={t('col.state')}
-                actions={[
-                  ...(turnsOn ? [{ id: 'on', label: t('act.on'), ...(onOff ? { disabledReason: onOff } : {}), onPress: () => void turnOn() }] : []),
-                  ...(cancels ? [{ id: 'cancel', label: t('act.cancel'), dismiss: true, ...stopsOff, onPress: () => void cancel() }] : []),
-                ]}
-              />
-            ) : null}
+            {/* The state and what changes it are one line: off while it opens, on while it is off, back while it moves. */}
+            {gone ? null : (
+              <SettingGroup>
+                <SettingRow
+                  label={t('col.state')}
+                  actions={
+                    <>
+                      {turnsOn ? <Button isDisabled={onOff !== undefined} disabledReason={onOff} onPress={() => void turnOn()}>{t('act.on')}</Button> : null}
+                      {cancels ? <Button chip={false} {...stopsOff} onPress={() => void cancel()}>{t('act.cancel')}</Button> : null}
+                      {a.enabled && state !== 'detached' ? <Button {...stopsOff} aria-haspopup="dialog" onPress={() => onAsk('off', a)}>{t('act.off')}</Button> : null}
+                    </>
+                  }
+                >
+                  <StatusPill plain dot live={state === 'getting_ready' || state === 'moving'} tone={STATE_TONE[state]}>{t(`state.${state}`)}</StatusPill>
+                </SettingRow>
+              </SettingGroup>
+            )}
           </Stack>
           <FormSection>
             <PickerField label={t('f.computer')}>
               <ComputerPicker
                 label={t('f.computer')}
                 computers={computers.loading ? undefined : computers.choices}
+                more={computers.more}
                 value={computerId}
                 onChange={setChosen}
                 placeholder={a.computerId && !computer ? t('computer.other') : t('f.computerPick')}
@@ -126,14 +134,21 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
           </FormSection>
           {gone ? null : (
             <FormSection title={t('edit.manage')}>
-              <InlineActions
-                label={t('edit.manage')}
-                actions={[
-                  ...(a.enabled && state !== 'detached' ? [{ id: 'off', label: t('act.off'), ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('off', a) }] : []),
-                  ...(a.computerId ? [{ id: 'detach', label: t('act.detach'), ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('detach', a) }] : []),
-                  { id: 'delete', label: t('act.delete'), tone: 'danger' as const, ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('delete', a) },
-                ]}
-              />
+              {/* Each line says what is lost before its button is pressed; the question after it says the rest. */}
+              <SettingGroup label={t('edit.manage')}>
+                {a.computerId ? (
+                  <SettingRow
+                    label={t('manage.detach')}
+                    help={t(state === 'frozen' ? 'detach.frozen' : 'manage.detachHelp')}
+                    actions={<Button {...stopsOff} aria-label={t('act.detach')} aria-haspopup="dialog" onPress={() => onAsk('detach', a)}>{t('manage.detachGo')}</Button>}
+                  />
+                ) : null}
+                <SettingRow
+                  label={t('manage.delete')}
+                  help={t(state === 'frozen' ? 'delete.frozen' : 'manage.deleteHelp')}
+                  actions={<Button tone="danger" {...stopsOff} aria-haspopup="dialog" onPress={() => onAsk('delete', a)}>{t('act.delete')}</Button>}
+                />
+              </SettingGroup>
             </FormSection>
           )}
         </Stack>

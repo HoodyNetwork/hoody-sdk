@@ -15,6 +15,7 @@ import {
   setHidden,
   shouldPoll,
   stepFocus,
+  storedOrder,
 } from './logic';
 // The setup panel's 'provisioning' as it would show on a server signal of preparation: no read answers it today
 // (an owned free server alone reads 'empty'), so rows that test the panel force the answer.
@@ -84,6 +85,19 @@ describe('home logic', () => {
     expect(moveKey(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c']);
     expect(moveKey(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c']);
     expect(moveKey(['a'], 'zz', 1)).toEqual(['a']);
+  });
+
+  it('stores a new order with the cards not shown now in their places', () => {
+    expect(storedOrder(['a', 'X', 'b', 'Y'], ['b', 'a'])).toEqual(['b', 'X', 'a', 'Y']);
+    // Nothing stored yet, and a card the stored order does not know: at the end, in the new order.
+    expect(storedOrder([], ['b', 'a'])).toEqual(['b', 'a']);
+    expect(storedOrder(['X', 'a'], ['c', 'a', 'b'])).toEqual(['X', 'c', 'a', 'b']);
+    // Never more than is read back, and never a shown card cut for one that is not shown.
+    const old = Array.from({ length: 64 }, (_, i) => `old${i}`);
+    const out = storedOrder(old, ['a', 'b']);
+    expect(out).toHaveLength(64);
+    expect(out.slice(-2)).toEqual(['a', 'b']);
+    expect(parsePrefs({ order: out, hidden: [] }).order).toEqual(out);
   });
 
   it('toggles hidden keys without duplicates', () => {

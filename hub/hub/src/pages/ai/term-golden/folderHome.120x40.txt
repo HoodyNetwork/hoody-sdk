@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New TODO                                                                             [× Close]
- Computers             │ Add a TODO to a folder on atlas.
+ Computers             │ One task kept for later on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │ (•) Write it  ( ) Ask the agent
+ Email               3 │ (•) Write it myself  ( ) Ask an agent
  Domains               │
  Board                 │ Title * (required)
- Demo                  │ │ ____________________________________________________________________________________________
+ Demo                  │ │ For example: update the holiday banner
  Vault                 │
                        │ Details
-On atlas ▾             │ │
+On atlas ▾             │ │ What an agent has to know to do it: where to look, what to change, how to check it.
  Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │ Priority
- Notes                 │ │ P2, normal ▾
+ Notes                 │ │ Normal ▾
 ▌AI    Waiting for you │
  VMs                   │ Folder
                        │ │ Home folder (/home/ada) ▾

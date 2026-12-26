@@ -927,6 +927,9 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
     norm: (s) => dataNorm({ id: 1, message: s }),
   };
   const best3 = (f: () => unknown) => { let b = Infinity; for (let k = 0; k < 3; k++) { const t0 = performance.now(); f(); b = Math.min(b, performance.now() - t0); } return b; };
+  // The same verdict as best3 against a limit, without the rounds that cannot change it: the best only gets smaller, so a
+  // round within the limit settles it.
+  const upTo3 = (f: () => unknown, limit: number) => { let b = Infinity; for (let k = 0; k < 3 && b > limit; k++) { const t0 = performance.now(); f(); b = Math.min(b, performance.now() - t0); } return b; };
   const fill = (unit: string, bytes: number) => unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
   const SHAPES = ['EYJ_', 'eyJ_', 'eyJ-', 'EyJ_', 'eYj-', 'eyj_', 'EYJ-'];
   // Near misses: a run one short, a segment one short, a missing or doubled separator, glued heads, all repeated.
@@ -937,20 +940,22 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
     for (const [name, call] of Object.entries(PATHS)) {
       test(`${name}: ${size / KiB} KiB of each JWT shape and near miss costs no more than ordinary text (best of 3)`, () => {
         const base = best3(() => call(fill('abcd', size)));
+        const limit = 5 * base + 100;
         for (const u of [...SHAPES, ...NEAR]) {
-          const ms = best3(() => call(fill(u, size)));
-          expect([u, ms <= 5 * base + 100 ? 'linear' : ms]).toEqual([u, 'linear']);
+          const ms = upTo3(() => call(fill(u, size)), limit);
+          expect([u, ms <= limit ? 'linear' : ms]).toEqual([u, 'linear']);
         }
         // a lone head at the end of many runs that a '.' follows: one search for it, not one per run
-        const ms = best3(() => call(fill('A.', size - 3) + 'eyJ'));
-        expect(['A.…eyJ', ms <= 5 * base + 100 ? 'linear' : ms]).toEqual(['A.…eyJ', 'linear']);
+        const ms = upTo3(() => call(fill('A.', size - 3) + 'eyJ'), limit);
+        expect(['A.…eyJ', ms <= limit ? 'linear' : ms]).toEqual(['A.…eyJ', 'linear']);
       }, 300000);
     }
     test(`the Go-parity port: ${size / KiB} KiB of each JWT shape costs no more than ordinary text`, () => {
       const base = best3(() => S.go.strip(fill('abcd', size)));
+      const limit = 5 * base + 100;
       for (const u of [...SHAPES, ...NEAR]) {
-        const ms = best3(() => S.go.strip(fill(u, size)));
-        expect([u, ms <= 5 * base + 100 ? 'linear' : ms]).toEqual([u, 'linear']);
+        const ms = upTo3(() => S.go.strip(fill(u, size)), limit);
+        expect([u, ms <= limit ? 'linear' : ms]).toEqual([u, 'linear']);
       }
     }, 300000);
   }

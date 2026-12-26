@@ -29,6 +29,7 @@
   "bad.noKeepName": "Sem nome disponível para a opção Manter os dois",
   "bad.name": "Este nome não pode ser usado no computador",
   "bad.deep": "A pasta tem níveis demais para receber arquivos",
+  "bad.folders": "Não é possível enviar pastas. Solte os arquivos que estão dentro delas.",
   "row.queued": "Aguardando",
   "row.hashing": "Verificando arquivo…",
   "row.sending": "Enviando…",

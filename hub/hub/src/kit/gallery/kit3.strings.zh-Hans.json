@@ -80,6 +80,7 @@
   "tile.fill": "带虚线边框和填充色的卡片，内容纵向排列",
   "tile.plain": "简洁居中，仅显示边框",
   "problems.title": "代码检查发现的问题",
+  "stateRow.title": "带状态的行",
   "problems.label": "问题",
   "problems.labelPlain": "问题，只读",
   "problems.notDefined": "“fetch”未定义",

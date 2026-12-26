@@ -130,7 +130,8 @@ test('no address: menu shows the single reason line, and the open note offers Re
   s = await renderPage({ page: 'notes', fx: 'noAddress', cols: 140, rows: 60 });
   await s.settle();
   await rowMenu();
-  expect(all('menuitem', strings['action.noAddress'])[0]!.states.disabled).toBe(true);
+  expect(all('menuitem', strings['action.openNote'])[0]!.states.disabled).toBe(true);
+  expect(said(strings['action.noAddress'])).toBe(1);
   await s.keys.press('escape');
   await s.settle();
   // Enter on the row still opens it beside the list.

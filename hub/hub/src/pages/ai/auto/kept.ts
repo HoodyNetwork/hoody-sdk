@@ -73,9 +73,30 @@ export function useHeld<S extends KeptStore<unknown>>(key: string): S | null {
   return entry ? (entry.store as S) : null;
 }
 
-/** Tests: every kept store dropped (a page's tests share one context). */
+/** A send whose outcome is not known (still out, or its answer lost), beside the stores: a store is replaced when its context
+ *  moves (a realm switch and back), and the new one starts from this, so the same send is not offered a second time. Only a
+ *  definite answer or the person's Stop tracking removes it. */
+export interface OpenSend<R> {
+  /** Tells the store that tracks it now what came of it. */
+  hear(r: R): void;
+}
+const openSends = new Map<string, OpenSend<never>>();
+
+/** The name of an open send: the account, the computer and what it is about (`key` names the realm), whatever realm is shown. */
+export const openSendKey = (c: Ctx, key: string): string => [c.account ?? '', c.target?.project.id ?? '', c.target?.container.id ?? '', key].join('\n');
+export const openSendOf = <R>(at: string): OpenSend<R> | undefined => openSends.get(at) as OpenSend<R> | undefined;
+export function keepOpenSend<R>(at: string, sent: OpenSend<R>): void {
+  openSends.set(at, sent);
+}
+/** Its outcome is known, or the person let it go. With `sent`, only while it is that one: a later send under the name stays. */
+export function dropOpenSend<R>(at: string, sent?: OpenSend<R>): void {
+  if (sent === undefined || openSendOf<R>(at) === sent) openSends.delete(at);
+}
+
+/** Tests: every kept store and open send dropped (a page's tests share one context). */
 export function resetKeptForTests(): void {
   kept.clear();
+  openSends.clear();
 }
 
 export function useView<V>(store: KeptStore<V>): V {

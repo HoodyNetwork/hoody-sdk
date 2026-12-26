@@ -10,15 +10,15 @@
  Open a draft in Agent
  [What’s running on this computer?] [Which folders take up the most space?]
 
+ · Get a server to start your first computer
+   Take a shared plan, or rent a whole machine.
+   [Get a server]  Have an invite code?
+
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
  terminals, desktops, browsers and files.
- ▌AI chats
-  Coding agents   Paste this into an AI that can open links. It can guide
-  CLI             you through connecting Hoody.
-  SDK
-  HTTP API        AI chats
-  SSH             1. Paste into your AI
-  Browser          @https://hoody.com Connect to Hoody               [copy]
-
+ ▌AI chats       Paste this into an AI that can open links. It can guide you
+  Coding agents  through connecting Hoody.
+  CLI
+  SDK            1. Paste into your AI
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

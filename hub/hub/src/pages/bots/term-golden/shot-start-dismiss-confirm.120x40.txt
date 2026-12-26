@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │  Bots                                                                    [Use with your agent]
+ Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
  Computers             │  Start a computer to bring its Bots online.
  Files                 │
 ▌Bots                  │   │ ◷ Starting atlas may have gone through
@@ -16,18 +16,18 @@ On atlas ▾             │    Ch│ The change may have gone through. If you s
  Logs                  │    US│                                [Cancel]  [Stop tracking] │
  Tunnels               │      └──────────────────────────────────────────────────────────┘
  Notes                 │
- AI    Waiting for you │  Questions
- VMs                   │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
-                       │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
-                       │  ▸ Who becomes the owner of a chat app, and how do others join?
-                       │  ▸ What does the warning that privacy is on mean?
-Account                │  ▸ What does the Bot read in a group?
- Plans & Billing       │  ▸ Which model answers me, and which do the Bot's helpers use?
- Referrals             │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- Keys and tokens       │  ▸ What is the file that Save as HTML makes?
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
@@ -36,5 +36,5 @@ Account                │  ▸ What does the Bot read in a group?
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Page shortcuts paused

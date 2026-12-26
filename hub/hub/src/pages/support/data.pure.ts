@@ -4,7 +4,7 @@
 // data.ts, never re-created.
 import { alive, api, attemptFor, attemptStored, capture, coreSource, heldAttempts, holdAttempt, onAuthPurge, onBump, outcomeOf, useAttemptsVersion, useCan, useCore, type Ctx, type HeldAttempt, type HubError, type SourceTable } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { candidateTickets, categoryFallback, cleanText, LIST_LIMIT, mergeMessages, PAGE_MAX, parseMessage, possibleMatch, reconcileCursors, refusedField, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type browsingCountry, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
+import { candidateTickets, categoryFallback, cleanText, LIST_LIMIT, mergeMessages, PAGE_MAX, parseMessage, possibleMatch, reconcileCursors, refusedField, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type AskedFrom, type browsingCountry, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
 import { routes } from './routes';
 
 export type ListParams = { status: TicketStatus | null; cursor: string | null; limit: number };
@@ -245,14 +245,20 @@ export interface Draft {
   readonly subject?: string;
   readonly category?: string;
   readonly body: string;
-  /** Bare metal's original input, before trimming and adding the country. Only the composed body goes on the wire. */
-  readonly serverRequest?: {
-    readonly text: string;
-    readonly place: ReturnType<typeof browsingCountry>;
-    readonly account: Ctx['account'];
-    readonly gen: number;
-  };
+  /** A one-field form's original input (parts/OneField.tsx), before trimming and adding its place. Only the composed body
+   *  goes on the wire. */
+  readonly serverRequest?: OneFieldInput<ReturnType<typeof browsingCountry>>;
+  readonly askTeam?: OneFieldInput<AskedFrom>;
 }
+/** What a person typed into a one-field form, where they were as it opened, and whose it is. */
+export interface OneFieldInput<P> {
+  readonly text: string;
+  readonly place: P;
+  readonly account: Ctx['account'];
+  readonly gen: number;
+}
+/** The one-field forms, by the Draft field that holds their input. */
+export type OneFieldOrigin = 'serverRequest' | 'askTeam';
 const drafts = new Map<string, Draft>();
 export const draftOf = (holdId: string): Draft | undefined => drafts.get(holdId);
 // A sign-out forgets the text of held sends too, as it does the released drafts and close waits below: a long-lived
@@ -261,9 +267,9 @@ onAuthPurge(() => drafts.clear());
 
 // A single CREATE_LOCK still admits the write. Late answers and released drafts belong to their
 // originating form, even if the other form has since sent a ticket with the same subject and category.
-type Origin = 'support' | 'serverRequest';
-const originOf = (draft: Draft): Origin => draft.serverRequest ? 'serverRequest' : 'support';
-const recoveryKey = (lock: string, origin: Origin) => origin === 'support' ? lock : `${lock}:serverRequest`;
+type Origin = 'support' | OneFieldOrigin;
+export const originOf = (draft: Draft): Origin => draft.serverRequest ? 'serverRequest' : draft.askTeam ? 'askTeam' : 'support';
+const recoveryKey = (lock: string, origin: Origin) => origin === 'support' ? lock : `${lock}:${origin}`;
 
 /** The stored hold's plain metadata: never the text. */
 export interface AttemptMeta {

@@ -55,10 +55,6 @@
   box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-line);
 }
 
-.fieldIcon {
-  color: var(--hx-faint);
-}
-
 .input {
   flex: 1;
   min-inline-size: 0;
@@ -135,10 +131,19 @@
   content: '';
 }
 
+/* A group's name starts where its rows' icons do. */
+.section > .head {
+  padding-inline: calc(1.5 * var(--pad-row-x));
+}
+
 .itemLabel {
-  font: var(--t-body-strong);
+  font: var(--row-words, var(--t-body-strong));
   overflow-wrap: anywhere;
   color: var(--hx-ink);
+}
+
+.question {
+  --row-words: var(--t-body);
 }
 
 /* A deep row: its label, then its place (its page, and the section of a setting) at the row's end in the row's muted ink.
@@ -191,8 +196,21 @@
 }
 
 .empty {
-  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-7) var(--sp-6);
   text-align: center;
+}
+
+.empty > .itemLabel {
+  padding-block-start: var(--sp-2);
+}
+
+/* With no row there is nothing to move to or open: only Close stays in the foot. */
+.dialog:has(.empty) .guide > span:not(:last-child) {
+  display: none;
 }
 
 @keyframes fade {

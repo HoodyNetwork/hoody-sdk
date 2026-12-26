@@ -1,7 +1,7 @@
 // Vitest: Guide Tools, Put on Board on the program cards and the More programs card. With a Board this
 // load serves and a computer whose addresses build, Terminal, Display, Files and Browser each offer "Put <program>
-// on Board", and the More programs card offers "Put Code on Board" and "Put SQLite on Board" as text buttons; each opens
-// the Board's Add link for that program on this computer; the Agent (a New chat link), Board and Bots cards never do; without a served Board (or
+// on Board", and the More programs card's "Add to Board" menu offers "Put Code on Board" and "Put SQLite on Board"; each
+// opens the Board's Add link for that program on this computer; the Agent (a New chat link), Board and Bots cards never do; without a served Board (or
 // only the classic one), without a computer, or with one whose addresses cannot be built, none shows. After a switch to
 // another computer, the button adds that computer's program.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,9 +25,14 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar')!;
 const PROGRAMS = ['terminal', 'screen', 'files', 'browser'] as const;
 const tools = () => screen.findByRole('region', { name: strings['tools.title'] });
-const puts = (r: HTMLElement) => within(r).queryAllByRole('button', { name: /^Put .* on Board$/ });
+/** The buttons that put a program on the Board, and the More programs card's menu of two. */
+const puts = (r: HTMLElement) => within(r).queryAllByRole('button', { name: /^(Put .* on|Add to) Board$/ });
 const MORE = [['code', 'code-1'], ['sqlite', 'sqlite-1']] as const;
 const moreCard = (r: HTMLElement) => within(r).getByText(strings['tool.moreBody']).parentElement as HTMLElement;
+const openMore = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await within(moreCard(await tools())).findByRole('button', { name: strings['tools.addToBoard'] }));
+  return screen.findByRole('menu');
+};
 
 describe('guide Tools: Put on Board on the program cards', () => {
   it('each program card offers Put <program> on Board; the Agent, Board and Bots cards do not', async () => {
@@ -42,24 +47,25 @@ describe('guide Tools: Put on Board on the program cards', () => {
       const card = within(r).getByText(strings[id]).parentElement as HTMLElement;
       expect(puts(card)).toHaveLength(0);
     }
-    expect(puts(r)).toHaveLength(PROGRAMS.length + MORE.length);
+    expect(puts(r)).toHaveLength(PROGRAMS.length + 1);
   }, 45_000);
 
   it('the More programs card offers Put Code on Board and Put SQLite on Board, each naming its program as text', async () => {
+    const user = userEvent.setup();
     await renderPage(page, { path: '/guide#tools' });
-    const card = moreCard(await tools());
+    const menu = await openMore(user);
     for (const [p] of MORE) {
-      const b = await within(card).findByRole('button', { name: `Put ${strings[`program.${p}`]} on Board` });
+      const b = within(menu).getByRole('menuitem', { name: `Put ${strings[`program.${p}`]} on Board` });
       expect(b).toHaveTextContent(`Put ${strings[`program.${p}`]} on Board`);
     }
-    expect(puts(card)).toHaveLength(MORE.length);
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(MORE.length);
   });
 
   for (const [p, add] of MORE) {
     it(`More programs: Put ${p} on Board opens the Board adding ${add} of this computer`, async () => {
       const user = userEvent.setup();
       const v = await renderPage(page, { path: '/guide#tools' });
-      await user.click(await within(moreCard(await tools())).findByRole('button', { name: `Put ${strings[`program.${p}`]} on Board` }));
+      await user.click(within(await openMore(user)).getByRole('menuitem', { name: `Put ${strings[`program.${p}`]} on Board` }));
       await waitFor(() => expect(v.router.state.location.pathname).toBe('/board'));
       const q = new URLSearchParams(v.router.state.location.searchStr);
       expect(q.get('add')).toBe(add);
@@ -67,7 +73,7 @@ describe('guide Tools: Put on Board on the program cards', () => {
     });
   }
 
-  const goes: Array<[(typeof PROGRAMS)[number], string]> = [['terminal', 'terminal-1'], ['screen', 'display-1'], ['files', 'files-1'], ['browser', 'browser-1']];
+  const goes: Array<[(typeof PROGRAMS)[number], string]> = [['terminal', 'terminal-1'], ['screen', 'display-1601'], ['files', 'files-1'], ['browser', 'browser-1']];
   for (const [p, add] of goes) {
     it(`Put ${p} on Board opens the Board adding ${add} of this computer`, async () => {
       const user = userEvent.setup();

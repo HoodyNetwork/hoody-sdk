@@ -1,11 +1,9 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Logs                                  [Use with your agent]   See what failed
- 55 events failed in the last hour; 99 had a problem.
+ Logs                                                     [Use with your agent]
+ 6 events.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! Problems jumped around Nov 11, 08:46 AM (41 in a short  [Around this moment]
-   span).
  i Too many reads at once. Still reading this computer's activity…
    Time     Result   From    What happened
    ── Today ──
@@ -16,6 +14,8 @@
    ── Yesterday ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
+
+
 
 
 

@@ -10,13 +10,14 @@
 // Their own file so a terminal, which cannot draw a frame or this window, can put a hand-off and a plain row of the
 // same controls in their place (DesktopFrame.term.tsx).
 import { noteComputerOpened } from '@core';
-import { Button, IconMark, InfoTip, LinkButton, OutcomeBanner, Row, Select, Skeleton, StatusPill, useStrings, type SelectProps, type Tone } from '@kit';
+import { Button, IconMark, InfoTip, LinkButton, OutcomeBanner, ProgramDoor, Row, Select, Skeleton, StatusPill, useStrings, type SelectProps, type Tone } from '@kit';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DESKTOP_FRAME_SANDBOX, DESKTOP_SLOW_MS } from '../desktop';
 import strings from '../strings.en.json';
 import d from './Desktop.module.css';
 
-type FrameState = 'loading' | 'loaded' | 'slow';
+type FrameState = 'loading' | 'loaded' | 'slow' | 'asks';
+const FRAME_WORD = { loading: 'desktop.state.opening', loaded: 'desktop.state.open', slow: 'desktop.state.slow', asks: 'desktop.state.asks' } as const satisfies Record<FrameState, string>;
 /** How the frame inside a window tells it how it is. Outside a window nobody listens. */
 const FrameReport = createContext<(s: FrameState) => void>(() => undefined);
 
@@ -38,16 +39,19 @@ export interface DesktopWindowProps {
   more?: ReactNode;
   /** Bands about what could not be read, between the tools and the body. */
   notes?: ReactNode;
+  /** The bands say only that the computer asks for a login. The frame's place says that itself, with Sign in, so they stand
+   *  only over a desktop that opened, or takes long to. */
+  frameSays?: boolean;
   /** The body holds the frame: it fills the window edge to edge. */
   fill?: boolean;
   children: ReactNode;
 }
 
 /** Group desktop status and controls above the screen. */
-export function DesktopWindow({ name, lead, state, switcher, env, open, reload, board, more, notes, fill = false, children }: DesktopWindowProps) {
+export function DesktopWindow({ name, lead, state, switcher, env, open, reload, board, more, notes, frameSays = false, fill = false, children }: DesktopWindowProps) {
   const t = useStrings(strings);
   const [frame, setFrame] = useState<FrameState>('loading');
-  const shown = state === 'frame' ? { word: t(frame === 'loaded' ? 'desktop.state.open' : frame === 'slow' ? 'desktop.state.slow' : 'desktop.state.opening'), tone: (frame === 'loaded' ? 'ok' : frame === 'slow' ? 'warn' : 'neutral') as Tone } : state;
+  const shown = state === 'frame' ? { word: t(FRAME_WORD[frame]), tone: (frame === 'loaded' ? 'ok' : frame === 'slow' ? 'warn' : 'neutral') as Tone } : state;
   const tools = env || reload || board || more || open;
   return (
     <div className={d.window}>
@@ -57,7 +61,7 @@ export function DesktopWindow({ name, lead, state, switcher, env, open, reload, 
         <IconMark icon="display" size="md" tone={shown.tone === 'ok' ? 'ok' : shown.tone === 'warn' ? 'warn' : 'neutral'} />
         <div className={d.ident}>
           {switcher ?? <span className={d.title}>{name}</span>}
-          <StatusPill className={d.state} tone={shown.tone} dot plain live={state === 'frame' && frame === 'loaded'}>
+          <StatusPill tone={shown.tone} dot plain live={state === 'frame' && frame === 'loaded'}>
             {shown.word}
           </StatusPill>
           <InfoTip text={lead} subject="" />
@@ -70,7 +74,7 @@ export function DesktopWindow({ name, lead, state, switcher, env, open, reload, 
           </div>
         ) : null}
       </div>
-      {notes ? <div className={d.notes}>{notes}</div> : null}
+      {notes && !(frameSays && state === 'frame' && (frame === 'loading' || frame === 'asks')) ? <div className={d.notes}>{notes}</div> : null}
       <div className={d.body} data-fill={fill ? '' : undefined}>
         <FrameReport.Provider value={setFrame}>{children}</FrameReport.Provider>
       </div>
@@ -102,16 +106,18 @@ export function DesktopFrame({ url, allow, title }: { url: string; allow: string
   const t = useStrings(strings);
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
+  /** The computer asks for a login the Hub does not have: Sign in stands in the frame's place (kit ProgramDoor). */
+  const [asks, setAsks] = useState(false);
   const leave = useRef<HTMLDivElement | null>(null);
   const report = useContext(FrameReport);
   useEffect(() => {
-    if (loaded) return;
+    if (loaded || asks) return;
     const id = setTimeout(() => setSlow(true), DESKTOP_SLOW_MS);
     return () => clearTimeout(id);
-  }, [loaded]);
+  }, [loaded, asks]);
   useEffect(() => {
-    report(loaded ? 'loaded' : slow ? 'slow' : 'loading');
-  }, [report, loaded, slow]);
+    report(loaded ? 'loaded' : asks ? 'asks' : slow ? 'slow' : 'loading');
+  }, [report, loaded, asks, slow]);
   return (
     <>
       {slow && !loaded ? (
@@ -131,17 +137,19 @@ export function DesktopFrame({ url, allow, title }: { url: string; allow: string
           />
         </div>
       ) : null}
-      <div className={d.screen} data-desktop={loaded ? 'loaded' : 'loading'}>
-        {loaded ? null : <Skeleton variant="detail" immediate className={d.cover} />}
-        <iframe
-          className={d.frame}
-          src={url}
-          title={title}
-          sandbox={DESKTOP_FRAME_SANDBOX}
-          allow={allow}
-          referrerPolicy="no-referrer"
-          onLoad={() => { setLoaded(true); noteComputerOpened(url); }}
-        />
+      <div className={d.screen} data-desktop={loaded ? 'loaded' : asks ? 'asks' : 'loading'}>
+        {loaded || asks ? null : <Skeleton variant="detail" immediate className={d.cover} />}
+        <ProgramDoor href={url} onAsks={setAsks}>
+          <iframe
+            className={d.frame}
+            src={url}
+            title={title}
+            sandbox={DESKTOP_FRAME_SANDBOX}
+            allow={allow}
+            referrerPolicy="no-referrer"
+            onLoad={() => { setLoaded(true); noteComputerOpened(url); }}
+          />
+        </ProgramDoor>
       </div>
       <div ref={leave} tabIndex={-1} className={d.foot}>
         <Button size="sm" variant="ghost" onPress={() => leave.current?.focus()}>

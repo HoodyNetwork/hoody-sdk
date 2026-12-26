@@ -40,7 +40,7 @@ import { computerHandle } from '@core';
 import type { AskEngine } from './engine';
 import type * as Reg from './registry';
 import type { FakeAgent } from './fake';
-import { engineActive, liveDeps } from './active';
+import { engineActive, liveDeps, type ActiveDeps } from './active';
 import { scripts } from './fake';
 import { ConvBody, dockConvRef } from './AskPanel';
 import { ACCOUNT, REALM, slot, world, type World } from './accept/env';
@@ -64,8 +64,13 @@ const target = { project: { id: slot.project }, container: { id: slot.computer, 
 const dir = { resolve: (h: string) => (h === HANDLE ? AT : null), handleOf: (id: string) => (id === AT.id ? HANDLE : null) };
 const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const sidOf = (e: AskEngine): string => e.record?.s ?? '';
-const Dock = ({ eng }: { eng: AskEngine }) => (
-  <ConvBody eng={eng} conv={dockConvRef(eng, 'atlas')} host={{ computer: 'atlas', realm: 'This realm' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
+/** The page's own deps with the chat's attachment held: no agent here answers the lease, and without one every send in the chat is off. */
+const attached = (): ActiveDeps => ({
+  ...liveDeps(),
+  leases: { track: () => ({ set: () => undefined, close: () => undefined }), state: () => ({ phase: 'held' }), subscribe: () => () => undefined } as unknown as ActiveDeps['leases'],
+});
+const Dock = ({ eng, deps }: { eng: AskEngine; deps?: ActiveDeps }) => (
+  <ConvBody deps={deps} eng={eng} conv={dockConvRef(eng, 'atlas')} host={{ computer: 'atlas', realm: 'This realm' }} typing={false} empty={<p>Nothing yet</p>} onTakeBack={() => undefined} column={<p>THE COLUMN</p>} />
 );
 const opts = (o: object): void => { (globalThis as { __fakeOpts?: object }).__fakeOpts = o; };
 const rowStates = (e: AskEngine): string[] => Object.values(e.getSnapshot().conv.users).map((u) => u.state);
@@ -124,6 +129,32 @@ describe('the dock over its own engine', () => {
     expect(eng.getSnapshot().phase).not.toBe('ended');
     expect(eng.session()).toBe(sid);
     expect(fake().openStreams(sid)).toBe(1);
+  });
+
+  it('a page\'s prompt over a first message that was not sent: the unsent one stays in the chat with Send again; sent again it goes to the same chat, below', async () => {
+    opts({ createRefuse: { status: 400, code: 'bad_request' }, script: [[{ k: 'text', text: 'ok' }], [{ k: 'text', text: 'ok' }]] });
+    const { eng } = await dock();
+    eng.send('a long request');
+    await vi.waitFor(() => expect(rowStates(eng)).toEqual(['notSent']), { timeout: 5000 });
+    const told: string[] = [];
+    eng.queueStart('What is running?', (o) => told.push(o));
+    await vi.waitFor(() => expect(told).toEqual(['sent']), { timeout: 8000 });
+    const sid = sidOf(eng);
+    expect(sid).not.toBe('');
+    render(<Dock eng={eng} deps={attached()} />);
+    await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
+    // Where a message is read first: the chat's saved history stands above what this visit showed.
+    const first = (text: string) => within(log()!).getAllByText(text)[0]!;
+    const below = (a: string, b: string) => !!(first(a).compareDocumentPosition(first(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // Both are read; the unsent one stands above, or below the chat's saved history once that is read.
+    // Send again is off while the prompt's turn still counts as running, and on once the chat stands still.
+    await vi.waitFor(() => { first('What is running?'); first('a long request'); expect(within(log()!).getByRole('button', { name: /Send again/ })).toBeEnabled(); }, { timeout: 8000 });
+    await act(async () => { within(log()!).getByRole('button', { name: /Send again/ }).click(); await tick(100); });
+    await vi.waitFor(() => expect(rowStates(eng)).not.toContain('notSent'), { timeout: 5000 });
+    await vi.waitFor(() => expect(Object.values(eng.getSnapshot().conv.users).map((u) => [u.text, u.state, u.reason])).toEqual([['a long request', 'sent', ''], ['What is running?', 'sent', '']]), { timeout: 8000 });
+    await vi.waitFor(() => expect(below('What is running?', 'a long request'), log()!.textContent ?? '').toBe(true), { timeout: 8000 });
+    expect(sidOf(eng)).toBe(sid);
+    expect(within(log()!).queryByRole('button', { name: /Send again/ })).toBeNull();
   });
 
   it('the dock\'s send lands on the SAME engine the AI tab\'s source holds: one turn, seen in both', async () => {

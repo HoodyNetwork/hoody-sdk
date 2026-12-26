@@ -9,7 +9,7 @@
                                                                               █
  Next 5 runs                                                                  █
  Times are in the computer's time zone.                                       █
- in 9 hours  02:00                                                            ▀
+ in 9 hours  02:00                                                            █
  in 2 days   Oct 25, 02:00
  in 3 days   Oct 26, 02:00
  in 4 days   Oct 27, 02:00
@@ -17,8 +17,8 @@
 
 
  History
- Times are in the computer's time zone.
      Started                 Result                                    Took
+     Today 02:00             ✓ Worked                            1 min 34 s
  ──────────────────────────────────────────────────────────────────────────────
                                                               [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

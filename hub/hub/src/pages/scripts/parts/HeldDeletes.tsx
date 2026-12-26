@@ -4,8 +4,10 @@
 // so the hold is shown here and never left without a way to end it. Check reads the scripts again and never sends the
 // delete again; only a whole list without the script frees the hold (data.ts goneFromList).
 import { OutcomeBanner, showToast, useStrings } from '@kit';
+import { EXEC_DEFAULT } from '@core';
 import { useState } from 'react';
 import type { HeldDelete, useHeldDeletes } from '../data';
+import { execOf } from '../logic';
 import strings from '../strings.en.json';
 
 const shownPath = (path: string): string => path.replace(/^default\/[1-9][0-9]{0,3}\//, '') || path;
@@ -17,12 +19,14 @@ export function HeldDeletes({ held, computers }: { held: ReturnType<typeof useHe
   // The holds a Check could not confirm, by token: Stop tracking is offered for those, and for a record naming no script.
   const [kept, setKept] = useState<Record<string, true>>({});
   if (rows.length === 0) return null;
+  // A script outside folder 1 is named with its folder: the same path may be another script there.
+  const said = (path: string): string => { const n = execOf(path); return n !== null && n !== EXEC_DEFAULT ? `${shownPath(path)} (${t('folder.chip', { n })})` : shownPath(path); };
   const onCheck = (h: HeldDelete) => {
     const id = h.row.hold;
     setChecking(id);
     void check(h).then((proved) => {
       setChecking(null);
-      if (proved) showToast({ title: t('heldDelete.gone', { path: shownPath(h.path) }), tone: 'ok' });
+      if (proved) showToast({ title: t('heldDelete.gone', { path: said(h.path) }), tone: 'ok' });
       else setKept((k) => ({ ...k, [id]: true }));
     });
   };
@@ -32,7 +36,7 @@ export function HeldDeletes({ held, computers }: { held: ReturnType<typeof useHe
         const name = computers.find((c) => c.id === h.computer)?.name;
         const unnamed = h.path === '';
         const stoppable = unnamed || kept[h.row.hold] === true;
-        const title = unnamed ? t('heldDelete.unnamedTitle') : name ? t('heldDelete.title', { path: shownPath(h.path), computer: name }) : t('heldDelete.titleAny', { path: shownPath(h.path) });
+        const title = unnamed ? t('heldDelete.unnamedTitle') : name ? t('heldDelete.title', { path: said(h.path), computer: name }) : t('heldDelete.titleAny', { path: said(h.path) });
         return (
           <OutcomeBanner
             key={h.row.hold}

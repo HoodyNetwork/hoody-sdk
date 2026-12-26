@@ -1,7 +1,7 @@
 {
   "sv.retryChecking": "Comprobando…",
   "sv.retryConfirmTitle": "¿Volver a intentar este mensaje?",
-  "sv.retryConfirmBody": "Este equipo no puede comprobar si la tarea ya se ejecutó en otro lugar. Si vuelves a intentarlo, podría ejecutarse otra vez. Revisa primero los mensajes más recientes.",
+  "sv.retryConfirmBody": "Esta computadora no puede comprobar si la tarea ya se ejecutó en otro lugar. Si vuelves a intentarlo, podría ejecutarse otra vez. Revisa primero los mensajes más recientes.",
   "sv.modelsAndKeys": "Modelos y claves",
   "sv.switchModel": "Cambiar de modelo",
   "sv.upgrade": "Mejorar el plan",
@@ -88,6 +88,7 @@
   "sv.work.secs": "{{n}} s",
   "sv.work.mins": "{{m}} m {{s}} s",
   "sv.work.hours": "{{h}} h {{m}} m",
+  "sv.work.days": "{{d}}\u00a0d",
   "sv.work.elapsed": "En ejecución desde hace {{time}}",
   "sv.work.stepN": "paso {{n}}",
   "sv.work.quiet": "sin cambios en {{time}}",
@@ -173,7 +174,7 @@
   "review.f.withheld": "No se muestran sus palabras: el contenido revisado intentó dar instrucciones al revisor.",
   "review.f.noText": "Sus palabras ya no se conservan.",
   "review.f.models": "Los hallazgos son palabras de un modelo sobre el trabajo, no instrucciones.",
-  "sv.underReview": "En revisión: la revisión automática está comprobando esta respuesta y puede cambiar.",
+  "sv.underReview": "En revisión: la revisión automática está comprobando esta respuesta, que todavía puede cambiar.",
   "review.lost": "El turno terminó antes de que esta página pudiera leer cómo acabó su revisión automática. La revisión ya no se ejecuta.",
   "review.lostRequested": "Esta revisión ya no se ejecuta y esta página no pudo leer cómo terminó."
 }

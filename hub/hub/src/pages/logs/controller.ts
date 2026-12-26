@@ -84,7 +84,7 @@ export interface Snapshot {
   liveNote: 'paused' | 'idle' | 'hidden' | 'private' | null;
   held: boolean;
   asOf: number | null;
-  /** Live rows waiting behind "Jump to newest". */
+  /** Live rows waiting behind "Jump to newest", of those the list will show. */
   newCount: number;
   moreOlder: boolean;
   moreNewer: boolean;
@@ -367,22 +367,37 @@ export function createLogs(d: Deps): Logs {
     if (['filters2', 'beforeId', 'buckets', 'retention'].some((x) => !f.includes(x))) { err = { code: 'update' }; loading = false; emit(); return; }
     const lv = v.source === 'bots' || v.source === 'decisions';
     const c = ((lv ? r.byLevel : r.byStatusClass) || {}) as Record<string, number>;
-    const failed = (lv ? c.error : c['5xx']) || 0;
-    stats = { total: Number(r.total) || 0, failed, problems: failed + ((lv ? c.warn : c['4xx']) || 0), retention: r.retention, ...(R.unfinished(r) ? { atLeast: true as const } : {}) };
+    const failed = (lv ? c.error : c['5xx']) || 0, rest = (lv ? c.warn : c['4xx']) || 0;
     const ser = R.series(r, P as R.Predicate);
-    // Counts of an unfinished search leave the older buckets at 0, which would make the newest one look like a spike.
-    const sp = stats.atLeast ? null : R.spike(ser.map((b) => b.problems));
-    const at = sp ? ser[sp.index] : undefined;
-    spikeAt = sp && at && typeof at.startMs === 'number' ? { ms: at.startMs, count: sp.count } : null;
-    emit();
-    if (!stats.problems || v.severity !== 'all') return;
+    const publish = (problems: number, counts: number[], known: boolean): void => {
+      // Only Problems lists nothing but problems: its total is their number.
+      const total = v.severity === 'problems' ? problems : Number(r.total) || 0;
+      stats = { total, failed, problems, retention: r.retention, ...(R.unfinished(r) || !known ? { atLeast: true as const } : {}) };
+      // Counts of an unfinished search leave the older buckets at 0, which would make the newest one look like a spike.
+      const sp = R.unfinished(r) ? null : R.spike(counts);
+      const at = sp ? ser[sp.index] : undefined;
+      spikeAt = sp && at && typeof at.startMs === 'number' ? { ms: at.startMs, count: sp.count } : null;
+      emit();
+    };
+    // 4xx visits may be answered refusals (rules.ts answered), which the counts by status class cannot tell: the problem
+    // rows do, so the numbers wait for them and never call a healthy computer troubled first.
+    const open = !lv && rest > 0 && v.severity !== 'failed';
+    if (!open) publish(failed + rest, ser.map((b) => b.problems), true);
+    if (!(failed + rest) || (v.severity !== 'all' && !open)) return;
     const g = R.predicate({ source: v.source, severity: 'problems', window: v.window, search: v.search }, now());
     if (!g.ok) return;
+    const settle = (reply: R.KitReply | null): void => {
+      if (!open) return;
+      const x = R.recount(reply, ser, failed);
+      publish(x.problems, x.counts, x.exact);
+    };
     R.readPage((l) => kget('logs', 'stats', R.kitPath(g.P, null, l), sig), 1000).then((rp) => {
-      if (!alive(my) || rp.skipped) return;
-      groups = R.groups(rp.reply as R.KitReply, g.P);
+      if (!alive(my)) return;
+      if (rp.skipped) { settle(null); return; }
+      if (v.severity === 'all') groups = R.groups(rp.reply as R.KitReply, g.P);
+      settle(rp.reply as R.KitReply);
       emit();
-    }, () => { /* groups are a bonus */ });
+    }, () => { if (alive(my)) settle(null); });
   }
 
   // Changes (realm host, offset pages) and account activity (base host, pages), newest first.
@@ -696,8 +711,8 @@ export function createLogs(d: Deps): Logs {
     const src = v.source, at = now(), w = X.createWriter(o.format);
     const progress = (): void => { if (alive(my) && exporting.status === 'working') { exporting = { status: 'working', rows: w.rows }; emit(); } };
     const entry = (it: DataItem): X.Entry => entryFor(it, { ips: o.ips, scriptPath: v.script, t: d.t });
-    const sink = (kind: ItemKind) => (rows: R.Row[]): boolean => {
-      const ok = rows.every((r) => w.add(entry({ kind, k: '', row: r, t: 0 })));
+    const sink = (kind: ItemKind, only?: R.Predicate) => (rows: R.Row[]): boolean => {
+      const ok = rows.filter((r) => !only || R.isProblem(r, only)).every((r) => w.add(entry({ kind, k: '', row: r, t: 0 })));
       progress();
       return ok;
     };
@@ -741,7 +756,7 @@ export function createLogs(d: Deps): Logs {
     const lines: TextLine[] = [];
     let gap = false, partial = false, bare = false;
     if (pp.parts.includes('kit')) {
-      const res = await R.drainKit({ P: EP, nowMs: at, lost, sink: sink('kit'), get: (path) => kget('logs', 'export', path, signal) });
+      const res = await R.drainKit({ P: EP, nowMs: at, lost, sink: sink('kit', EP), get: (path) => kget('logs', 'export', path, signal) });
       gap = gap || res.gap;
       partial = partial || res.partial;
       bare = res.dataOmitted === true;
@@ -767,8 +782,19 @@ export function createLogs(d: Deps): Logs {
     return k;
   }
 
+  /** Whether the list shows this row of the window: the log's own filter lets more through than Problems means. */
+  const shows = (r: R.Row): boolean => !P || R.isProblem(r, P);
+
+  /** What the pill counts: the held rows the list will show, each once (Live turned off and on again reads them again). */
+  function waitingRows(): number {
+    const ids = new Set<unknown>();
+    for (const r of buffered) if (shows(r)) ids.add(r.id);
+    return ids.size;
+  }
+
   function buildItems(): ListItem[] {
-    const kit: DataItem[] = win ? win.rows().map((r) => ({ kind: 'kit' as const, k: keyOf(r), row: r, t: typeof r.tsMs === 'number' ? r.tsMs : 0, id: r.id as number })) : [];
+    // The window keeps every row the log gave (its pages are read from there on); the list shows those the filter means.
+    const kit: DataItem[] = win ? win.rows().filter(shows).map((r) => ({ kind: 'kit' as const, k: keyOf(r), row: r, t: typeof r.tsMs === 'number' ? r.tsMs : 0, id: r.id as number })) : [];
     const all = kit.concat(side).sort((a, b) => b.t - a.t);
     const ms = marks.slice().sort((a, b) => b.at - a.at);
     const out: ListItem[] = [];
@@ -804,9 +830,11 @@ export function createLogs(d: Deps): Logs {
     const p = prefs();
     return {
       v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
-      liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: buffered.length,
+      liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: waitingRows(),
       moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy,
-      rows, moreRows: sideMore || !!(ws && ws.moreOlder), unfinished: !!(ws && ws.unfinished), dataOmitted: noDetails, newestOnly,
+      rows, moreRows: sideMore || !!(ws && ws.moreOlder),
+      // A page of nothing but answered refusals is not "no problems" while older ones wait.
+      unfinished: !!(ws && (ws.unfinished || (ws.moreOlder && !rows && !!win?.rows().length))), dataOmitted: noDetails, newestOnly,
       programs, outs, exporting, jump,
       saved: Array.isArray(p.saved) ? p.saved.map((x) => R.storable(x as Record<string, unknown>)).filter((x) => x.name) : [],
       stripClosed: p.strip === 'closed', running,

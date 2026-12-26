@@ -13,12 +13,12 @@ On design ▾            │      │ Use up to 48 characters. Changing the name
  Programs              │      │ addresses and connections unchanged.                     │                            █
  Schedules             │ ── Ab│                                                          │────────────────────────────█
  Scripts               │ [Rena│ ✗ This didn't go through                                 │                            █
- Logs                  │ Techn│ You already use that name for another server. Choose a   │       paid-2e0a…1b0c [copy]█
- Tunnels               │ Serve│ different name.                                          │                            █
- Notes                 │ Plan │                                                          │                            █
- AI    Waiting for you │ Place│ Details                                                  │                            █
- VMs                   │ Kind │                                                          │                            █
-                       │ Allow│ Current name  Bright Lynx                                │                            █
+ Logs                  │ Plan │ You already use that name for another server. Choose a   │                            █
+ Tunnels               │ Place│ different name.                                          │                            █
+ Notes                 │ Kind │                                                          │                            █
+ AI    Waiting for you │ Allow│ Details                                                  │                            █
+ VMs                   │ Techn│                                                          │       paid-aabb…4455 [copy]█
+                       │ Serve│ Current name  Bright Lynx                                │                            █
                        │      │                                                          │                            █
                        │      │ Display name                                             │                            █
                        │ ── Pl│ │ Denver Lab                                             │────────────────────────────█

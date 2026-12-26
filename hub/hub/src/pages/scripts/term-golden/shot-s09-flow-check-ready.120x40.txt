@@ -25,12 +25,12 @@ On atlas ▾             │  Where it answers                                  
                        │                                                                                              █
                        │  Files             None found                                                                █
 Account                │  Built-in modules  None found                                                                █
- Plans & Billing       │  Packages          No packages to install
- Referrals             │  Other addresses   None found
- Keys and tokens       │  AI                None found
- API                   │
- Notifications      26 │  The code
- Account               │  1 line · TypeScript
+ Plans & Billing       │  Packages          No packages to install                                                    █
+ Referrals             │  Other addresses   None found                                                                █
+ Keys and tokens       │  AI                None found                                                                █
+ API                   │                                                                                              █
+ Notifications      26 │  The code                                                                                    █
+ Account               │  1 line · TypeScript                                                                         █
                        │
  + Rent servers        │  ▸ See the code
  Guide                 │

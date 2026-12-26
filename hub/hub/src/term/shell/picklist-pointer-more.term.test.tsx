@@ -46,4 +46,3 @@ test.todo('a menu at 80x24: "↓ more" clicked twice at one place picks nothing 
 test.todo('15 realms at 80x24: "↓ more" clicked until the end, then again where it was, picks nothing');
 test.todo('15 realms: back up with "↑ more" until the top, then again where it was, picks nothing');
 test.todo('a menu: wheel turns and Enter in one read run the row the wheel reached');
-test.todo('a menu: Down, Enter and Enter in one read run the row once');

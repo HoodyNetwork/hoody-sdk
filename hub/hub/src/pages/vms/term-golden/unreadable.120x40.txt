@@ -24,17 +24,17 @@ On atlas ▾             │    This Hub cannot read what its VM program
                        │
                        │
                        │
-Account                │  Questions
- Plans & Billing       │  ▸ What is a VM?
- Referrals             │  ▸ Why can't my computer run VMs?
- Keys and tokens       │  ▸ How do I see a VM's screen?
- API                   │  ▸ How do I install Windows?
- Notifications      26 │  ▸ How do I reach a website that runs in a VM?
- Account               │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

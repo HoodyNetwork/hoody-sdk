@@ -9,11 +9,11 @@
  Demo                  │  │ Skills                  calls, within what its key or sign-in may do, so you can build the
  Vault                 │  │▌Build your own          interface you want, or run your account from your own agents.
                        │  │ Every link
-On atlas ▾             │  │ Bots                    See the Hub's own calls                                           ▄
- Programs              │  │ Tools                   These steps are for the web Hub, since a terminal has no developer█
+On atlas ▾             │  │ Bots                    See the Hub's own calls
+ Programs              │  │ Tools                   These steps are for the web Hub, since a terminal has no developer
  Schedules             │  │ Try this                tools. To find the call behind something the Hub shows, do it in  █
- Scripts               │  │ Realms                  the web Hub with the Network tab open, then give your agent the
- Logs                  │  │ Topics                  method and address.
+ Scripts               │  │ Realms                  the web Hub with the Network tab open, then give your agent the   █
+ Logs                  │  │ Topics                  method and address.                                               █
  Tunnels               │  │ Keyboard
  Notes                 │  │ Look                      1. Open your browser's developer tools: F12, or Ctrl+Shift+I on
  AI    Waiting for you │                                 Windows and Linux, or Cmd+Option+I on macOS. Chrome and

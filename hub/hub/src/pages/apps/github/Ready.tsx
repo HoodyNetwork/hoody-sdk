@@ -15,6 +15,7 @@
 //     the Library button.
 //   - Narrow (the pane's own width under 600 px): the program, then the install box, Start last and full width.
 import { AnatomySection, Band, Button, ComputerMark, ComputerRequired, Facts, Row, Stack, StepList, Tag, focusSection, useStrings, type RealmColor } from '@kit';
+import type { Target } from '@core';
 import { useEffect, useRef } from 'react';
 import type { Repo } from '../github';
 import strings from '../strings.en.json';
@@ -23,7 +24,7 @@ import { ProgramMark } from './marks';
 import type { Block } from './run';
 import g from './github.module.css';
 // The block's way out and the facts, shared with Ready.term.tsx (one copy, no stylesheet).
-import { BlockActions, readyFacts } from './readyParts';
+import { BlockActions, BlockWords, readyFacts } from './readyParts';
 
 export { BlockActions } from './readyParts';
 
@@ -34,6 +35,8 @@ export interface ReadyBlock {
   notSent?: boolean;
   /** What the block offers (BlockActions). */
   act: Block;
+  /** The computer it is about: its restart stands in the words when its agent is too old (BlockWords). */
+  on: Target | null;
 }
 
 export interface ReadyProps {
@@ -119,7 +122,7 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
           <>
             {block ? (
               <Band tone="warn" actions={<BlockActions b={block.act} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
-                {block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}
+                <BlockWords key={block.act.key} b={block.act} on={block.on}>{block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}</BlockWords>
               </Band>
             ) : (
               /* The one caution before Start: a pasted repository gets the stronger one. */

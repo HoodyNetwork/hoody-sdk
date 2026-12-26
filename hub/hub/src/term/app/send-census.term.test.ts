@@ -37,6 +37,7 @@ const PRIMITIVES: Record<string, RegExp> = {
   'transport.hoody': /transport\(\)\s*\.hoody\(/g,
   'transport.fetch': /transport\(\)\s*\.fetch\(/g,
   'transport.socket': /transport\(\)\s*\.socket\??\.?\(/g,
+  'program fetch': /(?<!function )\bfetchProgram\(/g,
   apiCall: /\.apiCall\(/g,
   'raw fetch': /(?<![.\w])fetch\(|globalThis\.fetch\(|window\.fetch\(/g,
   'client call': /\bclient\.(fetch|request)\(/g,
@@ -48,8 +49,11 @@ const PRIMITIVES: Record<string, RegExp> = {
 /** Every send site: file → what it holds, and the family the send policy puts it in. Counts are of occurrences in code (comments stripped). */
 const SITES: Record<string, { has: Record<string, number>; family: string }> = {
   'core/api.ts': { has: { 'transport.hoody': 2 }, family: 'api(): the Hoody leg, first send and its one retry' },
-  'core/kit-io.ts': { has: { 'transport.fetch': 2 }, family: 'run / download / upload bytes: the kit leg, after kit.ts admit' },
-  'core/kit.ts': { has: { 'transport.fetch': 1 }, family: 'send(): the kit and agent leg, the admitted plan' },
+  'core/computer-login.ts': { has: { 'transport.fetch': 4 }, family: 'fetchProgram: the kit and agent leg\'s one send, with the login the computer asked for (kit.ts and kit-io.ts call it with an admitted plan); and the read that checks a typed login (the web Hub\'s form only)' },
+  'core/kit-io.ts': { has: { 'program fetch': 2 }, family: 'run / download / upload bytes: the kit leg, after kit.ts admit' },
+  'core/kit.ts': { has: { 'program fetch': 1 }, family: 'send(): the kit and agent leg, the admitted plan' },
+  'core/web-login.ts': { has: { worker: 2 }, family: 'the worker that tells the browser a computer\'s login, for a frame or a tab of its own: web only' },
+  'core/web-login.worker.ts': { has: { beacon: 1, socket: 1 }, family: 'that worker\'s own two sends (a request, a socket): web only' },
   'core/origin.ts': { has: { 'raw fetch': 2 }, family: 'readHubConfig: the one-file Hub\'s credential-less GET of a candidate Hoody\'s /hub/config, called only from standalone/; readApiStatus: the credential-less GET /api/v1/status (core/maintenance.ts), which sends only on a web page (hostEnv().browserPage), so never from a terminal mount' },
   'core/query.ts': { has: { 'raw fetch': 2 }, family: 'not a send: the query client\'s own fetch( of a query (a function name), no network call' },
   'core/realm.ts': { has: { 'transport.hoody': 1 }, family: 'the realm switch probe: the Hoody leg' },
@@ -64,6 +68,8 @@ const SITES: Record<string, { has: Record<string, number>; family: string }> = {
   'pages/api/logic.ts': { has: { 'raw fetch': 1 }, family: 'not a send: the text of a code sample the API page shows' },
   'shell/staleChunk.ts': { has: { 'raw fetch': 1 }, family: 'the web shell\'s stale-bundle check: web only' },
   'kit/gallery/view.tsx': { has: { 'raw fetch': 1 }, family: 'the kit gallery: fixtures mode only' },
+  'kit/agent/live/rules.ts': { has: { 'raw fetch': 1 }, family: 'not a send: a name pattern that tells a web tool by its name' },
+  'kit/agent/live/eval/run.ts': { has: { 'raw fetch': 1 }, family: 'the living line\'s own test tool, started by hand from a shell: no Hub, web or terminal, loads it' },
   'standalone/device.ts': { has: { 'raw fetch': 1 }, family: 'the one-file Hub\'s device-flow sign-in to the chosen Hoody: standalone web only' },
   'standalone/token.ts': { has: { apiCall: 2 }, family: 'the one-file Hub\'s access-key sign-in through shared.js apiCall: standalone web only' },
   'term/app/boot.live.ts': { has: { apiCall: 1, 'client call': 1 }, family: 'the terminal\'s transport: the host client, behind the fence' },
@@ -106,7 +112,7 @@ test('the live entry reaches listed sites only', () => {
   const withSends = reach.filter((f) => Object.keys(found(path.join(SRC, f))).length > 0).sort();
   for (const f of withSends) expect(Object.keys(SITES), f).toContain(f);
   // What the terminal's own send policy must cover: every reached site whose family is a leg.
-  expect(withSends).toEqual(['core/api.ts', 'core/boot-token.ts', 'core/kit-io.ts', 'core/kit.ts', 'core/origin.ts', 'core/query.ts', 'core/realm.ts', 'core/token.ts', 'core/transport.ts', 'shell/staleChunk.ts', 'term/app/boot.live.ts', 'term/app/cli-client.ts', 'term/app/cli-http.ts', 'term/app/live-wire.ts', 'term/env/client-shared.ts', 'term/host-types.ts']);
+  expect(withSends).toEqual(['core/api.ts', 'core/boot-token.ts', 'core/computer-login.ts', 'core/kit-io.ts', 'core/kit.ts', 'core/origin.ts', 'core/query.ts', 'core/realm.ts', 'core/token.ts', 'core/transport.ts', 'shell/staleChunk.ts', 'term/app/boot.live.ts', 'term/app/cli-client.ts', 'term/app/cli-http.ts', 'term/app/live-wire.ts', 'term/env/client-shared.ts', 'term/host-types.ts']);
 });
 
 test('entry.live wires the boot', () => {

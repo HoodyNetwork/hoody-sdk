@@ -1,7 +1,7 @@
-// The Domains page's questions, shown under the list of your domains: what a person buying or moving a domain asks
-// (who registers it, owning and moving it, registering, privacy, renewal, expiry, using it with Hoody computers), then the
-// longer answers the screens would otherwise carry inline (how long pointing takes, your own nameservers). Kept short:
-// Jump to carries every word, and its chunk has a size cap.
+// The Domains page's questions, shown under the list of your domains, in three groups: buying (how long it takes, privacy,
+// who registers it), renewing (by itself, after expiry), using and moving it (with a computer, to another provider). What
+// the screens say themselves (your own nameservers, publishing) is not asked again. Kept short: Jump to carries every
+// word, and its chunk has a size cap.
 import type { FaqItem, Translate } from '@kit';
 import type strings from './strings.en.json';
 
@@ -10,31 +10,27 @@ type T = Translate<typeof strings>;
 /** The page's questions in reading order, and each one by id for a link to its answer. */
 export function pageFaq(t: T): {
   items: FaqItem[];
-  byId: Record<'partners' | 'owner' | 'buy' | 'privacy' | 'renew' | 'expire' | 'connect' | 'point' | 'custom', FaqItem>;
+  byId: Record<'buy' | 'privacy' | 'partners' | 'renew' | 'expire' | 'connect' | 'owner', FaqItem>;
 } {
   const items = [
-    { id: 'partners', q: t('faq.partners.q'), a: t('faq.partners.a') },
-    { id: 'owner', q: t('faq.owner.q'), a: t('faq.owner.a') },
-    { id: 'buy', q: t('faq.buy.q'), a: t('faq.buy.a') },
-    { id: 'privacy', q: t('faq.privacy.q'), a: t('faq.privacy.a') },
-    { id: 'renew', q: t('faq.renew.q'), a: t('faq.renew.a') },
-    { id: 'expire', q: t('faq.expire.q'), a: t('faq.expire.a') },
-    { id: 'connect', q: t('faq.connect.q'), a: t('faq.connect.a') },
-    { id: 'point', q: t('faq.point.q'), a: t('faq.point.a') },
-    { id: 'custom', q: t('faq.custom.q'), a: t('faq.custom.a') },
+    { id: 'buy', q: t('faq.buy.q'), a: t('faq.buy.a'), group: t('faq.group.buy') },
+    { id: 'privacy', q: t('faq.privacy.q'), a: t('faq.privacy.a'), group: t('faq.group.buy') },
+    { id: 'partners', q: t('faq.partners.q'), a: t('faq.partners.a'), group: t('faq.group.buy') },
+    { id: 'renew', q: t('faq.renew.q'), a: t('faq.renew.a'), group: t('faq.group.renew') },
+    { id: 'expire', q: t('faq.expire.q'), a: t('faq.expire.a'), group: t('faq.group.renew') },
+    { id: 'connect', q: t('faq.connect.q'), a: t('faq.connect.a'), group: t('faq.group.use') },
+    { id: 'owner', q: t('faq.owner.q'), a: t('faq.owner.a'), group: t('faq.group.use') },
   ];
   return {
     items,
     byId: {
-      partners: items[0]!,
-      owner: items[1]!,
-      buy: items[2]!,
-      privacy: items[3]!,
-      renew: items[4]!,
-      expire: items[5]!,
-      connect: items[6]!,
-      point: items[7]!,
-      custom: items[8]!,
+      buy: items[0]!,
+      privacy: items[1]!,
+      partners: items[2]!,
+      renew: items[3]!,
+      expire: items[4]!,
+      connect: items[5]!,
+      owner: items[6]!,
     },
   };
 }

@@ -50,6 +50,10 @@ export type EnvEdit = { kind: 'replace'; value: string } | { kind: 'remove' };
 export interface EnvStep { act: 'set' | 'remove'; name: string; value?: string; fresh?: boolean }
 export interface EnvProblem { code: string; name: string }
 
+/** A stored name past the limit of new ones: the API has no address for it (it answers 404), so neither a new value nor
+ *  its removal can be sent from here. */
+export const nameTooLong = (name: string): boolean => name.length > LIMITS.envKey;
+
 function valueProblem(name: string, value: string): string | null {
   // The name goes into the address as typed: the create form's parser would trim it first.
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return 'envKeyShape';
@@ -72,6 +76,7 @@ export function planOf(names: readonly string[], edits: Readonly<Record<string, 
     // An own entry only: a variable may be named constructor, toString or __proto__.
     const e = Object.hasOwn(edits, name) ? edits[name] : undefined;
     if (!e) continue;
+    if (nameTooLong(name)) return { steps: [], problem: { code: 'envKeyLong', name } };
     if (e.kind === 'remove') removes.push({ act: 'remove', name });
     else {
       const code = valueProblem(name, e.value);

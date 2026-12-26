@@ -11,8 +11,8 @@
    ghost                   ● Needs repair                   —           —     █
    build                   ● Creating                       —           —     █
    cache                   ● Starting                       —           —    ⋯█
-   old-api                 ● Stopping                       —           —    ⋯▀
-   web-1                   ● Running                        —           —    ⋯
+   old-api                 ● Stopping                       —           —    ⋯█
+   web-1                   ● Running                        —           —    ⋯█
    stuck                   ! Not answering                  —           —    ⋯
    db-1                    ● Paused                         —           —    ⋯
    win11                   ● Stopped                        —           —    ⋯

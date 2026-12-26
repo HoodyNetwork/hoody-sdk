@@ -33,8 +33,9 @@ export interface TileViewContribution {
   id: string;
   /** Already translated. */
   title: string;
-  /** Lazy: wrap in <Suspense>. The same component object on every render. Renders the thing `target` names. */
-  Component: LazyExoticComponent<ComponentType<{ target: string }>>;
+  /** Lazy: wrap in <Suspense>. The same component object on every render. Renders the thing `target` names, and
+   *  says by `onTarget` when it shows another one. */
+  Component: LazyExoticComponent<ComponentType<{ target: string; onTarget?: (target: string) => void }>>;
   /** The contributing page's path. */
   href: string;
 }
@@ -44,6 +45,8 @@ export interface TopBarContribution {
   id: string;
   /** Lazy: wrap in <Suspense>. The same component object on every render. */
   Component: LazyExoticComponent<ComponentType>;
+  /** One of Hoody's own links (PageTopBar zone). */
+  brand: boolean;
 }
 
 export interface Contributions {
@@ -61,7 +64,7 @@ const Ctx = createContext<readonly PageManifest[] | null>(null);
 type LazyCache<P = object> = Map<string, { load: unknown; Component: LazyExoticComponent<ComponentType<P>> }>;
 const widgetCache: LazyCache = new Map();
 const topBarCache: LazyCache = new Map();
-const tileViewCache: LazyCache<{ target: string }> = new Map();
+const tileViewCache: LazyCache<{ target: string; onTarget?: (target: string) => void }> = new Map();
 function lazyIn<P>(cache: LazyCache<P>, key: string, load: () => Promise<{ default: ComponentType<P> }>): LazyExoticComponent<ComponentType<P>> {
   const hit = cache.get(key);
   if (hit && hit.load === load) return hit.Component;
@@ -98,7 +101,7 @@ export function contributionsOf(pages: readonly PageManifest[]): Contributions {
 
 /** The top-bar parts, in page order. */
 export function topBarOf(pages: readonly PageManifest[]): TopBarContribution[] {
-  return pages.flatMap((p) => (p.topBar ? [{ pageId: p.id, id: p.topBar.id, Component: lazyIn(topBarCache, `${p.id}:${p.topBar.id}`, p.topBar.load) }] : []));
+  return pages.flatMap((p) => (p.topBar ? [{ pageId: p.id, id: p.topBar.id, Component: lazyIn(topBarCache, `${p.id}:${p.topBar.id}`, p.topBar.load), brand: p.topBar.zone === 'brand' }] : []));
 }
 
 /** Shares page contributions with the shell. */

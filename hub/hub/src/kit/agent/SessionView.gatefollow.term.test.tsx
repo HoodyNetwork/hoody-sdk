@@ -66,4 +66,6 @@ test('Tab reaches the clipped Deny and brings it into view', async () => {
   }
   expect(focused(term), seen.join(' | ') + '\n' + f).toBe(DENY);
   expect(f).toContain('[' + DENY);
+  // Its end is in sight: no line says that it waits, and the area keeps that row.
+  expect(f).not.toContain('Waiting for you');
 });

@@ -191,7 +191,9 @@ By which mechanism:
   emulator, which decides: it may put the text on the local system clipboard, keep it in its own buffer, ask, or
   ignore it. The Hub cannot tell which; "Copied" means the terminal was asked, not that a clipboard holds it.
 - With a host that provides a `copy` service (`src/term/env/session.ts`, `clipboard.write`): the host puts the text
-  on its own or the OS clipboard, after the same `safeCopyText`.
+  on its own or the OS clipboard, after the same `safeCopyText`. With a host that provides none (`hoody hub`), the
+  mount lends the first way to `clipboard.write` (`src/term/app/host-io.ts`): an address opened outside the Hub and an
+  exported chat are copied through the same renderer, with the same limits.
 - Copied text is never kept by the Hub: no log, no history, no diagnostic (tests spy on the renderer: `copiesOf`).
 
 What a wipe cannot do: once copied, the text is outside the Hub. A wipe (`useWipeOn`, leaving the page, sign-out,

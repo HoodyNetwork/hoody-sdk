@@ -41,14 +41,14 @@ describe('New Bot: one way to it, with or without a Bot open', () => {
   for (const [what, extra] of [['a Bot open', ''], ['the list hidden (?list=0)', '&list=0'], ['Details open', '&details=1']] as const) {
     it(`stays in the page header, quiet, with ${what}: the Bot's pane owns the accent`, async () => {
       await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });
-      await screen.findByRole('tab', { name: strings['tab.activity'] });
+      await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) });
       expect((await theNewBot()).getAttribute('data-variant')).not.toBe('primary');
     });
   }
 
   it('is reached and pressed from the keyboard with a Bot open: it is in the tab order and Enter opens New Bot', async () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('tab', { name: strings['tab.activity'] });
+    await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) });
     const button = await theNewBot();
     expect(button.tabIndex).toBeGreaterThanOrEqual(0);
     expect(button).not.toBeDisabled();

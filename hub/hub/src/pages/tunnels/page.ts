@@ -9,7 +9,7 @@ export default definePage({
   path: '/tunnels',
   title: 'title',
   description: 'What is connected to the selected computer through its tunnel program: device apps put online (web addresses) and device services brought into the computer, grouped by session.',
-  nav: { group: 'build', order: 45, icon: 'hoody-services', label: 'nav' },
+  nav: { group: 'build', order: 45, icon: 'hoody-network', label: 'nav' },
   layout: 'list-detail',
   screens: [{ id: 'list', path: '' }],
   load: () => import('./view'),

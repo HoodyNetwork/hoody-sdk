@@ -29,6 +29,10 @@ const world = vi.hoisted(() => ({
   extra: [] as Record<string, unknown>[],
   /** While set, program reads wait for it. */
   gate: null as null | Promise<void>,
+  /** While set, the reads after an edit wait for it (the read before the send does not). */
+  gateAfterSend: null as null | Promise<void>,
+  /** Reads of program 1 fail. */
+  readFails: false,
   /** Reads of program 2 (api): each Edit drawer for it reads it once when it is drawn. */
   apiReads: 0,
   /** The computer reads as stopped (the page's own computer read, ./data useComputer) while set. */
@@ -56,6 +60,7 @@ vi.mock('@core', async (orig) => {
         sandboxRoutes.program,
         async () => {
           if (world.gate) await world.gate;
+          if (world.readFails) return { status: 502, body: { error: 'BAD_GATEWAY' } };
           return real.answers.ok({ success: true, program: { id: 1, name: world.name, command: world.command, user: 'user', enabled: true, boot: true, hoody_kit: false, environment: { API_TOKEN: 'FAKE-never-shown' } } });
         },
         { when: (req) => /\/programs\/1(?:\?.*)?$/.test(req.path) },
@@ -65,6 +70,7 @@ vi.mock('@core', async (orig) => {
         (req) => {
           const body = (req.body ?? {}) as { name?: string; command?: string };
           world.sends.push({ id: '1', body, computer: req.target?.container.id });
+          if (world.gateAfterSend) world.gate = world.gateAfterSend;
           if (world.answer === 'refused') return { status: 400, body: { success: false, error: 'command: refused by the test' } };
           if (world.apply) {
             if (typeof body.name === 'string') world.name = body.name;
@@ -137,6 +143,8 @@ beforeEach(() => {
   world.apply = true;
   world.extra = [];
   world.gate = null;
+  world.gateAfterSend = null;
+  world.readFails = false;
   world.apiReads = 0;
   world.stopped = false;
   vi.mocked(showToast).mockClear();
@@ -254,7 +262,7 @@ describe('programs: Edit a program you added', () => {
     await renderPage(page, { state: 'many', path: '/programs' });
     const { drawer, command } = await openEdit();
     let open!: () => void;
-    world.gate = new Promise<void>((r) => (open = r));
+    world.gateAfterSend = new Promise<void>((r) => (open = r));
     await retype(command, 'node app.js');
     await save(drawer);
     // The edit answered 2xx; the read-back waits.
@@ -267,6 +275,48 @@ describe('programs: Edit a program you added', () => {
     open();
     await waitFor(() => expect(toasts()).toEqual([of('ed.done')]));
     await waitFor(() => expect(screen.queryByDisplayValue('node app.js')).toBeNull());
+    expect(world.sends).toHaveLength(1);
+  }, SLOW);
+
+  it('the command was changed elsewhere after the drawer read it: nothing is sent, the line shows what is stored, and only a second Save replaces it', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer, command } = await openEdit();
+    await retype(command, 'node app.js');
+    world.command = 'node theirs.js';
+    await save(drawer);
+    await within(drawer).findByText(strings['ed.changed'].replace('{{name}}', 'web').replace('{{now}}', 'node theirs.js'));
+    expect(world.sends).toEqual([]);
+    expect(world.command).toBe('node theirs.js');
+    expect(command.value).toBe('node app.js');
+    expect(toasts()).toEqual([]);
+    await save(drawer);
+    await waitFor(() => expect(toasts()).toEqual([of('ed.done')]));
+    expect(world.sends.map((s) => s.body)).toEqual([{ command: 'node app.js' }]);
+  }, SLOW);
+
+  it('another field changed elsewhere is no reason to stop: the save goes, with the changed field alone', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer } = await openEdit();
+    await retype(within(drawer).getByDisplayValue('web'), 'shop');
+    world.command = 'node theirs.js';
+    await save(drawer);
+    await waitFor(() => expect(toasts()).toEqual([of('ed.done', 'shop')]));
+    expect(world.sends.map((s) => s.body)).toEqual([{ name: 'shop' }]);
+    expect(world.command).toBe('node theirs.js');
+  }, SLOW);
+
+  it('the program cannot be read before the send: nothing is sent, the drawer says so and keeps what was typed', async () => {
+    await renderPage(page, { state: 'many', path: '/programs' });
+    const { drawer, command } = await openEdit();
+    await retype(command, 'node app.js');
+    world.readFails = true;
+    await save(drawer);
+    await within(drawer).findByText(strings['ed.unread'].replace('{{name}}', 'web'));
+    expect(world.sends).toEqual([]);
+    expect(command.value).toBe('node app.js');
+    world.readFails = false;
+    await save(drawer);
+    await waitFor(() => expect(toasts()).toEqual([of('ed.done')]));
     expect(world.sends).toHaveLength(1);
   }, SLOW);
 

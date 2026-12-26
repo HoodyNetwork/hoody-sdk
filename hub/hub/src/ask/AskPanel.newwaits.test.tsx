@@ -2,7 +2,7 @@
 // header's reason while a first message is on its way, and acts again once that message is sent; the header re-enables
 // from the live snapshot, not a captured one.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ShellDataProvider, type ShellData } from '../shell/context';
@@ -25,9 +25,9 @@ async function mount(el: ReactElement) {
   const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
   await act(async () => { render(<RouterProvider router={router} />); await router.load(); });
 }
-async function engine() {
+async function engine(caps?: string[]) {
   const clock = manualClock();
-  const agent = new FakeAgent({ account: slot.account, pace: 10, realms: [REALM] }, clock);
+  const agent = new FakeAgent({ account: slot.account, pace: 10, realms: [REALM], ...(caps ? { caps } : {}) }, clock);
   let st: AskStore = { v: 1, a: {} };
   const store: StoreIO = { read: () => JSON.parse(JSON.stringify(st)), write: (_a, s) => { if (s) st = JSON.parse(JSON.stringify(s)); } };
   const eng = new AskEngine(slot, agent, store, clock);
@@ -114,6 +114,82 @@ describe('the header\'s New follows the live snapshot', () => {
     expect(eng.newWaits()).toBe(false);
     expect(newBtn().getAttribute('aria-disabled')).toBeNull();
     expect(screen.queryByText(strings['ask.newWait'])).toBeNull();
+  });
+  it('Recent: no chat opens while the first message is on its way, and the list says why; once it is sent, they open again', async () => {
+    const { eng, agent, flush } = await engine();
+    eng.send('Tidy the folder');
+    await flush(2000);
+    eng.newConversation();
+    const release = holdCreate(agent);
+    eng.send('hi');
+    await mount(<LiveHeader eng={eng} />);
+    await act(async () => { screen.getByRole('button', { name: strings['ask.recent'] }).click(); await flush(200); });
+    const list = await screen.findByRole('dialog');
+    expect(within(list).getByText('Tidy the folder')).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: 'Tidy the folder' })).toBeNull();
+    expect(within(list).getByText(strings['ask.newWait'])).toBeInTheDocument();
+    await act(async () => { release(); await flush(2000); });
+    expect(within(list).getByRole('button', { name: 'Tidy the folder' })).toBeInTheDocument();
+    expect(within(list).queryByText(strings['ask.newWait'])).toBeNull();
+  });
+  it('Recent: no chat opens while nobody knows whether the first message arrived, since its words stand only here; once Check has settled it, they open again', async () => {
+    const { eng, agent, flush } = await engine();
+    eng.send('Tidy the folder');
+    await flush(2000);
+    eng.newConversation();
+    (agent as unknown as { o: { createLost?: boolean } }).o.createLost = true;
+    eng.send('a long second request');
+    await flush(3000);
+    expect(sendingStates(eng)).toEqual(['unknown']);
+    expect(eng.newWaits()).toBe(false);
+    await mount(<LiveHeader eng={eng} />);
+    await act(async () => { screen.getByRole('button', { name: strings['ask.recent'] }).click(); await flush(200); });
+    const list = await screen.findByRole('dialog');
+    expect(within(list).queryByRole('button', { name: 'Tidy the folder' })).toBeNull();
+    expect(within(list).getByText(strings['ask.newWait'])).toBeInTheDocument();
+    await act(async () => { eng.check(Object.values(eng.getSnapshot().conv.users)[0]!.id); await flush(3000); });
+    expect(sendingStates(eng)).toEqual(['sent']);
+    expect(within(list).getByRole('button', { name: 'Tidy the folder' })).toBeInTheDocument();
+  });
+
+  // A first message on a Claude plan that is signed out on that computer: the row says Not sent, and no session keeps its text.
+  async function notSent() {
+    const { eng, agent, flush } = await engine(['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'acp_default']);
+    eng.send('Tidy the folder');
+    await flush(2000);
+    eng.newConversation();
+    const o = (agent as unknown as { o: Record<string, unknown> }).o;
+    Object.assign(o, { acpDefault: { delegated_agent: 'claude' }, plans: { claude: { signedIn: false, on: true } } });
+    eng.send('a long second request');
+    await flush(3000);
+    const row = () => Object.values(eng.getSnapshot().conv.users)[0];
+    expect(row()).toMatchObject({ state: 'notSent', text: 'a long second request' });
+    expect(eng.getSnapshot().conv.sid).toBeNull();
+    await mount(<LiveHeader eng={eng} />);
+    return { eng, flush, row };
+  }
+  it('New: a first message that was not sent is asked about; Cancel keeps its text, only a yes drops it', async () => {
+    const { row } = await notSent();
+    await act(async () => { newBtn().click(); });
+    expect(row()).toMatchObject({ text: 'a long second request' });
+    expect(screen.getByText(strings['ask.newConfirmUnsent'])).toBeInTheDocument();
+    await act(async () => { screen.getByRole('button', { name: strings['ask.cancel'] }).click(); });
+    expect(row()).toMatchObject({ text: 'a long second request' });
+    await act(async () => { newBtn().click(); });
+    await act(async () => { screen.getByRole('button', { name: strings['ask.newYes'] }).click(); });
+    expect(row()).toBeUndefined();
+  });
+  it('Recent: no chat opens over a first message that was not sent, and the list says why; after New they open again', async () => {
+    const { eng, flush, row } = await notSent();
+    await act(async () => { screen.getByRole('button', { name: strings['ask.recent'] }).click(); await flush(200); });
+    const list = await screen.findByRole('dialog');
+    expect(within(list).getByText('Tidy the folder')).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: 'Tidy the folder' })).toBeNull();
+    expect(within(list).getByText(strings['ask.recentUnsent'])).toBeInTheDocument();
+    expect(row()).toMatchObject({ text: 'a long second request' });
+    await act(async () => { eng.newConversation(); await flush(200); });
+    expect(within(list).getByRole('button', { name: 'Tidy the folder' })).toBeInTheDocument();
+    expect(within(list).queryByText(strings['ask.recentUnsent'])).toBeNull();
   });
 });
 

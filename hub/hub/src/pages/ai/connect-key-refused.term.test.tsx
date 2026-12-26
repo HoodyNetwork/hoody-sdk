@@ -23,12 +23,13 @@ const focused = () => {
   return focusedNode(semanticsOf({ root: r.root, stdin: r.stdin } as never) as never);
 };
 
-async function sent(fx: string, path: string): Promise<string> {
+/** `other`: the way to choose first, where the step opens on another one; the key field is the next stop after it. */
+async function sent(fx: string, path: string, other?: string): Promise<string> {
   s = await renderPage({ page: 'ai', fx, path, cols: 120, rows: 40 });
   await s.settle();
   const r0 = s.renderer as unknown as { root: unknown; stdin?: unknown };
   const hitAt = rendererHitAt(s.renderer);
-  const why = await replay(s as never, shotSteps({ click: KEY_FIELD, keys: TYPE_KEY }), {
+  const why = await replay(s as never, shotSteps(other ? { click: other, keys: ['Tab', ...TYPE_KEY] } : { click: KEY_FIELD, keys: TYPE_KEY }), {
     tree: () => semanticsOf({ root: r0.root, stdin: r0.stdin } as never) as never, cols: 120, rows: 40, wheel: async () => {}, ...(hitAt ? { hitAt } : {}),
   } as never);
   expect(why).toBeNull();
@@ -36,7 +37,7 @@ async function sent(fx: string, path: string): Promise<string> {
 }
 
 test('a refused key: the emptied key field holds the focus again, so it draws no fill and shows nothing of the key', async () => {
-  const f = await sent('failed', '/ai/models?connect=google');
+  const f = await sent('failed', '/ai/models?connect=google', 'text=Use an API key');
   expect(f).toContain('did not accept this key');
   const n = focused();
   expect(n?.role).toBe('textbox');

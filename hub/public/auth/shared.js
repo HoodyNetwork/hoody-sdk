@@ -1929,6 +1929,8 @@ var AUTH_STORAGE_REGISTRY = [
   // account; theme, accent and realm colours are device preferences.
   { area: 'local', key: 'hub_realm_v1', purge: true },
   { area: 'local', prefix: 'hub_active_computer:', purge: true },
+  // Computers whose programs ask for no login (the Hub's core/computer-login.ts): ids only, so their pages open at once.
+  { area: 'local', prefix: 'hub_open_computers:', purge: true },
   // Held changes that survive a reload (core/change-store.ts): per-account digests, keys and
   // sending stamps, never variables or secrets. One key holds every account's records, so no purge
   // removes it (that would drop other accounts' holds, and an expired session's own). A purge
@@ -1988,6 +1990,9 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_ai_new_v1', purge: true },
   // The model picker's favourites, recent picks and remembered filters (kit/pickers/useModelPrefs), per account; purged at sign-out.
   { area: 'local', key: 'hub_models_v1', purge: true },
+  // Computers that ask for a login (core/computer-login.ts): the logins the person asked the Hub to remember, encrypted, per
+  // account; purged at sign-out.
+  { area: 'local', key: 'hub_logins_v1', purge: true },
   // The AI tab's journal of requests (ask/journal): evidence that a send may have left, the migrated evidence of the old Ask
   // records, the session lease ids and the chat records. Kept across sign-out (a request may be in flight at the agent) and
   // removed only by Forget this browser, each whole; per account inside, only the shown account's own part is read.
@@ -2012,6 +2017,8 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_openwith_v1', purge: true },
   // Files Transfers: the routes (project, server) of the computers something moves on, per account, newest 50.
   { area: 'local', key: 'hub_files_routes_v1', purge: true },
+  // Feed: answers the computer has not confirmed yet, with their cards, per account and computer (sealed); purged at sign-out.
+  { area: 'local', key: 'hub_feed_v1', purge: true },
   // Schedules' tab and filter only (never a command, a prompt or a computer).
   { area: 'local', key: 'hub_sched_ui_v1', purge: true },
   // Ask's per-account task records (session ids, phases, the page language): purged at sign-out.
@@ -2027,6 +2034,15 @@ var AUTH_STORAGE_REGISTRY = [
   // "Use with your agent": the pages its control is hidden on and the kind of agent last picked (page and kind names
   // only, never a prompt, id or key).
   { area: 'local', prefix: 'hub.v3.agentHint.', purge: false },
+  // Live status (kit/agent/live): "off" when a person turned its questions off, kept like any device preference. The rest
+  // goes at sign-out: the book of its brakes (a day's count, times, a person's Bots as short hashes: never left for the
+  // next person at this browser; that the day's count begins again after a new sign-in is fine, the server has its own
+  // limit); the answers it keeps (activity names and shares, tasks as short hashes); the allowance's last reading (a
+  // percent, a time).
+  { area: 'local', key: 'hub.v3.live.on', purge: false },
+  { area: 'local', key: 'hub.v3.live.book', purge: true },
+  { area: 'local', key: 'hub.v3.live.notes', purge: true },
+  { area: 'local', key: 'hub.v3.live.used', purge: true },
   { area: 'session', prefix: 'hub_agent_index:', purge: true },
   // The paid-subserver top-up continuation names a plan of the account that is leaving.
   { area: 'session', key: 'hub_buy_resume', purge: true },

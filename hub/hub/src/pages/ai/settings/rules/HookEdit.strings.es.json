@@ -2,12 +2,13 @@
   "title.add": "Agregar un hook",
   "title.edit": "Editar este hook",
   "title.done": "Hook guardado",
-  "field.event": "Se ejecuta",
+  "danger": "Se ejecuta en {{computer}} con tu usuario, todas las veces, y puede cambiar o eliminar archivos.",
+  "field.event": "Cuándo se ejecuta",
   "field.matcher": "Solo para la herramienta",
   "field.matcher.hint": "Vacío: cualquier herramienta.",
   "field.command": "Comando",
   "field.timeout": "Límite de tiempo (segundos)",
-  "field.timeout.hint": "Vacío: valor predeterminado del agente.",
+  "field.timeout.hint": "Vacío: el límite habitual.",
   "field.name": "Nombre",
   "field.description": "Qué hace",
   "field.savedIn": "Guardado en",
@@ -93,6 +94,6 @@
   "remove.unread": "No se envió la solicitud porque no se pudo volver a leer la lista al pulsar el botón. No se eliminó nada. Vuelve a intentarlo.",
   "remove.unsafe": "Ahora no se puede eliminar el hook anterior desde aquí. No se eliminó nada. Consulta la lista.",
   "refuse.when": "Este hook tiene una condición que esta página no puede mostrar, así que el reemplazo no podría conservarla. No se envía nada.",
-  "refuse.when_event": "Este hook solo se ejecuta si se cumple una condición. Solo los eventos “Cuando el agente termina un turno” y “Cuando un auxiliar termina” admiten condiciones. Conserva uno de ellos. No se envía nada.",
+  "refuse.when_event": "Este hook solo se ejecuta si se cumple una condición. Solo los eventos “Cuando un agente termina una respuesta” y “Cuando termina un ayudante” admiten condiciones. Conserva uno de ellos. No se envía nada.",
   "notsent.CAPABILITY_MISSING": "Este hook tiene una condición y el agente de esta computadora no admite condiciones, así que el hook nuevo la perdería. Actualiza el agente. No se cambió nada."
 }

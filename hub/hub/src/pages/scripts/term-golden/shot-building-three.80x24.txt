@@ -8,8 +8,8 @@
   borealis                                                                    █
   40 minutes ago                                                              █
   [Open] [⋯]                                                                  █
-  Warn me when the disk fills up
-  ● Ready to check
+  Warn me when the disk fills up                                              █
+  ● Ready to check                                                            ▀
   atlas
   12 minutes ago
   [Open] [⋯]

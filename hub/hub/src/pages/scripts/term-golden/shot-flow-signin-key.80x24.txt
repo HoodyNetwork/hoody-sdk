@@ -8,8 +8,8 @@
  People and programs call your script at its address.                         █
  Computer                                                                     █
  │ ● atlas ▾                                                                  █
- Address
- │ /count-last-week                                                     ✓ Free
+ Address                                                                      █
+ │ /count-last-week                                                     ✓ Free█
  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
  When it runs
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐

@@ -12,7 +12,7 @@
 On atlas ▾             │
  Programs              │ Ready to use [Search models and providers]
  Schedules             │  H Hoody AI                                                                           Included
- Scripts               │  (•) Hoody Free Current · Recommended                                                    Free.
+ Scripts               │  (•) Hoody Free ▂▄___ Current · Recommended                                              Free.
 ▌Logs                  │ More models
  Tunnels               │ More models are available once you set up a provider.
  Notes                 │ [OpenAI] [Set up a provider]

@@ -1,0 +1,10 @@
+{
+  "renew.title": "{{computer}} 上的 Hoody Agent",
+  "renew.titleUnnamed": "这台电脑上的 Hoody Agent",
+  "renew.line": "如果 Hoody Agent 提示没有权限，请更新它的登录。更新后，它的访问权限与重新登录时相同，例如可以使用邮件和域名。它当前使用的密钥会被替换，包括你自己提供的密钥。聊天和 Bot 会继续运行，但此时正在使用 Hoody 或另一台电脑的步骤可能会失败。",
+  "renew.press": "更新登录",
+  "renew.done": "登录已更新。请再次向 Hoody Agent 提出请求。",
+  "renew.refused": "登录未更新，没有任何更改。",
+  "renew.busy": "另一个登录仍在进行中。请稍后重试。",
+  "renew.unknown": "登录可能已更新，但我们无法确认。你可以再次更新。"
+}

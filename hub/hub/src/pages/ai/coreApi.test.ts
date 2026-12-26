@@ -35,7 +35,7 @@ describe('coreApi', () => {
 
 describe('the terminal wait', () => {
   it('sends a wait mode the terminal service accepts (stable, regex or either)', () => {
-    const files = import.meta.glob('./coreApi.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const files = import.meta.glob('../../core/plan/terminal.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const src = Object.values(files)[0] ?? '';
     const modes = [...src.matchAll(/termWait:[^\n]*mode: '([a-z]+)'/g)].map((m) => m[1]);
     expect(modes.length).toBe(1);

@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  ── You're on the list for a free server ────────────────────────────────────────────────────█
- Board                 │  We'll add a free server to your account automatically when one becomes available. You don't █
- Demo                  │  need to do anything. We'll email you when your server is ready.                             █
- Vault                 │                                                                                              █
-                       │  [Explore the guide] [↻ Check again]                                                         █
-On this computer       │                                                                                              █
- Programs              │  Skip the queue                                                                              █
- Schedules             │  A paid plan adds a separate server. You keep your place on the free list.                   █
- Scripts               │                                                                                              █
- Logs                  │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
- Tunnels               │                                                                                              █
- Notes                 │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐█
- AI                    │  ┃ Shared plan                        · Plus ┃  │ Bare metal             · Instant delivery │█
- VMs                   │  ┃ Your own Computers+Bots on a shared       ┃  │ A whole machine for you alone.            │█
-                       │  ┃ machine.                                  ┃  │ From $29.90 / month                       │█
-                       │  ┃ From $10 / month                          ┃  │ For 30 days, paid from your wallet        │█
-                       │  ┃ Paid monthly from your wallet             ┃  │ [Rent a whole machine]                    │█
-                       │  ┃  Get a shared plan                        ┃  │ Cores                                   4 │█
-                       │  ┃ vCPU cores                              3 ┃  │ Memory                              32 GB │█
-                       │  ┃ Memory                               6 GB ┃  │ Disk                        2x 480 GB SSD │█
-Account                │  ┃ Disk                                75 GB ┃  │ Location                   CA Beauharnois │█
- Plans & Billing       │  ┃ Computers                        Up to 12 ┃  │                                           │█
- Referrals             │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘█
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Questions                                                                                   █
-                       │  ▸ What does a new computer come with?                                                       ▀
- + Rent servers        │  ▸ What are realms and projects?
- Guide                 │  ▸ What does First project mean?
- Support             2 │  ▸ How do I let somebody else use a computer?
-                       │  ▸ What can I do in a project shared with me?
-hub.example.test       │  ▸ Why is a project marked “Not in this realm”?
+ Domains               │  ── You're on the list for a free server ─────────────────────────────────────────────────────
+ Board                 │  We'll add a free server to your account automatically when one becomes available. You don't
+ Demo                  │  need to do anything. We'll email you when your server is ready.
+ Vault                 │
+                       │  [Explore the guide] [↻ Check again]
+On this computer       │
+ Programs              │  Skip the queue
+ Schedules             │  A paid plan adds a separate server. You keep your place on the free list.
+ Scripts               │
+ Logs                  │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+ Tunnels               │
+ Notes                 │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
+ AI                    │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
+ VMs                   │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
+                       │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
+                       │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
+                       │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
+                       │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
+                       │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
+                       │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
+Account                │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
+ Plans & Billing       │  ┃ Computers                         Up to 12 ┃  │                                           │
+ Referrals             │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  9
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

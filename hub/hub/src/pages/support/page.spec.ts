@@ -117,6 +117,8 @@ test('a lost reply locks the draft and offers Check again only', async ({ page }
 // retries until it is, so the watch looks after each batch of DOM changes from the press on (a banner added and removed
 // inside one task shows in no batch).
 const newTicket = (page: Page) => page.getByRole('dialog', { name: strings['new.title'] });
+/** The form's message field by its role: the pending banner's info button is named "About Unconfirmed message", which a label search for "Message" finds too. */
+const ticketMessage = (page: Page) => newTicket(page).getByRole('textbox', { name: strings['new.message'], exact: true });
 const pendingBanner = (page: Page) => page.locator('[data-outcome="pending"]');
 /** A whole new load of the app, the wait of a reload or a second tab on a busy machine. */
 const BOOT_MS = 60000;
@@ -126,9 +128,10 @@ async function fillNewTicket(page: Page) {
   await page.getByRole('button', { name: strings['action.new'] }).first().click(); // reason: the header's and the empty detail's button open the same drawer
   const d = newTicket(page);
   await expect(d).toBeVisible();
-  await d.getByRole('button', { name: strings['category.billing'], exact: true }).click();
+  await d.getByRole('button', { name: new RegExp(strings['new.category']) }).click();
+  await page.getByRole('option', { name: strings['category.billing'], exact: true }).click();
   await d.getByLabel(strings['new.subject']).fill('Cannot reach my computer');
-  await d.getByLabel(strings['new.message']).fill('It stopped answering this morning.');
+  await ticketMessage(page).fill('It stopped answering this morning.');
   return d.getByRole('button', { name: strings['action.sendTicket'] });
 }
 
@@ -166,7 +169,7 @@ for (const theme of ['light', 'dark'] as const) {
     const send = await fillNewTicket(page);
     await watchPending(page);
     await send.click();
-    await expect(newTicket(page).getByLabel(strings['new.message'])).not.toBeEditable();
+    await expect(ticketMessage(page)).not.toBeEditable();
     await expect(send).toHaveAttribute('data-pending', 'true');
     await expectCreatedAndOpen(page);
   });
@@ -177,7 +180,7 @@ test('@send a lost New ticket keeps the drawer open, the draft locked and the pe
   const send = await fillNewTicket(page);
   await send.click();
   await expect(newTicket(page).locator('[data-outcome="pending"]')).toBeVisible();
-  await expect(newTicket(page).getByLabel(strings['new.message'])).not.toBeEditable();
+  await expect(ticketMessage(page)).not.toBeEditable();
   await expect(send).toBeDisabled();
   await expect(page).not.toHaveURL(/[?&]sel=/);
   await page.reload();
@@ -364,7 +367,7 @@ test('@send a New ticket whose close stalls after it was sent stays locked, and 
   await page.waitForFunction(() => !!(window as unknown as { heldBack?: () => void }).heldBack);
   await page.waitForTimeout(400); // reason: past the guard's 250 ms; the form may not come back to life, so there is no event to wait for
   await expect(send).toHaveAttribute('data-pending', 'true');
-  await expect(newTicket(page).getByLabel(strings['new.message'])).not.toBeEditable();
+  await expect(ticketMessage(page)).not.toBeEditable();
   await page.keyboard.press('Escape');
   await expect(newTicket(page)).toBeVisible();
   await expect(page.getByText(kit['drawer.discardAsk'])).toHaveCount(0);
@@ -387,7 +390,7 @@ for (const [what, start] of [
     await expect(pendingBanner(page)).toHaveCount(0);
     await page.clock.fastForward(PAST_WRITE_TIMEOUT_MS);
     await expect(pendingBanner(page)).toBeVisible();
-    const draft = what === 'reply' ? page.getByLabel(strings['reply.label']) : newTicket(page).getByLabel(strings['new.message']);
+    const draft = what === 'reply' ? page.getByLabel(strings['reply.label']) : ticketMessage(page);
     await expect(draft).not.toBeEditable();
     await expect(pendingBanner(page).getByRole('button', { name: kit['outcome.pending.check'] })).toBeVisible();
     await stopTracking(page);

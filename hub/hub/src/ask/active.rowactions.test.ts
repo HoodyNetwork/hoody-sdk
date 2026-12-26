@@ -51,7 +51,8 @@ function fake(init: Partial<Snapshot> = {}, ahead: Partial<Record<string, (...a:
     send: m('send', () => false), resend: m('resend'), retryMsg: m('retryMsg', () => false), takeBack: m('takeBack', () => null),
     stop: m('stop'), decide: m('decide'), answer: m('answer'), check: m('check'), checkDecision: m('checkDecision'), checkNow: m('checkNow'),
     dismissDecision: m('dismissDecision'), canDismiss: m('canDismiss', () => false), attach: m('attach'), unattach: m('unattach'),
-    attemptOf: () => undefined, decisionProof: () => undefined, unknownDecisions: () => [],
+    attemptOf: () => undefined, decisionProof: () => undefined, unknownDecisions: () => [], waitsForSignIn: () => false, leftUnsent: () => false,
+    leftInChat: () => false,
   } as unknown as AskEngine;
   return { eng, put, calls, get snap() { return s; } };
 }

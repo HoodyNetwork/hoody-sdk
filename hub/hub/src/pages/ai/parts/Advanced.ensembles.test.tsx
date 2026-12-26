@@ -1,7 +1,6 @@
 // Advanced lists the configured ensembles. They are in the Bot catalogue (`named`); the worker list
 // (`models`) never holds them, so reading it would hide the row on every computer.
 import { cleanup, render, screen } from '@app/testing';
-import userEvent from '@testing-library/user-event';
 import { boot, R1 } from '@core/test/env';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import strings from '../strings.en.json';
@@ -25,15 +24,15 @@ beforeEach(() => boot({ realm: R1 }));
 afterEach(() => cleanup());
 
 describe('Advanced: ensembles', () => {
-  it('shows the ensembles of the Bot catalogue by their labels', async () => {
+  it('shows the ensembles of the Bot catalogue by their labels', () => {
     render(<AiProvider value={ctx([worker], [worker, fusionModel])}><AdvancedSection /></AiProvider>);
-    await userEvent.click(screen.getByRole('button', { name: strings['adv.show'] }));
     expect(screen.getByText(strings['adv.ensembles'])).toBeInTheDocument();
     expect(screen.getByText('Team A')).toBeInTheDocument();
   });
-  it('has no ensembles row when the catalogue lists none', async () => {
+  it('has no ensembles row when the catalogue lists none', () => {
     render(<AiProvider value={ctx([worker], [worker])}><AdvancedSection /></AiProvider>);
-    await userEvent.click(screen.getByRole('button', { name: strings['adv.show'] }));
+    // The list itself is drawn: the missing row is not a missing list.
+    expect(screen.getByText(strings['adv.accounts'])).toBeInTheDocument();
     expect(screen.queryByText(strings['adv.ensembles'])).toBeNull();
   });
 });

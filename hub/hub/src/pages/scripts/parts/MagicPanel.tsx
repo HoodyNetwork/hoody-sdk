@@ -3,7 +3,7 @@
 // (ifRevision, opId). Turning the script on or off, its schedule and its key are three of these fields, not separate editors.
 // A secret is never prefilled or shown: the page can set or remove it, and a key it makes is shown once, after the change is
 // known to have gone through.
-import { ActionMenu, Band, Button, Dialog, Disclosure, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, ProblemList, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
+import { ActionMenu, Band, Button, Dialog, Disclosure, EmptyState, ErrorState, IconButton, ItemList, LeaveGuard, OutcomeBanner, ProblemList, RestartLine, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCommentsCheck, useCommentsRead, useCommentsSchema, useSetComments } from '../data';
 import { folderOf, isRevisionClash, itemKey, newKey, newOpId } from '../logic';
@@ -14,6 +14,7 @@ import { categoryOf, labelOf } from '../new/StepSettings.pure';
 import { ChangeBanner } from './Bits';
 import { forScript, ofPath, readBackOf, useChange } from './ops';
 import { sentOf, useOpCheck } from './opcheck';
+import { olderSaidAbove } from './readOnly';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 const table = strings as Record<string, string>;
@@ -21,6 +22,8 @@ const table = strings as Record<string, string>;
 const choiceOf = (key: string, value: string): string => table[`magic.e.${key}.${value}`] ?? value;
 /** The categories a person looks at first are open groups; the rest sit together under one More settings fold. */
 const OPEN = ['execution', 'auth'];
+/** The search values that take this panel away on the same page: another tab, another script. */
+const AWAY = ['tab', 'sel'] as const;
 
 interface Reviewed {
   patch: Patch;
@@ -410,7 +413,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
       <SubSection title={t('magic.title')}>
         <Stack gap={3}>
           {faqLink}
-          <EmptyState size="sm" icon="info" title={t('magic.noSchema')} body={t('magic.noSchemaBody')} />
+          <EmptyState size="sm" icon="info" title={t('magic.noSchema')} body={olderSaidAbove(item, comp) ? t('magic.noSchemaBody') : <RestartLine computer={comp} onReady={() => schemaQ.refetch()}>{t('magic.noSchemaBody')}</RestartLine>} />
         </Stack>
       </SubSection>
     );
@@ -439,8 +442,9 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const saidField = said === null ? undefined : schema.fields.find((f) => f.key === said && f.kind === 'secret');
   const retired = schema.fields.filter((f) => isRetired(f) && stored[f.key] !== undefined && stored[f.key] !== null);
 
+  // The section stands at the root in every state of the panel: a question opened while it loads stays open.
   return (
-    <SubSection title={t('magic.title')} description={t('magic.body')}>
+    <SubSection title={t('magic.title')} description={t('magic.body')} state={{ kind: 'ready' }}>
       <Stack gap={3}>
         {faqLink}
         {warnings.length > 0 ? (
@@ -527,6 +531,9 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
       >
         {shownKey ? <SecretField label={t('key.label')} value={shownKey} description={t('key.once')} onWipe={() => setShownKey(null)} /> : null}
       </Dialog>
+      {/* Settings changed and not saved: another tab, another script or another page asks first. Not while a save may have gone
+          through (its banner stays). A key a save made is shown once: a way out pressed meanwhile waits until it was seen. */}
+      <LeaveGuard active={shownKey !== null || (dirty && (!setting.locked || setting.busy))} saving={setting.busy || shownKey !== null} params={AWAY} />
     </SubSection>
   );
 }

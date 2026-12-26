@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../routes';
 import { agentsOf } from './logic';
-import { AgentOverview } from './Overview';
+import { AgentFacts, AgentOverview } from './Overview';
 import forms from '@kit/forms/forms.strings.en.json';
 import strings from './strings.en.json';
 
@@ -49,7 +49,7 @@ async function show(mode: Mode, opts: { agent?: Record<string, unknown> } = {}) 
 
 async function renderPage(onSaved: () => void, agent: Record<string, unknown> = {}) {
   const row = agentsOf({ items: [{ name: 'helper', provenance: 'user', model: 'openai/gpt-5', ...agent }], meta: { total: 1 } })![0]!;
-  const Page = () => <AgentOverview agent={row} onEffortSaved={onSaved} />;
+  const Page = () => <AgentOverview agent={row} onEffortSaved={onSaved}><AgentFacts agent={row} /></AgentOverview>;
   const router = createRouter({ routeTree: createRootRoute({ component: Page }), history: createMemoryHistory({ initialEntries: ['/ai/agents/helper'] }) });
   await act(async () => {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);

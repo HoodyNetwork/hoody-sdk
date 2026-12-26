@@ -92,6 +92,56 @@ describe('the banner is bound to one hold token', () => {
     expect(world.sent).toEqual([]);
   });
 
+  it('a press refused behind a hold of another request: what was typed and not sent stays in the form', async () => {
+    world.refuseBehind = { method: 'GET', route: '/a/day', hold: 'h-other' };
+    await sendPost('mine');
+    expect(world.sent).toEqual([]);
+    expect(screen.getByRole('textbox', { name: strings['test.address'] })).toHaveProperty('value', '/a');
+    expect(screen.getByRole('textbox', { name: strings['test.requestBody'] })).toHaveProperty('value', 'mine');
+    // The banner is still the held request's, which was not sent from here: it can only be let go.
+    expect(screen.getByRole('button', { name: strings['test.stopTrack'] })).toBeTruthy();
+  });
+
+  it('another address typed while a send is held: Send again sends the held one, and the typed one is still the person\'s', async () => {
+    const view = await sendPost('mine');
+    const address = () => screen.getByRole('textbox', { name: strings['test.address'] });
+    fireEvent.change(address(), { target: { value: '/a?city=Oslo' } });
+    await click(screen.getByRole('button', { name: strings['test.sendAgain'] }));
+    await click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['test.sendAgainConfirm'] }));
+    expect(world.sent).toHaveLength(2);
+    expect(world.held).toMatchObject({ method: 'POST', route: '/a' });
+    // Another hold comes: it shows in the banner, and does not write over the address.
+    world.held = { method: 'GET', route: '/a/day', hold: 'h-other' };
+    view.rerender(tab());
+    await act(flush);
+    expect(address()).toHaveProperty('value', '/a?city=Oslo');
+  });
+
+  it('another body typed while a POST is held: Send again sends the held one, and the typed one stays with its address', async () => {
+    const view = await sendPost('mine');
+    const box = () => screen.getByRole('textbox', { name: strings['test.requestBody'] });
+    fireEvent.change(box(), { target: { value: 'another' } });
+    await click(screen.getByRole('button', { name: strings['test.sendAgain'] }));
+    await click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['test.sendAgainConfirm'] }));
+    expect(world.sent).toEqual([{ method: 'POST', body: 'mine' }, { method: 'POST', body: 'mine' }]);
+    // Another hold comes: it does not put its address under a body that was never sent.
+    world.held = { method: 'POST', route: '/a/delete', hold: 'h-other' };
+    view.rerender(tab());
+    await act(flush);
+    expect(box()).toHaveProperty('value', 'another');
+    expect(screen.getByRole('textbox', { name: strings['test.address'] })).toHaveProperty('value', '/a');
+  });
+
+  it('the request in the form sent again: the next hold shows its own request in the form', async () => {
+    const view = await sendPost('mine');
+    await click(screen.getByRole('button', { name: strings['test.sendAgain'] }));
+    await click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['test.sendAgainConfirm'] }));
+    world.held = { method: 'GET', route: '/a/day', hold: 'h-other' };
+    view.rerender(tab());
+    await act(flush);
+    expect(screen.getByRole('textbox', { name: strings['test.address'] })).toHaveProperty('value', '/a/day');
+  });
+
   it('the shown hold freed elsewhere takes the banner with it: Send is back', async () => {
     const view = await sendPost('mine');
     expect(screen.getByRole('button', { name: strings['test.sendAgain'] })).toBeTruthy();

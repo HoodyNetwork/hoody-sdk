@@ -41,13 +41,20 @@ export function fixtureComputer(id: string): WorldComputer | undefined {
 }
 
 /** A page's fixture source, lazy: each hook asks the installed source when it runs, so a page data module may build it
- *  at load, before the fixture side loaded. One object per page; undefined in a build without fixtures. */
+ *  at load, before the fixture side loaded. One object per page; undefined in a build without fixtures.
+ *  When the fixture side is installed again, the page follows it: bun loads app/fixtures.ts anew after a test file that
+ *  replaced a module (mock.module) and keeps this file, and a page still asking the first one never saw a later case's state. */
 export function pageFixtures(pageId: string): FallbackSource | undefined {
   if (!__HUB_FIXTURES__) return undefined;
   let s = pages.get(pageId);
   if (!s) {
     let real: FallbackSource | null = null;
-    const src = (): FallbackSource => (real ??= need('page')(pageId));
+    let from: FixtureSeam['page'] | null = null;
+    const src = (): FallbackSource => {
+      const page = need('page');
+      if (real === null || page !== from) { real = page(pageId); from = page; }
+      return real;
+    };
     s = Object.freeze({
       useQuery: <T,>(key: string) => src().useQuery<T>(key),
       useMutation: <T, V = void>(key: string) => src().useMutation<T, V>(key),
@@ -97,6 +104,9 @@ const agents = new Set<FixtureAgent>();
 export function addFixtureAgent(o: FixtureAgent): void {
   if (__HUB_FIXTURES__) agents.add(o);
 }
+/** Forgets every registered fixture agent (ask/registry.ts resetRegistryForTests): one of an earlier test must not answer for a
+ *  session the next test's own agent holds. */
+export function forgetFixtureAgents(): void { agents.clear(); }
 /** A picture a fixture fake agent keeps for a message of this session (a message sent here with pictures), else null. */
 export function fixtureAgentPicture(sid: string, id: string): { bytes: Uint8Array; media: string } | null {
   for (const o of agents) { const p = o.picture?.(sid, id); if (p) return p; }

@@ -768,6 +768,17 @@ describe('disconnect and confirmGone', () => {
     expect(f.calls.map((c) => c.name)).toEqual(['keyDelete', 'signOut', 'customDelete']);
     expect(f.argsOf('keyDelete')).toEqual([['anthropic']]);
     expect(f.argsOf('customDelete')).toEqual([['my-endpoint']]);
+    expect(f.argsOf('signOut')).toEqual([['openai']]);
+  });
+  it('an OpenRouter sign-in is signed out of OpenRouter, never of ChatGPT', async () => {
+    const ROUTER = acc({ id: 'openrouter', prefix: 'openrouter', label: 'OpenRouter', via: 'signin' });
+    const f = fakeApi();
+    expect(await disconnect(f.api, ROUTER)).toEqual({ state: 'removed' });
+    expect(f.calls.map((c) => c.name)).toEqual(['signOut']);
+    expect(f.argsOf('signOut')).toEqual([['openrouter']]);
+    const g = fakeApi({ signOut: [lost()], auth: [ok({ auth: { oauth_stored: true } })] });
+    expect(await disconnect(g.api, ROUTER)).toEqual({ state: 'not_confirmed' });
+    expect(g.argsOf('auth')).toEqual([['openrouter']]);
   });
   it('a 404 means it is already gone; another refusal is failed; stale ends quietly', async () => {
     expect(await disconnect(fakeApi({ keyDelete: [refused('credential_not_stored', 404)] }).api, KEYACC)).toEqual({ state: 'removed' });

@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  atlas's own address        
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether atlas can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
-                       │  Sites see the exit, not you. A change applies to ┌───────────────────────────────────────┐  █
-                       │  atlas's proxy.                                   │Presets                                │  █
-                       │                                   Exit            │▌ Block inbound TCP except web…        │  █
-                       │    Your app  →  atlas's proxy  →    atlas's own ad│  Block outbound to private networks…  │  █
-                       │                                   (current exit)  │  Block an address…                    │  █
-Account                │                                                   │  Block outbound mail…                 │  █
- Plans & Billing       │  Requests leave from atlas's own address.         │  Block a port…                        │  ▀
- Referrals             │  Exit addresses in the docs  VPN inside a computer│───────────────────────────────────────│
- Keys and tokens       │                                                   │  Reset to no rules…                   │
- API                   │                                                   └───────────────────────────────────────┘
- Notifications      26 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Account               │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
- + Rent servers        │  ▾ Inbound · 3
- Guide                 │          Block TCP port 3306                                                         [Edit] ⋯
- Support             2 │          198.51.100.0/24 · Old office
-                       │
-hub.example.test       │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
+                       │  Sites see the exit, not you. A change applies t┌─────────────────────────────────────────┐  █
+                       │  atlas's proxy.                                 │Presets                                  │  █
+                       │                                   Exit          │▌    Block inbound TCP except web…       │  █
+                       │    Your app  →  atlas's proxy  →    atlas's own │     Block outbound to private networks… │  █
+                       │                                   (current exit)│     Block an address…                   │  █
+                       │                                                 │  @  Block outbound mail…                │  █
+Account                │  Requests leave from atlas's own address.       │     Block a port…                       │  █
+ Plans & Billing       │  Exit addresses in the docs  VPN inside a comput│─────────────────────────────────────────│  █
+ Referrals             │                                                 │  ↻  Reset to no rules…                  │
+ Keys and tokens       │                                                 └─────────────────────────────────────────┘
+ API                   │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Notifications      26 │  Anything not blocked is allowed. A block always wins over an allow,
+ Account               │  whatever the order.
+                       │  ▾ Inbound · 3
+ + Rent servers        │          Block TCP port 3306                                                         [Edit] ⋯
+ Guide                 │          198.51.100.0/24 · Old office
+ Support             2 │
+                       │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
+hub.example.test       │          anywhere · No game server
  Page shortcuts paused

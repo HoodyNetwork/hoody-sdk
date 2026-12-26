@@ -119,7 +119,8 @@ const js = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const py = (s: string) => JSON.stringify(s);
 
 function curl(r: Request): string {
-  const lines = [`curl -X ${r.method} ${sq(r.url)}`];
+  // `-X HEAD` makes curl wait for a body that never comes; `-I` is its own way to ask for the headers alone.
+  const lines = [`curl ${r.method === 'HEAD' ? '-I' : `-X ${r.method}`} ${sq(r.url)}`];
   for (const h of r.headers) lines.push(h.token ? `  -H "${h.name}: Bearer $${TOKEN_ENV}"` : `  -H ${sq(`${h.name}: ${h.value}`)}`);
   if (r.body) lines.push(`  -d ${sq(r.body)}`);
   return lines.join(' \\\n');

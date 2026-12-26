@@ -106,7 +106,7 @@ export function ConvMenu({ source, target, computerName, onRenamed, onClosed, on
     untitled: t('export.untitled'), you: t('export.you'), assistant: t('export.assistant'), earlier: t('export.earlier'), unfinished: t('export.unfinished'),
     cut: (count) => t('export.cut', { count }), attached: (n) => t('export.attached', { name: n }),
     step: { ok: t('export.step.ok'), failed: t('export.step.failed'), running: t('export.step.running'), unknown: t('export.step.unknown') },
-    decided: { once: t('export.d.once'), session: t('export.d.session'), deny: t('export.d.deny'), answered: t('export.d.answered'), declined: t('export.d.declined'), elsewhere: t('export.d.elsewhere'), ended: t('export.d.ended') },
+    decided: { once: t('export.d.once'), session: t('export.d.session'), deny: t('export.d.deny'), answered: t('export.d.answered'), declined: t('export.d.declined'), elsewhere: t('export.d.elsewhere'), notUsed: t('export.d.notUsed'), ended: t('export.d.ended') },
   }), [t]);
 
   const current = (snap.title ?? '').trim();
@@ -167,13 +167,16 @@ export function ConvMenu({ source, target, computerName, onRenamed, onClosed, on
       <ActionMenu
         label={t('menu.label')}
         onOpenChange={(o) => { if (o && hostEnv().browserPage === true && document.activeElement instanceof HTMLElement) opener.current = document.activeElement; }}
+        // Three groups: the chat as a thing, its work, its end (the kit parts the danger entry). Under each entry one short line that
+        // fits: what happens, never its name in other words (Rename has none).
         items={[
-          ...fork.items,
-          { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, description: t('menu.rename.desc'), isDisabled: renameWhy !== '', disabledReason: renameWhy, onAction: () => { setSeed(undefined); setRenameOpen(true); } },
-          { id: 'compact', label: t('menu.compact'), icon: 'minimize', description: t('menu.compact.desc'), isDisabled: compactWhy !== '', disabledReason: compactWhy, onAction: doCompact },
-          { id: 'auto-review', label: t('menu.autoReview'), icon: 'check-circle', opens: true, description: t('menu.autoReview.desc'), isDisabled: autoWhy !== '', disabledReason: autoWhy, onAction: () => setAutoOpen(true) },
-          { id: 'review-now', label: t('menu.reviewNow'), icon: 'search', opens: true, description: t('menu.reviewNow.desc'), isDisabled: reviewWhy !== '', disabledReason: reviewWhy, onAction: () => setReviewOpen(true) },
+          ...fork.items.map((i) => (i.id === 'fork-whole' ? { ...i, description: t('menu.fork.desc') } : i)),
+          { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, isDisabled: renameWhy !== '', disabledReason: renameWhy, onAction: () => { setSeed(undefined); setRenameOpen(true); } },
           { id: 'export', label: t('menu.export'), icon: 'download', description: t('menu.export.desc'), isDisabled: !exportable, disabledReason: exportable ? '' : t('menu.nothing'), onAction: doExport },
+          '-',
+          { id: 'compact', label: t('menu.compact'), icon: 'minimize', description: t('menu.compact.desc'), isDisabled: compactWhy !== '', disabledReason: compactWhy, onAction: doCompact },
+          { id: 'review-now', label: t('menu.reviewNow'), icon: 'search', opens: true, description: t('menu.reviewNow.desc'), isDisabled: reviewWhy !== '', disabledReason: reviewWhy, onAction: () => setReviewOpen(true) },
+          { id: 'auto-review', label: t('menu.autoReview'), icon: 'check-circle', opens: true, description: t('menu.autoReview.desc'), isDisabled: autoWhy !== '', disabledReason: autoWhy, onAction: () => setAutoOpen(true) },
           { id: 'close', label: t('menu.close'), icon: 'x', opens: true, description: t('menu.close.desc'), isDisabled: closeWhy !== '', disabledReason: closeWhy, onAction: () => setCloseOpen(true) },
           '-',
           { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, description: t('menu.delete.desc'), isDisabled: deleteWhy !== '', disabledReason: deleteWhy, onAction: () => setDeleteOpen(true) },

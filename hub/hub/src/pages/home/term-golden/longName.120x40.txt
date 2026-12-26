@@ -6,7 +6,7 @@
  Email               3 │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Domains               │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
  Board                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Demo                  │  [What is running on production-build-…?] [◷ Back up my files daily] [Create a bot that…]    █
+ Demo                  │  [What is running on production-build-…?] [◷ Back up my files daily] [Create a Bot that…]    █
  Vault                 │                                                                                              █
                        │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
 On production-build-ru…│  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █

@@ -6,7 +6,7 @@
 //   - Ask the agent (Ask on only). The words go to a NEW Agent conversation (kit
 //     startAgentConversation); the agent files the TODO with its own create_todo and answers there. This drawer never says a
 //     TODO was made: only that the words were sent, were not, or may have been.
-// One switch at the top, Write it | Ask the agent, moves between the two; each side keeps its words. A side
+// One switch at the top, Write it myself | Ask an agent (New workflow's words), moves between the two; each side keeps its words. A side
 // that is sending, or whose answer is unknown, holds the switch: the form while an Add is out or not yet settled, the ask side while a start is on its way or unknown.
 import { capture, chooseComputer, useCurrentComputer, type Target } from '@core';
 import {
@@ -44,16 +44,6 @@ export interface NewTodoProps {
   onOpenChange: (open: boolean) => void;
   /** A TODO was added (or picked as the one a lost filing made): the list opens it. */
   onAdded: (id: string) => void;
-}
-
-/** The header button; the drawer is the page's (it also opens from a link). */
-export function NewTodoButton({ onPress }: { onPress: () => void }) {
-  const t = useStrings(strings);
-  return (
-    <Button size="sm" variant="secondary" icon="plus" onPress={onPress}>
-      {t('new')}
-    </Button>
-  );
 }
 
 export function NewTodoDrawer(p: NewTodoProps) {
@@ -133,6 +123,7 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
     <Stack gap={4}>
       <TextField
         label={t('f.title')}
+        placeholder={t('f.titleEx')}
         value={draft.title}
         onChange={(x) => edit({ title: x })}
         isRequired
@@ -141,6 +132,7 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
       />
       <TextField
         label={t('f.details')}
+        placeholder={t('f.detailsEx')}
         value={draft.details}
         onChange={(x) => edit({ details: x })}
         multiline

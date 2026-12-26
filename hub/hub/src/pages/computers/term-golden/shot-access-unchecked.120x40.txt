@@ -21,7 +21,7 @@ On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files �
                        │    SSH key      Set [Manage key]                                                             █
                        │                                                                                              █
                        │    Turn on Show usage to read CPU, memory and disk.                                          █
-                       │    Your computers on this server share its cores, memory and disk.
+                       │    Your computers on this server share its cores, memory and disk.                           ▀
                        │
                        │
 Account                │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────

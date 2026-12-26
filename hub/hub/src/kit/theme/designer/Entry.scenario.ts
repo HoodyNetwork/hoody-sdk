@@ -5,7 +5,13 @@ import { scenarios } from '../../scenario-types';
 import { ThemeDesignerEntry } from './Entry';
 
 const entry = scenarios('ThemeDesignerEntry', ThemeDesignerEntry, {
-  ignored: { wiring: 'the terminal Hub has no AI theme designer: the entry draws nothing, so its wiring is never read' },
+  ignored: {
+    wiring: 'the terminal Hub has no AI theme designer: the entry draws nothing, so its wiring is never read',
+    onAiSettings: 'the terminal Hub has no AI theme designer: the entry draws nothing, so there is no link to open',
+    chatHref: 'the terminal Hub has no AI theme designer: the entry draws nothing, so there is no panel with a link to the chat',
+    openNow: 'the terminal Hub has no AI theme designer: there is no panel to open',
+    onOpened: 'the terminal Hub has no AI theme designer: no panel ever opens, so nothing is told',
+  },
   cases: [
     { name: 'the entry draws nothing: no button, no group', props: { wiring: null }, steps: [],
       expect: { nodes: [{ target: { role: 'button' }, absent: true }, { target: { role: 'group' }, absent: true }] } },

@@ -19,6 +19,19 @@ const appSection = (name: 'People' | 'Chats'): readonly ActStep[] => [
   { click: 'role=button[name="Setup"]' }, { click: `role=button[name="${name}"]` },
 ];
 
+// One address of Link and keys: a wide page opens its row's menu, a phone its line (the chat page's stands open there, so a
+// press on its address changes nothing).
+const DOOR = {
+  chat: 'css=#bot-link-addresses tr:has-text("Chat page") button[aria-label="Row actions"], [data-door="chat"] [dir="ltr"]',
+  openai: 'css=#bot-link-addresses tr:has-text("OpenAI-compatible") button[aria-label="Row actions"], [data-door="openai"] button[aria-expanded]',
+} as const;
+
+// Add of a ready-made Bot on atlas: its questions answered, then Add pressed.
+const ADD = '/ready/hoody/site-guard?drawer=add';
+const added = (...then: readonly ActStep[]): readonly ActStep[] => [
+  { fill: 'role=textbox[name=/^Which website/]', text: 'shop.example' }, { click: 'role=dialog >> role=button[name="Add"]' }, ...then,
+];
+
 export default [
   { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
   { name: 'eligible', state: 'eligible', realm: 'all', computer: false, extra: ['390-dark'] },
@@ -43,6 +56,11 @@ export default [
   { name: 'read-attention', state: 'readAttention' },
   { name: 'read-address', state: 'readAddress' },
   { name: 'read-signed-out', state: 'readSignedOut' },
+  { name: 'list-agent-out', state: 'agentSignInEnded', waitForText: 'Sign the agent in', extra: ['390-dark'] },
+  // The same agent on a Bot's own page (once, not a second time above it), on another computer's Bot, and in New Bot.
+  { name: 'bot-agent-out', state: 'agentSignInEnded', path: bot(), waitForText: 'Sign the agent in', extra: ['390-dark'] },
+  { name: 'bot-agent-out-other', state: 'agentSignInEnded', path: '?sel=c-cinder~global~relay', waitForText: 'Sign the agent in', extra: ['390-dark'] },
+  { name: 'new-bot-agent-out', state: 'agentSignInEnded', path: NEW, waitForText: 'Sign the agent in', extra: ['390-dark'] },
   { name: 'read-password', state: 'readPassword' },
   { name: 'read-locked', state: 'readLocked' },
   { name: 'read-realm', state: 'readRealm' },
@@ -71,7 +89,19 @@ export default [
   { name: 'row-menu', path: '', click: "role=button[name='Row actions'] >> nth=2" },
   // The Bot: header, waiting card, tabs
   { name: 'bot-waiting-approve', state: 'waitingApprove', path: bot() },
+  // A message waits behind the approval: the card and the Bot's row say so.
+  { name: 'bot-waiting-approve-message', state: 'waitingApproveMessage', path: bot(), extra: ['390-dark'] },
+  { name: 'list-message-waits', state: 'waitingApproveMessage' },
+  // A command longer than the one line the Bot's own read has: whole on the card; and the card when it could not be read.
+  { name: 'bot-waiting-approve-long', state: 'waitingApproveLong', path: bot(), waitForText: 'mkdir -p site/part-08', extra: ['390-dark'] },
+  { name: 'bot-waiting-approve-unread', state: 'waitingApproveUnread', path: bot(), waitForText: 'only the beginning of the command' },
+  { name: 'bot-waiting-approve-begins', state: 'waitingApproveBegins', path: bot(), waitForText: 'only the beginning of the command', extra: ['390-dark'] },
   { name: 'bot-waiting-answer', state: 'waitingAnswer', path: bot() },
+  // The same question, answered somewhere else a moment before: what stands there once the answer was sent.
+  { name: 'bot-answer-not-used', state: 'answerNotUsed', path: bot(), act: [{ fill: 'role=textbox[name="Your answer"s]', text: 'release' }, { click: 'role=button[name="Send answer"]' }, { waitFor: 'text=Your answer was not used' }] },
+  // After the decision, in the card's place: the decision and what the Bot does next.
+  { name: 'bot-approve-allowed', state: 'waitingApprove', path: bot(), act: [{ click: 'role=button[name=/^Allow once/]' }, { waitFor: 'text=The Bot goes on with this step' }], extra: ['390-dark'] },
+  { name: 'bot-approve-denied', state: 'waitingApprove', path: bot(), act: [{ click: 'role=button[name=/^Deny/]' }, { waitFor: 'text=is told so' }] },
   // The frame is the recovery prompt after the press, never the untouched card: it waits for the prompt.
   { name: 'bot-gate-recovery', state: 'gateRecovery', path: bot(), act: [{ click: 'role=button[name=/^Allow once/]' }, { waitFor: 'text=may have gone through' }] },
   { name: 'bot-idle', state: 'idle', path: bot() },
@@ -84,6 +114,10 @@ export default [
   // One busy turn as it is read: choices, a task update, a one-word reply, a report, a summary with headings and a table, a
   // chat app's message, and the next approval at the end. The column's one start edge and the space between turns.
   { name: 'bot-rhythm', state: 'rhythm', path: bot(), waitForText: 'Starting both now', extra: ['390-dark'] },
+  // Task reports as they are read: folded to a few lines, and the long one opened in its place (web only: a terminal of 120
+  // columns folds nothing here).
+  { name: 'bot-task-report', state: 'taskReport', path: bot(), waitForText: 'The token works, and the deploy stopped', extra: ['390-dark'] },
+  { name: 'bot-task-report-open', state: 'taskReport', path: bot(), waitForText: 'The token works, and the deploy stopped', act: [{ click: 'role=button[name="Show all: Check the deploy token"] >> visible=true' }], extra: ['390-dark'] },
   // A reply with a six-column table: on a phone it scrolls in its own region, every word whole; wide, it fits.
   { name: 'bot-wide-table', state: 'wideTable', path: bot(), waitForText: 'The worker keeps restarting', extra: ['390-dark'] },
   { name: 'bot-no-expect', state: 'noExpect', path: bot() },
@@ -128,16 +162,17 @@ export default [
   { name: 'link-limits', state: 'idle', path: bot('&tab=link&drawer=linkset') },
   { name: 'link-repoint', state: 'idle', path: bot('&tab=link&drawer=repoint') },
   { name: 'key-new', state: 'idle', path: bot('&tab=link&drawer=key') },
+  { name: 'key-new-no-choice', state: 'keyNoChoice', path: bot('&tab=link&drawer=key'), waitForText: 'Full access: whoever holds this key', extra: ['390-dark'] },
   { name: 'key-new-myip', state: 'idle', path: bot('&tab=link&drawer=key'), act: [{ click: 'role=button[name="Add my IP"]' }, { waitFor: 'Added' }] },
   { name: 'key-edit', state: 'idle', path: bot('&tab=link&drawer=key:k1a2b3c4d5e6') },
   { name: 'key-secret', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key' },
   // Save as HTML with the new key, under its codes (web only: a terminal saves no file, so the hover makes it no terminal case).
   { name: 'key-save-html', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key', act: [{ hover: 'role=button[name="Save as HTML with this key"]' }], extra: ['390-dark'] },
   { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
-  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/OpenAI-compatible/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the OpenAI-compatible address/]' }] },
-  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the Chat page address/]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
+  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.openai }, { click: 'css=[role="menuitem"]:has-text("How to use the OpenAI-compatible address"), [data-door="openai"] button[aria-label^="How to use"]' }] },
+  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.chat }, { click: 'css=[role="menuitem"]:has-text("How to use the Chat page address"), [data-door="chat"] button[aria-label^="How to use"]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
   // The chat page row's menu: Save as HTML right after Open the chat page (web only, as key-save-html).
-  { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { hover: 'role=menuitem[name=/^Save as HTML/]' }], extra: ['390-dark'] },
+  { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.chat }, { hover: 'css=[role="menuitem"]:has-text("Save as HTML"), [data-door="chat"] button:has-text("Save as HTML")' }], extra: ['390-dark'] },
   // Chat apps
   { name: 'apps', state: 'idle', path: bot('&tab=apps') },
   { name: 'apps-none', state: 'noChannels', path: bot('&tab=apps') },
@@ -146,6 +181,7 @@ export default [
   // Invites allowed (pairing policy): the invite button is enabled, so this shot fails on the owner-only state.
   { name: 'apps-people', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { waitFor: 'text=Ana' }, { waitFor: 'role=button[name="Create invite code"][disabled=false]' }] },
   { name: 'apps-people-add', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { click: 'role=button[name="Add a person"]' }, { waitFor: 'text=Add person' }] },
+  { name: 'apps-people-gates', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { click: 'role=button[name="Add a person"]' }, { click: 'role=radio[name=/^Can steer/]' }, { waitFor: 'text=Let this person decide approvals?' }], extra: ['390-dark'] },
   { name: 'apps-people-nopairing', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { hover: 'text=Invite codes work only' }, { waitFor: 'text=Invite codes work only' }] }, // the hover scrolls the note into view, and fails without it
   { name: 'apps-people-invite', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { click: 'role=button[name="Create invite code"]' }, { waitFor: 'text=Send this code' }] },
   { name: 'apps-chats', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('Chats'), { waitFor: 'text=Direct message' }] },
@@ -171,13 +207,14 @@ export default [
   { name: 'apps-home-missing-setup', state: 'channelHomeMissing', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=its updates are not sent' }] },
   { name: 'apps-home-missing', state: 'channelHomeMissing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'role=button[name="Choose a home chat"]' }], extra: ['390-dark'] },
   { name: 'apps-home-missing-one', state: 'channelHomeMissingOne', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'role=button[name="Make Ana the home chat"]' }] },
+  { name: 'apps-result-lost', state: 'channelResultLost', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=A result was not sent' }], extra: ['390-dark'] },
   { name: 'apps-home-missing-settings', state: 'channelHomeMissing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'text=There is no home chat' }, { hover: 'text=There is no home chat' }] },
   // Work
   { name: 'work', state: 'working', path: bot('&tab=work') },
   // Settings
   { name: 'settings-model', state: 'idle', path: bot('&settings=model') },
   // The catalogue read is slow (20 s): the wait shows only the Agent's default and the held model, then the real list replaces it.
-  { name: 'settings-model-loading', state: 'modelsSlow', path: bot('&settings=model'), waitForText: 'Checking models' },
+  { name: 'settings-model-loading', state: 'modelsSlow', path: bot('&settings=model'), waitForText: 'What your Bot thinks with' },
   // A pick made while that read runs waits for it and saves by itself once it settles.
   { name: 'settings-model-loading-pick', state: 'modelsSlow', path: bot('&settings=model'), act: [{ click: 'role=option[name=/Agent.s default/]' }, { waitFor: 'text=Your choice is saved as soon as' }] },
   { name: 'settings-model-loading-search', state: 'modelsSlow', path: bot('&settings=model'), act: [{ fill: 'role=searchbox[name="Search models and providers"]', text: 'zzz' }], waitForText: 'Checking models' },
@@ -197,9 +234,12 @@ export default [
   { name: 'settings-files', state: 'botFiles', path: bot('&settings=files'), act: [{ waitFor: 'role=switch[name="Accept any file type from me"]' }] },
   { name: 'settings-voice', state: 'idle', path: bot('&settings=voice') },
   { name: 'settings-advanced', state: 'idle', path: bot('&settings=advanced') },
-  // What each kind of helper runs on, Routing per task, the agents a task may name, Claude Code's model.
-  { name: 'settings-helpers', state: 'workersRouting', path: bot('&settings=workers') },
-  { name: 'settings-helpers-llm', state: 'idle', path: bot('&settings=workers') },
+  // Helpers: as a new Bot has it (they use the Bot's model), with a model of their own, with a plan's model, and everything set under More for experts.
+  { name: 'settings-helpers', state: 'idle', path: bot('&settings=workers'), extra: ['390-dark'] },
+  { name: 'settings-helpers-own', state: 'workersOwn', path: bot('&settings=workers'), extra: ['390-dark'] },
+  { name: 'settings-helpers-plan', state: 'workersClaude', path: bot('&settings=workers') },
+  { name: 'settings-helpers-combined', state: 'workersCombined', path: bot('&settings=workers') },
+  { name: 'settings-helpers-experts', state: 'workersRouting', path: bot('&settings=workers'), act: [{ click: 'role=button[name=/^More for experts/]' }, { waitFor: 'role=button[name=/^Model for easy tasks/]' }] },
   // Runs on: a Bot on Claude Code (haiku); one saved back to Hoody AI models whose conversation still runs on Claude Code; an agent too old to offer it;
   // the choice made on a Bot on Hoody AI models (the model field and what Claude Code needs there); a refused save.
   { name: 'settings-runs-claude', state: 'runsClaude', path: bot('&settings=runs'), extra: ['390-dark'] },
@@ -250,4 +290,38 @@ export default [
   { name: 'new-bot-key-lost', state: 'newBotKeyLost', path: NEW, click: LINK_ON, act: [{ click: 'Create Bot' }] },
   { name: 'new-bot-name-taken', state: 'newBotNameTaken', path: NEW, click: LINK_ON, act: [{ click: 'Create Bot' }] },
   { name: 'new-bot-failed', state: 'newBotFailed', path: NEW, click: 'Create Bot' },
+  // The ready-made Bots: the list, found and not found, one kind, and as it is on live while none is measured.
+  { name: 'ready-list', path: '/ready', waitForText: 'Finished Bots by Hoody', extra: ['390-dark'] },
+  { name: 'ready-search', path: '/ready?q=invoice' },
+  { name: 'ready-search-none', path: '/ready?q=dishwasher', waitForText: 'No ready-made Bot fits' },
+  { name: 'ready-kind', path: '/ready?kind=office_and_papers' },
+  { name: 'ready-nothing', state: 'readyNothing', path: '/ready', waitForText: 'No ready-made Bots yet' },
+  // One of them: a question, none and asks before repairs, two computers, takes any file, and one that is not there.
+  { name: 'ready-site-guard', path: '/ready/hoody/site-guard', extra: ['390-dark'] },
+  { name: 'ready-server-caretaker', path: '/ready/hoody/server-caretaker' },
+  { name: 'ready-backup-keeper', path: '/ready/hoody/backup-keeper' },
+  { name: 'ready-paper-clerk', path: '/ready/hoody/paper-clerk' },
+  { name: 'ready-details', path: '/ready/hoody/site-guard', act: [{ click: 'role=button[name="Instructions"]' }, { waitFor: 'text=You are Site Guard' }] },
+  { name: 'ready-not-there', path: '/ready/hoody/nobody', waitForText: 'does not exist' },
+  // Add: the form, then every way it can end.
+  { name: 'ready-add', path: ADD, act: [{ waitFor: 'role=button[name="Change model"]' }], extra: ['390-dark'] },
+  { name: 'ready-add-proposed', state: 'readyProposed', path: ADD, act: [{ waitFor: 'text=The model proposed for this Bot' }] },
+  { name: 'ready-add-two-computers', path: '/ready/hoody/backup-keeper?drawer=add', act: [{ waitFor: 'text=It needs 2 computers.' }] },
+  { name: 'ready-add-alone', state: 'readyAlone', path: '/ready/hoody/backup-keeper?drawer=add', act: [{ waitFor: 'text=It needs a second computer' }], extra: ['390-dark'] },
+  { name: 'ready-add-field-error', path: ADD, act: [{ fill: 'role=textbox[name=/^Which website/]', text: 'my shop' }, { click: 'role=dialog >> role=button[name="Add"]' }, { waitFor: 'text=Enter a full web address' }] },
+  { name: 'ready-add-working', state: 'readyWorking', path: ADD, act: added({ waitFor: 'text=Make the Bot' }) },
+  { name: 'ready-add-unsure', state: 'readyUnsure', path: ADD, act: added({ waitFor: 'text=One step got no answer' }) },
+  { name: 'ready-add-refused', state: 'readyRefused', path: ADD, act: added({ waitFor: 'text=Enter a full web address' }) },
+  { name: 'ready-add-folder', state: 'readyFolder', path: ADD, act: added({ waitFor: 'text=A folder of this name is there already' }) },
+  { name: 'ready-add-agent-old', state: 'readyAgentOld', path: ADD, act: added({ waitFor: 'text=is too old for this' }) },
+  { name: 'ready-add-signed-out', state: 'readySignedOut', path: ADD, act: added({ waitFor: 'text=Sign in to your agent first' }), extra: ['390-dark'] },
+  { name: 'ready-add-no-bot', state: 'readyNoBot', path: ADD, act: added({ waitFor: 'text=the Bot is not made yet' }) },
+  { name: 'ready-add-half', state: 'readyHalf', path: ADD, act: added({ waitFor: 'text=Still missing' }) },
+  { name: 'ready-add-unchecked', state: 'readyUnchecked', path: ADD, act: added({ waitFor: 'text=The computer did not answer at the end' }) },
+  { name: 'ready-add-message-not-sent', state: 'readyNotSent', path: ADD, act: added({ waitFor: 'text=Still missing: the first message' }) },
+  { name: 'ready-add-message-maybe', state: 'readyMaybeSent', path: ADD, act: added({ waitFor: 'text=It is not certain that its first message arrived' }) },
+  { name: 'ready-add-message-look', state: 'readyMaybeStill', path: ADD, act: added({ click: 'role=button[name="Go on"]' }, { waitFor: 'text=Look into the chat' }) },
+  { name: 'ready-add-resting', state: 'readyResting', path: ADD, act: added({ waitFor: 'text=A Bot of another account already has this name' }) },
+  { name: 'ready-add-done', path: ADD, act: added({ waitFor: 'text=Site Guard is ready' }) },
+  { name: 'ready-add-no-program', state: 'readyNoProgram', path: ADD, act: added({ waitFor: 'text=does not have: pdftotext' }) },
 ] satisfies Shots;

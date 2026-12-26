@@ -35,7 +35,7 @@
   "turn.empty": "Nessuna richiesta trovata per questo turno.",
   "turn.ambiguous": "L'assegnazione di {{n}} richieste a questo turno si basa solo sul numero di token. Una richiesta identica altrove potrebbe essere quella effettiva.",
   "other.title": "Altre spese",
-  "other.note": "Richieste che non appartengono ai turni elencati sopra. Includono agenti ausiliari in background, risposte automatiche, compattazione e domande a margine.",
+  "other.note": "Richieste che non appartengono ai turni elencati sopra. Includono assistenti in background, risposte automatiche, compattazione e domande a margine.",
   "req.tokens": "{{input}} in ingresso, {{output}} in uscita",
   "req.cached": "{{n}} da cache",
   "req.retries.one": "1 tentativo in più",

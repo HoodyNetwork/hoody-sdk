@@ -1,0 +1,20 @@
+{
+  "none": "{{bot}} is in no Feed yet",
+  "noneBody": "In a Feed your Bots ask small questions while you talk here. You tap an answer, and your answers become drafts.",
+  "start": "Start a Feed with {{bot}}",
+  "startNew": "Start a new Feed with {{bot}}",
+  "begin": "Start",
+  "newFeed": "A new Feed",
+  "newHelp": "{{bot}} asks the questions",
+  "putTitle": "Put {{bot}} into a Feed",
+  "put": "Put it in",
+  "putName": "Put {{bot}} into the Feed {{feed}}",
+  "with": "With {{bots}}",
+  "visitors": "{{bot}} can't be in a Feed",
+  "visitorsBody": "Visitors are switched on for it, and they would share one conversation with you. Only a Bot that is yours alone can be in a Feed.",
+  "notStarted": "{{feed}} is not started yet",
+  "notStartedBody": "It costs nothing until you press Start. Its page shows what it will do, and who pays for it.",
+  "openFeed": "Open {{feed}}",
+  "backTo": "Back to {{feed}}",
+  "openPage": "Open the Feed"
+}

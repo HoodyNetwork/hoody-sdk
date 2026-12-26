@@ -6,7 +6,7 @@
 // drawer: Check again reads the profile back, and only the asked address waiting proves it; nothing is resent.
 import { keepsChanges, onBump } from '@core';
 import { Button, Drawer, DrawerCancel, Facts, OutcomeBanner, SecretInput, StatusLine, TextField, Why, formatDate, useStrings, useWipeOn } from '@kit';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Change, type EmailPress, emailKey, emailPressIn, emailPressOf, emailStartProves, emailStartSeen, pressContext, useArmedHolds, useEmailStart, useProfile } from '../data';
 import { pageFaq } from '../faq';
 import { emailErrorKey, emailProblem, limitWords, refusal } from '../logic';
@@ -92,6 +92,18 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
   const passwordRefusal = banner?.error.code === 'PASSWORD_NOT_SET' ? banner.error : undefined;
   const noPassword = !held && (profile.data?.hasPassword === false || !!passwordRefusal);
   const [checking, setChecking] = useState(false);
+  // The profile read a submit makes before its send: the drawer is busy from the press, and a second press waits.
+  const [reading, setReading] = useState(false);
+  const readingRef = useRef(false);
+  // This drawer is still the one shown. Closed (Discard, Back, the URL), a submit still reading sends nothing, and an
+  // answer that comes later never closes the drawer opened since: the page has one `sheet` for them all.
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   const [unsure, setUnsure] = useState(false);
   const [nothing, setNothing] = useState(false);
   const armed = useArmedHolds(unsure, start.heldNow, undefined, () => locks.version('email'));
@@ -127,7 +139,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
 
   const submit = async () => {
     // A 'sent' lock is a send still out (this drawer remounted): nothing goes twice.
-    if (start.running || lock || held || noPassword) return;
+    if (readingRef.current || start.running || lock || held || noPassword) return;
     setBanner(null);
     const problem = emailProblem(email, current);
     const next: typeof errors = {};
@@ -141,7 +153,17 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
     if (Object.keys(next).length) return;
     // The press is what a read answered at this submit shows (never the cached profile): a link another device asked
     // since the last read is then part of what was there before this send.
-    const fresh = await profile.refetch();
+    readingRef.current = true;
+    setReading(true);
+    let fresh: Awaited<ReturnType<typeof profile.refetch>>;
+    try {
+      fresh = await profile.refetch();
+    } finally {
+      readingRef.current = false;
+      setReading(false);
+    }
+    // The drawer was closed while that read was out: the person let the change go, so nothing is sent.
+    if (!aliveRef.current) return;
     const now = currentKnown(fresh) ? fresh.data : undefined;
     const late = now ? emailProblem(email, now.email) : null;
     if (!now || late) {
@@ -162,7 +184,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
     if (!stillOut(r)) lastPress = null;
     if (r.outcome === 'done') {
       onSent(emailKey(asked), false);
-      close();
+      if (aliveRef.current) close();
     } else if (r.cancelled) {
       // Cancel on the two-step code prompt: nothing was sent and nothing is said; the address stays as typed.
     } else if (!stillOut(r) && (r.outcome === 'failed' || r.outcome === 'not_sent')) {
@@ -196,7 +218,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
       lastAsked = null;
       lastPress = null;
       onSent(target.email!, target.other, emailStartSeen(r.data, target.email) === 'confirmed');
-      close();
+      if (aliveRef.current) close();
     } else if (proven && press === undefined && own && rows.length === 0 && releaseOp('email', v)) {
       // Core holds nothing and this tab has no press to judge by: its own tab lock goes, without saying it was sent.
       lastAsked = null;
@@ -221,7 +243,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
       size="sm"
       height="fit"
       dirty={!held && !noPassword && (email !== '' || password !== '')}
-      busy={start.running}
+      busy={reading || start.running}
       footer={
         held ? (
           <LockedFooter onClose={close} onCheck={() => void check()} checking={checking} />
@@ -230,7 +252,7 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
         ) : (
           <>
             <DrawerCancel />
-            <Button variant="primary" type="submit" form={FORM} busy={start.running}>
+            <Button variant="primary" type="submit" form={FORM} busy={reading || start.running}>
               {t('e.send')}
             </Button>
           </>

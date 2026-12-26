@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │  Bots              Need you          Working now    In chat apps
+ Email               3 │  22                0                 1              3
+ Domains               │  on 2 computers    2 active tasks    Show           Show
+ Board                 │
+ Demo                  │  / Search                   Filters ▾                    22 Bots  [↻ Refresh]  View options ▾█
+ Vault                 │                                                                                              █
+                       │  ▌ S Support                                                                     ● Working ⋯██
+On atlas ▾             │      … Working on a reply · Answers questions about the shop and drafts replies             ██
+ Programs              │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ██
+ Schedules             │      Discord                                                                                ██
+ Scripts               │    D Digest                                                           ● 2 messages waiting ⋯██
+ Logs                  │      2 messages to read next · Writes the daily summary of what changed                     ██
+ Tunnels               │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ██
+ Notes                 │      Hub only                                                                               ██
+ AI    Waiting for you │    C Chief                                                                ● 2 active tasks ⋯░█
+ VMs                   │      Last active 19 days ago · Runs the team day: triage, approvals and summaries           ░█
+                       │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
+                       │      Telegram Slack Discord                                                                 ░█
+                       │       Public link                                                                           ░█
+                       │    S Scout                                                                          ● Idle ⋯░█
+                       │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
+                       │       · Model gpt-5                                                                         ░█
+Account                │      Telegram                                                                               ░█
+ Plans & Billing       │       Public link                                                                           ░█
+ Referrals             │    N Notes                                                                          ● Idle ⋯░█
+ Keys and tokens       │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ░█
+ API                   │       · Model Hoody Free ▂▄___                                                              ░█
+ Notifications      26 │      Hub only                                                                               ░█
+ Account               │    H Helper 1                                                                       ● Idle ⋯░█
+                       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                ░█
+ + Rent servers        │       · Model Hoody Free ▂▄___                                                              ░█
+ Guide                 │      Hub only                                                                               ░█
+ Support             2 │                                                                                              █
+                       │  1–20 of 22 ‹ ›
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

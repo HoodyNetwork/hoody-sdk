@@ -544,7 +544,7 @@ describe('a chat on another computer than the top bar\'s', () => {
     fireEvent.change(field, { target: { value: 'Check the disk' } });
     await act(async () => { fireEvent.click(sendButton()); });
     expect(ops.send).toHaveBeenCalledTimes(1);
-    expect(ops.send.mock.calls[0]![0]).toEqual({ text: 'Check the disk' });
+    expect(ops.send.mock.calls[0]![0]).toEqual({ text: 'Check the disk', inBox: expect.any(Function) });
     // The source that sent is the one opened on cedar; nothing went to the top bar's computer.
     expect(opened.filter((o) => !o.release.mock.calls.length).map((o) => o.at?.id)).toEqual([cedar.id]);
     expect(sent.filter((r) => r.method !== 'GET' && r.target?.container.id === atlas.id)).toEqual([]);
@@ -630,6 +630,27 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(screen.getByText('Round the cart total half up, please.')).toBeInTheDocument();
   });
 
+  it('a stopped computer whose server ended: the band offers no Start, only Open computer', async () => {
+    const startComputer = vi.fn();
+    const ended: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'stopped', expired: true } };
+    const { p } = provider(ended, { more: { startComputer } });
+    provideActiveConversations(p);
+    await open(chat(CEDAR_HANDLE));
+    expect(await screen.findByText(fill(strings['conv.at.stopped'], { computer: 'cedar' }))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['conv.at.open'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: fill(strings['conv.at.start'], { computer: 'cedar' }) })).toBeNull();
+    expect(startComputer).not.toHaveBeenCalled();
+  });
+
+  it('its server ended and nothing of the chat was read: the source\'s own line, never a promise that it shows once the computer answers', async () => {
+    const over = 'cedar has expired.';
+    const ended: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'stopped', expired: true }, blocks: [{ k: 'line', key: 'reach', text: over, tone: 'muted' }] };
+    provideActiveConversations(provider(ended).p);
+    await open(chat(CEDAR_HANDLE));
+    expect(await screen.findByText(over)).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings['conv.at.later'], { computer: 'cedar' }))).toBeNull();
+  });
+
   it('Open computer goes to that computer on Computers (never the top bar\'s); View computers to the list', async () => {
     const stopped: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'unreachable', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'stopped' } };
     provideActiveConversations(provider(stopped).p);
@@ -672,6 +693,23 @@ describe('a chat on another computer than the top bar\'s', () => {
     const text = fill(strings['conv.at.unreachable'], { computer: 'cedar' });
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getAllByText(text)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: strings['conv.at.retry'] }));
+    expect(reopen).toHaveBeenCalledTimes(1);
+    expect(ops.send).not.toHaveBeenCalled();
+  });
+
+  it('an agent that answers, but not for this chat: the band speaks of the chat, never "can\'t reach the agent", with Try again', async () => {
+    const reopen = vi.fn();
+    const gone = "This chat is gone or not reachable.";
+    const down: ConvSnapshot = { ...SNAP, facts: { ...FACTS, reach: 'missing', state: 'loading', turn: false, gate: 'none' }, gates: [], computer: { k: 'unreachable', chat: true }, blocks: [{ k: 'line', key: 'reach', text: gone, tone: 'bad' }] };
+    const { p, ops } = provider(down, { more: { reopen } });
+    provideActiveConversations(p);
+    await open(chat(CEDAR_HANDLE));
+    expect(await screen.findByText(fill(strings['conv.at.noSource'], { computer: 'cedar' }))).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings['conv.at.unreachable'], { computer: 'cedar' }))).toBeNull();
+    // Nothing of it was read: the source's own line stands there, not "shows here once cedar answers".
+    expect(screen.getByText(gone)).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings['conv.at.later'], { computer: 'cedar' }))).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings['conv.at.retry'] }));
     expect(reopen).toHaveBeenCalledTimes(1);
     expect(ops.send).not.toHaveBeenCalled();
@@ -1190,7 +1228,7 @@ describe('sending, stopping and deciding on /ai/c', () => {
     type('Now add a test for it.');
     await act(async () => { fireEvent.click(sendButton()); });
     expect(h.ops.send).toHaveBeenCalledTimes(1);
-    expect(h.ops.send.mock.calls[0]![0]).toEqual({ text: 'Now add a test for it.' });
+    expect(h.ops.send.mock.calls[0]![0]).toEqual({ text: 'Now add a test for it.', inBox: expect.any(Function) });
     await waitFor(() => expect(box().value).toBe(''));
     expect(screen.queryByText(strings['conv.send.unknown'])).toBeNull();
     expect(screen.queryByText(strings['conv.send.notSent'])).toBeNull();
@@ -1208,7 +1246,7 @@ describe('sending, stopping and deciding on /ai/c', () => {
     h.ops.send.mockImplementation(async () => DONE);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
-    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Now add a test for it.' });
+    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Now add a test for it.', inBox: expect.any(Function) });
     await waitFor(() => expect(box().value).toBe(''));
     expect(screen.queryByText(strings['conv.send.notSent'])).toBeNull();
   });
@@ -2137,11 +2175,11 @@ describe('Auto-approve this reply in the Send menu', () => {
     expect(screen.getByText(strings['conv.aat.desc'])).toBeInTheDocument();
     await act(async () => { fireEvent.click(item); });
     expect(h.ops.send).toHaveBeenCalledTimes(1);
-    expect(h.ops.send.mock.calls[0]).toEqual([{ text: 'Fix the tests.' }, { autoApproveTurn: true }]);
+    expect(h.ops.send.mock.calls[0]).toEqual([{ text: 'Fix the tests.', inBox: expect.any(Function) }, { autoApproveTurn: true }]);
     await waitFor(() => expect(box().value).toBe(''));
     type('And the docs.');
     await act(async () => { fireEvent.click(sendButton()); });
-    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'And the docs.' });
+    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'And the docs.', inBox: expect.any(Function) });
     expect(h.ops.send.mock.calls[1]![1], 'a plain Send asks for nothing').toBeUndefined();
   });
   it('Strict hides it', async () => {
@@ -2175,7 +2213,7 @@ describe('Auto-approve this reply in the Send menu', () => {
     h.ops.send.mockImplementation(async () => DONE);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
-    expect(h.ops.send.mock.calls[1]).toEqual([{ text: 'Fix the tests.' }, { autoApproveTurn: true }]);
+    expect(h.ops.send.mock.calls[1]).toEqual([{ text: 'Fix the tests.', inBox: expect.any(Function) }, { autoApproveTurn: true }]);
   });
   it('text edited after an auto refusal: Send it now sends it plain; auto is never inherited by other text', async () => {
     const h = provider(IDLE, { ops: { send: vi.fn<Ops['send']>(async () => ({ k: 'refused', code: 'auto_turn_unavailable' })) } });
@@ -2189,7 +2227,7 @@ describe('Auto-approve this reply in the Send menu', () => {
     h.ops.send.mockImplementation(async () => DONE);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
-    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.' });
+    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.', inBox: expect.any(Function) });
     expect(h.ops.send.mock.calls[1]![1], 'edited text goes plain').toBeUndefined();
   });
   it('text edited while the auto send is pending, then refused: Send it now sends the new text plain', async () => {
@@ -2208,7 +2246,7 @@ describe('Auto-approve this reply in the Send menu', () => {
     h.ops.send.mockImplementation(async () => DONE);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.send.again'] })); });
     expect(h.ops.send).toHaveBeenCalledTimes(2);
-    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.' });
+    expect(h.ops.send.mock.calls[1]![0]).toEqual({ text: 'Delete the database.', inBox: expect.any(Function) });
     expect(h.ops.send.mock.calls[1]![1], 'text written while pending goes plain').toBeUndefined();
   });
   it('an unknown auto send holds Send like any other: nothing offers it again', async () => {

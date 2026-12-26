@@ -1,24 +1,19 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Settings sections                                               Helpers ▾  █
-                                                                              █
-                                                                              █
-   ── Choose helpers ───────────────────────────────────────────────────────  █
-   Helpers work on tasks for this Bot. They use their own models. Leave at
-   least one option on.
-   ─────────────────────────────────────────────────────────────────────────
 
-   Model for new helpers           Use the agent’s model           [Change]
-   Choosing an account or a model
-   also allows it for new
-   helpers. For new helpers after
-   you save. Helpers at work keep
-   theirs. The Bot learns of the
-   change in its next message.
+   Settings sections                                                Helpers ▾
 
-   Included and API-key models                                      [■ on ]
-   Run tasks with models available on this computer.
 
-   Allow accounts                                                   [■ on ]
+   ── Helpers ───────────────────────────────────────────────────────────────
+   When a job is big, your Bot calls in helpers. Each does one part, at the
+   same time, and your Bot turns it all into one answer for you.
+
+   Which model do they use?
+   [x] Use Hoody Free for its helpers too
+       Nothing else to set up. They use your Bot's sign-in or AI credit.
+
+   Want another model for them, such as a cheaper or a stronger one? Uncheck
+   this, pick it and save. Your Bot keeps its own model.
+   ▸ More for experts  You can leave this closed.
+   ▸ When does my Bot use helpers?

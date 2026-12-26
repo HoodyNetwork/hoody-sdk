@@ -23,10 +23,10 @@ On this computer       │    No answer from the server. Check your connection, 
                        │  Included with every plan                                                                    █
                        │                                                                                              █
                        │                                                                                              █
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share
-Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people
-▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents
- Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.
+                       │    Full Linux computers           The Hoody Kit                 Bots you can share           █
+Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people     █
+▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents      █
+ Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.       ▀
  Keys and tokens       │
  API                   │
  Notifications       2 │    Full SSH access                Sites & domains               Encryption on every host

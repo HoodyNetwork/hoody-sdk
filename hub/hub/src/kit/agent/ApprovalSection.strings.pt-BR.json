@@ -4,7 +4,7 @@
   "ap.default": "Padrão",
   "ap.defaultDesc": "Pergunta quando uma ação precisa de você. O que você permite neste chat, suas regras e seus hooks podem liberar ações sem perguntar.",
   "ap.strict": "Perguntar sempre",
-  "ap.strictShort": "Pergunta antes de executar comandos, alterar arquivos, fazer requisições web que alterem algo, agir no computador, lidar com imagens ou enviar notificações. Os recursos auxiliares, seus hooks e os servidores MCP ficam desativados.",
+  "ap.strictShort": "Pergunta antes de executar comandos, alterar arquivos, fazer requisições web que alterem algo, agir no computador, lidar com imagens ou enviar notificações. Os ajudantes, seus hooks e os servidores MCP ficam desativados.",
   "ap.why.q": "O que nunca exige aprovação, mesmo com Perguntar sempre?",
   "ap.why.a": "Nenhuma leitura, busca ou execução de tarefa exige aprovação. Salvar memória e editar itens TODO também dispensa aprovação.",
   "ap.why.more": "Tudo o que muda com Perguntar sempre",

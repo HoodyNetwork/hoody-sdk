@@ -1,16 +1,17 @@
-// A whole page of an account with no server yet (Computers): the same two offers as Home's setup card, with the
+// A whole page of an account with no server yet (Computers, Bots): the same two offers as Home's setup card, with the
 // page's own title over them and the invite code as the other way in under them. One card, one left edge, web and
 // terminal. It sells nothing itself: the offers' buttons open the lists (Offers.tsx), and the code's field and its send
 // are the page's (`invite`), or Home's.
 // Where nothing is on sale here, or this session may not buy (a framed page, a login without the permission), the
 // offers go and the state's own words and controls stay, so the card always has a way forward.
-// The page decides when it shows (computers/parts/NoServer.tsx).
+// The page decides when it shows (computers/parts/NoServer.tsx, bots/parts/NeedServer.tsx).
 import { hostEnv } from '@core';
-import { LinkButton, Row, RowNote, Stack, Widget, usePageLink, useStrings } from '@kit';
+import { LinkButton, Row, RowNote, Stack, Widget, usePageLink, useShellData, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { links as home } from '../home/links';
 import { Arrival } from './arrival';
 import { Offers, OrInvite, useOfferWays, useOnSale, type OffersProps } from './Offers';
+import css from './GetServer.module.css';
 import strings from './strings.en.json';
 
 /** Whether the page can show the offers: this session may buy here, and something is on sale. */
@@ -36,14 +37,18 @@ export interface GetServerProps {
   invite?: ReactNode | 'home';
   /** A code was just refused: what to do about it stands in place of what a code gives. */
   inviteRefused?: boolean;
+  /** In a page's list area, a column that would squeeze the card: it keeps its own height. */
+  inList?: boolean;
 }
 
 /** Draw the card: title, line, controls, the two offers, "or", the invite code. */
-export function GetServer({ title, body, closed = false, children, accent = true, intro, invite, inviteRefused = false }: GetServerProps) {
+export function GetServer({ title, body, closed = false, children, accent = true, intro, invite, inviteRefused = false, inList = false }: GetServerProps) {
   const t = useStrings(strings);
   const sells = useSells(true);
   const homeLink = usePageLink('home');
-  const homeHref = homeLink?.kind === 'hub' ? home.setup : homeLink?.href;
+  // The code's field is Home's in All realms: from one realm the link leads there (as the kit's FreePlanAvailability).
+  const all = useShellData().realmId === 'all';
+  const homeHref = homeLink?.kind === 'hub' ? `${home.setup}${all ? '' : '&open_realm=all'}` : homeLink?.href;
   const code = invite === 'home'
     ? homeHref && <Row><LinkButton variant={sells ? 'secondary' : 'primary'} iconEnd="arrow-right" href={homeHref}>{t('go.code')}</LinkButton></Row>
     : invite;
@@ -57,5 +62,6 @@ export function GetServer({ title, body, closed = false, children, accent = true
     </>
   );
   if (hostEnv().browserPage !== true) return <Widget size="l" fit title={title}><Stack gap={3}><RowNote>{line}</RowNote>{content}</Stack></Widget>;
-  return <Arrival milestones={false} title={title} description={line} stage={{ kind: 'choose', mode: 'unavailable' }} scene={sells ? 'offers' : undefined}>{content}</Arrival>;
+  const card = <Arrival milestones={false} title={title} description={line} stage={{ kind: 'choose', mode: 'unavailable' }} scene={sells ? 'offers' : undefined}>{content}</Arrival>;
+  return inList ? <div className={css.whole}>{card}</div> : card;
 }

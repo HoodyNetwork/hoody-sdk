@@ -3,12 +3,14 @@
 // when the computer last answered, only when that is known) and offers Try again. It is never an empty state: a
 // computer that did not answer has told us nothing about what it holds.
 import type { ReactNode } from 'react';
+import { edgeNoAnswer } from '@core';
 import { Button, cx } from '../controls/Button';
 import { TextButton } from '../controls/Link';
+import { ShellPicture } from '../drawings/ShellPicture';
 import { formatRelative } from '../format';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
-import { ErrorDetails, useErrorInfo } from './ErrorDetails';
+import { ErrorDetails, errorSentenceNode, useErrorInfo } from './ErrorDetails';
 import { EmptyState, type EmptyPlaceKind } from './States';
 import stateStrings from './strings.en.json';
 import s from './States.module.css';
@@ -44,7 +46,9 @@ export function UnreachableState({ computer, lastSeen, onRetry, retrying, second
   const at = now ?? Date.now();
   const title = computer ? t('unreach.titleNamed', { computer }) : t('unreach.title');
   const seen = typeof lastSeen === 'number' && Number.isFinite(lastSeen) && lastSeen > 0 && lastSeen <= at;
-  const body = seen ? `${t('unreach.lastSeen', { when: formatRelative(lastSeen, at) })} ${t('unreach.why')}` : t('unreach.why');
+  // The computer's address said why (stopped, paused, starting…): that sentence and its way on, never the guess.
+  const why = info && edgeNoAnswer(info.code) ? errorSentenceNode(info, undefined, t) : t('unreach.why');
+  const body = seen ? <>{t('unreach.lastSeen', { when: formatRelative(lastSeen, at) })} {why}</> : why;
   if (size === 'compact') {
     return (
       <p className={cx(s.compact, className)} role="status" data-reach="unreachable">
@@ -65,6 +69,8 @@ export function UnreachableState({ computer, lastSeen, onRetry, retrying, second
     <div className={className} role="status" data-reach="unreachable">
       <EmptyState
         icon="warn"
+        // Only where it stands in a page's place; in a panel or a table it keeps the icon.
+        picture={size === 'md' ? <ShellPicture kind="offline" /> : undefined}
         size={size}
         place={place}
         title={title}

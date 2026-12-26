@@ -1,0 +1,6 @@
+{
+  "what": "A Bot is somebody you keep talking to. An agent is a role its helpers work as.",
+  "see": "See the agents",
+  "model": "A model chosen for the helpers wins over an agent's own.",
+  "default": "A helper works as the default agent, unless you ask your Bot for another."
+}

@@ -13,12 +13,12 @@ On design ▾            │      │ Use up to 48 characters. Changing the name
  Programs              │      │ addresses and connections unchanged.                     │                            █
  Schedules             │ ── Ab│                                                          │────────────────────────────█
  Scripts               │ [Rena│ Current name  Bright Lynx                                │                            █
- Logs                  │ Techn│                                                          │       paid-2e0a…1b0c [copy]█
- Tunnels               │ Serve│ Display name                                             │                            █
- Notes                 │ Plan │ ┃ Denver Lab                                             │                            █
- AI    Waiting for you │ Place│ Choose a unique name for this account with at least one  │                            █
- VMs                   │ Kind │ letter or number.                                        │                            █
-                       │ Allow│                                                          │                            █
+ Logs                  │ Plan │                                                          │                            █
+ Tunnels               │ Place│ Display name                                             │                            █
+ Notes                 │ Kind │ ┃ Denver Lab                                             │                            █
+ AI    Waiting for you │ Allow│ Choose a unique name for this account with at least one  │                            █
+ VMs                   │ Techn│ letter or number.                                        │       paid-aabb…4455 [copy]█
+                       │ Serve│                                                          │                            █
                        │      │                                    [Cancel]   Save name  │                            █
                        │      └──────────────────────────────────────────────────────────┘                            █
                        │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

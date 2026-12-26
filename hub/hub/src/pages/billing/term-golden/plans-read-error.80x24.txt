@@ -9,7 +9,7 @@
                                                                               █
  ✗ Couldn't load the offer.                                                   █
    No answer from the server. Check your connection, then try again.          █
-   [Try again]
+   [Try again]                                                                ▀
    ▸ Details
 
  Bare metal                               From $29.90/mo  [Browse machines →]

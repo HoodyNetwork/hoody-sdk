@@ -23,28 +23,28 @@ On atlas ▾             │      ! mystery                                     
                        │  ▸ System programs · 9 ✗ 1 problem
                        │
                        │
-                       │  Questions
-                       │  ▸ What is a program, and what are Running programs and Apps?
-                       │  ▸ What are the system programs, and is it safe to stop one?
-                       │  ▸ What is the difference between Keep it and Run once?
-                       │  ▸ When does a start count as done, and what happens when a program stops?
-                       │  ▸ What does a sandbox limit, and what do the starting points do?
-                       │  ▸ What do the network choices and allowed ranges do?
-                       │  ▸ When do new sandbox limits take effect, and what does removing them do?
-                       │  ▸ What if a change may have gone through?
-                       │  ▸ Which open ports get a web address?
-                       │  ▸ Why are some ports counted but not shown?
-Account                │  ▸ What is the difference between a port's address and an alias?
- Plans & Billing       │  ▸ How do I create an alias?
- Referrals             │  ▸ What happens to an alias when its program stops?
- Keys and tokens       │  ▸ Who can open a port's address or an alias?
- API                   │  ▸ How do I open an alias at my own domain?
- Notifications      26 │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

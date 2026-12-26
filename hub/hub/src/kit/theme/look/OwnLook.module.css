@@ -1,0 +1,4 @@
+/* The box fills the page it stands in, so the look's own ground reaches the page's edges. */
+.box {
+  min-height: 100%;
+}

@@ -33,8 +33,8 @@ Account                │   SSH keys                              │ █   Unn
  Account               │  is made.                               │ █   Unnamed realm                  2929…2929 [copy] │
                        │  ── Software ───────────────────────────│ █   Unnamed realm                  2a2a…2a2a [copy] │
  + Rent servers        │                                         │                                                     │
- Guide                 │  Hoody Kit                              │                                                     │
+ Guide                 │  Hoody Kit ● On                         │                                                     │
  Support             2 │  Terminal, files, desktop, browser, edit│                                     [Manage realms] │
                        │  the Hoody agent.                       └─────────────────────────────────────────────────────┘
-hub.example.test       │  ● On                                                                       +27 more · Manage
+hub.example.test       │                                                                             +27 more · Manage
  Typing · page shortcuts paused

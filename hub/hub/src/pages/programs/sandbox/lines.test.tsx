@@ -1,5 +1,5 @@
-// The saved policy is a list, one item per rule, so wrapped rules never run into each other
-// and a screen reader announces how many rules there are.
+// The saved policy reads by its parts (files, network, resources), one line per rule, so wrapped rules never run into
+// each other.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore, queryClient } from '@core';
 import { resetChanges } from '@core/changes';
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 describe('the saved policy reads as separate rules', () => {
-  it('is a list named Saved policy with one item per rule, in order', async () => {
+  it('is named Saved policy, with one line per rule under its part of the policy, in order', async () => {
     const block = { filesystem: { read_only_root: true, writable: ['/hoody/storage/apps/web/data'] }, network: { mode: 'restricted', bind_ports: [8000] }, process: { max_memory: '256M' } };
     const w: SandboxWorld = { status: { '7': statusFor(block as never) }, sent: [] };
     bootFixtureCore({ rules: sandboxRulesFor(w) });
@@ -32,9 +32,17 @@ describe('the saved policy reads as separate rules', () => {
         <SandboxPanel row={rowOf()} />
       </QueryClientProvider>,
     );
-    const list = await screen.findByRole('list', { name: t('sb.row.configured') });
+    const policy = await screen.findByLabelText(t('sb.row.configured'), { selector: 'dl' }, { timeout: 8000 });
     const want = blockLines(t, block as never);
     expect(want.length).toBeGreaterThan(2);
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(want);
+    // Each part of the policy under its own name, as in the editor.
+    const parts = within(policy).getAllByRole('term').map((dt) => dt.textContent);
+    expect(parts).toEqual([t('sb.ed.files'), t('sb.ed.network'), t('sb.ed.resources')]);
+    // Each rule is an element of its own, in the policy's order.
+    const lines = want.map((text) => within(policy).getByText(text));
+    lines.reduce((a, b) => {
+      expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      return b;
+    });
   });
 });

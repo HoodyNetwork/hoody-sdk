@@ -11,11 +11,11 @@
                                                                               █
  Skip the queue                                                               █
  A paid plan adds a separate server. You keep your place on the free list.    █
-                                                                              ▀
- Linux desktop · Terminal · Files · Bots · AI · Web addresses
-
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐
- ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │
+                                                                              █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐█
+ ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │▀
  ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │
  ┃ shared machine.                    ┃  │ From $29.90 / month               │
  ┃ From $10 / month                   ┃  │ For 30 days, paid from your       │

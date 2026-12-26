@@ -1,0 +1,13 @@
+{
+  "gateRow.ok": "طلب موافقتك",
+  "gateRow.question": "طرح عليك سؤالًا",
+  "gateRow.end.open": "بانتظارك",
+  "gateRow.end.gone": "لم يعد في الانتظار",
+  "gateRow.end.approved": "سُمح به مرة واحدة",
+  "gateRow.end.allowed_session": "سُمح به لهذه الجلسة",
+  "gateRow.end.denied": "مرفوض",
+  "gateRow.end.answered": "تمت الإجابة",
+  "gateRow.end.auto_approved": "سُمح به وفق إعداداتك",
+  "gateRow.end.timed_out": "لا إجابة في الوقت المحدد",
+  "gateRow.end.superseded": "حلّت محله رسالة أحدث"
+}

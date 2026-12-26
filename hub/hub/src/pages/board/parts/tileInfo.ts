@@ -38,6 +38,8 @@
 //     and no share url (Tile.tsx draws the composer; nothing is started until the person sends).
 //   - A retired tile (the Agent app a Board kept from before): the computer's state like any computer tile, never a
 //     frame url or share url (Tile.tsx draws the card that offers a conversation instead).
+//   - A tile whose number is above its program's last one: refused, with `maxNumber`, so the card says why and offers
+//     another session. Older launches used 15001-19999; the computers' address service opens nothing above 9999.
 import { PARENT_KEY_PROGRAMS, realmOfTile, boardDefaults, tileName, terminalTools } from './tileInfo.pure';
 export { PARENT_KEY_PROGRAMS, cutMiddle, groupLabel, realmOfTile, boardDefaults, tileName, terminalTools, shellShown, shellTarget, browserTarget } from './tileInfo.pure';
 export type { TileState, TileInfo, TileRealm, RealmCtx, InfoCtx } from './tileInfo.pure';
@@ -48,6 +50,7 @@ import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
 import { tileConv, tileNewConv } from '../links';
 import type { Saved } from '../options';
+import { sessionMax } from '../sessionNumber';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type Board, type ConvRef, type NewConvRef, type Tile } from '../model/boards';
 import { slotState } from '../model/tiles';
 import { slots } from '../model/tree';
@@ -103,7 +106,7 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
     else if (!c.expired.complete) state = 'unknown';
   }
   const computerName = computer?.name || c.t('tile.unknownComputer');
-  let url: string | null = null, shareUrl: string | null = null, refused = false;
+  let url: string | null = null, shareUrl: string | null = null, refused = false, maxNumber: number | undefined;
   if (isBotTile(tile) || isRetiredTile(tile)) {
     // Drawn by Tile.tsx (the Bots page's tile view, or the retired Agent app's card), never a frame: no address, nothing to share.
   } else if (isPortTile(tile)) {
@@ -116,6 +119,7 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
     const live = tileUrl(c.cat, tile, target, { computersDomain: c.domain, origin: c.origin, defaults: boardDefaults(tile.program, c.scheme) });
     const share = tileUrl(c.cat, tile, target, { computersDomain: c.domain, share: true });
     if ('url' in live && 'url' in share) { url = live.url; shareUrl = tile.ssh ? null : share.url; } else refused = true;
+    if ('refused' in live && live.refused === 'INDEX_OUT_OF_RANGE') maxNumber = sessionMax(c.cat, tile.program);
   }
   return {
     ...base,
@@ -130,6 +134,7 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
     url,
     shareUrl,
     refused,
+    ...(maxNumber !== undefined ? { maxNumber } : {}),
   };
 }
 

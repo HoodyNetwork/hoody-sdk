@@ -5,7 +5,7 @@
  Bots                  │  · No schedules on atlas yet
  Email                 │    Run a command or a web request on a timer, like a nightly backup.
  Domains               │
- Board                 │     New schedule   How schedules work
+ Board                 │     + New schedule   How schedules work
  Demo                  │
  Vault                 │
                        │

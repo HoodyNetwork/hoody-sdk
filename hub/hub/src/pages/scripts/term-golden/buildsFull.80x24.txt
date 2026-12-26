@@ -6,9 +6,9 @@
    This device is holding 32 assistant requests: 3 for new scripts and 29 for █
  ! changes to scripts. Make a script live, or discard a build or a change     █
    request, to start another.                                                 █
- [› Show the change requests]                                                 █
-  Turn the store feed into a daily summary                                    ▀
-  ● Stopped
+ ▸ Show the change requests                                                   █
+  Turn the store feed into a daily summary                                    █
+  ● Stopped                                                                   █
   borealis
   40 minutes ago
   [Open] [⋯]

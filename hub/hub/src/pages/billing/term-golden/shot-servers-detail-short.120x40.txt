@@ -19,7 +19,7 @@ On atlas ▾             │  Term                                              
  AI    Waiting for you │  Billed every 30 days.                                                                       █
  VMs                   │  The setup fee is paid once. Renewals cost the rental only.                                  █
                        │  Left in stock  1                                                                            █
-                       │  Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes
+                       │  Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes     ▀
                        │                 longer than 60 minutes, you get a voucher. Then about 15 minutes of setup.
                        │
                        │  CPU                Memory      Storage                            Bandwidth
@@ -27,13 +27,13 @@ On atlas ▾             │  Term                                              
 Account                │  cores / threads    DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD    Unlimited traffic
 ▌Plans & Billing       │
  Referrals             │
- Keys and tokens       │  Full hardware details
- API                   │
- Notifications      26 │  Processor
- Account               │  Geekbench multi-core  56,000
-                       │
- + Rent servers        │
- Guide                 │  Memory
+ Keys and tokens       │  Processor
+ API                   │  Geekbench multi-core  56,000
+ Notifications      26 │
+ Account               │
+                       │  Memory
+ + Rent servers        │  Size and type  256 GB DDR4 ECC
+ Guide                 │  Speed          2,933 MHz
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  $228 for 30 days                                                          ! You're $213 short
 hub.example.test       │                                                                [Add funds]   Rent this server

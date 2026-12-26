@@ -1,0 +1,11 @@
+{
+  "gone": "Der Computer dieses Bots ist nicht hier",
+  "goneBody": "Möglicherweise wurde er gelöscht, ist in einem anderen Realm oder gehört dir nicht. Ist er in einem anderen Realm, wechsle dorthin. Wähle sonst einen anderen Bot aus der Liste.",
+  "goneEverywhereBody": "Möglicherweise wurde er gelöscht oder gehört dir nicht. Wähle einen anderen Bot aus der Liste.",
+  "goneLine": "Der Computer dieses Bots ist nicht hier. Möglicherweise wurde er gelöscht, ist in einem anderen Realm oder gehört dir nicht. Ist er in einem anderen Realm, wechsle dorthin.",
+  "goneEverywhereLine": "Der Computer dieses Bots ist nicht hier. Möglicherweise wurde er gelöscht oder gehört dir nicht.",
+  "unsure":"Der Computer dieses Bots wurde nicht gefunden",
+  "unsureBody": "Der Hub konnte nicht alle Computer hier auf einmal lesen. Deshalb ist nicht sicher, ob es diesen Computer noch gibt. Versuche es erneut oder wähle einen anderen Bot aus der Liste.",
+  "later": "Dieser Bot lässt sich hier nicht öffnen",
+  "laterBody": "Unter „Bots“ stehen die ersten {{max}} Computer. {{name}} ist nicht darunter. Ist er auch in einem Realm mit weniger Computern, wechsle dorthin."
+}

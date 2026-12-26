@@ -83,6 +83,8 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
   const listing = useFolder(c, folder, true);
   const names = useMemo(() => (listing.data && !listing.isError ? listing.data.entries.map((e) => e.name) : taken), [listing.data, listing.isError, taken]);
   const [name, setName] = useState(() => extractFolderName(partsOf(path).at(-1) ?? '', taken, folder) ?? '');
+  // The name the dialog filled in itself, at the start or after a refusal: anything else in the field was typed.
+  const [filled, setFilled] = useState(name);
   // This press's id: its result is kept under it (data.ts keepExtractResult) and shown here while the dialog is open.
   const [op, setOp] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<OutcomeLike | null>(null);
@@ -121,6 +123,7 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
         const now = await freshListing(c, folder);
         const next = now === 'failed' ? null : extractFolderName(partsOf(path).at(-1) ?? '', now.entries.map((e) => e.name), folder);
         setName(next ?? '');
+        setFilled(next ?? '');
         setNote(next ? t('extract.taken') : t('extract.noName'));
       } else setNote(t('extract.unread'));
     } finally { setSending(false); }
@@ -149,6 +152,7 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
       size="sm"
       {...(shown ? { cancelLabel: t('extract.close') } : { primaryLabel: t('extract.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy })}
       busy={busy}
+      dirty={!shown && name !== filled}
       {...(outcome ? { outcome } : {})}
     >
       {kept ? (

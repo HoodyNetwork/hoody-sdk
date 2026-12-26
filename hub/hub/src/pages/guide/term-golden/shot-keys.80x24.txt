@@ -10,7 +10,7 @@
  Ctrl+K                      Search or jump to anything
  ?                           Show this list
  [                           Open the list of pages
- Alt+J                       Open or close Agent
+ Alt+J                       Go to Agent, or back to the page
  Alt+R                       Switch realm
  Alt+C                       Switch computer
 
@@ -18,7 +18,7 @@
  g then h                    Home
  g then c                    Computers
  g then b                    Bots
- g then a                    Apps
- g then p                    Programs                                         ▀
+ g then a                    Apps                                             █
+ g then p                    Programs
  g then s                    Schedules
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -38,29 +38,41 @@ describe('the glyph button', () => {
     }
   });
 
-  it('a label starting with "New" gets the plus, every other the arrow; the start icon is gone', () => {
+  it('icon="plus" gets the plus whatever the label says, every other the arrow; the start icon is gone', () => {
     render(
       <>
         <Button variant="primary" icon="plus">New note</Button>
         <Button size="sm" icon="upload">New folder</Button>
         <Button variant="primary" icon="plus">Get a computer</Button>
-        <Button>Newsletter</Button>
-        <LinkButton href="#/bots" icon="plus">New Bot</LinkButton>
+        <Button>New value</Button>
+        <LinkButton href="#/bots" icon="plus">Add a Bot</LinkButton>
       </>,
     );
     const note = screen.getByRole('button', { name: 'New note' });
-    expect(glyph(note)).toBe(PLUS);
-    expect(glyph(screen.getByRole('button', { name: 'New folder' }))).toBe(PLUS);
-    expect(glyph(screen.getByRole('link', { name: 'New Bot' }))).toBe(PLUS);
     const get = screen.getByRole('button', { name: 'Get a computer' });
-    expect(glyph(get)).not.toBe(PLUS);
-    expect(glyph(get)).toBe(glyph(screen.getByRole('button', { name: 'Newsletter' })));
+    const bot = screen.getByRole('link', { name: 'Add a Bot' });
+    for (const b of [note, get, bot]) expect(glyph(b)).toBe(PLUS);
+    const arrow = glyph(screen.getByRole('button', { name: 'New value' }));
+    expect(arrow).not.toBe(PLUS);
+    expect(glyph(screen.getByRole('button', { name: 'New folder' }))).toBe(arrow);
     // The glyph is the one mark: no start icon before the label or inside it.
-    for (const b of [note, get, screen.getByRole('link', { name: 'New Bot' })]) {
+    for (const b of [note, get, bot]) {
       expect(b.querySelector('[data-btn-label] svg')).toBeNull();
       expect(b.querySelectorAll('svg')).toHaveLength(1);
       expect(b.firstElementChild).toBe(b.querySelector('[data-btn-label]'));
     }
+  });
+
+  it('one label in twelve languages: the same glyph in each', () => {
+    const words = import.meta.glob<Record<string, string>>('../agent/states/AgentStates.strings.*.json', { eager: true, import: 'default' });
+    const labels = Object.values(words).map((w) => w['st.newChat']!);
+    expect(labels).toHaveLength(12);
+    expect(new Set(labels).size, 'they are translations, not twelve times the English').toBeGreaterThan(8);
+    const { container } = render(<>{labels.map((l, i) => <Button key={i} icon="plus">{l}</Button>)}{labels.map((l, i) => <Button key={`n${i}`}>{l}</Button>)}</>);
+    const drawn = [...container.querySelectorAll('button')].map((b) => glyph(b));
+    expect(drawn.slice(0, 12)).toEqual(labels.map(() => PLUS));
+    expect(new Set(drawn.slice(12)).size, 'without the icon each has the arrow').toBe(1);
+    expect(drawn[12]).not.toBe(PLUS);
   });
 
   it('a page-chosen glyph and an end icon twin still win over the arrow', () => {
@@ -68,13 +80,15 @@ describe('the glyph button', () => {
       <>
         <Button chipIcon="plus">Add</Button>
         <LinkButton href="https://example.invalid/" iconEnd="external">Docs</LinkButton>
-        <LinkButton href="https://example.invalid/new" iconEnd="external">New tab</LinkButton>
-        <Button chipIcon="down">New export</Button>
+        <LinkButton href="https://example.invalid/new" icon="plus" iconEnd="external">New app</LinkButton>
+        <LinkButton href="https://example.invalid/tab" iconEnd="external">New tab</LinkButton>
+        <Button icon="plus" chipIcon="down">New export</Button>
       </>,
     );
     expect(glyph(screen.getByRole('button', { name: 'New export' })), 'a glyph set by the page comes before the plus').not.toBe(PLUS);
     expect(glyph(screen.getByRole('button', { name: 'Add' }))).toBe(PLUS);
-    expect(glyph(screen.getByRole('link', { name: 'New tab' })), 'the plus comes before an end icon twin').toBe(PLUS);
+    expect(glyph(screen.getByRole('link', { name: 'New app' })), 'the plus comes before an end icon twin').toBe(PLUS);
+    expect(glyph(screen.getByRole('link', { name: 'New tab' })), 'the words "New …" do not ask for it').toBe(glyph(screen.getByRole('link', { name: 'Docs' })));
     expect(glyph(screen.getByRole('link', { name: 'Docs' }))).not.toBe(glyph(screen.getByRole('button', { name: 'Add' })));
   });
 

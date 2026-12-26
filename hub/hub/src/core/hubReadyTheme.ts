@@ -37,7 +37,28 @@ export type ReadyThemeRead =
   | { kind: 'invalid' };
 /** `unknown`: the account holds a theme this Hub does not know (a newer server); Full stands in for it, and picking
  *  Full is a change of the account's value, not a repeat of it. */
-export interface ReadyThemeValue { kind: 'value'; ready: ReadyTheme; rev: number; unknown?: true }
+export interface ReadyThemeValue {
+  kind: 'value'; ready: ReadyTheme; rev: number; unknown?: true;
+  /** One of the person's own themes is on: its id in their vault (hubThemes.ts). `ready` is then Full, which stands in
+   *  for it until its document is read. */
+  own?: string;
+  /** The value is the vault list's, not the API's: `only`, this API has no such field; `first`, it has one that was
+   *  never written (rev 0), so the next pick goes to the API. */
+  kept?: 'only' | 'first';
+}
+
+/** What can be on: a ready-made theme, or one of the person's own (`own:<id>`, the word the API and the vault hold). */
+export type ThemeWord = ReadyTheme | `own:${string}`;
+const OWN_WORD = /^own:([a-z0-9]{8})$/;
+export const ownIdOf = (word: string | null | undefined): string | null => OWN_WORD.exec(word ?? '')?.[1] ?? null;
+/** The value's word; null: a theme this Hub does not know. */
+export const themeWordOf = (v: ReadyThemeValue): ThemeWord | null => (v.own !== undefined ? `own:${v.own}` : v.unknown ? null : v.ready);
+/** A stored word as a value: an own theme only in a Hub that draws them (__HUB_DESIGNER__). */
+export function themeValue(word: string, rev: number): ReadyThemeValue {
+  if (isReadyTheme(word)) return { kind: 'value', ready: word, rev };
+  const own = __HUB_DESIGNER__ ? ownIdOf(word) : null;
+  return own === null ? { kind: 'value', ready: READY_THEME_DEFAULT, rev, unknown: true } : { kind: 'value', ready: READY_THEME_DEFAULT, rev, own };
+}
 
 export type ReadyThemeProjection = ReadyThemeRead | { kind: 'stale'; rev: number; seenRev: number };
 
@@ -59,7 +80,7 @@ function readFields(meBody: unknown): ReadyThemeRead {
   const ready: unknown = data[READY_THEME_FIELD];
   const rev: unknown = data[READY_THEME_REV_FIELD];
   if (typeof ready !== 'string' || typeof rev !== 'number' || !Number.isSafeInteger(rev) || rev < 0) return { kind: 'invalid' };
-  return isReadyTheme(ready) ? { kind: 'value', ready, rev } : { kind: 'value', ready: READY_THEME_DEFAULT, rev, unknown: true };
+  return themeValue(ready, rev);
 }
 
 /** Reads the ready-made theme out of a GET /users/auth/me body. Never throws: a read that throws is `invalid`. */

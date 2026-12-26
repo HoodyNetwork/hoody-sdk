@@ -1,0 +1,24 @@
+ New Bot                                                              [× Close]
+ A Bot is an assistant on one of your computers.
+ ──────────────────────────────────────────────────────────────────────────────
+ Start from a ready-made Bot                                                  █
+                                                                              █
+ Computer                               Name                                  █
+ │ ● SG atlas ▾                         │ plucky-ruby-… [Suggest another name]█
+ This Bot will belong only to the                                             █
+ Personal realm.                                                              █
+                                                                              █
+ i The Bot can't work on a timer: the agent on atlas isn't   Sign the agent in█
+   signed in to your Hoody account. Signing in gives                          ▀
+   everything it runs a key to your whole account. hoody
+   logout on this device ends it.
+ ─────────────────────────────────────────────────────────────────────────────
+ Which model answers you?
+
+ (•) Hoody Free  Included
+ ( ) Claude  Your Claude plan
+ ( ) Gemini  Your Google account
+ ( ) ChatGPT  Your ChatGPT account
+ More models
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [Cancel]  Create Bot

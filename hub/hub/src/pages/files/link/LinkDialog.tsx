@@ -5,15 +5,16 @@
 // way), and the action is off on an older Hoody Kit (`download_client_id` missing from /api/v1/version).
 import { proxyDomain } from '@core';
 import { Band, Dialog, TextButton, TextField, useStrings } from '@kit';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCanChange, type FilesComputer } from '../data';
 import { displayName, partsOf } from '../logic';
-import { send, useKitReady, type SendResult } from './data';
+import { forget, send, useKitReady, type SendResult } from './data';
 import { defaultName, linkProblem, usableName } from './logic';
 import strings from './link.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const KNOWN = new Set(['CHANGES_OFF', 'FILE_PATH_BUSY', 'FORBIDDEN', 'NOT_FOUND', 'HELD', 'FULL']);
+const STARTED_NOTHING: ReadonlySet<SendResult['state']> = new Set(['refused', 'busy', 'notSent']);
 /** What a send that started nothing says (fixed words, never the program's text). */
 export function unsentWords(t: T, r: SendResult, computer: string): string {
   if (r.state === 'busy') return t('result.busy', { computer });
@@ -43,12 +44,17 @@ export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: s
     if (!ready) return;
     setBusy(true);
     const r = await send(c, folder, link.trim(), shownName);
+    // A send that started nothing is said here: its line would only ask for attention a second time, after the dialog.
+    // With the dialog gone meanwhile (a switch), that line is what says it.
+    if (r.id && open.current && STARTED_NOTHING.has(r.state)) forget(r.id);
     setBusy(false);
     setResult(r);
   };
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   // Accepted, waiting to be sent again, or may have gone through: the folder's line follows it from here.
   useEffect(() => { if (result && (result.state === 'accepted' || result.state === 'waiting' || result.state === 'unknown')) onClose(); }, [result, onClose]);
-  const failed = result && (result.state === 'refused' || result.state === 'busy' || result.state === 'notSent') ? unsentWords(t, result, c.name) : null;
+  const failed = result && STARTED_NOTHING.has(result.state) ? unsentWords(t, result, c.name) : null;
 
   // Why Send is off, as kit notices: the Hoody Kit check, and changes turned off in this session.
   let kitNote = null;
@@ -72,6 +78,7 @@ export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: s
       onPrimary={() => void go()}
       primaryDisabled={!ready}
       busy={busy}
+      dirty={!!link.trim() || (named && !!name)}
       outcome={failed ? { kind: 'failed', message: failed } : undefined}
     >
       <TextField

@@ -19,7 +19,7 @@ import pageStrings from '../strings.en.json';
 import type { Computer } from '../types';
 import strings from './Env.strings.en.json';
 import layout from './EnvInputs.module.css';
-import { ENV_LOCK, envHeldBy, planOf, runSteps, useEnv, useEnvRemove, useEnvSet, type EnvEdit, type EnvReport, type EnvStepVars } from './Env.pure';
+import { ENV_LOCK, envHeldBy, nameTooLong, planOf, runSteps, useEnv, useEnvRemove, useEnvSet, type EnvEdit, type EnvReport, type EnvStepVars } from './Env.pure';
 
 const READY: SectionState = { kind: 'ready' };
 const noEdits = (): Record<string, EnvEdit> => Object.create(null) as Record<string, EnvEdit>;
@@ -132,7 +132,9 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
       title={t('env.drawer', { name: c.name })}
       subtitle={t('env.lede')}
       size="md"
-      dirty={(plan.steps.length > 0 || rows.length > 0 || Object.keys(edits).length > 0) && !waiting}
+      // While a lost answer waits too: what was sent has left the form, so anything still in it was never sent.
+      // An added row left empty holds nothing to lose.
+      dirty={plan.steps.length > 0 || rows.some((r) => r.key !== '' || r.value !== '') || Object.keys(edits).length > 0}
       busy={running}
       footer={
         <FormFooter
@@ -179,6 +181,7 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
             ) : (
               <SettingGroup label={t('env.listed')}>
                 {names.map((name) => {
+                  if (nameTooLong(name)) return <SettingRow key={name} fact label={name} help={t('env.longName')} />;
                   const e = Object.hasOwn(edits, name) ? edits[name] : undefined;
                   return (
                     <SettingRow key={name} label={name} {...(e?.kind === 'remove' ? { help: t('env.willRemove') } : {})}>

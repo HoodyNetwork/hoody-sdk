@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { ComputerReadFailure, ReadWords } from '../../data/computerRead';
 import type { Fact, Tone } from '../../data/Display';
-import type { IconName } from '../../icons';
+import type { IconName, PxIconName } from '../../icons';
 import type { MenuList } from '../../overlays/Menu';
 
 export interface ActionSpec {
@@ -26,6 +26,15 @@ export interface ActionSpec {
   /** It ends or backs out of the flow (Cancel, Back, Close, Not now): no forward glyph. The glyph is for an action that
    *  goes somewhere or continues. */
   dismiss?: boolean;
+  /** Of an ActionBar's secondaries, the one a narrow bar without a primary keeps drawn (else the first): set on the
+   *  second where the first may fold into ⋯. */
+  leads?: boolean;
+  /** The end glyph in place of the forward one: `plus` for an action that adds a thing here (Button's `chipIcon`). */
+  chipIcon?: PxIconName;
+  /** Drawn in a narrow bar (below 600 px of content) as its `icon` alone, named by its label, so a phone's card head keeps
+   *  its title and its actions on one line. Needs `icon`; wide, it is the button with its words (`'always'`: the icon there
+   *  too, for a sign everyone knows, Refresh). The terminal draws words. */
+  compact?: boolean | 'always';
 }
 
 /** A destination: it renders as a real link wherever it is shown, and never folds into a menu. */
@@ -76,13 +85,18 @@ export type SectionState =
   | { kind: 'partial'; shown: number; onRecheck: () => void; busy?: boolean }
   | { kind: 'stale'; shown: number; error: unknown; onRetry: () => void; busy?: boolean }
   | { kind: 'unknown'; text: string; onRecheck: () => void; busy?: boolean }
-  | { kind: 'failed'; error: unknown; onRetry: () => void; busy?: boolean }
+  /** `title`: what could not be read, in the page's words ("Couldn't load the offer."); without it the kit's own. `body`: what that
+   * means here, in place of the error's own sentence. */
+  | { kind: 'failed'; error: unknown; onRetry: () => void; busy?: boolean; title?: string; body?: string }
   /** The whole list could not be read from its computer (or the inventory): the kit's one read-failure notice
    * (ComputerReads) where the body goes, with the page's own words for a reason it can say more precisely. */
   | { kind: 'readFailed'; failures: readonly ComputerReadFailure[]; words?: ReadWords }
   /** The list cannot be read in the scope shown (All realms, no computer): the kit draws the spec's words where the body
-   * goes, never a count. Not a proof of empty, so the head's primary stays off. Its action is the spec's own, if any. */
-  | { kind: 'notHere'; title: string; body: string; icon?: IconName; action?: AnyAction; learn?: LinkSpec };
+   * goes, never a count. Not a proof of empty, so the head's primary stays off. Its action is the spec's own, if any,
+   * drawn `quiet` where the page's decisive button stands elsewhere (New note in the header); `second` is the quieter one
+   * beside it (Dismiss beside Check again).
+   * Also what a drawer or a pane shows in place of its content ("This note is gone"). */
+  | { kind: 'notHere'; title: string; body?: string; icon?: IconName; action?: AnyAction; quiet?: boolean; second?: AnyAction; learn?: LinkSpec };
 
 export interface SectionProps {
   /** The anchor: deep links and focusSection(id). */

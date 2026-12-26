@@ -21,6 +21,7 @@
 // overlayId, the drag resize, the reload confirm.
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer takes its whole pane under 75 columns;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
+import { secondOfOpening } from '../../term/prim/arrival';
 import { focusInk } from '../../term/prim/FocusInk';
 import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useRouter } from '@tanstack/react-router';
@@ -209,6 +210,7 @@ export const Drawer: typeof Web.Drawer = ({
   backLabel,
   resizeKey,
   topNote,
+  guardParams,
   children,
 }) => {
   const t = useStrings(strings);
@@ -351,10 +353,10 @@ export const Drawer: typeof Web.Drawer = ({
       sem={{ role: 'dialog', name: title }}
       // Esc on the open question answers it the safe way (Keep editing), so a second Esc never asks the same question again.
       onEscape={busy ? () => setEscRefused(true) : ask ? keep : requestClose}
-      onOutside={() => { if (!busy) requestClose(); }}
+      onOutside={() => { if (!busy && !secondOfOpening()) requestClose(); }}
     >
       <DrawerContext.Provider value={api}>
-        {hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} />}
+        {hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} {...(guardParams ? { params: guardParams } : {})} />}
         <Sized width={width}>{({ full, whole, resizable, drawn, max, cols }) => (
         <Box dir="row" grow={1}>
           {/* A sheet that takes the pane draws no edge of its own: the sidebar's rule already stands on the pane's edge,

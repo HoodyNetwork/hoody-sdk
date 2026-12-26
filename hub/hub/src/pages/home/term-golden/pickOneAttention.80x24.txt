@@ -8,7 +8,7 @@
  │ Ask atlas to…                                                         [Ask]█
  atlas is not running. Start it first, then ask.                              █
  [Install the popular coding agents] [↻ Keep my app running after restarts]   █
- [◷ Back up my files daily] [Create a bot that…]                              ▀
+ [◷ Back up my files daily] [Create a Bot that…]                              ▀
  ── Your computer ─────────────────────────────────────────────── View all › ─
  atlas ● Stopped · SG Swift Otter  ▷ Start
 

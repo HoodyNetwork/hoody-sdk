@@ -9,11 +9,11 @@
  Demo                  │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  Memory                2 GB                      Disk connection       VirtIO
- Programs              │  CPUs                  2                         Screen                Off ›
- Schedules             │  Disk                  20 GB                     Open ports            0 ›
- Scripts               │  Starts with           UEFI                      Starts with computer  No
- Logs                  │  TPM                   No
+On atlas ▾             │  Memory    CPUs    Disk
+ Programs              │  2 GB      2       20 GB
+ Schedules             │  Screen                Off ›                     Disk connection       VirtIO
+ Scripts               │  Open ports            0 ›                       Firmware              UEFI
+ Logs                  │  Starts with computer  No                        TPM                   No
  Tunnels               │
  Notes                 │
  AI    Waiting for you │

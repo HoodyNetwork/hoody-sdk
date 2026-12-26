@@ -5,18 +5,18 @@
 ▌Bots                  │
  Email               3 │ │ The Bot itself            │
  Domains               │ │ Model                     │   ── Guardrails and limits ───────────────────────────────────
- Board                 │ │ Behaviour                 │   Limits on the work this Bot and its new tasks may do. They
- Demo                  │ │ Voice                     │   aren't instructions to the Bot.
- Vault                 │ │ The helpers it starts     │   i This computer's agent is too old to change guardrails from
-                       │ │ Helpers                   │     here. Update it from Computers.
-On atlas ▾             │ │▌Guardrails and limits     │   ── Task rules ──────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   What your Bot must never do, and where its tasks may run.
+ Demo                  │ │ Voice                     │   i This computer's agent is too old to change guardrails from
+ Vault                 │ │ The helpers it starts     │     here. A restart brings the latest version.
+                       │ │ Helpers                   │     Restart atlas
+On atlas ▾             │ │▌Guardrails and limits     │   ────────────────────────────────────────────────────────────
  Programs              │ │                           │
  Schedules             │ │                           │   Rules                           │ Never delete data without
  Scripts               │ │ Advanced                  │   One rule per line. Tasks          asking.
- Logs                  │                             │   already running keep the          Stay inside the shop
- Tunnels               │                             │   limits they started with.         repository.
+ Logs                  │                             │   already running keep the rules    Stay inside the shop
+ Tunnels               │                             │   they started with.                repository.
  Notes                 │                             │
- AI    Waiting for you │                             │   Check
+ AI    Waiting for you │                             │   How strictly to check
  VMs                   │                             │   Work that may break a rule is refused, and so is work that
                        │                             │   can't be checked.
                        │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off

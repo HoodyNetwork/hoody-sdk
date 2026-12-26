@@ -124,8 +124,10 @@ export interface CompScripts {
   aliases: Alias[];
   /** False when the links could not be read at all (unset counts as read): then no link is known to exist or not. */
   aliasesRead?: boolean;
-  /** null = history is not available on this kit. */
+  /** null = history is not available on this kit, or it could not be read (deletedError). */
   deleted: DeletedEntry[] | null;
+  /** The last read of the deleted scripts failed with this; `deleted` is then what an earlier read gave, if one did. */
+  deletedError?: unknown;
 }
 
 export interface ScriptsOverview {

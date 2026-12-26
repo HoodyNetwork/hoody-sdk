@@ -239,7 +239,6 @@
   "why.instant.line": "Pre-orders take longer",
   "row.computers": "Computers",
   "row.vms.value": "With KVM, on supported machines",
-  "show.specs": "Full hardware details",
   "show.track": "Open a reservation for delivery details and a receipt.",
   "show.bare": "Spawn thousands of computers on one physical server",
   "show.vms": "How many Hoody computers you can run at once depends on the hardware and your workload.",

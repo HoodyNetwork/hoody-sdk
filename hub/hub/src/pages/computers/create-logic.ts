@@ -10,7 +10,8 @@ import { checkSshKey, isBlankSshKeyText } from './ssh-logic';
 import type { Computer, Server } from './types';
 
 const HEX24 = /^[0-9a-f]{24}$/;
-export const LIMITS = { name: 100, comment: 16000, envEntries: 256, envKey: 128, envValue: 4096 } as const;
+// envKey: the longest name the API takes for a new variable. One stored earlier may have up to 128.
+export const LIMITS = { name: 100, comment: 16000, envEntries: 256, envKey: 100, envValue: 4096 } as const;
 // The whole map (the API's env rule): compact JSON bytes and the rendered block's bytes, each at most 4,608.
 const ENV_TOTAL_MAX = 4608;
 const BLOCK_FIXED = 97;
@@ -151,6 +152,12 @@ export function kvmShared(server: Pick<Server, 'free' | 'kind'> | undefined): bo
   return !!server && serverCpuKind(server) === 'shared';
 }
 
+/** A rented (bare-metal) server has no RAM disk: only shared hardware keeps memory aside for one. A server whose kind is
+ *  not known is not judged. */
+export function noRamdisk(server: Pick<Server, 'free' | 'kind'> | undefined): boolean {
+  return !!server && serverCpuKind(server) === 'dedicated';
+}
+
 export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'free' | 'kind'>[]): CreateCheck {
   const errors: Record<string, string> = {};
   const n = nameOf(form);
@@ -179,7 +186,7 @@ export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'f
   if (!form.hoodyKit) body.hoody_kit = false;
   if (devKitSent(form)) body.dev_kit = form.devKit;
   if (!form.ai) body.ai = false;
-  if (!form.ramdisk) body.ramdisk = false;
+  if (!form.ramdisk || noRamdisk(sv)) body.ramdisk = false;
   if (!form.autostart) body.autostart = false;
   if (form.kvm) body.kvm = true;
   if (env.count) body.environment_vars = env.vars;
@@ -188,22 +195,33 @@ export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'f
   return { ok: true, body, name: n.name, auto: n.auto };
 }
 
-/** The new computer's SSH key as a create answer states it: 'none' (the answer names no key), 'set' (it names one),
- *  undefined when the answer does not say. Only this word leaves the answer (data.ts create `select`): never the key,
- *  never anything else of the answer (its environment is scrubbed before this reads it). */
-export function createdKey(answer: unknown): 'none' | 'set' | undefined {
+/** What a create answer says about the new computer: its SSH key, 'none' (the answer names no key) or 'set' (it names one),
+ *  and whether virtual machines are on. Undefined where the answer does not say. */
+export interface Created { key: 'none' | 'set' | undefined; kvm: boolean | undefined }
+
+/** Only these two words leave the answer (data.ts create `select`): never the key, never anything else of the answer (its
+ *  environment is scrubbed before this reads it). */
+export function createdWith(answer: unknown): Created {
   const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
   const d = rec(rec(answer)?.data);
   const c = rec(d?.computer) ?? d;
-  if (!c || !('ssh_public_key' in c)) return undefined;
-  const k = c.ssh_public_key;
-  return k === null || k === '' ? 'none' : typeof k === 'string' ? 'set' : undefined;
+  const k = c?.ssh_public_key;
+  return {
+    key: k === null || k === '' ? 'none' : typeof k === 'string' ? 'set' : undefined,
+    kvm: typeof c?.kvm === 'boolean' ? c.kvm : undefined,
+  };
 }
 
 /** A create that sent a key and was answered "created" with none: the API made the computer but did not install the
  *  key (it is already on another computer; the API's own note on that create). */
-export function keyNotInstalled(body: Record<string, unknown>, answered: unknown): boolean {
-  return typeof body.ssh_public_key === 'string' && body.ssh_public_key !== '' && answered === 'none';
+export function keyNotInstalled(body: Record<string, unknown>, answered: Created | undefined): boolean {
+  return typeof body.ssh_public_key === 'string' && body.ssh_public_key !== '' && answered?.key === 'none';
+}
+
+/** A create that asked for virtual machines and was answered "created" with them off: a computer built anew never has them
+ *  at first, and on a ready-made one turning them on can fail (that computer is then left stopped). */
+export function kvmLeftOff(body: Record<string, unknown>, answered: Created | undefined): boolean {
+  return body.kvm === true && answered?.kvm === false;
 }
 
 /** The server Select's value for "get a new server": never a server id (check() refuses it). */

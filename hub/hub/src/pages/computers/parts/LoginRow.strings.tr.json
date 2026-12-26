@@ -1,0 +1,11 @@
+{
+  "login.name": "Bu cihazdaki giriş",
+  "login.wanted": "Programları bir kullanıcı adı ve parola istiyor.",
+  "login.own": "{{user}}, hatırlanıyor",
+  "login.ownPage": "{{user}}, Hub kapatılana kadar",
+  "login.project": "{{user}}, tüm proje için hatırlanıyor",
+  "login.projectPage": "{{user}}, Hub kapatılana kadar tüm proje için",
+  "login.signIn": "Oturum aç",
+  "login.change": "Değiştir",
+  "login.forget": "Unut"
+}

@@ -27,7 +27,7 @@ describe('vault words: reading and copying a value', () => {
   });
   it('the FAQ says what Copy copies for an encrypted entry', () => {
     expect(strings['faq.showValue.a']).not.toMatch(/exact stored value/);
-    expect(strings['faq.showValue.a']).toMatch(/for an encrypted entry that is the decrypted value/);
+    expect(strings['faq.showValue.a']).toMatch(/An encrypted value asks for its password first, then is shown or copied decrypted\./);
   });
 });
 

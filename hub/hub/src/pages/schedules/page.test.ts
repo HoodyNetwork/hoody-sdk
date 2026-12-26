@@ -409,9 +409,10 @@ describe('schedules page', () => {
     await renderPage(page, { state: 'partial' });
     expect(await screen.findByText(/Not listed:/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['band.why'] }));
-    expect(await screen.findByText(strings['n.exec.old'])).toBeInTheDocument();
-    // Curl is stopped here and no web request is known, so nothing blames Curl.
-    expect(screen.queryByText(strings['line.curl_stopped'])).toBeNull();
+    // The reason, and what helps after it (tooOld.test.tsx has the button).
+    expect(await screen.findByText(`${strings['n.exec.old']} A restart brings the latest version.`)).toBeInTheDocument();
+    // Curl is stopped here and holds two saved web requests, so its line says that they do not run (curlsaved.test.tsx).
+    expect(screen.getByText(strings['line.curl_stopped'])).toBeInTheDocument();
     expect(screen.getByText(/doesn't let the Hub in/)).toBeInTheDocument();
     expect(screen.queryByText(/Some schedules may be missing/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();

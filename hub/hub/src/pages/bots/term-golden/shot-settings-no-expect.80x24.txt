@@ -6,18 +6,18 @@
                                                                               █
                                                                               █
    ── Guardrails and limits ────────────────────────────────────────────────  █
-   Limits on the work this Bot and its new tasks may do. They aren't          █
-   instructions to the Bot.                                                   █
-   i This computer's agent is too old to change guardrails from here. Update  █
-     it from Computers.                                                       █
-   ── Task rules ───────────────────────────────────────────────────────────  █
+   What your Bot must never do, and where its tasks may run.                  █
+   i This computer's agent is too old to change guardrails from here. A       █
+     restart brings the latest version.                                       █
+     Restart atlas                                                            █
+   ─────────────────────────────────────────────────────────────────────────  █
                                                                               █
    Rules                           │ Never delete data without asking.        █
    One rule per line. Tasks          Stay inside the shop repository.         █
-   already running keep the                                                   █
-   limits they started with.                                                  █
+   already running keep the rules                                             █
+   they started with.                                                         █
                                                                               █
-   Check
+   How strictly to check
    Work that may break a rule is refused, and so is work that can't be
    checked.
    (•) Strict (recommended)  ( ) Lenient  ( ) Off

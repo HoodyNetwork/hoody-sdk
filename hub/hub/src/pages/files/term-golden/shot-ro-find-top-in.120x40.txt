@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Find in /home                                                                        [× Close]
- Computers             │ Type part of a name and press Enter. Everything below this folder is
-▌Files                 │ searched.
- Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │ Other folders
- Board                 │
- Demo                  │ │ / a                                       ×  Find
- Vault                 │
-                       │ 4 matches. A search looks at up to 50,000 items, so a very big folder may hold more.
-On atlas ▾             │
- Programs              │ ada
- Schedules             │   Folder
- Scripts               │ ada/projects/site/config.yaml                                                 [Show in folder]
- Logs                  │   340 B
- Tunnels               │ ada/projects/README.md                                                        [Show in folder]
- Notes                 │   2 KB
- AI    Waiting for you │ ada/caf� · Can't act on this
+ Home                  │ ‹ Other folders                                                                      [× Close]
+ Computers             │ Find in /home
+▌Files                 │ Type part of a name and press Enter. Everything below this folder is
+ Bots                  │ searched.
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │ │ / a                                       ×  Find
+ Demo                  │
+ Vault                 │ 4 matches. A search looks at up to 50,000 items, so a very big folder may hold more.
+                       │
+On atlas ▾             │ ada
+ Programs              │   Folder
+ Schedules             │ ada/projects/site/config.yaml                                                 [Show in folder]
+ Scripts               │   340 B
+ Logs                  │ ada/projects/README.md                                                        [Show in folder]
+ Tunnels               │   2 KB
+ Notes                 │ ada/caf� · Can't act on this
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

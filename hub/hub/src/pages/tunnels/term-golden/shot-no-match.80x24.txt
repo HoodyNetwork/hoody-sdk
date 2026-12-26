@@ -1,8 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Tunnels                            [Use with your agent]   + Connect a device
- Publish an app from your device through atlas, or give atlas access to a
- service on your device. 2 sessions connected to atlas · tunnel program
- running since 3 hours ago
+ 2 sessions connected to atlas · tunnel program running since 3 hours ago
  / zzzz                 Filters ▾
  0 entries  [Sort by port (highest first)]  [↻ Refresh]
 
@@ -10,15 +8,17 @@
    [Clear filters]
 
 
- Questions
- ▸ What is a tunnel for?
- ▸ Should I publish my app or give my Hoody computer private access to a
- service?
- ▸ Which port on the computer should I use?
- ▸ Which ports does the Hub warn about?
- ▸ When do I tick the password box?
- ▸ Why did my tunnel fail to open?
- ▸ Why doesn't a web address load?
- ▸ What does "Reconnecting or closing" mean?
 
+
+
+
+
+
+
+
+
+
+
+
+ ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

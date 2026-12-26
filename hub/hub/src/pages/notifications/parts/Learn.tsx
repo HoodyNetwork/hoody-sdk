@@ -3,7 +3,7 @@
 // pages and the bell point here). The browser card owns the permission state machine.
 import { SECTIONS, hostEnv, isSectionId } from '@core';
 import { FaqLink, Heading, Icon, Row, RowNote, SettingsPage, Stack, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useAccountId, useBrowserOverride, useUnreadCount } from '../data';
 import { pageFaq } from '../faq';
 import { GROUPS } from '../logic';
@@ -35,6 +35,31 @@ const kindRows = (t: Translate<typeof strings>) => ({
   announce: { label: t('h.item.announce') },
 });
 
+/** One group of kinds under its title. On the web that line is quiet and also names the two tick columns. */
+function KindGroup({ web, headId, title, children }: { web: boolean; headId: string; title: string; children: ReactNode }) {
+  const t = useStrings(strings);
+  if (!web) {
+    return (
+      <Stack gap={2}>
+        <Heading id={headId}>{title}</Heading>
+        {children}
+      </Stack>
+    );
+  }
+  return (
+    <div role="group" aria-labelledby={headId} className={s.kindGroup}>
+      <div className={s.kindHead}>
+        <div id={headId} className={s.kindTitle}>
+          <RowNote>{title}</RowNote>
+        </div>
+        <span className={s.goes} aria-hidden="true"><RowNote>{t('h.goes.hub')}</RowNote></span>
+        <span className={s.goes} aria-hidden="true"><RowNote>{t('h.where.email.h')}</RowNote></span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** One way a notice reaches you: its name, one line, and a link to the answer that explains it. */
 function Way({ icon, title, line, item, more, web }: { icon: IconName; title: string; line: string; item: FaqItem; more: string; web: boolean }) {
   if (!web) {
@@ -50,13 +75,16 @@ function Way({ icon, title, line, item, more, web }: { icon: IconName; title: st
     );
   }
   return (
-    <div className={s.way}>
-      <div className={s.wayTitle}>
-        <Icon name={icon} size="sm" /> {title}
-      </div>
-      <RowNote>{line}</RowNote>
-      <FaqLink item={item}>{more}</FaqLink>
-    </div>
+    <li className={s.way}>
+      <span className={s.lead}><Icon name={icon} size="sm" tone="muted" /></span>
+      <span className={s.words}>
+        <bdi className={s.name}>{title}</bdi>
+        <RowNote>{line}</RowNote>
+      </span>
+      <span className={s.wayMore}>
+        <FaqLink item={item}>{more}</FaqLink>
+      </span>
+    </li>
   );
 }
 
@@ -88,27 +116,12 @@ export function Learn() {
       description: t('h.kinds.lead'),
       content: (
         <Stack gap={4}>
-          {/* One group per kind of notice: body-weight sentence with dot+word channel meta on the right. */}
-          {GROUPS.map(({ id, items: groupItems, mail }) => {
-            const headId = `kinds-${id}`;
-            const lines = <KindLines label={t(`h.group.${id}`)} rows={groupItems.map((item) => ({ id: item, label: kinds[item].label, email: mail.includes(item) }))} />;
-            if (!web) {
-              return (
-                <Stack key={id} gap={2}>
-                  <Heading id={headId}>{t(`h.group.${id}`)}</Heading>
-                  {lines}
-                </Stack>
-              );
-            }
-            return (
-              <div key={id} role="group" aria-labelledby={headId} className={s.kindGroup}>
-                <Heading id={headId}>
-                  {t(`h.group.${id}`)}
-                </Heading>
-                {lines}
-              </div>
-            );
-          })}
+          {/* The list stands here, in its section, where the search index reads its rows. */}
+          {GROUPS.map(({ id, items: groupItems, mail }) => (
+            <KindGroup key={id} web={web} headId={`kinds-${id}`} title={t(`h.group.${id}`)}>
+              <KindLines label={t(`h.group.${id}`)} rows={groupItems.map((item) => ({ id: item, label: kinds[item].label, email: mail.includes(item) }))} />
+            </KindGroup>
+          ))}
           <FaqLink item={byId.kinds}>{t('h.kinds.more')}</FaqLink>
         </Stack>
       ),
@@ -118,16 +131,18 @@ export function Learn() {
       title: t('h.where.h'),
       content: web ? (
         <div className={s.ways}>
-          <Way web icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
-          <Way web icon="board" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
-          <Way web icon="browser" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
-          <Way web icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
+          <ul className={s.wayList}>
+            <Way web icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
+            <Way web icon="inbox" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
+            <Way web icon="pane-single" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
+            <Way web icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
+          </ul>
         </div>
       ) : (
         <Stack gap={3}>
           <Way web={false} icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
-          <Way web={false} icon="board" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
-          <Way web={false} icon="browser" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
+          <Way web={false} icon="inbox" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
+          <Way web={false} icon="pane-single" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
           <Way web={false} icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
         </Stack>
       ),

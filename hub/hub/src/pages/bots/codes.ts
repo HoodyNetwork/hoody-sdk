@@ -12,6 +12,8 @@
 //   changed", never the old code.
 // - Expiry belongs to the holder: one timer per app, and a code past its time reads as none the moment it is read, whether or not
 //   anything is mounted to hear the timer.
+// - A sign-out drops every code and every press: a late answer writes nothing under the next account.
+import { onAuthPurge } from '@core';
 import { useSyncExternalStore } from 'react';
 
 export type CodeKind = 'owner' | 'invite';
@@ -44,6 +46,12 @@ function drop(key: string): void {
   timers.delete(key);
   held.delete(key);
 }
+onAuthPurge(() => {
+  for (const key of [...held.keys()]) drop(key);
+  latest.clear();
+  open.clear();
+  changed();
+});
 
 /**
  * An issue or a cancel is pressed: take its request number and drop the shown code now. The answer counts only while no later

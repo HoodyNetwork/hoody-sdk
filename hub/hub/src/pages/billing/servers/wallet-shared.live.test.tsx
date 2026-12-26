@@ -1,5 +1,5 @@
 // Vitest: Bare metal's own reads follow a change made elsewhere on the page, through the real core. A wallet change
-// (walletChanged: a purchase completed, a credit verified, a bonus granted) reads Bare metal's balance again too, so
+// (walletChanged: a purchase completed, a credit verified) reads Bare metal's balance again too, so
 // its header and order footer never keep the earlier balance until their own 30 s refresh. A reservation bought in this tab
 // (reservationsChanged) starts the mounted reservations walk again, so it shows without a reload.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the hooks, not page code

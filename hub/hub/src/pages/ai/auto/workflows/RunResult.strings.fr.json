@@ -7,5 +7,5 @@
   "left": "La sortie de cette étape n’a pas été gardée.",
   "took": "A duré {{time}}",
   "needs": "Action requise",
-  "needsTip": "Sa discussion attend votre réponse. Ouvrez-la pour répondre."
+  "needsTip": "Son chat attend votre réponse. Ouvrez-le pour répondre."
 }

@@ -126,13 +126,13 @@ describe('agent scope: the named agent URL and the transport', () => {
     expect(buildPortUrl(p, c, 'terminal', 15001)).toBe(`https://${p.id}-${c.id}-t-15001.s.${PROXY}`);
     expect(buildPortUrl(p, c, 'terminal', 9999)).toBe(`https://${p.id}-${c.id}-terminal-9999.s.${PROXY}`);
   });
-  it('credentials included; no Authorization or X-Hoody-* header; no-store; redirects not followed', async () => {
+  it('credentials omitted (the browser never asks for a login by itself); no Authorization or X-Hoody-* header; no-store; redirects not followed', async () => {
     boot({ realm: R1 });
     let init: RequestInit | undefined;
     const real = globalThis.fetch;
     globalThis.fetch = ((u: string, i: RequestInit) => { init = i; return real(u, i); }) as typeof fetch;
     await api(opRoute('POST', '/bots'), { body: { x: 1 } });
-    expect(init?.credentials).toBe('include');
+    expect(init?.credentials).toBe('omit');
     expect(init?.cache).toBe('no-store');
     expect(init?.redirect).toBe('manual');
     const names = Object.keys(init?.headers as object).map((k) => k.toLowerCase());

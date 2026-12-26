@@ -1,7 +1,7 @@
 // The Agents index reads GET /agents as the contract writes it ({items}), keeps absent and empty lists
-// apart, groups Core, Coding, Yours, Diagnostics, Memory first, and never reads a failed answer as "no agents".
+// apart, groups Yours first and the ones Hoody owns last, and never reads a failed answer as "no agents".
 import { describe, expect, it } from 'vitest';
-import { agentsOf, groupAgents, toolsWord } from './logic';
+import { agentsOf, botMay, groupAgents, OWNED, toolsWord } from './logic';
 
 const items = [
   { name: 'general', labels: ['core'], provenance: 'shipped default (embedded)', tools: ['read_file', 'bash'], is_configured_default: true, spawn_advertised: true },
@@ -69,10 +69,30 @@ describe('toolsWord', () => {
 });
 
 describe('groupAgents', () => {
-  it('Core, Coding, Yours, Diagnostics, Memory first, then other labels by name, then agents without a label', () => {
+  it('Yours first, then Core, Coding, Diagnostics, Memory, other labels by name, agents without a label, and last the ones Hoody owns', () => {
     const groups = groupAgents(agentsOf({ items }) ?? []);
-    expect(groups.map((g) => g.group)).toEqual(['core', 'coding', 'yours', 'diagnostics', 'memory', 'editors', '']);
+    expect(groups.map((g) => g.group)).toEqual(['yours', 'core', 'coding', 'diagnostics', 'memory', 'editors', '', OWNED]);
     expect(groups.find((g) => g.group === 'yours')?.rows.map((r) => r.name)).toEqual(['loose', 'shop-support']);
-    expect(groups.find((g) => g.group === 'core')?.rows.map((r) => r.name)).toEqual(['bot', 'general']);
+    expect(groups.find((g) => g.group === 'core')?.rows.map((r) => r.name)).toEqual(['general']);
+    expect(groups.find((g) => g.group === OWNED)?.rows.map((r) => r.name)).toEqual(['bot']);
+  });
+  it('the owned group comes from the row, never from a name or a label: an agent called like one of Hoody\'s stays in its own group', () => {
+    const groups = groupAgents(agentsOf({ items: [
+      { name: 'freehand', labels: ['core'], provenance: 'user' },
+      { name: 'something-new', labels: ['core'], provenance: 'product-owned (read-only)' },
+    ] }) ?? []);
+    expect(groups.map((g) => [g.group, g.rows.map((r) => r.name)])).toEqual([['yours', ['freehand']], [OWNED, ['something-new']]]);
+  });
+  it('no agent of the person\'s own: no Yours group', () => {
+    expect(groupAgents(agentsOf({ items: [items[0]] }) ?? []).map((g) => g.group)).toEqual(['core']);
+  });
+});
+
+describe('botMay', () => {
+  it('an empty list allows any agent, a list allows its names only, and no list says nothing', () => {
+    expect(botMay([], 'reviewer')).toBe('yes');
+    expect(botMay(['general', 'reviewer'], 'reviewer')).toBe('yes');
+    expect(botMay(['general'], 'reviewer')).toBe('no');
+    expect(botMay(undefined, 'reviewer')).toBe('unknown');
   });
 });

@@ -8,7 +8,8 @@ export const FIXED_LINES: readonly string[] = [
   'You design themes for the Hoody Hub. Reply with one JSON document and nothing else: no prose, no code fence.',
   'Always send the whole document, with every key. Where a part should follow the default or the account, use the listed sentinels.',
   'Use only the listed ids and values.',
-  'Any arrangement the document allows is fine: the shell, every page and the menu are yours to design.',
+  'Any arrangement the document allows is fine: the shell, the menu and every page the layout guide lets you arrange are yours to design.',
+  'When a current theme document is given, change only what the wish asks for and copy every other part exactly as it is.',
   'Texts are plain words: no markup, links or CSS.',
   'Do not name products, companies or AI providers in any text.',
 ];

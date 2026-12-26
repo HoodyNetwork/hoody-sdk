@@ -3,15 +3,15 @@
  Choose a machine by location, hardware and first payment.
   Plans   Bare metal   Wallet & usage   Documents
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- The Free plan isn’t available for your account or region right now. Paid plans
- are available.
- [View shared plans]  Add funds
- Adding funds tops up your wallet. Choose a server separately.
+ The Free plan isn’t available for your account or region right now.
  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
  / Search servers       Filters ▾                       12 servers  [↻ Refresh]
  Whole machines for you alone, from $29.90/month. [Share your specs]
    Processor                   Cores Location       RAM                  From
  ▌ AMD Ryzen 9 5950X         16 / 32 DE Falkenstein 128 GB    $69 for 30 days █
+   ✓ Featured ! 2 left                                                        ░
+   Intel Core i5-13500         4 / 8 SG Singapore   32 GB  $29.90 for 30 days ░
+   AMD Ryzen 7 5700X          8 / 16 DE Falkenstein 64 GB     $34 for 30 days ░
 
  Only yours                               No default computer limit
  No other tenants on the machine          By default, as many as it holds

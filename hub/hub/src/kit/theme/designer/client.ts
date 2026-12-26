@@ -55,7 +55,9 @@ export interface DesignerDeps<D, C = unknown> {
   today(): string;
   /** The single gate: proposal-mode reader then the word rule. */
   read(text: string): Reading<D>;
-  summarize(doc: D): { name: string; reason: string; summary: readonly Line[] };
+  /** The card's lines. `base` is the document this one was made from: the scope's last accepted one, or null (the
+   *  start document: wiring.live.ts startDocument). */
+  summarize(doc: D, base: D | null): { name: string; reason: string; summary: readonly Line[] };
   conform(doc: D): readonly ConformNote[];
   /** Calls back on a target, realm or account change (core subscribe); returns the unsubscribe. */
   watch?(changed: () => void): () => void;
@@ -147,6 +149,8 @@ export function createDesignerSession<D, C = unknown>(deps: DesignerDeps<D, C>):
   const applied = new Map<string, number>();
   /** The last accepted document of this scope (docText), carried as the document being edited. */
   let accepted: string | null = null;
+  /** The same document as read (the card summary's base for the next one). */
+  let acceptedDoc: D | null = null;
   const scopeListeners = new Set<() => void>();
 
   const bump = (): void => {
@@ -166,6 +170,7 @@ export function createDesignerSession<D, C = unknown>(deps: DesignerDeps<D, C>):
     endReads();
     wishes.length = 0;
     accepted = null;
+    acceptedDoc = null;
     listed = [];
     memory = new Map();
     uncapped.clear();
@@ -266,7 +271,8 @@ export function createDesignerSession<D, C = unknown>(deps: DesignerDeps<D, C>):
       if (res.why === 'refusedTwice' && res.refusal) return { k: 'end', why: res.why, text: endLine(res.why), detail: refusalLine(res.refusal.code, res.refusal.path, contractNames(dc)), usage };
       return { k: 'end', why: res.why, text: endLine(res.why), usage };
     }
-    const s = deps.summarize(res.doc);
+    const s = deps.summarize(res.doc, acceptedDoc);
+    acceptedDoc = res.doc;
     if (deps.docText) accepted = deps.docText(res.doc);
     return { k: 'card', doc: res.doc, name: s.name, reason: s.reason, summary: s.summary, notes: deps.conform(res.doc), usage };
   }
@@ -300,6 +306,12 @@ export function createDesignerSession<D, C = unknown>(deps: DesignerDeps<D, C>):
     send,
     cancel: bump,
     changed: bump,
+    startOver() {
+      bump();
+      wishes.length = 0;
+      accepted = null;
+      acceptedDoc = null;
+    },
     close() {
       bump();
       closedNow = true;

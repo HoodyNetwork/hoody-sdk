@@ -28,6 +28,8 @@ export interface ShellTier {
   railDefault: 'default' | 'expanded' | 'collapsed';
   nav: 'list' | 'rail' | 'strip' | 'menu' | 'tabs' | 'none';
   tabbar: 'tabs' | 'none';
+  /** The parts of the top bar it draws (v3/catalogue.ts ZONE_IDS; TopBar.tsx `zones`). */
+  topbar: readonly string[];
 }
 /** A normalized shell: `{ edges, tiers, states }` with every tier concrete (normalize expands "inherit"). */
 export type ShellDoc = Normalized;

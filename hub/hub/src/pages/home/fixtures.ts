@@ -1,7 +1,7 @@
 // Fake-API states of the home page for hub:dev, hub:shots, tests and specs, in core's format: the
 // answers of the routes the page reads, built from the one fixture world (Ada, her realms, atlas).
 import { answers, botsListRoute, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
-import { containersRoute } from './data';
+import { containersRoute, socialStatsRoute } from './data';
 import { optionRules, plansRule } from '../onboarding/fixtures.links';
 
 /** Redeem POSTs the fixture world received (tests assert a held change sends nothing again). */
@@ -42,7 +42,8 @@ const many: FixtureRule[] = [list(here.map((c) => raw(c))), keys(2)];
 // A setup state is an account with no paid plan, said outright: where another page's rules answer the subscriptions
 // read with a live plan, that plan would win over every free-server state (core/setup.ts).
 const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200, offset: 0 }));
-const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules];
+const stars = (n: number | null) => reply(socialStatsRoute, answers.ok({ data: { github: n } }));
+const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules, stars(256)];
 // The setup read asks the same route with include_expired: core's setup rule answers that one, the empty list the rest.
 const plainList = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }), { when: (r) => !r.query.include_expired });
 const setup = (kind: Parameters<typeof setupFixtures>[0], failed?: boolean): FixtureRule[] => [plainList([]), ...freeSetup(kind, { signupCodeFailed: failed }), keys(0)];
@@ -88,6 +89,11 @@ export default defineFixtures({
     inviteFailedThenLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }), ...freeSetup('invite', { signupCodeFailed: true }), keys(0)],
     // On the list for a free server: one comes by itself, an email follows; nothing to press but the Guide and plans.
     waiting: [...setup('waiting'), plansRule()],
+    // The star button's number: over a thousand, not shown by the API, not read, and still being read.
+    starsMany: [stars(1024), ...setup('waiting'), plansRule()],
+    starsNone: [stars(null), ...setup('waiting'), plansRule()],
+    starsFailed: [reply(socialStatsRoute, answers.refused(500, 'SERVER_ERROR')), ...setup('waiting'), plansRule()],
+    starsSlow: [reply(socialStatsRoute, answers.slow({ data: { github: 256 } }, 3000)), ...setup('waiting'), plansRule()],
     capacity: setup('capacity'),
     mailbox: setup('mailbox'),
     // The free server is given only after a review by the Hoody team: pending, then declined with the team's reason.

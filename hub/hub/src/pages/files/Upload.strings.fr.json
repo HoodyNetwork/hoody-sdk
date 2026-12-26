@@ -29,6 +29,7 @@
   "bad.noKeepName": "Aucun nom disponible pour « Garder les deux »",
   "bad.name": "Ce nom ne peut pas être utilisé sur l’ordinateur",
   "bad.deep": "Ce dossier est trop profondément imbriqué pour y importer des fichiers",
+  "bad.folders": "Impossible d’importer des dossiers. Déposez plutôt les fichiers qu’ils contiennent.",
   "row.queued": "En attente",
   "row.hashing": "Vérification du fichier…",
   "row.sending": "Envoi…",

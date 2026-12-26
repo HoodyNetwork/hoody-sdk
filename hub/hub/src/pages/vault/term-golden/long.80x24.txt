@@ -15,10 +15,10 @@
    E entry-008           · Not marked     Yours                 19 days ago  ░█
    E entry-009           ✓ Encrypted      Yours                 19 days ago  ░█
    E entry-010           · Not marked     Yours                 19 days ago  ░█
-   E entry-011           · Not marked     Yours                 19 days ago  ░
-   E entry-012           · Not marked     Yours                 19 days ago  ░
-   E entry-013           ✓ Encrypted      Yours                 19 days ago  ░
-   E entry-014           · Not marked     Yours                 19 days ago  ░
+   E entry-011           · Not marked     Yours                 19 days ago  ░█
+   E entry-012           · Not marked     Yours                 19 days ago  ░█
+   E entry-013           ✓ Encrypted      Yours                 19 days ago  ░█
+   E entry-014           · Not marked     Yours                 19 days ago  ░█
    E entry-015           · Not marked     Yours                 19 days ago  ░
  1–50 of 140 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

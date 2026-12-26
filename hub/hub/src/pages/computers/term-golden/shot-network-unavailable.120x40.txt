@@ -14,27 +14,27 @@ On atlas ▾             │    Traffic leaves from  socks5h://exit.example.net:
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Tunnels               │  Whether atlas can open new connections to the internet.                                     █
- Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Tunnels               │      ✓ Allowed atlas can open connections to the internet.                                   █
+ Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
+ VMs                   │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
                        │                                   Exit                                                       █
                        │                                   socks5h://      can't be                                   █
-                       │    Your app  →  atlas's proxy  →  exit.example.ne used        ×  502  The internet           ▀
-Account                │                                   t:1080                              websites and services
- Plans & Billing       │                                   (current exit)
- Referrals             │
- Keys and tokens       │  Exit set: socks5h://exit.example.net:1080. atlas can't reach it right now. Until it works
- API                   │  again or you clear it, requests through the proxy are refused (error 502), never sent from
- Notifications      26 │  atlas's own address.
- Account               │  Requests are refused (502) until it works or you clear it. They're never sent from atlas's
-                       │  own address.
- + Rent servers        │  Exit addresses in the docs  VPN inside a computer
+                       │    Your app  →  atlas's proxy  →  exit.example.ne used        ×  502  The internet           █
+                       │                                   t:1080                              websites and services  █
+Account                │                                   (current exit)
+ Plans & Billing       │
+ Referrals             │  Exit set: socks5h://exit.example.net:1080. atlas can't reach it right now. Until it works
+ Keys and tokens       │  again or you clear it, requests through the proxy are refused (error 502), never sent from
+ API                   │  atlas's own address.
+ Notifications      26 │  Requests are refused (502) until it works or you clear it. They're never sent from atlas's
+ Account               │  own address.
+                       │  Exit addresses in the docs  VPN inside a computer
+ + Rent servers        │
  Guide                 │
- Support             2 │
-                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
-hub.example.test       │  Anything not blocked is allowed. A block always wins over an allow,
+ Support             2 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+                       │  Anything not blocked is allowed. A block always wins over an allow,
+hub.example.test       │  whatever the order.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

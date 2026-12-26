@@ -2,6 +2,7 @@
 // apps page's AppsSection). The Apps tab's own behaviour is tested with it, in pages/apps.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -13,6 +14,7 @@ describe('programs: Running programs and Apps tabs', () => {
     expect(await screen.findByRole('tab', { name: strings['tab.running'], selected: true })).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: strings.title })).toBeInTheDocument();
     expect(screen.queryByText(/services this computer keeps on, like a website or a bot\. Apps:/)).toBeNull();
+    openQuestions();
     expect(screen.getAllByText(strings['faq.whatIsProgram.q']).length).toBeGreaterThan(0);
   });
 

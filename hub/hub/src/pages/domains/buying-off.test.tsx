@@ -1,8 +1,8 @@
 // Vitest: Domains while buying is switched off (limits purchase_enabled false), as a released page shows it until buying
 // opens. The path a person takes: Find a domain, a check, See the price. The price drawer says buying opens soon, its
 // Register stays off with that reason, a press on it sends nothing, and Close leaves; no Buy button, agreement or Add
-// funds shows anywhere on the way. The control case takes the same path with buying on and gets the Buy drawer, so the
-// off case cannot pass on a drawer that never changed. The page is served without ?preview=1: app/pages.mailpreview.test.ts.
+// funds shows anywhere on the way. The control case takes the same path with buying on, where the row says Buy, and gets
+// the Buy drawer, so the off case cannot pass on a drawer that never changed. The page is served without ?preview=1: app/pages.mailpreview.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply, type FixtureRequest } from '@core';
@@ -19,20 +19,21 @@ afterEach(() => {
 const NAME = 'ada-labs.shop';
 const AGREE = new RegExp(`^${strings['buy.agree'].slice(0, 20)}`);
 
-/** Find a domain, a check of NAME, then See the price in its row. */
-async function seePrice(user: ReturnType<typeof userEvent.setup>) {
+/** Find a domain, a check of NAME, then the button of its row: Buy while buying is on, else See the price. The results
+ *  offer the one of the two that is true, never the other (`never`). */
+async function openFromRow(user: ReturnType<typeof userEvent.setup>, button: string, never: RegExp) {
   await user.type(await screen.findByRole('textbox', { name: strings['find.names'] }), NAME);
   await user.click(screen.getByRole('button', { name: strings['find.check'] }));
   const row = (await screen.findByText(NAME, undefined, { timeout: 20000 })).closest('tr, [role="row"]') as HTMLElement;
-  // The results offer the price, never a Buy.
-  expect(screen.queryByRole('button', { name: /^Buy\b/ })).toBeNull();
-  await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
+  const press = await within(row).findByRole('button', { name: button }, { timeout: 20000 });
+  expect(screen.queryByRole('button', { name: never })).toBeNull();
+  await user.click(press);
 }
 
 describe('buying switched on: the control', () => {
-  it('the same path opens the Buy drawer with the agreement, and no word that buying opens soon', async () => {
+  it('the same path, by Buy, opens the Buy drawer with the agreement, and no word that buying opens soon', async () => {
     await renderPage(page, { path: '/domains/new' });
-    await seePrice(userEvent.setup());
+    await openFromRow(userEvent.setup(), strings['buy.ctaNoPrice'], new RegExp(`^${strings['find.seePrice']}`));
     const dialog = await screen.findByRole('dialog', { name: `Buy ${NAME}` }, { timeout: 20000 });
     await within(dialog).findByText('You pay now');
     expect(within(dialog).getByRole('checkbox', { name: AGREE })).toBeTruthy();
@@ -55,7 +56,7 @@ describe('buying switched off, on the released page', () => {
     });
     await renderPage(page, { state: 'salesOff', path: '/domains/new', rules: [register] });
     const user = userEvent.setup();
-    await seePrice(user);
+    await openFromRow(user, strings['find.seePrice'], /^Buy\b/);
 
     const dialog = await screen.findByRole('dialog', { name: NAME }, { timeout: 20000 });
     await within(dialog).findByText(strings['quote.dueNow']);

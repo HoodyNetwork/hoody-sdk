@@ -15,16 +15,16 @@ On this computer       │  ✗ We couldn't list your computers. You can still c
  Scripts               │    ▸ Details
  Logs                  │
  Tunnels               │
- Notes                 │  Questions
- AI    Waiting for you │  ▸ What is a realm?
- VMs                   │  ▸ What is in a new realm?
-                       │  ▸ Does adding a computer here take it out of its other realms?
-                       │  ▸ Can I make a new computer in an empty realm?
-                       │  ▸ How do keys and shares work with a realm?
-                       │  ▸ What else belongs to a realm?
-                       │  ▸ Does a realm cost anything?
-                       │  ▸ Where are the name and colour kept?
-Account                │  ▸ How do I switch realms, or remove one I don't need?
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -34,7 +34,7 @@ Account                │  ▸ How do I switch realms, or remove one I don't ne
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support               │  ▸ Questions  5
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │  [Back]                                                                     [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

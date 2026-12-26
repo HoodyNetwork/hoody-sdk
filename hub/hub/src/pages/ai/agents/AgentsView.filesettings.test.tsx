@@ -15,6 +15,7 @@ import { mount } from './routed';
 import { resetFileSettingAttempts } from './FileSettings';
 import src from './Source.strings.en.json';
 import fs from './FileSettings.strings.en.json';
+import strings from './strings.en.json';
 
 type Pending = (s: Settled) => void;
 interface Fake { gets: Pending[]; puts: Array<{ content: string; answer: Pending }> }
@@ -81,15 +82,20 @@ function expectHeld() {
 }
 
 /** The view on `reviewer` with both reads answered: the rows' calls are the first made, the editor's the second. */
-async function open() {
+async function open(atFirst?: () => void) {
   shown = await mount(<AgentsView selected="reviewer" onSelect={vi.fn()} />);
   await settle();
   const [rows, file] = W.fakes;
   W.answered.push(rows!.gets[0]!, file!.gets[0]!);
   await act(async () => { rows!.gets[0]!(doc(FILE, 'r1')); file!.gets[0]!(doc(FILE, 'r1')); });
   await settle();
+  atFirst?.();
+  await openMore();
   return { rows: rows!, file: file! };
 }
+/** The More settings fold, where both editors stand: closed at first, open for whatever is not saved or not confirmed. */
+const more = () => screen.getByRole('button', { name: strings['more.open'] });
+const openMore = async () => { if (more().getAttribute('aria-expanded') === 'false') await userEvent.click(more()); await settle(); };
 async function saveRow(text: string) {
   await userEvent.click(within(rowOf(TEMP)).getByRole('button', { name: fs.edit }));
   await act(async () => { fireEvent.change(screen.getByRole('textbox', { name: fs['temperature.field'] }), { target: { value: text } }); });
@@ -183,6 +189,23 @@ describe('the settings rows and the file editor', () => {
     await back(view);
     expectHeld();
     expect(puts()).toBe(1);
+  });
+
+  it('More settings is closed at first, opens by itself for a save that is not confirmed, and no press closes it until that is settled', async () => {
+    const { rows } = await open(() => expect(more()).toHaveAttribute('aria-expanded', 'false'));
+    await saveRow('0.9');
+    await act(async () => { rows.puts[0]!.answer(LOST); });
+    await settle();
+    // A new visit: nothing remembers that the fold was open, the save does.
+    shown.unmount();
+    const view = await mount(<AgentsView selected={null} onSelect={vi.fn()} />);
+    await back(view);
+    expect(more()).toHaveAttribute('aria-expanded', 'true');
+    expectHeld();
+    await userEvent.click(more());
+    await settle();
+    expect(more()).toHaveAttribute('aria-expanded', 'true');
+    expectHeld();
   });
 
   it('a row save that lands while away settles nothing on the page it left; back on the agent the rows read the file again', async () => {

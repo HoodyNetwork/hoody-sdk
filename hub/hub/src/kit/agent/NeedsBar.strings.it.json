@@ -2,6 +2,8 @@
   "needs.label": "In attesa di te",
   "needs.more": "+{{n}}",
   "needs.show": "Mostra",
+  "needs.whoWaits": "{{who}} attende il tuo OK:",
+  "needs.whoAsks": "{{who}} chiede:",
   "needs.approve": "Consentire {{what}}?",
   "needs.approveTool": "Consentire questa azione?",
   "needs.askQuestion": "C'è una domanda in attesa.",

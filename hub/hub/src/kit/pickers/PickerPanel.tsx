@@ -25,6 +25,11 @@
 //     It stays at the bottom while the list scrolls. Escape and focus return are the host's (popover, drawer).
 //   - Errors: `status.error` shows a compact ErrorState with `status.onRetry`, the rejection's mapped words and its
 //     Details; `status.details` is extra content under it. Already loaded rows stay visible under the error.
+//   - `more`: the rows are not the whole list. While the rest is being read a line says so and a search without a match
+//     says "not yet"; when it is missing, that line and a search without a match say so too, and a read that failed
+//     shows its error with Try again over the rows. "No match" alone is said of a whole list only.
+//   - At most DRAWN_MAX rows are drawn (never with a search switched off or `collapsible` groups); a line under them says
+//     how to find the others.
 import { memo, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { memoGroups, sameListProps } from '../listMemo';
 import { TextButton } from '../controls/Link';
@@ -38,11 +43,11 @@ import { useInnerWheel } from '../overlays/innerWheel';
 import { type FooterAction, type FooterActions, MenuFooter } from '../overlays/MenuFooter';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
-import { arrange, filterItems, itemOff, type PickerItem, toggled } from './pickerLogic';
+import { arrange, cutRows, DRAWN_MAX, filterItems, itemOff, type ListMore, type PickerItem, toggled } from './pickerLogic';
 import strings from './PickerPanel.strings.en.json';
 import s from './PickerPanel.module.css';
 
-export type { PickerItem } from './pickerLogic';
+export type { ListMore, PickerItem } from './pickerLogic';
 
 /** Rows above which the search box shows by itself. */
 export const SEARCH_ABOVE = 7;
@@ -67,6 +72,9 @@ export interface PickerPanelProps {
   minPicked?: number;
   /** Always show the search box, or never (false); by default above SEARCH_ABOVE rows. */
   searchable?: boolean;
+  /** Put the focus into the search box when the panel opens, so a person types at once. The caller leaves it off on a
+   *  touch screen, where the keyboard would cover the list. The terminal needs no such word: its popover starts at its first control, this box. */
+  searchFirst?: boolean;
   /** Accessible name of the search field. */
   searchLabel?: string;
   /** The sentence for an empty list. */
@@ -80,6 +88,8 @@ export interface PickerPanelProps {
   keepOrder?: boolean;
   /** Current availability of the choices. */
   status?: { error?: unknown; onRetry?: () => void; title?: string; details?: ReactNode };
+  /** `items` is only the first part of the caller's list: what is known about the rest. */
+  more?: ListMore | undefined;
   /** Multi mode: replaces the "n selected" line. */
   summary?: (count: number) => string;
   /** Enter in multi mode (a form's next step). */
@@ -210,7 +220,7 @@ const PickerRows = memo(function PickerRows({ items, picked, tabKey, blockedKey,
 /** Choose one or more rows, keeping the initial picks and keyboard order stable. */
 export const PickerPanel = memo(PickerPanelView, sameListProps) as typeof PickerPanelView;
 
-function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, summary, onConfirm, footer, isDisabled: disabledProp, maxRows, onQuery, searchTally, className }: PickerPanelProps) {
+function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, items, mode, value, onChange, minPicked = 0, searchable, searchFirst, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, more, summary, onConfirm, footer, isDisabled: disabledProp, maxRows, onQuery, searchTally, className }: PickerPanelProps) {
   const t = useStrings(strings);
   const id = useId();
   const hintId = `${id}-hint`;
@@ -246,7 +256,8 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
   const failed = Boolean(status?.error);
   // `error: true` only flags a failed read: there is no rejection to put words or Details to.
   const rejection = typeof status?.error === 'object' ? status.error : undefined;
-  const loading = items === undefined && !failed;
+  // Nothing listed while the rest is still being read is not an empty list.
+  const loading = !failed && (items === undefined || (items.length === 0 && more?.state === 'loading'));
   const total = items?.length ?? 0;
   const hasSearch = items !== undefined && (searchable ?? total > SEARCH_ABOVE);
   const filter = hasSearch ? query : '';
@@ -254,9 +265,13 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
     (rows) => arrange(rows, keepOrder ? NONE : (first ?? NONE)),
     (a, b) => a.id === b.id && a.group === b.group && a.groupLabel === b.groupLabel,
   ), [first, keepOrder]);
-  const groups = useMemo(() => items ? group(filter ? filterItems(items, filter) : items) : [], [items, filter, group]);
+  const found = useMemo(() => items ? group(filter ? filterItems(items, filter) : items) : [], [items, filter, group]);
+  const matches = found.reduce((count, g) => count + g.rows.length, 0);
+  // Without a search nothing could reach the rows left out, and a folding group's heading counts its own rows.
+  const cut = hasSearch && !collapsible?.length && matches > DRAWN_MAX;
+  const groups = useMemo(() => (cut ? cutRows(found, DRAWN_MAX) : found), [cut, found]);
   const pickedIds = useMemo(() => new Set(value), [value]);
-  const shown = groups.reduce((count, g) => count + g.rows.length, 0);
+  const shown = cut ? DRAWN_MAX : matches;
   // maxRows: the list is capped once it holds more rows than that. Its height is measured from the rows themselves
   // (the maxRows-th row's bottom plus half the next, so a row peeks and says the list goes on); until laid out (or
   // where nothing is laid out) CSS caps it at maxRows control heights.
@@ -339,6 +354,15 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
     }
     lastStops.current = stops.map((x) => x.key);
   });
+
+  // searchFirst: once, when the box is first there, and never taken from a place in the panel the person chose meanwhile.
+  const began = useRef(false);
+  useEffect(() => {
+    if (!searchFirst || !hasSearch || began.current) return;
+    began.current = true;
+    // The popover may not have its place yet: the page must not scroll to where it is now.
+    if (!root.current?.contains(document.activeElement)) searchBox.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [searchFirst, hasSearch]);
 
   const focusRow = (x: Stop | undefined) => {
     if (!x) return;
@@ -423,7 +447,8 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
 
   const count = mode === 'multi' ? (summary ? summary(value.length) : t('pp.selected', { count: value.length })) : null;
   const hint = minPicked > 0 && mode === 'multi' && (blocked || value.length < minPicked) ? t('pp.minPicked', { count: minPicked }) : null;
-  const live = [count, hasSearch && query.trim() !== '' ? (searchTally ? searchTally(shown) : t('pp.shown', { shown: shown, total })) : null].filter(Boolean).join(' · ');
+  const rest = !more || total === 0 ? null : more.state === 'loading' ? t('pp.moreLoading') : more.error ? null : t('pp.moreMissing', { total });
+  const live = [count, hasSearch && query.trim() !== '' ? (searchTally ? searchTally(shown) : t('pp.shown', { shown: shown, total })) : null, rest].filter(Boolean).join(' · ');
 
   return (
     <div ref={root} className={cx(s.panel, narrow && s.narrow, className)} data-narrow={narrow ? '' : undefined}>
@@ -464,10 +489,11 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
           {status?.details}
         </div>
       )}
-      {items !== undefined && items.length === 0 && !failed && <EmptyState size="compact" icon="search" title={emptyText ?? t('pp.empty')} />}
+      {!failed && more?.state === 'missing' && more.error ? <ErrorState size="compact" title={t('pp.moreError')} onRetry={more.onRetry} error={typeof more.error === 'object' ? more.error : undefined} /> : null}
+      {items !== undefined && items.length === 0 && !failed && !loading && <EmptyState size="compact" icon="search" title={emptyText ?? t('pp.empty')} />}
       {items !== undefined && items.length > 0 && shown === 0 && (
         <p className={s.summary}>
-          {t('pp.noMatch', { q: query.trim() })}{' '}
+          {t(!more ? 'pp.noMatch' : more.state === 'loading' ? 'pp.noMatchYet' : 'pp.noMatchPart', { q: query.trim() })}{' '}
           <TextButton onPress={() => changeQuery('')}>{t('pp.clear')}</TextButton>
         </p>
       )}
@@ -532,6 +558,7 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
           })}
         </div>
       )}
+      {cut && <p className={s.summary}>{t('pp.cut', { shown })}</p>}
       {slot}
       {footer && <MenuFooter label={t('pp.actions')} actions={footer} />}
     </div>

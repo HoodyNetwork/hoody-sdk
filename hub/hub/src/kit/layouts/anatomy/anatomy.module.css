@@ -164,6 +164,17 @@
   padding-block: 0;
 }
 
+/* data-beside="wide": two parts, each in a box of its own, that stand beside each other from 720 px of the page's width
+   and under each other below it. Beside each other their titles are one plain line; under each other the second is a
+   further part and keeps its band. */
+@container content (width >= 720px) {
+  [data-parts] [data-beside=wide] > * > .part > .partBand {
+    --part-band: none;
+
+    padding-block: 0;
+  }
+}
+
 /* A notices box with nothing in it (a held-write band while idle) is not drawn: the part after it is still the one the
    card begins with. */
 [data-parts]:not([data-flush]) > .notices:empty:first-child + .part {
@@ -280,6 +291,13 @@
   max-width: 100%;
 }
 
+/* A narrow bar of icons alone (ActionSpec compact) is one short line that keeps its place beside a title. */
+.bar[data-compact] {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--sp-1);
+}
+
 /* A bar of full-size buttons draws its ⋯ at their height and cut (the three-dot button is a small plate whatever size it
    was asked for, which left it 4 px shorter than the button beside it); a small bar (a sub-section's) keeps the small plate.
    Through the plate's own properties, so the touch floor and the focus ring stay the Button's. The attribute chain outweighs
@@ -384,6 +402,15 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* With no head band in view a table here has nothing to line up with: it takes the insets of a page's own table frame
+   (the tables' fallbacks), so its search box and first column start where every other list's do. */
+.titleHidden + .body[data-flush] {
+  --dt-toolbar-inset: initial;
+  --dt-toolbar-end: initial;
+  --dt-first-inset: initial;
+  --dt-actions-end: initial;
 }
 
 /* ItemList: plain rows, a hairline between them. */
@@ -550,6 +577,16 @@
     position: relative;
     z-index: var(--z-raised);
   }
+
+  /* The list's first and last row have no space of their own on the outer side (above), so their middle is half that space
+     away from their words: the chevron goes with the words. */
+  .items:not(.itemsNested) > &:first-child:not(:last-child) .itemCue {
+    inset-block-start: calc(50% - var(--gap-block) / 2);
+  }
+
+  .items:not(.itemsNested) > &:last-child:not(:first-child) .itemCue {
+    inset-block-start: calc(50% + var(--gap-block) / 2);
+  }
 }
 
 .itemOpen[data-hovered] {
@@ -642,6 +679,12 @@
 @media (pointer: coarse) {
   .itemOpen {
     min-height: var(--ctl-h);
+  }
+
+  /* The words of a one-line row stand in the middle of that height, and its icon with them. */
+  .item:not(.itemParent):has(> .itemMain > .itemTitleLine:only-child > .itemOpen) > .itemLead {
+    align-self: center;
+    margin-block-start: 0;
   }
 
   /* A row that only opens is the target itself (above): with a line under its title it is tall enough already, so the

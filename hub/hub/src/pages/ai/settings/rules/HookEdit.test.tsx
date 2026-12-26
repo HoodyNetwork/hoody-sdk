@@ -667,7 +667,8 @@ describe('hook conditions (call_when)', () => {
     await replace(dlg, './check2.sh');
     expect(begins()).toHaveLength(0);
     expect(writes()).toHaveLength(0);
-    expect(await screen.findByText(es['notsent.CAPABILITY_MISSING'])).toBeInTheDocument();
+    // The restart's sentence stands behind it in the same line.
+    expect(await screen.findByText(es['notsent.CAPABILITY_MISSING'], { exact: false })).toBeInTheDocument();
     expect(hooks[0]!.command).toBe('./check.sh');
   });
 });

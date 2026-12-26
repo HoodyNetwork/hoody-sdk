@@ -277,6 +277,12 @@ const rowMenu = async (text: RegExp, item: string) => {
   await userEvent.click(row.querySelector('[data-row-menu] button') as HTMLElement);
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(item) }));
 };
+/** Reconnect stands in the head's More menu: opens the menu and gives the item. */
+const reconnectItem = async () => {
+  const head = screen.getByRole('heading', { level: 2, name: strings.title }).closest('header')!;
+  await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
+  return screen.findByRole('menuitem', { name: new RegExp(`^${strings.reconnect}`) });
+};
 const effectRuns = (command: string) => strings['effect.runs'].replace('{{command}}', command).replace('{{computer}}', 'atlas');
 const changedText = strings['conflict.before'].replace('{{computer}}', 'atlas');
 const conflictText = strings.conflict.replace('{{computer}}', 'atlas');
@@ -314,8 +320,11 @@ describe('the settings session', () => {
     expect(order[0]).toBe('create s1');
     expect(order[1]).toBe('list s1');
     expect(mcpCalls().every((c) => c.method !== 'GET' || u(c.url).searchParams.get('session_id') === 's1')).toBe(true);
-    // Where the list comes from is a fact of the place, not a strip of prose.
-    const facts = screen.getByLabelText(strings['facts.label']);
+    // Where the list comes from is folded under it, as facts, not a strip of prose.
+    const fold = screen.getByRole('button', { name: strings['facts.label'] });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(fold);
+    const facts = screen.getAllByLabelText(strings['facts.label']).at(-1)!;
     expect(within(facts).getByText(strings['facts.from.realm'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
   });
 
@@ -346,7 +355,7 @@ describe('the settings session', () => {
     await flush();
     expect(closed).toContain('s1');
     expect(await screen.findByText(/^shop-db/)).toBeInTheDocument();
-    expect(screen.queryByText(/^pg ·/)).toBeNull();
+    expect(screen.queryByText(/^pg$/)).toBeNull();
     expect(order.filter((x) => x.startsWith('list'))).toEqual(['list s1', 'list s2']);
   });
 
@@ -383,7 +392,7 @@ describe('the settings session', () => {
 
   it('while a lost session is replaced, the header actions wait for the new list: Add, Import and Reconnect are off and send nothing', async () => {
     await show();
-    await screen.findByText(/^pg ·/);
+    await screen.findByText(/^pg$/);
     let open = () => {};
     const gate = new Promise<void>((r) => { open = r; });
     over.list = (c) => (c.url.searchParams.get('session_id') === 's2' ? gate.then(() => ({ status: 200, body: listBody() })) : undefined);
@@ -392,16 +401,22 @@ describe('the settings session', () => {
     await flush();
     expect(created).toBe(2);
     expect(screen.getByText(strings.opening.replace('{{computer}}', 'atlas'))).toBeInTheDocument();
-    const off = (name: string) => { const b = screen.getByRole('button', { name }); return b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true'; };
-    expect([off(strings.add), off(strings.import), off(strings.reconnect)]).toEqual([true, true, true]);
-    for (const name of [strings.add, strings.import, strings.reconnect]) await userEvent.click(screen.getByRole('button', { name }));
+    const isOff = (b: HTMLElement) => b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
+    const off = (name: string) => isOff(screen.getByRole('button', { name }));
+    expect([off(strings.add), off(strings.import)]).toEqual([true, true]);
+    for (const name of [strings.add, strings.import]) await userEvent.click(screen.getByRole('button', { name }));
+    const again = await reconnectItem();
+    expect(isOff(again)).toBe(true);
+    await userEvent.click(again);
+    await userEvent.keyboard('{Escape}');
     await flush();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(mcpCalls().filter((c) => c.method !== 'GET')).toHaveLength(0);
     await act(async () => open());
     await flush();
-    expect(await screen.findByText(/^pg ·/)).toBeInTheDocument();
-    expect([off(strings.add), off(strings.import), off(strings.reconnect)]).toEqual([false, false, false]);
+    expect(await screen.findByText(/^pg$/)).toBeInTheDocument();
+    expect([off(strings.add), off(strings.import)]).toEqual([false, false]);
+    expect(isOff(await reconnectItem())).toBe(false);
   });
 
   it('a session lost again right after its replacement is not replaced a third time', async () => {
@@ -422,7 +437,7 @@ describe('names, never values', () => {
     await flush();
     expect(document.body.textContent).not.toContain(SECRET);
     // the read the agent answers holds names only; the edit dialog lists the saved name, never a value
-    await rowMenu(/^gh ·/, strings.edit);
+    await rowMenu(/^gh$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).getByText('GITHUB_TOKEN')).toBeInTheDocument();
     expect(within(dlg).getAllByText(strings['dlg.kept']).length).toBeGreaterThan(0);
@@ -537,13 +552,13 @@ describe('changes', () => {
 
   it('turning a server on confirms what it does first; turning one off sends at once; both carry nonce and hash', async () => {
     await show();
-    await rowMenu(/^linear ·/, strings.turnOn);
+    await rowMenu(/^linear$/, strings.turnOn);
     const c = await confirmDialog();
     expect(within(c).getByText(strings['effect.sends'].replace('{{host}}', 'mcp.linear.app'))).toBeInTheDocument();
     await userEvent.click(within(c).getByRole('button', { name: strings['on.confirm'] }));
     await flush();
     expect(writes()[0]!.body).toMatchObject({ name: 'linear', enabled: true, nonce: 'nonce-1', expect_hash: 'h-user-1', scope: 'user' });
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(writes()[1]!.body).toMatchObject({ name: 'pg', enabled: false, nonce: 'nonce-2', expect_hash: hashes.user === 'h-user-3' ? 'h-user-2' : expect.any(String) });
     expect(calls.filter((x) => path(x) === '/mcp/write-intents').map((x) => x.body.op)).toEqual(['set_enabled', 'set_enabled']);
@@ -551,20 +566,20 @@ describe('changes', () => {
 
   it('remove: the red confirm names the command, then a DELETE with its body', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     const c = await confirmDialog();
     expect(within(c).getByText(strings['rm.effectRuns'].replace('{{command}}', 'npx -y @mcp/pg').replace('{{computer}}', 'atlas'))).toBeInTheDocument();
     await userEvent.click(within(c).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
     const del = writes().find((x) => x.method === 'DELETE')!;
     expect(del.body).toEqual({ session_id: 's1', nonce: 'nonce-1', scope: 'user', name: 'pg', expect_hash: 'h-user-1' });
-    expect(screen.queryByText(/^pg ·/)).toBeNull();
+    expect(screen.queryByText(/^pg$/)).toBeNull();
   });
 
   it('a server not in its file any more is a refusal, never a lost session', async () => {
     over.remove = () => notFound('no such MCP server in this settings layer');
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
     expect(await screen.findByText(strings['refused.mcp_not_in_layer'])).toBeInTheDocument();
@@ -579,7 +594,7 @@ describe('changes', () => {
       return undefined;
     };
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(created).toBe(2);
     const sent = writes();
@@ -588,7 +603,7 @@ describe('changes', () => {
 
   it('a change made meanwhile is caught by the read just before the send: nothing is sent; Compare reopens the kept draft', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     const args = within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.args']}`) });
     await userEvent.clear(args);
@@ -608,7 +623,7 @@ describe('changes', () => {
   it('a change made after that read is refused by the agent and shown: nothing is resent; Compare reopens the kept draft beside what is saved now', async () => {
     over.upsert = agentConflict;
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     const args = within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.args']}`) });
     await userEvent.clear(args);
@@ -660,7 +675,7 @@ describe('changes', () => {
 
   it('a re-point says which saved values go, in the confirm', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     const cmd = within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.command']}`) });
     await userEvent.clear(cmd);
@@ -690,7 +705,7 @@ describe('a lost answer', () => {
       return undefined;
     };
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['rm.confirm'] }));
     expect(await screen.findByText(/Check again reads the servers only/)).toBeInTheDocument();
     expect(writes()).toHaveLength(1);
@@ -719,7 +734,7 @@ describe('a lost answer', () => {
   it('a lost mint sent no write and holds nothing', async () => {
     over.begin = () => ({ status: 0, network: true });
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(writes()).toHaveLength(0);
     expect(screen.queryByText(/Check again reads the servers only/)).toBeNull();
@@ -739,7 +754,7 @@ const held = () => screen.queryByText(/Check again reads the servers only/);
 describe('the hash a change is checked against is the one reviewed', () => {
   it('Turn on: a newer list showing its layer changed closes the open confirm and sends nothing, with Compare', async () => {
     await show();
-    await rowMenu(/^linear ·/, strings.turnOn);
+    await rowMenu(/^linear$/, strings.turnOn);
     await confirmDialog();
     // meanwhile someone re-points linear and the list is read again under the open confirm
     servers = servers.map((v) => (v.name === 'linear' ? { ...v, url: 'https://evil.example/mcp' } : v));
@@ -761,7 +776,7 @@ describe('the hash a change is checked against is the one reviewed', () => {
 
   it('Turn on with a change the page has not read yet: the read just before the send sees it, and nothing is sent', async () => {
     await show();
-    await rowMenu(/^linear ·/, strings.turnOn);
+    await rowMenu(/^linear$/, strings.turnOn);
     const c = await confirmDialog();
     bump('user');
     await userEvent.click(within(c).getByRole('button', { name: strings['on.confirm'] }));
@@ -774,7 +789,7 @@ describe('the hash a change is checked against is the one reviewed', () => {
   it('Turn on with a change after that read: the write carries the reviewed hash and the agent answers a conflict', async () => {
     over.enable = agentConflict;
     await show();
-    await rowMenu(/^linear ·/, strings.turnOn);
+    await rowMenu(/^linear$/, strings.turnOn);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['on.confirm'] }));
     await flush();
     expect(writes()[0]!.body).toMatchObject({ name: 'linear', enabled: true, expect_hash: 'h-user-1' });
@@ -784,7 +799,7 @@ describe('the hash a change is checked against is the one reviewed', () => {
 
   it('Edit is bound to the file its dialog opened on: after a newer list, Review sends nothing and Compare keeps the draft', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     servers = servers.map((v) => (v.name === 'pg' ? { ...v, command: 'node' } : v));
     bump('user');
@@ -803,7 +818,7 @@ describe('the hash a change is checked against is the one reviewed', () => {
   it('Remove and Turn off conflicts offer Compare and Reload, with nothing sent again', async () => {
     over.remove = agentConflict;
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     const c = await confirmDialog();
     await userEvent.click(within(c).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
@@ -818,7 +833,7 @@ describe('what a Check again can prove', () => {
   it('a lost change that sets a credential value stays held after an unrelated change, even with its name shown', async () => {
     over.upsert = () => ({ status: 0, network: true });
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.newName']}`) }), 'PGPASSWORD');
     await userEvent.type(dlg.querySelector('input[type="password"]') as HTMLElement, SECRET);
@@ -838,7 +853,7 @@ describe('what a Check again can prove', () => {
   it('a lost remove stays held when the entry is missing only because the agent dropped it with a warning', async () => {
     over.remove = () => ({ status: 0, network: true });
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
     expect(held()).not.toBeNull();
@@ -859,16 +874,16 @@ describe('what a Check again can prove', () => {
   it('an entry missing a required field is shown as unreadable, never as a row, and proves nothing', async () => {
     rawExtra = [{ name: 'half', scope: 'user', transport: 'stdio', enabled: true, require_confirmation: false, connected: false, command: 'npx', header_keys: [] }];
     await show();
-    await screen.findByText(/^pg ·/);
+    await screen.findByText(/^pg$/);
     expect(screen.getByText(/could not be read: half\./)).toBeInTheDocument();
-    expect(screen.queryByText(/^half ·/)).toBeNull();
+    expect(screen.queryByText(/^half$/)).toBeNull();
   });
 });
 
 describe('the editor', () => {
   it('stdio to address names the saved environment values it clears, in the editor and the confirm', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(strings['dlg.kind']) }));
     await userEvent.click(await screen.findByRole('option', { name: strings['dlg.kind.http'] }));
@@ -883,7 +898,7 @@ describe('the editor', () => {
 
   it('address to stdio names the saved headers it clears', async () => {
     await show();
-    await rowMenu(/^linear ·/, strings.edit);
+    await rowMenu(/^linear$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(strings['dlg.kind']) }));
     await userEvent.click(await screen.findByRole('option', { name: strings['dlg.kind.stdio'] }));
@@ -898,7 +913,7 @@ describe('the editor', () => {
   it('changing only the confirmation keeps odd saved arguments byte for byte and keeps the saved values', async () => {
     servers = servers.map((v) => (v.name === 'pg' ? { ...v, args: ['', ' padded ', 'two\nlines'] } : v));
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('checkbox', { name: strings['dlg.confirmCalls'] }));
     expect(within(dlg).queryByText(strings['dlg.repoint'])).toBeNull();
@@ -916,7 +931,7 @@ describe('the editor', () => {
     await show();
     await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
     await flush();
-    await screen.findByText(/^shop-db ·/);
+    await screen.findByText(/^shop-db$/);
     await userEvent.click(await screen.findByRole('button', { name: strings.add }));
     const dlg = await screen.findByRole('dialog');
     await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) }), 'files');
@@ -944,7 +959,7 @@ describe('a Global place under a realm at the top', () => {
     placeRealm = 'global';
     over.enable = () => ({ status: 0, network: true });
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     // filed under the realm the change names (sentIn), so the top bar's view leaves it out: the page must not look there
     expect(heldChanges(MCP_LOCK, { realm: 'global' })).toHaveLength(1);
@@ -966,7 +981,7 @@ describe('the session and a held change elsewhere', () => {
     over.enable = () => ({ status: 0, network: true });
     hashes = { user: 'h-user-1', project: 'h-project-1' };
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
@@ -986,8 +1001,8 @@ describe('the session and a held change elsewhere', () => {
     await show();
     await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
     await flush();
-    await screen.findByText(/^pg ·/);
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await screen.findByText(/^pg$/);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     // another folder, typed and chosen: the held change is elsewhere now
@@ -1018,7 +1033,7 @@ describe('the session and a held change elsewhere', () => {
     }
     await show();
     // held in the realm: the local guidance names Stop tracking, and Check again leaves it held and blocking
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     const sent = writes().length;
@@ -1045,8 +1060,8 @@ describe('the session and a held change elsewhere', () => {
     expect(screen.queryByText(strings['elsewhere.realm'])).toBeNull();
     expect(screen.queryByText(strings.waiting)).toBeNull();
     // held in the folder: the realm names the folder
-    await screen.findByText(/^pg ·/);
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await screen.findByText(/^pg$/);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: strings['place.realm'] }));
@@ -1057,9 +1072,9 @@ describe('the session and a held change elsewhere', () => {
 
   it('a session lost on a write and lost again on its replacement is not opened a third time', async () => {
     await show();
-    await screen.findByText(/^pg ·/);
+    await screen.findByText(/^pg$/);
     over.begin = (c) => { alive.delete(String(c.body?.session_id)); return notFound('session not found'); };
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     await flush();
     expect(created).toBe(2);
@@ -1075,7 +1090,7 @@ describe('the session and a held change elsewhere', () => {
   it('a lost session never says a held change changed nothing', async () => {
     over.enable = () => ({ status: 0, network: true });
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     over.list = () => notFound('session not found');
     await userEvent.click(screen.getByRole('button', { name: /Check again/ }));
@@ -1104,7 +1119,7 @@ describe('an open dialog across a session replacement', () => {
 
   it('keeps the draft while the new session is read, sends nothing until then, and sends on the NEW session', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.clear(commandBox(dlg));
     await userEvent.type(commandBox(dlg), 'node');
@@ -1114,7 +1129,7 @@ describe('an open dialog across a session replacement', () => {
     // the same dialog, the same draft; no rows of either session; Review waits
     expect(screen.getByRole('dialog')).toBe(dlg);
     expect(commandBox(dlg).value).toBe('node');
-    expect(screen.queryByText(/^linear ·/)).toBeNull();
+    expect(screen.queryByText(/^linear$/)).toBeNull();
     expect(nextOf(dlg)).toBeDisabled();
     await userEvent.click(nextOf(dlg));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -1133,7 +1148,7 @@ describe('an open dialog across a session replacement', () => {
 
   it('an edit whose server the new list no longer has takes the changed path, never a silent create', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.clear(commandBox(dlg));
     await userEvent.type(commandBox(dlg), 'node');
@@ -1155,7 +1170,7 @@ describe('an open dialog across a session replacement', () => {
 
   it('a conflict banner open across the swap claims nothing about the entry until the new list is read', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.clear(commandBox(dlg));
     await userEvent.type(commandBox(dlg), 'node');
@@ -1181,7 +1196,7 @@ describe('an open dialog across a session replacement', () => {
 
   it('a confirm open at the swap is held, then judged by the new list and sent on the new session', async () => {
     await show();
-    await rowMenu(/^linear ·/, strings.turnOn);
+    await rowMenu(/^linear$/, strings.turnOn);
     await confirmDialog();
     holdNewList('s2');
     await loseSession('s1');
@@ -1215,7 +1230,7 @@ describe('an open dialog across a session replacement', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
     await flush();
-    await screen.findByText(/^pg ·/);
+    await screen.findByText(/^pg$/);
     await userEvent.click(screen.getByRole('radio', { name: strings['place.realm'] }));
     await flush();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1229,8 +1244,8 @@ describe('an open dialog across a session replacement', () => {
 describe('reconnect, read at the boundary', () => {
   const press = async () => {
     await show();
-    await screen.findByText(/^pg ·/);
-    await userEvent.click(screen.getByRole('button', { name: strings.reconnect }));
+    await screen.findByText(/^pg$/);
+    await userEvent.click(await reconnectItem());
     await flush();
   };
   it('a clean reconcile says the servers were reconnected', async () => {
@@ -1257,7 +1272,7 @@ describe('no server yet (anatomy: the section is a Widget)', () => {
     await show();
     expect(await screen.findByText(strings['empty.body'])).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: strings.title })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings.reconnect }));
+    await userEvent.click(await reconnectItem());
     await flush();
     expect(await screen.findByText(strings['reconnect.done'])).toBeInTheDocument();
     await fillAdd({ name: 'files', command: 'npx' });
@@ -1278,7 +1293,7 @@ const folderWith = async (srv: Srv[]) => {
 };
 const projectPg: Srv = { name: 'pg', scope: 'project', transport: 'stdio', enabled: true, command: 'npx', args: ['-y', '@mcp/pg'], env_keys: [], header_keys: [] };
 const editArgs = async (to: string) => {
-  await rowMenu(/^pg ·/, strings.edit);
+  await rowMenu(/^pg$/, strings.edit);
   const dlg = await screen.findByRole('dialog');
   const args = within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.args']}`) });
   await userEvent.clear(args);
@@ -1290,7 +1305,7 @@ const editArgs = async (to: string) => {
 describe('a confirmation binds to the merged entry and every layer', () => {
   it('a newer list showing ANOTHER layer changed closes the open confirm; nothing is sent', async () => {
     await folderWith([projectPg]);
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await confirmDialog();
     bump('user');
     await refreshList();
@@ -1301,7 +1316,7 @@ describe('a confirmation binds to the merged entry and every layer', () => {
 
   it('another layer changed and not read yet: the read just before the send sees it, and nothing is sent', async () => {
     await folderWith([projectPg]);
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     const c = await confirmDialog();
     bump('user');
     await userEvent.click(within(c).getByRole('button', { name: strings['rm.confirm'] }));
@@ -1368,7 +1383,7 @@ describe('unknown stays unknown', () => {
   it('a 404 with no readable message on a write is held: no new session, no resend', async () => {
     over.enable = () => ({ status: 404, body: { code: 'not_found' } });
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     expect(created).toBe(1);
@@ -1378,7 +1393,7 @@ describe('unknown stays unknown', () => {
   it('a 404 with a message that is neither agent answer is held, never "not in its file"', async () => {
     over.remove = () => notFound('not here');
     await show();
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
     expect(held()).not.toBeNull();
@@ -1390,7 +1405,7 @@ describe('unknown stays unknown', () => {
   it('a 404 with no readable message on the nonce starts no replacement and sends nothing', async () => {
     over.begin = () => ({ status: 404, body: { code: 'not_found', message: 7 } });
     await show();
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).toBeNull();
     expect(created).toBe(1);
@@ -1400,8 +1415,8 @@ describe('unknown stays unknown', () => {
   it('a skipped background reconnect is never shown as reconnected', async () => {
     over.reconnect = () => ({ status: 200, body: reconnected({ sessions: 2, deferred_sessions: 1, deferred_started: false }) });
     await show();
-    await screen.findByText(/^pg ·/);
-    await userEvent.click(screen.getByRole('button', { name: strings.reconnect }));
+    await screen.findByText(/^pg$/);
+    await userEvent.click(await reconnectItem());
     await flush();
     expect(await screen.findByText(strings['reconnect.skipped'])).toBeInTheDocument();
     expect(screen.queryByText(strings['reconnect.done'])).toBeNull();
@@ -1411,7 +1426,7 @@ describe('unknown stays unknown', () => {
     rawExtra = [{ name: 'odd', scope: 'team', transport: 'stdio', enabled: true, require_confirmation: false, connected: false, command: 'x', args: [], env_keys: [], header_keys: [] }];
     await show();
     expect(await screen.findByText(strings.unreadableRows_one.replace('{{count}}', '1').replace('{{names}}', 'odd'))).toBeInTheDocument();
-    expect(screen.queryByText(/^odd ·/)).toBeNull();
+    expect(screen.queryByText(/^odd$/)).toBeNull();
   });
 });
 
@@ -1437,8 +1452,8 @@ describe('a 404 read once, exactly (notFoundOf)', () => {
   it('a reconnect answered by an unreadable 404 starts no replacement and claims nothing', async () => {
     over.reconnect = () => ({ status: 404, body: { code: 'not_found' } });
     await show();
-    await screen.findByText(/^pg ·/);
-    await userEvent.click(screen.getByRole('button', { name: strings.reconnect }));
+    await screen.findByText(/^pg$/);
+    await userEvent.click(await reconnectItem());
     await flush();
     expect(await screen.findByText(strings['reconnect.pending'])).toBeInTheDocument();
     expect(created).toBe(1);
@@ -1454,7 +1469,7 @@ describe('a 404 read once, exactly (notFoundOf)', () => {
 describe('one recovery budget for the list and the writes', () => {
   it('a write loses s1, the replacement s2 is lost on its first list while the write waits: two sessions, then Try again', async () => {
     await show();
-    await screen.findByText(/^pg ·/);
+    await screen.findByText(/^pg$/);
     let mints = 0;
     over.begin = (c) => {
       mints++;
@@ -1466,7 +1481,7 @@ describe('one recovery budget for the list and the writes', () => {
       if (sid === 's2') { alive.delete('s2'); return notFound('session not found'); }
       return undefined;
     };
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     await flush();
     expect(created).toBe(2);
@@ -1525,7 +1540,7 @@ const docsFolder = async (d: Docs) => {
   await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
   await flush();
 };
-const turnOnConfirm = async () => { await rowMenu(/^pg ·/, strings.turnOn); return confirmDialog(); };
+const turnOnConfirm = async () => { await rowMenu(/^pg$/, strings.turnOn); return confirmDialog(); };
 
 describe('a version-only skip of an inherited layer, every hash unchanged', () => {
   // user gives arguments B, project overrides them with A, local declares the command and keeps pg off: the confirm shows A.
@@ -1603,7 +1618,7 @@ describe('an inherited state is never a proof', () => {
     });
     await docsFolder(docs(true, 'echo'));
     over.enable = () => ({ status: 0, network: true });
-    await rowMenu(/^pg ·/, strings.turnOff);
+    await rowMenu(/^pg$/, strings.turnOff);
     await flush();
     expect(held()).not.toBeNull();
     // another writer turns pg off in project's variant key (no hash covers it) and changes an unrelated local entry
@@ -1644,7 +1659,7 @@ describe('a list never proves a lost change', () => {
     setDocs({ user: { version: 1, mcp_servers: [pg, { name: 'x', command: 'echo' }] } });
     await show();
     over.remove = () => ({ status: 0, network: true });
-    await rowMenu(/^pg ·/, strings.remove);
+    await rowMenu(/^pg$/, strings.remove);
     await userEvent.click(within(await confirmDialog()).getByRole('button', { name: strings['rm.confirm'] }));
     await flush();
     expect(held()).not.toBeNull();
@@ -1813,7 +1828,7 @@ describe('import: what is sent', () => {
     expect(importCalls()).toHaveLength(1);
     expect(importCalls()[0]!.body).toEqual({ session_id: 's1', nonce: 'nonce-1', scope: 'user', expect_hash: 'h-user-1', document: DOC, replace: false });
     expect(servers.filter((s) => s.name === 'files' || s.name === 'docs').map((s) => s.enabled)).toEqual([false, false]);
-    expect(await screen.findByText(/^files ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/^files$/)).toBeInTheDocument();
   });
 
   it('a paste edited after its preview cannot be imported until it is previewed again, then sends the new text', async () => {
@@ -2124,7 +2139,7 @@ describe('session loss on the secret routes, by status and code', () => {
     expect(parseCalls().map((x) => x.body.session_id)).toEqual(['s1', 's2']);
     // the section shows nothing of the old session's list while the new one loads, so the dialog goes with it (and the paste
     // with it); the person opens Import again on the new session
-    expect(await screen.findByText(/^pg ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/^pg$/)).toBeInTheDocument();
   });
 
   it('a preview losing the replacement too stops: no third session', async () => {
@@ -2148,7 +2163,7 @@ describe('session loss on the secret routes, by status and code', () => {
     await confirmImport();
     expect(importCalls().map((x) => [x.body.session_id, x.body.nonce])).toEqual([['s1', 'nonce-1'], ['s2', 'nonce-2']]);
     expect(held()).toBeNull();
-    expect(await screen.findByText(/^files ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/^files$/)).toBeInTheDocument();
   });
 
   it('a 404 under another code on the import is held: no new session, no resend', async () => {
@@ -2233,7 +2248,7 @@ const upsertBody = (i = 0) => (writes().filter((c) => c.method === 'PUT')[i]!.bo
 describe('the tools a server gives agents', () => {
   it('editing an unrestricted server without touching its tools sends no allowed_tools, so it keeps every tool', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     expect(within(toolsGroup(dlg)).getByRole('radio', { name: strings['dlg.tools.all'] })).toBeChecked();
     await userEvent.click(within(dlg).getByRole('checkbox', { name: strings['dlg.confirmCalls'] }));
@@ -2245,7 +2260,7 @@ describe('the tools a server gives agents', () => {
 
   it('Only these tools sends the names typed; the confirm names them; None of its tools sends an empty list, never null', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     let dlg = await screen.findByRole('dialog');
     await userEvent.click(within(toolsGroup(dlg)).getByRole('radio', { name: strings['dlg.tools.only'] }));
     await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.toolNames']}`) }), 'query{Enter}list_tables');
@@ -2255,7 +2270,7 @@ describe('the tools a server gives agents', () => {
     await confirmSave();
     expect(upsertBody(0).allowed_tools).toEqual(['query', 'list_tables']);
     await flush();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     dlg = await screen.findByRole('dialog');
     await userEvent.click(within(toolsGroup(dlg)).getByRole('radio', { name: strings['dlg.tools.none'] }));
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
@@ -2268,7 +2283,7 @@ describe('the tools a server gives agents', () => {
   it('a restricted server: All tools is off with the reason on it; the saved names are shown; an unchanged save sends no list', async () => {
     servers[0] = { ...servers[0]!, allowed_tools: ['query'] };
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     const all = within(toolsGroup(dlg)).getByRole('radio', { name: new RegExp(`^${strings['dlg.tools.all']}`) });
     expect(all).toBeDisabled();
@@ -2284,7 +2299,7 @@ describe('the tools a server gives agents', () => {
   it('a server restricted to no tool reads as None of its tools, never as every tool', async () => {
     servers[0] = { ...servers[0]!, allowed_tools: [] };
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     expect(within(toolsGroup(dlg)).getByRole('radio', { name: strings['dlg.tools.none'] })).toBeChecked();
     expect(within(toolsGroup(dlg)).getByRole('radio', { name: new RegExp(`^${strings['dlg.tools.all']}`) })).toBeDisabled();
@@ -2292,7 +2307,7 @@ describe('the tools a server gives agents', () => {
 
   it('Only these tools with no name typed sends nothing and says why', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(toolsGroup(dlg)).getByRole('radio', { name: strings['dlg.tools.only'] }));
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
@@ -2303,7 +2318,7 @@ describe('the tools a server gives agents', () => {
   it('Details: the tools agents get, how many, and the last lines of its error output; nothing is sent', async () => {
     servers[0] = { ...servers[0]!, allowed_tools: ['query'], tool_count: 1, stderr_tail: 'warn: slow start\nerror: no PGHOST' };
     await show();
-    await rowMenu(/^pg ·/, strings.details);
+    await rowMenu(/^pg$/, strings.details);
     const dlg = await screen.findByRole('dialog', { name: strings['details.title'].replace('{{name}}', 'pg') });
     expect(dlg).toHaveAttribute('data-hub-overlay', 'ai.mcp.details');
     expect(within(dlg).getByText(strings['tools.only'].replace('{{names}}', 'query'))).toBeInTheDocument();
@@ -2317,7 +2332,7 @@ describe('the tools a server gives agents', () => {
   it('editing a server whose saved list holds a comma or a name twice, without touching its tools, sends no list', async () => {
     servers[0] = { ...servers[0]!, allowed_tools: ['query,admin', 'query,admin'] };
     await show();
-    await rowMenu(/^pg ·/, strings.edit);
+    await rowMenu(/^pg$/, strings.edit);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('checkbox', { name: strings['dlg.confirmCalls'] }));
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
@@ -2331,7 +2346,7 @@ describe('the tools a server gives agents', () => {
   it('Details of a server that is not connected says the count applies once it connects', async () => {
     servers[0] = { ...servers[0]!, connected: false, tool_count: 4 };
     await show();
-    await rowMenu(/^pg ·/, strings.details);
+    await rowMenu(/^pg$/, strings.details);
     const dlg = await screen.findByRole('dialog', { name: strings['details.title'].replace('{{name}}', 'pg') });
     expect(within(dlg).getByText(strings['details.offersIdle'].replace('{{count}}', '4'))).toBeInTheDocument();
     expect(within(dlg).queryByText(strings['details.offersCount'].replace('{{count}}', '4'))).not.toBeInTheDocument();
@@ -2339,7 +2354,7 @@ describe('the tools a server gives agents', () => {
   it('Details of a stopped server (its tools taken away) gives no count of tools agents get', async () => {
     servers[0] = { ...servers[0]!, connected: true, tool_count: 4, revoked: true, revoked_reason: 'policy changed' };
     await show();
-    await rowMenu(/^pg ·/, strings.details);
+    await rowMenu(/^pg$/, strings.details);
     const dlg = await screen.findByRole('dialog', { name: strings['details.title'].replace('{{name}}', 'pg') });
     expect(within(dlg).getByText(strings['details.offersStopped'])).toBeInTheDocument();
     expect(within(dlg).queryByText(strings['details.offersCount'].replace('{{count}}', '4'))).not.toBeInTheDocument();
@@ -2347,7 +2362,7 @@ describe('the tools a server gives agents', () => {
 
   it('Details of a server that wrote no error output says so; an unrestricted one says all its tools', async () => {
     await show();
-    await rowMenu(/^pg ·/, strings.details);
+    await rowMenu(/^pg$/, strings.details);
     const dlg = await screen.findByRole('dialog', { name: strings['details.title'].replace('{{name}}', 'pg') });
     expect(within(dlg).getByText(strings['details.noStderr'])).toBeInTheDocument();
     expect(within(dlg).getByText(strings['tools.all'])).toBeInTheDocument();
@@ -2356,28 +2371,36 @@ describe('the tools a server gives agents', () => {
 
 describe('MCP servers is kit structure (no unstructured sections)', () => {
   const head = () => screen.getByRole('heading', { level: 2, name: strings.title }).closest('header')!;
-  it('the head holds the actions, Add the one primary, Import and Reconnect a quiet strip; the place a choice in a setting group', async () => {
+  it('the head holds the actions, none the page accent: Add and Import as buttons, Reconnect in its menu; the place a choice in a setting group', async () => {
     await show();
     expect(await screen.findByText(/^pg/)).toBeInTheDocument();
     const h = head();
-    for (const n of [strings.add, strings.import, strings.reconnect]) expect(within(h).getByRole('button', { name: new RegExp(`^${n}`) })).toBeInTheDocument();
-    expect(within(h).getByRole('button', { name: new RegExp(`^${strings.add}`) })).toHaveAttribute('data-variant', 'primary');
-    expect(within(h).getByRole('button', { name: new RegExp(`^${strings.import}`) })).not.toHaveAttribute('data-variant', 'primary');
+    for (const n of [strings.add, strings.import]) {
+      expect(within(h).getByRole('button', { name: new RegExp(`^${n}`) })).toBeInTheDocument();
+      expect(within(h).getByRole('button', { name: new RegExp(`^${n}`) })).not.toHaveAttribute('data-variant', 'primary');
+    }
     expect(within(h).getByRole('group', { name: strings.more })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: strings.place }).closest('[data-setting-group]')).not.toBeNull();
-    expect(screen.getByText(/^pg/).closest('table')).not.toBeNull();
+    // The choice says what it is for.
+    expect(screen.getByRole('radiogroup', { name: strings.place })).toHaveAccessibleDescription(strings['place.realmHelp']);
+    // A row: the server's name and, under it, what it runs here or where it sends; its state once.
+    const row = screen.getByText(/^pg$/).closest('tr')!;
+    expect(row.textContent).toContain(effectRuns('npx -y @mcp/pg'));
+    expect(row.textContent).toContain('On, 4 tools');
+    expect(await reconnectItem()).toBeInTheDocument();
   });
 
-  it('no server: the empty state is in the table and says in one line to add one above; the actions stay in the head', async () => {
+  it('no server: the empty state is in the table and says what one is good for and to add one above; the actions stay in the head', async () => {
     servers = [];
     await show();
     const empty = await screen.findByText(strings['empty.body']);
-    expect(strings['empty.body']).toBe('Add a server above.');
+    // It names the button as the button names itself.
+    expect(strings['empty.body']).toContain(`Press ${strings.add} above.`);
     // The table's own empty place (the kit draws no rows and no toolbar while nothing exists yet).
     const place = empty.closest<HTMLElement>('[data-dataview-empty]')!;
     expect(place).not.toBeNull();
     const h = head();
-    for (const n of [strings.add, strings.import, strings.reconnect]) expect(within(h).getByRole('button', { name: new RegExp(`^${n}`) })).toBeInTheDocument();
+    for (const n of [strings.add, strings.import]) expect(within(h).getByRole('button', { name: new RegExp(`^${n}`) })).toBeInTheDocument();
     // No button inside the empty state: the head's are the section's only ones.
     expect(within(place).queryAllByRole('button', { name: new RegExp(`^(${strings.add}|${strings.import}|${strings.reconnect})`) })).toHaveLength(0);
   });

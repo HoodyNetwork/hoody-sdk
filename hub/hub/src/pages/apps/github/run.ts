@@ -28,6 +28,7 @@
 // hold is out and no sending save is pending.
 import * as A from '@ask/io';
 import type { AgentIO, StreamHandlers } from '@ask/io';
+import { computerState } from '@core';
 import type { ApproverHandle, ApproverManager, ApproverPhase, ApproverRef } from '@kit';
 import { INSTALLER_AGENT, INSTALLER_CAP, parseRepo, promptFor, repoLine, resultOf, type Repo, type Result } from '../github';
 
@@ -59,13 +60,13 @@ export interface Block { key: BlockKey; act: 'retry' | 'agent' | 'programs' | 'c
 export type BlockKey =
   | 'unreachable' | 'stopped' | 'starting' | 'computerFailed' | 'unsupported' | 'accessRefused' | 'signIn' | 'otherAccount' | 'identity'
   | 'realm' | 'binding' | 'noModel' | 'busy' | 'refused' | 'held' | 'storage';
-/** What a computer's status says before anything is sent: not running (stopped, paused), on its way (starting and the
- *  like), or broken; null: nothing against it (running, or a status not named here). The run's own check and the pane's
- *  before-Start notice read the same mapping. */
+/** What a computer's status says before anything is sent: not running (stopped, paused), on its way (starting or being
+ *  made, in core's words), or broken; null: nothing against it (running, or a status not named here). The run's own check and
+ *  the pane's before-Start notice read the same mapping. */
 export function computerBlock(status: unknown): Block | null {
   const st = String(status || '').toLowerCase();
   if (st === 'stopped' || st === 'paused') return { key: 'stopped', act: 'computers' };
-  if (/^(starting|restarting|pending|creating|provisioning)$/.test(st)) return { key: 'starting', act: 'retry' };
+  if (computerState(st) === 'starting') return { key: 'starting', act: 'retry' };
   if (st === 'failed' || st === 'error') return { key: 'computerFailed', act: 'computers' };
   return null;
 }
@@ -238,7 +239,7 @@ function notAdmitted(e: unknown): boolean {
   return A.isObj(e) && e.status === 409 && (e.code === 'turn_key_retired' || e.code === 'command_key_retired') && A.isObj(e.details) && e.details.admitted === 'false';
 }
 const MUT_KEYS: Readonly<Record<string, BlockKey>> = {
-  'ask.noModel': 'noModel', 'ask.busy': 'busy', 'ask.realmNeeded': 'realm', 'ask.accessRefused': 'accessRefused', 'ask.bindingFailed': 'binding', 'ask.rateLimited': 'refused',
+  'ask.noModel': 'noModel', 'ask.busy': 'busy', 'ask.busyWaits': 'busy', 'ask.realmNeeded': 'realm', 'ask.accessRefused': 'accessRefused', 'ask.bindingFailed': 'binding', 'ask.rateLimited': 'refused',
 };
 
 export class GitHubRun {

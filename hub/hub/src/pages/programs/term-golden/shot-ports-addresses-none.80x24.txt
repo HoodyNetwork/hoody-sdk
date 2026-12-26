@@ -9,10 +9,10 @@
    Port              Program          Kind          Address                   █
  ▌ 3000              node              Web          Open port 3000           ⋯█
    4100              hoody-notes       Web          Open port 4100           ⋯█
-                      Hoody Kit                                               ▀
-   5432              postgres          Other        No web address
-   8001              node              Web          Open port 8001           ⋯
-   9229              node              Local only   Only inside atlas
+                      Hoody Kit                                               █
+   5432              postgres          Other        No web address            █
+   8001              node              Web          Open port 8001           ⋯█
+   9229              node              Local only   Only inside atlas         ▀
  2 ports Hoody uses itself are not shown.
  ── Free addresses ──────────────────────────────────── [Get a free address] ─
  Short names that each open one app or script, free with your plan. HTTPS

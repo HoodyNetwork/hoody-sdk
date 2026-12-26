@@ -3,38 +3,38 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
- Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
- Board                 │                                                                                              █
- Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
- Vault                 │                                                                                              █
-                       │      Bot address ● Not working                                             [Copy address]    █
-On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
- Logs                  │        ✓ Done                    person or program                 their tool                █
- Tunnels               │                                  ✓ 1 active key                    This link's address       █
- Notes                 │                                                                    couldn't be set up.       █
- AI    Waiting for you │                                                                    Contact Hoody support     █
- VMs                   │                                                                    and we'll sort it         █
-                       │                                                                    out.                      █
-                       │                                                                    Contact support           ▀
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
+ Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop repos… [Show]   █
+ Demo                  │                                                                                              █
+ Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+                       │                                                                                              █
+On atlas ▾             │      https://chief-shop-bot.hoody.bot ● Not working                        [Copy address]    █
+ Programs              │        This link's address couldn't be set up. Contact Hoody support and we'll sort it       █
+ Schedules             │        out.                                                                                  █
+ Scripts               │        Contact support                                                                       █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+ VMs                   │    3 of 20 keys                                                                              █
+                       │      website widget ● Active Only chat 1 allowed IP Never expires Used by the shop widget ⋯  █
+                       │                                                                                              █
+                       │      ci checks ● Paused Full access Any IP Never expires                                  ⋯  █
+                       │                                                                                              █
+                       │      old demo ✗ Expired Full access Any IP Expired 21 days ago                            ⋯  █
                        │
-                       │
-                       │      Keys      ██░░░░░░░░ 3 of 20
-                       │      Visitors  On: anyone with a key can use this Bot
 Account                │
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─
- API                   │    Each key can be paused or revoked separately.
- Notifications      26 │      website widget   Active Only chat  1 allowed IP  Never expires  Used by the shop wi… ⋯
- Account               │
-                       │      ci checks   Paused Full access  Any IP  Never expires                                ⋯
- + Rent servers        │
- Guide                 │      old demo   Expired Full access  Any IP  Expired  21 days ago                         ⋯
- Support             2 │
+ Referrals             │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ Keys and tokens       │    Send the address and key separately.
+ API                   │      Chat page                                                                     [Copy] ⋯
+ Notifications      26 │      https://chief-shop-bot.hoody.bot/
+ Account               │       · Browser · Open in a browser and paste the key to chat.
                        │
-hub.example.test       │
+ + Rent servers        │      OpenAI-compatible                                                             [Copy] ⋯
+ Guide                 │      https://chief-shop-bot.hoody.bot/v1
+ Support             2 │       · OpenAI SDK · Keep /v1 in the base URL. Paste the key in the API key field.
+                       │
+hub.example.test       │      Anthropic-compatible                                                          [Copy] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

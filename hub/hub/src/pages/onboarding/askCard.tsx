@@ -1,9 +1,9 @@
-// The question card of the onboarding page: one question at a time in the load screen's question block, with kit
+// The question card of the onboarding page: one question at a time in the page's question block (Learning.tsx), with kit
 // choice controls, or, once they are all answered (or the computer runs), the folded answers with Edit: one short row
 // per question that has a stored answer or skip, so the person sees everything they told us. A single choice
 // is a radio group; several is a check group that says its limit in words. Next sends the picks and Skip a skip; both
 // show the next question at once.
-import { Button, Checkbox, CheckboxGroup, Icon, RadioGroup, Row, hubLocale, useStrings, type IconName, type LoadAsk } from '@kit';
+import { Button, Checkbox, CheckboxGroup, Icon, RadioGroup, Row, hubLocale, useStrings, type IconName } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asking } from './ask';
 import { canPick, pick, type Question } from './questions';
@@ -32,6 +32,31 @@ export interface AnswersLine {
   value: string;
   rows?: readonly AnswerRow[];
   edit: ReactNode;
+}
+
+/** A question asked while the person waits: one at a time, never in the way of the page's buttons. */
+export interface AskBlock {
+  /** The question block's accessible name ("A few questions"). */
+  label: string;
+  /** Where the person is ("Question 1 of 4"). */
+  place: string;
+  /** The question, as the block's heading. */
+  title: string;
+  /** One short line under the question (how many may be picked). */
+  hint: string | undefined;
+  /** The choices: one kit choice control (RadioGroup, CheckboxGroup), named by the heading's id and described by the
+   *  hint's (aria-labelledby, aria-describedby). */
+  children: (ids: { title: string; hint: string | undefined }) => ReactNode;
+  /** The block's buttons (Next, Skip). */
+  actions: ReactNode;
+  /** One quiet line under the buttons (what happens to the answers). */
+  note: ReactNode;
+  /** The block was opened by the person (Edit): its question takes the focus when it appears, so a keyboard user is
+   *  not left on a button that went away. */
+  focusTitle: boolean;
+  /** The focus came into the block (a keyboard user on a choice or a button): the page treats the question as in
+   *  progress, so nothing folds it away from under the focus. */
+  onFocusIn: () => void;
 }
 
 /** Picks as one short list in the Hub's language: separated in every language (a unit list joins Chinese picks with
@@ -71,17 +96,17 @@ export function answersValue(asking: Pick<Asking, 'questions' | 'saved'>, t: T):
 }
 
 /**
- * The load screen's question block for what is asked now, the folded answers, or neither.
+ * The page's question block for what is asked now, the folded answers, or neither.
  * `accent`: Next is the page's accent button; false once the page has its own (Open my computer), so there is one.
  */
-export function useAskBlock(asking: Asking & { total: number }, o: { accent: boolean }): { ask?: LoadAsk; answers?: AnswersLine } {
+export function useAskBlock(asking: Asking & { total: number }, o: { accent: boolean }): { ask?: AskBlock; answers?: AnswersLine } {
   const t = useStrings(strings);
   const { question: q } = asking;
   // The picks belong to one question (and one pass of Edit): another question starts from what it has stored.
   const [held, setHeld] = useState<{ key: string; mode: string; picked: readonly string[] }>({ key: '', mode: '', picked: [] });
   const picked = q && held.key === q.key && held.mode === asking.mode ? held.picked : asking.prefill;
   const forget = () => setHeld({ key: '', mode: '', picked: [] });
-  // Edit's own press opens the questions with the focus on the first one (the kit block takes it).
+  // Edit's own press opens the questions with the focus on the first one (the block takes it).
   const [opened, setOpened] = useState(false);
   // The person folds the questions themselves (Close, or Next / Skip on the last one) while the focus was in them: it
   // goes to Edit, never to the page's top. The fold Ready makes on its own moves no focus (the person may be reading).
@@ -147,7 +172,6 @@ export function useAskBlock(asking: Asking & { total: number }, o: { accent: boo
     ask: {
       label: t('ask.label'),
       place: t('ask.place', { n: asking.at, total: asking.total }),
-      steps: { at: asking.at, total: asking.total },
       title: word(t, q, 'title'),
       hint: q.max === 1 ? undefined : q.max < q.options.length ? picked.length ? t('ask.selected', { picked: picked.length, max: q.max }) : t('ask.upTo', { max: q.max }) : t('ask.any'),
       children: (ids) =>

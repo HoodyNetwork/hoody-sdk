@@ -5,7 +5,8 @@
 // offered and never sent; a temporary program has no such route.
 //
 // What is sent: only the fields the person changed. The daemon merges them into the stored program, so another
-// field changed elsewhere meanwhile (the sandbox, the boot switch) is never put back.
+// field changed elsewhere meanwhile (the sandbox, the boot switch) is never put back. A changed field that somebody else
+// changed too is not sent over theirs: the program is read again first (runEdit), and the drawer shows what is stored.
 //
 // Settlement (the daemon's own answers to an edit). No answer carries a machine code, so
 // the refusals are told apart by the daemon's own fixed sentences, on this program's id (sandbox/data.ts
@@ -197,9 +198,12 @@ export interface EditAttempt {
   hold?: string;
   /** Unknown: the computer answered that it saved it; only a read has not shown it yet. */
   accepted?: boolean;
-  /** Refused: the rejection. Not sent: its code. */
+  /** Refused: the rejection. Not sent: its code (core's, or this page's own check before the send: UNREADABLE,
+   *  CHANGED, BUSY). */
   error?: HubError;
   code?: string;
+  /** Not sent, CHANGED: the program as it is stored now. */
+  now?: Editable;
   checking?: boolean;
   /** A check found nothing new (shown once). */
   stuck?: boolean;
@@ -225,13 +229,28 @@ export type EditEnd = 'saved' | 'notApplied';
  * Sends one Save and files what came back under `key`. Resolves with how it ended when the edit is known to be
  * stored (the caller says so and reads the list again), undefined otherwise (the attempt stays in the store: unknown
  * with Check again, refused, or not sent; a stale send leaves nothing).
+ * `from.was`: the program as the drawer read it. The daemon has no compare-and-swap, so the program is read again
+ * before the send: when a field this send carries is no longer what the drawer showed, or a save can restart the
+ * program now and could not then, nothing is sent and the attempt says so with what is stored now (`now`). `from.waits`: another change of the program began meanwhile.
  */
-export async function runEdit(key: string, v: EditVars): Promise<EditEnd | undefined> {
+export async function runEdit(key: string, v: EditVars, from?: { was: Editable; waits: () => boolean }): Promise<EditEnd | undefined> {
   if (editBusy(editStore.get(key))) return undefined;
   const fields = fieldsOf(v.body);
   const base = { id: v.id, name: v.name, fields, mark: mark(fields, v.name, v.command), target: v.target };
   editStore.set(key, { ...base, status: 'working' });
   const mine = editStore.get(key);
+  if (from) {
+    const now = await readEditable(v.id, v.target);
+    if (editStore.get(key) !== mine) return undefined;
+    // A field that already reads as this send wants it is nobody's loss.
+    const lost = (f: 'name' | 'command') => !!now && v.body[f] !== undefined && now[f] !== from.was[f] && now[f] !== v.body[f];
+    // The drawer said the change waits for the next start, and by now a save can restart the program: said first.
+    const moved = lost('name') || lost('command') || (!!now && now.appliesNow && !from.was.appliesNow);
+    if (!now || moved || from.waits()) {
+      editStore.set(key, { ...base, status: 'notSent', code: !now ? 'UNREADABLE' : moved ? 'CHANGED' : 'BUSY', ...(now && moved ? { now } : {}) });
+      return undefined;
+    }
+  }
   const res = await sendEdit(v);
   // Only while the store still shows this send (a reset or another computer's attempt under the key is not it).
   if (editStore.get(key) !== mine) return undefined;

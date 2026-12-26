@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+ │ 1 of 2  Previous request  Next request                                    │
+ │  Chief wants to run a command  (write)                                    │
+ │                                                                           │
+ │ Shell [copy]                                                              │
+ │  npm install && npm run build                                             │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ │ ▸ Why am I asked?                                                         │
+ └───────────────────────────────────────────────────────────────────────────┘
+ ◷ Waiting for you ! 1 task needs approval · 1 working                  [Stop]
+
+ i The Bot can't work on a timer: the agent on atlas isn't   Sign the agent in
+   signed in to your Hoody account. Signing in gives
+   everything it runs a key to your whole account. hoody
+   logout on this device ends it.
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │▄
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ If you write now, the waiting step won't run. The Bot can ask again.         █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

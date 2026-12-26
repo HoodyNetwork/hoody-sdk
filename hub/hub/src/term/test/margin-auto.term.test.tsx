@@ -20,7 +20,7 @@ import cv from '../../kit/agent/ConversationView.module.css';
 import dp from '../../kit/agent/DetailsPanel.module.css';
 import dt from '../../kit/data/DataTable.module.css';
 
-beforeAll(() => installStyleTable(120));
+beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
 afterAll(() => setStyleTable(null));
 
 // The parent is a sized box (a row for the `flex: 1` footer and column, which fill a page region on the web).

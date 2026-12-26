@@ -46,6 +46,8 @@ const KEEP: Record<string, string> = {
   'pages/bots/strings.en.json chan.chat.forgetTitle': 'a Bot forgets a chat',
   'pages/bots/strings.en.json chan.chat.forgetBody': 'a Bot forgets a chat',
   'pages/bots/strings.en.json chan.chat.forgetGo': 'a Bot forgets a chat',
+  'pages/computers/parts/LoginRow.strings.en.json login.forget': 'removes the login this device keeps for a computer',
+  'pages/feed/parts/First.strings.en.json move.need.a': 'an answer to choose from in the first Feed (moving house: nothing gets forgotten)',
   'pages/files/storage/strings.en.json remove.body': 'a computer forgets storage keys',
   'pages/files/Upload.strings.en.json dismiss': 'closes an upload note',
   'pages/programs/strings.en.json op.dismiss': 'closes a failed-row note',
@@ -134,6 +136,9 @@ const TRACKING_CONTROLS: Record<string, string[]> = {
   'pages/files/Transfer.strings.en.json': ['held.stop', 'held.stopTitle', 'held.stopMoveTitle'],
   'pages/files/strings.en.json': ['held.stop', 'held.stopTitle'],
   'pages/ai/new/NewChat.strings.en.json': ['start.untrack'],
+  // A dashboard's button whose change may have gone through, and the question before it is let go.
+  'kit/tiles/Tile.strings.en.json': ['held.forget'],
+  'pages/dashboards/strings.en.json': ['ask.forget', 'ask.forget.title'],
 };
 
 /** Texts that start with "Stop tracking" but are a body or a line explaining it, not a control or title. */
@@ -157,6 +162,8 @@ const STOP_TRACKING_BODIES = new Set([
   'pages/computers/strings.en.json held.dismissBody',
   'pages/computers/parts/AccessDrawer.strings.en.json acc.held.dismissBody',
   'pages/computers/snapshots/strings.en.json held.dismissBody',
+  'pages/dashboards/strings.en.json ask.forget.body',
+  'pages/feed/strings.en.json change.stopLine',
   'pages/files/storage/strings.en.json held.dismissBody',
   'pages/keys/strings.en.json dismiss.body',
   'pages/keys/strings.en.json dismiss.bodyMint',

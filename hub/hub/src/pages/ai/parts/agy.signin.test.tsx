@@ -85,6 +85,28 @@ describe('Antigravity sign-in: the code field and Sign in again', () => {
   });
 
   beforeEach(() => { agySpent.delete(OWNED); });
+  it('Enter in the field sends the code once and the keyboard stays there; the empty field sends nothing', async () => {
+    const t = live(waiting(LINK));
+    render(<AgySignInAssist term={{ owned: OWNED, api: t.api }} command={CMD} nap={nap} held={false} onUnknown={() => undefined} />);
+    const u = userEvent.setup();
+    const field = () => screen.getByLabelText(s['agy.code']) as HTMLInputElement;
+    await waitFor(() => expect(screen.getByRole('link', { name: new RegExp(s['claude.linkOpen']) })).toHaveAttribute('href', LINK));
+    await u.click(field());
+    await u.keyboard('{Enter}');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(t.writes).toEqual([]);
+    await u.paste(CODE);
+    await u.keyboard('{Enter}{Enter}');
+    await waitFor(() => expect(screen.getByText(s['agy.codeSent'])).toBeInTheDocument());
+    expect(t.writes).toEqual([CODE, '\r']);
+    expect(field().value).toBe('');
+    expect(field()).toHaveFocus();
+    // The same run again: Enter sends no second code, as the button.
+    await u.paste(CODE);
+    await u.keyboard('{Enter}');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(t.writes).toEqual([CODE, '\r']);
+  });
   it('a remounted field keeps Send closed for the run its code went to', async () => {
     const t = live(waiting(LINK));
     const u = userEvent.setup();

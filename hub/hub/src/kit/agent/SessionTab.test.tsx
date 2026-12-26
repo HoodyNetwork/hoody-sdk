@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
 import type { Target } from '@core';
+import type { ChatModelsProps } from './ChatModels';
 import { SessionTab } from './SessionTab';
 import { forgetApprovalAttempts } from './useApproval';
 import { forgetLiveAttempts } from './useLiveSession';
@@ -42,6 +43,8 @@ const W = vi.hoisted(() => ({
   settingsReads: 0,
   catCalls: 0,
   catFail: false,
+  // Models the computer lists since the tab read its list.
+  later: [] as Array<Record<string, unknown>>,
   // Reply-length changes wait for their answer until released.
   fieldHold: false,
   fieldHeld: [] as Array<() => void>,
@@ -181,8 +184,8 @@ vi.mock('@core', async (orig) => {
           if (W.catFail) return Promise.resolve(err('failed', 'boom', 500));
           const r = ok(real.providers.catalogue({
             providers: { providers: [{ id: 'hoody-ai', display_name: 'Hoody AI', status: { state: 'ready' } }, { id: 'openai', display_name: 'OpenAI', status: { state: 'ready' } }] },
-            models: { models: MODELS },
-            ready: { models: MODELS },
+            models: { models: [...MODELS, ...W.later] },
+            ready: { models: [...MODELS, ...W.later] },
             }));
           return W.catHold ? new Promise<Settled>((resolve) => W.catHeld.push(() => void r.then(resolve))) : r;
         },
@@ -190,6 +193,17 @@ vi.mock('@core', async (orig) => {
     },
   };
 });
+
+// The rows of a new chat, down to a press on one: what they read and draw has its own tests (ChatModels.test.tsx).
+vi.mock('./ChatModels', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  ChatModels: ({ value, onPick, onConnected, isDisabled }: ChatModelsProps) => (
+    <>
+      <button type="button" disabled={isDisabled} onClick={() => onPick('openai/o10')}>{`Row, on ${value}`}</button>
+      <button type="button" disabled={isDisabled} onClick={() => onConnected('openai/o10')}>Connected here</button>
+    </>
+  ),
+}));
 
 const MODELS = [
   { spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' },
@@ -218,6 +232,7 @@ beforeEach(() => {
   W.liveIds = [];
   W.settingsReads = 0;
   W.catCalls = 0;
+  W.later = [];
   W.catFail = false;
   W.fieldHold = false;
   W.fieldHeld = [];
@@ -298,6 +313,31 @@ describe('Details → Session: live and fixed', () => {
 });
 
 describe('Details → Session: the model', () => {
+  it('a row that got ready since the tab read its list: a press reads the list again, keeps the pick and leads to Use this model', async () => {
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" modelRows agents={W.agents} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Row, on hoody-ai/hoody-free' })).toBeEnabled());
+    const reads = W.catCalls;
+    W.later = [{ spec: 'openai/o10', display_name: 'O10' }];
+    await userEvent.click(screen.getByRole('button', { name: /^Row, on/ }));
+    expect(await screen.findByRole('button', { name: S['st.modelUse'] })).toBeInTheDocument();
+    expect(W.catCalls).toBe(reads + 1);
+    expect(screen.getByRole('button', { name: 'Row, on openai/o10' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
+    await waitFor(() => expect(W.sent).toEqual(['model=openai/o10']));
+  });
+
+  it('a provider connected in the rows: its model is the pick, and the list is read again exactly once', async () => {
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" modelRows agents={W.agents} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connected here' })).toBeEnabled());
+    const reads = W.catCalls;
+    W.later = [{ spec: 'openai/o10', display_name: 'O10' }];
+    await userEvent.click(screen.getByRole('button', { name: 'Connected here' }));
+    expect(await screen.findByRole('button', { name: S['st.modelUse'] })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connected here' })).toBeEnabled());
+    expect(W.catCalls).toBe(reads + 1);
+    expect(W.sent).toEqual([]);
+  });
+
   it('a native pick changes only this chat (no default words) and sends only on Use this model; Saved after the read-back', async () => {
     await ready();
     await pickModel(/O9 Thinker/);
@@ -454,6 +494,16 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     mountClaude();
     await waitFor(() => expect(modelRadio(/Opus/)).not.toHaveAttribute('aria-disabled', 'true'));
   };
+
+  it('says that another provider\'s models need a new chat, with the button that starts one, and shows no rows of theirs', async () => {
+    claudeChat();
+    const onNewChat = vi.fn();
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" claudeCode modelRows onNewChat={onNewChat} agents={W.agents} />);
+    expect(await screen.findByText(S['st.modelOther']!)).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Gemini|ChatGPT/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(onNewChat).toHaveBeenCalledTimes(1);
+  });
 
   it('while the Claude Code models load nothing is gated and no empty picker shows; once they answer, the picker lists them', async () => {
     claudeChat();
@@ -771,7 +821,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     const onSetup = vi.fn();
     render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" claudeCode onSetup={onSetup} agents={W.agents} />);
     // A model that needs setup is not a row: the line under the list names Claude Code, and a search still finds the model.
-    await userEvent.click(await screen.findByRole('button', { name: 'Set up Claude Code' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Set up Claude' }));
     await waitFor(() => expect(onSetup).toHaveBeenCalledTimes(1));
     expect(onSetup.mock.calls[0]![0]).toMatchObject({ providerId: 'claude-code' });
     onSetup.mockClear();
@@ -789,7 +839,7 @@ describe('Details → Session: a Claude Code chat with the claudeCode flag', () 
     W.row = { ...W.row, state: 'running' };
     const onSetup = vi.fn();
     render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" claudeCode onSetup={onSetup} agents={W.agents} />);
-    const setUp = await screen.findByRole('button', { name: 'Set up Claude Code' });
+    const setUp = await screen.findByRole('button', { name: 'Set up Claude' });
     await waitFor(() => expect(setUp).toHaveAttribute('aria-disabled', 'true'));
     expect(setUp).not.toBeDisabled();
     expect(setUp).toHaveAccessibleDescription(S['st.busyModel']!);

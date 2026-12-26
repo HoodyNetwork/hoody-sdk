@@ -50,6 +50,7 @@
   "zip.title": "Unduh folder",
   "zip.lede": "Setiap folder diunduh sebagai satu file .zip langsung dari {{name}} ke browser Anda. Browser menampilkan progres unduhan.",
   "zip.notRunning": "Nyalakan komputer untuk mengunduh file.",
+  "zip.noKit": "Komputer ini dibuat tanpa Hoody Kit, jadi tidak punya program file yang diperlukan untuk mengunduh.",
   "zip.noAddress": "Program file di komputer ini belum punya alamat.",
   "zip.field": "Folder",
   "zip.fieldHelp": "Path lengkap, seperti /home/me/project.",

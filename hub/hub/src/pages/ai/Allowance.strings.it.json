@@ -1,4 +1,6 @@
 {
+  "live.title": "Stato in diretta",
+  "live.help": "Brevi frasi su cosa stanno facendo i tuoi Bot e su quanto tempo ci vuole circa. Per scegliere le parole, l'Hub può inviare al modello decisionale di Hoody il titolo di un'attività, i nomi dei suoi strumenti, i tipi di file, quantità e tempi, e mai i tuoi messaggi, il contenuto dei file, i comandi o gli indirizzi.",
   "credit.loading": "Lettura del credito AI…",
   "credit.separate": "L'AI a pagamento usa il tuo credito AI. Aggiungere fondi ricarica a parte il tuo portafoglio.",
   "empty.reading": "Ancora nessuna quota del server da mostrare.",
@@ -20,7 +22,7 @@
   "credit.button": "Aggiungi credito AI",
   "credit.why": "Il credito AI è previsto, ma non è ancora disponibile. Per avere una quota AI più alta oggi, passa a un piano server superiore.",
   "aiu.lane.chat": "Chat",
-  "aiu.lane.decisions": "Decisioni rapide",
+  "aiu.lane.decisions": "Titoli e controlli rapidi",
   "aiu.lane.search": "Ricerca sul web",
   "aiu.lane.speech": "Voce",
   "aiu.lane.transcription": "Trascrizione",

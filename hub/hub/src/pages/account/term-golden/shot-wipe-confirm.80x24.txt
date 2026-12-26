@@ -14,10 +14,10 @@
  Display n│                                                        █ │y name]
           │ What this removes                                      █ │
  Username │                                                        █ │
-          │ • Close any other Hub open for this account on this    █ │
- Email    │ device before you start.                               █ │ email]
           │ • Records of other accounts on this device stay: the   █ │
-          │ Hub keeps each account's apart.                          │
+ Email    │ Hub keeps each account's apart.                        █ │ email]
+          │ • Close any other Hub open for this account on this    █ │
+          │ device before you start.                                 │
  Member si│ ↓ PgDn                                                   │
           │                     [Cancel]  [Remove and leave the Hub] │
  Account I└──────────────────────────────────────────────────────────┘

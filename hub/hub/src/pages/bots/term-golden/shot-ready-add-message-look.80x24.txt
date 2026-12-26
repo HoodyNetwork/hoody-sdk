@@ -1,0 +1,24 @@
+ Add Site Guard                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+  ✓  Look at the computer
+  ✓  Put its programs there
+  ✓  Make the Bot
+  ✓  Check
+  ░  Tell it what to do                                              Can't tell
+
+ │ ◷ It may already have its first message
+ │   Look into the chat. If this message is not there, send it yourself.
+ │   [Add another one instead]
+
+ First message
+  Please watch my website https://shop.example.                         [copy]
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                         [Close]  Open the Bot

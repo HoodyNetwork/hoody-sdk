@@ -2,27 +2,27 @@
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Email                 │
- Domains               │ Name                                      ┃ plucky-ruby-cobra   [Suggest another name]
- Board                 │ Leave this blank to use the suggested
- Demo                  │ name.
+ Bots                  │ · Get a server to start your first computer
+ Email                 │   Take a shared plan, or rent a whole machine.
+ Domains               │    Get a server   Have an invite code?
+ Board                 │
+ Demo                  │
  Vault                 │
-                       │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
-On this computer       │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
- Programs              │                                           ( ) ██ Mint  (•) ██ Sunflower
- Schedules             │                                           Hex code
- Scripts               │                                           │ #F7DC6F                      ████
+                       │
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
  Logs                  │
- Tunnels               │ Where it runs                             i You have no server yet
- Notes                 │                                           [+ Get a new server]
+ Tunnels               │
+ Notes                 │
  AI                    │
- VMs                   │ Project                                   ! Create a project for this      [+ New project]
-                       │                                             computer.
+ VMs                   │
                        │
                        │
                        │
-                       │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -35,6 +35,6 @@ Account                │
  + Rent servers        │
  Guide                 │
  Support             2 │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Server needed                                                          [Cancel]  Get computer
- Typing · page shortcuts paused
+                       │
+hub.example.test       │
+ Page shortcuts paused

@@ -28,6 +28,8 @@
   "facts.accessValue": "Privé : vous uniquement",
   "facts.notes": "Notes",
   "facts.notesValue": "Un champ d’information pleine largeur occupe les deux colonnes sous la grille.",
+  "star.label": "Donner une étoile",
+  "star.named": "Donner une étoile, {{n}} étoiles",
   "sec.bands": "Bandeaux",
   "sec.bandsDesc": "Une phrase sur toute la page (40 px) ou tout le tableau (36 px), et une ou deux actions. Fond neutre pour l’information, teinté uniquement pour un avertissement ou un danger. Jamais de bleu.",
   "band.stale": "Données relevées à 12 h 03.",

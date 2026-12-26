@@ -6,16 +6,16 @@
  Email               3 │ │ i Renewals cost a different amount than this first payment. Check the renewal price below
  Domains               │ │   and confirm again. Nothing was charged.
  Board                 │
- Demo                  │
- Vault                 │   Your purchase                                                                First payment
-                       │   Singapore M for 30 days                                                      $39.00
-On atlas ▾             │   Singapore, SG
- Programs              │   This adds a new server. Your free server Vivid Hawk stays as it is.
- Schedules             │
- Scripts               │
- Logs                  │ Rental                                                                                  $35.00
- Tunnels               │ One-time setup fee                                                                       $4.00
- Notes                 │ Total first payment                                                                     $39.00
+ Demo                  │ Your purchase
+ Vault                 │ Singapore M for 30 days
+                       │ Singapore, SG
+On atlas ▾             │ This adds a new server. Your free server Vivid Hawk stays as it is.
+ Programs              │
+ Schedules             │ Rental                                                                                  $35.00
+ Scripts               │ One-time setup fee                                                                       $4.00
+ Logs                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │ Total first payment                                                                     $39.00
+ Notes                 │
  AI    Waiting for you │ Wallet balance                                                                          $42.50
  VMs                   │
                        │ This charges at most $39.00. If the price goes up, you are asked again.

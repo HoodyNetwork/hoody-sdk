@@ -11,7 +11,7 @@ import { usePageShortcuts } from '../../shell/pageShortcuts';
 import { PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '../../shell/pageHost';
 import { pageReady, pageView, preloadPage } from '../../shell/preload';
 import { Box, Pressable, Text, useFocusControl, useFocusedNode, useKeys } from '../prim';
-import { focusMark } from '../prim/FocusInk';
+import { ButtonFace } from '../prim/ButtonFace';
 import { sessionSlot } from '../env/session';
 import { whenTermElementId } from '../jsx/dom';
 import { diagnosticOf, diagnosticsOf, type Diagnostic } from './diagnostic';
@@ -81,7 +81,7 @@ function PageErrorView({ error, where, onRetry }: { error: unknown; where: strin
       {where.length > 0 && <Text colour="faint">{`${t('error.where')}: ${where.join(' < ')}`}</Text>}
       <Box dir="row" gap={2}>
         <Pressable onPress={onRetry} autoFocus>
-          {({ focused }) => <Text colour={focused ? 'blueInk' : 'ink'} bg={focused ? 'blue' : undefined} bold {...focusMark(focused)}>{`[ ${t('error.retryButton')} ]`}</Text>}
+          {({ focused, hovered }) => <ButtonFace label={t('error.retryButton')} kind="primary" focused={focused} hovered={hovered} />}
         </Pressable>
         <Text colour="faint">{t('error.retry')}</Text>
       </Box>

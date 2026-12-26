@@ -1,0 +1,17 @@
+{
+  "report.done": "已完成",
+  "report.failed": "失败",
+  "report.stopped": "已停止",
+  "report.showAll": "显示全部",
+  "report.showAllOne": "显示全部：{{title}}",
+  "report.showLess": "收起",
+  "report.showLessOne": "收起：{{title}}",
+  "report.open": "打开任务",
+  "report.openOne": "打开任务：{{title}}",
+  "report.newTab": "在新标签页中打开",
+  "report.newTabOne": "在新标签页中打开：{{title}}",
+  "report.copy": "复制报告",
+  "report.cut": "报告在此处被截断。",
+  "report.cutOpen": "报告在此处被截断。打开任务可阅读其余内容。",
+  "report.key": "展开或收起最新报告"
+}

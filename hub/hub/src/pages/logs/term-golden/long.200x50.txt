@@ -8,7 +8,7 @@
  Board                 │  Agent: 4 problems ! Problem                                                                                                                                               [⋯]
  Demo                  │  Browser: 3 problems ! Problem                                                                                                                                             [⋯]
  Vault                 │  Terminal: 3 problems ! Problem                                                                                                                                            [⋯]
-                       │  10 more kinds
+                       │  [10 more kinds]
 On atlas ▾             │
  Programs              │    Time     Result              From    What happened                                                                                               Visitor              Took
  Schedules             │    ── Today ──                                                                                                                                                               █

@@ -14,17 +14,17 @@
    "segment": "terminal-{index}",
    "index": {
     "min": 1,
-    "max": 65535,
+    "max": 9999,
     "default": 1,
     "selects": "instance",
-    "publicMeaning": "session number. With 24-character project and computer ids, numbers above 9999 make a host label longer than 63 characters, which the SDK refuses (HOST_LABEL_TOO_LONG)."
+    "publicMeaning": "session number, 1-9999 (4501-5000 are refused)."
    }
   },
   "display": {
    "segment": "display-{index}",
    "index": {
     "min": 1,
-    "max": 61535,
+    "max": 9999,
     "default": 1,
     "selects": "instance",
     "publicMeaning": "display number"
@@ -54,7 +54,7 @@
    "segment": "code-{index}",
    "index": {
     "min": 1,
-    "max": 58535,
+    "max": 9999,
     "default": 1,
     "selects": "instance",
     "publicMeaning": "Editor instance number, 1 or more. Each number is a separate editor instance with its own folder and state."
@@ -183,6 +183,10 @@
      "reasonCode": "credential"
     },
     "ssh_key": {
+     "class": "excluded",
+     "reasonCode": "credential"
+    },
+    "ssh_host_key": {
      "class": "excluded",
      "reasonCode": "credential"
     },
@@ -436,6 +440,14 @@
     "browser.display"
    ],
    "refused": {
+    "configure": {
+     "class": "excluded",
+     "reasonCode": "not-supported"
+    },
+    "allowedOrigins": {
+     "class": "excluded",
+     "reasonCode": "mutating"
+    },
     "display": {
      "class": "forced",
      "reasonCode": "forced",
@@ -492,13 +504,8 @@
     "sqlite.history",
     "sqlite.pragmas"
    ],
-   "refused": {
-    "sql": {
-     "class": "dead",
-     "reasonCode": "not-supported"
-    }
-   },
-   "publicDescription": "Hoody SQLite studio: browse tables, run queries and manage key-value data.",
+   "refused": {},
+   "publicDescription": "Hoody SQLite web UI: browse tables, run queries and manage key-value data.",
    "defaultView": "sqlite.overview"
   },
   "notes": {
@@ -519,6 +526,10 @@
     "notes.account"
    ],
    "refused": {
+    "theme": {
+     "class": "dead",
+     "reasonCode": "not-supported"
+    },
     "widgetId": {
      "class": "excluded",
      "reasonCode": "mutating"
@@ -1365,30 +1376,6 @@
      ],
      "publicDescription": "Sort direction. Only desc changes the order; asc is the default."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme of the page."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -1396,9 +1383,10 @@
      "class": "typed",
      "enum": [
       "light",
-      "dark"
+      "dark",
+      "system"
      ],
-     "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+     "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
     },
     "font": {
      "wire": "font",
@@ -1544,30 +1532,6 @@
      ],
      "publicDescription": "Sort direction. Only desc changes the order; asc is the default."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme of the page."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -1575,9 +1539,10 @@
      "class": "typed",
      "enum": [
       "light",
-      "dark"
+      "dark",
+      "system"
      ],
-     "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+     "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
     },
     "font": {
      "wire": "font",
@@ -1702,30 +1667,6 @@
      "encoder": "path-segments",
      "publicDescription": "Absolute path inside the computer, starting with /. Each segment is percent-encoded; the slashes between segments are kept."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme of the page."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -1733,9 +1674,10 @@
      "class": "typed",
      "enum": [
       "light",
-      "dark"
+      "dark",
+      "system"
      ],
-     "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+     "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
     },
     "font": {
      "wire": "font",
@@ -1855,30 +1797,6 @@
      "class": "typed",
      "publicDescription": "Search text. Lists the entries below the folder whose names match."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme of the page."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -1886,9 +1804,10 @@
      "class": "typed",
      "enum": [
       "light",
-      "dark"
+      "dark",
+      "system"
      ],
-     "publicDescription": "Light or dark colour scheme. Without it the page follows the system setting."
+     "publicDescription": "Colour scheme: light, dark, or system to follow the device. Without it, a page opened on its own uses the scheme saved on that page, else the device setting; an embedded page follows the device."
     },
     "font": {
      "wire": "font",
@@ -2135,7 +2054,7 @@
      "type": "string",
      "class": "typed",
      "pattern": "^/",
-     "publicDescription": "Absolute path of the folder to open. It applies when the editor instance starts; a running instance keeps the folder it was started with."
+     "publicDescription": "Absolute path of the folder to open. It applies when the editor instance starts; on a running instance the page opens this folder, and the instance keeps reporting the folder it was started with."
     },
     "locale": {
      "wire": "locale",
@@ -2196,7 +2115,7 @@
      "type": "string",
      "class": "typed",
      "pattern": "^/",
-     "publicDescription": "Absolute path of the folder to open. It applies when the editor instance starts; a running instance keeps the folder it was started with."
+     "publicDescription": "Absolute path of the folder to open. It applies when the editor instance starts; on a running instance the page opens this folder, and the instance keeps reporting the folder it was started with."
     },
     "extension": {
      "wire": "extension",
@@ -2284,6 +2203,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2314,6 +2242,69 @@
      "class": "typed",
      "publicDescription": "Table to select. On the key-value view it names the key-value table (default kv_store)."
     },
+    "tablesView": {
+     "wire": "tab",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "data",
+      "schema"
+     ],
+     "publicDescription": "Tab to open for the selected table: data (the default) or schema."
+    },
+    "search": {
+     "wire": "q",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it."
+    },
+    "where": {
+     "wire": "where",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "SQL condition for the rows shown, as in a WHERE clause: one condition, no semicolon. It runs as a read-only query."
+    },
+    "sort": {
+     "wire": "sort",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "Column to sort the rows by. A name that is not a column of the table is ignored."
+    },
+    "dir": {
+     "wire": "dir",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "publicDescription": "Sort direction with sort: asc (the default) or desc."
+    },
+    "size": {
+     "wire": "size",
+     "in": "query",
+     "type": "integer",
+     "class": "typed",
+     "enum": [
+      50,
+      100,
+      500
+     ],
+     "publicDescription": "Rows per page: 50 (the default), 100 or 500."
+    },
+    "page": {
+     "wire": "page",
+     "in": "query",
+     "type": "integer",
+     "class": "typed",
+     "min": 1,
+     "publicDescription": "Page of rows to show, from 1. A page past the end shows the last page."
+    },
     "db": {
      "wire": "db",
      "in": "query",
@@ -2339,6 +2330,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2362,6 +2362,13 @@
    "publicDescription": "Opens the SQL query editor. Nothing runs until you run a query.",
    "path": "/query",
    "params": {
+    "sql": {
+     "wire": "sql",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "SQL to place in the query editor, as plain text or base64url. A base64url value is decoded only when the decoded text starts with SELECT, WITH, VALUES, EXPLAIN, INSERT, UPDATE, DELETE, REPLACE, CREATE, DROP, ALTER, PRAGMA, BEGIN, VACUUM, ANALYZE, REINDEX, ATTACH or DETACH (any case) or with a -- or /* comment; any other value is placed as given. It is never run on its own: nothing runs until you run it."
+    },
     "db": {
      "wire": "db",
      "in": "query",
@@ -2387,6 +2394,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2417,6 +2433,60 @@
      "class": "typed",
      "publicDescription": "Table to select. On the key-value view it names the key-value table (default kv_store)."
     },
+    "key": {
+     "wire": "key",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "Key to open in the key list, with its value shown beside it."
+    },
+    "tab": {
+     "wire": "tab",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "keys",
+      "changes",
+      "time"
+     ],
+     "publicDescription": "Key-value view to open: keys (the default), changes or time (time travel)."
+    },
+    "prefix": {
+     "wire": "prefix",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "Key prefix: the key list shows only the keys that start with it."
+    },
+    "timeA": {
+     "wire": "a",
+     "in": "query",
+     "type": "integer",
+     "class": "typed",
+     "min": 1,
+     "publicDescription": "Time travel point A, in Unix seconds (default 24 hours ago). Used with tab=time."
+    },
+    "timeB": {
+     "wire": "b",
+     "in": "query",
+     "type": "integer",
+     "class": "typed",
+     "min": 1,
+     "publicDescription": "Time travel point B, in Unix seconds (default now). Used with tab=time and mode=diff."
+    },
+    "mode": {
+     "wire": "mode",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "browse",
+      "diff",
+      "rollback"
+     ],
+     "publicDescription": "Time travel mode: browse (the store at A, the default), diff (A to B) or rollback (a preview of rolling back to A; nothing changes until you confirm). Used with tab=time."
+    },
     "db": {
      "wire": "db",
      "in": "query",
@@ -2442,6 +2512,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2465,6 +2544,80 @@
    "publicDescription": "Opens the query history.",
    "path": "/history",
    "params": {
+    "entry": {
+     "wire": "entry",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^[0-9]+$",
+     "publicDescription": "Id of the history entry to show in the detail pane."
+    },
+    "search": {
+     "wire": "q",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "publicDescription": "Search text. On the table browser: the rows where any column contains it. On the history: the entries whose SQL, error or client IP contains it."
+    },
+    "status": {
+     "wire": "status",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "all",
+      "ok",
+      "fail"
+     ],
+     "publicDescription": "Show only ok or failed (fail) entries; all by default."
+    },
+    "type": {
+     "wire": "type",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "all",
+      "query",
+      "statement"
+     ],
+     "publicDescription": "Show only queries (query) or statements (statement); all by default."
+    },
+    "source": {
+     "wire": "source",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^[A-Za-z0-9_-]{1,32}$",
+     "publicDescription": "Show only entries from one source, such as sql or kv; all by default."
+    },
+    "range": {
+     "wire": "range",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "all",
+      "1h",
+      "24h",
+      "7d"
+     ],
+     "publicDescription": "Time range: 1h, 24h or 7d; all by default."
+    },
+    "show": {
+     "wire": "show",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "enum": [
+      "10",
+      "50",
+      "100",
+      "500",
+      "all"
+     ],
+     "publicDescription": "Show only the last 10, 50, 100 or 500 entries; all by default."
+    },
     "db": {
      "wire": "db",
      "in": "query",
@@ -2490,6 +2643,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2538,6 +2700,15 @@
      "type": "boolean",
      "class": "typed",
      "publicDescription": "Compact chrome for embedding: a thin navigation bar instead of the full header."
+    },
+    "embedderOrigin": {
+     "wire": "embedderOrigin",
+     "in": "query",
+     "type": "string",
+     "class": "typed",
+     "pattern": "^https?://",
+     "format": "uri",
+     "publicDescription": "Origin of the page embedding this one, such as https://app.example.com. The page then accepts colour scheme updates posted from it."
     }
    },
    "required": [],
@@ -2581,31 +2752,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -2661,31 +2807,6 @@
    "publicDescription": "Opens the form for creating a new notebook; only submitting the form creates one. Like any Notes page, the first visit may set up the default notebook and your user in it.",
    "path": "/create",
    "params": {
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -2768,31 +2889,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -2878,31 +2974,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -2996,31 +3067,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -3124,31 +3170,6 @@
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -3245,31 +3266,6 @@
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -3356,31 +3352,6 @@
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -3465,31 +3436,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -3576,31 +3522,6 @@
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -3685,31 +3606,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",
@@ -3796,31 +3692,6 @@
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
     },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
-    },
     "colorScheme": {
      "wire": "colorScheme",
      "in": "query",
@@ -3905,31 +3776,6 @@
       "hidden"
      ],
      "publicDescription": "Set to hidden to hide the notebook sidebar."
-    },
-    "theme": {
-     "wire": "theme",
-     "in": "query",
-     "type": "string",
-     "class": "typed",
-     "enum": [
-      "oc-1",
-      "hc-black",
-      "aura",
-      "ayu",
-      "carbonfox",
-      "catppuccin",
-      "dracula",
-      "gruvbox",
-      "monokai",
-      "nightowl",
-      "nord",
-      "onedarkpro",
-      "shadesofpurple",
-      "solarized",
-      "tokyonight",
-      "vesper"
-     ],
-     "publicDescription": "Colour theme id."
     },
     "colorScheme": {
      "wire": "colorScheme",

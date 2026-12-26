@@ -11,8 +11,8 @@
    ghost                   ● Needs repair                2 GB           2     █
    build                   ● Creating                       —           —     █
    cache                   ● Starting                    1 GB           1    ⋯█
-   old-api                 ● Stopping                    2 GB           2    ⋯
-   web-1                   ● Running                     2 GB           2    ⋯
+   old-api                 ● Stopping                    2 GB           2    ⋯█
+   web-1                   ● Running                     2 GB           2    ⋯█
    stuck                   ! Not answering               1 GB           1    ⋯
    db-1                    ● Paused                      4 GB           4    ⋯
    win11                   ● Stopped                     4 GB           2    ⋯

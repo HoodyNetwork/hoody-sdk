@@ -231,6 +231,7 @@
    the row's end. The term and its description lend their children to the row's grid (display: contents), so the list
    stays a description list. */
 .factRows {
+  container: facts / inline-size;
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -310,8 +311,9 @@
   min-inline-size: 0;
 }
 
-/* On a narrow group what changes the fact goes under its value, at the start. */
-@container taba (width < 420px) {
+/* On a narrow group what changes the fact goes under its value, at the start: measured on the group itself, as a card
+   that stands beside another is narrow in a wide tab too. */
+@container facts (width < 420px) {
   .factRow {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -338,6 +340,10 @@
   justify-content: flex-end;
   gap: var(--sp-1) var(--sp-2);
   min-inline-size: 0;
+}
+
+.beside {
+  flex-wrap: nowrap;
 }
 
 /* Two things that read as one (a padlock and its word): they wrap together, never apart. */

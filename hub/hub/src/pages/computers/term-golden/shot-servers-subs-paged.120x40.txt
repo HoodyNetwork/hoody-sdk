@@ -27,14 +27,14 @@ On atlas ▾             │    2 computers ›                                 
 Account                │                                                                                             ░█
  Plans & Billing       │    L Large · Singapore · 8 vCPU · 32 GB · …200b › · Paid plan                               ░█
  Referrals             │    320 GB disk                                                                              ░█
- Keys and tokens       │    0 computers ›                                                                            ░▀
- API                   │    Plan limit of 8 computers                                                                ░
- Notifications      26 │    ● Active                                                                                 ░
- Account               │    Renews Dec 10, 2026                                                                      ░
-                       │    AI USE                                                                                   ░
- + Rent servers        │    AI use wasn't read for this server.                                                      ░
- Guide                 │                                                                                             ░
- Support             2 │  1–24 of 64 ‹ ›
-                       │
+ Keys and tokens       │    0 computers ›                                                                            ░█
+ API                   │    Plan limit of 8 computers                                                                ░█
+ Notifications      26 │    ● Active                                                                                 ░█
+ Account               │    Renews Dec 10, 2026                                                                      ░█
+                       │    AI USE                                                                                   ░█
+ + Rent servers        │    AI use wasn't read for this server.                                                      ░█
+ Guide                 │                                                                                             ░█
+ Support             2 │  1–24 of 64 ‹ ›                                                                              █
+                       │                                                                                              █
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

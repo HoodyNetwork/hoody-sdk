@@ -308,7 +308,7 @@ export function knownBalance<T>(q: { data: T | undefined; error: unknown; isFetc
   return q.error || q.isFetching || expired ? undefined : q.data;
 }
 
-/** The wallet changed (a purchase completed, a credit verified, a bonus claimed): Bare metal's own balance read is
+/** The wallet changed (a purchase completed, a credit verified): Bare metal's own balance read is
  * read again too, mounted or not. Billing and Bare metal keep separate reads (cents and freshness bound here, dollar
  * strings there), so whoever changes the wallet calls Billing's walletChanged(), which calls this. */
 export function marketBalanceChanged(): void {

@@ -86,6 +86,12 @@
   padding: var(--sp-4);
 }
 
+/* A closed email, and what opens the hidden ones: small and quiet. */
+.quiet {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
 .summary.summary {
   display: flex;
   align-items: center;
@@ -93,19 +99,6 @@
   inline-size: 100%;
   min-block-size: max(var(--ctl-h), 44px);
   padding: var(--sp-2) var(--sp-4);
-  text-decoration: none;
-  font: var(--t-small);
-  color: var(--hx-muted);
-  text-align: start;
-  transition: background var(--dur-hover);
-}
-
-.summary[data-hovered] {
-  background: var(--hx-hover);
-}
-
-.summary[data-pressed] {
-  background: var(--hx-selected);
 }
 
 /* The earlier and later reveal: a quiet press centred in its row. */

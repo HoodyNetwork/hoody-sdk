@@ -862,16 +862,6 @@ describe('nothing authored is a silent zero', () => {
     expect([...explain(grid), ...gaps(grid)]).toEqual([]);
   });
 
-  it('a LoadScreen tour= is labels and data except its hero, the screen\'s display line, which counts', () => {
-    const tour = (hero: string) => `return <LoadScreen title="T" status="S" stages={[]} stagesLabel="L" itemsLabel="I" tour={{ hero: ${hero}, play: 'setup', topics: rows.map((r: any) => ({ id: r.id, icon: 'computer', title: r.name, body: t('long'), chips: [] })), tile: {}, playLabel: 'P', pauseLabel: 'Q' }} />;`;
-    // The kit stub has no LoadScreen: this test adds one (the screen draws its text in one region).
-    const load = { 'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './states/Load';`, 'kit/states/Load.tsx': 'export function LoadScreen(p: any) { return <div>{p.intro}{p.children}</div>; }' };
-    const pre = "import { LoadScreen } from '@kit';\n";
-    // The topic bodies (`body: t('long')`) are labels here (held to the card budget by the page's own test): no hit.
-    expect(explain(scan(view(tour(`t('short')`), pre), L, load))).toEqual([]);
-    expect(explain(scan(view(tour(`t('long')`), pre), L, load)).length).toBeGreaterThan(0);
-  });
-
   it('a CodeEditor\'s problems are error output (like error/errorText), never a hit or a gap, authored or data', () => {
     const authored = scan(view(`return <CodeEditor value="" problems={[{ line: 1, message: t('long') }, { line: null, message: t('long') }]} />;`), L);
     expect([...explain(authored), ...gaps(authored)]).toEqual([]);

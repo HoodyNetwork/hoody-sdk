@@ -86,6 +86,13 @@
   margin: 0;
 }
 
+/* A model's name can be longer than its narrow column: it takes a second line there, never cut. */
+.targetFacts .modelName {
+  min-width: 0;
+  text-align: start;
+  white-space: normal;
+}
+
 .recentEmpty {
   margin: 0;
   padding: var(--sp-4);

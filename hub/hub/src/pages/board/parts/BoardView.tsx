@@ -274,6 +274,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
   const [changeFor, setChangeForRaw] = useState<{ slot: string; step: PickerStep; board: string; tile: TileKind | null | undefined } | null>(null);
   const boardNow = useRef(board);
   boardNow.current = board;
+  // A form in the Change dialog was filled in: closing it asks first (as EmptySlot's picker does).
+  const [changeFilled, setChangeFilled] = useState(false);
   const setChangeFor = (v: { slot: string; step: PickerStep } | null) => setChangeForRaw(v && { ...v, board: boardNow.current.id, tile: boardNow.current.tiles[v.slot] });
   const [shellFor, setShellFor] = useState<{ slot: string; target: ShellTarget } | null>(null);
   const [restartFor, setRestartFor] = useState<ShellTarget | null>(null);
@@ -930,8 +932,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       ...(prog ? [{ id: 'session', icon: 'terminal' as const, label: t('tile.changeSession'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'session' }) } as MenuEntry] : []),
       '-',
       ...others.map((o): MenuEntry => ({ id: 'swap-' + o.slot, icon: 'arrow-right', label: t('tile.swapWith', { label: o.label }), onAction: () => swapWith(i.slot, o.slot) })),
-      { id: 'split-r', icon: 'columns' as const, label: t('tile.splitRight'), shortcut: 'S', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
-      { id: 'split-d', icon: 'board' as const, label: t('tile.splitDown'), shortcut: 'V', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
+      { id: 'split-r', icon: 'split-right' as const, label: t('tile.splitRight'), shortcut: 'S', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
+      { id: 'split-d', icon: 'split-down' as const, label: t('tile.splitDown'), shortcut: 'V', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
       { id: 'dup', icon: 'copy' as const, label: t(prog ? 'tile.duplicate' : 'tile.duplicateSame'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => duplicateTile(i.slot) },
       ...(i.tile ? [{ id: 'move', icon: 'board' as const, label: t('tile.moveTo'), shortcut: 'B', opens: true, onAction: () => openMove(i.slot) } as MenuEntry] : []),
       '-',
@@ -1099,7 +1101,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     {
       id: 'realm',
       items: [
-        { id: 'closed', icon: 'clock' as const, label: t('closed.title'), opens: true, onAction: () => setClosedOpen(true) },
+        { id: 'closed', icon: 'history' as const, label: t('closed.title'), opens: true, onAction: () => setClosedOpen(true) },
         { id: 'export', icon: 'download' as const, label: t('board.export'), onAction: exportBoard },
         { id: 'html', icon: 'file' as const, label: t('board.html'), opens: true, isDisabled: filledCount(board) === 0, disabledReason: filledCount(board) === 0 ? t('html.empty') : undefined, onAction: () => setHtmlFor(board.id) },
         { id: 'import', icon: 'upload' as const, label: t('board.import'), opens: true, isDisabled: boardsFull, disabledReason: importFull, onAction: () => fileInput.current?.click() },
@@ -1776,10 +1778,11 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       <ShellDialog target={shellFor?.target ?? null} onClose={() => setShellFor(null)} onChanged={(at) => reloadTerminal(at)} />
       <RestartDialog target={restartFor} onClose={() => setRestartFor(null)} onChanged={(at) => reloadTerminal(at)} />
       <DevToolsDialog target={devtoolsFor} onClose={() => setDevtoolsFor(null)} />
-      <Dialog overlayId="board-change-tile" isOpen={!!changeOpen} onOpenChange={(o) => { if (!o) setChangeFor(null); }} title={changeFor?.step === 'session' ? t('tile.changeSession') : t('tile.changeProgram')}>
+      <Dialog overlayId="board-change-tile" dirty={changeFilled} isOpen={!!changeOpen} onOpenChange={(o) => { if (!o) setChangeFor(null); }} title={changeFor?.step === 'session' ? t('tile.changeSession') : t('tile.changeProgram')}>
         {changeOpen && (
           <Picker
             {...pickerBase}
+            onDirty={setChangeFilled}
             start={changeTile ? pickerStart(changeOpen.slot, changeOpen.step) : { step: 'computer' }}
             // A pick that answers later (a web address opened in the computer's browser) lands only on the tile it was
             // asked for: on another Board, or once that slot holds another tile, nothing changes.

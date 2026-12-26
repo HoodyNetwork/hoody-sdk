@@ -2,7 +2,8 @@
 // boot). Preview hands over the card's NORMALIZED document; the shell resolves it with its own inputs and owns every
 // rule of a live preview (one at a time, never stored, ended by an identity change or Reset, the route kept, the
 // designer's Keep/Discard bar left on top). Keep hands over the CANONICAL document (what is saved: canonicalText of it
-// is the stored text, which readStored reads back) with its normalized form beside it.
+// is the stored text, which readStored reads back) with its normalized form beside it. Both take along what stands behind
+// the design's own data, and Keep where the design is shown.
 // Keeping is never retried: a throw before anything was sent is 'failed', a rejection is 'unknown'.
 import type { KeepDoc, KeepResult, PreviewHandle, PreviewOptions } from '@core/themeApply';
 import { canonicalText, type Normalized } from '../v3/read';
@@ -28,24 +29,35 @@ export function panelSteps(apply: DesignerApply, docsOf: (doc: unknown) => KeepD
   return {
     preview(doc: unknown, onEnded?: () => void): (() => void) | null {
       let started = false;
-      const h = apply.previewTheme(docsOf(doc).normalized, {
+      let selfEnded = false;
+      let told = false;
+      const { normalized, connections } = docsOf(doc);
+      const h = apply.previewTheme(normalized, {
+        ...(connections ? { connections } : {}),
         onEnded: (why) => {
-          // The panel's own end (Discard, Esc, close) and a keep it asked for need no callback; the rest do. An end
-          // before previewTheme returned is a preview that never started (answered null below).
-          if (started && why !== 'ended' && why !== 'kept') onEnded?.();
+          // The panel's own end (Discard, Esc, close: `selfEnded`, set before it asks) and a keep it asked for need no
+          // callback. Every other end does, 'ended' included: the seam also says 'ended' when the SHELL ends a preview
+          // (its own End preview, or a themed shell that cannot draw), and the panel must then drop its bar. An end
+          // before previewTheme returned is a preview that never started (answered null below). Once per preview.
+          if (!started || told || why === 'kept' || (why === 'ended' && selfEnded)) return;
+          told = true;
+          onEnded?.();
         },
       });
       if (!h.live) return null;
       started = true;
-      return () => h.end();
+      return () => {
+        selfEnded = true;
+        h.end();
+      };
     },
     keep(doc: unknown): Promise<KeepResult> {
       let key: string;
       let docs: KeepDoc;
       try {
-        const { canonical, normalized } = docsOf(doc);
-        docs = { canonical, normalized };
-        key = JSON.stringify([accountOf(), canonicalText(canonical)]);
+        const { canonical, normalized, place, connections } = docsOf(doc);
+        docs = { canonical, normalized, ...(place ? { place } : {}), ...(connections ? { connections } : {}) };
+        key = JSON.stringify([accountOf(), place ?? '', connections ?? null, canonicalText(canonical)]);
       } catch {
         return Promise.resolve('failed');
       }
@@ -53,20 +65,21 @@ export function panelSteps(apply: DesignerApply, docsOf: (doc: unknown) => KeepD
       // A keep of the same document for the same account still in flight: this one waits for its answer (one write).
       const running = pending.get(key);
       if (running) return running;
-      let sent: Promise<KeepResult>;
-      try {
-        sent = apply.keepTheme(docs);
-      } catch {
-        return Promise.resolve('failed');
-      }
-      const answer = Promise.resolve(sent)
-        .catch((): KeepResult => 'unknown')
-        .then((r) => {
-          pending.delete(key);
-          if (r === 'unknown') uncertain.add(key);
-          return r;
-        });
+      // Reserved before it is sent: a second keep asked for while keepTheme runs (it draws, so it can call back here)
+      // waits for this answer too.
+      let settle!: (r: KeepResult) => void;
+      const answer = new Promise<KeepResult>((resolve) => { settle = resolve; });
       pending.set(key, answer);
+      const done = (r: KeepResult): void => {
+        pending.delete(key);
+        if (r === 'unknown') uncertain.add(key);
+        settle(r);
+      };
+      try {
+        Promise.resolve(apply.keepTheme(docs)).then(done, () => done('unknown'));
+      } catch {
+        done('failed');
+      }
       return answer;
     },
   };

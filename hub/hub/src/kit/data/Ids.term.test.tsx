@@ -53,6 +53,16 @@ test('CopyField never shows a value holding an id; copy gives it whole', async (
   t.renderer.destroy();
 });
 
+test('CopyField published: a DNS value shows whole though it holds 24 hex digits; without the word, and for a web address with an id, the mask stays', async () => {
+  const v = `hoody-verify=${ID}5f2b7093`;
+  const t = await drawTest(<FocusRoot><CopyField label="Value" value={v} published /><CopyField label="Same" value={v} /><CopyField label="Address" value={`https://p-${ID}.example.org/`} published /></FocusRoot>, { width: 80, height: 9 });
+  const f = await t.settle();
+  expect(f.split(ID).length - 1, f).toBe(1);
+  expect(f).toContain(v);
+  expect(f).toContain('https://••••');
+  t.renderer.destroy();
+});
+
 test('CopyField in a narrow row stays inside it: a long web address wraps whole, the copy control stays (web min-width:0 + overflow-wrap:anywhere)', async () => {
   const v = 'https://api.example.org/auth/signup?ref=maya-builds-long';
   const w = 40;

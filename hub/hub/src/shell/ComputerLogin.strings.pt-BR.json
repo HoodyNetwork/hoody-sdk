@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} pede um nome de usuário e uma senha.",
+  "line.lapsed": "O login salvo para {{name}} não funciona mais.",
+  "line.signIn": "Entrar",
+  "line.notNow": "Agora não",
+  "form.title": "Entrar em {{name}}",
+  "form.titleUnnamed": "Entrar neste computador",
+  "form.body": "As configurações de acesso deste computador pedem um nome de usuário e uma senha. O Hub os usa para todos os programas dele.",
+  "form.again": "O login salvo não funciona mais. Digite o novo.",
+  "form.user": "Nome de usuário",
+  "form.password": "Senha",
+  "form.remember": "Lembrar neste dispositivo",
+  "form.rememberHelp": "Guardado criptografado neste navegador até você sair do Hub.",
+  "form.project": "Usar também nos outros computadores deste projeto",
+  "form.projectHelp": "Só onde um computador pedir um login.",
+  "form.ownerUnread": "O Hub não conseguiu verificar de quem é este projeto. Se falhar de novo quando você entrar, este login valerá só para este computador.",
+  "form.signIn": "Entrar",
+  "form.missing": "Digite o nome de usuário e a senha.",
+  "try.wrong": "Nome de usuário ou senha incorretos.",
+  "try.closed": "Este login está certo, mas não abre este programa.",
+  "try.busy": "Muitos logins errados. Espere 10 minutos e tente de novo.",
+  "try.unreachable": "O computador não respondeu, então o Hub não conseguiu verificar o login. Tente de novo."
+}

@@ -138,7 +138,7 @@ describe('the Claude Code setup terminal', () => {
     await wait(POLL_MS);
     expect(acp).toHaveBeenCalledTimes(2);
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTitle(/Claude Code setup terminal/)).toBeNull();
+    expect(screen.queryByTitle(/Claude setup terminal/)).toBeNull();
     await wait(POLL_MS * 5);
     expect(acp).toHaveBeenCalledTimes(2);
   });
@@ -175,7 +175,7 @@ describe('the Claude Code setup terminal', () => {
     await flush();
     view.rerender(<AiProvider value={ctxFor(B)}><ClaudeSection /></AiProvider>);
     await flush();
-    expect(screen.queryByTitle(/Claude Code setup terminal/)).toBeNull();
+    expect(screen.queryByTitle(/Claude setup terminal/)).toBeNull();
     await wait(POLL_MS * 3);
     expect(acp).not.toHaveBeenCalled();
     await u.click(screen.getByRole('button', { name: s('claude.signIn') }));
@@ -195,7 +195,7 @@ describe('the Claude Code setup terminal', () => {
     (other.m as unknown as { realm: string }).realm = '0123456789abcdef01234567';
     view.rerender(<AiProvider value={other}><ClaudeSection /></AiProvider>);
     await flush();
-    expect(screen.queryByTitle(/Claude Code setup terminal/)).toBeNull();
+    expect(screen.queryByTitle(/Claude setup terminal/)).toBeNull();
     expect(api.termDelete).toHaveBeenCalledTimes(1);
     expect(api.termDelete).toHaveBeenCalledWith({ n: made, inc: 'inc-1' });
     view.unmount();

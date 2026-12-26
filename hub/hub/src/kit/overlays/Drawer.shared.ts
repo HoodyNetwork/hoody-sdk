@@ -74,6 +74,13 @@ export function drawsSomething(x: ReactNode): boolean {
   return x !== undefined && x !== null && typeof x !== 'boolean' && x !== '';
 }
 
+/** Whether a navigation changes one of these search values (a leave guard's `params`: another tab, another item of a list). */
+export function paramsMoved(params: readonly string[] | undefined, current: unknown, next: unknown): boolean {
+  const was = current as Record<string, unknown>;
+  const now = next as Record<string, unknown>;
+  return (params ?? []).some((k) => String(was[k] ?? '') !== String(now[k] ?? ''));
+}
+
 /**
  * Blocks browser Back/Forward and leaving the page while the drawer is dirty or busy (a busy drawer
  * refuses outright: a running change is never unmounted), and asks the browser
@@ -83,6 +90,8 @@ export function drawsSomething(x: ReactNode): boolean {
  * or account switch, a 401, a finished logout), the browser is not asked: a leave-site question there would hold a tab
  * whose account is already torn down. A context end that keeps the page (a realm switch, a fallback, a
  * suspension, a logout still waiting for its work or stopped on a retry panel) keeps the question for a drawer still open.
+ * Drawer and Dialog mount it themselves (`dirty`). A page mounts it for a step inside its drawer that is not `dirty` (a list
+ * to pick from, over a form with typed text): `onBlock` lets the step go (`reset`) and goes back to the form. It needs a router.
  */
 export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, reset: () => void) => void; params?: readonly string[] }) {
   const leaving = useRef(false);
@@ -95,9 +104,7 @@ export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, r
       // write queued before it (the terminal history runs both after the token is set) passes without taking it.
       // `params`: a same-page change of one of these search values counts as leaving too (an inline form's page picking
       // another item: Drawer guardParams).
-      const was = current.search as Record<string, unknown>;
-      const now = next.search as Record<string, unknown>;
-      const moved = (paramsRef.current ?? []).some((k) => String(was[k] ?? '') !== String(now[k] ?? ''));
+      const moved = paramsMoved(paramsRef.current, current.search, next.search);
       const would = action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname || moved;
       if (!would) return false;
       return !takeAllowedNavigation();

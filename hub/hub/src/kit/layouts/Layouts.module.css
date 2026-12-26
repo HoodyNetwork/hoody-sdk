@@ -76,7 +76,7 @@
 .settingsSection,
 .settingsSummaryCard,
 .wizardSummary {
-  --card-edge: var(--hx-panel-line);
+  --card-edge: var(--card-frame, var(--hx-panel-line)); /* --card-frame: an own look without frames (theme/look/made.ts) */
 
   border: var(--bw) solid var(--card-edge);
   border-radius: var(--r-card);
@@ -121,6 +121,11 @@
   padding: calc(var(--pad-card-y) / 2) var(--pad-card);
   border-block-end: var(--bw) solid var(--card-head-line);
   background: var(--card-head);
+}
+
+/* Icons alone (ActionSpec compact, a narrow bar) leave the titles their room: one line at every width. */
+.panelHead:has(> [data-hub-action-group][data-compact]) {
+  flex-wrap: nowrap;
 }
 
 .panelTitles {
@@ -223,6 +228,9 @@
   /* The last row's corner of a table ending this body: 0 unless the body ends a card (.panel > .flush:last-child). */
   --flush-end-r: 0px;
 
+  /* That row's own line: unset, it stays; clear where the card's line follows at once (below). */
+  --flush-end-line: initial;
+
   padding: 0;
 }
 
@@ -245,6 +253,12 @@
 
 .flush > [data-dataview-empty]:not([data-fill]) > [data-empty-sm] {
   padding-block: var(--pad-card);
+}
+
+/* The one-line empty state stands in line with the head band's words, with the body's own 12 px under it as over it. */
+.flush > [data-dataview-empty]:not([data-fill]) > [data-empty-compact] {
+  padding-inline: var(--pad-card);
+  padding-block-end: var(--sp-3);
 }
 
 /* A flush body that opens with a framed table starts at the head band's rule: no empty band between a section's head
@@ -275,6 +289,12 @@
    flush body sets 0 (.flush), so a card nested in one never takes the outer card's corner. */
 .panel > .flush:last-child {
   --flush-end-r: max(0px, var(--r-card) - var(--bw));
+}
+
+/* The line under that body, the card's own or its notice's, is the last row's line too. */
+.panel > .flush:last-child,
+.panel > .flush:has(+ .panelNoticeFlush) {
+  --flush-end-line: transparent;
 }
 
 /* Panel notice: after the body, padded like it, so a note never touches a flush table's edge. */
@@ -335,9 +355,32 @@
   min-width: 0;
 }
 
-/* The page's questions (Faq): the last region of a table, detail, dashboard or wizard body. */
+/* The page's questions (Faq), one closed row: the last thing on every page. A page shorter than the window keeps them at
+   its bottom edge (the free height goes above them); on a longer one they follow the content by the same gap. Such a page
+   ends one card gap under them, not in the room a page keeps under its content. While a question of theirs is open the
+   height above them stands still (--faq-free, Faq.tsx), so the row a person pressed stays under the pointer. */
 .faq {
   min-width: 0;
+  margin-block-start: var(--faq-free, auto);
+}
+
+.page > :has(+ .faq) {
+  margin-block-end: var(--sp-6);
+}
+
+/* A page that is one form (AI's Instructions): the questions keep the form's width (Form, --form-max), as its field does. */
+.detailBody:has(> .detailGrid > .detailMain > form) ~ .faq {
+  max-inline-size: var(--form-max);
+}
+
+.page:has([data-faq-title]) {
+  flex: 1 0 auto;
+  padding-block-end: var(--sp-4);
+}
+
+/* The content area gives such a page the height that is left in it (shell/AppShell.module.css .main, by data-page-body). */
+[data-hub-content] > .page:has([data-faq-title]) {
+  min-height: 0;
 }
 
 /* The stats slot above a table (kit/data/Display StatStrip). */
@@ -363,7 +406,6 @@
 .fillFaq .tableBody {
   flex: none;
   min-height: auto;
-  margin-block-end: var(--sp-6);
 }
 
 .tabPanel {
@@ -458,9 +500,11 @@
 }
 
 /* On the ground the pane gives its sticky bars (--tabs-sticky-bg, ListDetailPage): the card beside a list, the page's grey
-   on a phone, where the pane is no card. */
+   on a phone, where the pane is no card. There it runs to the page's edges (--pane-page), as .paneBody's bands do, so none
+   shows beside it; its content stays on the page's inset. */
 .paneFooter {
-  padding-inline: var(--pane-inset);
+  margin-inline: calc(-1 * var(--pane-page, 0px));
+  padding-inline: var(--pane-page, var(--pane-inset));
   background: var(--tabs-sticky-bg, var(--hx-card));
 }
 
@@ -479,7 +523,8 @@
    Limits: every box from the main column down to the part is a flex column (a Row or a plain block in between stops the
    fill), beside a facts rail (>= 1180) the main column keeps its own height so the part keeps its least height, and a
    part must never sit under a page nested in a main column (these rules would grow that page's boxes too). */
-.paneBody:has([data-detail-fill]) {
+.paneBody:has([data-detail-fill]),
+.paneBody:has(.faq) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -616,6 +661,11 @@
   font: var(--t-body);
 }
 
+/* A section's sign in the rail; the strip (below 840) keeps the words alone. */
+.settingsNavIcon {
+  margin-inline-end: var(--sp-2);
+}
+
 .settingsBody {
   display: flex;
   flex-direction: column;
@@ -640,10 +690,25 @@
   scroll-margin-block-start: var(--sp-4);
 }
 
-/* The FAQ of a settings page: a section for the rail's jump and the scroll spy, framed by the Faq card inside it. */
+/* The FAQ of a settings page: a section for the rail's jump and the scroll spy, around the Faq card. It stands under the
+   whole grid but keeps the form column's edges, so its card lines up with the section cards above it: past the rail's
+   column, before the summary's, never wider than the form. */
 .settingsFaq {
-  min-width: 0;
+  --faq-rail: 0px;
+  --faq-aside: 0px;
+
+  inline-size: calc(100% - var(--faq-rail) - var(--faq-aside));
+  max-inline-size: var(--form-max);
+  margin-inline-start: var(--faq-rail);
   scroll-margin-block-start: var(--sp-4);
+}
+
+.withRail + .settingsFaq {
+  --faq-rail: calc(var(--section-rail-w) + var(--sp-8));
+}
+
+.withSummary + .settingsFaq {
+  --faq-aside: calc(var(--summary-w) + var(--sp-8));
 }
 
 /* A framed DataTable in a settings card runs to the card's inline edges, as a flush Panel's table does: the card is its
@@ -717,12 +782,136 @@
   box-shadow: var(--focus-ring);
 }
 
+/* A card whose title is the fold (SettingsSection.fold): the words keep the edge of the other cards' titles, the arrow
+   stands at the head's end. */
+.settingsFold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settingsFold[data-hovered] .settingsFoldName {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.settingsFold[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.settingsFoldMark {
+  flex: none;
+  color: var(--hx-muted);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.settingsFold[aria-expanded=true] .settingsFoldMark {
+  transform: rotate(180deg);
+}
+
+@media (pointer: coarse) {
+  .settingsFold {
+    min-block-size: var(--touch-min);
+  }
+}
+
+/* Forced colors drop box-shadow, so the ring is a solid outline there, as Disclosure's; on a head band it lies inside the
+   button, which reaches the card's edge. */
+@media (forced-colors: active) {
+  .settingsFold[data-focus-visible] {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: var(--bw-2);
+  }
+
+  .headBands .settingsFold[data-focus-visible] {
+    outline-offset: calc(var(--bw-2) * -1);
+  }
+}
+
+/* SettingsPage headBands: the head as a Panel's (.panelHead), edge to edge in the card, and the title in a panel title's
+   type; the questions' title too. */
+.headBands .settingsSectionHead {
+  gap: var(--sp-half);
+  margin-block-start: calc(var(--pad-card) * -1);
+  margin-inline: calc(var(--pad-card) * -1);
+  padding: calc(var(--pad-card-y) / 2) var(--pad-card);
+  border-block-end: var(--bw) solid var(--card-head-line);
+  background: var(--card-head);
+}
+
+/* The whole band presses, and its ring lies inside it: the card clips what reaches past its edge. */
+.headBands .settingsFold {
+  width: calc(100% + 2 * var(--pad-card));
+  margin: calc(var(--pad-card-y) / -2) calc(var(--pad-card) * -1);
+  padding: calc(var(--pad-card-y) / 2) var(--pad-card);
+}
+
+.headBands .settingsFold[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* Closed, the band is the whole card: no card padding above or below it (taking it off by a margin alone left 4 px, as the
+   band is lower than the two paddings). */
+.headBands .settingsClosed {
+  padding-block: 0;
+}
+
+.headBands .settingsClosed .settingsSectionHead {
+  margin-block: 0;
+  border-block-end: 0;
+}
+
+.headBands .settingsHeadRow {
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.headBands .settingsTitle {
+  font: var(--t-section);
+}
+
 .settingsSectionBody {
   --form-gap: var(--sp-4); /* published as Stack does, so the parts take it off their own step */
 
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+}
+
+/* A further group of lines in the card (SettingsSection.more): the next lines of the same list, under the hairline its
+   rows have between them, with a place of its own to land on. */
+.settingsMore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+  padding-block-start: var(--sp-4);
+  scroll-margin-block-start: var(--sp-4);
+}
+
+/* A table that opens the section starts at the band's line, as in a flush Panel: no empty strip between the two. */
+.headBands .settingsSectionHead + .settingsSectionBody:has(> [data-table-frame]:first-child, > :first-child > [data-table-frame]:first-child) {
+  margin-block-start: calc(var(--sp-4) * -1);
+}
+
+.headBands .settingsSectionHead + .settingsSectionBody > [data-table-frame]:first-child,
+.headBands .settingsSectionHead + .settingsSectionBody > :first-child > [data-table-frame]:first-child {
+  border-block-start: 0;
+}
+
+/* Groups of rows after each other are one list: the hairline their rows have between them stands between the groups too. */
+.headBands .settingsSectionBody [data-setting-group] + [data-setting-group] {
+  border-block-start: var(--bw) solid var(--hx-line);
+  padding-block-start: var(--sp-4);
 }
 
 /* Wide sections: the part from the first wide section on sits in row 2 under the form and summary columns. Browsers
@@ -778,7 +967,7 @@
 }
 
 /* Without a summary the strip spans the page's whole width (every section name shows on a wide screen); the sections,
-   the FAQ and the save bar under it keep the form's width. */
+   and the save bar under it keep the form's width. */
 .navStrip:not(.withSummary) {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -798,10 +987,6 @@
 
 .settingsWide > .settingsSection:not([data-wide]),
 .settingsWide > .saveBar {
-  max-inline-size: var(--form-max);
-}
-
-.settingsWide > .settingsFaq {
   max-inline-size: var(--form-max);
 }
 
@@ -995,6 +1180,14 @@
   overflow: auto;
 }
 
+/* A card that ends in links (its last line carries data-card-foot): on a coarse pointer the room a target has under its
+   words counts as the card's own bottom padding, not on top of it. */
+@media (pointer: coarse) {
+  .widgetBody [data-card-foot]:has(> a, > * > a) {
+    margin-block-end: calc((var(--sp-5) - var(--ctl-h)) / 2);
+  }
+}
+
 /* fit: a one-line card is as high as its line. */
 .widgetFit {
   min-height: 0;
@@ -1128,7 +1321,8 @@
 
 /* Tile (keycap tiles): a faint solid edge (the tile's own text colour at 14%), the tile fill and the tile's padding; a
    plain tile keeps the edge's room and draws no line. The page's grid places the tiles and may tighten --tile-pad-y
-   where it is narrow. */
+   where it is narrow. A stacked tile starts at its top: tiles of one height with one and two lines of words keep their
+   keycaps on one line. */
 .tile {
   display: flex;
   padding: var(--tile-pad-y, var(--sp-3)) calc(var(--sp-3) + var(--sp-half));
@@ -1138,7 +1332,7 @@
 .tileStack {
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: calc(var(--sp-2) + var(--sp-half));
 }
 
@@ -1184,7 +1378,7 @@
    never stretched to fill the page height as the wizard's block is. */
 .wizardFaqBlock {
   flex: none;
-  padding-block-start: var(--sp-8);
+  padding-block: var(--sp-6) var(--sp-4);
 }
 
 .wizardGrid.withSummary {
@@ -1588,10 +1782,16 @@ button.stripBtn:focus-visible {
   display: none;
 }
 
-/* The flow's questions close the main column, under the footer (or under the step when a step draws no footer, as
-   New realm while it creates), with the gap between whole Sections: never flush under the footer's line or the step. */
-.flowMain > .faq {
-  margin-block-start: var(--gap-between-sections);
+/* A table that ends this card has a square last row too: the footer goes on under it. */
+.wizardBody:has(+ .flowFooter) > .panel:last-child > .flush:last-child,
+.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child > .flush:last-child {
+  --flush-end-r: 0px;
+}
+
+/* The flow's questions, under the whole flow at its width. The flow's own end padding is the gap above them. */
+.flowFaq {
+  width: 100%;
+  max-width: var(--flow-block-max, 1180px);
 }
 
 /* Focus or a scroll brings a step's control into view above the stuck footer, not behind it (its height, measured). */
@@ -1635,6 +1835,10 @@ button.stripBtn:focus-visible {
     grid-template-columns: minmax(0, var(--form-max));
   }
 
+  .withSummary + .settingsFaq {
+    --faq-aside: 0px;
+  }
+
   .withRail.withSummary .settingsNav {
     grid-row: 1 / span 2;
   }
@@ -1656,10 +1860,6 @@ button.stripBtn:focus-visible {
 
   .settingsWide > .settingsSection:not([data-wide]),
   .settingsWide > .saveBar {
-    max-inline-size: none;
-  }
-
-  .settingsWide > .settingsFaq {
     max-inline-size: none;
   }
 
@@ -1700,6 +1900,13 @@ button.stripBtn:focus-visible {
     gap: var(--sp-4);
   }
 
+  .withRail + .settingsFaq,
+  .withSummary + .settingsFaq {
+    --faq-rail: 0px;
+
+    max-inline-size: none;
+  }
+
   /* The strip keeps its own look through the section-menu hooks: no rail or bar, 32 px items (the
      touch minimum on a coarse pointer) with a 2 px gap, the current one underlined in the selected-bar colour. */
   .settingsNav {
@@ -1730,6 +1937,10 @@ button.stripBtn:focus-visible {
   }
 
   .settingsNavList::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settingsNavIcon {
     display: none;
   }
 
@@ -1855,6 +2066,11 @@ button.stripBtn:focus-visible {
   .paneBody,
   .paneNotice {
     padding-inline: 0;
+  }
+
+  /* The page's area has its own tab rows above it on a phone (SettingsPage noPhoneStrip): no third row. */
+  .settingsNav.noPhoneStrip {
+    display: none;
   }
 }
 

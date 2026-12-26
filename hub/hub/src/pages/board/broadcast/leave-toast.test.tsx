@@ -41,7 +41,7 @@ async function leaveWith(outcome: 'failed' | 'pending') {
   await act(async () => { r.creates[0]!.d.resolve({ outcome: 'done', data: alias(r.b.state.name!) }); await flush(); });
   await user.keyboard('{Escape}');
   const proceed = vi.fn();
-  act(() => g!.onBlock(proceed, vi.fn()));
+  act(() => g!.onBlock!(proceed, vi.fn()));
   const ask = await screen.findByRole('alertdialog', { name: 'Stop broadcasting?' });
   await user.click(within(ask).getByRole('button', { name: 'Stop and leave' }));
   await act(async () => { r.uploads[0]!.answer({ status: 200, text: '' }); await flush(); });

@@ -130,3 +130,30 @@ describe('placementChanged while a first read is on its way', () => {
     expect(read.calls()).toBe(1);
   });
 });
+
+describe('the setup state a page read before the purchase', () => {
+  const key = ['hub', 'acct', 'realm', 0, 'setup-state'];
+
+  it('no longer on screen: forgotten, so the page opened next never says "Get a server" from it', () => {
+    queryClient.setQueryData(key, 'before the purchase');
+    queryClient.setQueryData(src('computers', 'subscriptions'), 'before the purchase');
+    placementChanged();
+    expect(queryClient.getQueryData(key)).toBeUndefined();
+    // Any other read keeps its answer and is read again when it is next shown.
+    expect(queryClient.getQueryState(src('computers', 'subscriptions'))).toMatchObject({ data: 'before the purchase', isInvalidated: true });
+  });
+
+  it('on screen: its answer stays until the new one is in', async () => {
+    const read = handRead();
+    const o = shown(key, read.fn);
+    await until(() => read.calls() === 1);
+    read.answer('before the purchase');
+    await until(() => o.getCurrentResult().data === 'before the purchase');
+    placementChanged();
+    await until(() => read.calls() === 2);
+    expect(o.getCurrentResult().data).toBe('before the purchase');
+    read.answer('after the purchase');
+    await until(() => o.getCurrentResult().data === 'after the purchase');
+    expect(o.getCurrentResult().data).toBe('after the purchase');
+  });
+});

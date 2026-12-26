@@ -1,17 +1,22 @@
 // Prices: every domain ending Hoody offers, with the first year (and the list price while a first-year discount runs),
 // every year after, renewing after expiry and restoring, and the terms allowed.
 // The header leads on to Find a domain.
-import { AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings, type DataViewOptions, type ViewFilter } from '@kit';
+import { AnatomySection, CellLines, DataTable, EmptyState, Icon, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, statusPillMetrics, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings, type DataViewOptions, type ViewFilter } from '@kit';
 import { createContext, useContext, useMemo } from 'react';
-import { useTlds } from '../data';
-import { cents, firstYearCents, lowestFirstYear, noLateRenewal, popularEndings, priceWords, renewJumps, type Tld } from '../logic';
+import { useLimits, useTlds } from '../data';
+import { cents, firstYearCents, longestOrder, lowestFirstYear, noLateRenewal, popularEndings, priceWords, renewJumps, type Tld } from '../logic';
 import strings from '../strings.en.json';
-import { Amount, Globe, ListSort, LowestPrice, NAME_METRICS, Name, POPULAR, RenewalNote } from './Collection';
+import { Amount, ListSort, LowestPrice, NAME_METRICS, Name, POPULAR, RenewalNote } from './Collection';
 import { useViews, type T } from './common';
 
 const col = createColumnHelper<Tld>();
 /** What the price list's search reads of an ending ("dev" and ".dev"): one function for every render. */
 const searchTld = (r: Tld): string[] => [r.tld, `.${r.tld}`];
+
+/** The px a pill's check needs beyond the dot its metrics count, the words drawn a little larger than measured included. */
+const CHECK_ROOM = 18;
+/** The px a long ending (".accountants") needs beyond its measured width, for the same reason: it never breaks inside. */
+const NAME_ROOM = 18;
 
 // The columns define the view's sort keys. Read its filtered comparison only when drawing the cells.
 const LowestEnding = createContext<Tld | undefined>(undefined);
@@ -38,6 +43,7 @@ export function Prices() {
   const go = useGo();
   const views = useViews('prices');
   const tlds = useTlds();
+  const perOrder = useLimits().data?.yearsPerOrder;
   const [sort] = useSearchParam('sort');
   // The WHOIS privacy column, once the catalogue says it for an ending (an older one says nothing: no column).
   const privacyKnown = (tlds.data ?? []).some((r) => r.whoisPrivacy !== null);
@@ -46,7 +52,7 @@ export function Prices() {
     () => [
       // Measured in the name's own type, with room for the lowest-price tag on any row (a filter can move it), so
       // ".studio" never breaks and the tag is never cut.
-      col.accessor((r) => `.${r.tld}`, { id: 'tld', header: t('col.ending'), meta: { pinned: true, size: 'fit', fitText: (r: Tld) => `.${r.tld}`, fitMetrics: NAME_METRICS, fitTag: () => t('price.lowest'), minWidth: 72, maxWidth: 116, wraps: true, listWraps: true }, cell: (c) => <Ending offer={c.row.original} /> }),
+      col.accessor((r) => `.${r.tld}`, { id: 'tld', header: t('col.ending'), meta: { pinned: true, size: 'fit', fitText: (r: Tld) => `.${r.tld}`, fitMetrics: NAME_METRICS, fitPad: NAME_ROOM, fitTag: () => t('price.lowest'), minWidth: 72, maxWidth: 116, wraps: true, listWraps: true }, cell: (c) => <Ending offer={c.row.original} /> }),
       col.accessor(firstYearCents, {
         id: 'first',
         header: t('prices.register'),
@@ -76,7 +82,8 @@ export function Prices() {
       }),
       ...(privacyKnown
         ? [col.accessor((r) => (r.whoisPrivacy === true ? 1 : 0), {
-            id: 'privacy', header: t('col.privacy'), meta: { minWidth: 160, grow: 1, priority: 2, list: 'status' as const },
+            // As wide as its words in every language, with the check before them: never cut.
+            id: 'privacy', header: t('col.privacy'), meta: { size: 'fit' as const, minWidth: 160, priority: 2, list: 'status' as const, fitMetrics: statusPillMetrics(true), fitPad: CHECK_ROOM, fitText: (r: Tld) => (r.whoisPrivacy === true ? t('price.privacyIncluded') : '') },
             cell: (c) => (c.row.original.whoisPrivacy === true ? <StatusPill plain icon="check" tone="ok">{t('price.privacyIncluded')}</StatusPill> : ''),
           })]
         : []),
@@ -84,23 +91,27 @@ export function Prices() {
       // both "Not offered" (never "not available yet").
       col.accessor((r) => r.postExpiryCents ?? null, { id: 'late', header: t('col.lateRenew'), meta: { minWidth: 150, grow: 1, priority: 3, align: 'end', listLabel: t('price.lateLabel'), listWraps: true, tip: t('price.lateTip') }, cell: (c) => <RowNote>{noLateRenewal(c.row.original) ? t('price.notOffered') : cents(c.row.original.postExpiryCents) ?? t('notYet')}</RowNote> }),
       col.accessor((r) => r.restoreCents ?? null, { id: 'restore', header: t('col.restore'), meta: { minWidth: 120, grow: 1, priority: 4, align: 'end', listLabel: true, listWraps: true, tip: t('price.restoreTip') }, cell: (c) => <RowNote>{cents(c.row.original.restoreCents) ?? t('price.notOffered')}</RowNote> }),
-      col.accessor((r) => (r.minYears !== null && r.maxYears !== null ? r.maxYears : null), {
+      // What one order takes, as checkout offers it (an ending's own 10 years would promise more than can be bought).
+      col.accessor((r) => (r.minYears !== null ? longestOrder(r, perOrder) : null), {
         id: 'years',
         header: t('col.years'),
-        meta: { minWidth: 110, grow: 1, priority: 3, list: 'tail', listWraps: true },
+        meta: { minWidth: 124, grow: 1, priority: 3, wraps: true, list: 'tail', listWraps: true },
         cell: (c) => {
           const r = c.row.original;
           if (r.minYears === null) return t('notYet');
-          if (r.maxYears === null) return t('find.minimum', { count: r.minYears });
+          const max = longestOrder(r, perOrder);
+          if (max === null) return t('find.minimum', { count: r.minYears });
           // While a first-year discount runs, only the shortest term is sold (checkout and the API take no more).
-          return r.minYears === r.maxYears || r.discount ? t('quote.years', { count: r.minYears }) : t('price.years', { min: r.minYears, max: r.maxYears });
+          return r.minYears === max || r.discount ? t('quote.years', { count: r.minYears }) : t('price.years', { min: r.minYears, max });
         },
       }),
-      // Two rows keep the everyday prices together, with recovery fees and their explanations underneath.
+      // The everyday prices on one line, the recovery fees quiet under them; what those two fees are is said once, under the list.
       col.display({
         id: 'costs', meta: { table: false, list: 'meta', listWraps: true },
         cell: ({ row: { original: r } }) => {
           const p = priceWords(r);
+          const late = `${t('price.lateLabel')} ${noLateRenewal(r) ? t('price.notOffered') : cents(r.postExpiryCents) ?? t('notYet')}`;
+          const fees = `${late} · ${t('col.restore')} ${cents(r.restoreCents) ?? t('price.notOffered')}`;
           return (
             <CellLines>
               <Row gap={4} wrap>
@@ -113,22 +124,13 @@ export function Prices() {
                 </Row>
               </Row>
               {p.list && p.discountEnds ? <RowNote>{t('prices.off', { price: p.list, date: formatDate(p.discountEnds) })}</RowNote> : null}
-              <Row gap={4} wrap>
-                <Row gap={1}>
-                  <RowNote>{t('price.lateLabel')} {noLateRenewal(r) ? t('price.notOffered') : cents(r.postExpiryCents) ?? t('notYet')}</RowNote>
-                  <InfoTip subject={t('price.lateLabel')} text={t('price.lateTip')} />
-                </Row>
-                <Row gap={1}>
-                  <RowNote>{t('col.restore')} {cents(r.restoreCents) ?? t('price.notOffered')}</RowNote>
-                  <InfoTip subject={t('col.restore')} text={t('price.restoreTip')} />
-                </Row>
-              </Row>
+              <RowNote>{fees}</RowNote>
             </CellLines>
           );
         },
       }),
     ],
-    [t, privacyKnown],
+    [t, privacyKnown, perOrder],
   );
   // The popular endings, as Find a domain shows them: the catalogue's ranked endings, else the page's own list.
   const popular = useMemo(() => new Set(popularEndings(tlds.data, POPULAR)), [tlds.data]);
@@ -157,9 +159,9 @@ export function Prices() {
   });
   const lowest = lowestFirstYear(view.matchedRows, (r) => r);
   return (
-    <TablePage header={{ title: t('prices.title'), appearance: 'display', leading: <Globe large />, subtitle: t('prices.subtitle'), primary: { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') } }} views={views}>
+    <TablePage header={{ title: t('prices.title'), appearance: 'display', leading: <Icon name="page-domains" />, subtitle: t('prices.subtitle'), primary: { label: t('find.go'), icon: 'search', onPress: () => go('/domains/new') } }} views={views}>
       <LowestEnding.Provider value={lowest}>
-        <AnatomySection id="domains-prices" headless title={t('prices.listTitle')} note={t('prices.note')} state={{ kind: 'ready' }} flush>
+        <AnatomySection id="domains-prices" headless title={t('prices.listTitle')} note={compact ? `${t('prices.note')} ${t('prices.lateNote')}` : t('prices.note')} state={{ kind: 'ready' }} flush>
           <DataTable
             label={t('prices.listTitle')}
             columns={columns}

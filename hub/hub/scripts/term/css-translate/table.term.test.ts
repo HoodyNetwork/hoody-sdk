@@ -58,3 +58,19 @@ describe('the command re-exports the library', () => {
     expect(library.listModules().length).toBeGreaterThan(50);
   });
 });
+
+describe('the stylesheets that are left out of the tables', () => {
+  for (const css of library.WEB_ONLY) {
+    test(`${css}: only the web's component reads it, and the terminal has a twin of that which reads no stylesheet`, () => {
+      const at = (f: string): string => path.join(library.HUB_SRC, f);
+      expect(fs.existsSync(at(css))).toBe(true);
+      expect(library.listModules()).not.toContain(css);
+      const component = css.replace(/\.module\.css$/, '');
+      expect(fs.readFileSync(at(`${component}.term.tsx`), 'utf8')).not.toContain('.module.css');
+      const name = path.basename(css);
+      const readers = [...new Bun.Glob('**/*.{ts,tsx,css}').scanSync(library.HUB_SRC)]
+        .filter((f) => !/\.(test|spec)\.tsx?$/.test(f) && new RegExp(`(from|import|composes:[^;]*from)\\s*\\(?['"][^'"]*/${name.replaceAll('.', '\\.')}['"]`).test(fs.readFileSync(at(f), 'utf8')));
+      expect(readers).toEqual([`${component}.tsx`]);
+    });
+  }
+});

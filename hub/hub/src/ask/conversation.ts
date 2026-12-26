@@ -86,10 +86,10 @@ function rewriteObserved(pending: Rewrite, next: Transcript): boolean {
  *  frame. Never the outcome or a response's counts. */
 function lateText(r: L.AskState): Partial<L.AskState> {
   const { runs, segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
-    replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
+    replayedTo, unsureTo, unsureHard, hole, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
     inc, retired, epoch } = r;
   return { runs, segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
-    replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
+    replayedTo, unsureTo, unsureHard, hole, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
     inc, retired, epoch };
 }
 
@@ -300,6 +300,11 @@ export class ConversationStore {
     this.watermark = null;
   }
   envelope(raw: unknown): unknown {
+    // The agent's word that output is missing names no turn when the page had only just joined: it is about the one that runs here.
+    if (L.isObj(raw) && L.isObj(raw.event) && raw.event.type === 'event.replay_gap' && !raw.turn_id) {
+      const t = C.current(this.view), id = this.segment ?? (C.running(t) ? t?.s.turnId : null);
+      return id ? { ...raw, turn_id: id } : raw;
+    }
     if (!this.segment || !L.isObj(raw) || !L.isObj(raw.event) || raw.turn_id ||
         (raw.incarnation && raw.incarnation !== this.incarnation) || Number(raw.seq) <= this.sequence ||
         !/^event\.(stream_chunk|stream_done|tool_call|tool_result|agent_done|confirm_request|user_question|workflow_(start|step_start|step_done|complete))$/.test(String(raw.event.type))) return raw;
@@ -646,7 +651,7 @@ export class ConversationStore {
               this.put({ ...t, s: { ...t.s, segs, fixes, seq, reviewSeg, ...(done ? { review, reviewSince } : {}) } }, t);
               return true;
             }
-            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed',
+            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed', 'replay_gap',
               'workflow_start', 'workflow_step_start', 'workflow_step_done', 'workflow_complete'].includes(a.name)) return false;
             // The text and its boundaries (rejection, acceptance, carried copies, a cancel's check), with one rule for every late frame;
             // never the turn's outcome or a response's counts (the receipt has them). An error frame also brings its payment failure on

@@ -15,7 +15,7 @@
 // Approvals are ApprovalSection's, on a third hook under the same lock: while it
 // sends, reads or holds an unsettled change the others wait, and it waits for them.
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { agent, type Target } from '@core';
+import { agent, plan, type Target } from '@core';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { Facts } from '../data/Display';
@@ -35,6 +35,8 @@ import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
 import { SpeedBars } from '../widgets/SpeedBars';
 import { ApprovalSection } from './ApprovalSection';
+import { ChatModels, ROW_PROVIDERS } from './ChatModels';
+import newChatWords from './states/AgentStates.strings.en.json';
 import type { Action, Capability } from './capability';
 import { useAgentSettings, type FieldState } from './useAgentSettings';
 import { useApproval, type ApprovalData } from './useApproval';
@@ -66,6 +68,11 @@ export interface SessionTabProps {
   onProviders?: () => void;
   /** Without onSetup: the chat's computer, whose providers are set up elsewhere than this page reaches (kit ModelPicker). */
   setupElsewhere?: string;
+  /** The rows of a new chat stand above the model list (ChatModels): Claude, Gemini and ChatGPT in sight, each connected right there on
+   *  the chat's computer. The tab then reads that computer's models a second time, for them. Absent: the list alone. */
+  modelRows?: boolean;
+  /** Opens a new chat: a chat on Claude's or Google's own program cannot move to another provider's models. */
+  onNewChat?: () => void;
   /**
    * The agents this chat may switch to, from the caller's own listAgents read of the chat's realm (core agent
    * agentNamesOf). null: that read failed; absent: not offered, so the agent shows but cannot be changed here.
@@ -112,6 +119,11 @@ function HeldGroup({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
+/** A quiet line under the model field. One element for both of its lines, so the tab gains no raw site. */
+function ModelLine({ children }: { children: ReactNode }) {
+  return <p className={s.help}>{children}</p>;
+}
+
 function fieldOutcome(t: T, f: FieldState, check: Check, other: boolean, stop: Stop) {
   if (!f || f.kind === 'running') return null;
   return <Outcome outcome={{ kind: f.kind, code: f.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(f.kind === 'pending' && stop ? { onStop: stop } : {})} />;
@@ -138,6 +150,7 @@ function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'],
 /** Edit the settings specific to the current chat. */
 export function SessionTab(p: SessionTabProps) {
   const t = useStrings(strings) as T;
+  const tt = useStrings(newChatWords);
   const data = useAgentSettings(p.target, p.session, p.claudeCode === true, p.realmId);
   // A catalogue Retry that could not run when pressed (see settingsRetry), and the same for the approvals' Retry.
   const retryWanted = useRef(false);
@@ -190,7 +203,7 @@ export function SessionTab(p: SessionTabProps) {
   const agentName = live?.agent ?? t('st.thatAgent');
 
   const names = useMemo<agent.AgentNames>(
-    () => ({ model: t('st.model'), provider: t('st.model'), claude: t('st.backend.claude_code'), claudeDefault: t('st.backend.claude_code') }),
+    () => ({ model: t('st.model'), provider: t('st.model'), claude: t('st.claude'), claudeDefault: t('st.claude') }),
     [t],
   );
   // Claude Code chats choose only among Claude Code models (never Claude's default: it is not a live switch); Hoody
@@ -202,7 +215,8 @@ export function SessionTab(p: SessionTabProps) {
       if (data.claude === null) return undefined;
     } else if (data.phase === 'loading' && !data.cat) return undefined;
     const all = agent.agentChoices({ cat: data.cat, claude: data.claude, names, fusion: p.fusion === true && !claude, claudeCode: p.claudeCode === true });
-    return claude ? all.filter((c) => c.source === 'claude_code' && c.spec !== agent.CLAUDE) : all.filter((c) => c.source !== 'claude_code');
+    // Named as every other list names them, also where the computer sent an id for a label.
+    return claude ? all.filter((c) => c.source === 'claude_code' && c.spec !== agent.CLAUDE).map((c) => ({ ...c, label: plan.planModelName(c.spec, c.label) || c.label })) : all.filter((c) => c.source !== 'claude_code');
   }, [data.phase, data.cat, data.claude, names, p.fusion, p.claudeCode, claude]);
 
   // A Claude Code chat switches only among Claude Code models. Where the caller does not offer them (`claudeCode`), or the computer
@@ -232,6 +246,12 @@ export function SessionTab(p: SessionTabProps) {
 
   // A picked model waits for "Use this model"; it belongs to this conversation only, as do a waiting catalogue or approvals Retry.
   const [picked, setPicked] = useState<string | null>(null);
+  // How often a model was chosen in the whole list: that ends what the rows above it are connecting.
+  const [listPicks, setListPicks] = useState(0);
+  // What connects a row stands in the rows.
+  const [connects, setConnects] = useState(false);
+  // How the rows were drawn when that began: folded or not.
+  const [fold, setFold] = useState(false);
   // "Use this model" leaves with the pick it applies: focus goes back to the model picker, not to the page.
   const modelField = useRef<HTMLDivElement>(null);
   const refocusModel = useRef(false);
@@ -416,8 +436,23 @@ export function SessionTab(p: SessionTabProps) {
   // A realm id is shown masked (never a 24-hex id as text); `global` and the caller's name as they are.
   const realmFact = p.realm ? { value: p.realm } : fx?.realm && fx.realm !== 'global' ? { id: fx.realm } : { value: fx?.realm ?? t('st.unknown') };
 
+  // The rows of a new chat, for a chat of Hoody's own agent once it is read.
+  const rowsAt = p.modelRows === true && live && !delegated ? p.target : null;
+  const now = currentModel ? (
+    <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel} beside={<SpeedBars spec={choice?.spec} />}
+      meta={choice && choice.source !== 'claude_code' ? { value: choice.providerLabel } : undefined} />
+  ) : null;
+  const pickModel = (spec: string) => setPicked(spec === model ? null : spec);
+  /** The rows above the list read the computer on their own, also later (a return to the page, a press that checks again). A model ready
+   *  there which this tab's list does not have, or has without a sign-in, is picked, and the list is read again: the pick then holds. */
+  const pickRow = (spec: string) => {
+    pickModel(spec);
+    if (spec !== model && !choices?.some((c) => c.spec === spec && c.ready !== 'needs_key')) settingsRetry();
+  };
+  /** A pick the list being read may still bring keeps its mark meanwhile. */
+  const awaited = picked && data.catalogueReading ? picked : null;
   // Keep catalogue failures and their Retry visible even when a reply prevents a switch.
-  const picker = modelGated ? null : agy ? (
+  const list = modelGated ? null : agy ? (
     <Select<string>
       indicator="radio"
       label={t('st.model')}
@@ -431,28 +466,56 @@ export function SessionTab(p: SessionTabProps) {
     <ModelPicker
       label={t('st.model')}
       showLabel={!choice}
-      summary={!busyNow}
+      summary={!busyNow && !rowsAt}
       models={choices as ModelChoice[] | undefined}
       value={pickedChoice ? pickedChoice.spec : (model ?? '')}
       current={model ?? ''}
-      onChange={(spec) => setPicked(spec === model ? null : spec)}
+      onChange={(spec) => { setListPicks((n) => n + 1); pickModel(spec); }}
       fusion={p.fusion === true && !claude}
       {...(p.onSetup ? { onSetup: p.onSetup } : p.setupElsewhere ? { setupElsewhere: p.setupElsewhere } : {})}
       {...(p.onProviders ? { onProviders: p.onProviders } : {})}
+      {...(rowsAt ? { connectedAbove: ROW_PROVIDERS } : {})}
       status={data.phase === 'failed' && !claude ? { error: data.catError, onRetry: settingsRetry } : undefined}
       isDisabled={modelLocked}
       // The line under the list keeps its action reachable while locked, with the reason the field shows.
       disabledReason={asleep || (busyNow ? t('st.busyModel') : t('st.modelWait'))}
     />
   );
+  const picker = list && rowsAt ? (
+    <>
+      {busyNow ? null : now}
+      <ChatModels
+        target={rowsAt}
+        computer={p.computer}
+        realm={p.realmId}
+        label={t('st.model')}
+        value={pickedChoice?.spec ?? awaited ?? model ?? ''}
+        onPick={pickRow}
+        onConnecting={() => setPicked(null)}
+        onSetup={setConnects}
+        listPicks={listPicks}
+        onConnected={(spec) => {
+          if (spec !== null) pickModel(spec);
+          settingsRetry();
+        }}
+        all={list}
+        allOpen={data.phase === 'failed'}
+        isDisabled={modelLocked}
+      />
+    </>
+  ) : list;
+  // While the chat works its models stand folded. Not turned round while a row is being connected there: that would take the typed key, or
+  // the sign-in that is on, away.
+  const folded = Boolean(busyNow && picker && currentModel && (claude || agy || data.phase !== 'failed'));
+  if (!connects && fold !== folded) setFold(folded);
+  const inFold = connects ? fold : folded;
 
   return (
     <div className={s.stack} aria-label={t('st.title')} role="group">
       <SubSection title={t('st.live')} description={asleep || (!live ? t('st.reading') : busyNow ? t('st.liveBusy') : t('st.liveIdle'))}>
         {busyNow && (
           <>
-            {currentModel && <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel} beside={<SpeedBars spec={choice?.spec} />}
-              meta={choice && choice.source !== 'claude_code' ? { value: choice.providerLabel } : undefined} />}
+            {now}
             <Facts layout="spec" columns={1} items={[
               { label: t('st.agent'), value: live?.agent ?? t('st.agentUnknown') },
               ...(effortShown ? [{ label: t('st.effort'), value: effortLabel }] : []),
@@ -462,12 +525,18 @@ export function SessionTab(p: SessionTabProps) {
         )}
         <div className={s.fields}>
           <div className={s.field} ref={modelField} data-model-field="">
-            {busyNow && picker && currentModel && (claude || agy || data.phase !== 'failed')
+            {inFold
               ? <Disclosure title={t('st.models')} defaultExpanded={choice?.ready === 'needs_key'} level={4}>{picker}</Disclosure>
               : picker}
             {/* Why the delegated agent's model has no picker or nothing to pick (one line, with Try again for an unreadable list). */}
-            {modelNote ? <p className={s.help}>{modelNote}</p> : null}
+            {modelNote ? <ModelLine>{modelNote}</ModelLine> : null}
             {claudeUnread || agyRetry ? <Button size="sm" variant="secondary" isDisabled={data.claudeReading} onPress={data.retryClaude}>{t('st.modelClaudeRetry')}</Button> : null}
+            {delegated && p.onNewChat ? (
+              <Row gap={2} wrap>
+                <ModelLine>{t('st.modelOther')}</ModelLine>
+                <TextButton onPress={p.onNewChat}>{tt('st.newChat')}</TextButton>
+              </Row>
+            ) : null}
             {live && model === null ? <p className={s.help}>{t('st.modelUnknown')}</p> : null}
             {pickedSpec && !busyNow ? (
               <div className={s.row}>

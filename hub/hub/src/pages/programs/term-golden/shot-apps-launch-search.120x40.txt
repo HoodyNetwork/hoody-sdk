@@ -8,25 +8,25 @@
  Board                 │ 6 apps                                                    [Search sources ▾] [Refresh results]
  Demo                  │
  Vault                 │ ▾ On this computer · 1
-                       │   ( )   J jupyter-notebook                                                                   ⋯
-On atlas ▾             │           Terminal · Jupyter notebook server, a terminal-based tool
+                       │   ( )    jupyter-notebook                                                                    ⋯
+On atlas ▾             │          Terminal · Jupyter notebook server, a terminal-based tool
 ▌Programs              │
  Schedules             │ ▾ Ready to install · 1
- Scripts               │   ( )   J JupyterLab                                                                         ⋯
- Logs                  │           Web · Notebooks in the browser
+ Scripts               │   ( )    JupyterLab                                                                          ⋯
+ Logs                  │          Web · Notebooks in the browser
  Tunnels               │
  Notes                 │ ▾ Other sources · 4
- AI    Waiting for you │   ( )   J jupyter                                                                            ⋯
- VMs                   │           Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
+ AI    Waiting for you │   ( )    jupyter                                                                             ⋯
+ VMs                   │          Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
                        │
-                       │   ( )   J jupyter                                                                            ⋯
-                       │           pkgx · Terminal · Jupyter notebooks, a command-line tool
+                       │   ( )    jupyter                                                                             ⋯
+                       │          pkgx · Terminal · Jupyter notebooks, a command-line tool
                        │
-                       │   ( )   J jupyterlab                                                       · Might be a tool
-                       │           Nix · Choose in Options · Jupyter lab environment notebook server extension
+                       │   ( )    jupyterlab                                                        · Might be a tool
+                       │          Nix · Choose in Options · Jupyter lab environment notebook server extension
 Account                │
- Plans & Billing       │   ( )   J jupyter/base-notebook                                                              ⋯
- Referrals             │           Docker · Terminal · Base image for Jupyter notebooks
+ Plans & Billing       │   ( )    jupyter/base-notebook                                                               ⋯
+ Referrals             │          Docker · Terminal · Base image for Jupyter notebooks
  Keys and tokens       │
  API                   │
  Notifications      26 │ [Show 2 hidden] Install from GitHub

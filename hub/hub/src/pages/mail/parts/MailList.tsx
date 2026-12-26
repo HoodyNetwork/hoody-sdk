@@ -4,22 +4,21 @@
 // re-reads every 30 s; once more pages are shown, Refresh reads them again from the first page (old cursors would leave
 // gaps). Bulk actions act on messages: a conversation row is read for its messages in the folder shown, sent in batches
 // of at most 500, and every message the API did not change is named. The reader is the detail of the selected row.
-import { alive, capture, hostEnv, onBump, useMailSummary } from '@core';
+import { alive, capture, hostEnv, onBump, useAgentScopeFacts, useMailSummary } from '@core';
 import {
-  Band, Button, ConfirmDialog, DataTable, Icon, ListDetailPage, MarkCell, MessageLineFit, PageLinkTo, RowNote, SrOnly, StatusPill, Tag, UnreadMark, When, byLocale, closeToast, createColumnHelper, formatNumber, messageColumns, messageRowMark, useContainerNarrow, useNow, formatDate, formatTime, showErrorToast, showToast,
+  AgentHint, Band, Button, ConfirmDialog, DataTable, Icon, ListDetailPage, MarkCell, MessageLineFit, PageLinkTo, SrOnly, StatusPill, Tag, UnreadMark, When, byLocale, closeToast, createColumnHelper, formatNumber, messageColumns, messageRowMark, useContainerNarrow, useNow, formatDate, formatTime, showErrorToast, showToast,
   useDataView, useGo, usePageShown, useSearchParam, useStrings, type FilterOption, type RowActionEntry, type ToastAction, type ViewFilter,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PAGES_MAX, ThreadIncomplete, batchesOf, messagesBySource, source, useAllPages, useJoinedPages, useWrite, type ListParams, type MsgRef, type MsgSet } from '../data';
 import {
-  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, recipientParts, senderParts, senderText, sendingMode, sendTone, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
+  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, pauseOf, recipientParts, senderParts, senderText, sendingMode, sendTone, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
   type MessageRow, type Paged, type Send,
 } from '../logic';
 import strings from '../strings.en.json';
 import { links as billingLinks } from '../../billing/links';
-import { links as supportLinks } from '../../support/links';
 import { manageOff, sendOff } from './access.pure';
-import { FirstMailboxState, HeldWrites, LimitBand, NotYetState, ReceiveOnlyBand, StoppedBand, mailNotYet, receiveOnlyText, roleAllows, sharedToSendFrom, susText, tell, useFreeServerWay, useMailCtx } from './common';
+import { FirstMailboxState, HeldWrites, LimitBand, NotYetState, ReceiveOnlyBand, StoppedBand, mailNotYet, receiveOnlyText, roleAllows, sharedToSendFrom, tell, useFreeServerWay, useMailCtx } from './common';
 import { MailIdentity } from './MailIdentity';
 import s from './MailList.module.css';
 import { unreadMessages } from './markAll';
@@ -120,9 +119,13 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     () => (ctx.mailboxes ?? []).filter((m) => m.address !== null).map((m) => ({ value: m.id, label: m.address ?? '', count: m.unread.inbox })),
     [ctx.mailboxes],
   );
+  // Several mailboxes and none picked: the Tag filter waits for one (conversations too, whose rows carry no +tag), and
+  // the Mailbox filter's menu says so. Only where a +tag can be: not in Sent (mail never arrives there by a +tag), and
+  // only while a mailbox takes +tag mail (plus addressing on).
+  const tagNeedsBox = !tagBox && !inSent && (ctx.mailboxes?.length ?? 0) > 1 && (ctx.mailboxes ?? []).some((m) => m.plus);
   const filters: ViewFilter<MessageRow>[] = useMemo(
     () => [
-      { id: 'mb', label: t('filter.mailbox'), value: (r) => r.mailboxId, options: mbOptions },
+      { id: 'mb', label: t('filter.mailbox'), value: (r) => r.mailboxId, options: mbOptions, anyDescription: tagNeedsBox ? t('filter.tagPickBox') : undefined },
       // +tag is offered once the chosen mailbox has tagged email, so the toolbar keeps its filters in sight.
       ...(tags.data && tags.data.length > 0 ? [{ id: 'tag', label: t('filter.tag'), value: (r: MessageRow) => r.tag ?? '', options: tags.data.map((x) => ({ value: x.tag, label: `+${x.tag}`, count: x.count })) }] : []),
       { id: 'unread', label: t('filter.unread'), value: (r) => (r.unread ? '1' : ''), options: [{ value: '1', label: t('filter.unreadOnly') }] },
@@ -130,7 +133,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       // Delivery status is a filter of Sent only, with every state a send can be in.
       ...(inSent ? [{ id: 'status', label: t('filter.status'), value: () => '', options: SEND_STATES.map((s) => ({ value: s, label: t(`send.state.${s}`) })) }] : []),
     ],
-    [t, mbOptions, tags.data, inSent],
+    [t, mbOptions, tags.data, inSent, tagNeedsBox],
   );
 
   // The cursor stream: one read per page shown, started again whenever what is asked changes. `more`: how many pages
@@ -139,8 +142,10 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   // pages Keep looking let go): when that page reads again and ends elsewhere, the pages after it are read on afresh.
   const [asked, setAsked] = useState<{ base: string; cursors: (string | undefined)[]; parents: (string | undefined | null)[]; more: number }>({ base: '', cursors: [undefined], parents: [null], more: 0 });
   // The rows on screen, named by the folder and view they belong to: another folder or view shows none of them, even
-  // before its first read answers (or when that read fails), so they can never be acted on there.
-  const [seen, setSeen] = useState<{ key: string; rows: readonly MessageRow[] | undefined }>({ key: '', rows: undefined });
+  // before its first read answers (or when that read fails), so they can never be acted on there. `base`: what was asked
+  // for them. Under another filter or search of the same folder the table keeps them until the new list is read, so the
+  // actions on picked rows wait for it (`listOld`, below).
+  const [seen, setSeen] = useState<{ key: string; base: string; rows: readonly MessageRow[] | undefined }>({ key: '', base: '', rows: undefined });
   const viewKey = `${box}|${threads ? 't' : 'm'}`;
   const rowsSeen = seen.key === viewKey ? seen.rows : undefined;
   // A stale cursor (422 INVALID_CURSOR) starts the list again from page 1 once per view; a second one is an error.
@@ -373,10 +378,6 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     const moved = was.box !== undefined && was.box !== wantTagBox && was.tag === tagNow;
     if (moved || (!wantTagBox && ctx.mailboxes !== undefined)) setFilter('tag', undefined);
   }, [wantTagBox, tagNow, ctx.mailboxes, setFilter]);
-  // Several mailboxes and none picked: the Tag filter waits for one, and the toolbar says so (conversations too, whose
-  // rows carry no +tag). Only where a +tag can be: not in Sent (mail never arrives there by a +tag), and only while a
-  // mailbox takes +tag mail (plus addressing on).
-  const tagWaits = !wantTagBox && !inSent && (ctx.mailboxes?.length ?? 0) > 1 && (ctx.mailboxes ?? []).some((m) => m.plus);
   // Delivery is a filter of Sent only: once another folder shows, its ?status goes (a later visit to Sent starts with
   // every sent email, never under a filter left behind).
   const [statusP, setStatusP] = useSearchParam('status');
@@ -461,8 +462,10 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   useEffect(() => {
     if (holding) return;
     setReplacing(null);
-    setSeen({ key: viewKey, rows: chooseBox ? NO_ROWS : rows });
-  }, [rows, chooseBox, holding, viewKey]);
+    setSeen({ key: viewKey, base, rows: chooseBox ? NO_ROWS : rows });
+  }, [rows, chooseBox, holding, viewKey, base]);
+  // The rows on screen belong to the list asked for before (another mailbox, filter or search), or none is read yet.
+  const listOld = rowsSeen === undefined || seen.base !== base;
   // The next cursor of the last page read (kept while that page is read again, so a re-read never shows the list as
   // ended or empty); one the list has read already (an answer that repeats itself) ends the list there.
   const rawNext = readCount === -1 ? (last?.data?.next ?? null) : null;
@@ -735,6 +738,12 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     const why = reasonOff(sel, action);
     return why === undefined && !busy ? {} : { isDisabled: true, ...(why !== undefined ? { disabledReason: why } : {}) };
   };
+  // The picked rows' buttons. Under a mailbox, filter or search just changed the rows still on screen are the last
+  // list's: a pick there would change (or delete for good) email the page no longer names. They wait for the new list.
+  const bulkOff = (sel: MessageRow[], action: ListAction) => {
+    const why = reasonOff(sel, action);
+    return why === undefined && listOld ? { isDisabled: true, disabledReason: t('bulk.listOld') } : off(sel, action);
+  };
 
   // Archive in every row's ⋯ menu (and by its key). In the wide list it is also a word on the row under the pointer or
   // with the keyboard focus. Beside an open email no row has the word: it stands in the open email's header (Reader).
@@ -786,23 +795,24 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   const selRow = rowsSeen?.find((r) => (threads ? `${r.mailboxId}/${r.threadId}` : r.key) === selected);
 
   const canUpgrade = useCanUpgradePlan();
+  const agentFacts = useAgentScopeFacts(null);
+  const pause = pauseOf(ctx.usage, ctx.account);
+  // On the list and above the first mailbox alike (an open email keeps the height): agents can do this work too. Its
+  // button opens the prompts, the set-up and the limits.
+  const agents = <Band tone="neutral" icon="agent" live="off" actions={<AgentHint page="mail" facts={agentFacts} />}>{t('agents.line')}</Band>;
   const banners = (
     <>
       <HeldWrites write={batch as never} text={t('held.batch')} dismissOnly />
       <HeldWrites write={moveOne as never} text={t('held.batch')} />
       <StoppedBand />
       <ReceiveOnlyBand />
-      {ctx.usage?.sending.held ? (
-        <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>}>
-          {susText(t, ctx.usage.sending.reasonCode)}{ctx.usage.sending.reasonCode === 'ban' || ctx.usage.sending.reasonCode === 'deletion' ? null : ` ${t('sus.next')}`}
-        </Band>
-      ) : null}
       {Array.from(fullBoxes).map((m) => (
         <Band key={m.id} tone="warn" icon="warn" actions={canUpgrade ? <PageLinkTo href={billingLinks.plans}>{t('usage.upgrade')}</PageLinkTo> : undefined} /* noDetails: the mailbox is full; a fact, not a failed request */>
           {t('band.storageFull', { address: m.address ?? '' })}
         </Band>
       ))}
-      {sum?.forwardingPaused ? (
+      {/* The pause of everybody holds forwarding too, and the band above says so: nothing more to see on Forwarding. */}
+      {sum?.forwardingPaused && pause !== 'everyone' && pause !== 'unsure' ? (
         <Band tone="warn" /* noDetails: a state of the account or address, not a failed request */ icon="warn" actions={<Button size="sm" onPress={() => go('/mail/forwarding')}>{t('band.fwdOpen')}</Button>}>
           {t('band.fwdPaused')}
         </Band>
@@ -824,6 +834,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
           {t('list.moreFailed')}
         </Band>
       ) : null}
+      {selected ? null : agents}
     </>
   );
 
@@ -841,7 +852,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         // A plan with no mailboxes (a ceiling of zero): Create mailbox is off, and the band says why and what changes it.
         // A paused account: its band says why every change is off.
         // A receiving account a free server would let send: Receive only, with the way to the free server.
-        banner={<><StoppedBand /><LimitBand usage={ctx.usage} k="max_mailboxes" /><ReceiveOnlyBand /></>}
+        banner={<><StoppedBand /><LimitBand usage={ctx.usage} k="max_mailboxes" /><ReceiveOnlyBand />{agents}</>}
         list={
           // Create mailbox; or no mailbox in this realm while others have some, with Show all realms (FirstMailboxState).
           <FirstMailboxState />
@@ -920,7 +931,6 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
             // Conversations, or single emails (Sent, and conversations off): the count names what a row is.
             countLabel={(n) => (threads ? t('count', { count: n }) : t('col.countCell', { count: n }))}
             onRowAction={(r) => openRow(rowKey(r))}
-            toolbarNote={tagWaits ? <RowNote>{t('filter.tagPickBox')}</RowNote> : undefined}
             // A frozen or closing account takes no changes: every bulk action would be off, so nothing to select for.
             selectable={ctx.stopped === undefined}
             // Selecting is a labelled button in sight, not only an item of the view menu.
@@ -930,16 +940,16 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
                 {web && !table && sel.length < (rowsSeen?.length ?? 0) && (
                   <Button size="sm" onPress={() => view.setSelected(new Set(rowsSeen?.map(rowKey)))}>{t('list.selectAll')}</Button>
                 )}
-                <Button size="sm" {...off(sel, 'read')} onPress={() => void runBulk(sel, 'read')}>{t('bulk.read')}</Button>
-                <Button size="sm" {...off(sel, 'unread')} onPress={() => void runBulk(sel, 'unread')}>{t('bulk.unread')}</Button>
-                {folder === 'inbox' ? <Button size="sm" {...off(sel, 'archive')} onPress={() => void runBulk(sel, 'archive')}>{t('bulk.archive')}</Button> : null}
+                <Button size="sm" {...bulkOff(sel, 'read')} onPress={() => void runBulk(sel, 'read')}>{t('bulk.read')}</Button>
+                <Button size="sm" {...bulkOff(sel, 'unread')} onPress={() => void runBulk(sel, 'unread')}>{t('bulk.unread')}</Button>
+                {folder === 'inbox' ? <Button size="sm" {...bulkOff(sel, 'archive')} onPress={() => void runBulk(sel, 'archive')}>{t('bulk.archive')}</Button> : null}
                 {/* Archive leads back: its mail moves to the Inbox again (Spam and Trash have Not spam and Restore). */}
-                {folder === 'archive' ? <Button size="sm" {...off(sel, 'inbox')} onPress={() => void runBulk(sel, 'inbox')}>{t('bulk.inbox')}</Button> : null}
-                {folder !== 'spam' && folder !== 'sent' && folder !== 'trash' ? <Button size="sm" {...off(sel, 'spam')} onPress={() => void runBulk(sel, 'spam')}>{t('bulk.spam')}</Button> : null}
-                {folder === 'spam' ? <Button size="sm" {...off(sel, 'not_spam')} onPress={() => void runBulk(sel, 'not_spam')}>{t('bulk.not_spam')}</Button> : null}
-                {folder !== 'trash' ? <Button size="sm" {...off(sel, 'trash')} onPress={() => void runBulk(sel, 'trash')}>{t('bulk.trash')}</Button> : null}
-                {folder === 'trash' ? <Button size="sm" {...off(sel, 'restore')} onPress={() => void runBulk(sel, 'restore')}>{t('bulk.restore')}</Button> : null}
-                {folder === 'trash' ? <Button size="sm" tone="danger" {...off(sel, 'delete_forever')} onPress={() => void askPurge(sel)}>{t('bulk.delete_forever')}</Button> : null}
+                {folder === 'archive' ? <Button size="sm" {...bulkOff(sel, 'inbox')} onPress={() => void runBulk(sel, 'inbox')}>{t('bulk.inbox')}</Button> : null}
+                {folder !== 'spam' && folder !== 'sent' && folder !== 'trash' ? <Button size="sm" {...bulkOff(sel, 'spam')} onPress={() => void runBulk(sel, 'spam')}>{t('bulk.spam')}</Button> : null}
+                {folder === 'spam' ? <Button size="sm" {...bulkOff(sel, 'not_spam')} onPress={() => void runBulk(sel, 'not_spam')}>{t('bulk.not_spam')}</Button> : null}
+                {folder !== 'trash' ? <Button size="sm" {...bulkOff(sel, 'trash')} onPress={() => void runBulk(sel, 'trash')}>{t('bulk.trash')}</Button> : null}
+                {folder === 'trash' ? <Button size="sm" {...bulkOff(sel, 'restore')} onPress={() => void runBulk(sel, 'restore')}>{t('bulk.restore')}</Button> : null}
+                {folder === 'trash' ? <Button size="sm" tone="danger" {...bulkOff(sel, 'delete_forever')} onPress={() => void askPurge(sel)}>{t('bulk.delete_forever')}</Button> : null}
               </>
             )}
             loadingMore={cursors.length > 1 && (pages[pages.length - 1]?.isFetching ?? false)}

@@ -318,6 +318,36 @@ describe('snapshots tab: an unknown take', () => {
     await waitFor(() => expect(screen.queryByText(/A snapshot named .+ may already have been taken/)).toBeNull());
     expect(w.takes).toHaveLength(1);
   });
+
+  it.each(['held.check', 'held.dismiss'] as const)('closed over its hold and ended in the list by %s, it leaves neither its days nor its name in the next form', async (way) => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { take: 'pending' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    const d = await openTake();
+    const field = within(d).getByRole('textbox', { name: strings['field.snapName'] });
+    await user().clear(field);
+    await user().type(field, 'lost-one');
+    await user().type(within(d).getByRole('textbox', { name: strings['take.expiry'] }), '3');
+    await takeGo();
+    await within(screen.getByRole('dialog')).findByText(/A snapshot named lost-one may already have been taken/);
+    await user().keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    if (way === 'held.check') w.snaps = [{ name: 'lost-one', alias: 'lost-one', created_at: '2026-10-24T06:00:00.000Z', size: 1 }, ...w.snaps];
+    await user().click(within(tab()).getByRole('button', { name: strings[way] }));
+    if (way === 'held.dismiss') {
+      const ask = await screen.findByRole('alertdialog').catch(() => screen.getAllByRole('dialog').at(-1)!);
+      await user().click(within(ask).getByRole('button', { name: strings['held.dismissGo'] }));
+    }
+    await waitFor(() => expect(screen.queryByText(/A snapshot named .+ may already have been taken/)).toBeNull());
+    await waitFor(() => expect(takeHead()).not.toHaveAttribute('aria-disabled'));
+    const again = await openTake();
+    expect(within(again).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('');
+    const suggested = within(again).getByRole('textbox', { name: strings['field.snapName'] });
+    expect(suggested).not.toHaveValue('lost-one');
+    expect(suggested).not.toHaveValue('');
+    expect(w.takes).toHaveLength(1);
+  });
 });
 
 describe('snapshots tab: a new computer from a snapshot', () => {

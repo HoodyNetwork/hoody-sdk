@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Virtual machines › web-1
- Computers             │  web-1  ● Running                                                              Shut down   [⋯]
+ Computers             │  web-1  ● Running                                                             [Shut down]  [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Board                 │  ── Storage ───────────────────────────────────────────────────────── [Make the disk bigger] ─
- Demo                  │  The VM's disk, its disc drives and its shared folder.
- Vault                 │  Size  20 GB
-                       │  Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                                            [⋯]
-On atlas ▾             │
- Programs              │
- Schedules             │
+ Board                 │  ── Storage ──────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Disk                                                                   [Make the disk bigger]
+ Vault                 │    20 GB
+                       │
+On atlas ▾             │  Disc drives
+ Programs              │  Drive 1                                                                                   [⋯]
+ Schedules             │    /var/lib/hoody-vm/isos/debian-13.iso
  Scripts               │
  Logs                  │
  Tunnels               │

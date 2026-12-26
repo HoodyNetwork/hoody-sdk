@@ -4,35 +4,38 @@
 // all chat apps in its menu). The 880 drawer adds or manages one app. Tokens live only in password inputs, are cleared before the send and never
 // prefilled; owner and pairing codes come from the code holder (codes.ts) and are shown once through SecretField.
 import {
-  Stack, AnatomySection,
+  AnatomySection,
   Band,
   Button,
   CHAT_SLOTS,
   ChatNames,
-  markChatApps,
   Checkbox,
   ChoiceCards,
   CodeBlock,
   ConfirmDialog,
+  createColumnHelper,
   DataTable,
   Disclosure,
   EmptyState,
+  fitWidth,
+  formatNumber,
   Icon,
+  markChatApps,
   OutcomeBanner,
   ReasonButton,
   SecretInput,
-  StepList,
   SettingGroup,
   SettingRow,
+  SettingSwitch,
+  Stack,
+  StateRow,
   StatusLine,
   StatusPill,
-  SettingSwitch,
+  StepList,
   TextField,
   Track,
   TrackStep,
-  createColumnHelper,
-  fitWidth,
-  formatNumber,
+  useContainerNarrow,
   useSearchParam,
   useStrings,
   type ActionSpec,
@@ -42,7 +45,7 @@ import {
   type Tone,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { badgeCount, nextStep, onOtherComputer, setupSteps, waitingOf, type Waiting } from '../chatFlow';
+import { nextStep, onOtherComputer, setupSteps, waitingOf, type Waiting } from '../chatFlow';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode } from '../codes';
 import { NAME_MAX, effectiveOf, tooLong } from '../chatSettings';
 import { CHANNEL_KINDS, heldAttempt, freshOwnerIds, homeFree, ownerCodeOff, ownerless, useChannelSetup } from '../data';
@@ -58,6 +61,8 @@ import { IssuedCodeField, PeopleSection, type CodeLine } from './ChatPeople';
 import { RailDrawer } from './RailDrawer';
 import { withBotFather } from './botFather';
 import { kindCell } from './KindCell';
+import { FACTS_IN_CELL } from './RowFacts';
+import rowWords from './TabRow.strings.en.json';
 import l from './link.module.css';
 import s from './pane.module.css';
 
@@ -96,27 +101,45 @@ export function ChatAppsTab(props: Props) {
   return <ChatAppsBody key={props.bot.key} {...props} />;
 }
 
-/** Plain body-font summary line for the Bot's chat apps. */
+/** Below this width the rows are a phone's: the row leads to its fix and its actions are in ⋯ (the head's fold line). */
+const FOLD_BELOW = 600;
+
+/** The head's one quiet line: how many apps, people and chats. What waits stands first in the rows, in its own words. */
 function appsSummaryLine(rows: readonly Channel[], paused: boolean, t: T): string {
-  const waiting = badgeCount(rows, paused);
   const people = rows.reduce((n, c) => n + c.people, 0);
   const chats = rows.reduce((n, c) => n + c.chats, 0);
   const parts = [
     paused ? t('apps.meta.appsPaused', { count: rows.length }) : t('apps.meta.apps', { count: rows.length }),
-    waiting > 0 ? t('apps.meta.waiting', { count: waiting }) : null,
     t('apps.meta.people', { count: people }),
     t('apps.meta.chats', { count: chats }),
   ];
-  return parts.filter(Boolean).join(' · ');
+  return parts.join(' · ');
 }
+
+/** What an app's own row says and fixes: groups that ask to join stand over the apps in a row of their own (web), so the
+ *  app's row does not say them twice. The terminal has the app's row alone. */
+const ownWaits = (waits: readonly Waiting[]): Waiting[] => waits.filter((w) => !FACTS_IN_CELL || w.kind !== 'requested');
 
 const waitText = (w: Waiting, t: T) => (w.kind === 'requested' ? t('flow.wait.requested', { count: w.count }) : t(`flow.wait.${w.kind}`));
 
 function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props) {
   const t = useStrings(strings);
+  const r = useStrings(rowWords);
   const [app, setApp] = useSearchParam('app');
-  // The tab's own order (tabApps.ts): by kind, and two connections of one app as the agent lists them.
-  const rows = useMemo(() => CHANNEL_KINDS.flatMap((k) => (channels ?? []).filter((c) => c.kind === k)), [channels]);
+  // The apps that wait on the person first, then the tab's own order (tabApps.ts): by kind, and two connections of one app as
+  // the agent lists them.
+  const pausedAll = settings?.paused === true;
+  const rows = useMemo(() => {
+    const byKind = CHANNEL_KINDS.flatMap((k) => (channels ?? []).filter((c) => c.kind === k));
+    // An app that cannot work until the person acts (its token, a webhook, its owner) comes before one that runs and has
+    // something to tell. The terminal keeps the one order of what waits.
+    const rank = (c: Channel) => {
+      const waits = waitingOf(c, pausedAll);
+      if (waits.length === 0) return 2;
+      return !FACTS_IN_CELL || waits.some((w) => w.kind === 'signin' || w.kind === 'webhook' || w.kind === 'owner') ? 0 : 1;
+    };
+    return [0, 1, 2].flatMap((n) => byKind.filter((c) => rank(c) === n));
+  }, [channels, pausedAll]);
   // The apps not connected yet, once the list is read: each with its own Set up under the table.
   const free = channels ? appKinds(rows.map((c) => c.kind)).free : [];
   // The app the add flow opens on when its own Set up was pressed; null: the flow asks which.
@@ -148,7 +171,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
   };
   const [allOpen, setAllOpen] = useState(false);
   const [removing, setRemoving] = useState<Channel | null>(null);
-  const paused = settings?.paused === true;
+  const paused = pausedAll;
 
   // No sorting: a Bot holds a few apps (max_channels), and the drawer's People and Chats stay the only buttons of those names.
   const columns = useMemo(() => {
@@ -160,31 +183,61 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
       const first = needWord(waits[0] as Waiting, t);
       return waits.length === 1 ? first : t('apps.needsMore', { first, count: waits.length - 1 });
     };
+    // A list on the web is one row of its own (StateRow): the logo that says the kind, the name, the state in its colour, then what
+    // waits in a sentence. The table's columns are left out of it; the terminal's list keeps them as its fields (RowFacts).
+    const listed = FACTS_IN_CELL ? { list: false as const } : {};
     return [
+      ...(FACTS_IN_CELL ? [appCol.display({
+        id: 'row',
+        header: '',
+        enableSorting: false,
+        meta: { table: false, list: 'primary', listWraps: true },
+        cell: ({ row: { original: c } }) => {
+          const waits = waitingOf(c, paused);
+          // "Nobody owns this chat yet" is the state itself, said once.
+          const unowned = c.state === 'needs_owner' && waits.some((w) => w.kind === 'owner');
+          const say = (w: Waiting) => (w.kind === 'owner' ? r('noOwner') : waitText(w, t));
+          return (
+            <StateRow
+              icon={c.kind}
+              iconLabel={t(`chan.kind.${c.kind}`)}
+              name={c.label}
+              state={unowned ? r('noOwner') : t(`chan.state.${c.state}`)}
+              tone={TONE[c.state]}
+              waits={ownWaits(waits).length > 0}
+              // Quiet when the person paused it; one that stopped over something they must do is not.
+              still={c.state === 'paused' || (c.state === 'stopped' && waits.length === 0)}
+              // One app's counts are the head's own line; an app nobody uses yet has none to tell.
+              facts={(channels ?? []).length > 1 ? [c.people > 0 && t('apps.meta.people', { count: c.people }), c.chats > 0 && t('apps.meta.chats', { count: c.chats })] : []}
+              why={ownWaits(waits).filter((w) => !(unowned && w.kind === 'owner')).map(say)}
+            />
+          );
+        },
+      })] : []),
       // The app's own logo, then the connection's name (KindCell: the terminal draws the name alone).
-      appCol.accessor('label', { id: 'app', enableSorting: false, header: t('apps.col.app'), meta: { pinned: true, size: 'fit', fitPad: 24, fitText: (c: Channel) => c.label }, cell: (x) => kindCell(x.row.original, t) }),
+      appCol.accessor('label', { id: 'app', enableSorting: false, header: t('apps.col.app'), meta: { pinned: true, size: 'fit', fitPad: 24, fitText: (c: Channel) => c.label, ...listed }, cell: (x) => kindCell(x.row.original, t) }),
       appCol.accessor('kind', {
         id: 'kind',
         enableSorting: false,
         header: t('apps.col.kind'),
         // Shed before the state (priority 3: the state is the row's own fact, the kind the glance does not need).
         // Its name in words: its logo is the row's own, before the connection's name.
-        meta: { size: 'fit', priority: 3, fitText: (c: Channel) => t(`chan.kind.${c.kind}`) },
+        meta: { size: 'fit', priority: 3, fitText: (c: Channel) => t(`chan.kind.${c.kind}`), ...listed },
         cell: (x) => t(`chan.kind.${x.getValue()}`),
       }),
       appCol.accessor('state', {
         id: 'state',
         enableSorting: false,
         header: t('apps.col.state'),
-        meta: { size: 'fit', priority: 2, fitPad: 28, fitText: (c: Channel) => t(`chan.state.${c.state}`) },
+        meta: { size: 'fit', priority: 2, fitPad: 28, fitText: (c: Channel) => t(`chan.state.${c.state}`), ...listed },
         cell: (x) => (
           <StatusPill tone={TONE[x.getValue()]} dot>
             {t(`chan.state.${x.getValue()}`)}
           </StatusPill>
         ),
       }),
-      appCol.accessor('people', { id: 'people', enableSorting: false, header: t('apps.col.people'), meta: { size: 'fit', priority: 4, align: 'end', listLabel: true, fitText: (c: Channel) => formatNumber(c.people) }, cell: (x) => formatNumber(x.getValue()) }),
-      appCol.accessor('chats', { id: 'chats', enableSorting: false, header: t('apps.col.chats'), meta: { size: 'fit', priority: 4, align: 'end', listLabel: true, fitText: (c: Channel) => formatNumber(c.chats) }, cell: (x) => formatNumber(x.getValue()) }),
+      appCol.accessor('people', { id: 'people', enableSorting: false, header: t('apps.col.people'), meta: { size: 'fit', priority: 4, align: 'end', listLabel: true, fitText: (c: Channel) => formatNumber(c.people), ...listed }, cell: (x) => formatNumber(x.getValue()) }),
+      appCol.accessor('chats', { id: 'chats', enableSorting: false, header: t('apps.col.chats'), meta: { size: 'fit', priority: 4, align: 'end', listLabel: true, fitText: (c: Channel) => formatNumber(c.chats), ...listed }, cell: (x) => formatNumber(x.getValue()) }),
       appCol.display({
         id: 'needs',
         enableSorting: false,
@@ -193,18 +246,26 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
         // holds too, and the kind first). Sized to its words (fitText), and its floor is the longest of them (minWidth): the table
         // drops columns by floors and falls back to the list when the name and this column do not fit, so these words are never
         // cut and never dropped, at any width.
-        meta: { size: 'fit', priority: 1, fitPad: 28, fitText: needs, minWidth: fitWidth((channels ?? []).map(needs), { extra: 28 }) },
+        meta: { size: 'fit', priority: 1, fitPad: 28, fitText: needs, minWidth: fitWidth((channels ?? []).map(needs), { extra: 28 }), ...listed },
         cell: (x) => needs(x.row.original),
       }),
     ];
-  }, [t, paused, channels]);
+  }, [t, r, paused, channels]);
 
-  // Inline fix only when something waits on the person; Manage and Remove live inside the frameless ⋯ menu.
+  // Inline fix only when something waits on the person; Manage and Remove live inside the frameless ⋯ menu. On a phone the
+  // whole row is the fix (it opens where the fix is made) and every action is in ⋯, so no button stands alone on a line.
+  const narrow = useContainerNarrow(FOLD_BELOW) && FACTS_IN_CELL;
+  // The groups that ask to join, one row an app, before the apps: the one thing here that other people wait for.
+  const asks = FACTS_IN_CELL ? rows.flatMap((c) => waitingOf(c, paused).filter((w) => w.kind === 'requested').map((w) => ({ c, w }))) : [];
   const entries = (c: Channel): RowActionEntry[] => {
     const waits = waitingOf(c, paused);
+    const own = ownWaits(waits);
     const manage: RowActionEntry = { id: 'manage', label: t('chan.manage'), icon: 'settings', opens: true, onAction: () => openApp(c.id, 'setup') };
-    const fixes: RowActionEntry[] = waits.map((w, i) => ({ id: `fix-${w.kind}`, label: t(`flow.wait.go.${w.kind}`), ...(w.kind === 'owner' ? { short: t('apps.fix.ownerShort') } : {}), description: waitText(w, t), opens: true, ...(i === 0 ? { inline: true } : {}), onAction: () => openApp(c.id, w.section) }));
-    return [...(fixes.length === 0 ? [{ ...manage, inline: true }] : [...fixes.slice(0, 1), manage, ...fixes.slice(1)]), '-', { id: 'remove', label: t('chan.remove'), icon: 'trash', tone: 'danger', opens: true, onAction: () => {
+    const fix = (w: Waiting, inline: boolean): RowActionEntry => ({ id: `fix-${w.kind}`, label: t(`flow.wait.go.${w.kind}`), ...(w.kind === 'owner' ? { short: t('apps.fix.ownerShort') } : {}), description: waitText(w, t), opens: true, ...(inline ? { inline: true } : {}), onAction: () => openApp(c.id, w.section) });
+    // The row's own first fix, Manage, then every other fix (the groups' Review too: its row over the apps is the short way).
+    const [first] = own;
+    const rest = waits.filter((w) => w !== first).map((w) => fix(w, false));
+    return [...(first ? [fix(first, !narrow), manage] : [narrow ? manage : { ...manage, inline: true }]), ...rest, '-', { id: 'remove', label: t('chan.remove'), icon: 'trash', tone: 'danger', opens: true, onAction: () => {
           change.reset();
           setRemoving(c);
         } }];
@@ -223,7 +284,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
   const busy = change.running || change.outcome === 'pending';
   const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const menu: MenuList = [{ id: 'apps-settings', label: t('set.bot.open'), icon: 'settings', opens: true, isDisabled: busy, ...busyWhy, onAction: () => setAllOpen(true) }];
-  const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', opens: 'dialog', onPress: () => openAdd(null) };
+  const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', compact: true, opens: 'dialog', onPress: () => openAdd(null) };
   const notices: ReactNode[] = [];
   if (pause.outcome === 'pending') notices.push(<OutcomeBanner key="pause-maybe" kind="pending" title={t(paused ? 'chan.resume.maybe' : 'chan.pause.maybe')} body={t('chan.pause.maybeBody')} attempt={heldAttempt(pause)} onCheck={() => pause.readBack()} onDismiss={() => pause.dismiss()} />);
   if (pause.outcome === 'failed') notices.push(<OutcomeBanner key="pause-failed" kind="failed" title={t('chan.failed')} />);
@@ -239,7 +300,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
           actions={{ ...(rows.length > 0 ? { primary: add } : {}), ...(botControls ? { secondary: [pauseAction] as const, menu } : {}) }}
           notices={notices.length ? <>{notices}</> : undefined}
           state={loading ? { kind: 'loading', variant: 'table' } : { kind: 'ready' }}
-          flush={rows.length > 0}
+          flush={rows.length > 0 || (FACTS_IN_CELL && !loading && free.length > 0)}
         >
           {rows.length === 0 && free.length > 0 ? (
             // None connected: every app the Bot can use, each with its own Set up, in the card itself.
@@ -258,23 +319,32 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
               }
             />
           ) : (
-            <DataTable
-              bare
-              fill={false}
-              label={t('apps.table', { name: bot.name })}
-              data={rows}
-              columns={columns}
-              getRowId={(c) => c.id}
-              noViewMenu
-              sortParam={false}
-              onRowAction={(c) => openApp(c.id, 'setup')}
-              actions={entries}
-            />
+            <div className={l.rows}>
+              {asks.map(({ c, w }) => (
+                <div key={c.id} className={l.ask} data-app-asks={c.id}>
+                  <StateRow icon={c.kind} iconLabel={t(`chan.kind.${c.kind}`)} name={waitText(w, t)} state={t('work.state.needsYou')} tone="warn" waits facts={[c.label]} action={{ id: 'go', label: t(`flow.wait.go.${w.kind}`), opens: 'dialog', onPress: () => openApp(c.id, w.section) }} />
+                </div>
+              ))}
+              <DataTable
+                bare
+                fill={false}
+                label={t('apps.table', { name: bot.name })}
+                // A Bot holds a few apps: rows of one kind at every width, as in its other tabs.
+                {...(FACTS_IN_CELL ? { presentation: 'list' as const } : {})}
+                data={rows}
+                columns={columns}
+                getRowId={(c) => c.id}
+                noViewMenu
+                sortParam={false}
+                onRowAction={(c) => openApp(c.id, (narrow ? ownWaits(waitingOf(c, paused))[0]?.section : undefined) ?? 'setup')}
+                actions={entries}
+              />
+            </div>
           )}
         </AnatomySection>
       </div>
       {rows.length > 0 && free.length > 0 && (
-        <AnatomySection id="bot-apps-free" title={t('apps.free')} state={{ kind: 'ready' }}>
+        <AnatomySection id="bot-apps-free" title={t('apps.free')} state={{ kind: 'ready' }} flush={FACTS_IN_CELL}>
           <FreeApps kinds={free} onSetUp={openAdd} />
         </AnatomySection>
       )}
@@ -300,6 +370,19 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
 /** The apps that can still be set up, one row each: its logo and name, what it takes, and Set up, which opens the add flow on it. */
 function FreeApps({ kinds, title, onSetUp }: { kinds: readonly ChannelKind[]; title?: string; onSetUp: (kind: ChannelKind) => void }) {
   const t = useStrings(strings);
+  if (FACTS_IN_CELL)
+    return (
+      <div className={l.rows}>
+        {title !== undefined && <p className={l.lead}>{title}</p>}
+        <ul className={l.free} aria-label={title ?? t('apps.free')}>
+          {CHANNEL_KINDS.filter((k) => kinds.includes(k)).map((k) => (
+            <li key={k} className={l.ask} data-free-app={k}>
+              <StateRow icon={k} name={t(`chan.kind.${k}`)} facts={[t(`chan.kind.${k}.help`)]} action={{ id: `set-up-${k}`, label: t('apps.freeGo'), name: t('apps.freeGoFor', { app: t(`chan.kind.${k}`) }), onPress: () => onSetUp(k) }} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <SettingGroup {...(title !== undefined ? { title } : { label: t('apps.free') })}>
       {CHANNEL_KINDS.map((k) =>

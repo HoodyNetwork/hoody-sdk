@@ -100,6 +100,8 @@
   "reach.read": "Can read and search files on {{computer}}; changes nothing.",
   "reach.acts": "Reads and edits files, runs commands and starts helpers on {{computer}}, as you.",
   "reach.unknown": "Uses Hoody's default tools on {{computer}}.",
+  "fold.choose": "Choose tools one by one",
+  "fold.see": "See its tools one by one",
   "why.q": "How does this tool list work?",
   "why.strict": "Strict is on: the agent gets exactly the ticked tools, and saving with none ticked gives it no tools at all.",
   "why.base": "Strict is off: the ticked tools are a base Hoody adds to; saving with none ticked gives it every tool.",

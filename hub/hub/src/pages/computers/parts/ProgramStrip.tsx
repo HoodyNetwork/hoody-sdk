@@ -1,8 +1,10 @@
 // The Home card's launch strip ("Your computer"): the four programs as joined cells, each a head (icon over name, a
-// new-tab mark) over its actions band (copy, QR, Put on Board). Its own file so the terminal can draw it its own way
-// (ProgramStrip.term.tsx); the markup and classes are the card's as they were (parts.module.css .tiles).
-import { CopyButton, Icon, QrButton, useStrings, type IconName, openOutside, qrReachOf } from '@kit';
-import { BoardAddButton } from '../../board/links';
+// new-tab mark) that opens the program, and one menu that holds the rest by name: copy the address, its QR code, Put on
+// Board. Its own file so the terminal can draw it its own way (ProgramStrip.term.tsx); the classes are the card's
+// (parts.module.css .tiles).
+import { ActionMenu, Icon, QrButton, useStrings, type IconName, type MenuAction, openOutside, qrReachOf } from '@kit';
+import { useCallback, useRef, useState } from 'react';
+import { useBoardAddEntry } from '../../board/links';
 import { subjectOf } from '../data';
 import { PROGRAMS, SLUG, type ProgramLink } from '../logic';
 import strings from '../strings.en.json';
@@ -10,7 +12,29 @@ import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import s from './parts.module.css';
 
-const ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+const ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'kit-files', browser: 'browser' };
+
+/** What acts on one program's address: four bare icons a row said nothing until they were hovered, so they are entries
+ *  with their words in one menu. An open QR code keeps the row as its anchor. */
+function StripMenu({ computer: c, program: p, url }: { computer: Computer; program: ProgramLink; url: string }) {
+  const t = useStrings(strings);
+  const what = t(`program.${p}`);
+  const boardAdd = useBoardAddEntry();
+  const at = useRef<HTMLDivElement>(null);
+  const [qr, setQr] = useState<(() => void) | null>(null);
+  const openRef = useCallback((f: (() => void) | null) => setQr(() => f), []);
+  const items: MenuAction[] = [
+    { id: 'copy', label: t('copy.what', { what }), icon: 'copy', copy: url, onAction: () => undefined },
+    ...(qr ? [{ id: 'qr', label: t('use.qr'), icon: 'qr' as const, onAction: qr }] : []),
+    ...boardAdd(subjectOf(c), { program: p }),
+  ];
+  return (
+    <div ref={at} className={`${s.useActions} ${s.stripActions}`} role="group" aria-label={t('use.actions', { what })}>
+      <ActionMenu plain items={items} label={t('menu.actions', { name: what })} />
+      <QrButton url={url} name={what} reach={qrReachOf(SLUG[p])} resetKey={c.id} anchor={at} openRef={openRef} />
+    </div>
+  );
+}
 
 export function ProgramStrip({ computer: c, running }: { computer: Computer; running: boolean }) {
   const t = useStrings(strings);
@@ -28,15 +52,7 @@ export function ProgramStrip({ computer: c, running }: { computer: Computer; run
               {/* A press opens a new tab: the mark says so (decorative; the tile's name stays the program's). */}
               <Icon name="external" size="sm" className={s.stripGo} />
             </button>
-            {/* The same fixed actions row as the Overview's Open on tiles: under the tile, never
-                over it, quiet at rest and full on hover or focus; an open QR keeps its anchor. */}
-            {running && url ? (
-              <div className={`${s.useActions} ${s.stripActions}`} role="group" aria-label={t('use.actions', { what: t(`program.${p}`) })}>
-                <CopyButton text={url} size="md" label={t('copy.what', { what: t(`program.${p}`) })} />
-                <QrButton url={url} name={t(`program.${p}`)} size="md" reach={qrReachOf(SLUG[p])} resetKey={c.id} />
-                <BoardAddButton computer={subjectOf(c)} program={p} what={t(`program.${p}`)} size="md" />
-              </div>
-            ) : null}
+            {running && url ? <StripMenu computer={c} program={p} url={url} /> : null}
           </div>
         );
       })}

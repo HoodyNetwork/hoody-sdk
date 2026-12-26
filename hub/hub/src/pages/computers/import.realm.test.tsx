@@ -445,9 +445,13 @@ describe('computers: an empty realm takes a computer from another realm', () => 
     expect(realmSends).toHaveLength(1);
   }, 40000);
 
-  it('a list that is not whole says so', async () => {
+  it('a computer on a later page of the list is offered too, and its pick goes to the realms step', async () => {
     const more = await openPicker('emptyElsewhereMore');
-    expect(await within(more).findByText(strings['importd.more'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await within(more).findByRole('radio', { name: /^borealis\b/ }, { timeout: 8000 })).toBeInTheDocument();
+    await userEvent.click(await within(more).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
+    await userEvent.click(within(more).getByRole('button', { name: strings['importd.next'] }));
+    expect(await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) })).toBeInTheDocument();
+    expect(realmSends).toEqual([]);
   }, 40000);
 
   it('an unreadable list offers Retry and no computer', async () => {

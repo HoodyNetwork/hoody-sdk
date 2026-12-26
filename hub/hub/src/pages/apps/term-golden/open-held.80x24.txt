@@ -5,20 +5,20 @@
  ───────────────────━━━━━━─────────────────────────────────────────────────────
  / Search opened apps   Filters ▾                           8 apps  [↻ Refresh]
    Name                              State                 Action
- ▌ J JupyterLab                      ● Check needed        [Check again]      ⋯
+ ▌   JupyterLab                      ● Check needed        [Check again]      ⋯
      Registry
-   H htop                            ● Ready               [Open]             ⋯
+     htop                            ● Ready               [Open]             ⋯
      Installed
-   F Firefox                         ● Warming up          [Open display]     ⋯
+     Firefox                         ● Warming up          [Open]             ⋯
      Installed
-   V VS Code                         ● Starting                               ⋯
+     VS Code                         ● Starting                               ⋯
      Registry
-   S Shared folder                   ● Stopped             [Open again]       ⋯
+     Shared folder                   ● Stopped             [Open again]       ⋯
      Registry
-   B btop                            ✗ Error               [Open again]       ⋯
+     btop                            ✗ Error               [Open again]       ⋯
      Installed
-   S sqlite-web                      ● Check needed        [Check again]      ⋯
+     sqlite-web                      ● Check needed        [Check again]      ⋯
      pkgx
-   O Open WebUI                      ✗ Port in use         [See open apps]    ⋯
+     Open WebUI                      ✗ Port in use         [See open apps]    ⋯
      Registry
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

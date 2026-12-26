@@ -57,7 +57,8 @@ describe('tunnels: the live view', () => {
     expect(await screen.findByText(strings['access.line'])).toBeInTheDocument();
     // The web address comes first, then the session's facts; Copy address, Put on Board, Computer
     // visits, Make an alias, Copy session ID and Disconnect (danger) last live in the header's menu.
-    const head = (await screen.findByRole('heading', { name: `${strings['kind.expose']} :3000` })).closest('header') as HTMLElement;
+    // The open address is named as its row in the list is.
+    const head = (await screen.findByRole('heading', { name: `:3000 · ${strings['kind.expose']}` })).closest('header') as HTMLElement;
     expect(screen.queryByRole('button', { name: strings['action.visits'] })).toBeNull();
     const webHead = screen.getByRole('heading', { name: strings['col.address'] });
     const sessionHead = screen.getByRole('heading', { name: strings['detail.facts'] });

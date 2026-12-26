@@ -3,13 +3,12 @@
 // and a computer with no tunnel program gets the way to its programs instead of a second Connect.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
-import kitStrings from '@kit/strings.en.json';
+import { openQuestions } from '@kit/layouts/faq.testkit';
 import { links as computersLinks } from '../computers/links';
 import page from './page';
 import strings from './strings.en.json';
 
 const intro = strings['subtitle.on'].replaceAll('{{name}}', 'atlas');
-const faqTitle = () => screen.findByRole('heading', { name: kitStrings['faq.title'] });
 const howLink = () => screen.findByRole('link', { name: strings['setup.intro.more'] });
 
 describe('tunnels: what the page is for, in every state', () => {
@@ -26,16 +25,17 @@ describe('tunnels: what the page is for, in every state', () => {
       expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
       // The intro leads the subtitle (the idle state adds its summary after it).
       expect(document.body.textContent).toContain(intro);
-      await faqTitle();
-      expect(screen.getByRole('button', { name: strings['faq.what.q'] })).toBeInTheDocument();
+      openQuestions();
+      expect(await screen.findByRole('button', { name: strings['faq.what.q'] })).toBeInTheDocument();
     });
   }
 
-  it('the list keeps the questions, and its subtitle is the intro followed by the summary', async () => {
+  it('the list keeps the questions, and its head is the summary alone: what a tunnel is for is the first question', async () => {
     await renderPage(page);
-    await screen.findByText(/2 sessions connected to atlas/);
-    await faqTitle();
-    expect(document.body.textContent).toContain(`${intro} 2 sessions connected to atlas`);
+    await screen.findByText(/^2 sessions connected to atlas/);
+    openQuestions();
+    expect(await screen.findByRole('button', { name: strings['faq.what.q'] })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(intro);
   });
 
   for (const state of ['not-installed', 'program-stopped', 'idle'] as const) {
@@ -61,8 +61,8 @@ describe('tunnels: what the page is for, in every state', () => {
     expect(screen.getAllByRole('button', { name: strings['setup.open'] })).toHaveLength(1);
   });
 
-  it('the two-ways answer carries the two worked examples', () => {
-    expect(strings['faq.twoWays.a']).toMatch(/publish the site you’re building/);
-    expect(strings['faq.twoWays.a']).toMatch(/use a database on your device/);
+  it('the two-ways answer says when to publish and when to keep access private', () => {
+    expect(strings['faq.twoWays.a']).toMatch(/^- \*\*Publish\*\* a website or WebSocket app: anyone with the address can open it, unless access settings say otherwise\./);
+    expect(strings['faq.twoWays.a']).toMatch(/\*\*Private access\*\* is for the rest, such as a database: only programs on the computer can reach it/);
   });
 });

@@ -1,0 +1,41 @@
+{
+  "way.picture": "Meinen Bildschirm zeigen",
+  "way.picture.desc": "Ein Bild von einem Fenster, einem Tab oder deinem Bildschirm",
+  "way.photo": "Foto aufnehmen",
+  "way.choose": "Foto auswählen",
+
+  "off.framed": "Öffne den Hub in einem eigenen Tab, um deinen Bildschirm zu zeigen",
+  "off.full": "Diese Nachricht kann keine weiteren Bilder aufnehmen",
+  "blind": "Das Modell dieses Chats kann keine Bilder sehen. Wähle zuerst ein anderes Modell.",
+
+  "asking": "Wähle im Fenster deines Browsers, was du zeigen möchtest",
+
+  "picture.body": "Es wurde noch nichts gesendet. Sieh dir das Bild zuerst an.",
+  "picture.use": "Zur Nachricht hinzufügen",
+  "picture.again": "Neu aufnehmen",
+  "picture.undo": "Rückgängig",
+  "picture.tool": "Was ein gezogener Rahmen bewirkt",
+  "picture.black": "Schwärzen",
+  "picture.cut": "Zuschneiden",
+  "picture.black.hint": "Ziehe über alles, was die KI nicht sehen soll.",
+  "picture.cut.hint": "Ziehe über den Teil, den du behalten möchtest.",
+  "picture.alt": "Das Bild von deinem Bildschirm",
+  "picture.keys": "Die Pfeiltasten verschieben einen Rahmen, mit Umschalt ändern sie seine Größe, die Eingabetaste wendet ihn an, Escape entfernt ihn.",
+  "picture.standing": "Die Eingabetaste wendet den Rahmen an, Escape entfernt ihn.",
+  "picture.box":"Rahmen: {{x}} % von links, {{y}} % von oben, {{w}} % breit, {{h}} % hoch.",
+  "picture.changed": "Das Bild wurde geändert.",
+  "picture.whole": "Das ist dein ganzer Bildschirm. Um weniger zu zeigen, klicke auf „Neu aufnehmen“ und wähle ein einzelnes Fenster.",
+
+  "said.system": "Dein System lässt diesen Browser den Bildschirm nicht sehen. Erlaube es in den Datenschutzeinstellungen und versuche es dann noch einmal.",
+  "said.system.mac": "Dein Mac lässt diesen Browser den Bildschirm nicht sehen. Erlaube es unter Systemeinstellungen, Datenschutz & Sicherheit, „Aufnahme von Bildschirm & Systemaudio“ und öffne dann den Browser neu.",
+  "said.failed": "Der Browser hat kein Bild geliefert. Versuche es noch einmal.",
+  "said.large": "Dieses Bild ist zu groß für den Chat. Schneide es auf den Teil zu, um den es geht.",
+
+  "paste.body": "Dieser Browser kann das Bild nicht für dich aufnehmen. Mach selbst einen Screenshot:",
+  "paste.mac": "Drücke Control, Umschalt, Command und 4 und ziehe über den Teil, den du zeigen möchtest.",
+  "paste.windows": "Drücke Windows, Umschalt und S und ziehe über den Teil, den du zeigen möchtest.",
+  "paste.linux": "Drücke die Druck-Taste, wähle den Teil, den du zeigen möchtest, und kopiere ihn.",
+  "paste.other": "Mach wie gewohnt einen Screenshot auf deinem Gerät und kopiere ihn.",
+  "paste.then": "Füge ihn dann in das Nachrichtenfeld ein.",
+  "paste.ok": "Verstanden"
+}

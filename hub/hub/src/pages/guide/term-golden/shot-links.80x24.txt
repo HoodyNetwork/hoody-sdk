@@ -5,14 +5,14 @@
   Ask your agent  Connect  Skills  Build your own ▌Every link  Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
  ── Every link ───────────────────────────────────────────────────────────────
- Every program of the picked computer has its own address. Unless access
- rules say otherwise, anyone with one address can open it and work out
- the others, so share them only with people you trust with this computer.
- You choose who can open them in the computer's Permissions tab. Other
- programs follow the same pattern, for example -run-1 and -tunnel-1.          ▀
- Terminal https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]
+ Every program of the picked computer has its own address.
+  Unless access rules say otherwise, anyone with one address can open it
+  and work out the others, so share them only with people you trust with
+  this computer. You choose who can open them in the computer's
+  Permissions tab.
+ Terminal https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]   █
  [Open Terminal]
- Desktop https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid [copy]
+ Desktop https://6a00…0001-c0a7…00a1-desktop-1.n12.fixture.invalid [copy]
  [Open Desktop]
  Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid [copy]
  [Open Files]

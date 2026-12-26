@@ -580,6 +580,19 @@ describe('erase', () => {
     expect(document.querySelector('[data-outcome="pending"]')).toBeNull();
   });
 
+  it('a 404 not_found on the erase: erased elsewhere before, so the projects are read again and nothing is held', async () => {
+    let reads = 0;
+    over.projects = () => { reads++; return undefined as never; };
+    over.erase = () => { listed = false; return { status: 404, body: { error: 'x', code: 'not_found' } }; };
+    await show();
+    await menu(strings.erase);
+    const before = reads;
+    await typeAndConfirm('shop', strings['erase.confirm']);
+    expect(document.querySelector('[data-outcome="pending"]')).toBeNull();
+    expect(document.querySelector('[data-outcome="done"]')).toBeNull();
+    expect(reads).toBeGreaterThan(before);
+  });
+
   it('a 500 from the erase may have begun it: held, not failed', async () => {
     over.erase = () => ({ status: 500, body: { error: 'boom', code: 'store_failed' } });
     await show();
@@ -926,11 +939,12 @@ describe('use this computer as the realm’s memory host', () => {
   // A definite "not this computer" ends the press: nothing held, nothing done, the
   // hosts read again (the band then names who serves), the assignment sent once.
   it.each([
-    ['refused_healthy_host', 'c2'],
-    ['adopted', 'c2'],
-  ])('an ok whose coordinator outcome is %s naming another computer is a definite no: not held, hosts read again', async (outcome, named) => {
+    ['an ok whose coordinator outcome is refused_healthy_host', { status: 200, body: { status: 'ok', outcome: 'refused_healthy_host', host: 'c2' } }],
+    ['an ok whose coordinator outcome is adopted', { status: 200, body: { status: 'ok', outcome: 'adopted', host: 'c2' } }],
+    ['a 409 refused_healthy_host', { status: 409, body: { error: 'x', code: 'refused_healthy_host', details: { host: 'c2' } } }],
+  ])('%s naming another computer is a definite no: not held, hosts read again', async (_n, answer) => {
     stuck(true);
-    over.assign = () => ({ status: 200, body: { status: 'ok', outcome, host: named } });
+    over.assign = () => answer;
     await show();
     await userEvent.click(action()!);
     host = { status: 'ok', datahost: { realm: R1, state: 'follower', host: 'c2', self_id: 'c1', can_use_self: false, hosts: [{ id: 'c1', name: 'atlas', is_self: true, is_current: false }, { id: 'c2', name: 'borealis', is_self: false, is_current: true }] } };

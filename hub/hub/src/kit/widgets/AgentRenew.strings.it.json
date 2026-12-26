@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent su {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent su questo computer",
+  "renew.line": "Se Hoody Agent dice di non avere l'autorizzazione, rinnova il suo accesso. Avrà gli stessi permessi di un nuovo accesso, ad esempio per email e domini. La chiave che usa ora viene sostituita, anche se gliel'hai data tu. Le chat e i Bot continuano, ma un passaggio che in quel momento usa Hoody o un altro computer può non riuscire.",
+  "renew.press": "Rinnova accesso",
+  "renew.done": "Accesso rinnovato. Chiedi di nuovo a Hoody Agent.",
+  "renew.refused": "L'accesso non è stato rinnovato. Non è cambiato nulla.",
+  "renew.busy": "Un altro accesso è ancora in corso. Riprova tra un attimo.",
+  "renew.unknown": "L'accesso potrebbe essere stato rinnovato, ma non è stato possibile confermarlo. Puoi rinnovarlo di nuovo."
+}

@@ -10,6 +10,11 @@
   "conv.send.dismissed": "Si le message a été envoyé, il apparaîtra dans le chat.",
   "conv.send.held": "Vérifiez d’abord le chat : votre dernier message a peut-être déjà été envoyé",
   "conv.send.unresolved": "Un message précédent dans ce chat reste en suspens. Vérifiez-le d’abord.",
+  "conv.clear.title": "Effacer cette conversation\u202f?",
+  "conv.clear.body": "Tous les messages de ce chat sont effacés, y compris pour l’agent. Cette action est irréversible.",
+  "conv.clear.confirm": "Effacer",
+  "conv.clear.wait": "/clear attend la fin de la réponse de l’agent. Rien n’a été envoyé.",
+  "conv.clear.files": "Ce chat contient des pièces jointes pour le prochain message. Retirez-les d’abord sur la page IA. Rien n’a été envoyé.",
   "conv.stop.unknown": "La demande d’arrêt a peut-être abouti. Le chat indique quand le tour se termine.",
   "conv.stop.refused": "Le tour n’a pas été interrompu."
 }

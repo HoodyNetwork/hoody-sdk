@@ -271,8 +271,7 @@
   font: var(--t-small);
 }
 
-/* Setup owns the visible title unless focus returns to the list heading. */
-.setupHead:not(:focus-within),
+.setupHead,
 .srOnly {
   position: absolute;
   width: 1px;
@@ -280,6 +279,16 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Setup owns the visible title unless focus returns to the list heading. */
+.setupHead:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
 }
 
 .actions {
@@ -559,12 +568,11 @@
   min-width: 0;
 }
 
+/* It stands alone: the chooser's search and lists are away while it is up, so no line parts it from them. */
 .step {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  padding-block-start: var(--sp-3);
-  border-block-start: var(--bw) solid var(--hx-line);
   min-width: 0;
 }
 

@@ -1,0 +1,17 @@
+{
+  "report.done": "Done",
+  "report.failed": "Failed",
+  "report.stopped": "Stopped",
+  "report.showAll": "Show all",
+  "report.showAllOne": "Show all: {{title}}",
+  "report.showLess": "Show less",
+  "report.showLessOne": "Show less: {{title}}",
+  "report.open": "Open task",
+  "report.openOne": "Open task: {{title}}",
+  "report.newTab": "Open in a new tab",
+  "report.newTabOne": "Open in a new tab: {{title}}",
+  "report.copy": "Copy report",
+  "report.cut": "The report was cut short here.",
+  "report.cutOpen": "The report was cut short here. Open the task to read the rest.",
+  "report.key": "Show all or less of the newest report"
+}

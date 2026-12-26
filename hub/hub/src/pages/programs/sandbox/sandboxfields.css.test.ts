@@ -18,3 +18,12 @@ describe('SandboxFields resource limits: two to a row at most', () => {
     expect(decl('.half', 'min-width')).toBe('min(100%, calc(4 * var(--sp-10)))');
   });
 });
+
+// Measured at 390 px in the twelve languages: with a bare 66cqi the lines were wider than their column and ran over a long
+// name ("Programma in esecuzione" by 32 px); bounded by the column, the row's own 12 px gap always stands between them.
+describe('the saved policy on a phone: a row\'s lines never touch its name', () => {
+  it('the lines are never wider than their own column', () => {
+    expect(decl('.rules', 'grid-template-columns')).toBe('min(100%, 66cqi)');
+    expect(decl('.rules', 'justify-content')).toBe('end');
+  });
+});

@@ -4,7 +4,7 @@
 // computer page's usage), for the computer's own disk in Files' glance. Nothing else leaves this folder. None of these routes takes an idempotency key, so a
 // lost answer is read back through the lists, never sent again. Keys, passwords and tokens ride only the connect body, which
 // core treats as secret (scrubbed answers, never stored, never logged).
-import { defineRoute } from '@core';
+import { computerStatsRoute, defineRoute } from '@core';
 import { BODY_KEYS, SECRET_KEYS } from './providers';
 
 const kit = { scope: 'kit', kit: 'files', index: 1 } as const;
@@ -36,5 +36,5 @@ export const storageRoutes = {
   stopHeld: defineRoute({ method: 'POST', path: '/api/v1/pending-uploads/:id/stop', ...kit, unknownCodes: ['PENDING_UPLOAD_BUSY', 'PENDING_UPLOAD_NOT_FOUND'] }),
   discard: defineRoute({ method: 'DELETE', path: '/api/v1/pending-uploads/:id', ...kit }),
   // The computer's stats from the API (a read): Files reads only its root disk's use and size from it.
-  stats: defineRoute({ method: 'GET', path: '/computers/:id/stats', scope: 'realm' }),
+  stats: computerStatsRoute,
 } as const;

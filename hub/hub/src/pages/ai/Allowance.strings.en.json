@@ -1,4 +1,6 @@
 {
+  "live.title": "Live status",
+  "live.help": "Short phrases about what your Bots are doing, and about how long it takes. To choose the words, the Hub may send Hoody's decision model a task's title, its tool names, the kinds of files, counts and times, and never your messages, file contents, commands or addresses.",
   "credit.loading": "Reading AI credit…",
   "credit.separate": "Paid AI uses your AI credit. Adding funds tops up your wallet separately.",
   "empty.reading": "No server allowance to show yet.",
@@ -19,7 +21,7 @@
   "credit.button": "Add AI credit",
   "credit.why": "Not available yet. AI credit is planned; for more AI today, take a bigger server plan.",
   "aiu.lane.chat": "Chat",
-  "aiu.lane.decisions": "Quick decisions",
+  "aiu.lane.decisions": "Titles and quick checks",
   "aiu.lane.search": "Web search",
   "aiu.lane.speech": "Speech",
   "aiu.lane.transcription": "Transcription",

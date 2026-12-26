@@ -32,7 +32,7 @@
   "helpers.now.off": "Die Helfer laufen nacheinander.",
   "helpers.now.limit": "Die Helfer laufen gleichzeitig, bis zu {{n}} auf einmal.",
   "helpers.now.none": "Die Helfer laufen gleichzeitig, ohne eigenes Limit.",
-  "helpers.src.default": "Nichts legt es fest: der Standard.",
+  "helpers.src.default": "Nicht festgelegt: Es gilt der Standard.",
   "helpers.src.agent": "Vom Agenten des Chats festgelegt.",
   "helpers.src.session": "Für diesen Chat festgelegt.",
   "helpers.err.invalid": "Der Computer hat diese Einstellung abgelehnt. Nichts wurde geändert.",

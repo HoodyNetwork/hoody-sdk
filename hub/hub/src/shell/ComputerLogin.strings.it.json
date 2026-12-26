@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} chiede un nome utente e una password.",
+  "line.lapsed": "L'accesso salvato per {{name}} non funziona più.",
+  "line.signIn": "Accedi",
+  "line.notNow": "Non ora",
+  "form.title": "Accedi a {{name}}",
+  "form.titleUnnamed": "Accedi a questo computer",
+  "form.body": "Le impostazioni di accesso di questo computer chiedono un nome utente e una password. L'Hub li usa per tutti i suoi programmi.",
+  "form.again": "L'accesso salvato non funziona più. Inserisci quello nuovo.",
+  "form.user": "Nome utente",
+  "form.password": "Password",
+  "form.remember": "Ricorda su questo dispositivo",
+  "form.rememberHelp": "Conservato cifrato in questo browser finché non esci dall'Hub.",
+  "form.project": "Usalo anche per gli altri computer di questo progetto",
+  "form.projectHelp": "Solo dove un computer chiede un accesso.",
+  "form.ownerUnread": "L'Hub non ha potuto verificare di chi è questo progetto. Se non riesce neanche quando accedi, questo accesso vale solo per questo computer.",
+  "form.signIn": "Accedi",
+  "form.missing": "Inserisci il nome utente e la password.",
+  "try.wrong": "Nome utente o password errati.",
+  "try.closed": "Questo accesso è corretto, ma non apre questo programma.",
+  "try.busy": "Troppi accessi errati. Attendi 10 minuti, poi riprova.",
+  "try.unreachable": "Il computer non ha risposto, quindi l'Hub non ha potuto verificare l'accesso. Riprova."
+}

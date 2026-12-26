@@ -1,4 +1,4 @@
-// Disconnect: remove a key, sign out of ChatGPT, or delete an endpoint. An unknown outcome is read back
+// Disconnect: remove a key, sign out of the account's own provider (ChatGPT, OpenRouter), or delete an endpoint. An unknown outcome is read back
 // (the stored flags in GET auth); only the read-back showing it gone is "removed".
 import { isStale, isUnknown, type Api } from './api';
 import { deleteEndpoint } from './flows-endpoint';
@@ -19,7 +19,7 @@ export async function disconnect(api: Api, a: Account): Promise<DisconnectResult
     const r = await deleteEndpoint(api, a.id);
     return r.state === 'saved' ? { state: 'removed' } : r.state === 'failed' ? r : { state: r.state };
   }
-  const r = what === 'signin' ? await api.signOut() : await api.keyDelete(a.id);
+  const r = what === 'signin' ? await api.signOut(a.id) : await api.keyDelete(a.id);
   if (r.ok) return { state: 'removed' };
   if (isStale(r)) return { state: 'stale' };
   if (!isUnknown(r)) return r.err.status === 404 ? { state: 'removed' } : { state: 'failed', err: r.err };

@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent auf {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent auf diesem Computer",
+  "renew.line": "Wenn dem Hoody Agent die Berechtigung fehlt, erneuere seine Anmeldung. Er bekommt damit denselben Zugriff wie bei einer neuen Anmeldung, zum Beispiel auf E-Mail und Domains. Sein bisheriger Schlüssel wird ersetzt, auch einer, den du ihm selbst gegeben hast. Chats und Bots laufen weiter, aber ein Schritt, der gerade Hoody oder einen anderen Computer nutzt, kann fehlschlagen.",
+  "renew.press": "Anmeldung erneuern",
+  "renew.done": "Anmeldung erneuert. Frag den Hoody Agent noch einmal.",
+  "renew.refused": "Die Anmeldung wurde nicht erneuert. Es wurde nichts geändert.",
+  "renew.busy": "Eine andere Anmeldung läuft noch. Versuche es gleich noch einmal.",
+  "renew.unknown": "Die Anmeldung wurde möglicherweise erneuert. Wir konnten das nicht bestätigen. Du kannst sie noch einmal erneuern."
+}

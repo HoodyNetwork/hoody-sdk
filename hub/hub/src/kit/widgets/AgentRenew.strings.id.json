@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent di {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent di komputer ini",
+  "renew.line": "Jika Hoody Agent mengatakan tidak memiliki izin, perbarui proses masuknya. Aksesnya akan sama seperti saat baru masuk, misalnya ke email dan domain. Kunci yang dipakainya sekarang akan diganti, termasuk yang Anda berikan sendiri. Chat dan Bot tetap berjalan, tetapi langkah yang sedang memakai Hoody atau komputer lain pada saat itu bisa gagal.",
+  "renew.press": "Perbarui proses masuk",
+  "renew.done": "Proses masuk diperbarui. Minta lagi ke Hoody Agent.",
+  "renew.refused": "Proses masuk tidak diperbarui. Tidak ada yang berubah.",
+  "renew.busy": "Proses masuk lain masih berjalan. Coba lagi sebentar lagi.",
+  "renew.unknown": "Proses masuk mungkin sudah diperbarui, tetapi kami tidak dapat memastikannya. Anda dapat memperbaruinya lagi."
+}

@@ -8,6 +8,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import type * as Fixtures from '@app/fixtures';
 import type * as Core from '@core';
 import { type providers } from '@core';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import type { ModelRow } from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -108,6 +109,8 @@ async function openNewBot() {
   return screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 8000 });
 }
 const createButton = (d: HTMLElement) => within(d).getByRole('button', { name: strings['newBot.create'] });
+/** The computer's models were read, or the read failed: the list no longer keeps places for them. */
+const settled = (d: HTMLElement) => within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 });
 
 describe('New Bot: Create pressed while the computer\'s models are being read', () => {
   it('waits for the read (busy, and says what it waits on), then creates by itself with Hoody Free once it settles', async () => {
@@ -151,7 +154,7 @@ describe('New Bot: Create pressed while the computer\'s models are being read', 
     await userEvent.type(box, 'Quiet Heron');
     expect(within(dialog).queryByText(waitingText('atlas'))).toBeNull();
     await release();
-    await within(dialog).findByText(strings['newBot.model.included'], undefined, { timeout: 8000 });
+    await settled(dialog);
     await act(async () => { await new Promise((res) => setTimeout(res, 300)); });
     expect(creates()).toHaveLength(0);
     await userEvent.click(createButton(dialog));
@@ -194,7 +197,7 @@ describe('New Bot: Create pressed while the computer\'s models are being read', 
   it('a read that fails before the press: Create names the failed check with Try again, and Use it anyway still creates', async () => {
     W.catalogueFails = true;
     const dialog = await openNewBot();
-    await within(dialog).findByText(strings['newBot.model.cantTell'], undefined, { timeout: 8000 });
+    await settled(dialog);
     await userEvent.click(createButton(dialog));
     expect(await within(dialog).findByText(failedText('atlas'))).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['action.tryAgain'] })).toBeInTheDocument();
@@ -209,7 +212,7 @@ describe('New Bot: Try again after a failed check', () => {
   it('with the form changed since the refusal, Try again only reads again: nothing is created until Create is pressed', async () => {
     W.catalogueFails = true;
     const dialog = await openNewBot();
-    await within(dialog).findByText(strings['newBot.model.cantTell'], undefined, { timeout: 8000 });
+    await settled(dialog);
     await userEvent.click(createButton(dialog));
     await within(dialog).findByText(failedText('atlas'));
     const box = within(dialog).getByRole('textbox', { name: strings['newBot.name'] });
@@ -219,9 +222,8 @@ describe('New Bot: Try again after a failed check', () => {
     const before = W.reads;
     await userEvent.click(within(dialog).getByRole('button', { name: strings['action.tryAgain'] }));
     await waitFor(() => expect(W.reads).toBeGreaterThan(before));
-    await within(dialog).findByText(strings['newBot.model.included'], undefined, { timeout: 8000 });
     // The failed check's words go with the read that replaced it.
-    expect(within(dialog).queryByText(failedText('atlas'))).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByText(failedText('atlas'))).toBeNull(), { timeout: 8000 });
     await act(async () => { await new Promise((res) => setTimeout(res, 300)); });
     expect(creates()).toHaveLength(0);
     await userEvent.click(createButton(dialog));
@@ -231,7 +233,7 @@ describe('New Bot: Try again after a failed check', () => {
   it('a read-only Try again that fails again keeps saying the check failed, with Try again', async () => {
     W.catalogueFails = true;
     const dialog = await openNewBot();
-    await within(dialog).findByText(strings['newBot.model.cantTell'], undefined, { timeout: 8000 });
+    await settled(dialog);
     await userEvent.click(createButton(dialog));
     await within(dialog).findByText(failedText('atlas'));
     await userEvent.type(within(dialog).getByRole('textbox', { name: strings['newBot.name'] }), 'x');
@@ -246,7 +248,7 @@ describe('New Bot: Try again after a failed check', () => {
   it('only the ready list failed: Create still names the failed check with Try again, not the bare consent words', async () => {
     W.readyFails = true;
     const dialog = await openNewBot();
-    await within(dialog).findByText(strings['newBot.model.cantTell'], undefined, { timeout: 8000 });
+    await settled(dialog);
     await userEvent.click(createButton(dialog));
     expect(await within(dialog).findByText(failedText('atlas'))).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['action.tryAgain'] })).toBeInTheDocument();
@@ -262,7 +264,7 @@ describe('Settings > Model: a pick made while the computer\'s models are being r
   it('closing Settings while the pick waits: nothing is saved when the read settles later', async () => {
     W.hold = true;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
-    await userEvent.click(await screen.findByRole('option', { name: /Agent's default/ }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Hoody Free' }, { timeout: 8000 }));
     await screen.findByText(strings['model.pickWaiting'].replace('{{computer}}', 'cinder'));
     await userEvent.keyboard('{Escape}');
     await release();
@@ -270,16 +272,15 @@ describe('Settings > Model: a pick made while the computer\'s models are being r
     expect(patches()).toHaveLength(0);
   });
 
-  it("waits for the read, then saves by itself (the Agent's default saves '')", async () => {
+  it('waits for the read, then saves by itself', async () => {
     W.hold = true;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
-    const inherit = await screen.findByRole('option', { name: /Agent's default/ }, { timeout: 8000 });
-    await userEvent.click(inherit);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Hoody Free' }, { timeout: 8000 }));
     expect(await screen.findByText(strings['model.pickWaiting'].replace('{{computer}}', 'cinder'))).toBeInTheDocument();
     expect(patches()).toHaveLength(0);
     await release();
     await waitFor(() => expect(patches()).toHaveLength(1), { timeout: 8000 });
-    expect(patches()[0]?.model).toBe('');
+    expect(patches()[0]?.model).toBe('hoody-ai/hoody-free');
     expect(screen.queryByText(CHECKING)).toBeNull();
   });
 });

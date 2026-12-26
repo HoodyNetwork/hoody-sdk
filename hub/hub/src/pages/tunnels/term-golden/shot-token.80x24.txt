@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY  Tunnels  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
- Web address :3000  ● Connected                                             [⋯]
+ :3000 · Web address  ● Connected                                           [⋯]
 
  Address
  https://••••  [copy]
 
- ──────────────────────────────────────────────────────────────────────────────
-
- Who can open                                         [Access settings] [Keys]
- Anyone with the address can open it, unless this
- computer's access settings say otherwise.
-
-
  ▸ Not loading?
 
 
+ Who can open
+ Anyone with the address can open it, unless this computer's access settings
+ say otherwise.
+ [Access settings] [Keys]
+
+
  Session
- Streams   3 streams
+ Streams   3
  Protocol  v2
+
 
 
 

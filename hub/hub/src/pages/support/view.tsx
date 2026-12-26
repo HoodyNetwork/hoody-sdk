@@ -9,6 +9,7 @@ import {
   DataTable,
   DetailPage,
   FirstUseState,
+  LeaveGuard,
   ListDetailPage,
   MarkCell,
   MessageLineFit,
@@ -34,6 +35,8 @@ import {
   useSearchParam,
   useStrings,
   type ViewFilter,
+  Drawing,
+  artSupport,
 } from '@kit';
 import { capture, hostEnv } from '@core';
 import { useEffect, useMemo, useState } from 'react';
@@ -53,6 +56,8 @@ type Filter = 'all' | TicketStatus;
 const FILTERS: readonly Filter[] = ['all', 'waiting_user', 'open', 'closed'];
 const FILTER_KEY = { all: 'filter.all', waiting_user: 'filter.waitingYou', open: 'filter.waitingSupport', closed: 'filter.closed' } as const;
 const col = createColumnHelper<Ticket>();
+/** The search value that opens another ticket on the same page (as in parts/ReplyBox). */
+const TICKET = ['sel'] as const;
 
 export default function SupportPage() {
   const t = useStrings(strings);
@@ -68,6 +73,10 @@ export default function SupportPage() {
   const web = hostEnv().browserPage === true;
   const [newOpen, openNew, closeNew] = useDrawerParam('new');
   const [followUp, setFollowUp] = useState<Ticket | undefined>(undefined);
+  // The text of a reply its ticket refused for good: the new ticket started from there begins with it.
+  const [unsent, setUnsent] = useState<string | undefined>(undefined);
+  // That text still stands in the open thread only: another ticket or another page asks first.
+  const [unsentThere, setUnsentThere] = useState(false);
   // A created ticket to open once the drawer has closed: the close may step back in history, which lands later, so
   // opening it at once would race the close, and the drawer's guard would ask to discard what was just sent.
   const [openAfterClose, setOpenAfterClose] = useState<string | null>(null);
@@ -184,13 +193,23 @@ export default function SupportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the close has landed, not on every view change
   }, [openAfterClose, newOpen]);
 
+  // However the drawer went (its own close, or an address without it after Discard), the next one starts afresh. Only when
+  // it goes: startNew sets both before it opens the drawer.
+  useEffect(() => {
+    if (newOpen !== undefined) return;
+    setFollowUp(undefined);
+    setUnsent(undefined);
+  }, [newOpen]);
+
   const created = (ticket: Ticket | undefined) => {
     if (ticket) setOpenAfterClose(ticket.id);
     closeNew();
     setFollowUp(undefined);
+    setUnsent(undefined);
   };
-  const startNew = (from?: Ticket) => {
+  const startNew = (from?: Ticket, text?: string) => {
     setFollowUp(from);
+    setUnsent(text);
     openNew('1');
   };
 
@@ -227,6 +246,7 @@ export default function SupportPage() {
   const badgeUnchecked = unread === null && Boolean(list.rows);
   return (
     <>
+      <LeaveGuard active={unsentThere} params={TICKET} />
       <ListDetailPage
         mode="fill"
         emptyAsFrame
@@ -307,7 +327,8 @@ export default function SupportPage() {
               search={t('search')}
               empty={
                 <FirstUseState
-                  icon="mail"
+                  icon="message"
+                  picture={filter === 'all' ? <Drawing art={artSupport} /> : undefined}
                   title={filter === 'all' ? t('empty.title') : t(`empty.${filter}`)}
                   body={filter === 'all' ? t('empty.body') : t('empty.filteredBody')}
                   action={
@@ -342,9 +363,21 @@ export default function SupportPage() {
             ) : null}
           </>
         }
-        detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} covered={newOpen !== undefined} />}
+        detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} onUnsent={setUnsentThere} covered={newOpen !== undefined} />}
       />
-      {newOpen !== undefined && <NewTicket key={followUp?.id ?? 'new'} onClose={() => (closeNew(), setFollowUp(undefined))} onCreated={created} {...(followUp ? { followUp } : {})} />}
+      {newOpen !== undefined && (
+        <NewTicket
+          key={followUp?.id ?? 'new'}
+          onClose={() => {
+            closeNew();
+            setFollowUp(undefined);
+            setUnsent(undefined);
+          }}
+          onCreated={created}
+          {...(followUp ? { followUp } : {})}
+          {...(unsent !== undefined ? { unsent } : {})}
+        />
+      )}
     </>
   );
 }

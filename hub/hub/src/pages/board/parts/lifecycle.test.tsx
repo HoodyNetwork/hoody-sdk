@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import type { BoardComputer } from '../computers';
 import { CHANGE_STORE_KEY, readChanges, writeChanges } from '@core/change-store';
-import { useBoardPower } from './lifecycle';
+import { START_MS, useBoardPower } from './lifecycle';
+
+const noRead = () => undefined;
 
 // The realm the top bar shows (core's useRealms, its selection only): null keeps core's own.
 const shown = vi.hoisted(() => ({ realm: null as string | null }));
@@ -207,6 +209,38 @@ describe('useBoardPower', () => {
     expect(ok).toBe(true);
     expect(result.current(atlas)?.pending).toBe(false);
     expect(result.current(atlas)?.busy).toBe(true);
+  });
+
+  it('Resume accepted, then the computer reads as stopped: the card offers Start, no longer "Starting…"', async () => {
+    bootFixtureCore({ rules: [reply(computerLifecycleRoute, answers.ok({ data: {} }))] });
+    const h = renderHook(({ rows }: { rows: BoardComputer[] }) => useBoardPower(rows, noRead), { initialProps: { rows: [fjord] } });
+    await act(async () => { h.result.current(fjord)?.run(); });
+    await waitFor(() => expect(h.result.current(fjord)?.busy).toBe(true));
+    const off = { ...fjord, status: 'stopped' } as unknown as BoardComputer;
+    h.rerender({ rows: [off] });
+    await waitFor(() => expect(h.result.current(off)).toMatchObject({ op: 'start', busy: false }));
+  });
+
+  it('Start accepted, and every read still says stopped: "Starting…" for START_MS, then the button is back, with one more read and no word of a failure', async () => {
+    bootFixtureCore({ rules: [reply(computerLifecycleRoute, answers.ok({ data: {} }))] });
+    const reread = vi.fn();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const h = renderHook(({ rows }: { rows: BoardComputer[] }) => useBoardPower(rows, reread), { initialProps: { rows: [cedar] } });
+      await act(async () => { h.result.current(cedar)?.run(); });
+      // The Board reads again once the start is accepted: from here it is a done start.
+      await waitFor(() => expect(reread).toHaveBeenCalled());
+      expect(h.result.current(cedar)).toMatchObject({ busy: true, pending: false });
+      // A read answers: the wait goes on from the press, never from the read.
+      h.rerender({ rows: [{ ...cedar }] });
+      await act(async () => { await vi.advanceTimersByTimeAsync(START_MS / 2); });
+      h.rerender({ rows: [{ ...cedar }] });
+      expect(h.result.current(cedar)?.busy).toBe(true);
+      const reads = reread.mock.calls.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(START_MS / 2 + 1000); });
+      expect(h.result.current(cedar)).toMatchObject({ op: 'start', busy: false, outcome: null });
+      expect(reread.mock.calls.length).toBe(reads + 1);
+    } finally { vi.useRealTimers(); }
   });
 
   it('a refusal leaves sending and keeps its outcome; the button comes back', async () => {

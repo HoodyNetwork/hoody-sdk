@@ -1,0 +1,13 @@
+{
+  "bot.waits": "等待你回复",
+  "program.running": "运行中",
+  "program.starting": "启动中",
+  "program.stopping": "停止中",
+  "program.stopped": "已停止",
+  "program.fault": "无法使用",
+  "program.unknown": "状态未知",
+  "computers.fine_other": "{{count}} 台电脑，没有故障",
+  "computers.fault_other": "{{count}} 台电脑有故障",
+  "bots.fine": "没有 Bot 在等你",
+  "bots.waits_other": "{{count}} 个 Bot 在等你"
+}

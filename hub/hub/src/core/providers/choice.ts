@@ -4,7 +4,7 @@
 import { claudeModelOf } from '../agent/claude';
 import { FREE, prefixOf, providerState } from './catalogue';
 import { sameScope, type Evidence, type Scope } from './read';
-import { readinessOf } from './readiness';
+import { isGooglePlan, readinessOf } from './readiness';
 
 export type Choice =
   /** '' on the wire: the caller's own default (Bots: the bot agent's own model). No readiness claim, never replaced by Hoody Free. */
@@ -28,12 +28,17 @@ export type Purpose = 'bot' | 'default' | 'explain' | 'agent';
 
 const isFusion = (spec: string): boolean => prefixOf(spec) === 'fusion';
 const isClaude = (spec: string): boolean => claudeModelOf(spec) !== null;
+/** A model of a person's own plan, Claude's or Google's: read from the agent's own answer, not from the catalogue. */
+const isPlan = (spec: string): boolean => isClaude(spec) || isGooglePlan(spec);
 
-/** The rules of one caller, built once; the chooser and the caller's final action share them. */
-export function rulesFor(purpose: Purpose, o: { inherit?: boolean; fallback?: Iterable<string> } = {}): JudgeRules {
+/** The rules of one caller, built once; the chooser and the caller's final action share them. `plans`: the caller can run a
+ *  plan's model (a Bot's own conversation: core/plan/models.ts leadOfSpec), so Claude's and Google's rows are models like any
+ *  other wherever its Claude read was asked. */
+export function rulesFor(purpose: Purpose, o: { inherit?: boolean; fallback?: Iterable<string>; plans?: boolean } = {}): JudgeRules {
   const eligible = (spec: string, ev: Evidence): boolean => {
+    if (o.plans === true && isPlan(spec)) return ev.claude !== null;
     if (purpose === 'agent') return isClaude(spec) ? ev.claude !== null : true;
-    if (isClaude(spec)) return false;
+    if (isPlan(spec)) return false;
     if (purpose === 'bot') return true;
     if (isFusion(spec)) return false;
     if (purpose === 'default') return true;
@@ -59,7 +64,7 @@ export function judge(choice: Choice | null, spec: string, ev: Evidence | null, 
   if (choice && choice.kind === 'model' && !sameScope(choice.scope, now)) return { ok: false, why: 'scope' };
   const consent = consented(choice, spec, now);
   const unknown = (): Verdict => (consent ? { ok: true, readiness: 'unknown' } : { ok: false, why: 'needs_consent' });
-  const part = isClaude(spec) ? ev.claude : ev.catalogue;
+  const part = isPlan(spec) ? ev.claude : ev.catalogue;
   if (!part) return { ok: false, why: 'ineligible' };
   if (part.state === 'loading') return { ok: false, why: 'unread' };
   // A settled failure leaves the caller's explicit fallback specs, still under the purpose's own rules (with no

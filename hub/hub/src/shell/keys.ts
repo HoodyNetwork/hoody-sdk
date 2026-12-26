@@ -1,7 +1,7 @@
 // Global keys. None fire while a program frame owns the keys (keygate frameOwnsKeys, not even ⌘/Ctrl K
 // and J), and only ⌘/Ctrl K and J while typing in a field; only ⌘/Ctrl K and J use modifiers
-// (plus Alt R / Alt C). `g` starts a two-key jump (g h Home, g c Computers, …) for one second; the key
-// after `g` is always spent on the jump, even when it names no page. Every key left over goes to the
+// (plus Alt R / Alt C). `g` starts a two-key jump (g h Home, g c Computers, …) for one second; the
+// character after `g` is always spent on the jump, even when it names no page (`?` alone keeps its own work). Every key left over goes to the
 // current page's keys (runPageKeys), after the global ones: one order, whatever the effect order.
 import { useEffect, useRef } from 'react';
 import { isLocked } from '@core/shell';
@@ -10,7 +10,9 @@ import { chromeHidden, restoreChrome } from './chrome';
 import { frameOwnsKeys, overlayOpen, typing } from './keygate';
 import { shownPageRoot } from './pageHost';
 import { claimPageKeyOrder, runPageKeys } from './pageShortcuts';
+import { answerJumpWait } from '@kit/jumpWait';
 import { JUMP_MS, JUMPS } from './keys.pure';
+import { openMenuSwitcher } from './Switchers';
 
 export { JUMPS } from './keys.pure';
 
@@ -41,6 +43,8 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
   useEffect(() => {
     const release = claimPageKeyOrder();
     let gAt = 0;
+    const waits = (): boolean => gAt > 0 && Date.now() - gAt < JUMP_MS;
+    const silent = answerJumpWait(waits);
     const onKey = (e: KeyboardEvent) => {
       // Locked: no app key runs, Ctrl/⌘K and Ctrl/⌘J included; the lock screen's own keys stay.
       if (isLocked()) return;
@@ -83,6 +87,11 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
           btn.click();
           return;
         }
+        // A design whose bar has no switchers: the account menu's sheet, which holds both.
+        if (openMenuSwitcher()) {
+          e.preventDefault();
+          return;
+        }
       }
       if (mod || e.altKey) {
         runPageKeys(e);
@@ -101,7 +110,14 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
         e.preventDefault();
         return;
       }
-      if (gAt > 0 && Date.now() - gAt < JUMP_MS) {
+      // Only a character is the jump's second key (kit/jumpWait.ts): Shift, Tab, an arrow or Enter keeps its own work and the jump
+      // waits on. Esc ends it. `g` again (or held down) begins it anew. A capital is the same letter. `?` is no jump: it always shows
+      // the key list.
+      if (waits() && e.key.length > 1 && e.key !== 'Escape') {
+        runPageKeys(e);
+        return;
+      }
+      if (waits() && key !== 'g' && key !== '?') {
         gAt = 0;
         e.preventDefault();
         const id = JUMPS[key];
@@ -110,7 +126,7 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
         return;
       }
       gAt = 0;
-      if (key === 'g' && !e.shiftKey) {
+      if (key === 'g') {
         gAt = Date.now();
       } else if (e.key === '/') {
         if (focusSearch()) e.preventDefault();
@@ -127,6 +143,7 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      silent();
       release();
     };
   }, []);

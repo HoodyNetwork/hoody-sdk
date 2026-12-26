@@ -57,20 +57,30 @@ async function storedIsFix(b: Binding | null, draftId: string, n: number): Promi
   return promptIsFix(typeof p === 'object' ? p.text : null);
 }
 
+/** Between two looks at a build that still runs (each look itself reads for minutes before it says so). */
+const LOOK_MS = 1000;
+/** The read ran out of its own time and the turn still goes: not an end nobody can tell. */
+const stillRuns = (a: Answer | null): boolean => a?.outcome === 'pending' && a.code === 'TURN_RUNNING';
+
 /**
  * The attempts of one draft. `onCode` receives a usable answer's code (only from the current attempt); `onAttempt` the
  * attempt number the draft now holds.
  */
 export function useBuild(o: {
   binding: Binding | null;
+  /** The computer the current attempt began on (Draft.builtOn), when the draft may have moved to another one since: the attempt is read,
+   *  stopped and closed there. Absent: the binding's own. */
+  builtOn?: Binding | null;
+  /** The page can read builds now (the Hub shows the draft's computer, nothing is being made live). */
+  shown: boolean;
   draftId: string;
   attempt: number;
   /** The draft's build baseline (Draft.builtWith): kept with the draft, so a remount of the wizard never loses it. */
   builtWith: BuiltWith | null;
   onBuiltWith: (w: BuiltWith) => void;
   input: () => { description: string; block: PromptBlock; with: BuiltWith };
-  onAttempt: (n: number) => void;
-  onCode: (code: string, summary: string) => void;
+  onAttempt: (n: number, on: Binding) => void;
+  onCode: (code: string, summary: string, n: number) => void;
 }): UseBuild {
   const api = useBuildApi();
   const [build, setBuild] = useState<Build>(o.attempt > 0 ? { k: 'unknown', n: o.attempt } : { k: 'idle' });
@@ -80,13 +90,42 @@ export function useBuild(o: {
   const stopping = useRef(false);
   const latest = useRef(o);
   latest.current = o;
+  /** Where the current attempt runs, and whether the draft has moved to another computer since. */
+  const where = (): { on: Binding | null; away: boolean } => {
+    const { binding, builtOn } = latest.current;
+    const on = builtOn ?? binding;
+    return { on, away: !!on && !!binding && (on.target.container.id !== binding.target.container.id || on.target.project.id !== binding.target.project.id) };
+  };
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+
+  // Reads how attempt n stands until it can say how it ended, however long the build takes. One look at a time: a newer look, or a new
+  // attempt, ends this one.
+  const looks = useRef(0);
+  const look = async (n: number) => {
+    const turn = ++looks.current;
+    const mine = () => !gone.current && turn === looks.current && n === current.current;
+    const goesOn = () => { if (mine()) setBuild((b) => (b.k === 'unknown' && b.reading ? { k: 'running', n } : b)); };
+    for (;;) {
+      const { on, away } = where();
+      if (!on) return;
+      const a = await api.check(on, latest.current.draftId, n, { away, running: goesOn }).catch(() => null);
+      if (!mine()) return;
+      if (!stillRuns(a)) { await settle(n, a?.code === 'NOT_SHOWN' ? null : a); return; }
+      setBuild((b) => (b.k === 'unknown' ? { k: 'running', n } : b));
+      await new Promise((r) => setTimeout(r, LOOK_MS));
+      if (!mine()) return;
+    }
+  };
 
   // The record generation this tab allocated the current attempt in: its answer is used only while that still holds.
   const gen = useRef<DraftRecord | null>(null);
   const settle = async (n: number, a: Answer | null) => {
     if (n !== current.current) return;
+    // Five minutes of reading passed and it still runs: read on. Its computer was left while it was read, and the page can read again.
+    if (stillRuns(a) || (a?.outcome === 'pending' && a.code === 'NOT_SHOWN' && latest.current.shown)) { await look(n); return; }
     const key = repairKey(latest.current.draftId, n);
-    const fix = started.has(key) ? fixes.has(key) : await storedIsFix(latest.current.binding, latest.current.draftId, n);
+    const fix = started.has(key) ? fixes.has(key) : await storedIsFix(where().on, latest.current.draftId, n);
     if (n !== current.current) return;
     const b = buildOf(n, a, stopping.current, { fix, map: maps.get(key) ?? null });
     stopping.current = false;
@@ -105,13 +144,14 @@ export function useBuild(o: {
     if (now.state !== 'open' || now.current !== n) { setBuild({ k: 'refused', why: now.state !== 'open' ? 'deploying' : 'stale' }); return; }
     gen.current = now;
     setBuild(b);
-    latest.current.onCode(b.code, b.summary);
+    latest.current.onCode(b.code, b.summary, n);
   };
 
   /** Starts the next attempt. `replacing`: the attempt whose end is unknown, ended only once the new one is admitted. */
   const begin = async (fix?: Fix, replacing?: number) => {
     const { binding, draftId } = latest.current;
     if (!binding) return;
+    const last = where();
     const inp = latest.current.input();
     // A fix is sent with every literal secret of the code and the problems masked; the map stays with the attempt.
     const repair = fix ? repairOf(fix.code, fix.problems) : null;
@@ -137,44 +177,54 @@ export function useBuild(o: {
     gen.current = r.record;
     const n = r.record.current;
     current.current = n;
-    latest.current.onAttempt(n);
+    latest.current.onAttempt(n, binding);
     latest.current.onBuiltWith(inp.with);
     setBuild({ k: 'running', n });
-    // Yes to "start a new one anyway" ends the last attempt knowingly (closeAsk), after the new one is admitted.
-    if (replacing !== undefined) await api.discard(binding, draftId, replacing).catch(() => 'unknown');
+    // Yes to "start a new one anyway" ends the last attempt knowingly, after the new one is admitted: its turn is stopped where it runs
+    // (not waited for: it may have ended long ago), then its ask is closed.
+    if (replacing !== undefined && last.on) {
+      void api.cancel(last.on, draftId, replacing, { away: last.away }).catch(() => 'unknown');
+      await api.discard(last.on, draftId, replacing).catch(() => 'unknown');
+    }
     const a = await api.start(binding, draftId, n, prompt.text, repair ? repair.map : undefined).catch(() => null);
-    await settle(n, a);
+    // The page was left: the answer belongs to the one that opens the draft again (it reads it by itself).
+    if (!gone.current) await settle(n, a);
   };
 
   const run = async (fix?: Fix) => {
     const n = current.current;
     // A running attempt is stopped first; an end we cannot tell asks before a new one starts.
     if (build.k === 'running' || build.k === 'stopping' || build.k === 'unknown') {
-      const { binding, draftId } = latest.current;
-      const stopped = binding && build.k !== 'unknown' ? await api.cancel(binding, draftId, n).catch(() => 'unknown' as const) : 'unknown';
+      const { on, away } = where();
+      const stopped = on && build.k !== 'unknown' ? await api.cancel(on, latest.current.draftId, n, { away }).catch(() => 'unknown' as const) : 'unknown';
       if (stopped !== true) { setAskReplace(fix ?? false); return; }
     }
     await begin(fix);
   };
 
   const stop = async () => {
-    const { binding, draftId } = latest.current;
+    const { on, away } = where();
     const n = current.current;
-    if (!binding || build.k !== 'running') return;
+    if (!on || build.k !== 'running') return;
     stopping.current = true;
     setBuild({ k: 'stopping', n });
-    const r = await api.cancel(binding, draftId, n).catch(() => 'unknown' as const);
+    const r = await api.cancel(on, latest.current.draftId, n, { away }).catch(() => 'unknown' as const);
     // Only the attempt's own end says "Stopped" (its answer settles it); an unknown cancel says so.
     if (r !== true && n === current.current) setBuild((b) => (b.k === 'stopping' ? { k: 'unknown', n, stop: true } : b));
   };
 
   const checkAgain = async () => {
-    const { binding, draftId } = latest.current;
     const n = current.current;
-    if (!binding || n === 0) return;
-    const a = await api.check(binding, draftId, n).catch(() => null);
-    await settle(n, a);
+    if (!where().on || n === 0) return;
+    setBuild((b) => (b.k === 'unknown' ? { ...b, reading: true } : b));
+    await look(n);
   };
+  // Back at a draft whose build was left running, or at its computer after another one was shown: the page looks by itself, once.
+  const canLook = o.shown && !!o.binding;
+  useEffect(() => {
+    if (canLook && build.k === 'unknown' && !build.reading) void checkAgain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- being able to read is the trigger; a later unknown end waits for Check again
+  }, [canLook]);
 
   const confirmReplace = async () => {
     const fix = askReplace || undefined;

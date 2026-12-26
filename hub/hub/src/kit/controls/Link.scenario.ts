@@ -11,7 +11,7 @@ const COMMON: Record<string, string> = {
   'onFocus*': 'focus events not modelled', onBlur: 'focus events not modelled', 'onKey*': 'keys go through the focus store',
 };
 // Props of the button-shaped TextButton only (the web Link has none of them).
-const BUTTON_LOOKS: Record<string, string> = { icon: 'look only: icons are not drawn', literal: 'look only: the words are drawn as given either way', ref: 'no DOM element in the terminal' };
+const BUTTON_LOOKS: Record<string, string> = { look: 'look only: the terminal draws every text button alike', icon: 'look only: icons are not drawn', literal: 'look only: the words are drawn as given either way', ref: 'no DOM element in the terminal' };
 const ANCHOR: Record<string, string> = {
   download: 'no downloads from the terminal', hrefLang: 'anchor attribute: no browser', ping: 'anchor attribute: no browser',
   referrerPolicy: 'anchor attribute: no browser', rel: 'anchor attribute: no browser', target: 'new-tab targets: no browser',

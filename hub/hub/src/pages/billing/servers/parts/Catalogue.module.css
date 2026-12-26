@@ -118,7 +118,7 @@
   font-variant-numeric: tabular-nums;
 }
 .amount { align-items: baseline; color: var(--quiet); }
-.price { font: var(--t-readout); color: var(--hx-ink); }
+.price { font: var(--t-readout); font-variant-numeric: tabular-nums; color: var(--hx-ink); }
 [data-featured] .price { color: var(--hx-feature-ink); }
 .duration { flex-wrap: wrap; color: var(--quiet); }
 .duration > bdi + bdi { padding-inline-start: var(--sp-2); border-inline-start: var(--bw) solid var(--rule); margin-inline-start: var(--sp-1); }
@@ -127,7 +127,7 @@
 .specs {
   grid-area: spec;
   display: grid;
-  grid-template-columns: 1.15fr 1.06fr 1.16fr .64fr;
+  grid-template-columns: 1.15fr 1.06fr 1.1fr .7fr; /* the last takes "500 Mbit/s" on one line */
   align-self: stretch;
   align-items: center;
   align-content: center;
@@ -139,6 +139,7 @@
 }
 .specs:empty { display: none; }
 .spec { font: var(--t-small); text-wrap: balance; }
+.spec:nth-child(4) { white-space: nowrap; } /* a speed never breaks between its number and its unit */
 .spec dd { margin: 0; }
 .spec bdi { color: var(--quiet); }
 .spec bdi > span { display: inline-block; max-inline-size: 100%; }
@@ -154,7 +155,7 @@
 }
 
 @container machine (inline-size >= 455px) {
-  .spec:nth-child(4) { justify-self: end; }
+  .spec:nth-child(4) { justify-self: end; text-align: end; }
 }
 
 @container machine (inline-size < 455px) {

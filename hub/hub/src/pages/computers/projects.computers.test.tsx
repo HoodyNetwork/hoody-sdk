@@ -219,9 +219,10 @@ describe('the Computers tab (member)', () => {
       expect(strings[k]).not.toMatch(/can't list/i);
     }
     // A program's own address leads to the computer's other programs: the answer names an alias, and warns about the address.
-    expect(strings['faq.projectAccess.a']).toContain(`make an alias for its port under ${strings['tab.ports']}`);
-    expect(strings['faq.projectAccess.a']).toContain("Don't send a program's own address unless access rules protect it");
-    expect(strings['faq.projectAccess.a']).toContain(`choose ${strings['pp.tab.people']}, then ${strings['pp.add']}`);
+    expect(strings['faq.projectAccess.a']).toContain(`One app: an alias (${strings['tab.ports']}).`);
+    expect(strings['faq.projectAccess.a']).toContain("Don't send a program's own address without access rules: it **reaches the terminal too**.");
+    // The owner reads here what added people may do at most, and what the members' own note (pp.levels.byId) says: no opening yet.
+    expect(strings['faq.projectAccess.a']).toContain('Its project: people added can, by level, delete it all, but not open computers in the Hub yet.');
     expect(strings['faq.projectAccess.a']).not.toMatch(/can't list|doesn't list/i);
   }, 40000);
 

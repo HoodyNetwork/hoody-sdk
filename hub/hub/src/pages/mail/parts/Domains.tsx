@@ -5,7 +5,7 @@
 // (parts/domains/Provided.tsx). A domain's page leads with one plate (does it work, what is next), then its steps in the
 // docs' order (ownership, signing, mail), each record a card to copy from (parts/domains/Records.tsx).
 import {
-  AnatomySection, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
+  AnatomySection, artDomain, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
   TablePage, TextField, Track, TrackStep, createColumnHelper, formatRelative, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useShellData, useStrings, type Tone,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,7 +15,7 @@ import { links as supportLinks } from '../../support/links';
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
-import { HeldWrites, LimitBand, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
+import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
 import { useUpgrade } from './upgrade';
 import local from './domains/Domains.strings.en.json';
 import { ProvidedDomains } from './domains/Provided';
@@ -136,7 +136,7 @@ export function Domains() {
           ]}
           storageKey="mail-domains"
           empty={
-            <EmptyState size="sm" icon="globe" title={t('empty.domains.title')} body={t('empty.domains.body')} action={<Button variant="primary" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={() => openAdd('1')}>{t('domain.add')}</Button>} />
+            <EmptyState size="sm" icon="globe" picture={<Drawing art={artDomain} />} title={t('empty.domains.title')} body={t('empty.domains.body')} action={<Button variant="primary" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={() => openAdd('1')}>{t('domain.add')}</Button>} />
           }
         />
         </AnatomySection>
@@ -187,6 +187,7 @@ function AddDomain({ onClose, off }: { onClose: () => void; off?: string }) {
   }, [proved, provedId, onClose]);
   return (
     <Drawer resizeKey="mail-domain-add" overlayId="mail-domain-add" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('domain.add')} subtitle={t('domain.subtitle')} dirty={name !== ''} busy={add.running}
+      {...(add.running ? {} : { guardParams: NEW_PARAM })}
       reasonIcon="info" reason={reason}
       primary={<Button variant="primary" busy={add.running} isDisabled={!name || bad || held || off !== undefined} disabledReason={held ? t('held.create') : off ?? reason} onPress={() => void submit()}>{t('domain.addGo')}</Button>}
     >
@@ -390,9 +391,11 @@ export function DomainDetail({ id }: { id: string }) {
               items={onIt.map((m) => ({ label: m.address ?? '', value: t('domain.lostOpen'), href: `/mail/addresses/${encodeURIComponent(m.id)}?section=data` }))}
             />
           )}
+          {/* The steps and the questions about them are one card: the hint for typing the records closes the steps. */}
+          <AnatomySection id="mail-domain-steps" title={t('domain.steps')} state={{ kind: 'ready' }}>
           <Track label={t('domain.steps')} open={openStep} onOpen={(id) => setPicked({ states: stepStates, id })} onClose={() => setPicked({ states: stepStates, id: null })}>
             <TrackStep id="prove" state={stepProve} tone={failingTone(stepProve)} name={t('domain.step.prove')} why={t('domain.why.prove')} result={foundOf('prove')}>
-              <StepRecords d={d} step="prove" purpose={tl('purpose.prove')} />
+              <StepRecords d={d} step="prove" />
             </TrackStep>
             <TrackStep id="sign" state={stepSign} tone={failingTone(stepSign)} name={t('domain.step.sign')} why={t('domain.why.sign')} result={foundOf('sign')}>
               <StepRecords d={d} step="sign" purpose={tl('purpose.sign')} />
@@ -408,8 +411,7 @@ export function DomainDetail({ id }: { id: string }) {
           </Track>
           {firstToDo !== null && <RowNote>{t('domain.dnsHint', { domain: d.name })}</RowNote>}
           <DomainHelp d={d} setup={firstToDo !== null} />
-          {/* Remove is offered in All realms only: in one realm's view the way there, with why, below the setup steps. */}
-          {manage && !allRealms && setRealm && d.state !== 'suspended' ? <Band tone="neutral" icon="info" actions={<ShowAllRealms />}>{t('domain.allRealmsNote')}</Band> : null}
+          </AnatomySection>
           <SubSection title={t('domain.catchAllTitle')} description={tl('catchAll.line')}>
           <SettingGroup variant="field">
             {/* The mailbox is picked first, then the switch: the picker is off while catch-all cannot be turned on
@@ -430,6 +432,8 @@ export function DomainDetail({ id }: { id: string }) {
             />
           </SettingGroup>
           </SubSection>
+          {/* Remove is offered in All realms only: in one realm's view the way there, with why, as the page's last line. */}
+          {manage && !allRealms && setRealm && d.state !== 'suspended' ? <Band tone="neutral" icon="info" actions={<ShowAllRealms />}>{t('domain.allRealmsNote')}</Band> : null}
         </>
       )}
       <ConfirmDialog

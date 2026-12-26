@@ -5,7 +5,7 @@ import { StaticTable } from './StaticTable';
 
 export default [
   scenarios('StaticTable', StaticTable, {
-    ignored: { mono: 'look only: a terminal draws every cell in its one fixed-width face already' },
+    ignored: { mono: 'look only: a terminal draws every cell in its one fixed-width face already', stack: 'look only: a terminal draws every row as a block already', wideFirst: 'look only: which column takes the free room' },
     unsupported: {},
     cases: [
       {

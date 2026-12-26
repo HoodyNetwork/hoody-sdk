@@ -35,7 +35,6 @@
   "checks.last": "마지막 확인",
   "checks.next": "다음 자동 확인",
   "checks.never": "아직 없음",
-  "purpose.prove": "도메인이 본인 소유임을 증명해요.",
   "purpose.sign": "Hoody가 보낸 이메일에 서명할 수 있게 하며, Hoody 외부 발송에 필요해요.",
   "purpose.receive": "{{domain}}의 이메일을 Hoody로 전달해요. 이 이름의 다른 MX 레코드는 삭제하세요.",
   "purpose.send": "Hoody는 이 레코드들도 필요해요.",

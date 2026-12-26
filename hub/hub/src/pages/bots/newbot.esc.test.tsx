@@ -5,7 +5,9 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
+import { bump } from '@core/ctx';
 import kitStrings from '@kit/overlays/strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { registerTargets, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
@@ -45,7 +47,7 @@ describe('New Bot: Escape', () => {
   it('in the model chooser goes back to the form: the drawer stays and the typed name with it', async () => {
     const d = await mount();
     await typeName(d, 'quiet-heron');
-    await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
+    await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
     const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
     await waitFor(() => expect(chooser.contains(document.activeElement)).toBe(true));
     await userEvent.keyboard('{Escape}');
@@ -54,6 +56,22 @@ describe('New Bot: Escape', () => {
     expect(nameBox(form)).toHaveValue('quiet-heron');
     expect(within(form).queryByText(kitStrings.discardAsk)).toBeNull();
   });
+
+  // The realm falls away, or the account is suspended or signed out: no form is left to go back to.
+  for (const reason of ['fallback', 'suspended', 'signout']) {
+    for (const typed of [false, true]) {
+      it(`in the model chooser, ${typed ? 'with a typed name' : 'with nothing typed'}, New Bot closes when the context ends (${reason})`, async () => {
+        const d = await mount();
+        if (typed) await typeName(d, 'quiet-heron');
+        await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
+        await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
+        act(() => { bump('late'); });
+        expect(closes).toBe(0);
+        act(() => { bump(reason); });
+        expect(closes).toBe(1);
+      });
+    }
+  }
 
   it('on the form with a typed name asks before closing; Keep editing keeps the name', async () => {
     const d = await mount();

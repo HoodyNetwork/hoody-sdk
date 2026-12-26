@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} asks for a user name and password.",
+  "line.lapsed": "The saved login for {{name}} no longer works.",
+  "line.signIn": "Sign in",
+  "line.notNow": "Not now",
+  "form.title": "Sign in to {{name}}",
+  "form.titleUnnamed": "Sign in to this computer",
+  "form.body": "This computer’s access settings ask for a user name and password. The Hub uses them for all of its programs.",
+  "form.again": "The saved login no longer works. Enter the new one.",
+  "form.user": "User name",
+  "form.password": "Password",
+  "form.remember": "Remember on this device",
+  "form.rememberHelp": "Kept encrypted in this browser until you sign out of the Hub.",
+  "form.project": "Also use it for the other computers in this project",
+  "form.projectHelp": "Only where a computer asks for a login.",
+  "form.ownerUnread": "The Hub couldn’t check who owns this project. If that fails again when you sign in, this login is for this computer only.",
+  "form.signIn": "Sign in",
+  "form.missing": "Enter the user name and password.",
+  "try.wrong": "Wrong user name or password.",
+  "try.closed": "This login is right, but it doesn’t open this program.",
+  "try.busy": "Too many wrong logins. Wait 10 minutes, then try again.",
+  "try.unreachable": "The computer didn’t answer, so the Hub couldn’t check the login. Try again."
+}

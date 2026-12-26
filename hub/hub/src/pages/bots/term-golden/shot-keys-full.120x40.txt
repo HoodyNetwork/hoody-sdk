@@ -3,38 +3,38 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
- Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
- Board                 │                                                                                              █
- Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
- Vault                 │                                                                                              █
-                       │      Bot address ● Link on                                                 [Copy address]    █
-On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
- Programs              │                                                                                              █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
+ Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop repos… [Show]   █
+ Demo                  │                                                                                              █
+ Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+                       │    Anyone with a key can use this Bot.                                                       █
+On atlas ▾             │                                                                                              █
+ Programs              │      https://chief-shop-bot.hoody.bot ● Link on                            [Copy address]    █
  Schedules             │                                                                                              █
- Scripts               │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
- Logs                  │        ✓ Done                    person or program                 their tool                █
- Tunnels               │                                  ✓ 20 active keys                  Choose an address         █
- Notes                 │
- AI    Waiting for you │
- VMs                   │      Keys      ████████ ✗ 20 of 20
-                       │      Visitors  On: anyone with a key can use this Bot
-                       │
-                       │
-                       │
-                       │    ── Keys ────────────────────────────────────────────────────────────────  New key  [⋯] ─
-                       │    20 of 20 · revoke one to make another
-Account                │      key 1   Active Any IP  Never expires                                                ⋯█
- Plans & Billing       │                                                                                           █
- Referrals             │      key 2   Active Any IP  Never expires                                                ⋯█
- Keys and tokens       │                                                                                           █
- API                   │      key 3   Active Any IP  Never expires                                                ⋯█
- Notifications      26 │                                                                                           █
- Account               │      key 4   Active Any IP  Never expires                                                ⋯█
+ Scripts               │                                                                                              █
+ Logs                  │    ── Keys ────────────────────────────────────────────────────────────────  New key  [⋯] ─  █
+ Tunnels               │    20 of 20 · revoke one to make another                                                     █
+ Notes                 │      key 1 ● Active Any IP Never expires                                                 ⋯█  █
+ AI    Waiting for you │                                                                                           █  █
+ VMs                   │      key 2 ● Active Any IP Never expires                                                 ⋯█
                        │                                                                                           █
- + Rent servers        │      key 5   Active Any IP  Never expires                                                ⋯█
- Guide                 │                                                                                           █
- Support             2 │      key 6   Active Any IP  Never expires                                                ⋯█
+                       │      key 3 ● Active Any IP Never expires                                                 ⋯█
                        │                                                                                           █
-hub.example.test       │      key 7   Active Any IP  Never expires                                                ⋯█
+                       │      key 4 ● Active Any IP Never expires                                                 ⋯█
+                       │                                                                                           █
+                       │      key 5 ● Active Any IP Never expires                                                 ⋯█
+Account                │                                                                                           █
+ Plans & Billing       │      key 6 ● Active Any IP Never expires                                                 ⋯█
+ Referrals             │                                                                                           █
+ Keys and tokens       │      key 7 ● Active Any IP Never expires                                                 ⋯█
+ API                   │                                                                                           █
+ Notifications      26 │      key 8 ● Active Any IP Never expires                                                 ⋯█
+ Account               │                                                                                           █
+                       │      key 9 ● Active Any IP Never expires                                                 ⋯█
+ + Rent servers        │                                                                                           █
+ Guide                 │      key 10 ● Active Any IP Never expires                                                ⋯█
+ Support             2 │                                                                                           █
+                       │      key 11 ● Active Any IP Never expires                                                ⋯█
+hub.example.test       │                                                                                           █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

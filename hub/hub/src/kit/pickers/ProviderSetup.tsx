@@ -428,6 +428,7 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
           errorMessage={field}
           isRequired
           reveal={false}
+          focusOnError
         />
         {out?.kind === 'pending' && (
           <>

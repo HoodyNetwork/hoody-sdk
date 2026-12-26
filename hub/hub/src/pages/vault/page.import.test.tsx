@@ -223,6 +223,26 @@ describe('Import: paste → preview → send → read-back', () => {
     sweep('overwritten');
   }, 30_000);
 
+  it('an overwrite the vault refused after it went out reads as refused, never as "nothing was sent"', async () => {
+    fixtureAdd('import', REALM_A, 'GITHUB_TOKEN', 'fixture-gt');
+    const dlg = await openImport();
+    await pasteAndRead(dlg, `GITHUB_TOKEN=${v('gt')}`);
+    await statusOf(dlg, 'GITHUB_TOKEN', strings['import.st.skip']);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['import.overwriteAll'] }));
+    // Another device saves right before this PUT is judged.
+    importScript.put = () => {
+      importScript.put = null;
+      fixtureAdd('import', REALM_A, 'GITHUB_TOKEN', 'fixture-newer', '2026-12-26T04:00:00.000Z');
+      return undefined;
+    };
+    await send(dlg, 1);
+    await finished(dlg);
+    await statusOf(dlg, 'GITHUB_TOKEN', strings['import.st.failed']);
+    expect(putKeys()).toEqual(['GITHUB_TOKEN']);
+    expect(resultOf(dlg)).toEqual({ sentence: strings['import.ended'], facts: ['Refused: 1'] });
+    sweep('overwrite refused');
+  }, 30_000);
+
   it('an unclosed quote refuses the whole import, and the paste box is emptied all the same', async () => {
     const dlg = await openImport();
     await pasteAndRead(dlg, `A=${v(1)}\nB="${v(2)}\nC=${v(3)}`);

@@ -24,11 +24,11 @@ On atlas ▾             │   [Open] [⋯]                                     
                        │      Sends a push notification.               Last run succeeded                             █
                        │      Old report                               ● Turned off         /old-report              ⋯█
                        │      Turned off while we move to the digest.                                                 █
-Account                │      Order status                             ✗ Failing            /orders/:id              ⋯
- Plans & Billing       │      Look up one order by its id.             Last run failed
- Referrals             │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯
- Keys and tokens       │      Receives payment events.                 Last run succeeded
- API                   │      Weather lookup                           ● Working            /weather                 ⋯
+Account                │      Order status                             ✗ Failing            /orders/:id              ⋯█
+ Plans & Billing       │      Look up one order by its id.             Last run failed                                █
+ Referrals             │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
+ Keys and tokens       │      Receives payment events.                 Last run succeeded                             █
+ API                   │      Weather lookup                           ● Working            /weather                 ⋯█
  Notifications      26 │      Current weather for a city.              Last run succeeded
  Account               │
                        │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change…

@@ -11,7 +11,9 @@ function mount(o: Partial<ComposerProps> = {}) {
   const p: ComposerProps = {
     draft: 'hello', setDraft: vi.fn(), inputRef: createRef<HTMLTextAreaElement>() as RefObject<HTMLTextAreaElement | null>,
     placeholder: 'Ask anything', max: 4000, canSend: true, onSend: vi.fn(), notes: [], attachments: [],
-    onAddFiles: vi.fn(), onRemoveAttachment: vi.fn(), flash: false, onTyping: vi.fn(), ...o,
+    onAddFiles: vi.fn(), onRemoveAttachment: vi.fn(), flash: false, onTyping: vi.fn(),
+    // "Show my screen" has its own tests (kit/show/Show.test.tsx): these read the composer without it.
+    show: false, ...o,
   };
   const r = render(<Composer {...p} />);
   return { p, ...r };
@@ -344,7 +346,7 @@ const BEFORE_FULL = String.raw`<div class="composerWrap">
 <path d="M6 3h8l4 4v14H6zM14 3v4h4">
 </path>
 </svg>
-<span class="attText">
+<span class="attText" data-own-words="">
 <span class="attName">a.txt</span>
 <span class="attMeta">1 line</span>
 </span>

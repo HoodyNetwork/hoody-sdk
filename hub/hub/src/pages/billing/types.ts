@@ -1,5 +1,5 @@
 // Shapes of the billing page. The raw records are the API's answers as hub-core's commerce module returns them
-// (loadSubscriptions, catalogue, githubBonus, balances, the AI usage read); every field is optional because the
+// (loadSubscriptions, catalogue, balances, the AI usage read); every field is optional because the
 // API is untrusted input and logic.ts checks each one before it shows it.
 import type strings from './strings.en.json';
 import type { StringKey } from '@kit';
@@ -107,23 +107,6 @@ export interface UsageServer {
 export interface RawUsage {
   servers?: UsageServer[];
   truncated?: boolean;
-}
-
-export interface RawBonus {
-  enabled?: boolean;
-  claimed?: boolean;
-  claim?: { amount_usd?: string; at?: string };
-  github_linked?: boolean;
-  identity_claimed_elsewhere?: boolean;
-  github_username?: string;
-  amount_usd?: string;
-}
-
-export interface BonusResult {
-  result: string;
-  amount_usd?: string;
-  /** A rate-limited claim's wait in seconds, when the answer named one (bonusCoolMs). */
-  retry_after_seconds?: number;
 }
 
 export type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'accent';

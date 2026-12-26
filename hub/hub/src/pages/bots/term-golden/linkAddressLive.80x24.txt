@@ -2,23 +2,23 @@
  ‹ Bots  Esc
  Chief  ! 1 task needs approval · 1 working                     [Settings] [⋯]█
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off   █
-  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys  █
- ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━─█
+  Messages 1 waiting   Tasks · 2   Chat apps !!‖   Link and keys              █
+ ─────────────────────────────────────────────────━━━━━━━━━━━━━━━─────────────█
+ │ ◆ Chief waits for your OK: Run a command that changes files in the… [Show] █
                                                                               █
  ── Access by link ───────────────────────────────────────────────────────────█
                                                                               █
-   Bot address ● Online                                       [Copy address]  ▀
-   https://chief-shop-bot.hoody.bot
-   Your link is live. If it showed "Bot not found" earlier, try again in a
-   minute.
+   https://chief-shop-bot.hoody.bot ● Online                  [Copy address]  █
+     Your link is live. If it showed "Bot not found" earlier, close that
+     page and open it again in a few minutes.
 
-   1  Turn the link on
-      ✓ Done
-   2  Create a key for each person or program
-      ✓ 1 active key
-   3  Share the address for their tool
-      Choose an address
 
-   Keys      ██░░░░░░░░ 3 of 20
-   Visitors  On: anyone with a key can use this Bot
+ ── Keys ───────────────────────────────────────────────────  + New key  [⋯] ─
+ 3 of 20 keys
+   website widget ● Active Only chat 1 allowed IP Never expires Used by the… ⋯
+   ci checks ● Paused Full access Any IP Never expires                       ⋯
+   old demo ✗ Expired Full access Any IP Expired 21 days ago                 ⋯
+
+ ── Addresses ──────────────────────────────────── [Limits and websites] [⋯] ─
+ Send the address and key separately.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

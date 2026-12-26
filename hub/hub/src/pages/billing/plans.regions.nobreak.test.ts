@@ -1,23 +1,37 @@
-// Vitest: the Compare table's Locations line never breaks inside a flag and its name, and breaks only after a separator,
-// so no line starts with a bare name or a "·".
-import { describe, expect, it } from 'vitest';
-import { regionsLine } from './parts/PlansCompare';
+// Vitest: the Compare table gives each location a line of its own: the flag and its name in one piece that never breaks
+// between words, and no separator, so no line starts with a bare name or ends in a "·".
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { regionLine } from './parts/PlansCompare';
 import type { PlanRegion } from './plans-regions';
+import type * as Kit from '@kit';
+
+const dir = vi.hoisted(() => ({ now: 'ltr' as 'ltr' | 'rtl' }));
+vi.mock('@kit', async (importOriginal) => ({ ...(await importOriginal<typeof Kit>()), hubDir: () => dir.now }));
+afterEach(() => {
+  dir.now = 'ltr';
+});
 
 const R = (id: string, country: string, name: string): PlanRegion => ({ id, country, name });
 
-describe('regionsLine', () => {
-  const line = regionsLine([R('sg', 'SG', 'Singapore'), R('ny', 'US', 'New York, United States'), R('de', 'DE', 'Frankfurt, Germany')]);
-  it('keeps every location whole, separators between them', () => {
-    expect(line.replace(/\u00a0/g, ' ')).toMatch(/Singapore · .+New York, United States · .+Frankfurt, Germany$/);
+describe('regionLine', () => {
+  const lines = [R('sg', 'SG', 'Singapore'), R('ny', 'US', 'New York, United States'), R('de', 'DE', 'Frankfurt, Germany')].map(regionLine);
+  it('keeps every location whole, its flag first and no separator', () => {
+    expect(lines.map((l) => l.replace(/\u00a0/g, ' '))).toEqual(['🇸🇬\u2002\u2060Singapore', '🇺🇸\u2002\u2060New York, United States', '🇩🇪\u2002\u2060Frankfurt, Germany']);
+    for (const l of lines) expect(l).not.toContain('·');
   });
-  it('has an ordinary space only right after a separator: a line breaks only there', () => {
-    const spaces = [...line.matchAll(/ /g)].map((m) => m.index ?? -1);
-    expect(spaces.length).toBe(2);
-    for (const i of spaces) expect(line[i - 1]).toBe('·');
+  it('has no ordinary space and no en space without its joiner: nothing in a line lets it break', () => {
+    for (const l of lines) {
+      expect(l).not.toMatch(/ /);
+      expect(l).not.toMatch(/\u2002(?!\u2060)/);
+    }
   });
   it('a location with no country code has no flag and no stray space', () => {
-    expect(regionsLine([R('x', '', 'Somewhere')])).toBe('Somewhere');
+    expect(regionLine(R('x', '', 'Somewhere'))).toBe('Somewhere');
+  });
+  it('right to left, a mark keeps the flag out of the name\'s Latin run, so it stands before it', () => {
+    dir.now = 'rtl';
+    expect(regionLine(R('de', 'DE', 'Frankfurt'))).toBe('🇩🇪\u2002\u2060\u200fFrankfurt');
+    expect(regionLine(R('x', '', 'Somewhere'))).toBe('Somewhere');
   });
 });
 

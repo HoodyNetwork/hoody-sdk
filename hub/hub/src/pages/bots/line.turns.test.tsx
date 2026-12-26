@@ -22,6 +22,8 @@ const W = vi.hoisted(() => ({
   hold: new Set<string>(),
   fail: new Set<string>(),
   kind: 'server' as 'server' | 'forbidden' | 'not_found',
+  /** What the proxy in front of the computer adds to a failure, when it answers in the computer's place. */
+  proxy: null as { status: number; code: string; computer: string } | null,
   reads: {} as Record<string, number>,
   waiting: [] as { key: string; go: () => void }[],
 }));
@@ -36,7 +38,7 @@ vi.mock('@app/fixtures', async (orig) => {
     const fails = W.fail.has(key);
     const answer = W.patch[key] ? W.patch[key]!(base as never) : base;
     if (W.hold.has(key)) await new Promise<void>((go) => { W.waiting.push({ key, go }); });
-    if (fails) throw Object.assign(new fx.FixtureError(W.kind), W.kind === 'server' ? {} : { status: W.kind === 'forbidden' ? 403 : 404 });
+    if (fails) throw Object.assign(new fx.FixtureError(W.kind), W.kind === 'server' ? W.proxy ?? {} : { status: W.kind === 'forbidden' ? 403 : 404 });
     return answer;
   };
   return {
@@ -113,6 +115,7 @@ beforeEach(() => {
   W.hold.clear();
   W.fail.clear();
   W.kind = 'server';
+  W.proxy = null;
   W.reads = {};
   W.waiting = [];
   chat = [];
@@ -411,6 +414,52 @@ describe('the Bot cannot be read', () => {
     await waitFor(() => expect(said()).toBe(''));
     expect(box().value).toBe('Please check the orders');
     expect(send()).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  // The line at the message box gives the same reason, without the advice: on a phone the notice is out of view there, and a longer
+  // line is cut. A computer that is stopped or paused runs nothing, so the line never says that work may still run on it.
+  it.each([
+    ['stopped', 'COMPUTER_STOPPED', S['line.stopped'], 'This computer is stopped. Start it, then try again.', QUIET],
+    ['stopped while the Bot worked', 'COMPUTER_STOPPED', S['line.stopped'], 'This computer is stopped. Start it, then try again.', RUNS],
+    ['paused', 'COMPUTER_PAUSED', S['line.paused'], 'This computer is paused. Resume it, then try again.', QUIET],
+  ] as const)('a computer that was %s while the page is open: the notice and the line say so, until the Bot answers', async (_what, code, line, words, bot) => {
+    view(bot);
+    const r = await open();
+    W.proxy = { status: 503, code, computer: 'a1b2c3d4e5f60718293a4b5c' };
+    W.fail.add('view');
+    await poll(r, 'view');
+    await waitFor(() => expect(said()).toBe(line));
+    const notice = screen.getAllByRole('alert').find((e) => e.textContent?.includes(words))!;
+    expect(within(notice).getByRole('link', { name: 'Open in Computers' })).toHaveAttribute('href', expect.stringContaining('/computers?sel='));
+    expect(within(notice).getByRole('button', { name: S['action.tryAgain'] })).toBeVisible();
+    expect(within(notice).queryByText(S['bot.stale'])).toBeNull();
+    W.fail.clear();
+    await poll(r, 'view');
+    await waitFor(() => expect(document.body.textContent).not.toContain(words));
+    await waitFor(() => expect(said()).not.toBe(line));
+  });
+
+  // One slow or missing answer says nothing certain about the computer: the page is as last read, and that is what it says.
+  it.each([[504, 'BACKEND_TIMEOUT'], [502, 'BACKEND_UNREACHABLE'], [502, 'BACKEND_GATEWAY_ERROR']] as const)('one read that got no answer (%i %s): the notice says only that what is shown may be out of date', async (status, code) => {
+    view(QUIET);
+    const r = await open();
+    W.proxy = { status, code, computer: 'a1b2c3d4e5f60718293a4b5c' };
+    W.fail.add('view');
+    await poll(r, 'view');
+    await waitFor(() => expect(staleNotice()).not.toBeNull());
+    expect(within(staleNotice()!).getByRole('button', { name: S['action.tryAgain'] })).toBeVisible();
+    W.fail.clear();
+    await poll(r, 'view');
+    await waitFor(() => expect(staleNotice()).toBeNull());
+  });
+
+  it('a computer that does not answer in time: the line keeps its own words, work that may still run included', async () => {
+    view(RUNS);
+    const r = await open();
+    W.proxy = { status: 504, code: 'BACKEND_TIMEOUT', computer: 'a1b2c3d4e5f60718293a4b5c' };
+    W.fail.add('view');
+    await poll(r, 'view');
+    await waitFor(() => expect(said()).toBe(S['line.unreachableWork']));
   });
 
   it('a Bot never read, refused: the error page', async () => {

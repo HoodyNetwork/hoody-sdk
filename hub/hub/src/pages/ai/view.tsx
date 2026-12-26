@@ -1,6 +1,6 @@
 // Settings → Models & keys (/ai/models, the AI tab's tab.tsx): one settings page. A summary ("Now using") only while a
-// problem needs its fix, then Default model, Accounts,
-// Claude Code, Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
+// problem needs its fix, then Default model, Accounts, Your own plans (Claude, Google, ChatGPT), the allowance,
+// Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
 // read back before it is called saved.
 import { useFreePlanStatus, computerSel, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
 import { useShellData, Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
@@ -11,10 +11,10 @@ import { useAiApi, waitScale } from './data';
 import { pageFaq } from './faq';
 import { browserEnv } from './env';
 import strings from './strings.en.json';
-import s from './Models.module.css';
 import { AllowanceSection } from './Allowance';
 import { AdvancedSection } from './parts/Advanced';
 import { AccountsSection } from './parts/Accounts';
+import { ChatGptSection } from './parts/ChatGpt';
 import { AntigravitySection, ClaudeSection, LINK_SLOW_MS } from './parts/Claude';
 import { ConnectDrawer, DisconnectDialog, EditDrawer, TripBand, type ConnectTarget, type Trip } from './parts/Connect';
 import { AiProvider } from './parts/ctx';
@@ -176,7 +176,10 @@ export default function AiPage() {
   return (
     <AiProvider value={ctx}>
       <SettingsPage
-        className={s.models}
+        // On a phone the AI tabs and the Settings tabs stand above this page already.
+        noPhoneStrip
+        // As Rules & hooks, its neighbour under Settings.
+        headBands
         header={{
           title: t('models.title'),
           subtitle: m.summary ?? (m.firstLoad ? undefined : t('subtitle')),
@@ -198,20 +201,22 @@ export default function AiPage() {
             </>
           ) : undefined
         }
-        // The summary is there only for problems not fixed inline on Default model: needs_key acts in the AI helper row,
-        // so the summary carries it only when that row cannot draw (the defaults read failed).
-        summary={!m.firstLoad && !allFailed && m.problem && (m.problem.kind !== 'needs_key' || m.loads.defaults !== 'ok') ? <Summary /> : undefined}
         // Nothing read: the page error above stands alone, no section repeats it.
         sections={allFailed ? [] : [
+          // The first section, on a phone too (a summary rail folds under the last one there), and only for problems not
+          // fixed inline on Default model: needs_key acts in the AI helper row, so it is here only when that row cannot
+          // draw (the defaults read failed).
+          ...(!m.firstLoad && m.problem && (m.problem.kind !== 'needs_key' || m.loads.defaults !== 'ok') ? [{ id: 'now', title: t('now.title'), content: <Summary /> }] : []),
           { id: 'default', title: t('sec.default'), description: t('sec.defaultDesc'), content: m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} /> },
           { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection key={ctxKey} onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
-          { id: 'claude', title: t('sec.claude'), description: t('sec.claudeDesc'), content: <ClaudeSection /> },
-          { id: 'antigravity', title: t('sec.agy'), description: t('sec.agyDesc'), content: <AntigravitySection /> },
+          // The person's own plans, one card, in the order of every model choice: Claude, Google (Antigravity, one line where the
+          // computer does not have it), ChatGPT. `?section=antigravity` and `?section=chatgpt` open this card at that part.
+          { id: 'claude', title: t('sec.plans'), description: t('sec.plansDesc'), content: <ClaudeSection />, more: [{ id: 'antigravity', content: <AntigravitySection /> }, { id: 'chatgpt', content: <ChatGptSection key={ctxKey} /> }] },
           { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDescServer'), content: <AllowanceSection /> },
           { id: 'spending', title: t('sec.spending'), description: t('sec.spendingDesc'), content: <SpendingSection /> },
-          { id: 'advanced', title: t('sec.advanced'), content: <AdvancedSection key={ctxKey} /> },
+          { id: 'advanced', title: t('sec.advanced'), fold: true, content: <AdvancedSection key={ctxKey} /> },
         ]}
-        faq={{ items }}
+        faq={{ items, on: 'models', appearance: 'panel' }}
       />
       <ConnectDrawer target={connect} onClose={() => setConnect(null)} trip={tripView} />
       <EditDrawer account={edit} onClose={() => setEdit(null)} />

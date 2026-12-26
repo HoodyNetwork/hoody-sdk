@@ -5,9 +5,10 @@
 // token the shell or a layout starts to size with is unclassed until it is put in one class. Pure data, no imports.
 
 /** Tokens a made theme may derive from its seeds (the page gutter is not one: the top bar and the pages' container
- *  rules are drawn against it). The card corner is a look's shape (a look sets it, square in Hoody's): what is placed
- *  by it, the FAQ's forced-colours start bar that stops above a round corner, follows it in every look. */
-export const SEED_GEOMETRY: readonly RegExp[] = [/^--bw$/, /^--bw-2$/, /^--pad-(?!page$)/, /^--gap-/, /^--fs-/, /^--r-card$/];
+ *  rules are drawn against it). The card corner (--r-card) and a control's corner (--r-1) are a look's shape (a look
+ *  sets them): what is placed by them, the FAQ's forced-colours start bar that stops above a round corner, follows them
+ *  in every look. */
+export const SEED_GEOMETRY: readonly RegExp[] = [/^--bw$/, /^--bw-2$/, /^--pad-(?!page$)/, /^--gap-/, /^--fs-/, /^--r-card$/, /^--r-1$/];
 
 /** Tokens a made theme never sets: the shell's frame, the layouts' widths and heights, the control and target sizes,
  *  the spacing scale, the line boxes, and the start bar's width (a current-row cue the kit owns). */

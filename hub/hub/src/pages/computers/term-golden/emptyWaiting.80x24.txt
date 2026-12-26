@@ -11,10 +11,10 @@
  [Explore the guide] [↻ Check again]                                          █
                                                                               █
  Skip the queue                                                               █
- A paid plan adds a separate server. You keep your place on the free list.    ▀
-
- Linux desktop · Terminal · Files · Bots · AI · Web addresses
-
+ A paid plan adds a separate server. You keep your place on the free list.    █
+                                                                              █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐
  ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │
  ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │

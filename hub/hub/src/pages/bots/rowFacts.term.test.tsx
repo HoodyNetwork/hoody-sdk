@@ -77,6 +77,23 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     expect(rowOf(await rowsOf('apps-home-auto-row', cols, rows), 'Ana').under).toContain(S['chan.chat.homeAutoField']);
   }, 240_000);
 
+  test(`${cols}x${rows}, a Bot's keys: the row says when a key expires or expired, not only that it does`, async () => {
+    const link = (fixtures.states.idle.link.data as unknown as Record<string, { keys: { name: string; expiresAt: string | null }[] } | null>)[CHIEF]!;
+    const keys = link.keys;
+    putBack = () => { link.keys = keys; };
+    const day = 24 * 3_600_000;
+    link.keys = keys.map((k) => (k.name === 'website widget' ? { ...k, allowlist: [], notes: '', expiresAt: new Date(Date.now() + 5.5 * day).toISOString() } : k));
+    s = await renderPage({ page: 'bots', fx: 'idle', cols, rows, path: `/bots?sel=${CHIEF}&tab=link` });
+    await drawn('row', /old demo/);
+    // The menu of the last key brings the keys into view; Escape closes it again.
+    expect(await replay(s as never, shotSteps({ act: [{ click: 'role=row[name=/old demo/] >> role=button[name="Row actions"]' }] }), replayEnvOf(s, cols, rows, sem as never))).toBe(null);
+    await s.keys.press('escape');
+    const lines = (await s.settle()).split('\n');
+    const line = (name: string) => lines.find((l) => l.includes(name) && l.includes('⋯')) ?? lines.join('\n');
+    expect(line('old demo')).toMatch(new RegExp(`${W['key.expired']} +\\d+ days ago`));
+    expect(line('website widget')).toMatch(new RegExp(`${W['key.expires']} +in \\d+ [a-z]+`));
+  }, 240_000);
+
   // The second name is about as long as a name in an address may be: at 80 columns the address does not fit on one line.
   for (const name of ['chief-shop-bot', 'a-link-name-of-sixty-characters-that-does-not-fit-on-one-row']) test(`${cols}x${rows}, a Bot's addresses (${name.length} characters): each address whole under its name, with what it works with and how to use it`, async () => {
     const link = (fixtures.states.idle.link.data as Record<string, { url: string } | null>)[CHIEF]!;

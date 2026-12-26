@@ -38,8 +38,9 @@ describe("keys: a share that may have been made after its window closed", () => 
     Object.defineProperty(globalThis.navigator, "locks", {
       configurable: true,
       value: {
-        request: (_name: string, cb: () => unknown) => {
-          const r = tail.then(cb);
+        // The options may stand before the step, as in a browser; both give back what the step gives back.
+        request: (_name: string, ...rest: [step: () => unknown] | [options: object, step: () => unknown]) => {
+          const r = tail.then(rest[rest.length - 1] as () => unknown);
           tail = r.then(() => undefined, () => undefined);
           return r;
         },

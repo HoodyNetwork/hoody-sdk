@@ -1,10 +1,12 @@
-// The catalogues a v3 document is checked against, by catalogue version (cv). The current catalogue (cv 2) is built
+// The catalogues a v3 document is checked against, by catalogue version (cv). The current catalogue (cv 3) is built
 // from catalogue.gen.json (measured from the page manifests, shell/nav.ts and kit/icons.tsx by measure.test.ts;
 // runtime data only, 10,894 B: the false-positive corpus is built by text.test.ts from the strings files and never
 // shipped) plus the page specs and blocks below (from home/view.tsx, programs/view.tsx, apps/launch/AppsSection.tsx,
-// computers/view.tsx, computers/parts/DetailView.tsx). Only cv 2 ships (SHIPPED: no older catalogue, no migration);
-// the tests hand the reader a cv 1 fixture through its catalogue-set argument (cv1.fixture.ts).
+// computers/view.tsx, computers/parts/DetailView.tsx) and the tiles (tiles.ts). cv 2 is the same without tiles and own
+// data; both ship (SHIPPED), with the step from 2 to 3. The tests hand the reader a cv 1 fixture through its
+// catalogue-set argument (cv1.fixture.ts).
 import gen from './catalogue.gen.json';
+import { TILE_IDS } from './tiles';
 
 export const LOCALES = ['en', 'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-BR', 'tr', 'zh-Hans'] as const;
 export const SIZE_CLASSES = ['xs', 's', 'm', 'l', 'xl', 'full'] as const;
@@ -115,10 +117,15 @@ export interface BlockSpec {
    *  never left out of a template the document writes out at one of its `at` addresses (read.ts checkRequired:
    *  proposal `required`, stored put back at FULL's place). */
   required: boolean;
+  /** The place of this tile of the document (`tile-1`). FULL never holds one, and no migration places one: only a
+   *  document with the tile in its `tiles` does (tilesRead.ts). */
+  tile?: string;
 }
 
 export interface Catalogue {
   cv: number;
+  /** Whether a document of this cv has `tiles` and `own` (from cv 3). */
+  tiles: boolean;
   /** The shell's region ids at this cv (a region a later cv removes is migrated: MIGRATIONS removedRegions). */
   regionIds: readonly string[];
   pageIds: readonly string[];
@@ -127,6 +134,8 @@ export interface Catalogue {
   iconIds: readonly string[];
   pages: Readonly<Record<string, PageSpec>>;
   blocksByPage: Readonly<Record<string, readonly BlockSpec[]>>;
+  /** The Hub's own blocks alone, where `blocksByPage` has the tiles' places too (hubBlocks). */
+  hubBlocksByPage?: Readonly<Record<string, readonly BlockSpec[]>>;
 }
 
 const HAND: Hand = { template: 'hand' };
@@ -212,8 +221,10 @@ const cardRows: B[] = [
   // A machine key: compared by code unit (no two cards share an order today, so the tie order is never drawn).
   .sort((a, b) => a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0))
   .map(([row]) => row);
+/** The places of a document's tiles on one page: a card of any size, wherever its cards go. */
+const tilePlaces = (page: string, at: string): BlockSpec[] => blocks(page, TILE_IDS.map((id): B => [id, at, 'cards', 's', ALL])).map((b, i) => ({ ...b, tile: TILE_IDS[i]! }));
 // Catalogue order is FULL's order in each slot (documents.ts templateArr), so it is today's draw order on both screens.
-const BLOCKS_CV2: Record<string, BlockSpec[]> = {
+const BLOCKS: Record<string, BlockSpec[]> = {
   home: blocks('home', [
     // Every page header is required: it is the page's h1 and its primary action.
     ['header', [D, S], 'header', 'full', undefined, 'none', 'required'],
@@ -314,16 +325,35 @@ export interface NavEntry {
 }
 export const NAV_ENTRIES: readonly NavEntry[] = gen.nav;
 
-export const CURRENT: Catalogue = {
+/** cv 2: the Hub's own blocks alone. */
+export const CV2: Catalogue = {
   cv: 2,
+  tiles: false,
   regionIds: REGION_IDS,
   pageIds: gen.pageIds,
   destinationIds: [...gen.destinations.nav, ...gen.destinations.commands],
   labelKeys: gen.labelKeys,
   iconIds: gen.iconNames,
   pages: PAGE_SPECS,
-  blocksByPage: BLOCKS_CV2,
+  blocksByPage: BLOCKS,
 };
+let withTiles: Catalogue['blocksByPage'] | undefined;
+/** cv 3: the same, with tiles and own data; Home's dashboard has a place for each tile. The places are made when they are
+ *  first asked for: drawing Full reads the Hub's own blocks alone, so its start does not pay for them (bootCost.test.ts). */
+export const CURRENT: Catalogue = {
+  ...CV2,
+  cv: 3,
+  tiles: true,
+  hubBlocksByPage: BLOCKS,
+  get blocksByPage() {
+    return (withTiles ??= { ...BLOCKS, home: [...BLOCKS.home!, ...tilePlaces('home', D)] });
+  },
+};
+export type BlocksOf = (cat: Catalogue) => Catalogue['blocksByPage'];
+/** The Hub's own blocks of a catalogue, by page: every block but the tiles' places. */
+export const hubBlocks: BlocksOf = (cat) => cat.hubBlocksByPage ?? cat.blocksByPage;
+/** Every block, with the tiles' places. */
+export const allBlocks: BlocksOf = (cat) => cat.blocksByPage;
 
 export const CATALOGUE_VERSION = CURRENT.cv;
 
@@ -344,24 +374,25 @@ export interface CatalogueSet {
   catalogues: Readonly<Record<number, Catalogue>>;
   migrations: readonly Migration[];
 }
-/** What ships: the current catalogue alone (no document was ever saved at another cv). A later cv adds its
- *  predecessor here with the migration from it. */
-export const SHIPPED: CatalogueSet = { catalogues: { [CURRENT.cv]: CURRENT }, migrations: [] };
+/** From cv 2 to 3 nothing is renamed or removed: the document gets an empty `tiles` and `own` (fillToContract). */
+export const FROM_CV2: Migration = { from: 2, renameBlocks: {}, removedBlocks: [], removedRegions: [] };
+/** What ships. A later cv adds its predecessor here with the migration from it. */
+export const SHIPPED: CatalogueSet = { catalogues: { [CV2.cv]: CV2, [CURRENT.cv]: CURRENT }, migrations: [FROM_CV2] };
 
 /** The catalogue of `cv` in `set` (own keys only: a cv is a number from a document). */
 export const catalogueAt = (set: CatalogueSet, cv: number): Catalogue | undefined => (Object.hasOwn(set.catalogues, cv) ? set.catalogues[cv] : undefined);
 /** A migration's new name for `id` (own keys only: a block id is a document's text). */
 export const renamed = (m: Migration, id: string): string => (Object.hasOwn(m.renameBlocks, id) ? m.renameBlocks[id]! : id);
 
-export function blockIds(cat: Catalogue): Set<string> {
-  return new Set(Object.values(cat.blocksByPage).flatMap((l) => l.map((b) => b.id)));
+export function blockIds(cat: Catalogue, blocksOf: BlocksOf = allBlocks): Set<string> {
+  return new Set(Object.values(blocksOf(cat)).flatMap((l) => l.map((b) => b.id)));
 }
 
-/** The block ids a document of `cv` knew, under their CURRENT names: renamed through the migration chain,
+/** The Hub's own block ids a document of `cv` knew, under their CURRENT names: renamed through the migration chain,
  *  removed ones dropped. A current block outside this set is new since `cv` (normalize gives it FULL's place); one
  *  inside it that the document left out stays hidden, whatever it is called now. */
 export function knownBlocksAsCurrent(cv: number, set: CatalogueSet = SHIPPED): Set<string> {
-  let ids = blockIds(catalogueAt(set, cv) ?? CURRENT);
+  let ids = blockIds(catalogueAt(set, cv) ?? CURRENT, hubBlocks);
   for (let c = cv; c < CURRENT.cv; c++) {
     const m = set.migrations.find((x) => x.from === c);
     if (!m) break;
@@ -371,11 +402,12 @@ export function knownBlocksAsCurrent(cv: number, set: CatalogueSet = SHIPPED): S
 }
 /** The blocks a document may move or resize but never leave out (BlockSpec.required). */
 export function requiredBlocks(cat: Catalogue): BlockSpec[] {
-  return Object.values(cat.blocksByPage).flatMap((l) => l.filter((b) => b.required));
+  return Object.values(hubBlocks(cat)).flatMap((l) => l.filter((b) => b.required));
 }
 export function blockOf(cat: Catalogue, id: string): BlockSpec | undefined {
-  for (const l of Object.values(cat.blocksByPage)) for (const b of l) if (b.id === id) return b;
-  return undefined;
+  for (const l of Object.values(hubBlocks(cat))) for (const b of l) if (b.id === id) return b;
+  // Not one of the Hub's own: the place of a tile, or none.
+  return cat.hubBlocksByPage && Object.values(cat.blocksByPage).flat().find((b) => b.tile && b.id === id);
 }
 
 /** A family of per-item blocks: a person's own items that a page draws one block each (Home's web widgets). A theme

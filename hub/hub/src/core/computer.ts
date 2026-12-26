@@ -114,7 +114,7 @@ export function computerState(s: unknown): ComputerState {
   const v = statusWord(s);
   if (v === 'running') return 'running';
   if (v === 'stopped' || v === 'paused') return 'stopped';
-  return /^(starting|creating|provisioning|restarting|pending)$/.test(v) ? 'starting' : 'attention';
+  return /^(starting|creating|claiming|copying|provisioning|restarting|pending)$/.test(v) ? 'starting' : 'attention';
 }
 
 /** The state a computer's card shows, in the words the Computers page draws: unlike `computerState` (selection and the
@@ -130,6 +130,12 @@ export function computerDisplayState(status: unknown): ComputerDisplayState {
   // The server it ran on was reinstalled: its files are gone and nothing can run it again (only Delete is left).
   if (s === 'host_reinstalled') return 'reinstalled';
   return 'attention';
+}
+
+/** Whether a status says the computer is being made and has never run yet. Starting and restarting do not: a stopped computer
+ *  of an old account passes through them too. */
+export function computerBeingMade(status: unknown): boolean {
+  return /^(creating|claiming|copying|provisioning|pending)$/.test(statusWord(status));
 }
 
 /** How a computer stands for a page that needs it running: its display state, or expired. When the server a computer

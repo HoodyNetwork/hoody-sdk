@@ -4,15 +4,16 @@ import { arrangedVariant, keepSlot, orderItems, slotOrder, type ArrangedSlots } 
 // tabs, facts rail), SettingsPage (section rail, setting rows, sticky save bar), DashboardPage
 // (widget tracks) and WizardPage (stepper, body, summary, footer). Each page picks one; pages
 // never write a media query (the container queries live here, keyed on the content class).
-import { type KeyboardEvent, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link as AriaLink } from 'react-aria-components';
+import { type KeyboardEvent, type ReactNode, type RefObject, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { computerColor } from '@core';
 import { StripMore, Tabs, useStripEdges } from '../controls/Tabs';
 import { Button, cx } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
-import { Icon } from '../icons';
+import { Icon, type IconName } from '../icons';
 import { useSearchParam } from '../nav';
 import { ActionMenu, type MenuEntry } from '../overlays/Overlays';
+import { afterFrames } from '../overlays/shared';
 import { useContentNarrow } from '../media';
 import { motionOff } from '../perf';
 import { Skeleton, type SkeletonProps } from '../states/States';
@@ -112,9 +113,10 @@ export function Section({ title, description, actions, children, className }: { 
  * The root of a `layout: 'custom'` page: the same page gutter (`--pad-page`), top and bottom space
  * as the kit layouts, so a PageHeader and the content under it line up with every other page.
  * `capped` keeps the content to the reading width the detail and settings layouts use.
+ * `data-page-body`, here and on every layout's root: the shell's content area knows a page by it (AppShell.module.css).
  */
 export function PageFrame({ children, capped, className }: { children: ReactNode; capped?: boolean; className?: string }) {
-  return <div className={cx(s.page, capped && s.capped, className)}>{children}</div>;
+  return <div className={cx(s.page, capped && s.capped, className)} data-page-body="">{children}</div>;
 }
 
 export interface PageLoadingProps {
@@ -202,7 +204,7 @@ export function TablePage<K extends string = string>({ header, views, notice: gi
   const children = keepSlot(givenChildren, 'children', arrangement, blocks);
   const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
   return (
-    <div className={cx(s.page, s.fill, faq && s.fillFaq, className)}>
+    <div className={cx(s.page, s.fill, faq && s.fillFaq, className)} data-page-body="">
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {notice && <div className={s.noticeStack}>{notice}</div>}
@@ -361,7 +363,8 @@ export function DetailPage<K extends string = string>({ header, titleWraps, view
           <StateBody state={state} empty={empty} primary={undefined}>
             {main}
           </StateBody>
-          {faq && <Faq faq={faq} titleLevel={pane ? 3 : 2} className={s.faq} />}
+          {/* In a pane the questions scroll with the body; on a full page they are the page's last block (below). */}
+          {pane && faq && <Faq faq={faq} titleLevel={3} className={s.faq} />}
         </div>
       </div>
     </div>
@@ -373,6 +376,7 @@ export function DetailPage<K extends string = string>({ header, titleWraps, view
       <div ref={page} className={cx(s.inPane, className)}>
         <DetailHeader
           title={header.title}
+          titleFacts={header.titleFacts}
           titleWraps={titleWraps}
           leading={header.leading}
           status={header.meta}
@@ -402,13 +406,14 @@ export function DetailPage<K extends string = string>({ header, titleWraps, view
     );
   }
   return (
-    <div ref={page} className={cx(s.page, s.capped, className)}>
+    <div ref={page} className={cx(s.page, s.capped, className)} data-page-body="">
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={menu && menu.length > 0 ? <ActionMenu items={menu} label={menuLabel} /> : undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {banner && <div className={s.noticeStack}>{banner}</div>}
       {notice && <div className={s.noticeStack}>{notice}</div>}
       {content}
       {footer && <div className={s.detailFooter} data-hub-sticky-foot="">{footer}</div>}
+      {faq && <Faq faq={faq} titleLevel={2} className={s.faq} />}
     </div>
   );
 }
@@ -421,6 +426,9 @@ export function DetailPage<K extends string = string>({ header, titleWraps, view
 export interface SettingsSection extends Pick<SectionProps, 'count' | 'info' | 'promise' | 'actions' | 'notices' | 'state' | 'empty' | 'note'> {
   id: string;
   title: string;
+  /** The section's sign in the rail beside the sections, for a page with many of them: all of its sections have one, or
+   *  none has. The strip above the sections keeps the words alone. */
+  icon?: IconName;
   description?: ReactNode;
   content: ReactNode;
   tone?: 'default' | 'danger';
@@ -429,9 +437,16 @@ export interface SettingsSection extends Pick<SectionProps, 'count' | 'info' | '
   wide?: boolean;
   /** Left out of the page and its rail (a section this reader has no use for, such as an owner's own settings). */
   hidden?: boolean;
+  /** The card's own title is the fold (closed at first): for a card whose whole content is a detail few people open, so
+   *  no second line inside it repeats the title. The rail and `?section=` lead to it as to every card, open or closed. */
+  fold?: boolean;
   /** Ids of the places inside this card: a part (a SubSection with that `id`) or a line that was a section of its own.
    *  `?section=<id>` opens this card, at the part where there is one, so an older link still arrives. */
   also?: readonly string[];
+  /** Further lines of the same list after `content`, each group with a place of its own (the second plan under the first):
+   *  a hairline between the groups and no title, since the lines name themselves. `?section=<id>` opens this card at the
+   *  group. Lines that need a title are a SubSection inside `content`. */
+  more?: readonly { id: string; content: ReactNode }[];
   /** The block of a theme's arrangement this section is (SettingsPage `arrangement`: ordered and filtered by its
    *  `sections` slot; a section without one keeps its place). */
   block?: string;
@@ -463,6 +478,12 @@ export interface SettingsPageProps<K extends string = string> {
    * columns of navigation.
    */
   nav?: 'rail' | 'strip';
+  /** Leaves the section strip out below 600 px of content, for a page that has its area's own tab rows above it there
+   *  (Models & keys: the AI tabs and the Settings tabs), so a phone never stacks three rows of tabs. A terminal keeps it. */
+  noPhoneStrip?: boolean;
+  /** Each section's title stands in a head band over a line, as a Widget's does: for a page beside one built of Widgets
+   *  (Models & keys beside Rules & hooks). The web only: the terminal frames both alike. */
+  headBands?: boolean;
   /** A theme's arrangement of this screen (annotate.ts): the sections follow its `sections` slot by their `block`, its
    *  variant (`rail` / `strip`) is the `nav`, and with `blocks` a slot prop whose block it leaves out is not drawn.
    *  Absent or null: every prop as given. */
@@ -535,9 +556,18 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
   const showCount = x.count !== undefined && x.count.total > 0 && (x.state === undefined || x.state.kind === 'ready');
   const slots = x.notices || x.promise || x.state || x.note;
   const slotted = !!(slots || x.actions || showCount || x.info);
+  const [open, setOpen] = useState(false);
+  const closed = x.fold === true && !open;
+  const bodyId = useId();
+  const more = x.more?.map((m) => <div key={m.id} className={s.settingsMore} data-hub-section="sub" data-place={m.id}>{m.content}</div>);
   const title = (
     <h2 className={s.settingsTitle} id={`hub-set-${x.id}`} tabIndex={-1}>
-      {x.title}
+      {x.fold ? (
+        <AriaButton className={s.settingsFold} aria-expanded={open} aria-controls={bodyId} onPress={() => setOpen((v) => !v)}>
+          <span className={s.settingsFoldName}>{x.title}</span>
+          <Icon name="chevron-down" size="sm" className={s.settingsFoldMark} />
+        </AriaButton>
+      ) : x.title}
     </h2>
   );
   return (
@@ -552,7 +582,7 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
       data-section={x.id}
       data-wide={wide}
       data-hub-state={x.state?.kind}
-      className={cx(s.settingsSection, x.tone === 'danger' && s.settingsDanger, slotted && an.rhythm)}
+      className={cx(s.settingsSection, x.tone === 'danger' && s.settingsDanger, slotted && an.rhythm, closed && s.settingsClosed)}
       aria-labelledby={`hub-set-${x.id}`}
     >
       <CardEdge />
@@ -575,7 +605,7 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
           {x.description && <p className={s.panelDesc}>{x.description}</p>}
         </div>
       )}
-      <div className={s.settingsSectionBody} data-parts="" data-table-edges="">
+      <div className={s.settingsSectionBody} id={x.fold ? bodyId : undefined} hidden={closed} data-parts="" data-table-edges="">
         <CardScope>
           {slots ? (
             <>
@@ -583,11 +613,15 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
               {x.promise && <p className={an.promise}>{x.promise}</p>}
               <StateBody state={x.state} empty={x.empty} primary={x.actions?.primary}>
                 {x.content}
+                {more}
               </StateBody>
               {x.note && <p className={an.note}>{x.note}</p>}
             </>
           ) : (
-            x.content
+            <>
+              {x.content}
+              {more}
+            </>
           )}
         </CardScope>
       </div>
@@ -598,7 +632,7 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
 const SETTINGS_NAVS = ['rail', 'strip'] as const;
 
 /** Organise settings sections and their navigation. */
-export function SettingsPage<K extends string = string>({ header, views, notice: givenNotice, sections: given, summary: givenSummary, footer: givenFooter, faq: givenFaq, sectionParam = 'section', nav: givenNav = 'rail', arrangement, blocks, className }: SettingsPageProps<K>) {
+export function SettingsPage<K extends string = string>({ header, views, notice: givenNotice, sections: given, summary: givenSummary, footer: givenFooter, faq: givenFaq, sectionParam = 'section', nav: givenNav = 'rail', noPhoneStrip, headBands, arrangement, blocks, className }: SettingsPageProps<K>) {
   // A theme's arrangement orders and leaves out sections, picks the nav and leaves slots out (annotate.ts).
   const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
   const summary = keepSlot(givenSummary, 'summary', arrangement, blocks);
@@ -611,12 +645,16 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
   const cut = useCardCut();
   const body = useRef<HTMLDivElement>(null);
   const [at, setCurrent] = useSearchParam(sectionParam);
-  // The section the link names, or the one that holds the place it names (`also`).
-  const current = sections.find((x) => at !== undefined && x.id !== at && x.also?.includes(at))?.id ?? at;
+  // The section the link names, or the one that holds the place it names (`also`, `more`).
+  const current = sections.find((x) => at !== undefined && x.id !== at && (x.also?.includes(at) || x.more?.some((m) => m.id === at)))?.id ?? at;
   const [spy, setSpy] = useState<string | undefined>(undefined);
+  /** How often the questions were asked for by the rail or ?section=faq: each time opens them. */
+  const [faqAsked, setFaqAsked] = useState(0);
+  /** The section the rail itself (a press, or a walk with j and k) wrote to ?section=, until it names another. */
+  const jumpedTo = useRef<string | undefined>(undefined);
   // The rail's entries: the sections, then the FAQ (a section of the page like the others for the jump and the spy).
-  const entries = useMemo<readonly { id: string; title: string }[]>(
-    () => (faq ? [...sections, { id: FAQ_SECTION, title: t('faq.title') }] : sections),
+  const entries = useMemo<readonly { id: string; title: string; icon?: IconName }[]>(
+    () => (faq ? [...sections, { id: FAQ_SECTION, title: t('faq.title'), ...(sections.some((x) => x.icon) ? { icon: 'help' as const } : {}) }] : sections),
     [sections, faq, t],
   );
   // The current item is always one of the entries: a link or spy naming no section (an unknown ?section=, one not drawn
@@ -636,7 +674,14 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
   const jump = (id: string, focusTitle = true) => {
     const el = body.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(id)}"]`);
     scrollToSection(el, true);
-    if (focusTitle) el?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    // The questions are one closed row: choosing them in the rail opens them (walking past them does not), and the
+    // opened list gives the page the room to bring them up, so the scroll goes on once it is drawn.
+    if (id === FAQ_SECTION && focusTitle) {
+      setFaqAsked((n) => n + 1);
+      afterFrames(() => scrollToSection(el, true));
+    }
+    if (focusTitle) (el?.querySelector<HTMLElement>('[data-faq-title]') ?? el?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+    jumpedTo.current = id;
     setSpy(id);
     setCurrent(id === entries[0]?.id ? undefined : id, { replace: true, keepScroll: true });
   };
@@ -716,6 +761,7 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
   const handled = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!at || !current) {
+      jumpedTo.current = undefined;
       handled.current = undefined;
       gliding = null;
       return;
@@ -727,6 +773,12 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
     const part = card?.querySelector<HTMLElement>(`[data-hub-section="sub"][data-place="${CSS.escape(at)}"]`);
     if (!host || !card) return;
     handled.current = at;
+    // A link to the questions opens them. The rail's own ?section= write does not: a press there has asked already, and
+    // walking past them leaves them closed, also when a section that appears later makes this landing run again.
+    if (jumpedTo.current !== current) {
+      jumpedTo.current = undefined;
+      if (current === FAQ_SECTION) setFaqAsked((n) => n + 1);
+    }
     const land = () => {
       if (part && at !== current) scrollToSection(part, false);
       else scrollToSection(card, false);
@@ -771,21 +823,15 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
   const tail = firstWide < 0 ? [] : sections.slice(firstWide);
   const renderSection = (x: SettingsSection) => <SettingsSectionCard key={x.id} x={x} wide={(firstWide >= 0 && x.wide) || undefined} cut={cut} />;
   const saveBar = footer && <div className={s.saveBar}>{footer}</div>;
-  // The FAQ closes the form part (or the wide part when there is one), ahead of the save bar.
-  const faqSection = faq && (
-    <div key={FAQ_SECTION} data-section={FAQ_SECTION} className={s.settingsFaq}>
-      <Faq faq={faq} titleLevel={2} />
-    </div>
-  );
   return (
-    <div className={cx(s.page, s.capped, className)}>
+    <div className={cx(s.page, s.capped, className)} data-page-body="" ref={body}>
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {notice && <div className={cx(s.noticeStack, rail && navMode === 'strip' && summary === undefined && s.noticeInForm)}>{notice}</div>}
-      <div className={cx(s.settingsGrid, rail && (navMode === 'strip' ? s.navStrip : s.withRail), summary !== undefined && s.withSummary, tail.length > 0 && s.hasWide)} ref={body}>
+      <div className={cx(s.settingsGrid, headBands && s.headBands, rail && (navMode === 'strip' ? s.navStrip : s.withRail), summary !== undefined && s.withSummary, tail.length > 0 && s.hasWide)}>
         {rail && (
           // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- j/k and arrows rove over the nav's own buttons
-          <nav className={s.settingsNav} aria-label={t('settings.sections')} ref={nav} onKeyDown={onNavKey}>
+          <nav className={cx(s.settingsNav, noPhoneStrip && s.noPhoneStrip)} aria-label={t('settings.sections')} ref={nav} onKeyDown={onNavKey}>
             <StripMore side="start" edges={strip.edges} scroller={strip.ref} />
             <SectionMenuList className={cx(s.settingsNavList, strip.fadeClassName)} ref={strip.ref}>
               {entries.map((x) => (
@@ -799,6 +845,7 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
                   aria-keyshortcuts="j k"
                   onClick={() => jump(x.id)}
                 >
+                  {x.icon && navMode !== 'strip' && <Icon name={x.icon} className={s.settingsNavIcon} />}
                   {x.title}
                 </SectionMenuItem>
               ))}
@@ -808,7 +855,6 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
         )}
         <div className={cx(s.settingsBody, tail.length > 0 && s.settingsHead)}>
           {head.map(renderSection)}
-          {tail.length === 0 && faqSection}
           {tail.length === 0 && saveBar}
         </div>
         {summary !== undefined && (
@@ -824,11 +870,17 @@ export function SettingsPage<K extends string = string>({ header, views, notice:
         {tail.length > 0 && (
           <div className={cx(s.settingsBody, s.settingsWide)} data-hub-wide-part="">
             {tail.map(renderSection)}
-            {faqSection}
             {saveBar}
           </div>
         )}
       </div>
+      {/* The questions: the page's last block, under the sections, the rail and the save bar. A section of the page for
+          the rail's jump and the scroll spy. */}
+      {faq && (
+        <div data-section={FAQ_SECTION} className={cx(s.faq, s.settingsFaq)}>
+          <Faq faq={faq} titleLevel={2} asked={faqAsked} />
+        </div>
+      )}
     </div>
   );
 }
@@ -851,7 +903,7 @@ export interface DashboardPageProps {
    *  content width), and every card's span is clamped to what is drawn. Unset: the grid's own count, as always. */
   columns?: 1 | 2 | 3 | 4;
   /** Widgets (kit Widget) in reading order; dense packing fills the gaps. */
-  children: ReactNode;
+  children?: ReactNode;
   /** The page's questions: full width after the widgets. */
   faq?: FaqSpec;
   /** Extra class for the component root. */
@@ -969,7 +1021,7 @@ export function DashboardPage({ header, notice, lead, columns, children, faq, cl
   const grid = useRef<HTMLDivElement>(null);
   useFillRows(grid, columns);
   return (
-    <div className={cx(s.page, s.capped, centered && s.centered, className)}>
+    <div className={cx(s.page, s.capped, centered && s.centered, className)} data-page-body="">
       {header && <PageHeader size="lg" {...header} />}
       {notice && <div className={s.noticeStack}>{notice}</div>}
       {lead && <div className={s.dashLead}>{lead}</div>}
@@ -1288,7 +1340,7 @@ export function WizardPage({ header, steps, current, onStep, notice: givenNotice
   if (variant === 'flow') {
     const hasAside = aside !== undefined && aside !== null && aside !== false;
     return (
-      <div ref={pageRef} className={cx(s.page, s.wizard, s.wizardFlow, className)}>
+      <div ref={pageRef} className={cx(s.page, s.wizard, s.wizardFlow, className)} data-page-body="">
         <div ref={narrowAnchor} className={s.flowBlock}>
           <PageHeader {...header} />
           <StepStrip steps={steps} current={current} {...(onStep ? { onStep } : {})} />
@@ -1318,9 +1370,6 @@ export function WizardPage({ header, steps, current, onStep, notice: givenNotice
               {footNote ? <div className={s.wizardFootNote}>{footNote}</div> : null}
               {/* Right under the step: it rests below a short step and sticks to the window bottom on a long one. */}
               {footer && <div ref={flowFootRef} className={cx(s.wizardFooter, s.flowFooter)}>{footer}</div>}
-              {/* The page's questions are the page's last block, after the step's buttons, as on every other page. Below
-                  the footer in the flow, they scroll it away instead of sitting under it. */}
-              {faq && <Faq faq={faq} titleLevel={2} className={s.faq} />}
             </div>
             {hasAside && !narrow ? (
               <aside className={s.flowAside} aria-label={asideTitle}>
@@ -1332,11 +1381,13 @@ export function WizardPage({ header, steps, current, onStep, notice: givenNotice
         <div className={s.srOnly} role="status" aria-live="polite" data-wizard-announce="">
           {announce}
         </div>
+        {/* The page's questions are the page's last block, after the step's buttons, as on every other page. */}
+        {faq && <Faq faq={faq} titleLevel={2} className={cx(s.faq, s.flowFaq)} />}
       </div>
     );
   }
   return (
-    <div ref={pageRef} className={cx(s.page, s.wizard, className)}>
+    <div ref={pageRef} className={cx(s.page, s.wizard, className)} data-page-body="">
       <div className={s.wizardBlock}>
         <PageHeader {...header} />
         <div className={s.wizardCompact}>

@@ -5,8 +5,8 @@ import type * as Web from './HoodyLoader';
 import { Box, Text } from '../../term/prim';
 export type { HoodyLoaderProps } from './HoodyLoader';
 
-/** The mark and its three parts, the web module's values (the terminal draws neither; LoadScreen's web view reads them,
- *  and a sibling exports every runtime name of its module): the same re-export of kit/hubMark.pure.ts. */
+/** The mark and its three parts, the web module's values (the terminal draws neither, but a sibling exports
+ *  every runtime name of its module): the same re-export of kit/hubMark.pure.ts. */
 export { HUB_MARK_PATH as HOODY_MARK, HUB_MARK_PARTS as HOODY_PARTS } from '../hubMark.pure';
 
 /** Terminal HoodyLoader — show the Hub activity mark during a wait. */

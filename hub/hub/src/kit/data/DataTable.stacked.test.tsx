@@ -61,6 +61,17 @@ describe('DataTable groupHeader', () => {
     expect(screen.queryByText('alpha')).toBeNull();
   });
 
+  it('plain: a heading with its count, nothing to fold, and its rows are not indented', () => {
+    table({ presentation: 'list', groupHeader: 'plain', groups: [GROUPS[0]!, { id: 'two', label: 'Two', countLabel: '' }] });
+    const [one, two] = screen.getAllByRole('heading', { level: 3 });
+    expect(one!.closest('tr')!.textContent).toBe('One 1');
+    expect(two!.closest('tr')!.textContent!.trim()).toBe('Two');
+    expect(one!.closest('tr')!.querySelector('button')).toBeNull();
+    expect(screen.queryByTestId('extra-one')).toBeNull();
+    expect(screen.getByText('alpha')).toBeTruthy();
+    expect(document.querySelectorAll('[data-group-indent]')).toHaveLength(0);
+  });
+
   it('the stacked styles hang on classes the table sets on its own elements (no descendant rule reaches a nested table)', () => {
     const css = readFileSync(join(__dirname, 'DataTable.module.css'), 'utf8');
     expect(css).toMatch(/\.groupInner\.groupInnerStacked \{[^}]*flex-direction: column/);
@@ -73,6 +84,20 @@ describe('DataTable groupHeader', () => {
     // A flush section's inset (--dt-toolbar-inset / --dt-toolbar-end) when it sets one, else --sp-4.
     expect(css).toMatch(/\.toolbar\.toolbarStacked \{[^}]*padding-inline: var\(--dt-toolbar-inset, var\(--sp-4\)\) var\(--dt-toolbar-end, var\(--sp-4\)\)/);
     expect(css).not.toMatch(/stackedGroups|stackedWrap/);
+  });
+
+  it('above cards it is a section heading: the section type for the title, a small count on its baseline, the arrow after them, room above it that the cards\' own rule does not take back', () => {
+    const css = readFileSync(join(__dirname, 'DataTable.module.css'), 'utf8');
+    expect(css).toMatch(/\.cards \.groupBtn\.groupBtnStacked \{[^}]*align-items: baseline;[^}]*font: var\(--t-section\);/);
+    // The count keeps the small type of every group row: no rule above cards makes it the title's size.
+    expect(css).not.toMatch(/\.cards [^{}]*\.groupCount[^{}]*\{/);
+    expect(css).toMatch(/\.cards \.groupBtnStacked > svg \{\s*order: 1;/);
+    // The room above a group is far more than the gap between two cards. The rule has to come after the one that gives a
+    // card grid's group rows no padding at all: before it, the groups ran together.
+    const none = css.indexOf('.cards .groupRow > td {\n  padding: 0;');
+    const room = css.indexOf('.cards .groupRow.groupRowStacked > td {\n  padding-block: var(--sp-7) var(--sp-1);');
+    expect(none).toBeGreaterThan(-1);
+    expect(room).toBeGreaterThan(none);
   });
 });
 

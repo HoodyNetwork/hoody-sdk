@@ -26,6 +26,6 @@ describe('money words after Confirm', () => {
   });
 
   it('a top-up no longer tracked names a way to tell whether that payment was credited', () => {
-    for (const k of ['top.forgetBody', 'top.resolved', 'faq.stopTracking.a']) expect(S[k], k).toMatch(/ask support whether (it|a payment) was credited/i);
+    for (const k of ['top.forgetBody', 'top.resolved', 'faq.retrySafe.a']) expect(S[k], k).toMatch(/ask support whether (it|a payment) was credited/i);
   });
 });

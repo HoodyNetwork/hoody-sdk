@@ -5,6 +5,7 @@ import { makeT } from '@kit';
 import { installLanguage } from '@kit/lang';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { planCard } from '../logic';
+import ar from '../strings.ar.json';
 import strings from '../strings.en.json';
 import type { RawPlan } from '../types';
 import { PlanOffer } from './PlanOffer';
@@ -58,6 +59,18 @@ describe('the web card draws those facts', () => {
     expect(drawn).toEqual(f.figures.map((c) => [c.label, [c.prefix, c.figure, c.unit].filter(Boolean).join(' ')]));
     for (const words of [f.computers!, f.ai!, ...f.limits.map((l) => l.text), '1 location', 'Not listed']) expect(card).toHaveTextContent(words);
     expect(card.querySelector('[data-fact="email"] [data-fact-value]')).toHaveTextContent('—');
+  });
+
+  // The card draws the number large and its unit small. Sizes come with invisible direction marks in Arabic.
+  it('in Arabic each figure still has its unit apart, and "up to" stands outside the figure’s left-to-right run', () => {
+    installLanguage('ar', {}, ['ar']);
+    const ta = makeT(ar);
+    const plan = planCard(raw());
+    expect(offerFacts(ta, plan, { owned: null }).figures.map((c) => [c.prefix, c.figure, c.unit])).toEqual([['', '3', ''], ['', '6', 'GB'], ['', '75', 'GB'], ['حتى', '50', 'Mbps']]);
+    render(<PlanOffer t={ta} plan={plan} purpose="For apps." owned={null} price={{ amount: '$10', per: '/ month' }} layers={1} />);
+    const net = [...screen.getByRole('group', { name: 'Plus' }).querySelectorAll('dl dd')].at(-1)!;
+    expect(net).toHaveTextContent('حتى 50 Mbps');
+    expect(net.querySelector('bdi[dir="ltr"]')?.textContent).toBe('50 Mbps');
   });
 });
 

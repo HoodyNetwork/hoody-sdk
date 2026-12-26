@@ -6,8 +6,6 @@
   container: billing / inline-size;
 }
 
-.showroom { gap: var(--sp-4); }
-
 .controls, .free, .metal {
   display: flex;
   flex-wrap: wrap;
@@ -89,9 +87,11 @@
 .feature > .body { box-shadow: var(--sh-feature-top); }
 .name { padding-block: var(--sp-3) var(--sp-2); font: var(--t-readout); }
 .rate { align-items: baseline; }
-.amount { font: var(--t-readout); font-weight: var(--fw-head); }
+.amount { font: var(--t-readout); font-weight: var(--fw-head); font-variant-numeric: tabular-nums; }
 .per, .billing, .rationale { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
-.billing { display: grid; gap: var(--sp-1); padding-block-start: var(--sp-1); padding-block-end: var(--sp-4); }
+
+/* The dots around the drawing (.machine::before) reach into this line: positioned, it is drawn over them. */
+.billing { position: relative; display: grid; gap: var(--sp-1); padding-block-start: var(--sp-1); padding-block-end: var(--sp-4); }
 .saving { font-weight: var(--fw-semibold); color: var(--hx-ok); }
 .details { border-block-start: var(--sp-px) solid var(--rule, var(--hx-line)); padding-block: var(--sp-4); }
 .use { font: var(--t-group); }
@@ -139,7 +139,7 @@
 
 @container billing (inline-size < 950px) {
   .specCell { padding-inline: var(--sp-2); }
-  .specFigure { font: var(--t-group); }
+  .specFigure { font: var(--t-group); font-variant-numeric: tabular-nums; }
 }
 
 @container billing (inline-size < 600px) {
@@ -149,8 +149,6 @@
 }
 
 /* Included with every plan: six short tiles, 3 x 2 (2 x 3, then 1 column, on narrower widths). */
-.included { display: grid; gap: var(--sp-3); padding-block-start: var(--sp-4); }
-.includedTitle { margin: 0; font: var(--t-group); }
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -160,6 +158,16 @@
   border-radius: var(--r-card);
   overflow: hidden; /* the outer tiles end at the frame's corners */
 }
+
+/* Compare plans, the head of a plan's column: its name, its price and how it is billed, then the button at the row's end, so
+   the buttons stand on one line whatever the words above them take. The table's frame and lines are the kit's (`sheet`), the
+   same as the tiles'. */
+.head { display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-3); block-size: 100%; }
+.headWords { display: grid; gap: var(--sp-1); }
+.headName { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--sp-2); }
+.headTitle { font: var(--t-stat); overflow-wrap: anywhere; }
+.headWhat { display: block; padding-block-start: var(--sp-2); } /* on the line of the plans' names */
+.headAct { max-inline-size: 360px; } /* one lone column (nothing else on sale, or still reading): no button across the page */
 .tile { display: grid; gap: var(--sp-1); align-content: start; padding: var(--sp-4); background: var(--hx-card); }
 
 /* A plan's or Bare metal's countries, one flag each (the kit CountryFlag: its own size). */

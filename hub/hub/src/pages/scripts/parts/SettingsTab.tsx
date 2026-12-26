@@ -1,7 +1,7 @@
 // The Settings tab: the script's magic comments (on or off, schedule, key and the rest, from the computer's own field list), its secret
 // values, and its deletion. Every change names what it does before it is sent; a delete asks to confirm.
 import { aliasLock, heldChanges, refreshFresh, sendingChanges, sourceReads, useChangesVersion } from '@core';
-import { Button, ConfirmDialog, EmptyState, Notice, SecretInput, SettingGroup, SettingRow, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
+import { Button, ConfirmDialog, EmptyState, ErrorState, Notice, RestartLine, SecretInput, SettingGroup, SettingRow, Skeleton, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliasCreate, useAliasHeldElsewhere, useAliasRemove, useAliasState, useEnv, useEnvUpdate, useFile, useRemove, useRemoveManaged, useResolve, useScriptsTarget, useTests, useTestsDelete } from '../data';
 import { envLockVars } from './envlock.pure';
@@ -14,7 +14,7 @@ import { InlineOutcome } from './Bits';
 import { forScript, heldByOther, ofIdentity, ofPath, readBackOf, useChange } from './ops';
 import { sentOf, useOpCheck } from './opcheck';
 import { MagicPanel } from './MagicPanel';
-import { readOnlyNote } from './readOnly';
+import { olderSaidAbove, readOnlyNote } from './readOnly';
 import { readOnlyText } from './readOnly.pure';
 import s from './parts.module.css';
 
@@ -237,7 +237,8 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   // Why nothing here can be changed, as one sentence above the groups; nothing is said while the script's file is only still being read.
   const roNote = readOnlyNote(item, comp);
   // The one sentence the Code tab shows too (readOnly.pure.ts writes each key out, and the text checks follow it here).
-  const roText = roNote ? readOnlyText(t, roNote) : null;
+  const older = olderSaidAbove(item, comp);
+  const roText = roNote && !older ? readOnlyText(t, roNote) : null;
 
   // The reveal row's Save: it resolves once the value is saved (the editor closes) and rejects otherwise, so the editor stays
   // open with its name (the value is cleared after every answer: it is never kept in the page).
@@ -395,7 +396,12 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
             </Why>
           ) : null}
           {!comp.caps?.env ? (
-            <EmptyState size="sm" icon="info" title={t('secrets.oldKit')} body={t('secrets.oldKitBody')} />
+            <EmptyState size="sm" icon="info" title={t('secrets.oldKit')} body={older ? t('secrets.oldKitBody') : <RestartLine computer={comp} onReady={onChanged}>{t('secrets.oldKitBody')}</RestartLine>} />
+          ) : !env.data && env.isError ? (
+            // Not read is not "No secret values yet."
+            <ErrorState size="sm" error={env.error} onRetry={() => void env.refetch()} />
+          ) : !env.data && env.isPending ? (
+            <Skeleton rows={2} />
           ) : (
             <SettingGroup label={t('secrets.title')}>
               {(env.data?.effective ?? []).map(({ name, from }) => (

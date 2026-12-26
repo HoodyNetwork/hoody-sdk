@@ -95,6 +95,12 @@
   background: var(--pop-band); /* a titled popover's head is a band, flush to the frame; it holds no control */
 }
 
+/* Under the dialog that asks about this popover's content. Important, because React Aria writes a z-index into the
+   popover's own style. */
+.underDialog {
+  z-index: var(--z-drawer) !important;
+}
+
 /* Sheet: full screen, slides in from the inline end like the phone Drawer. At --z-drawer, so a Dialog opens over it;
    one opened from inside a Dialog takes the Dialog's layer and, mounted later, draws above it. */
 .sheetScrim {

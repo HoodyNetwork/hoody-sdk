@@ -5,16 +5,19 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 
 /** What the box needs of a computer. `agent.writer`: the place's work can go (the assistant is ready); `writerWhy` says why not
  *  ('login': signed out; 'account': another account; 'identity': it has not said which). `agentRealm` null: no realm chosen, and
- *  the place needs one (undefined: the place needs none). */
+ *  the place needs one (undefined: the place needs none). `agent.unsure`, beside 'login': nobody knows whether it is signed out
+ *  (kit agentLogin 'unsure', an older agent), so the box says that and offers Check again too. */
 export interface SignInComp {
   id: string;
   name: string;
   agentRealm?: string | null;
-  agent: { writer: boolean; writerWhy?: string; signIn?: 'offer' | 'renew' };
+  agent: { writer: boolean; writerWhy?: string; signIn?: 'offer' | 'renew'; unsure?: boolean };
 }
 
-/** The page's own status read, read again now: true when it shows the agent ready for this account. */
-export type Reread = (comp: SignInComp) => Promise<boolean>;
+/** The page's own read, read again now: true when the place can go on for this account. That read may be another one than the
+ *  agent's status (a list of Bots answers without a sign-in), so it alone proves no sign-in: `proven` is true when the status
+ *  that led here said "signed in" (a press's proof, or Check again), false when it said anything else. */
+export type Reread = (comp: SignInComp, proven: boolean) => Promise<boolean>;
 
 /** What the last press or Check again found, as the box shows it. 'continue': signed in, but the page does not show it ready yet. */
 export type SignInShown = Exclude<SignInResult, { kind: 'stale' } | { kind: 'signedIn' }> | { kind: 'signedIn'; continue: boolean };
@@ -22,6 +25,8 @@ export type SignInShown = Exclude<SignInResult, { kind: 'stale' } | { kind: 'sig
 export interface AgentSignInState {
   /** The box shows: the agent is signed out and this session may sign it in ('renew': its login was rejected). */
   box: 'offer' | 'renew' | null;
+  /** The box shows without knowing that the agent is signed out (SignInComp `agent.unsure`): it has Check again itself. */
+  unsure?: boolean;
   /** This session may sign agents in (a live account session, never shared access), whatever the box shows now: the notes read
    *  this, never the box (a hold hides the box, it does not make the owner a shared-access viewer). */
   offered: boolean;
@@ -47,6 +52,17 @@ export interface AgentSignInState {
   replaced: boolean;
 }
 
+/** What signs an agent out in a terminal on its computer: the words that send a person there hold it exactly so, in every language. */
+export const AGENT_SIGN_OUT = '/hoody/plugins/agent/hoody-agent logout';
+
+/** Another account's sign-in that no press of a place changes: found there, or found still working by a replace. It ends on the
+ *  computer (AGENT_SIGN_OUT), and only a status read that says signed out takes these words back. */
+export const heldByOther = (r: SignInShown | null): boolean => (r?.kind === 'notAllowed' && r.reason === 'otherAccount') || (r?.kind === 'refused' && r.reason === 'liveLogin');
+
+/** Whether the box itself shows Check again now: a place with a read of its own then offers no second one beside it. */
+export const checksItself = ({ shown: r, replace, unsure }: AgentSignInState): boolean => unsure === true || r?.kind === 'unknown' || r?.kind === 'signedIn' || (heldByOther(r) && !replace)
+  || (r?.kind === 'refused' && (r.reason === 'disabled' || r.reason === 'notThisBox' || r.reason === 'computerLogin'));
+
 /** What a place shows for core's hold (below): the unknown outcome, as if its own press had found it. */
 const UNSURE_SHOWN: SignInShown = { kind: 'unknown' };
 
@@ -59,14 +75,16 @@ const shownAs = (comp: SignInComp | undefined): Target | null => {
 /** The sign-in of one place. `send`: the place's own work after the sign-in (the ask), read at each render and called with the page
  *  as it is then; null when the sign-in is all the place does. `reread`: the page's own status read. `view`: the place's own
  *  lifetime (the drawer passes open or closed); a new one, like another computer, starts over and drops what an older press or
- *  Check again would still show or send. */
-export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) | null, reread: Reread, view = ''): AgentSignInState {
+ *  Check again would still show or send. `late`: told of a press whose sign-in worked after its view was over, as the place passed it
+ *  when it was pressed (the place itself says nothing then). */
+export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) | null, reread: Reread, view = '', late?: Reread): AgentSignInState {
   const agent = comp?.agent;
   const offered = signInOffered(capture());
   // On by default and never remembered: a new view, or another computer, starts ticked again.
   const [checked, setChecked] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [pressing, setPressing] = useState(false);
+  // What runs, by the computer it is for: the place may show another one before it ends, which is not busy with it and can be
+  // pressed. Back on the first one while it still runs, it shows again.
+  const [doing, setDoing] = useState<ReadonlyMap<string, 'press' | 'read'>>(new Map());
   const [shown, setShown] = useState<SignInShown | null>(null);
   // What this view already did, kept apart from what it shows: 'proven' (a status read said signed in) or 'unknown' (a sign-in may
   // have gone through). Either way no second sign-in in this view, whatever the words show later; a new view starts over.
@@ -96,8 +114,18 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
   useEffect(() => (compId ? watchComputer(compId, () => { gen.current++; owed.current = null; }) : undefined), [compId]);
   const sendNow = useRef(send);
   const rereadNow = useRef(reread);
-  const flight = useRef(false);
-  useEffect(() => { sendNow.current = send; rereadNow.current = reread; });
+  const lateNow = useRef(late);
+  // The same as `doing`, for two presses between two renders.
+  const flights = useRef(new Set<string>());
+  const begin = useCallback((id: string, what: 'press' | 'read') => {
+    flights.current.add(id);
+    setDoing((was) => new Map(was).set(id, what));
+  }, []);
+  const end = useCallback((id: string) => {
+    flights.current.delete(id);
+    setDoing((was) => new Map([...was].filter(([k]) => k !== id)));
+  }, []);
+  useEffect(() => { sendNow.current = send; rereadNow.current = reread; lateNow.current = late; });
   const sendOwed = useCallback(() => { owed.current = null; setShown(null); sendNow.current?.(); }, []);
   useEffect(() => {
     if (owed.current === null) return;
@@ -114,13 +142,13 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
   const followProof = useCallback(async (c: SignInComp, g: number) => {
     if (gen.current !== g) return;
     if (!sendNow.current) {
-      const ready = await rereadNow.current(c);
+      const ready = await rereadNow.current(c, true);
       if (gen.current === g) setShown({ kind: 'signedIn', continue: !ready });
       return;
     }
     owed.current = g;
     setOwedRev((n) => n + 1);
-    const ready = await rereadNow.current(c);
+    const ready = await rereadNow.current(c, true);
     if (gen.current !== g || owed.current !== g) return; // another view since, or the effect already sent it
     if (ready) return; // the owed effect sends it, now or once the page shows the place ready
     owed.current = null;
@@ -148,15 +176,15 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
   const replace = otherSeen && offered && canReplace && !held && replaced !== 'done' ? (replaced === 'again' ? 'again' as const : 'offer' as const) : null;
 
   const replacePress = useCallback(async () => {
-    if (!comp || flight.current || !replace) return;
+    if (!comp || flights.current.has(comp.id) || !replace) return;
     const g = gen.current;
     const t = shownAs(comp);
     if (!t) return;
-    flight.current = true;
-    setBusy(true);
-    setPressing(true);
+    begin(comp.id, 'press');
     try {
+      const tell = lateNow.current;
       const r = await replaceAgentLogin(capture(), t);
+      if (r.kind === 'signedIn' && gen.current !== g) void tell?.(comp, true);
       if (r.kind === 'stale' || gen.current !== g) return;
       if (r.kind === 'unknown') setHold('unknown');
       // The agent could not check that sign-in just now, or the platform did not say whose computer this is: nothing was changed
@@ -166,14 +194,12 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
       setHold('proven');
       await followProof(comp, g);
     } finally {
-      flight.current = false;
-      setBusy(false);
-      setPressing(false);
+      end(comp.id);
     }
-  }, [comp, replace, followProof]);
+  }, [comp, replace, followProof, begin, end]);
 
   const press = useCallback(async () => {
-    if (!comp || flight.current) return;
+    if (!comp || flights.current.has(comp.id)) return;
     if (comp.agent.writer) {
       if (!send) return;
       owed.current = null; setShown(null); send(); return;
@@ -183,16 +209,17 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
     if (held === 'proven' && blocker) return;
     if (!held && (!box || !checked || comp.agentRealm === null)) return;
     const g = gen.current;
-    flight.current = true;
-    setBusy(true);
+    begin(comp.id, 'read');
     try {
       // Already proven signed in: read the page's status again, never sign in again.
       if (hold === 'proven') { await followProof(comp, g); return; }
       setShown(null);
       const t = shownAs(comp);
       if (!t) return;
-      setPressing(true);
+      begin(comp.id, 'press');
+      const tell = lateNow.current;
       const r = await signInAgent(capture(), t);
+      if (r.kind === 'signedIn' && gen.current !== g) void tell?.(comp, true);
       if (r.kind === 'stale' || gen.current !== g) return;
       if (r.kind === 'unknown') setHold('unknown');
       if (r.kind !== 'signedIn') { setShown(r); return; }
@@ -200,39 +227,56 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
       setHold('proven');
       await followProof(comp, g);
     } finally {
-      flight.current = false;
-      setBusy(false);
-      setPressing(false);
+      end(comp.id);
     }
-  }, [comp, box, checked, send, shown, hold, held, blocker, followProof]);
+  }, [comp, box, checked, send, shown, hold, held, blocker, followProof, begin, end]);
 
   const check = useCallback(async () => {
     const t = shownAs(comp);
-    if (!comp || !t || flight.current) return;
+    if (!comp || flights.current.has(comp.id)) return;
+    // The agent's status is read only on the computer the Hub shows. On another one the page's own read can still answer where nobody
+    // knows whether the agent is signed out; anywhere else there is nothing to ask.
+    if (!t && comp.agent.unsure !== true) return;
     const g = gen.current;
-    flight.current = true;
-    setBusy(true);
+    begin(comp.id, 'read');
     try {
+      if (!t) { await rereadNow.current(comp, false); return; }
       const r = await checkAgentLogin(capture(), t);
       if (r === 'stale' || gen.current !== g) return;
-      if (r === 'unread') return; // nothing new: what was shown stays
-      const ready = await rereadNow.current(comp);
+      // Nothing new: what was shown stays. Where nobody knows whether it is signed out, the page's own read is asked all the same:
+      // it is the one that was refused, and its answer ends the question.
+      if (r === 'unread' && comp.agent.unsure !== true) return;
+      const ready = await rereadNow.current(comp, r === 'ready');
       if (gen.current !== g) return; // another computer or view since: nothing from this read shows there
-      // Signed out now does not end "may have been signed in": that sign-in may still finish, so no second one. Only a
-      // ready read turns it into proven; a new view starts over. Without a send (the box's own button), "signed in" needs the
-      // page's own read too; until then the unconfirmed words and Check again stay (the hold hides the box, so they are all
-      // the place shows).
+      // The status says "signed in", the page's own read is refused again as before, and no sign-in was made here: nothing is proven
+      // for this page, so the box stays as it is, with the sign-in and Check again.
+      if (r === 'ready' && !ready && comp.agent.unsure === true && hold === null) return;
+      // Signed out does not end "may have been signed in" while core still holds it: that sign-in may still finish, so no second
+      // one. Once core has let it go (it had its time to land), this view does too, and the press is back. A ready read turns it
+      // into proven; a new view starts over. Without a send (the box's own button), "signed in" needs the page's own read too;
+      // until then the unconfirmed words and Check again stay (the hold hides the box, so they are all the place shows).
       const own = !sendNow.current;
+      const over = r === 'login' && !signInUnsure(capture(), t);
       if (r === 'ready') setHold('proven');
+      else if (over) setHold((was) => (was === 'unknown' ? null : was));
       setShown((was) => (r === 'ready' ? { kind: 'signedIn', continue: own ? !ready : true }
-        : was?.kind === 'unknown' ? was
+        : was?.kind === 'unknown' ? (over ? null : was)
+          // Not signed out yet, or not said: the other account still holds the agent, and what to do about it stays.
+          : r !== 'login' && heldByOther(was) ? was
           : own && was?.kind === 'signedIn' ? { kind: 'signedIn', continue: true } : null));
     } finally {
-      flight.current = false;
-      setBusy(false);
+      end(comp.id);
     }
-  }, [comp]);
+  }, [comp, hold, begin, end]);
+
+  // The page's own read went from another account to signed out: the same news as Check again, without a press.
+  const whyWas = useRef(agent?.writerWhy);
+  useEffect(() => {
+    const was = whyWas.current;
+    whyWas.current = agent?.writerWhy;
+    if (was === 'account' && agent?.writerWhy === 'login') setShown((r) => (heldByOther(r) ? null : r));
+  }, [agent?.writerWhy]);
 
   const canPress = !!agent && ((agent.writer && !!send) || (held === 'proven' && !blocker) || (!held && shown?.kind !== 'notAllowed' && !!box && checked && comp?.agentRealm !== null));
-  return { box, offered, checked, setChecked, canPress, busy, pressing, shown: shown ?? (!hold && unsure && !!agent && !agent.writer && agent.writerWhy === 'login' ? UNSURE_SHOWN : null), press, check, replace, replacePress, replaced: replaced !== 'none' };
+  return { box, unsure: box !== null && agent?.unsure === true, offered, checked, setChecked, canPress, busy: doing.has(compId), pressing: doing.get(compId) === 'press', shown: shown ?? (!hold && unsure && !!agent && !agent.writer && agent.writerWhy === 'login' ? UNSURE_SHOWN : null), press, check, replace, replacePress, replaced: replaced !== 'none' };
 }

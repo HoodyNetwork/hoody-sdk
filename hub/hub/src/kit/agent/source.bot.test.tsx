@@ -157,6 +157,30 @@ describe('useBotSource', () => {
     expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2', text: 'Next answer' });
   });
 
+  it.each([['kept', 4], ['the first of its log', -1]] as const)('the conversation cleared in the same session: the last reply (%s) does not come back, and the next one leaves when its row comes', (_, before) => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const log = (page: string, replies: number[]): BotFeed<string> => ({ page, sid: 's1', turnId: null, mark: Math.max(-1, ...replies), replies });
+    const old = before < 0 ? [] : [before];
+    const r = render(<Probe feed={log('page-1', old)} />);
+    act(() => opened[0]!.set([{ ...reply('The old answer'), key: 'r1' }]));
+    act(() => opened[0]!.set([{ ...reply('The old answer', false), key: 'r1' }]));
+    r.rerender(<Probe feed={log('page-2', [...old, 5])} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+    // Cleared: the log is empty, the session is the same one.
+    seen = [];
+    r.rerender(<Probe feed={log('page-3', [])} />);
+    expect(seen.every((s) => s.tail() === null)).toBe(true);
+    for (const [key, text, rows] of [['r2', 'You bought a rose', [9]], ['r3', 'And a rake', [9, 12]]] as const) {
+      act(() => opened[0]!.set([{ ...reply(text), key }]));
+      expect(seen.at(-1)!.tail()).toMatchObject({ key, text });
+      act(() => opened[0]!.set([{ ...reply(text, false), key }]));
+      expect(seen.at(-1)!.tail()).toMatchObject({ key, text, done: true });
+      r.rerender(<Probe feed={log(`page-${key}`, [...rows])} />);
+      expect(seen.at(-1)!.tail()).toBeNull();
+    }
+  });
+
   it("a reply that starts before the last one's row is in: that row neither hides it nor stands for its end", () => {
     const { p, opened } = fakeProvider();
     provideConversations(p);

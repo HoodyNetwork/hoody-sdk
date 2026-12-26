@@ -2,10 +2,11 @@
 // state starting with "!"); one Tab stop on the value; an asked focus (`focusSpec` + a new `focusToken`) moves the
 // cursor; when the focused row leaves the list the cursor goes to the nearest survivor.
 import { afterEach, expect, test } from 'bun:test';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot, PaneSize } from '../../term/prim';
 import { ModelListbox, type ListGroup } from './ModelListbox';
+import { usePickerFocus, useRowFocusKeeper } from './pickerFocus.web';
 import { ProviderMark } from './ProviderMark';
 
 let t: TestTerm | null = null;
@@ -73,4 +74,41 @@ test('focusSpec with a new token moves the cursor; the focused row leaving goes 
   await t!.settle();
   f = await t!.settle();
   expect(f).toContain('▌( ) GPT-5 nano');
+});
+
+// One list in two parts, as ModelBrowser draws it around the account cards, with its keeper of the focus.
+// mutant: the first part took the row for gone and gave the focus to its neighbour, so Enter chose GPT-5.
+test('the focused row moves to the other part of the list, same answer: it keeps the cursor, and Enter chooses it', async () => {
+  const [hoody, openai] = groups();
+  const other: ListGroup = { id: 'x', header: 'Other', options: [{ spec: 'x/1', label: 'Other model', selected: false }] };
+  const got: string[] = [];
+  let move: () => void = () => {};
+  function Host() {
+    const [moved, setMoved] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const keep = useRowFocusKeeper(usePickerFocus(root), root, heading);
+    move = () => setMoved(true);
+    const part = (id: string, list: ListGroup[]) => <ModelListbox id={id} optionBase="ml" labelledBy="h" groups={list} read="ok" onActivate={(s) => got.push(s)} />;
+    return (
+      <div ref={root} onFocus={keep.onFocus} onBlur={keep.onBlur}>
+        <h3 id="h" ref={heading} tabIndex={-1}>Ready to use</h3>
+        {part('ml', moved ? [openai!] : [hoody!, openai!])}
+        {part('ml-more', moved ? [other, hoody!] : [other])}
+      </div>
+    );
+  }
+  await draw(<Host />, 70, 24);
+  t!.mockInput.pressTab();
+  let f = await t!.settle();
+  expect(f).toContain('▌(•) Hoody Free');
+  expect(f.indexOf('Hoody Free')).toBeLessThan(f.indexOf('Other model'));
+  move();
+  await t!.settle();
+  f = await t!.settle();
+  expect(f.indexOf('Hoody Free')).toBeGreaterThan(f.indexOf('Other model'));
+  expect(f).toContain('▌(•) Hoody Free');
+  t!.mockInput.pressEnter();
+  await t!.settle();
+  expect(got).toEqual(['h/free']);
 });

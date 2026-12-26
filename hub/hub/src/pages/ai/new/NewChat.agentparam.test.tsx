@@ -47,10 +47,10 @@ async function open(path: string, o: { remount?: boolean } = {}) {
   await screen.findByRole('heading', { level: 1, name: strings.title });
   return router;
 }
-/** The agent chip names the agent the chat would start on. */
-const chip = () => screen.getByRole('button', { name: /^Agent: / });
-const agentIs = (agent: string) => expect(chip()).toHaveAccessibleName(fill(strings['agent.chip'], { name: agent }));
 const WORK = strings['agent.general'];
+/** The agent chip names the agent the chat would start on, with the word it shows ("General" for Work on this computer). */
+const chip = () => screen.getByRole('button', { name: /^Agent: / });
+const agentIs = (agent: string) => expect(chip()).toHaveAccessibleName(fill(strings['agent.chip'], { name: agent === WORK ? strings['agent.generalShort'] : agent }));
 const CHAT = strings['agent.chat'];
 /** Either "not found" note (a missing agent's, or a link whose text is no agent name). */
 const linkNote = () => screen.queryByText(fill(strings['agent.linkMissing'], { name: 'gone', computer: 'atlas' })) ?? screen.queryByText(strings['agent.linkBad']);

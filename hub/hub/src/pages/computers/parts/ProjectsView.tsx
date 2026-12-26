@@ -8,7 +8,7 @@ import { FreePlanAvailability } from '@kit';
 // its document, never guessed from its computers) and its people; a row action opens the project's Permissions
 // drawer. A shared-access (key) session reads neither.
 import { useCan, useCore } from '@core';
-import { DataTable, EmptyState, SrOnly, TextButton, createColumnHelper, useDataView, useStrings } from '@kit';
+import { artComputers, DataTable, Drawing, EmptyState, SrOnly, TextButton, createColumnHelper, useDataView, useStrings } from '@kit';
 import { useMachinesView } from './machinesView';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useMembers, useMyLevels, useProjectRules } from '../data';
@@ -56,6 +56,7 @@ type Open = { kind: 'rename' | 'delete' | 'add'; p: Project } | { kind: 'perms';
 export function ProjectsView({
   projects,
   computers,
+  everyone,
   realms,
   loading,
   error,
@@ -67,6 +68,8 @@ export function ProjectsView({
 }: {
   projects: Project[] | undefined;
   computers: Computer[] | undefined;
+  /** Every computer of the account, from a list read to its end; undefined: not known. */
+  everyone: readonly Computer[] | undefined;
   realms: Realm[] | undefined;
   loading: boolean;
   error: unknown;
@@ -81,7 +84,7 @@ export function ProjectsView({
 }) {
   const t = useStrings(strings);
   // Cards or List, shared with the other machine lists (useMachinesView).
-  const [present, setPresent] = useMachinesView();
+  const [present, setPresent, cards] = useMachinesView();
   const canUpdate = useCan('projects.update');
   const canDelete = useCan('projects.delete');
   const uid = useCore().account;
@@ -164,8 +167,10 @@ export function ProjectsView({
   const deleteWhy = (p: Project): string | undefined => {
     if (p.is_default) return t('proj.deleteDefault');
     if (!computers) return t('proj.deleteLoading');
-    const n = byProject.get(p.id)?.length ?? 0;
-    return n > 0 ? t('proj.deleteHas', { count: n }) : undefined;
+    // "Delete them first" names how many only when every realm's are known: the project's own may be in another one.
+    const n = everyone?.filter((c) => c.project_id === p.id).length;
+    if (n !== undefined && n > 0) return t('proj.deleteHas', { count: n });
+    return byProject.get(p.id)?.length ? t('proj.deleteHasSome') : undefined;
   };
 
   return (
@@ -197,7 +202,7 @@ export function ProjectsView({
           )}
           presentChoice={{ value: present, onChange: setPresent }}
           fill={false}
-          empty={<EmptyState icon="computer" title={t('proj.empty')} body={t('proj.emptyBody')} />}
+          empty={<EmptyState icon="computer" picture={<Drawing art={artComputers} />} title={t('proj.empty')} body={t('proj.emptyBody')} />}
           noViewMenu
           actions={(p) => {
             const may = projectActions(levels.get(p.id) ?? 'unknown');
@@ -205,7 +210,7 @@ export function ProjectsView({
             return [
               // Permissions only reads, so a read-only row offers it too.
               { id: 'perms', label: t('pp.open'), icon: 'lock' as const, opens: true, onAction: () => show(p) },
-              ...(present === 'list' && canAdd(p) ? [{ id: 'add', label: t('proj.add'), icon: 'plus' as const, opens: true, onAction: () => setOpen({ kind: 'add', p }) }] : []),
+              ...(!cards && canAdd(p) ? [{ id: 'add', label: t('proj.add'), icon: 'plus' as const, opens: true, onAction: () => setOpen({ kind: 'add', p }) }] : []),
               ...(p.readOnly ? [] : [
                 ...(canUpdate && may.rename ? [{ id: 'rename', label: t('proj.rename'), icon: 'pen' as const, opens: true, onAction: () => setOpen({ kind: 'rename', p }) }] : []),
                 ...(canDelete && may.delete
@@ -218,7 +223,7 @@ export function ProjectsView({
         {!zero && !loading && !error && projects?.length === 0 && <FreePlanAvailability compact />}
       </div>
       {open?.kind === 'add' && (
-        <AddComputer project={open.p} computers={computers} realms={realms} onClose={() => setOpen(null)} />
+        <AddComputer project={open.p} computers={computers} counted={everyone} realms={realms} onClose={() => setOpen(null)} />
       )}
       <ProjectDrawer
         isOpen={newOpen || open?.kind === 'rename'}

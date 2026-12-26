@@ -22,8 +22,10 @@
 //   chats left running), mounted here once so the AI dot (ask useAskWaiting) lights on every page. It alerts nothing.
 // - A computer that is starting: the list is read again until it runs, so the page waiting for it opens by itself
 //   (startingWatch.ts, the one timer for it).
+// - A computer stopped or started from somewhere else: the list is read again once the computer's own answers disagree with
+//   it (standingWatch.ts), and when the person comes back to the tab, for a page that calls no computer (returnWatch.ts).
 import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { computerPlaces, watchServerNames, chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
+import { computerPlaces, computerServers, watchServerNames, chooseComputer, chooseNoComputer, computerBeingMade, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, queryClient, rememberedComputerId, useComputersAll, useCore, useLongMaking, useRealms } from '@core';
 import { containersRoute, notificationSummary, onNotificationSummary, snapshot, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
 import { countryFlag } from '@kit/format';
 import { useStrings } from '@kit/strings';
@@ -34,6 +36,8 @@ import { requestSignOut } from './signOut';
 import { ShellDataProvider, type ShellComputer, type ShellData, type ShellRealm } from './context';
 import { StartedSay } from './StartedSay';
 import { useStartingWatch } from './startingWatch';
+import { useReturnWatch } from './returnWatch';
+import { useStandingWatch } from './standingWatch';
 import { startSwitch } from './switchOp';
 import strings from './strings.en.json';
 
@@ -78,6 +82,8 @@ interface ContainerWire {
   server_name?: string;
   realm_ids?: string[];
   color?: string;
+  created_at?: string;
+  owned_since?: string | null;
   server?: { city?: string; country?: string; country_name?: string; name?: string };
 }
 
@@ -98,6 +104,18 @@ const containersQuery = defineQuery(containersRoute, {
   },
   staleTime: 30_000,
 });
+
+/** Reads the list again when nobody asked for it (returnWatch.ts), unless a read of it is out. A failure (a refusal, a lost answer, a
+ *  body with no list) is put back as if the read had not been sent: Home reads the same entry and would show its band for old data.
+ *  (The error reaches no screen: TanStack tells its readers a moment later.) */
+async function readQuietly(read: () => Promise<{ isError: boolean }>): Promise<void> {
+  const shown = () => queryClient.getQueryCache().find({ queryKey: containersQuery.key(undefined), exact: true });
+  const entry = shown(), before = entry?.state;
+  if (!entry || !before || before.fetchStatus !== 'idle') return;
+  const { isError } = await read();
+  // (Marked out of date, so a page that opens next reads the list for itself, as after any failed read.)
+  if (isError && shown() === entry) entry.setState({ ...before, isInvalidated: true });
+}
 
 /** A row's text field as text: the shell draws these as React children and labels, so anything else (an object, a
  *  number from a malformed row) reads as none. */
@@ -213,6 +231,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const listKnown = !!containers && (containers.length > 0 || (whole && !rows.error));
   const computersRead: ShellData['computersRead'] = listKnown ? undefined : rows.isFetching || (!rows.data && !rows.error) ? 'loading' : 'unknown';
   const refetchComputers = rows.refetch;
+  const long = useLongMaking(listed);
   // Only the computers of the read page: one kept from a later page is not followed (this read says nothing about it, not
   // even that it is gone), and its page says to come back instead.
   const { watched, started } = useStartingWatch({
@@ -225,6 +244,13 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     // Joins a read that is already out (Home's, the Bots badge's): never a second one beside it.
     read: () => refetchComputers({ cancelRefetch: false }),
   });
+  useStandingWatch({ scope: JSON.stringify([account, realm, core.gen]), rows: containers, answeredAt: rows.dataUpdatedAt, read: () => refetchComputers({ cancelRefetch: false }) });
+  useReturnWatch({
+    // While a computer is starting, the watch on it reads the list by itself, back in the tab too, at a pace it keeps count of.
+    listed: account !== null && !core.loggingOut && rows.data !== undefined && watched.size === 0,
+    answeredAt: rows.dataUpdatedAt,
+    read: () => readQuietly(() => refetchComputers({ cancelRefetch: false })),
+  });
 
   const value = useMemo<ShellData>(() => {
     const realms: ShellRealm[] = (realmsView.rows ?? []).map((r) => ({
@@ -234,14 +260,17 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       computers: r.computers,
     }));
     const places = computerPlaces(listed ?? []);
+    const servers = computerServers(listed ?? []);
     const computers: ShellComputer[] = (listed ?? []).map((c, i) => ({
       id: c.id,
       name: textOf(c.name) || t('top.computerUnnamed'),
       location: places[i],
+      server: servers[i] ?? undefined,
       flag: countryFlag(c.server?.country) || undefined,
       running: String(c.status ?? '').toLowerCase() === 'running',
       state: computerShownState(c),
       lifecycle: computerStanding(c),
+      ...(computerBeingMade(c.status) ? { making: long.has(c.id) ? 'long' as const : 'now' as const } : {}),
       // Only a normalised hex reaches the shell; anything else is no colour, so no mark.
       color: computerColor(c) ?? undefined,
     }));
@@ -272,7 +301,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       botsWaiting,
       botsWaitingAtLeast,
     };
-  }, [realmsView, listed, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
+  }, [realmsView, listed, long, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
 
   return (
     <ShellDataProvider value={value}>

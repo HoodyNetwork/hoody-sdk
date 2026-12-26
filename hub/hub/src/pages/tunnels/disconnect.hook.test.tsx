@@ -353,6 +353,34 @@ describe('useDisconnect: marks belong to the account shown; a cut list proves no
     expect(result.current.failed).toEqual([]);
   });
 
+  it('an accepted disconnect while every refresh fails: the list from before it never turns it "Still listed"', async () => {
+    freshChanges();
+    const tr = transport();
+    const real = tr.fetch.bind(tr);
+    vi.spyOn(tr, 'fetch').mockImplementation((url, init, meta) =>
+      meta.route.id === routes.disconnect.id ? Promise.resolve(new Response(JSON.stringify({ sessionId: 'S-1', status: 'closing' }), { status: 202, headers: { 'content-type': 'application/json' } })) : real(url, init, meta),
+    );
+    let snap: Snapshot | null = { ...LISTED, at: Date.now() };
+    const { result, rerender } = renderHook(() => useDisconnect({ computer: 'c-now', target, snap, refresh: () => Promise.resolve() }));
+    await act(async () => {
+      expect(await result.current.disconnect('S-1', 'c-now')).toBe('done');
+    });
+    expect(result.current.of('S-1').state).toBe('closing');
+    // A minute on, the snapshot is still the one read before the press: nothing says how the session stands now.
+    const t0 = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => t0 + 60_000);
+    await act(async () => {
+      rerender();
+    });
+    expect(result.current.of('S-1')).toMatchObject({ state: 'closing', canSend: false });
+    // A read made since still lists it: now it is said, and Disconnect is offered again.
+    snap = { ...LISTED, at: t0 + 60_000 };
+    await act(async () => {
+      rerender();
+    });
+    expect(result.current.of('S-1')).toMatchObject({ state: 'still', canSend: true });
+  });
+
   it('a held disconnect read from a cut list stays held: never settled, no Disconnect again, no read-back', async () => {
     freshChanges();
     const tr = transport();

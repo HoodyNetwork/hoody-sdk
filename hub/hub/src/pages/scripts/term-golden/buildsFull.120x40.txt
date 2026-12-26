@@ -6,7 +6,7 @@
  Email               3 │  [▾ Being built on this device · 3]                                                          █
  Domains               │    This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to     █
  Board                 │  ! scripts. Make a script live, or discard a build or a change request, to start another.    █
- Demo                  │  [› Show the change requests]                                                                █
+ Demo                  │  ▸ Show the change requests                                                                  █
  Vault                 │   Turn the store feed into a daily summary                 ● Stopped borealis 40 minutes ago █
                        │   [Open] [⋯]                                                                                 █
 On atlas ▾             │   Warn me when the disk fills up                       ● Ready to check atlas 12 minutes ago █
@@ -23,11 +23,11 @@ On atlas ▾             │   Warn me when the disk fills up                   
                        │      Writes a summary of the day.             Last run succeeded                             █
                        │      Health check                             ● Working            /health                  ⋯█
                        │      Answers ok.                              Last run succeeded                             █
-                       │      Notify me  Idea                          ● Working            /notify                  ⋯
-Account                │      Sends a push notification.               Last run succeeded
- Plans & Billing       │      Old report                               ● Turned off         /old-report              ⋯
- Referrals             │      Turned off while we move to the digest.
- Keys and tokens       │      Order status                             ✗ Failing            /orders/:id              ⋯
+                       │      Notify me  Idea                          ● Working            /notify                  ⋯█
+Account                │      Sends a push notification.               Last run succeeded                             █
+ Plans & Billing       │      Old report                               ● Turned off         /old-report              ⋯█
+ Referrals             │      Turned off while we move to the digest.                                                 █
+ Keys and tokens       │      Order status                             ✗ Failing            /orders/:id              ⋯▀
  API                   │      Look up one order by its id.             Last run failed
  Notifications      26 │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯
  Account               │      Receives payment events.                 Last run succeeded

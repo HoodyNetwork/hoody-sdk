@@ -13,10 +13,12 @@ export interface Skipped {
   id: string;
   path: string;
   /** id: unknown id; place: a known block where it may not sit; duplicate: a repeat; removed: a block, region or key a
-   *  migration removed; account-reach: a stored tier that kept no way to the account (it falls back to "inherit");
+   *  migration removed; account-reach: a stored tier that kept no way to the account (it falls back to "inherit", a tablet
+   *  that would have no room then to FULL's); shell: a stored state patch that does not fit such a tier (to "inherit");
    *  required: a required block the document left out (put back at FULL's place); size: a size the block no longer
-   *  takes (set to "default"). */
-  why: 'id' | 'place' | 'duplicate' | 'removed' | 'account-reach' | 'required' | 'size';
+   *  takes (set to "default"); tile: a tile that cannot be drawn, or a place without its tile (left out; tilesRead.ts);
+   *  example: an example answer that does not read (set to "none"; example.ts). */
+  why: 'id' | 'place' | 'duplicate' | 'removed' | 'account-reach' | 'shell' | 'required' | 'size' | 'tile' | 'example';
 }
 
 /** Every refusal code of the v3 reader, closed. One meaning each (the designer words its own message per code from
@@ -31,17 +33,22 @@ export interface Skipped {
  *    duplicate      one id twice in a list or an arrangement
  *    id             an id the catalogue does not know (or one a migration removed)
  *    place          a known block where it may not sit
- *    size           a block given a size it does not take
+ *    size           a block given a size it does not take, or an example answer that is too long or too deep
  *    shell          a shell grid with non-rectangular areas, tracks that do not match, or no `main`
  *    account-word   a ready-made document says "account" (only a person's own theme may follow the account)
  *    account-reach  a tier with no way to the account (no top bar account zone, no nav listing Account it can open)
  *    required       a required block (loading, error) left out of its screen; it may be moved or resized, never left out
+ *    tile           a tile with no place or nothing to show, or a tile's place with no such tile
+ *    source         a tile reading an `own` entry that is not there or has another shape, or an entry no tile reads
+ *    field          a field name of own data that is not one (letters, digits, "_", "-", steps joined by dots), or a
+ *                   field a tile reads that the entry's example has not
+ *    link           a web address a theme may not hold (tiles.ts webLink: public host and path only)
  *    code:*         a text holding markup, a link scheme or loading CSS (text.ts isCodeLikeText)
  *    text:*         the json.ts refusal of the whole text (too big, too deep, not JSON, exponent, repeated or reserved
  *                   key, broken character, not text); text:too-big also when the canonical save is over the cap. */
 export const V3_CODES = [
   'shape', 'version', 'enum', 'colour', 'range', 'text', 'count', 'duplicate', 'id', 'place', 'size', 'shell',
-  'account-word', 'account-reach', 'required',
+  'account-word', 'account-reach', 'required', 'tile', 'source', 'field', 'link',
   'code:markup', 'code:scheme', 'code:css',
   'text:not-text', 'text:too-big', 'text:lone-surrogate', 'text:too-deep', 'text:syntax', 'text:exponent', 'text:non-finite', 'text:duplicate-key', 'text:reserved-key',
 ] as const;
@@ -96,6 +103,9 @@ function unknownId(ctx: WalkCtx, id: string, path: string, place: boolean): neve
 
 export function walk(n: ContractNode, v: unknown, path: string, ctx: WalkCtx): Json {
   switch (n.kind) {
+    // Whatever stands there, no object included: example.ts reads it, and a fault in a saved one costs that part alone.
+    case 'json':
+      return copyJson(v as Json);
     case 'const':
       if (v !== n.value) throw new Refused('enum', path);
       return n.value;

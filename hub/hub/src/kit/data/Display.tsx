@@ -1,5 +1,5 @@
 // Small display components: StatusPill, Tag, RowNote, Monogram, Facts (key/value), StatStrip, StatTile, ContextLine.
-import { type CSSProperties, type ReactNode, useContext, useEffect } from 'react';
+import { type CSSProperties, type ReactNode, isValidElement, useContext, useEffect } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
@@ -14,6 +14,8 @@ import { InClampedSubtitle } from '../layouts/subtitleScope';
 import { InfoTip, plainText } from '../overlays/InfoTip';
 import { CopyButton, IdChip } from './Ids';
 import idStrings from './Ids.strings.en.json';
+import { OwnDirection } from './OwnDirection';
+import { latinDir } from './latinDir';
 import { Meter } from '../widgets/Widgets';
 import { factControls, factsPlan, type Fact } from './Display.pure';
 import { softBreaks } from './softBreaks';
@@ -170,7 +172,8 @@ export interface RowNoteProps {
   /** One line, cut with an ellipsis instead of wrapping (a short label under a row's main line, such as an SSH key's
    *  comment). In a DataTable the cut cell's tooltip shows it whole; without hover (a touch phone), or while focus is in its row
    *  (keyboard), it wraps whole. Keep
-   *  the whole text in children: CSS does the cutting. */
+   *  the whole text in children: CSS does the cutting. Somebody's own words or a path stand in one `<bdi>`, which is then the
+   *  whole note: it reads in its own direction and is cut at its own end, at the cell's start edge in either direction. */
   cut?: boolean;
 }
 
@@ -178,7 +181,9 @@ export interface RowNoteProps {
  * larger text never pushes it past the cell's edge (with `cut`, one line ending in an ellipsis). A state that changes
  * on its own is a StatusPill (one short word, never wraps); a label is a Tag. */
 export function RowNote({ children, className, cut }: RowNoteProps) {
-  return <span className={cx(s.rowNote, cut && s.rowNoteCut, className)}>{children}</span>;
+  // `dir="auto"` goes by the element's own text and passes over a <bdi> inside it: somebody's words stand in the box itself.
+  const own = cut && isValidElement<{ children?: ReactNode }>(children) && children.type === 'bdi' ? children.props.children : undefined;
+  return <span className={cx(s.rowNote, cut && s.rowNoteCut, className)} dir={own === undefined ? undefined : 'auto'}>{own ?? children}</span>;
 }
 
 export interface MonogramProps {
@@ -259,6 +264,11 @@ export interface FactsProps {
   className?: string;
 }
 
+/** A code value (`mono`: a timer, a path, a header) keeps its own direction: a right-to-left page would draw the timer
+ *  "0 2 * * *" as "* * * 2 0". */
+const codeOrder = (f: Fact, value: ReactNode): ReactNode =>
+  f.mono ? <OwnDirection text={typeof f.value === 'string' ? f.value : ''}>{value}</OwnDirection> : value;
+
 function FactValue({ f }: { f: Fact }) {
   const t = useStrings(idStrings);
   if (f.id !== undefined) return <IdChip id={f.id} />;
@@ -272,9 +282,9 @@ function FactValue({ f }: { f: Fact }) {
   ) : typeof f.value === 'string' ? (
     // A long host name, email or path breaks only after '.', '-', '/' or '@' (softBreaks); a value with a link in it
     // keeps the link's own text.
-    ((a) => (typeof a === 'string' ? softBreaks(a) : a))(autolink(f.value, { look: 'nav' }))
+    codeOrder(f, ((a) => (typeof a === 'string' ? softBreaks(a) : a))(autolink(f.value, { look: 'nav' })))
   ) : (
-    f.value
+    codeOrder(f, f.value)
   );
   if (f.copy === undefined) return <>{shown}</>;
   return (
@@ -390,6 +400,9 @@ export interface StatTileProps {
   className?: string;
 }
 
+/** A figure with its unit ("38 ms", "8 GB") on a right-to-left page, which would draw it as "ms 38". */
+const figure = (value: ReactNode): ReactNode => (latinDir(value) ? <bdi dir="ltr">{value}</bdi> : value);
+
 /** One headline number in its own card: a caps label, the value (toned when it is a status), an optional hint.
  * Use StatStrip instead when several stats sit side by side above a table: one strip, never a row of cards. */
 export function StatTile({ label, value, hint, tone = 'neutral', icon, tip, className }: StatTileProps) {
@@ -402,7 +415,7 @@ export function StatTile({ label, value, hint, tone = 'neutral', icon, tip, clas
         <span className={s.statLabel}>{label}</span>
         {tip && <InfoTip text={tip} subject={label} />}
       </div>
-      <div className={cx(s.statValue, s[`v_${tone}`])}>{value}</div>
+      <div className={cx(s.statValue, s[`v_${tone}`])}>{figure(value)}</div>
       {hint && <div className={s.statHint}>{hint}</div>}
     </div>
   );
@@ -466,7 +479,7 @@ export function StatStrip({ items, label, narrow = 'pairs', appearance, classNam
             {x.label}
           </dt>
           <dd className={s.ssValue}>
-            <span className={s.ssNumber}>{x.value}</span>
+            <span className={s.ssNumber}>{figure(x.value)}</span>
             {x.detail !== undefined && <span className={s.ssDetail}>{x.detail}</span>}
           </dd>
         </div>

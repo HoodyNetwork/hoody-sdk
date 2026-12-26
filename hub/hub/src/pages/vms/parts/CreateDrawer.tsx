@@ -1,7 +1,7 @@
-// New VM. Top to bottom: the one line that applies above the form (framed, reading, not made), a summary of what you get
-// (system, memory, CPUs, disk, firmware, screen), the VM's name, its system and what goes on its disk as choice cards
-// (an image from the store or a path on the computer), its size and screen, and "Advanced" for what is fixed for the
-// VM's life. A field is sent only when it differs from what the VM program picks by itself (create-logic.ts check).
+// New VM. Top to bottom: the one line that applies above the form (framed, reading, not made), the VM's name, its system
+// and what goes on its disk as choice lists (an image from the store or a path on the computer), its size and screen,
+// "Advanced" for what is fixed for the VM's life, and last what you get (system, memory, CPUs, disk, firmware, screen).
+// A field is sent only when it differs from what the VM program picks by itself (create-logic.ts check).
 //
 // One create at a time. An accepted create closes the drawer and opens the VM's own screen, which shows it being made.
 // A create whose answer was lost, or that the computer answered with a server error, may have gone through: the form
@@ -14,8 +14,8 @@
 import { refusal } from '@core';
 import {
   AnatomySection, Band, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
-  NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, PanelSummary, useStrings,
-  type ChoiceCard, type OutcomeLike,
+  Icon, MarkCell, NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, useStrings,
+  type ChoiceCard, type IconName, type OutcomeLike,
 } from '@kit';
 import { VmFilePath } from './VmFilePath';
 import { useEffect, useRef, useState } from 'react';
@@ -38,6 +38,9 @@ const ownCode = (c: VmCode | null): OwnCode | null => CODES.find((k) => k === c)
 const NAME_REFUSALS: Partial<Record<OwnCode, 'create.error.nameTaken' | 'create.refused.NameInvalid'>> = { AlreadyExists: 'create.error.nameTaken', NameInvalid: 'create.refused.NameInvalid' };
 /** How long after a send the form reads the VM list by itself (reads only); after it, the person's Check again does. */
 const AUTO_CHECK_MS = 60_000;
+/** The mark of each choice. The kit holds no Windows mark, so a Windows desktop shows a screen and a server a server. */
+const SYSTEM_ICON: Record<SystemKind, IconName> = { linux: 'linux', 'windows-11': 'display', 'windows-server': 'server', other: 'hoody-kit' };
+const SOURCE_ICON: Record<SourceKind, IconName> = { image: 'file-archive', template: 'apps', blank: 'database', copy: 'copy', file: 'file' };
 
 /** Drawer for creating a new virtual machine on the selected computer. */
 export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
@@ -340,6 +343,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     return {
       value: k,
       name: t(`create.system.${k}`),
+      icon: SYSTEM_ICON[k],
       line: why ? t(`create.system.${why}`) : t('create.system.line', { ram: formatBinaryBytes(def.memoryGib * GIB), cpus: def.vcpus, disk: formatBinaryBytes(def.diskGib * GIB), firmware: fw }),
       ...(why ? { isDisabled: true } : {}),
     };
@@ -348,6 +352,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const sourceCards: ChoiceCard<SourceKind>[] = sources.map((k) => ({
     value: k,
     name: t(`create.source.${k}`),
+    icon: SOURCE_ICON[k],
     line: t(`create.source.${k}.line` as 'create.source.image.line'),
     detail: k === 'image' ? imageReveal : k === 'template' ? templateReveal : k === 'copy' ? copyReveal : k === 'file' ? fileReveal : undefined,
     detailWide: true,
@@ -408,7 +413,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
             headless
             state={{
               kind: 'notHere',
-              icon: 'clock',
+              icon: 'hourglass',
               title: t('create.held.title'),
               body: heldBody,
               action: { id: 'create-check', label: t('create.held.check'), busy: checking, onPress: () => void onCheckHeld() },
@@ -430,11 +435,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
         <Form layout="bare" busy={create.busy || reading} onSubmit={() => void submit()}>
           <Stack gap={4}>
             {top ? <Band tone={top.tone} size="table" /* noDetails: form preflight or not-made state; no rejection to show */>{top.text}</Band> : null}
-            <PanelSummary icon="computer" label={t('create.sum.label')} value={t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}>
-              {summaryMeta ? <RowNote>{summaryMeta}</RowNote> : null}
-            </PanelSummary>
-
-            <SettingGroup variant="field" title={t('create.g.vm')}>
+            {/* The leading group: its one field names it, so no heading stands above the word Name. */}
+            <SettingGroup variant="field" label={t('create.g.vm')}>
               <SettingRow label={t('create.name')} help={t('create.name.help')}>
                 {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />}
               </SettingRow>
@@ -442,16 +444,18 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
 
             <FormSection title={t('create.system')} description={t('create.system.help')}>
               <ChoiceCards<SystemKind>
+                joined
                 label={t('create.system')}
                 options={systemCards}
                 value={form.system}
                 onChange={(v) => patch({ system: v })}
+                errorMessage={err('system')}
               />
-              {err('system') ? <Band tone="danger" size="table" /* noDetails: form validation before send */>{err('system')}</Band> : null}
             </FormSection>
 
             <FormSection title={t('create.g.disk')}>
               <ChoiceCards<SourceKind>
+                joined
                 label={t('create.source')}
                 options={sourceCards}
                 value={form.source}
@@ -497,6 +501,14 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
                 {g?.share ? <SettingSwitch label={t('create.share')} help={t('create.share.help')} isSelected={form.share} onChange={(v) => patch({ share: v })} /> : null}
               </SettingGroup>
             </Disclosure>
+
+            {/* The review of the whole choice closes the form (HUB-GUIDE "Side panels"): it never stands over the fields. */}
+            <FormSection title={t('create.sum.label')}>
+              <Stack gap={0}>
+                <MarkCell weight="strong" mark={<Icon name={SYSTEM_ICON[form.system]} />}>{t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}</MarkCell>
+                {summaryMeta ? <RowNote>{summaryMeta}</RowNote> : null}
+              </Stack>
+            </FormSection>
           </Stack>
         </Form>
       )}

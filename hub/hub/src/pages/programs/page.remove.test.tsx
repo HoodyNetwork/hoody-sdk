@@ -14,13 +14,13 @@ import { removeRoute, removeStore } from './parts/remove';
 import page from './page';
 import strings from './strings.en.json';
 
-const world = vi.hoisted(() => ({ removed: [] as string[], sends: [] as { id: string; computer: string | undefined }[], answer: 'ok' as 'ok' | 'lost' | 'refused', drop: true }));
+const world = vi.hoisted(() => ({ extra: [] as { id: number; name: string }[], removed: [] as string[], sends: [] as { id: string; computer: string | undefined }[], answer: 'ok' as 'ok' | 'lost' | 'refused', drop: true }));
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
   return {
     ...real,
     bootFixtureCore: (o: Parameters<typeof real.bootFixtureCore>[0] = {}) => {
-      const overview = real.reply(routes.overview, () => real.answers.ok({ ...many, programs: (many.programs ?? []).filter((p) => !world.removed.includes(String(p.id))) }));
+      const overview = real.reply(routes.overview, () => real.answers.ok({ ...many, programs: [...(many.programs ?? []), ...world.extra.map((p) => ({ ...p, status: 'stopped', states_known: true, hoody_kit: false, instances: [] }))].filter((p) => !world.removed.includes(String(p.id))) }));
       const remove = real.reply(removeRoute, (req) => {
         const id = /\/programs\/remove\/([^/?]+)/.exec(req.path)?.[1] ?? '';
         world.sends.push({ id, computer: req.target?.container.id });
@@ -57,6 +57,7 @@ beforeEach(() => {
   resetChanges();
   opsStore.reset();
   removeStore.reset();
+  world.extra = [];
   world.removed = [];
   world.sends = [];
   world.answer = 'ok';
@@ -102,6 +103,21 @@ describe('programs: Remove a program you added', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(world.sends).toEqual([]);
+  });
+
+  it('two programs whose names the list cuts to the same 80 characters: the question and "removed" say the whole name', async () => {
+    const start = 'nightly-export-of-the-customer-portal-'.repeat(3).slice(0, 80);
+    world.extra = [{ id: 41, name: `${start}-eu` }, { id: 42, name: `${start}-us` }];
+    await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A42' });
+    await screen.findByRole('region', { name: 'Details' });
+    await within(pane()).findAllByText(start);
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: /^Remove/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(strings['rm.title'].replace('{{name}}', `${start}-us`))).toBeTruthy();
+    expect(dialog.textContent).not.toContain(`${start}-eu`);
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['rm.go'] }));
+    await waitFor(() => expect(toasts()).toEqual([strings['rm.done'].replace('{{name}}', `${start}-us`)]));
+    expect(world.sends.map((x) => x.id)).toEqual(['42']);
   });
 
   it('one confirm sends one removal of that id on this computer, and says removed once the list dropped it', async () => {

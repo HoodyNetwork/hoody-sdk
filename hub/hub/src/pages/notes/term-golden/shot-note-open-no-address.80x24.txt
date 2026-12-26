@@ -6,7 +6,7 @@
    Its computer has no web address yet, so its
    Notes cannot be opened from here. Refresh in a
    moment, or check the computer in Computers.
-   [↻ Refresh]  Open Computers
+   [↻ Refresh]  [Open Computers]
 
 
 

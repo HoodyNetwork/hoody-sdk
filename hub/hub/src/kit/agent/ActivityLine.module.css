@@ -1,8 +1,8 @@
-/* ActivityLine: one row of constant height in the host's dock, above the composer, at the column's start edge. Its height is
-   the larger of a compact row and the touch minimum, whatever it says (nothing in flight moves what is around it). The mark
-   has a fixed box (the loader, the icons and a Bot's picture differ in size), the words then the muted facts on one line, cut
-   with an ellipsis, the host's controls at the far end. Words fade in when they change; reduced motion and Performance mode
-   show them at once. Kit tokens only. */
+/* ActivityLine: one row of constant height at the end of a conversation (or in the host's dock), at the column's start edge. Its
+   height is the larger of a compact row and the touch minimum, whatever it says (nothing in flight moves what is around it). The
+   mark has a fixed box (the loader, the icons and a Bot's picture differ in size), the words, their control, the muted facts and
+   the running time on one line, cut with an ellipsis, the host's controls at the far end. Words fade in when they change;
+   reduced motion and Performance mode show them at once. Kit tokens only. */
 .line {
   container: actline / inline-size;
   display: flex;
@@ -16,8 +16,8 @@
   font: var(--t-body-strong);
 }
 
-/* The busy Hub mark is muted, as in the AI chat's work bar (kit/brandPairs.test.ts place workBar); the host's dock is the
-   card ground. */
+/* The busy Hub mark is muted, as in the AI chat's work bar (kit/brandPairs.test.ts place workBar); the host's ground is the
+   card. */
 .mark {
   display: inline-flex;
   flex: none;
@@ -31,13 +31,13 @@
   inline-size: 0;
 }
 
+/* All the room up to the host's controls, so what is in it is cut before them and never reaches under them. */
 .body {
   display: flex;
-  flex: 0 1 auto;
-  align-items: baseline;
+  flex: 1 1 0;
+  align-items: center;
   gap: var(--sp-2);
   min-inline-size: 0;
-  overflow: hidden;
 }
 
 .words,
@@ -48,31 +48,103 @@
   white-space: nowrap;
 }
 
-/* The words keep their whole length (cut only when longer than the line); the facts take what is left. */
+/* What gives way on a narrow line, in this order: the words down to the room of "Working…" in every language (their basis, from
+   which they grow to their own length and no further), then the control's text (its shrink outweighs theirs), and only on a line
+   with no room left at all the words again. */
 .words {
-  flex: none;
-  max-inline-size: 100%;
+  --line-words: 5.5em;
+
+  flex: 1 1 var(--line-words);
+  max-inline-size: max-content;
 }
+
+/* One line of it shows: a name with no room left for a few letters goes to the next one, out of sight, never cut to a stray dot. */
+.fade {
+  display: flex;
+  flex-wrap: wrap;
+  max-block-size: 1lh;
+  overflow: hidden;
+}
+
+/* The name in the words gives way first, at its own end; then the words before it, with their own ellipsis. */
+.round,
+.said {
+  flex: 0 1 auto;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.name {
+  flex: 1 1 2.5em;
+  min-inline-size: 0;
+  max-inline-size: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more {
+  display: flex;
+  flex: 0 9999 auto;
+  min-inline-size: 0;
+}
+
+.more > * { min-inline-size: 0; }
 
 .meta {
   display: flex;
-  flex: 0 1 auto;
-  align-items: baseline;
+  flex: none;
   color: var(--hx-muted);
   font: var(--t-small);
   font-variant-numeric: tabular-nums;
 }
 
-/* Each fact is cut by itself, at the end of its own direction: cut as one line, a Latin title in an Arabic line would lose
-   its start. The last one gives way first. */
+/* Digits of one width: a second that passes moves nothing. */
+.time {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gives {
+  display: flex;
+  flex: none;
+}
+
+/* Parts the two times. */
+.apart {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: pre;
+}
+
+/* About how long it still takes. */
+.left {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+/* A narrow line has room for one of the two times: the one that is left says more, the one that runs is shorter. */
+@container actline (width < 480px) {
+  .gives { display: none; }
+
+  .more:has(button) ~ .gives { display: flex; }
+
+  .more:has(button) ~ .left,
+  .apart { display: none; }
+}
+
+/* Each fact is cut by itself, at the end of its own direction. */
 .fact {
   display: flex;
   flex: 0 1 auto;
   min-inline-size: 0;
 }
-
-/* So much more that the first one loses nothing at all: a hundredth of a pixel is enough to cut "1 queued". */
-.fact:last-child { flex-shrink: 1000000; }
 
 .fact > bdi {
   min-inline-size: 0;
@@ -85,10 +157,20 @@
   white-space: pre;
 }
 
-/* The narrowest lines have room for the words only: a fact cut to a few letters says nothing. In the Bot chat a
-   360 px phone still shows a short fact ("1 queued") after the words, a 320 px one does not. */
+/* A narrow line that has a control after its words drops the facts first ("1 queued"): the message that waits says so itself. */
+@container actline (width < 420px) {
+  .more:has(button) ~ .meta { display: none; }
+}
+
+/* The narrowest lines have room for the words and the time only. In the Bot chat a 360 px phone still shows a short fact
+   ("1 queued") after the words, a 320 px one does not. */
 @container actline (width < 300px) {
   .meta { display: none; }
+}
+
+/* Under that, not even for the time. */
+@container actline (width < 240px) {
+  .time { display: none; }
 }
 
 /* A warning's mark (a class, not an attribute selector: the kit purity check and stylelint disagree on quoting one). */

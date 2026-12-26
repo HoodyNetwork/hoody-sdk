@@ -31,10 +31,10 @@ Account                │                                                      
  API                   │
  Notifications      26 │
  Account               │                            ── Look ──────────────────────────────────────────────────────────
-                       │                            Light or dark follows your terminal's background, read once when
- + Rent servers        │                            the Hub starts. If the terminal does not report it in time and
-▌Guide                 │                            COLORFGBG does not name it, the Hub uses dark.
- Support             2 │                                                                                              ▄
+                       │                            ☾ Light or dark follows your terminal's background, read once when
+ + Rent servers        │                              the Hub starts. If the terminal does not report it in time and
+▌Guide                 │                              COLORFGBG does not name it, the Hub uses dark.
+ Support             2 │                                                                                              █
                        │  ▸ atlas · Running ·                                                                         █
 hub.example.test       │    Personal                                                                                  █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -24,7 +24,32 @@ const readOf = (d: O) => read(JSON.stringify(d));
 /** Every text site of a proposal: where the contract has a text node, as a setter on a valid document, with that
  *  node's length cap. Group and entry labels take the {text: {locale: …}} branch of Label; `en` and one other locale. */
 interface Site { name: string; max: number; plant(d: O, s: string): void }
+/** Puts one tile on Home, with own data `own-1` when it reads some. */
+function tiled(d: O, does: O, title = 'Mine', says = ''): void {
+  d.layout.pages.home.views.main.dashboard.slots.cards.push({ block: 'home.tile-1', size: 'default', params: 'default' });
+  d.tiles = [{ id: 'tile-1', title, ...does }];
+  d.own = says ? [{ id: 'own-1', says, shape: 'values', every: 'default' }] : [];
+}
+const value = (field = 'sales') => ({ from: 'own-1', field });
+const note = (text = 'Hello') => ({ note: { text } });
+const table = (head: string) => ({ table: { rows: value('orders'), columns: [{ head, field: 'id', as: 'text', unit: '' }], show: 5 } });
+const TILE_SITES: readonly Site[] = [
+  { name: 'tile title', max: 40, plant: (d, s) => tiled(d, note(), s) },
+  { name: 'tile note', max: 400, plant: (d, s) => tiled(d, note(s)) },
+  { name: 'tile link name', max: 40, plant: (d, s) => tiled(d, { links: { links: [{ name: s, to: { open: 'mail' } }] } }) },
+  { name: 'tile column head', max: 40, plant: (d, s) => tiled(d, table(s), 'Mine', 'Orders') },
+  { name: 'tile series name', max: 40, plant: (d, s) => tiled(d, { chart: { form: 'line', series: [{ name: s, reads: value() }], labels: 'none', as: 'default', unit: '' } }, 'Mine', 'Sales') },
+  { name: 'tile computer name', max: 40, plant: (d, s) => { tiled(d, { computers: { rows: [{ name: s, computer: 'own-1' }], reads: ['state'] } }, 'Mine', 'Sales'); d.own[0].shape = 'computer'; } },
+  { name: 'own data', max: 80, plant: (d, s) => tiled(d, { state: { reads: value(), says: 'none' } }, 'Mine', s) },
+];
+/** The texts of a tile that are no words: a unit, the name of a field, an address. Each has a rule of its own beside. */
+const NAME_SITES: readonly Site[] = [
+  { name: 'unit', max: 12, plant: (d, s) => tiled(d, { number: { reads: value(), as: 'number', unit: s, before: 'none', better: 'none', line: 'none' } }, 'Mine', 'Sales') },
+  { name: 'field', max: 60, plant: (d, s) => tiled(d, { state: { reads: value(s), says: 'none' } }, 'Mine', 'Sales') },
+  { name: 'web address', max: 200, plant: (d, s) => tiled(d, { links: { links: [{ name: 'Shop', to: { web: s } }] } }) },
+];
 const SITES: readonly Site[] = [
+  ...TILE_SITES,
   { name: 'name', max: 32, plant: (d, s) => { d.name = s; } },
   { name: 'reason', max: 200, plant: (d, s) => { d.reason = s; } },
   { name: 'group label (en)', max: 40, plant: (d, s) => { d.nav.groups[0].label = { text: locales(s) }; } },
@@ -33,7 +58,7 @@ const SITES: readonly Site[] = [
 ];
 
 describe('the text sites cover every text node of the real contract', () => {
-  it('the contract has exactly these text nodes: name, reason, and the label text of groups and entries', () => {
+  it('the contract has exactly these text nodes: name, reason, the label text of groups and entries, and those of the tiles', () => {
     const texts: string[] = [];
     walk(toDesignerNode(DOCUMENT_CONTRACT), (n, p) => { if (n.kind === 'text') texts.push(`${p}:${n.maxLen}`); });
     expect(texts.map((t) => t.replace(/\/\|\d+/g, ''))).toEqual([
@@ -41,7 +66,34 @@ describe('the text sites cover every text node of the real contract', () => {
       '/reason:200',
       '/nav/groups/[]/label/text/{}:40',
       '/nav/groups/[]/entries/[]/label/text/{}:40',
+      // One title for each kind of tile, before that kind's own texts.
+      ...Object.entries({
+        number: ['reads/field:60', 'unit:12', 'before/field:60', 'line/field:60'],
+        meter: ['reads/field:60', 'unit:12', 'most/field:60'],
+        chart: ['series/[]/name:40', 'series/[]/reads/field:60', 'labels/field:60', 'unit:12'],
+        table: ['rows/field:60', 'columns/[]/head:40', 'columns/[]/field:60', 'columns/[]/unit:12'],
+        list: ['rows/field:60', 'rows/name:60', 'rows/small:60', 'rows/state:60', 'rows/link:60'],
+        computers: ['rows/[]/name:40'],
+        state: ['reads/field:60', 'says/field:60'],
+        note: ['text:400'],
+        links: ['links/[]/name:40', 'links/[]/to/web:200'],
+        frame: [],
+        actions: [],
+      }).flatMap(([kind, its]) => ['/tiles/[]/title:40', ...its.map((t) => `/tiles/[]/${kind}/${t}`)]),
+      '/own/[]/says:80',
     ]);
+  });
+  it('no refused vector passes as a unit, a field or a web address of a tile either; an ordinary one does', () => {
+    for (const [site, good] of [[NAME_SITES[0]!, 'km'], [NAME_SITES[1]!, 'week.sales'], [NAME_SITES[2]!, 'shop.example.com/orders']] as const) {
+      const ordinary = clone(FULL);
+      site.plant(ordinary, good);
+      expect(readOf(ordinary), site.name).toMatchObject({ ok: true });
+      for (const v of TEXT_REFUSAL_CASES.refused) {
+        const d = clone(FULL);
+        site.plant(d, v);
+        expect(readOf(d).ok, `${site.name}: ${JSON.stringify(v)}`).toBe(false);
+      }
+    }
   });
   it('every site is a valid document with an ordinary text', () => {
     for (const site of SITES) {
@@ -184,8 +236,8 @@ describe('every refusal code: planted, refused with that code, and given its own
     ]);
   });
   it('required: the prompt marks exactly the required blocks', () => {
-    const lines = renderContract(designerContract()).split('\n').filter((l) => /^ {2}[a-z-]+\.[a-z-]+ \(/.test(l));
-    const marked = lines.filter((l) => l.includes('REQUIRED')).map((l) => l.trim().split(' ')[0]).sort();
+    const lines = renderContract(designerContract()).split('\n').filter((l) => /^ {2}[a-z-]+\.[a-z-]+: page /.test(l));
+    const marked = lines.filter((l) => l.includes('REQUIRED')).map((l) => l.trim().split(':')[0]).sort();
     expect(marked).toEqual(requiredBlocks(CURRENT).map((b) => b.id).sort());
   });
   it('word: the gate after the reader', () => {

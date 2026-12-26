@@ -7,31 +7,31 @@
 ▌Domains               │
  Board                 │ https://login-helper.link.example/  [copy]
  Demo                  │
- Vault                 │ ✗ Stopped by Hoody
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │ Computer
- Programs              │ │ ● atlas ▾
+On atlas ▾             │ State                                         ✗ Stopped by Hoody                   [Turn off]
+ Programs              │
  Schedules             │
- Scripts               │ What it opens (unavailable)
- Logs                  │ │ Another app, by port ▾
- Tunnels               │
- Notes                 │ Port the app listens on (unavailable)
- AI    Waiting for you │ │ 3000
- VMs                   │
+ Scripts               │
+ Logs                  │ Computer
+ Tunnels               │ │ ● atlas ▾
+ Notes                 │
+ AI    Waiting for you │ What it opens (unavailable)
+ VMs                   │ │ node, port 3000 ▾
+                       │
                        │ [ ] The app serves HTTPS itself
                        │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ This address
                        │
-                       │ [Turn off] [Take off this computer] [Delete]
-Account                │
+Account                │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+ Referrals             │ Take it off its computer                                                           [Take off]
+ Keys and tokens       │ The name stays yours, but you can't put it on a computer while Hoody has stopped
+ API                   │ it.
  Notifications      26 │
- Account               │
-                       │
+ Account               │ Delete it                                                                            [Delete]
+                       │ The name stays yours, but you can't use it again while Hoody has stopped it.
  + Rent servers        │
  Guide                 │
  Support             2 │

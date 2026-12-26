@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- │ Task "Read deploy log" started on atlas.
- │ ▸ Advanced details
-     ┌────────────────────────────────────────────────────────────────────┐
- │ i │ ! Delete Chief?                                              Esc × │go
- │ Th│ ────────────────────────────────────────────────────────────────── │
- │ ra│ The Bot, its conversation and its archive are deleted.             │
-     │                                                                    │
-     │ • Its link stops working and its keys are removed.                 │py]
-     │ • Running tasks are stopped where possible.                        │g.
-     │                                                                    │
- Chie│ Type Chief to confirm                                              │
- Unde│ ┌────────────────────────────────────────────────────────────────┐ │
-     │ │                                                                │ │
-     │ └────────────────────────────────────────────────────────────────┘ │
- ! 1 │                                                                    │   █
- ┌───│                                             [Cancel]  [Delete Bot] │──┐█
- │ Me└────────────────────────────────────────────────────────────────────┘  │█
- └───────────────────────────────────────────────────────────────────────────┘█
-                                    Write a message first.  [⇗ Talk]  [Send ↵]█
-                                                                              █
-                                                                              █
+
+ Chief 19 days ago [Copy]
+ Unde┌────────────────────────────────────────────────────────────────────┐
+ ┌─ !│ ! Delete Chief?                                              Esc × │──┐
+ │  C│ ────────────────────────────────────────────────────────────────── │  │
+ │ Fo│ The Bot and its archive are deleted.                               │  │
+ │   │                                                                    │  │
+ │ Ru│ • Its link stops working and its keys are removed.                 │  │
+ │ [D│ • Running tasks are stopped where possible.                        │  │
+ │ ▸ │ • What it wrote and a copy of the conversation stay on the         │  │
+ │ Th│ computer. Unchanged program files of a ready-made Bot are removed. │  │
+ │ [O│ • The timer of a ready-made Bot is ended. Other timers may stay.   │  │
+ └───│ Look under Schedules.                                              │──┘
+ … 1 │                                                                    │
+     │ Type Chief to confirm                                              │
+ ┌───│ ┌────────────────────────────────────────────────────────────────┐ │──┐▄
+ │ Me│ │                                                                │ │  │█
+ └───│ └────────────────────────────────────────────────────────────────┘ │──┘█
+     │                                                                    │ ↵]█
+     │                                             [Cancel]  [Delete Bot] │   █
+     └────────────────────────────────────────────────────────────────────┘   █
  Typing · page shortcuts paused

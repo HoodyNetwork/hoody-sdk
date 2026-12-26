@@ -3,11 +3,11 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │
- Email               3 │  · Your server is being replaced.
- Domains               │
- Board                 │    [Your servers]  Refresh
- Demo                  │  Read the Guide
- Vault                 │
+ Email               3 │  · Your server is being replaced
+ Domains               │    You can create a computer once the server is ready.
+ Board                 │
+ Demo                  │    [Your servers]  Refresh
+ Vault                 │  Read the Guide
                        │
 On this computer       │
  Programs              │

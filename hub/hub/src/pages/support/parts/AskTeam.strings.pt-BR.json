@@ -1,0 +1,7 @@
+{
+  "open": "Perguntar à equipe",
+  "label": "Com o que você precisa de ajuda?",
+  "withPage": "Vai junto: esta página ({{page}}). Nunca cole senhas, chaves ou tokens.",
+  "withComputer": "Vão junto: esta página ({{page}}) e o nome do seu computador ({{computer}}). Nunca cole senhas, chaves ou tokens.",
+  "sent": "Enviado. Respondemos em Suporte."
+}

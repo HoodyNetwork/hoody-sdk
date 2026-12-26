@@ -129,15 +129,33 @@ describe('why bare metal', () => {
   it('keeps the benefits, notice and conditional delivery together beside the inspector', async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=o01' });
     await screen.findByText(strings['row.vms.value'], {}, WAIT);
-    await within(intro()).findByText(rentalEmail, {}, WAIT);
+    // All seven are named, each with its icon and its line in its own tip, so the servers come first.
+    const points = [
+      [strings['show.private'], [strings['show.privateLine']]],
+      [strings['show.power'], [strings['show.powerLine']]],
+      [strings['show.isolation'], [strings['show.isolationLine']]],
+      [strings['why.managed'], [strings['show.managedLine']]],
+      [strings['show.includedAi'], [strings['show.aiShared'], billing['plans.aiTip']]],
+      [billing['plans.email'], [emailValue(limits, bt), ...emailTip(limits, bt).flatMap((r) => [r.label, r.value])]],
+      [strings['show.realms'], [`${formatNumber(PLAN_REALMS.bareMetal)} per account`]],
+    ] as const;
+    for (const [title, lines] of points) {
+      const name = await within(intro()).findByRole('button', { name: title }, WAIT);
+      expect(name).toBeVisible();
+      expect(name.closest('div')!.querySelectorAll('svg[aria-hidden="true"]'), title).toHaveLength(1);
+      await userEvent.click(name);
+      const tip = await screen.findByRole('dialog', {}, WAIT);
+      for (const line of lines) expect(tip, title).toHaveTextContent(line);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
     expect(screen.queryByText(strings['show.bare'])).toBeNull();
     expect(screen.queryByText(strings['show.vms'])).toBeNull();
     expect(within(intro()).getByRole('status')).toHaveTextContent(billing['band.lowStock']);
-    expect(intro().querySelectorAll('dt')).toHaveLength(7);
     // The delivery condition stays in the intro, on a row of its own: not read as part of a benefit ("Managed by Hoody").
     const delivery = within(intro()).getByText(strings['why.instant']);
     expect(delivery.closest('dl'), 'the delivery pill is no benefit\'s value').toBeNull();
-    expect(delivery.compareDocumentPosition(intro().querySelector('dl')!) & Node.DOCUMENT_POSITION_PRECEDING, 'under the benefits').toBeTruthy();
+    expect(delivery.compareDocumentPosition(within(intro()).getByRole('button', { name: strings['show.realms'] })) & Node.DOCUMENT_POSITION_PRECEDING, 'under the benefits').toBeTruthy();
     const stock = queryClient.getQueryCache().getAll().find((q) => q.queryKey[2] === 'servers.stock');
     await act(async () => { queryClient.setQueryData(stock!.queryKey, []); });
     await waitFor(() => expect(within(intro()).queryByText(strings['why.instant'])).toBeNull());

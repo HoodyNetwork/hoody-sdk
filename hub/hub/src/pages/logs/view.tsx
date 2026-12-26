@@ -2,8 +2,9 @@
 // (source, how it went, when, search, program, script) through the kit's data view, so Back,
 // reload and deep links work; the controller (controller.ts) reads, pages and watches it live.
 import {
-  AgentHint, Button, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, LinkedComputerPage, useLinkedComputer,DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, TextButton, Toolbar,
+  AgentHint, Button, InlineActions, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, LinkedComputerPage, useLinkedComputer,DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, TextButton, Toolbar,
   ActionMenu, ConfirmDialog, createColumnHelper, formatNumber, lazyPanel, showToast, useContainerNarrow, useDataView, useMedia, useShortScreen, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
+  Drawing, artLogs,
 } from '@kit';
 import { computerSel, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,7 +28,7 @@ import s from './parts/Logs.module.css';
 import { ProgramOutput } from './parts/ProgramOutput';
 import { EMPTY_SIZE, ListGap, STATE_CLASS } from './parts/room';
 import { asTx, shortClock } from './parts/words';
-import type { ProblemGroup } from './rules';
+import { leavesOutAnswered, type ProblemGroup } from './rules';
 import strings from './strings.en.json';
 
 // Explain (and the model chooser it carries) arrives the first time a person asks for it: it is mounted only while a flow
@@ -376,7 +377,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     ? {
         id: 'sev',
         label: t('f.severity'),
-        options: SEVERITIES.filter((x) => x !== 'all').map((x) => ({ value: x, label: t(`sev.${x}`) })),
+        options: SEVERITIES.filter((x) => x !== 'all').map((x) => ({ value: x, label: t(`sev.${x}`), ...(x === 'problems' && leavesOutAnswered(v.source) ? { description: t('sev.problemsHint') } : {}) })),
         value: v.severity === 'all' ? undefined : v.severity,
         onChange: (x) => view.setFilter('sev', x === undefined || x === 'all' ? undefined : { kind: 'single', value: x }),
       }
@@ -444,8 +445,11 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   const around = aroundOpen && (
     <div className={s.around} role="group" aria-label={t('win.around')}>
       <DateTimeField label={t('win.around')} value={aroundMs} onChange={setAroundMs} />
-      <Button size="sm" variant="primary" isDisabled={aroundMs === null} onPress={() => { if (aroundMs !== null) { apply({ ...v, window: { around: aroundMs } }); setAroundOpen(false); } }}>{t('act.around')}</Button>
-      <Button size="sm" variant="secondary" onPress={() => setAroundOpen(false)}>{t('act.close')}</Button>
+      <InlineActions
+        label={t('act.around')}
+        actions={[{ id: 'close', label: t('act.close'), dismiss: true, onPress: () => setAroundOpen(false) }]}
+        {...(aroundMs === null ? {} : { primary: { id: 'around', label: t('act.around'), onPress: () => { apply({ ...v, window: { around: aroundMs } }); setAroundOpen(false); } } })}
+      />
     </div>
   );
 
@@ -492,6 +496,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         <EmptyState
           place="frame"
           icon={filtered || unfinished ? 'search' : 'logs'}
+          picture={!filtered && !unfinished ? <Drawing art={artLogs} /> : undefined}
           title={t(unfinished ? 'st.noneYetTitle' : filtered ? 'st.noMatchesTitle' : 'st.emptyTitle')}
           body={unfinished ? t('st.noneYet', { when: whenText }) : filtered ? t('st.emptyFiltered', { when: whenText }) : home && pageLinks[home.page] ? `${t('st.empty', { when: whenText })} ${t('lk.empty')}` : t('st.empty', { when: whenText })}
           size={EMPTY_SIZE}
@@ -594,7 +599,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
           />
         ) : null}
         // The open row's actions, in the pane's sticky footer (Explain the primary, last).
-        detailFooter={current && logs ? <InspectorFooter key={current.k} t={t} item={current} onAround={onAroundRow} onExplain={explainItem} links={placeLinks} /> : undefined}
+        detailFooter={current && logs ? <InspectorFooter key={current.k} t={t} item={current} onAround={onAroundRow} onExplain={explainItem} /> : undefined}
       />
       {flow && <ExplainDrawer flow={flow} onClose={() => { flow.close(); setFlow(null); }} target={explainTarget} computer={explainComputer} realm={explainTarget ? claudeRealm : null} />}
       {logs && snap && <ExportDialog t={t} snap={snap} logs={logs} isOpen={exporting} onClose={() => setExporting(false)} />}

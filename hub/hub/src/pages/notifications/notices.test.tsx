@@ -71,6 +71,16 @@ describe('the list', () => {
     expect(screen.queryAllByText('Outgoing spam reported from your server')).toHaveLength(0);
   });
 
+  it('a notice opened from the list and closed stays closed on Back', async () => {
+    const { router } = await renderPage(page, { path: '/notifications/notices' });
+    await userEvent.click((await screen.findAllByRole('row', { name: /Outgoing spam reported from your server/ }, T))[0]!);
+    await userEvent.click(within(await drawer()).getAllByRole('button', { name: 'Close' })[0]!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), T);
+    await act(async () => { router.history.back(); await new Promise((r) => setTimeout(r, 300)); });
+    expect(router.state.location.href).not.toContain('sel=');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('no notice: the empty state', async () => {
     await renderPage(page, { state: 'notices-empty', path: '/notifications/notices' });
     expect(await screen.findByText(strings['an.none'], undefined, T)).toBeInTheDocument();

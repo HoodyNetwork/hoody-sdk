@@ -1,6 +1,5 @@
-// Playwright: in Chromium, a header button that
-// folds into the Bot's ⋯ as a running Bot starts to need a fix leaves the keyboard on the ⋯ only when the keyboard was on
-// it. Keyboard moved to another element, or to no element (a click on plain text), stays where it is. The vitest twins
+// Playwright: in Chromium, a header button (Bot settings, Details) that turns from words to its icon beside the Bot's ⋯ as
+// a running Bot starts to need a fix keeps the keyboard, only when the keyboard was on it. Keyboard moved to another element, or to no element (a click on plain text), stays where it is. The vitest twins
 // (header.rows.test.tsx) run in happy-dom, which fires no focusout when a focused element is removed; Chromium's own
 // event order is measured here. The live read turns through the app's own query client (the dev server's module, the
 // same instance the page holds), as the vitest twins do: a fixture state switch would remount the pane.
@@ -16,7 +15,7 @@ const open = async (page: Page) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Chief' })).toBeVisible();
 };
 const header = (page: Page) => page.getByRole('heading', { level: 2, name: 'Chief' }).locator('xpath=ancestor::header[1]');
-/** The running Bot's chat app now waits for an owner: Bot settings and Details fold into the ⋯. */
+/** The running Bot's chat app now waits for an owner: Bot settings and Details become icons beside the ⋯. */
 const needFix = async (page: Page) => {
   await page.evaluate(async (chief) => {
     type Client = { getQueryCache(): { findAll(): Array<{ queryKey: unknown[]; state: { data: unknown } }> }; setQueryData(k: unknown[], f: (d: Record<string, Record<string, unknown>>) => unknown): void };
@@ -28,7 +27,7 @@ const needFix = async (page: Page) => {
     queryClient.setQueryData(q.queryKey, (d) => ({ ...d, [chief]: { ...d[chief], gate: null, attention: [{ row: 'channels', key: 'chatapp', why: 'awaiting_owner' }] } }));
   }, CHIEF);
   await expect(header(page).getByRole('button', { name: /^Fix in / })).toBeVisible();
-  await expect(header(page).getByRole('button', { name: /^(Bot settings|Details)$/ })).toHaveCount(0);
+  await expect(header(page).getByRole('button', { name: /^(Bot settings|Details)$/ })).toHaveText(['', '']);
 };
 const active = (page: Page) => page.evaluate(() => {
   const a = document.activeElement;
@@ -36,16 +35,16 @@ const active = (page: Page) => page.evaluate(() => {
 });
 
 for (const which of ['Bot settings', 'Details'] as const) {
-  test(`${which} with the keyboard on it folds into the ⋯: the keyboard goes to the ⋯`, async ({ page }) => {
+  test(`${which} with the keyboard on it becomes an icon: the keyboard stays on it`, async ({ page }) => {
     await open(page);
     const button = header(page).getByRole('button', { name: which === 'Details' ? /^Details$/ : /^Bot settings/ });
     await button.focus();
     await expect(button).toBeFocused();
     await needFix(page);
-    await expect(header(page).getByRole('button', { name: 'More actions' })).toBeFocused();
+    await expect(button).toBeFocused();
   });
 
-  test(`${which} left for no element before the fold: the keyboard stays off the ⋯`, async ({ page }) => {
+  test(`${which} left for no element before the change: the keyboard stays off the header`, async ({ page }) => {
     await open(page);
     const button = header(page).getByRole('button', { name: which === 'Details' ? /^Details$/ : /^Bot settings/ });
     await button.focus();
@@ -59,7 +58,7 @@ for (const which of ['Bot settings', 'Details'] as const) {
     expect(await active(page)).toBe('body');
   });
 
-  test(`${which} left for another element before the fold: the keyboard stays there`, async ({ page }) => {
+  test(`${which} left for another element before the change: the keyboard stays there`, async ({ page }) => {
     await open(page);
     const button = header(page).getByRole('button', { name: which === 'Details' ? /^Details$/ : /^Bot settings/ });
     await button.focus();

@@ -4,20 +4,20 @@
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Domains               │ │                                                                                            │
- Board                 │ │   ⇗ Awaiting payment                                                                       │
- Demo                  │ │   Adding $20.00 by card                                                                    │
- Vault                 │ │   Opening the card payment page…                                                           │
-                       │ │                                                                                            │
-On atlas ▾             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
- Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │ Balance after                                                                           $62.50
- Logs                  │
- Tunnels               │ Your wallet gets the full amount once the card payment is confirmed. If the payment page
- Notes                 │ doesn't open automatically, continue using the button below.
+ Domains               │ │ ⇗ Awaiting payment                                                                         │
+ Board                 │ │ Adding $20.00 by card                                                                      │
+ Demo                  │ │ Opening the card payment page…                                                             │
+ Vault                 │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ Balance after                                                                           $62.50
+ Schedules             │
+ Scripts               │ Your wallet gets the full amount once the card payment is confirmed. If the payment page
+ Logs                  │ doesn't open automatically, continue using the button below.
+ Tunnels               │
+ Notes                 │ ▸ How does adding funds work?
  AI    Waiting for you │
- VMs                   │ ▸ How does adding funds work?
+ VMs                   │
                        │
                        │
                        │

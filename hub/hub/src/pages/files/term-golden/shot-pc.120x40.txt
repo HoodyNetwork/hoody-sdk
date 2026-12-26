@@ -6,35 +6,35 @@
  Email               3 │                                                                                              █
  Domains               │  ── What do you want to do? ─────────────────────────────────────────────────────────────────█
  Board                 │  Pick one. The steps below are for that choice only.                                         █
- Demo                  │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
- Vault                 │  │ (•) Work on atlas's files  │ │ ( ) Open them as a network │ │ ( ) Give atlas a folder    │█
-                       │  │     in a folder on your PC │ │     drive                  │ │     from your PC           │█
-On atlas ▾             │  │     Open, edit and save    │ │     Nothing to install:    │ │     The folder shows up    │█
- Programs              │  │     them with your own     │ │     Finder, File Explorer  │ │     inside atlas while a   │█
- Schedules             │  │     programs, at any size. │ │     or GNOME Files. Best   │ │     command runs on your   │█
- Scripts               │  │     Needs the Hoody CLI.   │ │     for a quick look and   │ │     PC. Needs the Hoody    │█
- Logs                  │  │                            │ │     small files.           │ │     CLI.                   │█
- Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
- Notes                 │  ┌────────────────────────────┐                                                              █
- AI    Waiting for you │  │ ( ) Do it from your code   │
- VMs                   │  │     Mount atlas's files    │
-                       │  │     from JavaScript or     │
-                       │  │     TypeScript with the    │
-                       │  │     Hoody SDK.             │
-                       │  └────────────────────────────┘
-                       │  SFTP, scp and SSH forwarding aren't offered: the public SSH gateway refuses them.
-                       │
-Account                │
- Plans & Billing       │  ── Step 1: Install the Hoody CLI ───────────────────────────────────────────────────────────
- Referrals             │  Once on your PC: install, then sign in.
- Keys and tokens       │  How to install
- API                   │  (•) macOS or Linux  ( ) Windows  ( ) npm  ( ) No install
- Notifications      26 │  Paste the first line into a terminal, then sign in.
- Account               │  Install the Hoody CLI and sign in                                                 [Copy all]
-                       │  1. Install
- + Rent servers        │   curl -fsSL https://install.hoody.com | sh                                           [copy]
- Guide                 │  2. Sign in
- Support             2 │   hoody login --web                                                                   [copy]
-                       │
-hub.example.test       │
+ Demo                  │  (•) Work on atlas's files in a folder on your PC                                            █
+ Vault                 │      Open, edit and save them with your own programs, at any size. Needs the Hoody CLI.      █
+                       │  ( ) Open them as a network drive                                                            █
+On atlas ▾             │      Nothing to install: Finder, File Explorer or GNOME Files. Best for a quick look and     █
+ Programs              │      small files.                                                                            █
+ Schedules             │  ( ) Give atlas a folder from your PC                                                        █
+ Scripts               │      The folder shows up inside atlas while a command runs on your PC. Needs the Hoody CLI.  █
+ Logs                  │  ( ) Do it from your code                                                                    █
+ Tunnels               │      Mount atlas's files from JavaScript or TypeScript with the Hoody SDK.                   █
+ Notes                 │  SFTP, scp and SSH forwarding don't work over Hoody's SSH address. For files, use one of     █
+ AI    Waiting for you │  these ways.                                                                                 █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+                       │  ── Step 1: Install the Hoody CLI ───────────────────────────────────────────────────────────▀
+                       │  Once on your PC: install, then sign in.
+                       │  How to install
+                       │  (•) macOS or Linux  ( ) Windows  ( ) npm  ( ) No install
+                       │  Paste the first line into a terminal, then sign in.
+Account                │  Install the Hoody CLI and sign in                                                 [Copy all]
+ Plans & Billing       │  1. Install
+ Referrals             │   curl -fsSL https://install.hoody.com | sh                                           [copy]
+ Keys and tokens       │  2. Sign in
+ API                   │   hoody login --web                                                                   [copy]
+ Notifications      26 │
+ Account               │
+                       │  ── Step 2: What else your PC needs ─────────────────────────────────────────────────────────
+ + Rent servers        │  Install these once. The lines in the next step stop without them.
+ Guide                 │  rclone   v1.61.0 or newer, from rclone.org (Homebrew's rclone can't mount on a Mac).
+ Support             2 │           Packages from Linux distributions may be older.
+                       │  macOS    macFUSE or FUSE-T
+hub.example.test       │  Windows  WinFsp. The mount runs in the foreground there.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

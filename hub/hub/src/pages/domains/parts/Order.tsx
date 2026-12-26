@@ -5,13 +5,13 @@
 // until the result is known. A registration or renewal still open after CONFIRMING_AFTER_MS says it is still being
 // confirmed with the registry (only once the registry's acceptance is recorded) or taking longer than usual (anything
 // else), and that a payment that fails is refunded. A refusal whose refund amount is not shown says only that it was refunded.
-import { AnatomySection, Band, Button, DetailPage, Facts, PageLinkTo, StatusPill, When, formatDateTime, maskId, useStrings, type Tone } from '@kit';
+import { AnatomySection, Band, Button, DetailPage, Facts, Icon, PageLinkTo, StatusPill, When, formatDateTime, maskId, useStrings, type Tone } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { invalidate, useDomain, useOrder } from '../data';
 import { links } from '../links';
 import { CURRENT_STATUSES, cents, openOrderStage, orderOpen, type Order, type OrderStatus, type WhoisPrivacy } from '../logic';
 import strings from '../strings.en.json';
-import { Amount, Globe } from './Collection';
+import { Amount } from './Collection';
 import { formatDay, useStillConfirming, verifyBand, type T } from './common';
 /** How long an order on its way is read again by itself (then Check status reads it). */
 const POLL_FOR_MS = 3 * 60_000;
@@ -111,15 +111,15 @@ export function OrderScreen({ id }: { id: string }) {
     ? t(accepted ? 'order.band.renewingConfirming' : 'order.band.renewingSlow', { name: o.name })
     : t(accepted ? 'order.band.registeringConfirming' : 'order.band.registeringSlow', { name: o.name }));
   const band = late && (o.kind === 'register' || o.kind === 'renew') ? (
-    <Band tone="neutral" icon="clock" actions={recheck} /* noDetails: a state of the order, not a failed request */>
+    <Band tone="neutral" icon="hourglass" actions={recheck} /* noDetails: a state of the order, not a failed request */>
       {lateWords(o.kind)}
     </Band>
   ) : o.outcomePending ? (
-    <Band tone="neutral" icon="clock" actions={recheck} /* noDetails: a state of the order, not a failed request */>
+    <Band tone="neutral" icon="hourglass" actions={recheck} /* noDetails: a state of the order, not a failed request */>
       {t('order.band.confirming')}
     </Band>
   ) : open ? (
-    <Band tone="neutral" icon="clock" actions={recheck} /* noDetails: a state of the order, not a failed request */>
+    <Band tone="neutral" icon="hourglass" actions={recheck} /* noDetails: a state of the order, not a failed request */>
       {o.kind === 'renew' ? t('order.band.renewing', { name: o.name })
         : o.kind === 'register' ? t('order.band.registering', { name: o.name })
           : t('order.band.otherOpen', { name: o.name })}
@@ -151,7 +151,7 @@ export function OrderScreen({ id }: { id: string }) {
   const finishedDiffers = Boolean(o.completedAt && (!o.createdAt || formatDateTime(o.completedAt) !== formatDateTime(o.createdAt)));
   return (
     <DetailPage
-      header={{ title, appearance: 'display', leading: <Globe large />, breadcrumbs: crumbs, meta: <StatusPill plain tone={o.outcomePending ? 'info' : ORDER_TONE[o.status]} dot>{orderWord(t, o)}</StatusPill> }}
+      header={{ title, appearance: 'display', leading: <Icon name="page-domains" />, breadcrumbs: crumbs, meta: <StatusPill plain tone={o.outcomePending ? 'info' : ORDER_TONE[o.status]} dot>{orderWord(t, o)}</StatusPill> }}
       banner={band ?? undefined}
       state={{ kind: 'ready' }}
     >

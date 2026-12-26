@@ -40,15 +40,17 @@ export function headShown(was: HeadShown | null, at: { top: number; room: number
 }
 export type HeadMove = 'up' | 'down' | 'own' | null;
 
-/** Whether the waiting card is on screen, so that the dock names it no second time. `room` is what the dock's own "Waiting for
- *  you" bar takes now: the question is always about the screen WITHOUT the bar. Counted with it, a bar once shown kept a card
- *  from fitting that fits without it, and stayed. Gone, the bar lets the log down by its room, less what is left below the
- *  reader (`below`). A card taller than the space counts while it fills that space from its start (where Show puts it). */
+/** What the log measures and places at its end: the card that waits. A kept answer ("not used", KeptAnswer) stands above it in the
+ *  same box and waits for nothing: measured with it, a tall one in sight hid that a new request below it was not. With no card
+ *  that waits it is the box itself. */
+export const waitingIn = (end: HTMLElement | null): HTMLElement | null => end?.querySelector<HTMLElement>('[data-gate-waits]') ?? end;
+
+/** Whether the waiting card is in sight, so that the dock names it no second time: any part of it that can be made out, a line
+ *  high. Over a card half in view the bar covers more of the very words it points to. `room` is what the dock's own "Waiting for
+ *  you" bar takes now: the question is always about the screen WITHOUT the bar, or a bar once shown would keep out of sight the
+ *  part it covers, and stay. Gone, the bar lets the log down by its room, less what is left below the reader (`below`). */
 export function cardSeen(card: { top: number; bottom: number }, space: { top: number; bottom: number }, room = 0, below = 0): boolean {
   const down = Math.min(room, Math.max(0, room - below));
-  const top = card.top + down;
-  const bottom = card.bottom + down;
-  const end = space.bottom + room;
-  if (bottom - top <= end - space.top) return top >= space.top - 1 && bottom <= end + 1;
-  return top >= space.top - 1 && top <= space.top + SHOW_GAP + 1 && bottom >= end - 1;
+  const shown = Math.min(card.bottom + down, space.bottom + room) - Math.max(card.top + down, space.top);
+  return shown >= Math.min(FOLLOW_LINE, card.bottom - card.top);
 }

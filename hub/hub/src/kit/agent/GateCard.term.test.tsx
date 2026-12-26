@@ -265,7 +265,10 @@ test('arming: presses in the first moment after the card appears do nothing', as
   const f = await t.settle();
   expect(f).not.toContain('a key already on its way');
   t.mockInput.pressKey('n');
+  // A letter answers once its own moment is over with nothing typed after it.
   await t.settle();
+  expect(decided).toEqual([]);
+  await wait(650);
   expect(decided).toEqual([['deny', undefined]]);
   t.renderer.destroy();
 });

@@ -32,6 +32,8 @@ const KNOWN: Readonly<Record<string, number>> = {
   'account/parts/LockSheet.tsx': 2,
   'account/view.tsx': 1,
   'ai/auto/workflows/NewAsk.tsx': 2,
+  // Imported by the AI pages' own tests only.
+  'ai/faq.testing.ts': 1,
   'ai/parts/Default.tsx': 1,
   'ai/parts/Pane.tsx': 3,
   // Its effect returns in a terminal before openRowIn, the one place that reads them.
@@ -71,6 +73,18 @@ const KNOWN: Readonly<Record<string, number>> = {
   'bots/tileState.ts': 3,
   'bots/voice/session.ts': 1,
   'computers/parts/ConnectProxy.tsx': 1,
+  // Web Feed only: a terminal is handed to the browser and loads view.term.tsx, and beside a Bot beside.term.tsx, which
+  // import none of these (nor does the Home widget).
+  'feed/parts/FeedCard.tsx': 4,
+  'feed/parts/Run.tsx': 4,
+  'feed/parts/Stage.tsx': 1,
+  'feed/room.ts': 8,
+  'feed/still.ts': 1,
+  // Imported by the Feed's own tests only.
+  'feed/testRig.ts': 1,
+  'feed/useGestures.ts': 2,
+  'feed/useHeld.ts': 4,
+  'feed/useTheme.ts': 1,
   'files/rowdrag.ts': 5,
   // The app-install events: the whole block runs on a browser page only.
   'home/page.ts': 2,

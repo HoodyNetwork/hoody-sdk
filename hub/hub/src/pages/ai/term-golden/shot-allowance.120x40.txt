@@ -5,7 +5,7 @@
  Bots                  │  Models & keys                                                           + Connect an account
  Email               3 │  atlas uses Hoody Free for everything.
  Domains               │
- Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  Demo                  │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Vault                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
                        │  Each server you own has its own Hoody AI allowance, shared by every
@@ -14,27 +14,27 @@ On atlas ▾             │  computer on it.
  Schedules             │  Your servers
  Scripts               │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
  Logs                  │
- Tunnels               │    Server            Chat             Quick decisions  Web search       Speech
- Notes                 │    Vivid Hawk         30% ███░░░░░     10% █░░░░░░░      0% ░░░░░░░░    Not on this
-▌AI    Waiting for you │                                                                         server
- VMs                   │    Bright Lynx       100% ████████ ✗   80% ███████░ !   50% ████░░░░      0% ░░░░░░░░
-                       │    Swift Otter
-                       │    Can't read it
-                       │    now.                                                                                   █
-                       │    Try again                                                                              █
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                           █
-Account                │  AI credit                                  $4.20 credit left          [See server plans] █
- Plans & Billing       │  Paid AI uses your AI credit. Adding funds                                                █
- Referrals             │  tops up your wallet separately.                                                          █
- Keys and tokens       │                                                                                           ▀
- API                   │
- Notifications      26 │
- Account               │  ── Spending ─────────────────────────────────────────────────────────────────────────────
-                       │  What each model has cost, as this computer recorded it.
- + Rent servers        │  (•) 7 days  ( ) 30 days  ( ) All time
+ Tunnels               │    Server                     Chat             Titles and quick checks  Web search
+ Notes                 │    Vivid Hawk                  30% ███░░░░░     10% █░░░░░░░              0% ░░░░░░░░
+▌AI    Waiting for you │    Bright Lynx                100% ████████ ✗   80% ███████░ !           50% ████░░░░
+ VMs                   │    Swift Otter
+                       │    Can't read it now.
+                       │    Try again
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │  AI credit                                  $4.20 credit left          [See server plans]
+                       │  Paid AI uses your AI credit. Adding funds                                                ▄
+Account                │  tops up your wallet separately.                                                          █
+ Plans & Billing       │                                                                                           █
+ Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Keys and tokens       │                                                                                           █
+ API                   │  Live status                                                                      [■ on ] █
+ Notifications      26 │  Short phrases about what your Bots are doing, and about how long it takes. To            █
+ Account               │  choose the words, the Hub may send Hoody's decision model a task's title, its            █
+                       │  tool names, the kinds of files, counts and times, and never your messages, file          ▀
+ + Rent servers        │  contents, commands or addresses.
  Guide                 │
- Support             2 │  / Search                                                            5 models  [↻ Refresh]
-                       │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
-hub.example.test       │
+ Support             2 │
+                       │
+hub.example.test       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

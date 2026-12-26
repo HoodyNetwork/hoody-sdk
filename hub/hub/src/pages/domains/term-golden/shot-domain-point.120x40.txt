@@ -19,7 +19,7 @@ On atlas ▾             │  State              ● Active
  AI    Waiting for you │  │ ● atlas ▾
  VMs                   │
                        │  Port
-                       │  │ [−] 3000                                                                                [+]
+                       │  │ [−] 3000                 [+]
                        │  .dev uses HTTPS only.
                        │
                        │  No changes yet.                                                                         Save

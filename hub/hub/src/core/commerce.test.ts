@@ -5,8 +5,8 @@ import { renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, setOtpPrompt } from './api';
 import {
-  availability, balances, bounds, budgets, checkStatus, claimBonus, clearBuyResume, commerceRoutes, consumeIntent, createAttempt,
-  createPurchase, createTopUp, freeServerName, getSubscription, githubBonus, loadListing, loadSubscriptions, marketBanned,
+  availability, balances, bounds, budgets, checkStatus, clearBuyResume, commerceRoutes, consumeIntent, createAttempt,
+  createPurchase, createTopUp, freeServerName, getSubscription, loadListing, loadSubscriptions, marketBanned,
   marketLatch, marketPendingDrop, marketPendingFor, marketPendingKept, paymentsSettled, pendingUpgrade, pendingUpgrades, planChip, plans, pollReservations, readBuyResume, readTopupReturn,
   rentPendingFor, resetCommerce, RES, SUBS, setAutoRenew, shownOwner, topup, transfer, useAttempt, usePurchase, useTopUp, verifyReturn,
   walkReservations, writeBuyResume, writePayResume,
@@ -568,15 +568,6 @@ describe('wallet', () => {
     sessionStorage.setItem('hub_topup_return', JSON.stringify({ payment: id, at: 1 }));
     expect(readTopupReturn()).toBeNull();
     expect(sessionStorage.getItem('hub_topup_return')).toBeNull();
-  });
-  it('github bonus: a read failure renders nothing; a claim transport failure is retry', async () => {
-    onFetch(() => ({ status: 500, body: {} }));
-    expect(await githubBonus(capture())).toEqual({ enabled: false });
-    const r = await claimBonus(shownOwner(capture()), capture());
-    expect(r.result).toBe('retry');
-    onFetch(() => env({ result: 'granted' }));
-    expect(await claimBonus(shownOwner(capture()), capture())).toMatchObject({ result: 'granted' });
-    expect(posts().pop()!.body).toEqual({});
   });
 });
 

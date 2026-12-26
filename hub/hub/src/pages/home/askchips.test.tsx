@@ -30,7 +30,7 @@ describe('Home Ask starter chips', () => {
       'Keep my app running after restarts',
       'What is running on atlas?',
       'Back up my files daily',
-      'Create a bot that…',
+      'Create a Bot that…',
     ]);
     expect(names).not.toContain('Build me a website');
   });
@@ -40,7 +40,7 @@ describe('Home Ask starter chips', () => {
     ['Keep my app running after restarts', 'Keep my app running after restarts'],
     ['What is running on atlas?', 'What is running on atlas?'],
     ['Back up my files daily', 'Back up my files daily'],
-    ['Create a bot that…', 'Create a bot that '],
+    ['Create a Bot that…', 'Create a Bot that '],
   ])('the chip "%s" fills the box with %j, the cursor at the end, and sends nothing', async (label, fill) => {
     render(<AskStrip name="atlas" />);
     await userEvent.setup().click(screen.getByRole('button', { name: label }));
@@ -60,7 +60,7 @@ describe('Home Ask starter chips', () => {
         'Install the popular coding agents',
         'Keep my app running after restarts',
         'Back up my files daily',
-        'Create a bot that…',
+        'Create a Bot that…',
       ]);
       expect(list.textContent).not.toMatch(/\{\{|running on/);
     },
@@ -98,12 +98,12 @@ describe('Home Ask starter chips', () => {
   it('the Bots chip starts the sentence and leaves the cursor after it', async () => {
     render(<AskStrip name="atlas" />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole('button', { name: 'Create a bot that…' }));
-    expect(box().value).toBe('Create a bot that ');
+    await u.click(screen.getByRole('button', { name: 'Create a Bot that…' }));
+    expect(box().value).toBe('Create a Bot that ');
     await waitFor(() => expect(box()).toHaveFocus());
-    expect(box().selectionStart).toBe('Create a bot that '.length);
+    expect(box().selectionStart).toBe('Create a Bot that '.length);
     await u.keyboard('answers my support mail');
-    expect(box().value).toBe('Create a bot that answers my support mail');
+    expect(box().value).toBe('Create a Bot that answers my support mail');
     expect(dock().isOpen).toBe(false);
   });
 });

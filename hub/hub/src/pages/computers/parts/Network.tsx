@@ -5,6 +5,7 @@
 // Internet access to block.
 import { focusSection, useSearchParam } from '@kit';
 import { useEffect, useState } from 'react';
+import { withoutKit } from '../logic';
 import type { Computer } from '../types';
 import { ConnectProxy } from './ConnectProxy';
 import { Firewall } from './Firewall';
@@ -46,9 +47,10 @@ export function Network({ c, canWrite }: { c: Computer; canWrite: boolean }) {
       <NetworkSummary c={c} onSettled={at === 'firewall' ? setSettled : undefined} />
       {/* Keyed like the other parts of a computer (Desktop, Run, AccessPanel): a change of several steps started for one
           computer (Block / Allow internet access, an edit, a preset) reads its rules between the steps through this
-          instance's query, which would follow the page to the computer picked next while the steps still went to the first. */}
-      <Firewall key={c.id} c={c} canWrite={canWrite} withExit />
-      <ConnectProxy c={c} />
+          instance's query, which would follow the page to the computer picked next while the steps still went to the first.
+          The exit and the proxy are a program of the Hoody Kit: a computer made without it has neither. */}
+      <Firewall key={c.id} c={c} canWrite={canWrite} withExit={!withoutKit(c)} />
+      {withoutKit(c) ? null : <ConnectProxy c={c} />}
     </TabColumn>
   );
 }

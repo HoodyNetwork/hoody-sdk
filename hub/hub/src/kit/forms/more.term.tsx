@@ -8,13 +8,13 @@ import { useRadioGroupState } from 'react-stately/useRadioGroupState';
 import { useSelectState } from 'react-stately/useSelectState';
 import { useComboBoxState } from 'react-stately/useComboBoxState';
 import { useNumberFieldState } from 'react-stately/useNumberFieldState';
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react';
 // Prop types only: each component's own web file has a terminal sibling that re-exports from here, so a
 // `typeof` of the web component would describe this file by itself.
 import type { NumberFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, FormProps, FormFooterProps, TimeFieldProps } from './more';
 import { Box, Text, useBoxSize, useFocusable, isPressKey, type Key } from '../../term/prim';
 import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
-import type { Focusable } from '../../term/prim/focus';
+import type { Focusable, FocusRect } from '../../term/prim/focus';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
 import { Layer, useAnchor, useLayer } from '../../term/prim/Overlay';
@@ -23,6 +23,7 @@ import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Button } from '../controls/Button';
 import { Tag } from '../data/Display';
 import { TextButton } from '../controls/Link';
+import { jumpTakes } from '../jumpWait';
 import { useDrawer } from '../overlays/Drawer';
 import { plainText } from '../overlays/InfoTip';
 import { unflagged } from '../format';
@@ -47,9 +48,10 @@ export type { SecretFieldProps, SecretInputProps, SecretConfirm, CopyAttempt } f
 export { SELECT_SEARCH_ABOVE, SELECT_MAX_ROWS, selectSections, normalizeTime, stepClock } from './more.pure';
 export { SecretField, SecretInput, copyWhenRead, useRevealGuard } from './Secret';
 
-/** A focusable handle as the element-shaped ref web callers hold (focus() works). */
-function refLike<T>(focus: () => void): T {
-  return { focus, blur: () => {}, select: focus } as unknown as T; // contract-any: an element-shaped handle; a terminal has no DOM element, only focus
+/** A focusable handle as the element-shaped ref web callers hold (focus() works; `value` where the field gives its text). */
+function refLike<T>(focus: () => void, value?: () => string): T {
+  const part = { focus, blur: () => {}, select: focus };
+  return (value ? { ...part, get value() { return value(); } } : part) as unknown as T; // contract-any: an element-shaped handle; a terminal has no DOM element, only focus and the text
 }
 
 // ── NumberField ─────────────────────────────────────────────────────────────────────
@@ -67,7 +69,10 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
   const value = state.numberValue;
   const [focused, setFocused] = useState(false);
   const handle = useRef<FieldHandle | null>(null);
-  useImperativeHandle(inputRef as Ref<HTMLInputElement> | undefined, () => refLike<HTMLInputElement>(() => handle.current?.focus()), []);
+  // The text in the field, as the web's input holds it: also what is typed and not handed over yet.
+  const shownText = useRef(state.inputValue);
+  shownText.current = state.inputValue;
+  useImperativeHandle(inputRef as Ref<HTMLInputElement> | undefined, () => refLike<HTMLInputElement>(() => handle.current?.focus(), () => shownText.current), []);
   const v = useValidation({
     name: rest.name, value, empty: Number.isNaN(value), isRequired: rest.isRequired, validate: rest.validate,
     // The web field spreads pageErrorProps after the caller's props: a page error validates 'aria' whatever was asked.
@@ -124,6 +129,7 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
           }}
           onFocusChange={(f) => {
             setFocused(f);
+            rest.onFocusChange?.(f);
             if (f) { atFocus.current = value; return; }
             // The number this commit makes is known only in the next render (`state.numberValue` here is this render's),
             // so the leave is judged there, against the number the field had when the focus came.
@@ -258,6 +264,8 @@ function useTrigger(o: { disabled: boolean; autoFocus?: boolean; onOpen: () => v
     auto: o.autoFocus ? 'explicit' : undefined,
     onKey: (k: Key) => {
       if (isPressKey(k) || k.name === 'down' || k.name === 'up') { o.onOpen(); return true; }
+      // The letter after a `g` typed on another control is the jump's.
+      if (jumpTakes(k.sequence ?? '')) return false;
       if (o.onType && !k.ctrl && !k.meta && k.sequence && k.sequence.length === 1 && k.sequence > ' ') { o.onType(k.sequence); return true; }
       return false;
     },
@@ -490,17 +498,31 @@ export function EntityPicker<V extends string>({ options, isLoading, error, onRe
 const CARD_MIN = 23;
 const CARD_GAP = 1;
 
+type Placed = { y?: number; height?: number; parent?: unknown; viewport?: { height?: number } };
+/** Where the cursor's option stands in a group that is taller than the scroll around it; null for one that fits, which is shown whole. */
+function cursorRect(option: unknown, group: unknown): FocusRect | null {
+  const o = option as Placed | undefined;
+  const g = group as Placed | null;
+  if (typeof o?.y !== 'number' || typeof g?.y !== 'number') return null;
+  let up = g.parent as Placed | null | undefined;
+  while (up && up.viewport === undefined) up = up.parent as Placed | null | undefined;
+  const view = up?.viewport?.height;
+  return view !== undefined && (g.height ?? 0) > view ? { y: o.y - g.y, height: o.height ?? 1 } : null;
+}
+
 /** One radio: its own node in the semantics tree; focusing it puts the group's cursor on it (the group is one Tab stop). */
-function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick }: {
-  o: Option<V>; on: boolean; here: boolean; off: boolean; cards: boolean; width?: number; group: Focusable & { focusOn: (v: V) => void }; onPick: () => void;
+function Radio<V extends string>({ o, on, here, off, cards, lineBeside = false, width, group, onPick }: {
+  o: Option<V>; on: boolean; here: boolean; off: boolean; cards: boolean; /** The description after the label, in its row where it fits. */ lineBeside?: boolean; width?: number; group: Focusable & { focusOn: (v: V) => void; placeOf: (v: V, node: unknown) => void }; onPick: () => void;
 }) {
   const focus = useMemo<Focusable>(() => ({ focused: here, ref: group.ref, focus: () => group.focusOn(o.value), blur: group.blur }), [here, group, o.value]);
   // An aside (a price per month, a saving) is read with the option, as on the web where it sits inside the radio's label.
   const aside = o.aside;
   const described = [aside?.text, aside?.tag, o.description].filter((x): x is string => !!x).join(' · ');
   const semRef = useSem({ role: 'radio', name: o.label, checked: on, ...(described ? { description: described } : {}) }, { disabled: off, focus });
+  const { placeOf } = group;
+  const boxRef = useMemo(() => mergeRefs<BoxRenderable>(semRef, (node: BoxRenderable | null) => placeOf(o.value, node)), [semRef, placeOf, o.value]);
   return (
-    <Box boxRef={semRef} dir="row" onPress={off ? undefined : onPick}
+    <Box boxRef={boxRef} dir="row" onPress={off ? undefined : onPick}
       {...(cards ? { border: true, borderColour: on ? 'focus' : 'line', padX: 1, minWidth: 18 } : {})}
       {...(width !== undefined ? { width, shrink: 0 } : {})}>
       {/* The mark is its own cell run (the web's radio beside its text column): a label that wraps continues under
@@ -511,7 +533,7 @@ function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick
           ? <Text><Text {...heldFocusMark()}>(</Text><Text colour="faint" dim {...heldWords()}>{on ? '•' : ' '}</Text><Text {...heldFocusMark()}>)</Text> </Text>
           : <Text colour={off ? 'faint' : 'ink'} {...focusInk(here)}>{on ? '(•) ' : '( ) '}</Text>}
       </Box>
-      <Box dir="column" shrink={1} minWidth={0} {...(aside ? { grow: 1 } : {})}>
+      <Box shrink={1} minWidth={0} {...(lineBeside && !aside ? { dir: 'row', wrap: true, gapX: 2 } : { dir: 'column' })} {...(aside ? { grow: 1 } : {})}>
         {aside ? (
           // Card facts follow the label on their own line.
           <Box dir={cards ? 'column' : 'row'} wrap={!cards} gap={cards ? 0 : 2} minWidth={0}>
@@ -530,39 +552,56 @@ function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick
   );
 }
 
-/** Terminal RadioGroup — choose one enabled option and reveal its related fields. */
-export function RadioGroup<V extends string>({ label, description, errorMessage, options, value, onChange, variant = 'list', orientation, columns: _columns, ...rest }: RadioGroupProps<V>) {
+/** Terminal RadioGroup — choose one enabled option and reveal its related fields. `arrowsMove`, `lineBeside`: ChoiceCards' own. */
+export function RadioGroup<V extends string>({ label, description, errorMessage, options, value, onChange, variant = 'list', orientation, columns: _columns, arrowsMove = false, lineBeside = false, ...rest }: RadioGroupProps<V>) {
   const isDisabled = useFieldLock(rest.isDisabled);
   const horizontal = (orientation ?? (variant === 'cards' ? 'horizontal' : 'vertical')) === 'horizontal';
   const enabled = options.filter((o) => !o.isDisabled);
   // The cursor is read by key handlers that may run before a re-render (a focus then a key in one burst): keep a ref.
-  const [cursor, setCursorState] = useState<V | undefined>(value ?? enabled[0]?.value);
-  const cursorRef = useRef(cursor);
+  // It is always on one of the options. A value that is none of them (ModelRows: a plan without models yet) leaves it where
+  // it is, so the row just pressed can be pressed again.
+  const rowOf = (c: V | undefined): V | undefined => options.find((o) => o.value === c)?.value;
+  const valueRow = rowOf(value);
+  const [at, setCursorState] = useState<V | undefined>(valueRow);
+  const cursorRef = useRef(at);
   const setCursor = (c: V | undefined): void => { cursorRef.current = c; setCursorState(c); };
-  useEffect(() => { if (value !== undefined) setCursor(value); }, [value]);
+  useEffect(() => { if (valueRow !== undefined) setCursor(valueRow); }, [valueRow]);
+  const cursorOf = (c: V | undefined): V | undefined => rowOf(c) ?? valueRow ?? enabled[0]?.value;
+  const cursor = cursorOf(at);
+  /** Each option's own node, for the scroll around the group. */
+  const nodes = useRef(new Map<string, unknown>());
   // React Stately's radio group state (the web's): the selection, and onChange only for a different value. Validation
   // stays the kit's (useValidation), so the state gets no isRequired.
   const state = useRadioGroupState({ value: value ?? null, onChange: (next) => { if (next !== null) onChange(next as V); }, isDisabled });
   const selected = (state.selectedValue ?? undefined) as V | undefined;
   const v = useValidation({ value: selected, empty: selected === undefined, isRequired: rest.isRequired, errorMessage, isDisabled, focus: () => f.focus() });
   const choose = (o: Option<V>): void => { setCursor(o.value); state.setSelectedValue(o.value); };
-  // One Tab stop: arrows move and select, as React Aria's radio group does; Space selects the one under the cursor.
+  // One Tab stop: arrows move and select, as React Aria's radio group does; Space selects the one under the cursor. With
+  // `arrowsMove` they only move, and Enter selects too.
   const step = (dir: 1 | -1): void => {
     if (enabled.length === 0) return;
-    const at = enabled.findIndex((o) => o.value === cursorRef.current);
-    const next = enabled[(at + dir + enabled.length) % enabled.length]!;
-    choose(next);
+    // From where the cursor stands, also on a disabled option (the chosen one can be), to the next one that can be chosen.
+    let i = options.findIndex((o) => o.value === cursorOf(cursorRef.current));
+    do i = (i + dir + options.length) % options.length; while (options[i]!.isDisabled);
+    if (arrowsMove) setCursor(options[i]!.value);
+    else choose(options[i]!);
+    // A group taller than the view: the scroll around it follows the row (`rect`), so none is chosen that is not in view.
+    f.reveal?.();
   };
+  const rowRect = useRef<() => FocusRect | null>(() => null);
   const f = useFocusable({
+    rect: () => rowRect.current(),
     disabled: isDisabled || enabled.length === 0,
     onKey: (k) => {
       if (k.name === 'down' || k.name === 'right') { step(1); return true; }
       if (k.name === 'up' || k.name === 'left') { step(-1); return true; }
-      if (k.name === 'space') { const o = options.find((x) => x.value === cursorRef.current); if (o && !o.isDisabled) choose(o); return true; }
+      if (k.name === 'space' || (arrowsMove && (k.name === 'return' || k.name === 'linefeed'))) { const o = options.find((x) => x.value === cursorOf(cursorRef.current)); if (o && !o.isDisabled) choose(o); return true; }
       return false;
     },
   });
-  const group = useMemo(() => ({ ...f, focusOn: (c: V) => { setCursor(c); f.focus(); } }), [f]);
+  rowRect.current = () => cursorRect(nodes.current.get(cursorOf(cursorRef.current) ?? ''), f.ref.current);
+  const placeOf = useCallback((c: V, node: unknown): void => { if (node) nodes.current.set(c, node); else nodes.current.delete(c); }, []);
+  const group = useMemo(() => ({ ...f, placeOf, focusOn: (c: V) => { setCursor(c); f.focus(); } }), [f, placeOf]);
   // Named by its label, else by the caller's aria-label or the element aria-labelledby points at (a setting row's label).
   const semRef = useSem({ role: 'radiogroup', ...fieldSem({ label: label ?? rest['aria-label'], description, error: v.error, invalid: v.invalid, required: rest.isRequired }),
     name: (label ?? rest['aria-label']) || undefined, labelledBy: rest['aria-labelledby'], describedBy: rest['aria-describedby'] }, { disabled: isDisabled });
@@ -604,7 +643,7 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
         {options.flatMap((o) => {
           const off = isDisabled || o.isDisabled === true;
           const radio = (
-            <Radio key={o.value} o={o} on={o.value === selected} here={f.focused && o.value === cursor} off={off} cards={false} group={group}
+            <Radio key={o.value} o={o} on={o.value === selected} here={f.focused && o.value === cursor} off={off} cards={false} lineBeside={lineBeside} group={group}
               onPick={() => { f.focus(); choose(o); }} />
           );
           if (horizontal) return [<Box key={o.value} shrink={0} pad={{ right: 2 }}>{radio}</Box>];

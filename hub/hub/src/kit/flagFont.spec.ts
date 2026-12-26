@@ -119,8 +119,8 @@ test.describe('country flags draw with the Hub flag face', () => {
     await gotoHub(page, '/billing?plan=fam-pro');
     const row = page.getByRole('table', { name: 'Compare plans' }).locator('tr[data-row-id="regions"]');
     await expect(row.getByText('Helsinki, Finland', { exact: false })).not.toHaveCount(0);
-    // Each plan's cell lists its three locations.
-    expect(await drawnFlags(page, 'plans: compare', row)).toEqual([3, 3, 3]);
+    // The three locations, a line each, said once for the plans that share them.
+    expect(await drawnFlags(page, 'plans: compare', row)).toEqual(ones(3));
   });
 
   test('checkout: the location picker', async ({ page }) => {

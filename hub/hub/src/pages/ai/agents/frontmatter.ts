@@ -105,7 +105,7 @@ const WHOLE = /^[0-9]+$/;
 // What the agent's number parsers take beyond a plain decimal: a sign and an exponent.
 const FLOAT = /^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 const INT = /^[+-]?[0-9]+$/;
-// The agent's parseMaxParallelHelpers: digits only, at most three of them.
+// The most helpers at once, as the agent reads it: digits only, at most three of them.
 const UP_TO_3_DIGITS = /^[0-9]{1,3}$/;
 // A duration as the agent's parser reads it: one or more number-and-unit parts ("1h30m", "1.5h", "90s").
 const DURATION = /^[+-]?(?:(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:ns|us|µs|μs|ms|s|m|h))+$/;

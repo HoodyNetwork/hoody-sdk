@@ -15,10 +15,10 @@
  Run VMs on this computer                                             [■ on ] █
  KVM is on for this computer.                                                 █
                                                                               █
-
- Room for VMs
- Server               Bare metal
- Memory for VMs       ░░░░░░░░░░ 0 B of 16 GB in use
+                                                                              █
+ Room for VMs                                                                 █
+ Server               Bare metal                                              █
+ Memory for VMs       ░░░░░░░░░░ 0 B of 16 GB in use                          █
  Largest VM to start  16 GB
  Free disk            410 GB
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

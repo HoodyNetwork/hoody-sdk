@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
                        │  │ i │   device?                                                │               [Review] │█
 On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘█
- Programs              │      │ │ ✗ Check Billing first                                  │
+ Programs              │      │ │ ✗ Check Billing first                                  │                         ▀
  Schedules             │  ── P│ │   A payment made on this device has no final answer    │─────────────────────────
  Scripts               │      │ │   yet. Check it in Billing first; local data can be    │
  Logs                  │  Disp│ │   removed once it is settled.                          │   [Change display name]
@@ -25,10 +25,10 @@ On atlas ▾             │  └───│ ───────────�
                        │      │                                                          │
                        │  Dele│ What this removes                                        │
 Account                │  Acco│                                                          │
- Plans & Billing       │      │ • Close any other Hub open for this account on this      │
- Referrals             │      │ device before you start.                                 │
- Keys and tokens       │  ── P│ • Records of other accounts on this device stay: the Hub │─────────────────────────
- API                   │      │ keeps each account's apart.                              │
+ Plans & Billing       │      │ • Records of other accounts on this device stay: the Hub │
+ Referrals             │      │ keeps each account's apart.                              │
+ Keys and tokens       │  ── P│ • Close any other Hub open for this account on this      │─────────────────────────
+ API                   │      │ device before you start.                                 │
  Notifications      26 │  Pass│                                                          │       [Change password]
 ▌Account               │  Chan│                                                          │
                        │      │                     [Cancel]  [Remove and leave the Hub] │
@@ -36,5 +36,5 @@ Account                │  Acco│                                             
  Guide                 │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Support             2 │
                        │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
-hub.example.test       │  Signing in asks for a code from your       · Backup codes
+hub.example.test       │  Signing in also asks for a code.           · Backup codes
  Page shortcuts paused

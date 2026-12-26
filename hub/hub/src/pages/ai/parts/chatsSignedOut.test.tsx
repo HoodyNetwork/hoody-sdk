@@ -1,11 +1,12 @@
 // AI › Chats › This computer when the computer's agent lost its platform login (GET /sessions answers 503
 // restriction_unknown): the list's place holds the shared agent sign-in with its own button,
 // never the generic "This didn't load" (kit agent.ts: a signed-out agent is not an outage). Real core on the fixture
-// transport (fixtures.chats.ts `signedOut`). Replaced in '@core': the sign-in (signInAgent) and Check again's status read
-// (checkAgentLogin). Pinned: a sign-in that may have gone through holds across the list
+// transport (fixtures.chats.ts `signedOut`). Replaced in '@core': the sign-in (signInAgent), whether core still holds it
+// (signInUnsure) and Check again's status read (checkAgentLogin). Pinned: a sign-in that may have gone through holds across the list
 // reading again and a scope switch, so the place never offers a second one.
 import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient } from '@core';
 import kitStrings from '@kit/strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 import signIn from '@app/agentSignIn.strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the list, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -28,6 +29,8 @@ vi.mock('@core', async (orig) => {
     ...real,
     // The answer was lost: "may have been signed in" (core's agent-signin: unknown, never "not signed in").
     signInAgent: async () => { w.calls.push('signIn'); return { kind: 'unknown' }; },
+    // Core holds that sign-in: it may still land.
+    signInUnsure: () => w.calls.includes('signIn'),
     // The agent's status still says signed out (the refusal stands).
     checkAgentLogin: async () => { w.calls.push('check'); return 'login'; },
   };
@@ -48,7 +51,7 @@ afterEach(() => {
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
-async function show(signedOut: boolean) {
+async function show(signedOut: boolean, cause?: 'platform_unavailable' | null) {
   function List({ at }: { at: ChatsAt }) {
     return <ChatList at={at} chats={useChats(at)} handle={`atlas.${atlas.id.slice(-4)}`} computerName="atlas" />;
   }
@@ -56,7 +59,7 @@ async function show(signedOut: boolean) {
     const at = useChatsAt();
     return at ? <List at={at} /> : null;
   }
-  bootFixtureCore({ rules: chatRules({ signedOut: { on: signedOut } }) });
+  bootFixtureCore({ rules: chatRules({ signedOut: { on: signedOut, ...(cause === undefined ? {} : { cause }) } }) });
   act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: Harness }), history: createMemoryHistory({ initialEntries: ['/ai'] }) });
   await act(async () => {
@@ -70,6 +73,22 @@ it("a signed-out agent: the sign-in takes the list's place, never \"This didn't 
   await waitFor(() => expect(screen.getByText(fill(signIn['signin.need.own'], { computer: 'atlas' }))).toBeInTheDocument());
   expect(screen.getByRole('button', { name: signIn['signin.press'] })).toBeInTheDocument();
   expect(screen.queryByText(kitStrings['state.errorTitle'])).toBeNull();
+});
+
+it('an older agent that does not say why: nobody knows whether it is signed out, so the sign-in and Check again stand there', async () => {
+  await show(true, null);
+  expect(await screen.findByText(fill(signIn['signin.need.unsure'], { computer: 'atlas' }))).toBeInTheDocument();
+  expect(screen.queryByText(fill(signIn['signin.need.own'], { computer: 'atlas' }))).toBeNull();
+  expect(screen.getByRole('button', { name: signIn['signin.press'] })).toBeEnabled();
+  expect(screen.getByRole('button', { name: signIn['signin.check'] })).toBeEnabled();
+});
+
+it('an agent that could not ask Hoody: a failed read that Try again may end, no sign-in', async () => {
+  await show(true, 'platform_unavailable');
+  expect(await screen.findByRole('button', { name: kitStrings['action.retry'] })).toBeInTheDocument();
+  expect(screen.getByText(stateStrings['err.hoodyAway'])).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: signIn['signin.press'] })).toBeNull();
+  expect(w.calls).toEqual([]);
 });
 
 it('a signed-in agent: the chats list, no sign-in', async () => {

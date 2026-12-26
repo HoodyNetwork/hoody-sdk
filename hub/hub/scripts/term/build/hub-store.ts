@@ -7,6 +7,12 @@
 //     store.json                         0600     {v:1, keys:{k: string}}: replaced whole (temp, fsync, rename, dir fsync)
 //     journal.jsonl                      0600     append-only, one line per write, each with a sum; fsync per line
 //
+// Where `<home>/.hoody` is a link the store is `<home>/.hoody-hub/<store id>/` instead. That is every Hoody computer:
+// its `~/.hoody` leads to `/hoody` (root's, mode 1770), a folder the user's group may write, so the rules below refuse
+// it. The rules are the same for both places, and nothing is ever kept through the link. A store of the account that lies
+// behind the link (`~/.hoody` was a real folder with one, and was moved) is never passed over in silence: hubStoreDirs
+// names it, the Hub starts with changes off (hub-store-open.ts) and `hoody logout` says that it could not look there.
+//
 // Rules this file holds, each with a test in hub-store.term.test.ts:
 //  - nothing is used unless every ancestor up to the home directory is a real directory of this user (or root) that
 //    group and others cannot write, and the store directory and each file are this user's, real, single-link, and
@@ -25,9 +31,14 @@ import path from 'node:path';
 import { nodeFfi } from './node-ffi';
 
 export type HubStoreCode = 'TERM_STORE_UNSAFE' | 'TERM_STORE_CORRUPT' | 'TERM_STORE_FAILED' | 'TERM_STORE_READ_ONLY' | 'TERM_STORE_TOO_LARGE';
+/** What is wrong with the folder or file a TERM_STORE_UNSAFE is about: the notice names it and what helps (hub-store-open.ts). */
+export type StoreFault = 'not-home' | 'not-folder' | 'link' | 'moved' | 'not-yours' | 'writable' | 'open-folder' | 'open-file' | 'not-file' | 'not-made';
+/** `root`: it belongs to root, so only sudo changes it. */
+export interface StoreWrong { readonly at: string; readonly how: StoreFault; readonly root?: true }
 export class HubStoreError extends Error {
-  /** `file`: which store file a TERM_STORE_CORRUPT is about (hub-store-open.ts sets that one aside and starts it empty). */
-  constructor(readonly code: HubStoreCode, what: string, readonly file?: 'store.json' | 'journal.jsonl') {
+  /** `file`: which store file a TERM_STORE_CORRUPT is about (hub-store-open.ts sets that one aside and starts it empty).
+   *  `wrong`: the path a TERM_STORE_UNSAFE is about, when there is one. */
+  constructor(readonly code: HubStoreCode, what: string, readonly file?: 'store.json' | 'journal.jsonl', readonly wrong?: StoreWrong) {
     super(`${code}: ${what}`);
     this.name = 'HubStoreError';
   }
@@ -48,10 +59,32 @@ export type StoreIo = Pick<typeof nodeFs, 'openSync' | 'closeSync' | 'writeSync'
 export type TryLock = (fd: number) => boolean;
 
 export const storeIdOf = (apiOrigin: string, uid: string): string => crypto.createHash('sha256').update(`${apiOrigin}\0${uid}`).digest('hex').slice(0, 32);
-/** Where an account's store lives, or null without a usable home directory. Never under a config file's directory. */
+/**
+ * Every place an account's store may be in, the one in use first (the only one written); empty without a usable home
+ * directory. Never under a config file's directory, and never behind a linked `~/.hoody` (a Hoody computer): the Hub
+ * then has a folder of its own in the home. A store once made there stays the one in use when `~/.hoody` is a real
+ * folder later, so a change still open in it is found; the ordinary place is then the second one, when it exists. It is
+ * the second one behind a link too: never opened there, but never passed over either (settingsLinked).
+ */
+export function hubStoreDirs(home: string | undefined, apiOrigin: string, uid: string): string[] {
+  if (!home || !path.isAbsolute(home) || home === '/') return [];
+  const id = storeIdOf(apiOrigin, uid);
+  const own = path.join(home, '.hoody-hub', id), usual = path.join(home, '.hoody', 'hub', id);
+  if (!settingsLinked(home) && !isThere(own)) return [usual];
+  return isThere(usual) ? [own, usual] : [own];
+}
+/** Whether something is at `p` (a linked folder on the way is followed). A folder on the way that may not be read counts as
+ *  something: only a plain "nothing there" is a no. */
+function isThere(p: string): boolean {
+  try { nodeFs.lstatSync(p); return true; } catch (e) { return !['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as { code?: string }).code ?? ''); }
+}
+/** Whether `~/.hoody` is a link (every Hoody computer's is). */
+export function settingsLinked(home: string): boolean {
+  try { return nodeFs.lstatSync(path.join(home, '.hoody')).isSymbolicLink(); } catch { return false; }
+}
+/** Where an account's store lives (the first of hubStoreDirs), or null without a usable home directory. */
 export function hubStoreDir(home: string | undefined, apiOrigin: string, uid: string): string | null {
-  if (!home || !path.isAbsolute(home) || home === '/') return null;
-  return path.join(home, '.hoody', 'hub', storeIdOf(apiOrigin, uid));
+  return hubStoreDirs(home, apiOrigin, uid)[0] ?? null;
 }
 
 export type JournalOp = 'set' | 'del';
@@ -101,7 +134,7 @@ export interface HubStore {
 
 export interface OpenStoreOptions { home: string; uid?: number; io?: Partial<StoreIo>; tryLock: TryLock; now?: () => number; pid?: number; /** Tests only: smaller bounds. */ limits?: { valueMax?: number; storeMax?: number; compactAt?: number } }
 
-const unsafe = (what: string): never => { throw new HubStoreError('TERM_STORE_UNSAFE', what); };
+const unsafe = (what: string, at?: string, how?: StoreFault, root = false): never => { throw new HubStoreError('TERM_STORE_UNSAFE', what, undefined, at !== undefined && how ? { at, how, ...(root ? { root } : {}) } : undefined); };
 
 /** Every directory from `dir` up to `home`: real, this user's or root's, not writable by group or others. Missing ones below home are made 0700, parent fsynced. */
 function checkedDirs(io: StoreIo, dir: string, home: string, uid: number): void {
@@ -115,31 +148,43 @@ function checkedDirs(io: StoreIo, dir: string, home: string, uid: number): void 
     try { st = io.lstatSync(d); } catch { st = null; }
     if (!st) {
       if (i === 0) unsafe('the home directory is missing');
-      try { io.mkdirSync(d, { mode: DIR_MODE }); } catch (e) { if ((e as { code?: string }).code !== 'EEXIST') unsafe('a store directory cannot be created'); }
+      try { io.mkdirSync(d, { mode: DIR_MODE }); } catch (e) { if ((e as { code?: string }).code !== 'EEXIST') unsafe('a store directory cannot be created', d, 'not-made'); }
       fsyncDir(io, chain[i - 1]!);
       st = io.lstatSync(d);
     }
-    if (!st.isDirectory()) unsafe('an ancestor of the store is not a real directory');
-    if (st.uid !== uid && st.uid !== 0) unsafe('an ancestor of the store belongs to another user');
-    if ((st.mode & 0o022) !== 0) unsafe('an ancestor of the store can be written by others');
-    if (i === chain.length - 1 && (st.uid !== uid || (st.mode & 0o777) !== DIR_MODE)) unsafe('the store directory is not private to this user');
+    if (!st.isDirectory()) unsafe('an ancestor of the store is not a real directory', d, i === 0 ? 'not-home' : st.isSymbolicLink() ? 'link' : 'not-folder');
+    if (st.uid !== uid && st.uid !== 0) unsafe('an ancestor of the store belongs to another user', d, i === 0 ? 'not-home' : 'not-yours');
+    if ((st.mode & 0o022) !== 0) unsafe('an ancestor of the store can be written by others', d, 'writable', st.uid !== uid);
+    if (i === chain.length - 1 && (st.uid !== uid || (st.mode & 0o777) !== DIR_MODE)) unsafe('the store directory is not private to this user', d, st.uid !== uid ? 'not-yours' : 'open-folder');
   });
 }
 function fsyncDir(io: StoreIo, dir: string): void {
   const fd = io.openSync(dir, nodeFs.constants.O_RDONLY | nodeFs.constants.O_DIRECTORY | nodeFs.constants.O_NOFOLLOW);
   try { io.fsyncSync(fd); } finally { io.closeSync(fd); }
 }
+/** What `open` answers for a name that is no plain file: a link (O_NOFOLLOW; two codes), a folder, a pipe or socket. */
+const NOT_A_FILE: readonly string[] = ['ELOOP', 'EMLINK', 'EISDIR', 'ENXIO'];
 /** Opens a store file and checks the DESCRIPTOR: this user's, a regular file, one link, mode 0600. */
 function openChecked(io: StoreIo, file: string, flags: number, uid: number): number {
   let fd: number;
   try { fd = io.openSync(file, flags | nodeFs.constants.O_NOFOLLOW, FILE_MODE); } catch (e) {
-    const code = (e as { code?: string }).code;
-    if (code === 'ENOENT') throw e;
-    return unsafe(code === 'EEXIST' ? 'a temporary file of the store already exists' : 'a store file cannot be opened as a plain file');
+    const code = (e as { code?: string }).code ?? '';
+    if (code === 'EEXIST') return unsafe('a temporary file of the store already exists', file, 'not-file');
+    if (NOT_A_FILE.includes(code)) return unsafe('a store file cannot be opened as a plain file', file, 'not-file');
+    // Another user's private file is refused before its descriptor can be looked at.
+    if (code === 'EACCES' && ownedByOther(io, file, uid)) return unsafe('a store file belongs to another user', file, 'not-yours');
+    // Anything else says nothing about the file (none there, a full or read-only disk, too many open files, a disk error).
+    throw e;
   }
   const st = io.fstatSync(fd);
-  if (!st.isFile() || st.nlink !== 1 || st.uid !== uid || (st.mode & 0o777) !== FILE_MODE) { io.closeSync(fd); unsafe('a store file is not a private plain file of this user'); }
+  if (!st.isFile() || st.nlink !== 1 || st.uid !== uid || (st.mode & 0o777) !== FILE_MODE) {
+    io.closeSync(fd);
+    unsafe('a store file is not a private plain file of this user', file, !st.isFile() || st.nlink !== 1 ? 'not-file' : st.uid !== uid ? 'not-yours' : 'open-file');
+  }
   return fd;
+}
+function ownedByOther(io: StoreIo, file: string, uid: number): boolean {
+  try { return io.lstatSync(file).uid !== uid; } catch { return false; }
 }
 
 /** store.json's keys, read through a checked descriptor; throws ENOENT (no file), TERM_STORE_UNSAFE or TERM_STORE_CORRUPT. */
@@ -197,7 +242,11 @@ export function openHubStore(dir: string, o: OpenStoreOptions): HubStore {
     jfd = openChecked(io, at('journal.jsonl'), busy ? C.O_RDONLY : C.O_RDWR | C.O_APPEND, uid);
   } catch (e) {
     if ((e as { code?: string }).code !== 'ENOENT') { io.closeSync(lockFd); throw e; }
-    if (!busy) { jfd = openChecked(io, at('journal.jsonl'), C.O_RDWR | C.O_APPEND | C.O_CREAT | C.O_EXCL, uid); fresh = true; }
+    if (!busy) {
+      // A full disk fails here: the lock goes too, or this process would find its own store held at the next try.
+      try { jfd = openChecked(io, at('journal.jsonl'), C.O_RDWR | C.O_APPEND | C.O_CREAT | C.O_EXCL, uid); } catch (full) { io.closeSync(lockFd); throw full; }
+      fresh = true;
+    }
   }
   if (jfd >= 0) {
     try {

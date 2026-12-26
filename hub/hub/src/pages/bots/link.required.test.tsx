@@ -1,6 +1,7 @@
 // Vitest: the link drawers name what keeps their button off, and the API's refusal of a name.
 //   - Give it a link with no offer (its read is on its way, or failed): the band says why Create link is off (before: off
 //     with no word);
+//   - an empty name stands for the suggested one: the name the preview shows is the name that is sent;
 //   - a name the API refuses (409 BOT_LABEL_TAKEN / BOT_LABEL_RESERVED): said in the banner and at the field, until the
 //     name changes (before: only "The link wasn't made");
 //   - New key on a link that already has a key named "default" (New Bot makes one): the form starts on a free name, and a
@@ -65,6 +66,89 @@ describe('Give it a link: no offer', () => {
     const dlg = await giveDialog();
     expect(createLink(dlg)).not.toBeDisabled();
     expect(within(dlg).queryByText(strings['giveLink.unread'])).toBeNull();
+  });
+
+  it('a platform domain and no suggested name: no address yet, until a name is typed', async () => {
+    await show(<Give o={{ door: 'ready', suggestedLabel: '', zone: 'bot.example.test', zoneFrom: 'platform' }} sent={[]} />);
+    const dlg = await giveDialog();
+    expect(within(dlg).getByText(strings['link.noZone'])).toBeInTheDocument();
+    await userEvent.type(labelBox(dlg), 'quiet-heron-bot');
+    expect(await within(dlg).findByText(strings['link.platformPreview'].replace('{{url}}', 'https://quiet-heron-bot.bot.example.test'))).toBeInTheDocument();
+  });
+});
+
+describe('Give it a link: the address shown is the address asked for', () => {
+  const shown = (label: string) => `https://${label}.bots.example.test`;
+
+  it('an empty name sends the suggested name the preview shows', async () => {
+    const sent: Sent[] = [];
+    await show(<Give o={offer} sent={sent} />);
+    const dlg = await giveDialog();
+    expect(within(dlg).getByRole('group', { name: strings['giveLink.previewLabel'] }).textContent).toContain(shown(offer.suggestedLabel));
+    await userEvent.click(createLink(dlg));
+    expect(sent).toEqual([{ label: offer.suggestedLabel, cors: true }]);
+  });
+
+  it('a typed name sends that name, and a cleared one the suggested name again', async () => {
+    const sent: Sent[] = [];
+    await show(<Give o={offer} sent={sent} />);
+    const dlg = await giveDialog();
+    fireEvent.change(labelBox(dlg), { target: { value: 'chief-support-bot' } });
+    await userEvent.click(createLink(dlg));
+    fireEvent.change(labelBox(dlg), { target: { value: '' } });
+    await userEvent.click(createLink(dlg));
+    expect(sent.map((s) => s.label)).toEqual(['chief-support-bot', offer.suggestedLabel]);
+  });
+
+  it('a suggested name taken in the meantime is said at the field, until another one is suggested', async () => {
+    const sent: Sent[] = [];
+    let suggest: (label: string) => void = () => undefined;
+    const Page = () => {
+      const [label, setLabel] = useState(offer.suggestedLabel);
+      suggest = setLabel;
+      return <Give o={{ ...offer, suggestedLabel: label }} code="BOT_LABEL_TAKEN" sent={sent} />;
+    };
+    await show(<Page />);
+    const dlg = await giveDialog();
+    await userEvent.click(createLink(dlg));
+    await waitFor(() => expect(labelBox(dlg)).toBeInvalid());
+    await act(async () => suggest('calm-green-otter-bot'));
+    expect(labelBox(dlg)).not.toBeInvalid();
+    expect(within(dlg).getByRole('group', { name: strings['giveLink.previewLabel'] }).textContent).toContain(shown('calm-green-otter-bot'));
+    await userEvent.click(createLink(dlg));
+    expect(sent.map((s) => s.label)).toEqual([offer.suggestedLabel, 'calm-green-otter-bot']);
+  });
+
+  it('a create that may have gone through keeps the address it was sent with, although another name is suggested by then', async () => {
+    const Page = () => {
+      const [st, setSt] = useState({ label: offer.suggestedLabel, outcome: 'idle' });
+      const create = {
+        run: async () => { setSt({ label: 'calm-green-otter-bot', outcome: 'pending' }); return { outcome: 'pending' as const }; },
+        outcome: st.outcome, data: undefined, code: undefined, details: undefined, idem: undefined, running: false,
+        readBack: async () => true, dismiss: () => setSt((x) => ({ ...x, outcome: 'idle' })), reset: () => undefined,
+      } as unknown as Change<BotLink, Sent>;
+      return <><button type="button" onClick={create.dismiss}>free</button><GiveLinkDrawer open onClose={() => undefined} bot={bot} offer={{ ...offer, suggestedLabel: st.label }} create={create} /></>;
+    };
+    await show(<Page />);
+    const dlg = await giveDialog();
+    const line = () => within(dlg).getByRole('group', { name: strings['giveLink.previewLabel'] }).textContent;
+    await userEvent.click(createLink(dlg));
+    expect(await within(dlg).findByText(strings['giveLink.maybe'])).toBeInTheDocument();
+    expect(line()).toContain(shown(offer.suggestedLabel));
+    expect(dlg.textContent).not.toContain('calm-green-otter-bot');
+    expect(labelBox(dlg)).toHaveAttribute('placeholder', offer.suggestedLabel);
+    // Freed (Dismiss): the form is for the next link again, and shows the name that one would get.
+    fireEvent.click(screen.getByText('free'));
+    await waitFor(() => expect(line()).toContain(shown('calm-green-otter-bot')));
+  });
+
+  it('control: with no suggested name nothing is promised, and the API picks one', async () => {
+    const sent: Sent[] = [];
+    await show(<Give o={{ ...offer, suggestedLabel: '' }} sent={sent} />);
+    const dlg = await giveDialog();
+    expect(within(dlg).getByText(strings['link.noZone'])).toBeInTheDocument();
+    await userEvent.click(createLink(dlg));
+    expect(sent).toEqual([{ label: '', cors: true }]);
   });
 });
 

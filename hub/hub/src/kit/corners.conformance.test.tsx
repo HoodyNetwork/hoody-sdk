@@ -348,7 +348,6 @@ describe('every surface reads the corner of its role', () => {
       ['kit/layouts/Layouts.module.css', '.tileFill'],
       ['kit/states/PanelSummary.module.css', '.note'],
       ['kit/states/States.module.css', '.sk_cards .skRow'],
-      ['kit/states/LoadScreen.module.css', '.allCard'],
       ['kit/data/DataTable.module.css', '.cards .tr'],
       ['kit/states/Band.module.css', '.band'],
       ['kit/states/States.module.css', '.card'],
@@ -377,15 +376,14 @@ describe('every surface reads the corner of its role', () => {
     // inset reading it stays valid (an invalid one drops the declaration: the forced-colours bar would lose its end).
     expect(decl(ruleOf('kit/layouts/Faq.module.css', '@property --faq-in-r'), 'syntax')).toBe("'<length>'");
     expect(decl(ruleOf('kit/layouts/Faq.module.css', '.item'), 'border-end-end-radius')).toBe('var(--faq-cell-eee, 0)');
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.item:last-child'), '--faq-cell-eee')).toBe('var(--faq-in-r)');
+    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.list > .item'), '--faq-cell-eee')).toBe('var(--faq-mark-r)');
+    // The closed row is the whole well: all four of its corners are the well's inner corner.
+    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.title[data-faq-folded]'), 'border-radius')).toBe('var(--faq-in-r)');
     // The open card's focus overlay is concentric with its cell, so its ring stays inside the well.
     const ring = ruleOf('kit/layouts/Faq.module.css', '.item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-focus-visible])::after');
     expect(decl(ring, 'border-end-end-radius')).toBe('max(0px, var(--faq-cell-eee, 0px) - var(--sp-1))');
     // A "here" pulse (here.css rounds by --r-1 at the same weight, loaded later) keeps the well's corners.
     expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq'), '--faq-mark-r')).toBe('var(--r-1)');
-    const pulsed = ruleOf('kit/layouts/Faq.module.css', '.items > .item[data-hub-here]');
-    expect(decl(pulsed, 'border-end-start-radius')).toBe('max(var(--faq-mark-r), var(--faq-cell-ees, 0px))');
-    expect(decl(pulsed, 'border-end-end-radius')).toBe('max(var(--faq-mark-r), var(--faq-cell-eee, 0px))');
     expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq[data-hub-here]'), 'border-radius')).toBe('max(var(--faq-mark-r), var(--faq-r))');
     // The sidebar group's inner corner is a registered length, so the default look's unitless 0 resolves to 0px and the
     // rows' max() stays valid (an invalid max() would drop a row's own corner).

@@ -42,10 +42,11 @@ export function agentScopes(scopes: readonly string[], folder: boolean): AskScop
   return (folder ? (['project', 'user'] as const) : (['user'] as const)).filter((s) => scopes.includes(s));
 }
 
-export function HookHowDialog({ agentOff, localByHand, onAgent, onSelf, onClose }: { agentOff: boolean; localByHand: boolean; onAgent: () => void; onSelf: () => void; onClose: () => void }) {
+/** The first step of Add hook…: what a hook does on this computer, said before anything is chosen, and the two ways. */
+export function HookHowDialog({ computer, agentOff, localByHand, onAgent, onSelf, onClose }: { computer: string; agentOff: boolean; localByHand: boolean; onAgent: () => void; onSelf: () => void; onClose: () => void }) {
   const t = useStrings(strings);
   return (
-    <Dialog isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')}>
+    <Dialog isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')} body={t('how.body', { computer })}>
       <Stack gap={2}>
         <PickCard title={t('how.agent')} line={t('how.agent.line')} onPress={onAgent} {...(agentOff ? { isDisabled: true, disabledReason: t('how.agent.noScope') } : {})} />
         <PickCard title={t('how.self')} line={t('how.self.line')} onPress={onSelf} />
@@ -127,7 +128,7 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
     >
       <>
         <FormSection label={t('ask.secAsk')}>
-        <TextField label={t('ask.text')} value={text} onChange={setText} multiline rows={4} isDisabled={busy} description={t('ask.body', { computer })} />
+        <TextField label={t('ask.text')} placeholder={t('ask.textEx')} value={text} onChange={setText} multiline rows={4} isDisabled={busy} description={t('ask.body')} />
         {offered.length > 0 && (
           <Select<AskScope>
             label={t('ask.savedIn')}

@@ -9,32 +9,32 @@
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
                        │  Support replies                                                                  [■ on ]
-On atlas ▾             │  Email me when support replies to one of my tickets. The email names no ticket
- Programs              │  and shows none of its text.
+On atlas ▾             │  When support answers. The email names no ticket and shows no text.
+ Programs              │
  Schedules             │
  Scripts               │
- Logs                  │
- Tunnels               │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
- Notes                 │  Other places that act on your account.
- AI    Waiting for you │  API keys
- VMs                   │    Make, rename and remove the keys your tools sign in with.
-                       │  Billing
+ Logs                  │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  Other places that act on your account.
+ Notes                 │  API keys
+ AI    Waiting for you │    Make, rename and remove the keys your tools sign in with.
+ VMs                   │  Billing
                        │    Your plan, balance and payments.
                        │  Referrals
                        │    Your link, codes and Referral credit.
                        │  Notifications
                        │    Messages about your account, and browser alerts.
+                       │
 Account                │
- Plans & Billing       │
- Referrals             │  ── This device ──────────────────────────────────────────────────────────────────────────
- Keys and tokens       │  What the Hub keeps on this device. Nothing here changes your account or                  █
- API                   │  your computers.                                                                          █
- Notifications      26 │                                                                                           █
-▌Account               │  Language                                   [English ▾]                                   █
-                       │  The language the Hub is written in.                                                      █
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │                                                                                           ▀
- Support             2 │  Performance mode                                                                 [□ off]
-                       │  A terminal draws no shadows, animations or transitions, so this switch changes
-hub.example.test       │  nothing here.
+ Plans & Billing       │  ── This device ──────────────────────────────────────────────────────────────────────────
+ Referrals             │  What the Hub keeps on this device. Nothing here changes your account or
+ Keys and tokens       │  your computers.
+ API                   │                                                                                           ▄
+ Notifications      26 │  Language                                   [English ▾]                                   █
+▌Account               │  The language the Hub is written in.                                                      █
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ + Rent servers        │                                                                                           █
+ Guide                 │  Performance mode                                                                 [□ off] █
+ Support             2 │  A terminal draws no shadows, animations or transitions, so this switch changes           █
+                       │  nothing here.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

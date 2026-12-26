@@ -1,0 +1,5 @@
+{
+  "frame": "Web page: {{name}}",
+  "slow": "Still loading. Some sites don't allow being shown inside other pages.",
+  "terminal": "This page can't be shown here."
+}

@@ -1,0 +1,23 @@
+{
+  "line.asks": "{{name}} verlangt einen Benutzernamen und ein Passwort.",
+  "line.lapsed": "Die gespeicherte Anmeldung für {{name}} funktioniert nicht mehr.",
+  "line.signIn": "Anmelden",
+  "line.notNow": "Nicht jetzt",
+  "form.title": "Bei {{name}} anmelden",
+  "form.titleUnnamed": "Bei diesem Computer anmelden",
+  "form.body": "Die Zugriffseinstellungen dieses Computers verlangen einen Benutzernamen und ein Passwort. Der Hub nutzt sie für alle seine Programme.",
+  "form.again": "Die gespeicherte Anmeldung funktioniert nicht mehr. Gib die neue ein.",
+  "form.user": "Benutzername",
+  "form.password": "Passwort",
+  "form.remember": "Auf diesem Gerät merken",
+  "form.rememberHelp": "Verschlüsselt in diesem Browser gespeichert, bis du dich vom Hub abmeldest.",
+  "form.project": "Auch für die anderen Computer in diesem Projekt nutzen",
+  "form.projectHelp": "Nur dort, wo ein Computer eine Anmeldung verlangt.",
+  "form.ownerUnread": "Der Hub konnte nicht prüfen, wem dieses Projekt gehört. Klappt das auch beim Anmelden nicht, gilt diese Anmeldung nur für diesen Computer.",
+  "form.signIn": "Anmelden",
+  "form.missing": "Gib den Benutzernamen und das Passwort ein.",
+  "try.wrong": "Falscher Benutzername oder falsches Passwort.",
+  "try.closed": "Diese Anmeldung stimmt, öffnet aber dieses Programm nicht.",
+  "try.busy": "Zu viele falsche Anmeldungen. Warte 10 Minuten und versuche es dann erneut.",
+  "try.unreachable": "Der Computer hat nicht geantwortet, daher konnte der Hub die Anmeldung nicht prüfen. Versuche es erneut."
+}

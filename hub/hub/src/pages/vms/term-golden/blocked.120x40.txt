@@ -9,8 +9,8 @@
  Demo                  │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
  Vault                 │  · Let the Hub in to see the VMs inside atlas.
                        │    Access rules are set on the computer, under
-On atlas ▾             │    Ports & addresses in Computers. Whoever manages
- Programs              │    the computer can change them. Then check again.
+On atlas ▾             │    Permissions in Computers. Whoever manages the
+ Programs              │    computer can change them. Then check again.
  Schedules             │     Check again
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
@@ -23,18 +23,18 @@ On atlas ▾             │    Ports & addresses in Computers. Whoever manages
                        │
                        │
                        │
-                       │  Questions
-Account                │  ▸ What is a VM?
- Plans & Billing       │  ▸ Why can't my computer run VMs?
- Referrals             │  ▸ How do I see a VM's screen?
- Keys and tokens       │  ▸ How do I install Windows?
- API                   │  ▸ How do I reach a website that runs in a VM?
- Notifications      26 │  ▸ Why did my VM stop or not start?
- Account               │  ▸ Is the console line a terminal?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

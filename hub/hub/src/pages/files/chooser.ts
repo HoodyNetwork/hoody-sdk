@@ -123,7 +123,7 @@ export function useFileChooserHost(extra?: FilesComputer): FileChooserHost {
   const places = useMemo<ChooserPlaceLink[]>(() => [
     { id: 'home', label: t('chooser.place.home'), dir: 'home/', icon: 'home' },
     { id: 'root', label: t('chooser.place.root'), dir: 'root/', icon: 'account' },
-    { id: 'tmp', label: t('chooser.place.tmp'), dir: 'tmp/', icon: 'clock' },
+    { id: 'tmp', label: t('chooser.place.tmp'), dir: 'tmp/', icon: 'files' },
   ], [t]);
   const computersStatus = useMemo(() => (list.failed ? { error: list.error ?? true, onRetry: list.retry } : undefined), [list.failed, list.error, list.retry]);
   return { reads, computers, computersStatus, computerOf, places };

@@ -16,16 +16,16 @@ On atlas ▾             │  │ Shown in the realm menu on every device.      
  Logs                  │  │ Kept on this device only.                                                                                                                                                 │
  Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │
- AI    Waiting for you │  Questions
- VMs                   │  ▸ What is a realm?
-                       │  ▸ What is in a new realm?
-                       │  ▸ Does adding a computer here take it out of its other realms?
-                       │  ▸ Can I make a new computer in an empty realm?
-                       │  ▸ How do keys and shares work with a realm?
-                       │  ▸ What else belongs to a realm?
-                       │  ▸ Does a realm cost anything?
-                       │  ▸ Where are the name and colour kept?
-                       │  ▸ How do I switch realms, or remove one I don't need?
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
                        │
@@ -39,7 +39,7 @@ Account                │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      26 │  ▸ Questions  5
  Account               │  ┌ Your choices ────────────────────────────┐
                        │  │ Name       Not chosen yet                │
  + Rent servers        │  │ Colour     ██ Red                        │

@@ -5,20 +5,20 @@
  █ atlas ›┌──────────────────────────────────────────────────────────┐        █
           │ ! Reboot Swift Otter?                              Esc × │        █
  ── About │ ──────────────────────────────────────────────────────── │────────█
- Technical│ Your running computers on Swift Otter are stopped        │2 [copy]█
- Server ID│ cleanly, then the server restarts. Computers set to      │        █
- Plan     │ start automatically (the default) start again after the  │        █
- Place    │ reboot; computers with automatic start turned off stay   │        █
- Status   │ stopped. Until then they are offline, usually for        │        █
- Kind     │ several minutes. Nothing is sent until you confirm.      │        ▀
- Hardware │                                                          │
-          │ • 3 of your computers are on this server.                │
- ── Server│                                                          │────────
- Uptime   │                                       [Cancel]  [Reboot] │   [Run]
-   How lon└──────────────────────────────────────────────────────────┘
- Graceful reboot · Asks before running                               [Reboot…]
-   Stops your running computers cleanly, then restarts the server. · After
-   this reboot, the next reboot of either kind can be sent 25 minutes later.
- Forced reboot · Asks before running                           [Force reboot…]
-   Restarts the server immediately; running computers are not stopped first. ·
-   After this reboot, the next reboot of either kind can be sent 10 minutes
+ Plan     │ Your running computers on Swift Otter are stopped        │        █
+ Place    │ cleanly, then the server restarts. They are offline      │        █
+ Status   │ meanwhile, usually for several minutes.                  │        █
+ Kind     │                                                          │        █
+ Hardware │ • 3 of your computers are on this server.                │        █
+ Technical│ • Computers set to start automatically (the default)     │2 [copy]█
+ Server ID│ start again after the reboot; computers with automatic   │
+          │ start turned off stay stopped.                           │
+ ── Server│ • After this reboot, the next reboot of either kind can  │────────
+ ◷ Uptime │ be sent 25 minutes later.                                │   [Run]
+   How lon│                                                          │
+ ↻ Gracefu│                                       [Cancel]  [Reboot] │Reboot…]
+   Stops y└──────────────────────────────────────────────────────────┘
+ ! Forced reboot · Asks before running                         [Force reboot…]
+   Restarts the server immediately; running computers are not stopped first.
+ Computers set to start automatically (the default) start again after the
+ reboot; computers with automatic start turned off stay stopped.

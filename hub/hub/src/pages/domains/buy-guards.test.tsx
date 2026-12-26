@@ -6,6 +6,7 @@
 // again, and a price whose read again failed is not sent.
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog } from '@app/testing.either';
 import { answers, commerce, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { buyResendable, invalidate } from './data';
 import { resetFixtureServer } from './fixtures';
@@ -74,7 +75,7 @@ const openCheckout = async (rules: unknown[] = [], state?: string) => {
 const sendAgain = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
   await user.click(lastButton(dialog, strings['buy.again']));
   const title = say('buy.againTitle', { name: NAME });
-  const ask = await screen.findByRole('alertdialog', { name: title }).catch(() => screen.findByRole('dialog', { name: title }));
+  const ask = await findDialog({ name: title });
   await user.click(within(ask).getByRole('button', { name: strings['buy.againGo'] }));
 };
 

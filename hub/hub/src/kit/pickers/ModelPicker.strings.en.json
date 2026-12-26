@@ -7,7 +7,7 @@
   "mp.group": "{{provider}} · {{state}}",
   "mp.state.ready": "Ready",
   "mp.state.needs_key": "Needs setup",
-  "mp.state.unknown": "Can't tell",
+  "mp.state.unknown": "Not checked, but you can try it",
   "mp.setup": "Set up {{provider}} to use this",
   "mp.setupNone": "Connect {{provider}} on the AI page to use this",
   "mp.setupNoneOn": "To use this, pick {{computer}} in the top bar and connect {{provider}} on the AI page",

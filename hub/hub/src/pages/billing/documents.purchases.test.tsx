@@ -5,6 +5,7 @@
 // again; details moving while the dialog asks close it; an emptied last page goes back a page; a token that may not read
 // billing details cannot create one.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog, findTable } from '@app/testing.either';
 import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -18,13 +19,13 @@ const SAVED_AT = '2026-12-01T10:00:00.000Z';
 const PATH = '/billing?view=documents';
 const gens = () => docsSent.filter((x) => x.route === 'generate');
 const purchaseReads = () => docsSent.filter((x) => x.route === 'purchases');
-const purchases = () => screen.findByRole('grid', { name: s['doc.buy.title'] }, T).catch(() => screen.findByRole('table', { name: s['doc.buy.title'] }, T));
+const purchases = () => findTable({ name: s['doc.buy.title'] }, T);
 
 async function create(rowText: string) {
   const g = await purchases();
   const row = (await within(g).findAllByText(rowText, undefined, T))[0]!.closest('[role="row"], tr') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: s['doc.gen.action'] }));
-  return screen.findByRole('alertdialog', { name: s['doc.gen.title'] }, T).catch(() => screen.findByRole('dialog', { name: s['doc.gen.title'] }, T));
+  return findDialog({ name: s['doc.gen.title'] }, T);
 }
 
 beforeEach(() => {

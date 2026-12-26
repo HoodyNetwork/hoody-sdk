@@ -5,6 +5,8 @@ import { agent, stringOrEmpty as str } from '@core';
 
 /** At most this many loops are active on one computer, counted over every realm (daemon loopMaxConcurrent). */
 export const LOOP_CAP = 8;
+/** From this many active loops on, the page's head counts them against the limit. */
+export const NEAR_CAP = LOOP_CAP - 2;
 /** Chats whose title is read for the list, at most (one session read each). */
 export const TITLE_READS = 20;
 

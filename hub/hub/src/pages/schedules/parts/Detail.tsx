@@ -3,6 +3,7 @@
 import {
   Band, Button, CodeBlock, CodeLine, CopyButton, Icon, IdChip, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, useStrings,
 } from '@kit';
+import { onceTime } from '@kit/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HistoryRun, useHistory, useReveal } from '../data';
 import { mask, type SchedRow } from '../logic';
@@ -248,6 +249,9 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
 
   // Only show a quiet body note when a schedule needs a concrete reason note (crontab location or why Run now is off).
   const notes: string[] = [];
+  if (row.last.k === 'once_missed') notes.push(t('once.missed'));
+  if (row.last.k === 'once_cut') notes.push(t('once.cut'));
+  if (row.goes !== undefined) notes.push(t('once.goes', { at: onceTime(row.goes) }));
   if (row.src === 'raw') notes.push(t('d.rawWhere'));
   if (row.runWhy === 'needs_cron') notes.push(t('d.runNeeds'));
   if (row.runWhy === 'ended' || row.runWhy === 'expired' || row.runWhy === 'stopped') notes.push(t(`d.loopNoRun.${row.runWhy}`));
@@ -255,7 +259,7 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
   // Every schedule that can be paused (agent timers too) has its on/off switch here; an unknown outcome shows a clock.
   const status = !row.can.pause ? null : onOffUnknown(op) ? (
     <Row gap={1}>
-      <Icon name="clock" size="sm" /> {t('on.unknown')}
+      <Icon name="hourglass" size="sm" /> {t('on.unknown')}
     </Row>
   ) : (
     <Switch
@@ -279,12 +283,15 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
   const onOpened = useCallback((seq: number) => setOpenAsk((o) => (o && o.seq === seq ? undefined : o)), []);
   const askSeq = useRef(0);
   const lastWhen = (at: number) => whenText(t, at, now, zone, row.sched.zone);
-  const lastWord = lastText(t, row.last, lastWhen);
-  const zoneWords = row.sched.zone === 'utc' ? t('tip.zoneUtc') : zone.offset !== null ? t('tip.zoneSystem') : t('d.zoneUnknown');
+  // A one-time timer has no History to say when: its time stands beside its result.
+  const lastWord = row.sched.once !== undefined && row.last.at != null ? `${lastText(t, row.last, lastWhen)} · ${lastWhen(row.last.at)}` : lastText(t, row.last, lastWhen);
+  // A one-time timer's time is on the reader's own clock: nothing to say of it.
+  const zoneWords = row.sched.zone === 'mine' ? '' : row.sched.zone === 'utc' ? t('tip.zoneUtc') : zone.offset !== null ? t('tip.zoneSystem') : t('d.zoneUnknown');
   // Header and History say of a timer only that it ran; that it may not have reached the chat is said over those runs, also
   // when the newest one failed, was lost or is still running.
   const saysRan = row.last.k === 'chat' || (row.can.history && !history.isPending && !history.error && !!history.data?.runs.some((r) => onlyRan(r, row.src)));
-  const historyHelp = [...(saysRan ? [t('last.chat')] : []), ...(row.can.history ? [zoneWords] : [])].join(' ');
+  // Whose clock the times are on is said once: over the next runs where they have a part of their own, else over History.
+  const historyHelp = [...(saysRan ? [t('last.chat')] : []), ...(row.can.history && row.upcoming.length <= 1 ? [zoneWords] : [])].join(' ');
   const advancedHelp = row.src === 'loop' ? t('d.advancedHelp.loop') : row.src === 'curl' ? t('d.advancedHelp.curl') : row.src === 'exec' ? undefined : t('d.advancedHelp');
   const facts = [
     { label: t('fact.schedule'), value: scheduleText(t, row) },
@@ -347,10 +354,13 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
               />
             </SubSection>
           )}
-          <SubSection title={t('detail.history')} {...(historyHelp ? { description: historyHelp } : {})}>
-            <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />
-            {showNotifyHint && <NotifyHint kind="schedule" />}
-          </SubSection>
+          {/* A one-time timer's entry rings on after its time (kit/onceTimer.ts): those runs are not its history. */}
+          {row.sched.once === undefined && (
+            <SubSection title={t('detail.history')} {...(historyHelp ? { description: historyHelp } : {})}>
+              <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />
+              {showNotifyHint && <NotifyHint kind="schedule" />}
+            </SubSection>
+          )}
           <SubSection title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
             <Advanced key={row.key} row={row} />
           </SubSection>

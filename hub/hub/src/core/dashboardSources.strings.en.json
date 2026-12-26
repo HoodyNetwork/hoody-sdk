@@ -1,0 +1,16 @@
+{
+  "bot.waits": "Waits for you",
+  "program.running": "Running",
+  "program.starting": "Starting",
+  "program.stopping": "Stopping",
+  "program.stopped": "Stopped",
+  "program.fault": "Not working",
+  "program.unknown": "State not known",
+  "computers.fine_one": "{{count}} computer, no fault",
+  "computers.fine_other": "{{count}} computers, no fault",
+  "computers.fault_one": "{{count}} computer has a fault",
+  "computers.fault_other": "{{count}} computers have a fault",
+  "bots.fine": "No Bot waits for you",
+  "bots.waits_one": "{{count}} Bot waits for you",
+  "bots.waits_other": "{{count}} Bots wait for you"
+}

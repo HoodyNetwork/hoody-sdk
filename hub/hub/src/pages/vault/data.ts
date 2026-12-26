@@ -68,7 +68,31 @@ export function statsOf(answer: unknown): VaultStats | null {
   return { totalKeys: num(o.total_keys), totalBytes: num(o.total_size_bytes), limitMb: num(o.limit_mb), usedPercent: num(o.used_percentage), remainingMb: num(o.remaining_mb) };
 }
 
-const listQ = defineQuery<unknown, VaultRow[], Partition>(routes.list, { input: (p) => ({ query: partitionQuery(p) }), select: rowsOf });
+/**
+ * A partition's whole list from its first page: the API answers at most 1,000 names (or 4 MB of names and metadata) at a
+ * time and names the next page in `next_cursor`. Every page or nothing: one that fails, or a cursor that does not move on,
+ * fails the read, so a part is never shown, exported, counted or compared as the whole. An answer without its rows is
+ * handed on as it is (rowsOf refuses it).
+ */
+async function everyPage(first: unknown, ask: (query: { cursor: string }) => Promise<unknown>): Promise<unknown> {
+  type Page = { data?: unknown; next_cursor?: unknown } | null;
+  const nextOf = (p: Page): string => (typeof p?.next_cursor === 'string' ? p.next_cursor : '');
+  let page = first as Page;
+  let cursor = nextOf(page);
+  if (cursor === '') return first;
+  const rows: unknown[] = [];
+  for (;;) {
+    if (!Array.isArray(page?.data)) return page;
+    for (const row of page.data) rows.push(row);
+    if (cursor === '') return { ...(first as object), data: rows, next_cursor: null };
+    page = (await ask({ cursor })) as Page;
+    const next = nextOf(page);
+    if (next !== '' && next === cursor) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
+    cursor = next;
+  }
+}
+
+const listQ = defineQuery<unknown, VaultRow[], Partition>(routes.list, { input: (p) => ({ query: partitionQuery(p) }), select: rowsOf, whole: everyPage });
 const statsQ = defineQuery<unknown, VaultStats | null, Partition>(routes.stats, { input: (p) => ({ query: partitionQuery(p) }), select: statsOf });
 
 export function useVaultList(p: Partition, enabled = true) {
@@ -102,7 +126,8 @@ export async function readListFresh(p: Partition): Promise<ListRead> {
   const ended = (): boolean => !alive(ctx) || capture().vgen !== ctx.vgen;
   let answer: unknown;
   try {
-    answer = await api(routes.list, { query: partitionQuery(p), ctx });
+    const query = partitionQuery(p);
+    answer = await everyPage(await api(routes.list, { query, ctx }), (more) => api(routes.list, { query: { ...query, ...more }, ctx }));
   } catch (e) {
     return ended() ? { kind: 'stale' } : { kind: 'error', error: e as HubError };
   }
@@ -226,6 +251,9 @@ interface PutVars {
   /** New: create only (If-None-Match: *). An entry made after the duplicate check (another tab, device or tool) is
    *  refused 412 by the server, never overwritten. */
   readonly create?: true;
+  /** Replace: the ETag of the entry read right before (If-Match). An entry written between that read and this PUT is refused
+   *  412 by the server, never overwritten. Not part of the change (identity and lock leave it out). */
+  readonly etag?: string;
   /** The caller's liveness (an import's Stop), read by the transport right before the PUT leaves, after core's lock
    *  admission: a Stop pressed while the row waited sends nothing. Not part of the change (identity and lock leave it out). */
   readonly still?: () => boolean;
@@ -246,7 +274,7 @@ const putM = defineMutation<PutVars>(routes.put, {
   page: PAGE,
   lockKey,
   identity: (v) => ({ partition: v.partition, op: 'put', key: v.key, write_id: v.write_id }),
-  input: (v) => ({ params: { key: v.key }, query: partitionQuery(v.partition), body: { value: v.value, metadata: v.metadata }, scrub: dropValue, ...(v.create ? { ifNoneMatch: '*' as const } : {}), ...(v.still ? { still: v.still } : {}) }),
+  input: (v) => ({ params: { key: v.key }, query: partitionQuery(v.partition), body: { value: v.value, metadata: v.metadata }, scrub: dropValue, ...(v.create ? { ifNoneMatch: '*' as const } : {}), ...(v.etag !== undefined ? { ifMatch: v.etag } : {}), ...(v.still ? { still: v.still } : {}) }),
 });
 const deleteM = defineMutation<DeleteVars>(routes.remove, {
   lock: LOCK,
@@ -274,8 +302,13 @@ export type Change =
   /** Nothing was sent: another change of this partition is held (or being sent). */
   | { outcome: 'held' }
   /** `error`: the rejection behind it, for the band's Details (never shown as text). */
-  | { outcome: 'failed'; problem: Problem; error?: unknown }
-  | { outcome: 'not_sent'; why: NotSent }
+  /** `unsent`: refused before the change itself went out (a 429 on the read before it). */
+  | { outcome: 'failed'; problem: Problem; error?: unknown; unsent?: true }
+  /** `now` (why 'changed'): the entry's version as it stands, for the press that replaces it knowingly. */
+  | { outcome: 'not_sent'; why: NotSent; now?: string }
+  /** A Replace that went out and was refused (412): the entry was written or deleted meanwhile, and it stays as it is. `now`
+   *  as above. */
+  | { outcome: 'refused'; why: 'changed' | 'gone'; now?: string }
   | { outcome: 'stale' };
 
 export type NotSent =
@@ -283,6 +316,7 @@ export type NotSent =
   | 'exists' // New: the name is taken
   | 'reserved' // a hoody.* name: Hoody's own, read-only here
   | 'gone' // Replace: the entry is no longer there
+  | 'changed' // Replace: the entry was written since the person saw it
   | 'empty' // the API refuses an empty value
   | 'metadata' // the metadata would pass the API's 256 KB limit
   | 'unwritable' // the entry's kept metadata nests too deeply for this browser to write out (Replace, box off)
@@ -309,7 +343,7 @@ function unsentByStop(e: unknown): boolean {
   return o?.cancelled === true || o?.code === 'CANCELLED' || o?.notSent === true;
 }
 
-/** A create-only PUT's refusal: the entry exists (412, or its code). */
+/** A conditional PUT's refusal (412, or its code): New, the entry exists; Replace, it was written or deleted meanwhile. */
 function isPrecondition(e: unknown): boolean {
   const o = e as { status?: unknown; code?: unknown } | null | undefined;
   return o?.status === 412 || o?.code === 'PRECONDITION_FAILED';
@@ -385,6 +419,9 @@ export interface PutRequest {
   readonly password: string;
   /** The person's metadata from the form: an object, null for none; absent keeps the entry's current metadata. */
   readonly metadata?: Readonly<Record<string, unknown>> | null;
+  /** Replace: the version (updated_at) of the entry the person saw. Another one now: nothing is sent ('changed'). '':
+   *  the page's list had no such entry, so any version is a newer one. Absent: not compared. */
+  readonly seen?: string;
   /** The epoch the form was opened under (currentEpoch()). */
   readonly epoch: number;
   /** An import's liveness, carried down to the moment the PUT leaves (PutVars.still). */
@@ -394,11 +431,27 @@ export interface PutRequest {
   readonly refresh?: false;
 }
 
+/** The entry's ETag and version now, for a conditional Replace. The API makes the tag of the value too, so only a read of the
+ *  entry has it: the value is dropped at the response boundary and never kept. */
+async function entryTag(p: Partition, key: string, ctx: Ctx): Promise<{ etag: string; version: string } | 'gone' | 'unread' | { problem: Problem; error: unknown }> {
+  let etag: string | null = null;
+  let version = '';
+  try {
+    await api(routes.read, { params: { key }, query: partitionQuery(p), ctx, scrub: (r: unknown) => { version = versionOf(r); dropValue(r); }, onEtag: (tag: string | null) => { etag = tag; } });
+  } catch (e) {
+    const problem = problemOf(e as HubError);
+    return problem.kind === 'gone' ? 'gone' : problem.kind === 'rate' ? { problem, error: e } : 'unread';
+  }
+  return etag === null ? 'unread' : { etag, version };
+}
+
 /**
  * New or Replace, sent once. Checks, in order: the partition is not held; a fresh list of the partition (the
  * duplicate check and the metadata to keep; unread → nothing sent); New refuses a taken or hoody.* name,
- * Replace an entry that is gone; then the value is encrypted when a password is given; the epoch is checked
- * again; then one run. The value and the password live only in this call.
+ * Replace an entry that is gone or was written since the person saw it; then the value is encrypted when a password is
+ * given; Replace reads the entry's ETag; the epoch is checked again; then one run, conditional either way (New creates
+ * only, Replace carries If-Match). The list is read directly, never through the query cache: a cached read waits for the
+ * connection there, and the save would go out by itself once it is back. The value and the password live only in this call.
  */
 export async function savePut(req: PutRequest): Promise<Change> {
   if (!req.value) return { outcome: 'not_sent', why: 'empty' };
@@ -406,12 +459,19 @@ export async function savePut(req: PutRequest): Promise<Change> {
   if (partitionHeld(req.partition)) return { outcome: 'held' };
   const ctx = capture();
   const moved = () => req.epoch !== epoch || !alive(ctx);
-  const rows = await freshList(req.partition);
-  if (moved()) return { outcome: 'not_sent', why: 'moved' };
-  if (!rows) return { outcome: 'not_sent', why: 'unread' };
-  const existing = rows.find((r) => r.key === req.key);
+  const list = await readListFresh(req.partition);
+  if (moved() || list.kind === 'stale') return { outcome: 'not_sent', why: 'moved' };
+  if (list.kind !== 'rows') return { outcome: 'not_sent', why: 'unread' };
+  const existing = list.rows.find((r) => r.key === req.key);
   if (req.mode === 'new' && existing) return { outcome: 'not_sent', why: 'exists' };
   if (req.mode === 'replace' && !existing) return { outcome: 'not_sent', why: 'gone' };
+  // Written since the person saw it: nothing goes out, the page's list shows the newer entry, and `now` is what the next
+  // press replaces knowingly.
+  const changed = async (now?: string): Promise<Change> => {
+    if (req.refresh !== false) await refreshAfterChange();
+    return { outcome: 'not_sent', why: 'changed', ...(now !== undefined ? { now } : {}) };
+  };
+  if (existing && req.seen !== undefined && existing.updated_at !== req.seen) return changed(existing.updated_at);
   let stored: string;
   try {
     stored = req.password ? await encrypt(req.value, req.password) : req.value;
@@ -423,9 +483,19 @@ export async function savePut(req: PutRequest): Promise<Change> {
   const w = metadataWrite(existing?.metadata ?? null, write_id, stored, req.metadata);
   if (!w.ok) return { outcome: 'not_sent', why: w.why === 'size' ? 'metadata' : req.metadata === undefined ? 'unwritable' : 'unwritableOwn' };
   const { metadata } = w;
+  // Replace: between the list and the PUT the entry may still change (its metadata too, which this write carries over).
+  let etag: string | undefined;
+  if (existing) {
+    const tag = await entryTag(req.partition, req.key, ctx);
+    if (moved()) return { outcome: 'not_sent', why: 'moved' };
+    if (typeof tag === 'string') return { outcome: 'not_sent', why: tag };
+    if ('problem' in tag) return { outcome: 'failed', problem: tag.problem, error: tag.error, unsent: true };
+    if (tag.version !== existing.updated_at) return changed(tag.version);
+    etag = tag.etag;
+  }
   // The PUT leaves only while the epoch and the caller's liveness hold (checked again by the transport at the send).
   const still = (): boolean => !moved() && (req.still ? req.still() : true);
-  const r = await putM.run({ partition: req.partition, key: req.key, value: stored, metadata, write_id, ...(req.mode === 'new' ? { create: true as const } : {}), still });
+  const r = await putM.run({ partition: req.partition, key: req.key, value: stored, metadata, write_id, ...(req.mode === 'new' ? { create: true as const } : {}), ...(etag !== undefined ? { etag } : {}), still });
   // Refused at the send because it stopped meanwhile: nothing went out (a send that did leave keeps its own outcome).
   if (r.outcome !== 'done' && r.outcome !== 'pending' && !still() && unsentByStop(r.error)) return { outcome: 'not_sent', why: 'moved' };
   const c = changeOf(r);
@@ -433,6 +503,14 @@ export async function savePut(req: PutRequest): Promise<Change> {
   if (req.mode === 'new' && c.outcome === 'failed' && isPrecondition(c.error)) {
     if (req.refresh !== false) await refreshAfterChange();
     return { outcome: 'not_sent', why: 'exists' };
+  }
+  // A Replace refused because the entry was written or deleted after its ETag was read: it was sent, and nothing was written.
+  if (req.mode === 'replace' && c.outcome === 'failed' && isPrecondition(c.error)) {
+    const again = await readListFresh(req.partition);
+    const row = again.kind === 'rows' ? again.rows.find((r) => r.key === req.key) : undefined;
+    if (again.kind === 'rows' && !row) return { outcome: 'refused', why: 'gone' };
+    if (req.refresh !== false) await refreshAfterChange();
+    return { outcome: 'refused', why: 'changed', ...(row ? { now: row.updated_at } : {}) };
   }
   if (c.outcome === 'done' && req.refresh !== false) await refreshAfterChange();
   return c.outcome === 'done' ? { outcome: 'done', writeId: write_id } : c;
@@ -443,6 +521,8 @@ export async function savePut(req: PutRequest): Promise<Change> {
 export interface ImportStep {
   readonly key: string;
   readonly mode: 'new' | 'replace';
+  /** Overwrite: the entry's version when the preview showed it (PutRequest.seen). */
+  readonly seen?: string;
 }
 
 /**
@@ -508,11 +588,12 @@ async function sendSteps(p: Partition, steps: readonly ImportStep[], epochAtStar
   while (i < steps.length) {
     if (h.stopped() || epochAtStart !== epoch) return stopRest(i);
     const s = steps[i]!;
-    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, still: () => !h.stopped() && epochAtStart === epoch, refresh: false });
+    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, ...(s.seen !== undefined ? { seen: s.seen } : {}), still: () => !h.stopped() && epochAtStart === epoch, refresh: false });
     // The ends after which savePut alone would have refreshed: a save, and a name found taken.
     if (c.outcome === 'done' || (c.outcome === 'not_sent' && c.why === 'exists')) changed();
     if (c.outcome === 'failed' && c.problem.kind === 'rate') {
-      refused429 = i;
+      // (a 429 on the read before the PUT: no PUT of this row went out by it)
+      if (!c.unsent) refused429 = i;
       const until = Date.now() + c.problem.retryAfter * 1000;
       h.onWait(i, until);
       while (Date.now() < until && !h.stopped() && epochAtStart === epoch) await new Promise((r) => setTimeout(r, tick));

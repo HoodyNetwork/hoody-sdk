@@ -1,0 +1,11 @@
+/* Exactly the frame's place, however small (a phone, a Board tile): what does not fit scrolls inside it. */
+.door {
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 200px;
+  overflow: auto;
+  background: var(--hx-card);
+}

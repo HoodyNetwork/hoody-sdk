@@ -53,7 +53,8 @@ export type StartPhase =
   | { k: 'starting' }
   /** `from`: the kind of page that made the start (StartOpts.from); absent for an unproven create taken up from the journal. */
   | { k: 'opened'; ref: ConvRef; from?: string }
-  | { k: 'notSent'; why: string }
+  /** `pick`: `why` asks for the start's computer to be picked in the top bar (ComposerNote.pick). */
+  | { k: 'notSent'; why: string; pick?: true }
   | { k: 'unknown'; taken?: true };
 /** Whether a start may leave now: the activation prerequisites (journal, recovery, leases), or the one that is missing, in words. */
 export type StartDoor = { ok: true } | { ok: false; why: string };
@@ -125,6 +126,8 @@ export function provideActiveConversations(p: ActiveConversationProvider | null)
 }
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const current = () => provider;
+/** The provider now, for a caller that is no component (the theme designer's session). */
+export const activeConversations = current;
 
 /** The active source of `ref` while the component is mounted, or null (no provider, no account, or the computer is not named).
  *  It opens again when the reference, the shown computer, the account or the provider changes, releasing the old hold. */

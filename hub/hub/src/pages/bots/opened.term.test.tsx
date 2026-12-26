@@ -23,7 +23,7 @@ async function doorMenu(row: 'first' | 'last'): Promise<string[]> {
   s = await renderPage({ page: 'bots', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link`, cols: 140, rows: 70, openExternal: (u) => { opened.push(u); } });
   await s.settle();
   // Each Addresses row is [Copy] then its row menu, in order Chat page, OpenAI, Anthropic, MCP, Skill file: the last
-  // five "Row actions" buttons are the address rows'.
+  // five "Row actions" buttons are the address rows'. What waits is one line above the tab, with no Copy.
   expect(all('button', 'Copy').length).toBe(5);
   const menus = all('button', 'Row actions');
   act(menus[row === 'first' ? menus.length - 5 : menus.length - 1]!, 'press');

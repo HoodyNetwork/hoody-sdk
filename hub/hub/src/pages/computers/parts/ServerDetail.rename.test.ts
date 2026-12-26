@@ -3,7 +3,7 @@ import { oneFacts } from './ServerDetail.logic';
 import { provesRename, renamed, renameInput } from './ServerDetail.rename';
 
 const id = '0112233445566778899aabbc';
-const name = 'paid-2e0a34ab83ef451127a91b0c';
+const name = 'paid-aabbccddeeff001122334455';
 const version = '102030405060708090a0b0c0';
 const next = '102030405060708090a0b0c1';
 const send = { serverId: id, rentalId: id, technical: name, free: false, realm: 'all', version, desired: 'Denver Lab' };

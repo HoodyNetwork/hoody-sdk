@@ -1,7 +1,7 @@
 // The toast store: the one queue and every rule about what a toast is, shared by the web Toaster
 // (Toast.tsx) and the terminal ToastHost (Toast.term.tsx). The copy and tone rules are written at the top of Toast.tsx.
 // Nothing here draws or touches a document.
-import { outcomeOf, type ErrorInfo } from '@core';
+import { onAuthPurge, outcomeOf, type ErrorInfo } from '@core';
 import type { DialogFaq } from '../overlays/Dialog';
 import type { IconName } from '../icons';
 import { OUTCOME_ICON } from '../outcome';
@@ -48,7 +48,19 @@ export const TOAST_TIMEOUT_MS = 4000;
 
 let queue: ToastQueue<ToastContentData> | null = null;
 /** The app's one toast queue, made on first use (loading this module does nothing: kitpure). */
-export const toastQueue = (): ToastQueue<ToastContentData> => (queue ??= createToastQueue<ToastContentData>({ maxVisibleToasts: TOAST_MAX_VISIBLE }));
+export const toastQueue = (): ToastQueue<ToastContentData> => {
+  if (queue) return queue;
+  const q = (queue = createToastQueue<ToastContentData>({ maxVisibleToasts: TOAST_MAX_VISIBLE }));
+  // A sign-out closes every toast, those that stay until closed too: they name one account's things, and the terminal
+  // opens the Hub for the next account in the same process. Those waiting come up as the shown ones close.
+  onAuthPurge(() => {
+    for (let last = ''; q.visibleToasts[0] && q.visibleToasts[0].key !== last;) {
+      last = q.visibleToasts[0].key;
+      q.close(last);
+    }
+  });
+  return q;
+};
 
 // `unknown` is the pending outcome: the same clock as every other pending surface (OUTCOME_ICON).
 export const TOAST_ICON: Readonly<Record<ToastTone, IconName>> = { ok: 'check', info: 'info', warn: 'warn', error: 'error', unknown: OUTCOME_ICON.pending };

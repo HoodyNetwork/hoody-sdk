@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Computers  Esc
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
+ ───────────────━━━━━━━━━──────────────────────────────────────────────────────
+ ✗ Internet access      Blocked                                               █
+   Traffic leaves from  atlas's own address                                   █
+   Firewall             4 of 500 █░░░░░░░░░                                   █
+                                                                              █
+ ── Internet access ⓘ ────────────────────────────────────────────────────────█
+ ! atlas's network setting blocks all outgoing traffic, whatever [Check again]█
+   the firewall rules say. To turn it off, run this on another                ▀
+   computer: hoody -c atlas network stop
+     ✗ Blocked
+
+ ── Where your traffic comes out ─────────────────────── [Use another exit…] ─
+ Sites see the exit, not you. A change applies to everyone who uses
+ atlas's proxy.
+                                  Exit
+                                    atlas's
+   Your app  →  atlas's proxy  →    own      (now)  →  The internet
+                                    address            websites and services
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

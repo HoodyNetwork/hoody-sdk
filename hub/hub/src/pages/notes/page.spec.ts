@@ -2,6 +2,7 @@
 // The five tagged tests are the functional e2e every list page keeps (@search @filter @sort @reload @no-match).
 import { type Page, expect, test } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, noSideScroll } from '@app/e2e';
+import tip from '@kit/overlays/InfoTip.strings.en.json';
 import kit from '@kit/strings.en.json';
 import strings from './strings.en.json';
 
@@ -103,7 +104,7 @@ test('each computer says what its Notes answered', async ({ page }) => {
   await expect(page.getByText(strings['state.empty'])).toBeVisible();
 });
 
-test('a computer\'s header is one line: its name and count, and Open Notes (one New note in the page header)', async ({ page }) => {
+test('a computer\'s header is one line: its name and count, and Open Notes at the row\'s end (one New note in the page header)', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/notes');
@@ -118,9 +119,17 @@ test('a computer\'s header is one line: its name and count, and Open Notes (one 
     // Name and Open Notes share the line: Open Notes' middle sits within the name button's height.
     expect(open.y + open.height / 2).toBeGreaterThan(name.y);
     expect(open.y + open.height / 2).toBeLessThan(name.y + name.height);
-    // Open Notes follows the name, one gap (--sp-3) after it.
+    // Open Notes ends the row, at the inner end of the header's cell, so every computer's actions end on one line down
+    // the table (atlas and borealis here), and never lies over the name.
     expect(open.x).toBeGreaterThan(name.x + name.width);
-    expect(open.x - (name.x + name.width)).toBeLessThan(16);
+    const inner = await header.locator('td').first().evaluate((td) => { // reason: a group header is one cell across the table
+      const st = getComputedStyle(td);
+      return td.getBoundingClientRect().right - Number.parseFloat(st.paddingRight) - Number.parseFloat(st.borderRightWidth);
+    });
+    expect(Math.abs(open.x + open.width - inner)).toBeLessThanOrEqual(1);
+    const next = table(page).locator('tbody tr').filter({ has: page.getByRole('button', { name: /^borealis \d/i }) });
+    const nextOpen = await box(next.getByRole('button', { name: new RegExp(`^${strings['action.openNotes']}`) }));
+    expect(Math.abs(nextOpen.x + nextOpen.width - (open.x + open.width))).toBeLessThanOrEqual(0.5);
     await noSideScroll(page);
   }
 });
@@ -133,8 +142,9 @@ test('a computer\'s header with a state sentence: its actions keep the name\'s l
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/notes');
     await expect(dataRows(page).first()).toBeVisible(); // the first row stands for "the rows loaded"
-    for (const [name, actions] of [['harbor', [strings['action.openNotes']]], ['granite', [strings['action.openNotes']]], ['cedar', [strings['action.computers']]]] as const) {
-      const header = table(page).locator('tbody tr').filter({ has: page.getByRole('button', { name: new RegExp(`^${name} \\d`, 'i') }) });
+    for (const [name, actions] of [['harbor', [strings['action.openNotes']]], ['granite', [strings['action.openNotes']]], ['cedar', [strings['action.openComputers']]]] as const) {
+      // A computer whose Notes gave no list (granite, cedar) shows no count after its name.
+      const header = table(page).locator('tbody tr').filter({ has: page.getByRole('button', { name: new RegExp(`^${name}( \\d+)?$`, 'i') }) });
       await header.scrollIntoViewIfNeeded();
       const row = (await header.boundingBox())!;
       const nameBox = (await header.getByRole('button', { name: new RegExp(`^${name}`, 'i') }).boundingBox())!;
@@ -283,16 +293,30 @@ test('the computer chosen last time comes back when the URL names none, and the 
   await expect(page.getByText('Staging release notes')).toHaveCount(0);
 });
 
-// Narrow and dark: the table never scrolls the page sideways and the group rows stay readable.
+// Narrow and dark: the table never scrolls the page sideways, the group rows stay readable, and the sentence behind a
+// state's two words opens whole inside the screen.
 for (const [w, h] of [[1024, 768], [768, 1024], [390, 844]] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`fits ${w}px in ${theme} without sideways page scroll`, async ({ page }, info) => {
       await page.setViewportSize({ width: w, height: h });
       await gotoHub(page, '/notes', { theme });
       await expect(dataRows(page).first()).toBeVisible(); // the first row stands for "the rows loaded"
-      await expect(page.getByText(strings['state.older'])).toBeVisible();
+      // The group row says the state in two words; its info button says the whole sentence.
+      await expect(page.getByText(strings['stateShort.older'])).toBeVisible();
       await noSideScroll(page);
       await page.screenshot({ path: info.outputPath(`notes-${w}-${theme}.png`) });
+      const about = tip['info.about'].replace('{{subject}}', 'granite');
+      const more = table(page).getByRole('button', { name: about, exact: true });
+      // A popover closes when the page under it scrolls: bring the button into view first and let that scroll end.
+      await more.scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await more.click();
+      const said = page.getByRole('dialog', { name: about, exact: true });
+      await expect(said).toContainText(strings['state.older']);
+      const at = (await said.boundingBox())!;
+      expect(at.x).toBeGreaterThanOrEqual(0);
+      expect(at.x + at.width).toBeLessThanOrEqual(w);
+      await noSideScroll(page);
     });
   }
 }

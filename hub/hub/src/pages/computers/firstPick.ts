@@ -1,5 +1,5 @@
 // firstPick.ts: a new computer in a realm that had none becomes the current computer once its create is proved
-// Otherwise the person is told it is ready, with Make current.
+// (otherwise Make current is offered), and the person is told that it is being made, then that it is ready.
 //
 // Contract, in plain words:
 //   - markPress(project, name) at the press of Get a computer captures, for that create (its account, project and
@@ -11,12 +11,15 @@
 //     It selects that row (chooseComputer with auto: not the person's choice) only when every condition holds: the
 //     row is listed; the account and realm are the press's; computerChoiceRev is unchanged (no pick by the person
 //     since, even one ending where it started); the person had not chosen All computers; the realm was known empty;
-//     the shown computer is none or already that row (the shell may have picked it first). Then the toast says it is
-//     ready. Otherwise, with the row listed, the toast says it is ready and offers Make current (a person's choice);
-//     when the person has already made it the current computer, the toast says that. A row not listed (or a read
+//     the shown computer is none or already that row (the shell may have picked it first). A row not listed (or a read
 //     that fails) shows nothing: an unknown create selects nothing. A proof with no press mark selects nothing.
+//   - What is said goes by the row's state alone, selected or not. A create is proved long before the computer runs, so
+//     "is ready" is said only of a row the list shows running. While it is being made the toast says that, and "is ready"
+//     follows once it runs (core when-runs.ts, said by the shell on whatever page the person is by then). It offers Make
+//     current unless the computer is the current one already; one that runs at the proof and that the person has made the
+//     current computer since is said to be that. A computer in any other state gets no toast: its card says how it stands.
 //   - A mark is used once (taken by afterProof) and is kept only in memory, per account, project and name.
-import { capture, chooseComputer, computerChoiceRev, computersPage, computersPageOf, noComputerChosen, pickComputer, queryClient, type ComputerRow } from '@core';
+import { capture, chooseComputer, computerChoiceRev, computersPage, computersPageOf, computerStanding, noComputerChosen, pickComputer, queryClient, whenRuns, type ComputerRow } from '@core';
 import { showToast } from '@kit';
 
 export interface PressMark {
@@ -31,7 +34,7 @@ export interface PressMark {
 
 export interface Made { readonly project: string; readonly name: string }
 
-type T = (k: 'said.current' | 'first.ready' | 'menu.makeCurrent', v?: Record<string, string>) => string;
+type T = (k: 'said.current' | 'first.making' | 'first.ready' | 'menu.makeCurrent', v?: Record<string, string>) => string;
 
 const marks = new Map<string, PressMark>();
 const keyOf = (account: string | null, m: Made) => `${account ?? ''}\u0000${m.project}\u0000${m.name}`;
@@ -63,10 +66,11 @@ export function markPress(made: Made): PressMark {
   return m;
 }
 
-/** What afterProof did: chose the row, offered it (ready), or nothing (no listed row). */
+/** What afterProof did with the row: chose it, found it current already, left the choice to the person (ready), or nothing (no
+ *  listed row). */
 export type ProofResult = 'chosen' | 'current' | 'ready' | 'none';
 
-/** The create is proved: select the new computer or say it is ready (see the contract). */
+/** The create is proved: select the new computer, and say how it stands (see the contract). */
 export async function afterProof(made: Made, t: T): Promise<ProofResult> {
   const at = capture();
   const key = keyOf(at.account, made);
@@ -81,26 +85,30 @@ export async function afterProof(made: Made, t: T): Promise<ProofResult> {
   const row = (fresh.data.rows as readonly unknown[]).find((r) => usable(r) && r.name === made.name && r.project_id === made.project && inRealm(r, now.realm)) as (ComputerRow & { name: string }) | undefined;
   if (!row) return 'none';
   const shown = now.target?.container.id;
-  const name = row.name;
   const ok = !!mark && mark.account === now.account && mark.realm === now.realm && mark.rev === computerChoiceRev() && !mark.none && mark.empty && (!shown || shown === row.id);
-  if (ok) {
-    chooseComputer(row, { auto: true });
-    // The first computer: the person waits for "ready" and has not met the words "current computer" yet.
-    showToast({ title: t('first.ready', { name }), tone: 'ok' });
-    return 'chosen';
+  if (ok) chooseComputer(row, { auto: true });
+  const result = ok ? 'chosen' : shown === row.id ? 'current' : 'ready';
+  const standing = computerStanding(row);
+  if (standing === 'starting') {
+    showToast({ title: t('first.making', { name: row.name }), tone: 'info' });
+    whenRuns<ComputerRow & { name?: unknown }>(now.account, row.id, (r) => sayReady({ ...r, name: typeof r.name === 'string' && r.name ? r.name : row.name }, t));
+  } else if (standing === 'running') {
+    if (result === 'current') showToast({ title: t('said.current', { name: row.name }), tone: 'ok' });
+    else sayReady(row, t);
   }
-  if (shown === row.id) {
-    showToast({ title: t('said.current', { name }), tone: 'ok' });
-    return 'current';
-  }
-  // Make current is the person's choice, but only in the account and realm the toast was shown for: pressed after a
-  // switch it does nothing (the row belongs to the earlier context).
-  const shownFor = { account: now.account, realm: now.realm };
-  showToast({ title: t('first.ready', { name }), tone: 'ok', action: { label: t('menu.makeCurrent'), onAction: () => {
+  return result;
+}
+
+/** "Is ready", for a computer the list shows running, with Make current unless it is the current one already. Make current is
+ *  the person's choice, but only in the account and realm the toast was shown for: pressed after a switch it does nothing
+ *  (the row belongs to the earlier context). */
+function sayReady(row: ComputerRow & { name: string }, t: T): void {
+  const shownFor = capture();
+  if (shownFor.target?.container.id === row.id) { showToast({ title: t('first.ready', { name: row.name }), tone: 'ok' }); return; }
+  showToast({ title: t('first.ready', { name: row.name }), tone: 'ok', action: { label: t('menu.makeCurrent'), onAction: () => {
     const c = capture();
     if (c.account === shownFor.account && c.realm === shownFor.realm) chooseComputer(row);
   } } });
-  return 'ready';
 }
 
 /** Marks dropped (tests). */

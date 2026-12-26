@@ -4,6 +4,7 @@
 // shows the change frees it: the details at the next revision with this save's reference, the purchase naming its
 // invoice, the replaced invoice void with a successor that names it and the revision asked for. Nothing else frees it.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { findDialog, findTable } from '@app/testing.either';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DOC_IDS, docRules, docsSent, resetDocsFixture } from './documents/fixtures';
@@ -25,10 +26,10 @@ async function saveCity(city: string) {
   await userEvent.click(within(d).getByRole('button', { name: s['doc.edit.save'] }));
 }
 async function createFor(label: string) {
-  const g = await screen.findByRole('grid', { name: s['doc.buy.title'] }, T).catch(() => screen.findByRole('table', { name: s['doc.buy.title'] }, T));
+  const g = await findTable({ name: s['doc.buy.title'] }, T);
   const row = (await within(g).findAllByText(label, undefined, T))[0]!.closest('[role="row"], tr') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: s['doc.gen.action'] }));
-  const q = await screen.findByRole('alertdialog', { name: s['doc.gen.title'] }, T).catch(() => screen.findByRole('dialog', { name: s['doc.gen.title'] }, T));
+  const q = await findDialog({ name: s['doc.gen.title'] }, T);
   await userEvent.click(within(q).getByRole('button', { name: s['doc.gen.confirm'] }));
   return g;
 }
@@ -115,7 +116,7 @@ describe('Documents: recovery', { timeout: 120_000 }, () => {
     await renderPage(page, { path: `${PATH}&docsel=${DOC_IDS.noBuyer}`, rules: docRules({ reissue: 'lostApplied' }) });
     const d = await screen.findByRole('dialog', { name: /^Invoice / }, T);
     await userEvent.click(await within(d).findByRole('button', { name: s['doc.reissue.action'] }, T));
-    const q = await screen.findByRole('alertdialog', { name: /^Replace / }, T).catch(() => screen.findByRole('dialog', { name: /^Replace / }, T));
+    const q = await findDialog({ name: /^Replace / }, T);
     await userEvent.click(within(q).getByRole('button', { name: s['doc.reissue.confirm'] }));
     await waitFor(() => expect(sent('reissue')).toHaveLength(1), T);
     // Held until the original reads void with a successor and that successor is read naming it. The band is in the
@@ -131,7 +132,7 @@ describe('Documents: recovery', { timeout: 120_000 }, () => {
     await renderPage(page, { path: `${PATH}&docsel=${DOC_IDS.noBuyer}`, rules: docRules({ reissue: 'pending' }) });
     const d = await screen.findByRole('dialog', { name: /^Invoice / }, T);
     await userEvent.click(await within(d).findByRole('button', { name: s['doc.reissue.action'] }, T));
-    const q = await screen.findByRole('alertdialog', { name: /^Replace / }, T).catch(() => screen.findByRole('dialog', { name: /^Replace / }, T));
+    const q = await findDialog({ name: /^Replace / }, T);
     await userEvent.click(within(q).getByRole('button', { name: s['doc.reissue.confirm'] }));
     // Said in the drawer and on the view behind it.
     await within(d).findByText(s['doc.held.reissue'], undefined, T);

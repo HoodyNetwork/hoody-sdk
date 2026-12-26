@@ -5,7 +5,7 @@
 // demand, and Launch an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
 // Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
 import {
-  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, LinkedComputerPage, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
+  AgentHint, artPrograms, Button, ComputerLink, ComputerRequired, DataTable, Drawing, EmptyState, Link, LinkedComputerPage, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
   followPageLink, useDataView, useGo, useLinkedComputer, usePageArrangement, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
 } from '@kit';
 import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
@@ -723,13 +723,14 @@ function Programs() {
         views={tabViews('running')}
         viewsBelongToList
         detail={null}
-        // Any other failed read: the list pane's read-failure state. Old version: retrying cannot help, so the Guide's update
-        // steps are the notice's one action. A refusal by the computer's own access rule keeps the kit's words (its access
+        // Any other failed read: the list pane's read-failure state. Old version: retrying cannot help, so the restart that brings
+        // the new one stands behind the words, with the Guide's update steps beside it. A refusal by the computer's own access rule keeps the kit's words (its access
         // settings); one the account gets (no right to this computer) says whom to ask.
         state={unreachable ? undefined : {
           kind: 'readFailed',
           failures: [kind === 'old' ? {
             id: handle, context: t('st.title.old'), error: overview.error, reason: 'update' as const,
+            restart: { onReady: overview.refetch },
             action: guideLink ? { label: t('st.oldGuide'), onPress: openGuide, autoFocus: STATE_FIRST_FOCUS } : undefined,
           } : {
             id: handle, context: kind === 'private' ? t('st.title.private') : t('st.failed', { name }),
@@ -784,6 +785,7 @@ function Programs() {
   const empty = (
     <EmptyState
       icon="programs"
+      picture={<Drawing art={artPrograms} />}
       title={t('empty.none.title')}
       body={t('empty.none.body', { name })}
       size="sm"
@@ -933,7 +935,7 @@ function Programs() {
             }}
           />
         ) : m ? (
-          <EmptyState icon="warn" title={t('detail.notFound')} size="sm" />
+          <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" />
         ) : null
       }
     />

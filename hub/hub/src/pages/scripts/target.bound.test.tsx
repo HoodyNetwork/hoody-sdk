@@ -158,6 +158,35 @@ describe('the build API (useBuildApi): attempts on the bound computer', () => {
     expect(readScriptAsks()).toEqual([]);
   });
 
+  it('a build the draft was moved away from is read and stopped where it runs, whatever is shown; its reads say that it still goes', async () => {
+    show(TARGET);
+    const view = renderHook(() => useBuildApi());
+    expect((await view.result.current.start(BOUND, 'abcdefghij', 1, 'count signups')).code).toBe('TURN_RUNNING');
+    show(B_COMP);
+    view.rerender();
+    calls.length = 0;
+    const running = vi.fn();
+    expect(await view.result.current.check(BOUND, 'abcdefghij', 1, { away: true, running })).toMatchObject({ outcome: 'pending', code: 'TURN_RUNNING' });
+    expect(running).toHaveBeenCalled();
+    expect(await view.result.current.cancel(BOUND, 'abcdefghij', 1, { away: true })).toBe(true);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.every(toA)).toBe(true);
+    // Read only: no session, no turn.
+    expect(calls.filter((c) => c.method === 'POST').every((c) => /\/cancel$/.test(agentPath(c)))).toBe(true);
+  });
+
+  it('a build left before its prompt went out is not sent by such a read', async () => {
+    show(TARGET);
+    const view = renderHook(() => useBuildApi());
+    onCreate = () => { show(B_COMP); view.rerender(); return { status: 503, body: { code: 'unavailable', message: 'x' } }; };
+    expect(await view.result.current.start(BOUND, 'abcdefghij', 1, 'count signups')).toMatchObject({ outcome: 'pending' });
+    onCreate = null;
+    calls.length = 0;
+    expect(await view.result.current.check(BOUND, 'abcdefghij', 1, { away: true })).toMatchObject({ outcome: 'pending', code: 'NOT_SHOWN' });
+    await flush();
+    expect(calls).toHaveLength(0);
+  });
+
   it('shown: attempt 1 is created on the bound computer at its own place; attempt 2 is a new ask, never a continuation of 1', async () => {
     show(TARGET);
     const { result } = renderHook(() => useBuildApi());

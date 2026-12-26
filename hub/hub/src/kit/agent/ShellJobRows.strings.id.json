@@ -15,8 +15,8 @@
   "sj.stillRunning": "Masih berjalan karena gagal dihentikan",
   "sj.unsafe": "Tidak dihentikan karena agen tidak dapat menangani tugas ini dengan aman",
   "sj.notSent": "Tak dikirim, tak ada yang dihentikan",
-  "sj.gone": "Tugas ini sudah tidak ada",
-  "sj.unknown": "Tindakan ini mungkin berhasil.",
+  "sj.gone": "Job ini sudah tidak ada",
+  "sj.unknown": "Tindakan ini mungkin sudah berhasil.",
   "sj.checking": "Memeriksa...",
   "sj.checkAgain": "Periksa lagi",
   "sj.checkHint": "Memeriksa hasil tanpa pernah mengirim ulang."

@@ -62,6 +62,14 @@ const RELOAD_LEFT = new Set([
 const NOT_DRAWN = new Set([
   // SessionView.tsx draws the earlier browser copy. SessionView.term.tsx never draws it.
   'kit/agent/SessionView.strings.en.json sv.older',
+  // Guide's Look: the note is the web's only (parts/Sections.tsx LookSection); a terminal says what it follows (look.body)
+  'pages/guide/strings.en.json look.saved',
+  // "Show my screen" (kit/show): a row of the web message box's add menu, and only kit/agent/Composer.tsx reads it. A
+  // terminal draws Composer.term.tsx, which has no such row: it attaches a picture by its path
+  'kit/show/Show.strings.en.json said.system',
+  'kit/show/Show.strings.en.json said.system.mac',
+  'kit/show/Show.strings.en.json said.failed',
+  'kit/show/Show.strings.en.json paste.body',
   // the "add a browser alert" hints (shell/notify/NotifyHint.tsx): shown only where browser alerts can be set up; a
   // host that is not a page reads as a browser without alerts (core/alerts.ts readEnv), so no hint is ever wanted
   'shell/strings.en.json hint.bot',
@@ -145,6 +153,9 @@ const NOT_DRAWN = new Set([
   'pages/referrals/strings.en.json share.browser',
   // the web's browser-alerts card (parts/BrowserCard.tsx `h.why.*`); a terminal draws BrowserCard.term.tsx
   'pages/notifications/strings.en.json h.why.ios_tab',
+  // the form for a computer's user name and password (shell/ComputerLogin.tsx): only the web shell mounts it
+  // (shell/AppShell.tsx); a terminal says that the computer asks for them and has no form for it
+  'shell/ComputerLogin.strings.en.json form.rememberHelp',
 ]);
 // Drawn in a terminal, and rightly about a browser: each says in its own words that it describes the Hub on the web.
 // (A test below checks that each still says "on the web" or "web Hub".)
@@ -158,8 +169,6 @@ const TRUE_HERE = new Set([
   'pages/guide/strings.en.json recipe.1.body',
   // the browser of the person who opens a referral link remembers it; that is never this Hub
   'pages/referrals/strings.en.json link.intro',
-  // a phone's browser: "A browser tab cannot show alerts on iPhone or iPad" is about that phone, wherever it is read
-  'pages/notifications/strings.en.json faq.iphone.a',
   // the terminal's own line for why it has no alerts: they need the Hub open in a browser tab, which is the reason
   'pages/notifications/parts/BrowserCard.term.strings.en.json term.alerts.reason',
 ]);
@@ -283,25 +292,26 @@ test('the passcode answers say the lock is the web Hub\'s', () => {
   const name = 'pages/account/strings.en.json';
   const web = JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>;
   const term = TERM_WORDS[name]!;
-  const protects = web['faq.lockProtects.a']!;
-  expect(protects.startsWith('Once locked, ')).toBe(true);
-  expect(term['faq.lockProtects.a']).toBe('The passcode lock is part of the Hub on the web; the Hub in a terminal has none. On the web, once locked, '
-    + protects.slice('Once locked, '.length).replace("this browser's storage", 'what the web Hub stores on the device'));
-  expect(term['faq.lockScope.q']).toBe('Where does the passcode apply, and what removes it?');
-  expect(term['faq.lockScope.a']!.startsWith('The lock belongs to the Hub on the web, in the one place you set it; the Hub in a terminal has none. ')).toBe(true);
-  // every clause of the web answer is still answered: tabs, sign-out, removal, signing in again, site data, notices
-  for (const part of ['ach tab and window locks on its own', 'Signing out keeps the passcode', 'use Remove passcode', 'the Hub still asks for it', 'removes the lock and signs you out', 'Notices already shown']) {
-    expect({ part, web: web['faq.lockScope.a']!.includes(part), term: term['faq.lockScope.a']!.includes(part) }).toEqual({ part, web: true, term: true });
+  expect(term['faq.lockProtects.a']!.startsWith('The web Hub: ')).toBe(true);
+  expect(term['faq.lockProtects.a']).toContain('The Hub in a terminal has no lock.');
+  expect(term['faq.lockScope.a']!.startsWith('Only in the web Hub, in the one place you set it; the Hub in a terminal has none.')).toBe(true);
+  // what the web answers say about the lock is still said: its limit, signing out, removal
+  for (const [key, part] of [
+    ['faq.lockProtects.a', 'only the lock screen'],
+    ['faq.lockProtects.a', "doesn't encrypt your sign-in: someone who can read"],
+    ['faq.lockScope.a', 'Signing out keeps it. To remove it, choose Remove in the menu beside Lock now'],
+    ['faq.lockScope.a', '10 wrong passcodes also sign you out and clear other saved Hub data'],
+  ] as const) {
+    expect({ part, web: web[key]!.includes(part), term: term[key]!.includes(part) }).toEqual({ part, web: true, term: true });
   }
 });
 
-// Get notified: a terminal has no background tab, so the answer about timing ends where the web's first clause ends.
+// Get notified: a terminal has no background tab, so the one answer about timing, drawn on both, names none.
 test('the timing answer names no background tab', () => {
   const name = 'pages/notifications/strings.en.json';
   const web = JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>;
-  const tail = ', and a tab in the background pauses those checks until you come back to it.';
-  expect(web['faq.timing.a']!.endsWith(tail)).toBe(true);
-  expect(TERM_WORDS[name]?.['faq.timing.a']).toBe(web['faq.timing.a']!.slice(0, -tail.length) + '.');
+  expect(web['faq.timing.a']).not.toMatch(/\btab\b/);
+  expect(TERM_WORDS[name]?.['faq.timing.a']).toBeUndefined();
 });
 
 // The rest of the pages. Each terminal sentence is the sentence the terminal drew before with one part replaced: what
@@ -318,7 +328,6 @@ test('files, realms, logs, home, notes, computers and programs: one part of each
     ['pages/realms/strings.en.json', 'noSecure', "This browser can't make a safe id for the realm. Use an up-to-date browser.", "The Hub can't make a safe id for the realm on this device."],
     ['pages/realms/strings.en.json', 'items.elsewhereLabel', "Held in another tab", "Held on another page"],
     ['pages/realms/strings.en.json', 'items.heldElsewhereHelp', "Another tab's Computers page holds", "A Computers page, in this Hub or another, holds"],
-    ['pages/realms/strings.en.json', 'faq.switchRemove.a', "after a reload", "after the Hub starts again"],
     ['pages/logs/strings.en.json', 'v.notKept', "This browser would not keep", "The Hub could not keep"],
     ['pages/logs/strings.en.json', 'v.clearFail', "This browser would not remove", "The Hub could not remove"],
     ['pages/logs/strings.en.json', 'v.clearAskBody', "They are saved in this browser only.", "They are saved in this Hub only."],
@@ -336,31 +345,25 @@ test('files, realms, logs, home, notes, computers and programs: one part of each
     const web = (JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>)[key]!;
     const term = TERM_WORDS[name]?.[key];
     expect({ name, key, has: term !== undefined && term.includes(to) && !term.includes(from) }).toEqual({ name, key, has: true });
-    // realms faq.switchRemove.a already had a terminal wording (no "tap the realm square"); every other one is the web's
-    if (key !== 'faq.switchRemove.a') expect({ name, key, term }).toEqual({ name, key, term: web.replace(from, to) });
+    expect({ name, key, term }).toEqual({ name, key, term: web.replace(from, to) });
   }
 });
 
 // Get notified's answer to "What are browser alerts?" is drawn in a terminal (the page's FAQ). The web's answer says
-// "they stay in this browser: turning them on here ..."; in a terminal there is no "here" to turn them on. The
-// terminal's answer says first that the alerts are the web Hub's and that a terminal shows none, then keeps what the
-// web's answer says about them.
+// "in this browser only"; in a terminal there is none. The terminal's answer says that the alerts are the web Hub's
+// and that a terminal shows none, and keeps what the web's answer says about them.
 test('the browser-alert answer says the alerts are the web Hub\'s and names no "here"', () => {
   const name = 'pages/notifications/strings.en.json';
   const web = (JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>)['faq.browser.a']!;
   const term = TERM_WORDS[name]!['faq.browser.a']!;
-  expect(web).toContain('turning them on here');
-  expect(term.startsWith('These alerts are part of the Hub on the web; the Hub in a terminal shows none.')).toBe(true);
+  expect(web).toContain('in this browser only');
+  expect(term).toContain('from the web Hub');
+  expect(term).toContain('The Hub in a terminal shows none.');
   expect(/\bhere\b|\bthis (tab|page|device)\b/i.test(term)).toBe(false);
   expect(PLACE.test(term)).toBe(false);
   // what the web's answer says of an alert is still said
-  for (const kept of ['a pop-up about a new notice', "An alert shows a short title and a fixed line to open the Hub, never the notice's message.", 'Alerts are optional',
-    'asked for permission when you turn them on', 'Other Hub activity, such as a Bot waiting for you, can use the same alerts.']) {
-    expect({ kept, has: term.includes(kept) }).toEqual({ kept, has: true });
-  }
-  for (const said of ["An alert shows a short title and a fixed line to open the Hub, never the notice's message.", 'Alerts are optional',
-    'Other Hub activity, such as a Bot waiting for you, can use the same alerts.']) {
-    expect({ said, web: web.includes(said) }).toEqual({ said, web: true });
+  for (const said of ['Pop-ups about new notices', 'They come while the Hub is the open tab in its window and you are working elsewhere',"They never show the notice's message."]) {
+    expect({ said, web: web.includes(said), term: term.includes(said) }).toEqual({ said, web: true, term: true });
   }
 });
 
@@ -441,13 +444,13 @@ test('"page and tab" is this Hub\'s pages, and a reload with no Reload button is
 });
 
 // A zip backup's download never lands in a browser when it is started from a terminal: it runs outside the Hub (the
-// page's own line, snapshots zip.lede, says so). The Computers FAQ still said "straight from the computer to your
-// browser", and the sweep did not look for a download's destination.
-test('a download goes to no browser: the zip backup answer says where it runs', () => {
+// page's own line, snapshots zip.lede, says so). The Computers FAQ says "to your device", true on both.
+test('a download goes to no browser: the zip backup answer names the device', () => {
   const NAME = 'pages/computers/strings.en.json', KEY = 'faq.snapshotsAndBackups.a';
   const web = (JSON.parse(readFileSync(path.join(SRC, NAME), 'utf8')) as Record<string, string>)[KEY]!;
-  expect(web).toContain('the download goes straight from the computer to your browser.');
-  expect(TERM_WORDS[NAME]?.[KEY]).toBe(web.replace('the download goes straight from the computer to your browser.', 'the download goes straight from the computer and runs outside the Hub.'));
+  expect(web).toContain('downloads the folders you choose to your device');
+  expect(web).not.toMatch(/browser/);
+  expect(TERM_WORDS[NAME]?.[KEY]).toBeUndefined();
   // the page's own line for the same thing
   expect(TERM_WORDS['pages/computers/snapshots/strings.en.json']?.['zip.lede']).toContain('outside the Hub');
   for (const said of ['The file goes straight to your browser.', 'It is sent to your browser, which shows the progress.']) expect({ said, caught: PLACE.test(said) }).toEqual({ said, caught: true });

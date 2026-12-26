@@ -10,7 +10,7 @@
 // change discards it in an effect, so it never comes back. The lines stay short; each links to its answer in the tab's
 // questions (faq.ts): the confirms through the kit Dialog faq, the rest through a FaqLink.
 import { coreSource } from '@core';
-import { Band, ConfirmDialog, FaqLink, ItemList, Outcome, Row, Stack, StatusLine, TextButton, formatDateTime, useStrings, type ItemProps, type Translate } from '@kit';
+import { Band, ConfirmDialog, FaqLink, ItemList, Outcome, Row, Stack, StatusLine, TextButton, cleanAgentText, formatDateTime, maskId, scrubSecrets, useStrings, type ItemProps, type Translate } from '@kit';
 import { useEffect } from 'react';
 import { pageFaq } from '../../faq';
 import { Bidi } from '../../parts/raw';
@@ -20,6 +20,7 @@ import { keptTarget, useHeld, useKept, useView } from '../kept';
 import { createActionStore, past, todoApi, type Action, type ActionStore, type ActionView } from './actions';
 import { todoRoutes, useNamedRealm, useTodo } from './data';
 import type { Proposal, TodoRow } from './logic';
+import { hideNamedValues, refusedWhy } from './refusedWhy';
 import strings from './Actions.strings.en.json';
 import listStrings from './List.strings.en.json';
 import s from './Actions.module.css';
@@ -36,6 +37,17 @@ const endKey = (outcome: string) => `end.${(ENDS as readonly string[]).includes(
 /** How a cancel's run ended; an end that names no session is never told as this run's. */
 const endText = (t: T, e: NonNullable<ActionView['ended']>): string => (e.named ? t(endKey(e.outcome)) : t('o.cancel.unnamed'));
 
+const WHY_MAX = 300;
+/** Why the agent refused a Run, quoted as the agent's words (refusedWhy.ts): outside text, so keys in it and the values
+ *  after a credential's name are hidden, a full id is cut short, and it stays one bounded line. Undefined when the agent gave no reason: the page's own sentence stands alone. */
+const whyText = (t: T, v: ActionView): string | undefined => {
+  const why = refusedWhy(v.refusal);
+  if (why === null) return undefined;
+  const line = cleanAgentText(scrubSecrets(why).replace(/[0-9a-f]{24,}/gi, maskId).replace(/\s+/g, ' '), WHY_MAX).text;
+  const reason = hideNamedValues(line).trim();
+  return reason === '' ? undefined : t('o.refused.why', { reason });
+};
+
 function outcomeOf(t: T, v: ActionView): { kind: 'done' | 'pending' | 'failed'; title: string; detail?: string } | null {
   const a = v.action;
   if (!a) return null;
@@ -46,7 +58,7 @@ function outcomeOf(t: T, v: ActionView): { kind: 'done' | 'pending' | 'failed'; 
     // A 404 never says the TODO is gone: the agent answers it for a TODO this realm cannot see too, and for approve
     // or deny when only the proposal is missing (the same not-found answer there).
     if (v.refusal?.status === 404) return { kind: 'failed', title: t(a === 'approve' || a === 'deny' ? 'o.refused.notFoundProposal' : 'o.refused.notFound') };
-    if (a === 'run') return { kind: 'failed', title: t('o.refused.run') };
+    if (a === 'run') return { kind: 'failed', title: t('o.refused.run'), detail: whyText(t, v) };
     if (a === 'cancelRun') return { kind: 'failed', title: t('o.refused.cancelRun'), detail: v.ended ? endText(t, v.ended) : undefined };
     return { kind: 'failed', title: t('o.refused') };
   }

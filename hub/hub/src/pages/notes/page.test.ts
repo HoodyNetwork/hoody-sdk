@@ -35,6 +35,13 @@ describe('notes page', () => {
     expect(await screen.findByText(strings['empty.title'])).toBeInTheDocument();
   });
 
+  it('a note opened by an old link with no computer at all: that state alone, never beside a pane, and one line about the note', async () => {
+    await renderPage(page, { state: 'none', path: `/notes?sel=${'d'.repeat(24)}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
+    expect(await screen.findByText(strings['empty.title'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['note.noComputer'], { exact: false }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: kitStrings['listDetail.detail'] })).toBeNull();
+  });
+
   // No computer lists a note: one kit empty state, never a hand list of computers.
   it('no notes on any running computer, some stopped: "No notes to show" (a stopped one may hold notes), each named, New note first and Computers next', async () => {
     await renderPage(page, { state: 'empty' });

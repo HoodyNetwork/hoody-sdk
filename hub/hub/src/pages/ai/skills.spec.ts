@@ -9,7 +9,8 @@ import strings from './knowledge/skills/strings.en.json';
 import trust from './knowledge/skills/trust.strings.en.json';
 
 const table = (page: Page) => page.getByRole('table', { name: strings.title });
-const dataRows = (page: Page) => table(page).locator('tbody tr');
+// A heading of the list (Needs you, Other skills) is a row of its own, without an id.
+const dataRows = (page: Page) => table(page).locator('tbody tr[data-row-id]');
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 
 test('@search the search box narrows the skills and never writes ?q', async ({ page }) => {
@@ -40,57 +41,34 @@ test('@filter State = Off keeps ?state and only Off skills', async ({ page }) =>
   await expect(dataRows(page).filter({ has: page.getByRole('cell', { name: strings['state.on'], exact: true }) }).first()).toBeVisible(); // any On row: the list is back
 });
 
-test('@sort the Trust header sorts the skills and keeps ?sort', async ({ page }) => {
+test('@sort the State header sorts the skills by what needs the person, and keeps ?sort', async ({ page }) => {
   await gotoHub(page, links.skills);
-  const header = table(page).getByRole('columnheader', { name: strings['col.trust'] });
-  // The Trust cells in the order shown, and whether each row is a skill that can't be read. An unreadable skill ranks first
-  // for attention, so it sits at one end: first one way, last the other. It is left out of the trust comparison.
-  const labels = [strings['trust.local'], strings['trust.trusted'], strings['trust.untrusted'], strings['trust.changed']];
+  const header = table(page).getByRole('columnheader', { name: strings['col.state'] });
+  // The list's own rank (STATUSES in knowledge/skills/List.tsx), never the words' order. The first four stand under Needs you,
+  // the others under Other skills; the sort orders the skills inside each heading.
+  const RANK = ['broken', 'onChanged', 'offChanged', 'onUntrusted', 'on', 'off', 'shadowed'] as const;
+  const labels = RANK.map((k) => strings[`state.${k}`]);
   const shown = () =>
     dataRows(page).evaluateAll(
-      (trs, [ls, broken]) =>
-        trs.map((tr) => {
-          // textContent: the cell's own words. A StatusPill shows them in capitals (CSS text-transform), which innerText returns.
-          const cells = Array.from((tr as HTMLTableRowElement).cells, (c) => (c.textContent ?? '').trim());
-          return { broken: cells.includes(broken as string), trust: cells.find((x) => (ls as string[]).includes(x)) ?? '' };
-        }),
-      [labels, strings['state.broken']] as const,
+      // textContent: the cell's own words. A StatusPill may show them in capitals (CSS text-transform), which innerText returns.
+      (trs, ls) => trs.map((tr) => Array.from((tr as HTMLTableRowElement).cells, (c) => ls.indexOf((c.textContent ?? '').trim())).find((i) => i >= 0) ?? -1),
+      labels,
     );
-  const trusts = async () => (await shown()).filter((r) => !r.broken).map((r) => r.trust);
-  // Where the unreadable rows are: 'first' or 'last' when they are together at that end, '' otherwise.
-  const brokenEnd = async () => {
-    const b = (await shown()).map((r) => r.broken), n = b.filter(Boolean).length;
-    if (n === 0) return '';
-    return b.slice(0, n).every(Boolean) ? 'first' : b.slice(-n).every(Boolean) ? 'last' : '';
+  const ordered = (xs: number[], dir: 1 | -1) => xs.every((v, i) => i === 0 || dir * (v - xs[i - 1]!) >= 0);
+  const inOrder = async (dir: 1 | -1) => {
+    const all = await shown(), needs = all.filter((r) => r < 4), rest = all.filter((r) => r >= 4);
+    return !all.includes(-1) && new Set(needs).size > 1 && new Set(rest).size > 1 && JSON.stringify(all) === JSON.stringify([...needs, ...rest]) && ordered(needs, dir) && ordered(rest, dir);
   };
-  // The list's own rank (attentionRank in knowledge/skills/logic.ts): not trusted and changed first, then made here and trusted.
-  // A direction is that rank or its reverse (ties in any order), never the words' order.
-  const rank = (v: string) => (v === strings['trust.untrusted'] || v === strings['trust.changed'] ? 1 : 2);
-  const ranked = (vs: string[], dir: 1 | -1) => vs.every((v, i) => i === 0 || dir * (rank(v) - rank(vs[i - 1]!)) >= 0);
-  await header.getByRole('button').click();
-  await expect(page).toHaveURL(/[?&]sort=-?trust/);
-  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
-  const one = await trusts();
-  expect(new Set(one).size).toBeGreaterThan(1);
-  const end = await brokenEnd();
-  expect(end).not.toBe('');
-  expect(one.filter((v, i) => i > 0 && v !== one[i - 1]).length).toBe(new Set(one).size - 1);
   // The sort key of the hash route's own query.
   const urlKey = () => new URLSearchParams(page.url().split('#')[1]?.split('?')[1] ?? '').get('sort');
-  const firstSort = urlKey();
-  expect(firstSort).toMatch(/^-?trust$/);
   await header.getByRole('button').click();
-  await expect.poll(urlKey).toBe(firstSort === 'trust' ? '-trust' : 'trust');
-  // The other direction groups them too, in another order (the list orders trust by its own rank, not the words).
-  await expect.poll(async () => JSON.stringify(await trusts())).not.toBe(JSON.stringify(one));
-  const two = await trusts();
-  expect(two.filter((v, i) => i > 0 && v !== two[i - 1]).length).toBe(new Set(two).size - 1);
-  expect([...two].sort()).toEqual([...one].sort());
-  expect(await brokenEnd()).toBe(end === 'first' ? 'last' : 'first');
-  // Each direction follows the rank: one ascending, the other its reverse (ties allowed).
-  const dir = firstSort === 'trust' ? 1 : -1;
-  expect(ranked(one, dir)).toBe(true);
-  expect(ranked(two, dir === 1 ? -1 : 1)).toBe(true);
+  await expect(page).toHaveURL(/[?&]sort=-?state/);
+  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
+  const first = urlKey();
+  await expect.poll(() => inOrder(first === 'state' ? 1 : -1)).toBe(true);
+  await header.getByRole('button').click();
+  await expect.poll(urlKey).toBe(first === 'state' ? '-state' : 'state');
+  await expect.poll(() => inOrder(first === 'state' ? -1 : 1)).toBe(true);
 });
 
 test('@page with 60 skills the pager moves to page 2 and keeps ?page', async ({ page }) => {
@@ -146,13 +124,14 @@ test('an untrusted skill that is on says so; switching it off leaves it not trus
   await expect(page.getByText(strings['use.untrustedOn'])).toBeVisible();
   const sw = page.getByRole('switch', { name: strings['use.switch'] });
   await expect(sw).toBeChecked();
-  await page.getByText(strings['use.switch'], { exact: true }).click(); // the drawn track covers the input; its label toggles it as a person would
+  await page.locator('label').filter({ has: sw }).click(); // the drawn track covers the input: a press on it turns the switch, as a person would
   await expect(sw).not.toBeChecked();
   await expect(page.getByText(strings['use.done.off'])).toBeVisible();
   await page.goBack();
   const row = dataRows(page).filter({ hasText: 'deploy-check' });
-  await expect(row).toContainText(strings['state.off']);
-  await expect(row).toContainText(strings['trust.untrusted']);
+  await expect(row.getByText(strings['state.off'], { exact: true })).toBeVisible();
+  await row.click();
+  await expect(page.getByText(strings['trust.untrusted'], { exact: true })).toBeVisible();
 });
 
 for (const width of [1440, 390]) {
@@ -160,7 +139,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     await gotoHub(page, links.skills, { state: 'skillsTrust' });
     const row = dataRows(page).filter({ hasText: 'deploy-check' });
-    await expect(row).toContainText(strings['trust.untrusted']);
+    await expect(row).toContainText(strings['state.onUntrusted']);
     await row.click();
     await page.getByRole('button', { name: trust['grant.open'], exact: true }).click();
     const dialog = page.getByRole('alertdialog', { name: fill(trust['grant.title'], { name: 'deploy-check' }) });
@@ -173,7 +152,7 @@ for (const width of [1440, 390]) {
     await go.click();
     await expect(page.getByText(fill(trust['done.grant'], { name: 'deploy-check' }))).toBeVisible();
     await page.goBack();
-    await expect(dataRows(page).filter({ hasText: 'deploy-check' })).toContainText(strings['trust.trusted']);
+    await expect(dataRows(page).filter({ hasText: 'deploy-check' }).getByText(strings['state.on'], { exact: true })).toBeVisible();
     await noSideScroll(page);
   });
 }

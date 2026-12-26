@@ -42,25 +42,25 @@ for (const page of ['vault', 'bots']) {
   test(`${page} 120x40: no two blank rows in a row between its blocks`, async () => {
     s = await renderPage({ page, fx: null, cols: 120, rows: 40 });
     const frame = await s.settle();
-    expect(frame).toContain(page === 'vault' ? 'Entries here' : 'Working now');
-    expect(doubleBlanks(frame).filter((r) => /Entries here|Working now|Search/.test(r))).toEqual([]);
+    expect(frame).toMatch(page === 'vault' ? /\d+ entries · / : /Working now/);
+    expect(doubleBlanks(frame).filter((r) => /entries · |Working now|Search/.test(r))).toEqual([]);
   }, 180_000);
 }
 
-// A long page that scrolls its header away (Guide: the header scrolls with the page): while the header is on screen the
-// top bar leaves the name out; once PageDown has taken the header out of view the top bar names the page; back at the
-// top (Home) the header shows the name again and the top bar does not.
+// A long page (Guide) scrolled down names itself once, wherever the reader is: its header stays on screen while the page
+// under it moves, and the top bar would name the page only if the header were gone.
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`${cols}x${rows}: a header scrolled out of view puts the name in the top bar, and only then`, async () => {
+  test(`${cols}x${rows}: a page scrolled down still shows its name, once`, async () => {
     s = await renderPage({ page: 'guide', fx: null, cols, rows });
     const headerRow = (f: string[]): boolean => f.slice(1).some((l) => /(^|│) {1,3}Guide\b/.test(l));
     let f = (await s.settle()).split('\n');
     expect(headerRow(f)).toBe(true);
     expect(f[0]).not.toContain('Guide');
+    const top = f.join('\n');
     for (let i = 0; i < 3; i++) { await s.keys.press('pagedown'); await s.settle(); }
     f = (await s.settle()).split('\n');
-    expect(headerRow(f)).toBe(false);
-    expect(f[0]).toContain('Guide');
+    expect(f.join('\n')).not.toBe(top);
+    expect(headerRow(f)).not.toBe(f[0]!.includes('Guide'));
     await s.keys.press('home');
     f = (await s.settle()).split('\n');
     expect(headerRow(f)).toBe(true);

@@ -12,10 +12,10 @@ const READY: SectionState = { kind: 'ready' };
 const USE_ICON: Record<UseId, IconName> = {
   terminal: 'terminal',
   screen: 'display',
-  files: 'files',
+  files: 'kit-files',
   browser: 'browser',
   agent: 'agent',
-  site: 'globe',
+  site: 'link',
   ssh: 'key',
 };
 
@@ -32,7 +32,7 @@ export function OpenOn(props: OpenOnProps) {
             key={u.id}
             icon={USE_ICON[u.id]}
             name={u.name}
-            title={u.body}
+            about={u.body}
             isDisabled={u.isDisabled}
             onPress={u.onPress}
             meta={

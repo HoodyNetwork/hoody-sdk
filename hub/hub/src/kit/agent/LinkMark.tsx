@@ -11,6 +11,7 @@ import { TextButton } from '../controls/Link';
 import { Icon, type IconName } from '../icons';
 import { ActionMenu, Tooltip, type MenuAction } from '../overlays/Overlays';
 import { Popover } from '../overlays/Popover';
+import { openOutside } from '../states/openOutside';
 import { useStrings } from '../strings';
 import { useLinkHost, type LocalOpen, type Mark } from './linkHost';
 import { LocalPort } from './LocalPort';
@@ -21,7 +22,7 @@ import s from './Conversation.module.css';
 const ICONS: Record<Mark['kind'], IconName> = { program: 'computer', place: 'files', port: 'globe', local: 'globe', script: 'scripts', kit: 'programs', hub: 'home', other: 'external' };
 
 const openTab = (href: string) => {
-  window.open(href, '_blank', 'noopener,noreferrer');
+  openOutside(href);
 };
 
 /** One mark. `children`: the agent's own words for a labelled link (kept, the mark follows them); none for a bare address. */

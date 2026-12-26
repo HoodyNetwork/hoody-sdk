@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- │ Anything it did earlier in this turn may have gone through: check before
- │ repeating it.
+ │ check before repeating it.
  │ ▸ Advanced details
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
+ │  Chief asks for your OK                                                   │
+ │ For the task: Draft reply to a reader                                     │
+ │                                                                           │
+ │ Run a command that changes files in the shop repository                   │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ │ ▸ Why am I asked?                                                         │
+ │ The live conversation is unavailable                                      │
+ │ [Open task]                                                               │
+ └───────────────────────────────────────────────────────────────────────────┘
+ … 1 task needs approval · 1 working
 
- │ ✗ Something failed                                             19 days ago
- │ Claude Code on the Bot's computer can't take the Bot's own instructions,
- │ so the turn did not start. Update Claude Code (or the Hoody agent) on the
- │ Bot's computer, or switch the Bot to Hoody AI models in Settings, under
- │ Model, and restart its conversation. Then send it again. Anything it did
- │ earlier in this turn may have gone through: check before repeating it.
- │ ▸ Advanced details
-
-
- ! 1 task needs approval · 1 working
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Message the Bot                                                           │
- └───────────────────────────────────────────────────────────────────────────┘█
+ └───────────────────────────────────────────────────────────────────────────┘▄
                                     Write a message first.  [⇗ Talk]  [Send ↵]█
  Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                      █
                                                                               █

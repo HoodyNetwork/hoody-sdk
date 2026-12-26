@@ -9,23 +9,23 @@
  Demo                  │
  Vault                 │ (•) Ready 3  ( ) Needs setup 4  ( ) All 7  Provider ▾  Can ▾  Window ▾  List price, input ▾
                        │
-On atlas ▾             │ 3 of 7 models
- Programs              │
- Schedules             │  (•) Hoody Free ▂▄___ Current · Recommended
- Scripts               │
- Logs                  │  O OpenAI Ready · 2 models
- Tunnels               │  ( ) GPT-5
- Notes                 │  ( ) GPT-5 mini
+On atlas ▾             │ Use your own account
+ Programs              │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ Schedules             │ │ ( ) Claude                 │ │ ( ) Google                 │ │ ( ) OpenAI                 │
+ Scripts               │ │     Sign in at Claude      │ │     Not set up yet         │ │     Sign in with ChatGPT   │
+ Logs                  │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │
+ Tunnels               │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+ Notes                 │ Answers run on your own plan, not on Hoody AI credit.
 ▌AI    Waiting for you │
- VMs                   │ [Add to favourites]  [Your own endpoint]
+ VMs                   │ 3 of 7 models
                        │
+                       │  (•) Hoody Free ▂▄___ Current · Recommended
                        │
-                       │
-                       │
-                       │
-                       │
+                       │  O OpenAI Ready · 2 models
+                       │  ( ) GPT-5
+                       │  ( ) GPT-5 mini
 Account                │
- Plans & Billing       │
+ Plans & Billing       │ [Add to favourites]  [Your own endpoint]
  Referrals             │
  Keys and tokens       │
  API                   │

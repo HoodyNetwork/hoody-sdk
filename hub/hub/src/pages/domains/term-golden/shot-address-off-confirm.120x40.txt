@@ -4,33 +4,33 @@
  Files                 │
  Bots                  │ https://corner-bakery.link.example/  [copy]
  Email               3 │
-▌Domains               │ ● Live
+▌Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │ Compu┌──────────────────────────────────────────────────────────┐
- Vault                 │ │ ● a│ ! Turn off corner-bakery.link.example?             Esc × │
+ Demo                  │ State┌──────────────────────────────────────────────────────────┐                  [Turn off]
+ Vault                 │      │ ! Turn off corner-bakery.link.example?             Esc × │
                        │      │ ──────────────────────────────────────────────────────── │
-On atlas ▾             │ What │ It stops opening, and with no changes left you can turn  │
- Programs              │ │ Ano│ it on again on Nov 11, 2026, 2:00 PM at the earliest.    │
- Schedules             │      │ Open connections stay until they end.                    │
- Scripts               │ Port │                                                          │
- Logs                  │ │ 300│                                     [Cancel]  [Turn off] │
- Tunnels               │      └──────────────────────────────────────────────────────────┘
- Notes                 │ [ ] The app serves HTTPS itself
- AI    Waiting for you │
- VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │      │ It stops opening, and with no changes left you can turn  │
+ Programs              │ Compu│ it on again on Nov 11, 2026, 2:00 PM at the earliest.    │
+ Schedules             │ │ ● a│ Open connections stay until they end.                    │
+ Scripts               │      │                                                          │
+ Logs                  │ What │                                     [Cancel]  [Turn off] │
+ Tunnels               │ │ Ano└──────────────────────────────────────────────────────────┘
+ Notes                 │
+ AI    Waiting for you │ Port the app listens on
+ VMs                   │ │ 3000
+                       │
+                       │ [ ] The app serves HTTPS itself
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ This address
                        │
-                       │ [Turn off] [Take off this computer] [Delete]
-                       │
-                       │
-                       │
-Account                │
+Account                │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+ Referrals             │ Take it off its computer                                                           [Take off]
+ Keys and tokens       │ It stops opening. The name stays yours.
  API                   │
- Notifications      26 │
- Account               │
+ Notifications      26 │ Delete it                                                                            [Delete]
+ Account               │ It stops opening. You can take the name back later.
                        │
  + Rent servers        │
  Guide                 │

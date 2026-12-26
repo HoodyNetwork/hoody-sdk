@@ -1,37 +1,37 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ still-river-falcon-42.link.example                                                   [× Close]
- Computers             │ This page shows it as soon as it's ready.
+ Computers             │ Usually 3 to 5 minutes. This page shows it as soon as it's ready.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ https://still-river-falcon-42.link.example/  [copy]
 ▌Domains               │
- Board                 │ ● Getting ready
+ Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │ Computer
-                       │ │ ● atlas ▾
+ Vault                 │ State                                         ● Getting ready                      [Turn off]
+                       │
 On atlas ▾             │
- Programs              │ What it opens
- Schedules             │ │ Another app, by port ▾
- Scripts               │
- Logs                  │ Port the app listens on
- Tunnels               │ │ 8001
- Notes                 │
- AI    Waiting for you │ [ ] The app serves HTTPS itself
- VMs                   │
+ Programs              │
+ Schedules             │ Computer
+ Scripts               │ │ ● atlas ▾
+ Logs                  │
+ Tunnels               │ What it opens
+ Notes                 │ │ Another app, by port ▾
+ AI    Waiting for you │
+ VMs                   │ Port the app listens on
+                       │ │ 8001
+                       │
+                       │ [ ] The app serves HTTPS itself
+                       │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ This address
-                       │
-                       │ [Turn off] [Take off this computer] [Delete]
-                       │
-                       │
 Account                │
- Plans & Billing       │
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Referrals             │
- Keys and tokens       │
- API                   │
+ Keys and tokens       │ Take it off its computer                                                           [Take off]
+ API                   │ It stops opening. The name stays yours.
  Notifications      26 │
- Account               │
-                       │
+ Account               │ Delete it                                                                            [Delete]
+                       │ It stops opening. You can take the name back later.
  + Rent servers        │
  Guide                 │
  Support             2 │

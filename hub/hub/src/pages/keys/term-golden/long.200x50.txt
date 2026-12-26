@@ -31,10 +31,10 @@ On atlas ▾             │    Name ↑                                        
                        │    C ci-5                                                                               All realms                  Dec 19, 2026             ● Active                       ⋯█
                        │      Full · Can make keys                                                                                                                                                    █
                        │    C ci-6                                                                               All realms                  No end date              ● Active                       ⋯█
-                       │      Full · Can make keys
-                       │    C ci-7                                                                               All realms                  No end date              ● Active                       ⋯
-                       │      Full · Can make keys
-Account                │    C ci-8                                                                               All realms                  No end date              ● Active                       ⋯
+                       │      Full · Can make keys                                                                                                                                                    █
+                       │    C ci-7                                                                               All realms                  No end date              ● Active                       ⋯█
+                       │      Full · Can make keys                                                                                                                                                    █
+Account                │    C ci-8                                                                               All realms                  No end date              ● Active                       ⋯▀
  Plans & Billing       │      Full · Can make keys
  Referrals             │    C ci-9                                                                               All realms                  Jan 16, 2027             ● Active                       ⋯
 ▌Keys and tokens       │      Full · Can make keys

@@ -8,10 +8,10 @@
 import { minted, canTake, stepsOf } from './Flow.pure';
 export { DRAFT_ID, newDraftId, draftHref, mintDraft, NewScriptEntry, canTake, stepsOf } from './Flow.pure';
 import { AnatomySection, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
-import { computerPresentation, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
+import { computerPresentation, computersMore, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
-import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, type Draft, type StepId } from './draft';
+import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, takesBuild, type Draft, type StepId } from './draft';
 import { parseSchema, type Draft as SettingsDraft, type Problem } from '../magic';
 import { addressOk, createPreview, freeAddress, header, lifecycleOf, normSchedule, suggestAddress, template } from '../logic';
 import strings from '../strings.en.json';
@@ -26,7 +26,7 @@ import type { Way } from './draft';
 import { StepWhere, cronOk, type AddressCheck } from './StepWhere';
 import { STARTER, StepWrite, wroteSomething } from './StepWrite';
 import { StepSettings, putInCode, type PutNote } from './StepSettings';
-import { StepBuild, forgetRepairs, useBuild } from './StepBuild';
+import { StepBuild, forgetRepairs, useBuild, type Fix } from './StepBuild';
 import { StepCheck, useCheck, type Changed } from './StepCheck';
 import { snapshotOf, type Snapshot } from './snapshot';
 import { StepLive, useLive } from './StepLive';
@@ -264,31 +264,52 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const comp = computers.find((c) => c.id === compId);
   // The schedule as sent and written (trimmed, one space between fields); the Where field keeps what the person typed.
   const schedule = d.schedule === null ? null : normSchedule(d.schedule);
+  const recNow = useDraftRecord(draftId);
+  const held = recNow !== 'unreadable' && recNow && recNow.state !== 'open' ? recNow : null;
+  const recLocked = held !== null;
+  // A binding made while the computer's agent reported no writer takes the writer's owner once it is reported (an AI ask must
+  // carry the real one); a reserved draft keeps the binding it was reserved with. Build it's sign-in starts the build in the
+  // same commit that first reports the writer, before the effect has stored that binding: the build takes it from this render.
+  const writer = comp?.agent.writerOwner;
+  const owned = writer && d.binding?.owner === NO_WRITER && !recLocked ? bindTo(compId) : null;
+  useEffect(() => {
+    if (owned) patch({ binding: owned });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the reported owner is the trigger
+  }, [writer, recLocked]);
+  // A finished build's script that did not take the place of the draft's code, because the person typed their own meanwhile or went
+  // another way: it waits on the Build step, where they choose.
+  const [aside, setAside] = useState<{ code: string; summary: string } | null>(null);
+  const takeScript = (code: string, sum: string) => { setAside(null); setSummary(sum); setD((p) => ({ ...p, code, codeEdited: false, takes: p.way, scriptOf: p.attempt })); };
+  // The code and the way at the press that asked for a build. Its script may take the place of that code, once the build has begun:
+  // never when the person kept waiting for the last one, nor of what they typed or chose while the last one was being stopped.
+  const pressed = useRef<Pick<Draft, 'code' | 'way'> | null>(null);
   // The AI build's attempts: each at its own place on the bound computer; a usable answer becomes the draft's code.
-  const buildApi = useBuild({
-    binding: d.binding,
+  const attempts = useBuild({
+    binding: owned ?? d.binding,
+    builtOn: d.builtOn ?? null,
+    shown: !recLocked && !!d.binding && !!shownTarget && shownTarget.project.id === d.binding.target.project.id && shownId === compId,
     draftId,
     attempt: d.attempt,
     builtWith: d.builtWith,
     onBuiltWith: (w) => patch({ builtWith: w }),
     input: () => ({ description: d.description, block: { address: d.route, schedule, exec }, with: { description: d.description, route: d.route, schedule, compId } }),
-    onAttempt: (n) => patch({ attempt: n }),
-    onCode: (code, sum) => { setSummary(sum); patch({ code, codeEdited: false }); },
+    onAttempt: (n, on) => {
+      const over = pressed.current;
+      setAside(null);
+      setD((p) => ({ ...p, attempt: n, builtOn: on, ...(over && p.code === over.code ? { takes: over.way } : {}) }));
+    },
+    // A script the draft already has (the page looks again at a finished build when the person comes back) leaves the code as it is.
+    onCode: (code, sum, n) => { if (d.scriptOf === n) setSummary(sum); else if (takesBuild(d)) takeScript(code, sum); else setAside({ code, summary: sum }); },
   });
+  // Every press that asks for a build goes through here.
+  const buildApi = { ...attempts, run: (fix?: Fix) => { pressed.current = { code: d.code, way: d.way }; return attempts.run(fix); } };
   const [summary, setSummary] = useState('');
+  // The first build over code the person wrote asks first: its script takes the place of that code.
+  const [askOwn, setAskOwn] = useState(false);
+  const ownCode = d.codeEdited && wroteSomething(d.code);
   // The account's computers come from the containers list; the overview holds the shown one only (its capabilities).
   const rowName = (id: string): string => { const r = all.rows?.find((x) => x.id === id); return typeof r?.name === 'string' ? r.name : ''; };
   const compName = comp?.name ?? rowName(compId);
-  const recNow = useDraftRecord(draftId);
-  const held = recNow !== 'unreadable' && recNow && recNow.state !== 'open' ? recNow : null;
-  const recLocked = held !== null;
-  // A binding made while the computer's agent reported no writer takes the writer's owner once it is reported (an AI ask must
-  // carry the real one); a reserved draft keeps the binding it was reserved with.
-  const writer = comp?.agent.writerOwner;
-  useEffect(() => {
-    if (writer && d.binding?.owner === NO_WRITER && !recLocked) { const b = bindTo(compId); if (b) patch({ binding: b }); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the reported owner is the trigger
-  }, [writer, recLocked]);
   // The target the page's reads and sends need shown: a draft past open, its reservation (the record's captured project and
   // computer, never the editable draft's); else the draft's binding. The band shows whenever the Hub does not show exactly that
   // project and computer, none selected included (the sends refuse a computer that isn't shown). A reservation never moves:
@@ -341,7 +362,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const idea = way === 'idea' ? template(d.idea) : null;
   const ideaSignedOut = way === 'idea' && ideaLoginOut;
   const ideaBox = way === 'idea' && (ideaLoginOut || ideaSignIn.shown !== null) ? <IdeaSignIn comp={ideaComp} state={ideaSignIn} /> : undefined;
-  const thirdDone = ids[2] === 'fill' ? !!idea && emptyFields(idea, d.fields).length === 0 : ids[2] === 'write' ? wroteSomething(d.code) : ids[2] === 'build' ? buildApi.build.k === 'ready' : false;
+  const thirdDone = ids[2] === 'fill' ? !!idea && emptyFields(idea, d.fields).length === 0 : ids[2] === 'write' ? wroteSomething(d.code) : ids[2] === 'build' ? buildApi.build.k === 'ready' && !aside : false;
   // Check passed for the current snapshot (set from the check below): Make it live is reachable only then.
   const [passed, setPassed] = useState(false);
   // Script settings not yet put in the code hold Write: no step past it is reachable (browser Forward included) until put.
@@ -400,7 +421,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     if ('note' in r) { setPutNote(r); return false; }
     // Typing while print was out: its edits were made for the old text, so they are not applied over the new one.
     if (codeNow.current !== sent) { setPutNote({ note: 'moved', key: null }); return false; }
-    patch({ code: r.text });
+    patch({ code: r.text, codeEdited: true, takes: null });
     setSettings({});
     return true;
   };
@@ -438,7 +459,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const rebind = (to: string) => {
     if (recLocked) return;
     setWanted(to);
-    patch({ binding: bindTo(to) });
+    // A build already asked for stays where it began: it is read, stopped and ended there.
+    patch({ binding: bindTo(to), builtOn: d.attempt > 0 ? (d.builtOn ?? d.binding) : null });
     if (to !== shownId) show(to);
   };
 
@@ -463,14 +485,19 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   // The verdict is needed on Check and on Make it live (it is what unlocks the send), so it lives while either is shown.
   const checker = useCheck(d.binding, snap, (id === 'check' || id === 'live') && way !== 'idea' && !paused, typing);
   const bw = buildApi.builtWith;
-  const changed: Changed[] = !bw ? [] : [
+  // Only the assistant's script is judged against what it was built with: the person's own code never waits for a new build.
+  const changed: Changed[] = !bw || way !== 'ai' ? [] : [
     ...(bw.description !== d.description ? (['description'] as const) : []),
     ...(bw.route !== d.route ? (['route'] as const) : []),
     ...(bw.schedule !== schedule ? (['schedule'] as const) : []),
     ...(bw.compId !== compId ? (['computer'] as const) : []),
   ];
   const toBuild = () => go(ids.indexOf('build'));
-  startBuild.current = () => { if (buildApi.build.k === 'idle') void buildApi.run(); toBuild(); };
+  startBuild.current = () => {
+    if (buildApi.build.k === 'idle' && ownCode) { setAskOwn(true); return; }
+    if (buildApi.build.k === 'idle') void buildApi.run();
+    toBuild();
+  };
   const passing = checker.holds && changed.length === 0;
   useEffect(() => { setPassed(passing); }, [passing]);
   // A discarded draft leaves the flow once the guard below is down (nothing is left to lose).
@@ -536,6 +563,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     body = (
       <StepWhere
         computers={recLocked ? [] : pickerRows}
+        computersMore={computersMore(all)}
         compId={recLocked && resv ? resv.compId : compId}
         computerName={recLocked ? resvName : compName}
         cantTake={!recLocked && !!comp && !canTake(comp)}
@@ -566,7 +594,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     body = (
       <StepWrite
         code={d.code}
-        onCode={(v) => patch({ code: v, codeEdited: true })}
+        onCode={(v) => patch({ code: v, codeEdited: true, takes: null })}
         missing={missing}
         settings={
           <StepSettings
@@ -590,17 +618,22 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   } else if (at === 'build') {
     body = (
       <StepBuild
-        b={d.binding}
+        // The computer that builds it: the draft may have moved to another one since.
+        b={d.builtOn ?? d.binding}
         draftId={draftId}
-        computer={compName}
+        computer={d.builtOn ? rowName(compIdOf(d.builtOn)) || compName : compName}
         description={d.description}
         api={buildApi}
         code={d.code}
-        codeEdited={d.codeEdited && wroteSomething(d.code)}
-        onWriteMyself={() => { patch({ way: 'write' }); go(2); }}
+        codeEdited={ownCode}
+        aside={aside}
+        onStart={() => startBuild.current()}
+        onUseBuilt={() => { if (aside) takeScript(aside.code, aside.summary); }}
+        // By its name: `go` counts the steps of the way as it still is, where the third one is this step.
+        onWriteMyself={() => { patch({ way: 'write' }); setStep('write'); }}
       />
     );
-    primary = <Button variant="primary" aria-describedby={noteId} isDisabled={buildApi.build.k !== 'ready'} onPress={next}>{t('flow.built.checkIt')}</Button>;
+    primary = <Button variant="primary" aria-describedby={noteId} isDisabled={!thirdDone} onPress={next}>{t('flow.built.checkIt')}</Button>;
   } else if (at === 'check') {
     body = (
       <StepCheck
@@ -621,7 +654,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         {...(idea ? { idea: { title: t(`idea.${idea.name}` as never), fields: idea.plain.map((k) => ({ label: t(`var.${k}` as never), value: d.fields[k] ?? '' })) } } : {})}
         changed={way === 'ai' ? changed : []}
         code={d.code}
-        onCode={(v) => { setTyping(true); patch({ code: v, codeEdited: true }); }}
+        onCode={(v) => { setTyping(true); patch({ code: v, codeEdited: true, takes: null }); }}
         onFix={(problems) => { void buildApi.run({ problems, code: d.code }); toBuild(); }}
         onBuildAgain={() => { void buildApi.run(); toBuild(); }}
         onKeep={() => buildApi.keep({ description: d.description, route: d.route, schedule, compId })}
@@ -647,6 +680,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         onAction={(a) => {
           if (a === 'changeAddress') { live.again(); go(ids.indexOf('where')); }
           else if (a === 'checkCode') { live.again(); checker.again(); go(ids.indexOf('check')); }
+          else if (a === 'writeCode') { live.again(); go(ids.indexOf('write')); }
           else if (a === 'back') { live.again(); go(index - 1); }
           else if (a === 'openScripts') onCancel();
         }}
@@ -675,9 +709,9 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   // "Your script so far" beside the fill-in steps; Check and Make it live take the whole width (the card would repeat them).
   const bk = buildApi.build.k;
   const cardState: CardState = way !== 'ai' ? (way === 'write' && wroteSomething(d.code) ? 'ready' : 'draft')
-    : bk === 'ready' ? 'ready' : bk === 'running' || bk === 'starting' || bk === 'stopping' ? 'building'
+    : bk === 'ready' && !aside ? 'ready' : bk === 'running' || bk === 'starting' || bk === 'stopping' ? 'building'
     : bk === 'failed' || bk === 'no_script' || bk === 'stopped' || bk === 'refused' || bk === 'not_sent' ? 'notBuilt' : 'draft';
-  const codeShown = way === 'write' ? wroteSomething(d.code) : way === 'ai' && bk === 'ready';
+  const codeShown = way === 'write' ? wroteSomething(d.code) : way === 'ai' && bk === 'ready' && !aside;
   const rail = atIndex <= 2 ? (
     <ScriptCard
       state={cardState}
@@ -700,7 +734,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     : at === 'what' ? t('flow.note.what')
     : at === 'where' ? (way === 'ai' ? t('flow.note.whereAi') : t('flow.note.where'))
     : at === 'fill' || at === 'write' ? t('flow.note.write')
-    : at === 'build' ? (bNow === 'ready' ? t('flow.note.write') : bNow === 'running' || bNow === 'starting' || bNow === 'stopping' || bNow === 'idle' || bNow === 'unknown' ? t('flow.note.building') : t('flow.note.buildEnded'))
+    : at === 'build' ? (bNow === 'ready' ? t(aside ? 'flow.note.choose' : 'flow.note.write') : bNow === 'running' || bNow === 'starting' || bNow === 'stopping' || bNow === 'idle' || bNow === 'unknown' ? t('flow.note.building') : t('flow.note.buildEnded'))
     : at === 'check' ? (way !== 'idea' && (!checker.holds || changed.length > 0) ? t('flow.note.checkWait') : t('flow.note.checkOk'))
     : liveDone ? null
     : live.live.k === 'held' ? t('flow.note.held') : t('flow.note.live');
@@ -741,6 +775,16 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
           </AnatomySection>
         ) : body}
       </WizardPage>
+      <ConfirmDialog confirmIcon="sparkle"
+        overlayId="scripts-new-own-code"
+        isOpen={askOwn}
+        onOpenChange={setAskOwn}
+        title={t('flow.own.title')}
+        body={t('flow.own.body')}
+        confirmLabel={t('flow.where.build')}
+        cancelLabel={t('flow.own.keep')}
+        onConfirm={() => { setAskOwn(false); void buildApi.run(); toBuild(); }}
+      />
       {/* Made live, or discarded: nothing here is left to lose. */}
       <LeaveGuard active={lostWhat !== null} onBlock={(proceed, reset) => setLeaving({ proceed, reset })} />
       <ConfirmDialog confirmIcon="x"

@@ -1,7 +1,7 @@
 // Small shared pieces of the bots page: a link chip, a disclosure, a provider mark, the status
 // tones and the bridge from a Change to the kit's outcome shape.
 export { STATUS_TONE, dialogOutcome, outcomeOf, useComputerGoes } from './Bits.pure';
-import { Button, ConfirmDialog, DangerConfirm, DrawerCancel, TextButton, openOutside, useDrawer, useGo, usePageLink, useStrings } from '@kit';
+import { Button, ConfirmDialog, DangerConfirm, DrawerCancel, PageLinkTo, TextButton, openOutside, useDrawer, usePageLink, useStrings } from '@kit';
 import { hostEnv } from '@core';
 import { useEffect, useId, type ReactNode } from 'react';
 import { guideConnectTarget } from '../logic';
@@ -18,6 +18,7 @@ export function DrawerFooter({
   waiting,
   pending,
   isDisabled,
+  quiet,
 }: {
   note?: ReactNode;
   cancelLabel: string;
@@ -30,6 +31,8 @@ export function DrawerFooter({
   /** The send's outcome is unknown: the drawer closes without asking to discard. */
   pending?: boolean;
   isDisabled?: boolean;
+  /** A step inside the form has the main button now (a sign-in): this one stays quiet until it is done. */
+  quiet?: boolean;
 }) {
   const drawer = useDrawer();
   const report = drawer?.reportOutcome;
@@ -43,7 +46,7 @@ export function DrawerFooter({
       {note && <div className={s.drawerFooterNote}>{note}</div>}
       <div className={s.drawerFooterActions}>
         <DrawerCancel label={cancelLabel} />
-        <Button variant="primary" busy={busy || waiting} isDisabled={isDisabled} onPress={onSubmit}>
+        <Button variant={quiet ? 'secondary' : 'primary'} busy={busy || waiting} isDisabled={isDisabled} onPress={onSubmit}>
           {submitLabel}
         </Button>
       </div>
@@ -55,11 +58,12 @@ export function DrawerFooter({
  * A typed-name confirm that goes off while the action's answer is unknown (`held`): the daemon takes no
  * Idempotency-Key for these, so another press would be a second real call. The same dialog stays up with
  * its "may have gone through" outcome and Check again; the button comes back only after a dismiss.
+ * `heldReason`: another action's answer is the unknown one, so this dialog has no outcome of its own to show.
  */
-export function HeldDangerConfirm({ held, confirmText, consequences, ...rest }: { held: boolean } & React.ComponentProps<typeof DangerConfirm>) {
+export function HeldDangerConfirm({ held, heldReason, confirmText, consequences, ...rest }: { held: boolean; heldReason?: string } & React.ComponentProps<typeof DangerConfirm>) {
   if (!held) return <DangerConfirm confirmText={confirmText} consequences={consequences} {...rest} />;
   return (
-    <ConfirmDialog {...rest} tone="danger" confirmDisabled>
+    <ConfirmDialog {...rest} tone="danger" confirmDisabled confirmDisabledReason={heldReason}>
       {consequences && consequences.length > 0 && (
         <ul>
           {consequences.map((c) => (
@@ -71,13 +75,13 @@ export function HeldDangerConfirm({ held, confirmText, consequences, ...rest }: 
   );
 }
 
-/** A quiet link to the Guide's Bots section ("How to connect"): through the router where this load serves the Guide,
+/** A plain link to the Guide's Bots section ("How to connect"): through the router where this load serves the Guide,
  *  nothing otherwise (there is no classic Guide). */
 export function GuideConnectLink() {
   const t = useStrings(strings);
   const link = usePageLink('guide');
-  const go = useGo();
   if (!link) return null;
   const target = guideConnectTarget(link);
-  return <TextButton onPress={() => (link.kind === 'hub' ? go(target) : hostEnv().browserPage === true ? window.location.assign(target) : openOutside(target))}>{t('empty.connect')}</TextButton>;
+  if (link.kind === 'hub') return <PageLinkTo page="guide" href={target}>{t('empty.connect')}</PageLinkTo>;
+  return <TextButton onPress={() => (hostEnv().browserPage === true ? window.location.assign(target) : openOutside(target))}>{t('empty.connect')}</TextButton>;
 }

@@ -114,12 +114,15 @@ export function toolsWord(r: Pick<AgentRow, 'tools' | 'strict'>): ToolsWord {
   return r.tools.length ? { kind: 'count', count: r.tools.length } : { kind: 'none' };
 }
 
-// Groups in index order (Core, Coding, Yours, Diagnostics, Memory); any other label follows by name,
-// then agents without a label.
-const ORDER = ['core', 'coding', 'yours', 'diagnostics', 'memory'];
+// Groups in index order: Yours, then the ready ones by what they are for (the agent files' own first label: core, coding,
+// diagnostics, memory, then any other label by name, then agents without one), and last the ones Hoody starts by itself.
+// Which those are is the row's own `productOwned`, never a list of names.
+const ORDER = ['yours', 'core', 'coding', 'diagnostics', 'memory'];
 export const OTHER = '';
-export function groupOf(r: AgentRow): string {
-  return r.yours ? 'yours' : (r.labels[0] ?? OTHER);
+/** The group of the agents Hoody owns. No label can be this: a label is a word of the agent's file. */
+export const OWNED = '#hoody';
+export function groupOf(r: Pick<AgentRow, 'productOwned' | 'yours' | 'labels'>): string {
+  return r.productOwned ? OWNED : r.yours ? 'yours' : (r.labels[0] ?? OTHER);
 }
 export function groupAgents(rows: readonly AgentRow[]): Array<{ group: string; rows: AgentRow[] }> {
   const by = new Map<string, AgentRow[]>();
@@ -127,8 +130,16 @@ export function groupAgents(rows: readonly AgentRow[]): Array<{ group: string; r
     const g = groupOf(r);
     by.set(g, [...(by.get(g) ?? []), r]);
   }
-  const rank = (g: string) => (g === OTHER ? ORDER.length + 2 : ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length + 1);
+  const rank = (g: string) => (g === OWNED ? ORDER.length + 3 : g === OTHER ? ORDER.length + 2 : ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length + 1);
   return [...by.keys()]
     .sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0))
     .map((group) => ({ group, rows: by.get(group) ?? [] }));
+}
+
+/** Whether a Bot's helpers may work as an agent, from the Bot's own list: an empty list means any agent. `unknown`: the Bot's
+ *  row does not say, so nothing may be claimed about it. */
+export type BotMay = 'yes' | 'no' | 'unknown';
+export function botMay(allowed: readonly string[] | undefined, agent: string): BotMay {
+  if (allowed === undefined) return 'unknown';
+  return allowed.length === 0 || allowed.includes(agent) ? 'yes' : 'no';
 }

@@ -26,8 +26,9 @@ describe('bots: talking to the Bot on the Activity tab', () => {
     expect(screen.queryByText(S['say.declines'])).toBeNull();
   });
 
-  it('with nothing waiting there is no card and no decline warning; Send posts and says so', async () => {
-    await renderPage(page, { state: 'idle', path: at() });
+  it('with nothing waiting there is no card and no decline warning; Send posts, and the line says that the Bot works', async () => {
+    // No task waits either: one that does has its card here too.
+    await renderPage(page, { state: 'quietNoTasks', path: at() });
     const box = await screen.findByRole('textbox', { name: S['say.label'] });
     expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
     expect(screen.queryByText(S['say.declines'])).toBeNull();
@@ -35,7 +36,7 @@ describe('bots: talking to the Bot on the Activity tab', () => {
     expect(sendBtn).toHaveAttribute('aria-disabled', 'true');
     await userEvent.type(box, 'deploy staging');
     await userEvent.click(screen.getByRole('button', { name: S['say.send'] }));
-    expect(await screen.findByText(S['say.sent'])).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-activity-line] [role="status"]')?.textContent).toMatch(/^Working/));
     expect(box).toHaveValue('');
   });
 

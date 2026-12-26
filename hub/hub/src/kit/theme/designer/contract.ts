@@ -4,16 +4,17 @@
 // Nothing here names a key, page, block or label by hand: the prompt (contractPrompt.ts) and the response schema
 // (jsonSchema.ts) are both generated from a DesignerContract.
 
-/** The ten node kinds of the document contract, plus `ref` (a named definition, so a repeated part is written once). Any other
+/** The eleven node kinds of the document contract, plus `ref` (a named definition, so a repeated part is written once). Any other
  *  kind fails loudly (assertContract), never silently dropped. */
-export const NODE_KINDS = ['object', 'enum', 'colour', 'range', 'text', 'idlist', 'const', 'list', 'choice', 'map', 'ref'] as const;
+export const NODE_KINDS = ['object', 'enum', 'colour', 'range', 'text', 'idlist', 'const', 'list', 'choice', 'map', 'json', 'ref'] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
 /** A const value: a sentinel ("default", "account", "inherit", "none", []) or a fixed scalar such as the version. */
 export type ConstValue = string | number | boolean | null | readonly never[];
 
-/** The catalogue list an id-valued enum or idlist names (an unknown id is refused by the reader). */
-export type IdListName = keyof ContractLists | 'blocks';
+/** The catalogue list an id-valued enum or idlist names (an unknown id is refused by the reader). `sources`: what a tile
+ *  may read; no one list, each kind of tile has its own, written where it is used. */
+export type IdListName = keyof ContractLists | 'blocks' | 'sources';
 
 interface Named { nameKey?: string }
 /** One key of an object node. Every key is required: v3 has no optional keys (sentinels instead). */
@@ -36,6 +37,8 @@ export type ContractNode =
   | (Named & { kind: 'choice'; options: readonly ContractNode[] })
   /** An object whose keys are exactly `keys` (every key present), each holding `value`. */
   | (Named & { kind: 'map'; keys: readonly string[]; value: ContractNode })
+  /** An object whose keys the document chooses; its reader says what may stand in it (an example answer, v3/example.ts). */
+  | (Named & { kind: 'json'; maxBytes: number })
   /** The definition `name` of DesignerContract.defs, in place. */
   | (Named & { kind: 'ref'; name: string });
 
@@ -95,6 +98,12 @@ export interface DesignerContract {
   sentinelWords?: readonly string[];
   blocks: readonly BlockSpec[];
   lists: ContractLists;
+  /** What each layout part draws (designer/layoutGuide.ts, generated from the catalogue), then what the tiles are
+   *  (designer/tilesGuide.ts): written after the catalogue. */
+  guide?: readonly string[];
+  /** Worked examples (v3adapter.ts promptExamples): a one-line wish and the whole document that answers it, as compact
+   *  JSON text the reader accepts. Written last. */
+  examples?: readonly { wish: string; text: string }[];
   /** TEXT_LIMITS.proposal, in UTF-8 bytes. */
   proposalBytes: number;
 }

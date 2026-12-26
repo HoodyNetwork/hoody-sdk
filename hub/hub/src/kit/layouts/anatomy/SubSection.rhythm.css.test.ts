@@ -70,6 +70,8 @@ describe('SubSection rhythm', () => {
     const beside = rule(CSS, '[data-parts] [data-beside] > .part > .partBand');
     expect(beside['--part-band']).toBe('none');
     expect(beside['padding-block']).toBe('0');
+    // Two parts that stand beside each other only where there is room: plain there, the band stays below that width.
+    expect(CSS).toMatch(/@container content \(width >= 720px\) \{\s*\[data-parts\] \[data-beside=wide\] > \* > \.part > \.partBand \{\s*--part-band: none;\s*padding-block: 0;/);
     const install = readFileSync(join(import.meta.dirname, '..', '..', '..', 'shell', 'install', 'InstallApp.tsx'), 'utf8');
     expect(install).toMatch(/<div className=\{s\.offer\} data-beside=""/);
     // An empty notices box before it is not drawn, so it does not count.

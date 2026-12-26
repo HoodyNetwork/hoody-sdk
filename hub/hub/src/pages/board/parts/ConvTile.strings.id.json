@@ -10,6 +10,11 @@
   "conv.send.dismissed": "Jika terkirim, pesan akan muncul di chat.",
   "conv.send.held": "Periksa chat dulu. Pesan terakhir Anda mungkin sudah terkirim.",
   "conv.send.unresolved": "Status pengiriman pesan sebelumnya ke chat ini masih belum jelas. Periksa dulu.",
+  "conv.clear.title": "Kosongkan percakapan ini?",
+  "conv.clear.body": "Semua pesan dalam chat ini dihapus, termasuk dari riwayat yang dapat dibaca agen. Tindakan ini tidak dapat diurungkan.",
+  "conv.clear.confirm": "Kosongkan",
+  "conv.clear.wait": "/clear menunggu hingga balasan agen selesai. Tidak ada yang dikirim.",
+  "conv.clear.files": "Chat ini memiliki file terlampir untuk pesan berikutnya. Hapus dulu di halaman AI. Tidak ada yang dikirim.",
   "conv.stop.unknown": "Perintah berhenti mungkin sudah diterima. Chat akan menunjukkan kapan giliran ini berakhir.",
   "conv.stop.refused": "Giliran ini tidak dihentikan."
 }

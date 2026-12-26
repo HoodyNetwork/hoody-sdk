@@ -327,12 +327,19 @@
   inline-size: 200px;
   block-size: 200px;
   padding: var(--sp-2);
+  overflow: hidden; /* a hidden code's blur ends at the frame */
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-1);
 
   /* A supplied image can have transparent gaps between dark modules. */
   background: var(--hx-paper);
   forced-color-adjust: none;
+}
+
+/* The code fills the frame's inside: its own 200 px ran 18 px past it at two sides. */
+.secretBoxLg > .sizeLg {
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 /* QrSecret `align="start"`: box and caption start at the inline start. */

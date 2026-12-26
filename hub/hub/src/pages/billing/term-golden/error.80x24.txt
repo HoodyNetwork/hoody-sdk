@@ -8,8 +8,8 @@
                                                                               █
  ✗ Couldn't load the offer.                                                   █
    No answer from the server. Check your connection, then try again.          █
-   [Try again]                                                                ▀
-   ▸ Details
+   [Try again]                                                                █
+   ▸ Details                                                                  ▀
 
  Bare metal                               From $29.90/mo  [Browse machines →]
    ▸ Your own physical server  Instant delivery

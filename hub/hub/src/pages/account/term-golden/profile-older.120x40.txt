@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ Two-step sign-in is on.                                                             │█
                        │  │ i 11 other browsers or devices are signed in.                                [Review] │█
 On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                           ▀
+ Programs              │                                                                                           █
  Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │  Display name                               Ada                     [Change display name]
@@ -36,5 +36,5 @@ Account                │  Account deletion goes through support.
  Guide                 │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Support             2 │
                        │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
-hub.example.test       │  Signing in asks for a code from your       · Backup codes
+hub.example.test       │  Signing in also asks for a code.           · Backup codes
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

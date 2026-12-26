@@ -1,0 +1,16 @@
+{
+  "bot.waits": "Wartet auf dich",
+  "program.running": "Läuft",
+  "program.starting": "Startet",
+  "program.stopping": "Wird gestoppt",
+  "program.stopped": "Gestoppt",
+  "program.fault": "Funktioniert nicht",
+  "program.unknown": "Status unbekannt",
+  "computers.fine_one": "{{count}} Computer, keine Störung",
+  "computers.fine_other": "{{count}} Computer, keine Störung",
+  "computers.fault_one": "{{count}} Computer hat eine Störung",
+  "computers.fault_other": "{{count}} Computer haben eine Störung",
+  "bots.fine": "Kein Bot wartet auf dich",
+  "bots.waits_one": "{{count}} Bot wartet auf dich",
+  "bots.waits_other": "{{count}} Bots warten auf dich"
+}

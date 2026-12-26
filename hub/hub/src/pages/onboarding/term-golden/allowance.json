@@ -8,10 +8,6 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
-  "sameAsDefault": [
-    "askingReady",
-    "readyDev",
-    "readySkipped"
-  ],
+  "sameAsDefault": [],
   "untranslatable": 0
 }

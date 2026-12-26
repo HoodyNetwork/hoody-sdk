@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Tunnels  Esc
- Computers             │  Web address :8080  ● Reconnecting or closing                                              [⋯]
+ Computers             │  :8080 · Web address  ● Reconnecting or closing                                            [⋯]
  Files                 │
  Bots                  │  i This address is reserved while a device reconnects or the session      What does this mean?
  Email               3 │    closes. First seen now.
@@ -9,15 +9,15 @@
  Demo                  │  Address
  Vault                 │  https://••••  [copy]
                        │
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ▸ Not loading?
  Programs              │
- Schedules             │  Who can open                                                        [Access settings] [Keys]
- Scripts               │  Anyone with the address can open it, unless this computer's access
- Logs                  │  settings say otherwise.
+ Schedules             │
+ Scripts               │  Who can open
+ Logs                  │  Anyone with the address can open it, unless this computer's access settings say otherwise.
 ▌Tunnels               │
- Notes                 │
+ Notes                 │  [Access settings] [Keys]
  AI    Waiting for you │
- VMs                   │  ▸ Not loading?
+ VMs                   │
                        │
                        │
                        │

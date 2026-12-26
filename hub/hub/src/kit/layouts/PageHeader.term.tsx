@@ -50,6 +50,9 @@ export const Breadcrumbs: typeof Web.Breadcrumbs = ({ items }) => {
   );
 };
 
+/** The title alone: a terminal says the facts on the lines under it, so its title is no trigger. */
+export const TitleText: typeof Web.TitleText = ({ title }) => <>{title}</>;
+
 export const PrimaryButton: typeof Web.PrimaryButton = ({ action, quiet = false }) => (
   <Button variant={quiet ? 'secondary' : 'primary'} icon={action.icon} onPress={action.onPress} isDisabled={action.isDisabled} disabledReason={action.disabledReason} busy={action.busy}>{action.label}</Button>
 );

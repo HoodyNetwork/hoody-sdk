@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ A Bot is an assistant on one of your computers.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Email               3 │ Start from a ready-made Bot                                                                  █
+ Domains               │                                                                                              █
+ Board                 │ Computer                                       Name                                          █
+ Demo                  │ │ ● SG atlas ▾                                 │ plucky-ruby-cobra     [Suggest another name]█
+ Vault                 │ This Bot will belong only to the Personal                                                    █
+                       │ realm.                                                                                       █
+On atlas ▾             │                                                                                              █
+ Programs              │ i The Bot can't work on a timer: the agent on atlas isn't signed in to your Sign the agent in█
+ Schedules             │   Hoody account. Signing in gives everything it runs a key to your whole                     █
+ Scripts               │   account. hoody logout on this device ends it.                                              █
+ Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Which model answers you?                                                                     █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │ (•) Hoody Free                                                                               █
+ VMs                   │     Included                                                                                 █
+                       │ ( ) Claude                                                                                   █
+                       │     Your Claude plan                                                                         █
+                       │ ( ) Gemini                                                                                   █
+                       │     Your Google account                                                                      █
+                       │ ( ) ChatGPT                                                                                  █
+                       │     Your ChatGPT account                                                                     █
+Account                │ More models                                                                                  █
+ Plans & Billing       │                                                                                              █
+ Referrals             │ [x] Use Hoody Free for its helpers too
+ Keys and tokens       │     Helpers do the longer work for this Bot.
+ API                   │
+ Notifications      26 │ Instructions (optional)
+ Account               │ │ For example: Keep answers short. Ask me before you spend money.
+                       │
+ + Rent servers        │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ Permissions and access
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                          [Cancel]  Create Bot
+ Page shortcuts paused

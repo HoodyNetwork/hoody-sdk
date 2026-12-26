@@ -14,7 +14,7 @@
   /* The still picture behind the page (shell/AppShell.module.css .main), drawn over --hx-bg: whole background layers, or
      none, as here. A look that sets one lays a veil of its page ground over it, thick enough for the text that stands on
      the page itself, and sets the clear one too: the same picture under a thinner veil, for a page whose manifest asks
-     for it (kit/page.ts `wallpaper`: Home). There, words that stand on the page below its head get --page-plate behind
+     for it (kit/page.ts `wallpaper`). There, words that stand on the page below its head get --page-plate behind
      them: the page ground again, invisible without a picture. Performance mode sets none; forced colours, print and
      reduced data are the shell's. The drawings a look can name follow (a look's own sheet holds no url()); one that no
      look in force names is never loaded. */
@@ -159,6 +159,7 @@
   --hx-acc-soft-lt: #f2ff8e;
   --hx-acc-soft: var(--hx-acc-soft-lt);
   --hx-acc-edge: #b4be26;
+  --hx-chart-acc: oklch(from var(--hx-acc) 62% c h); /* a chart's marks in the accent (kit Chart, a dashboard's tile): its own hue at a middle lightness, so they read on a light and on a dark card, however pale or dark the accent; it follows any highlight or look */
   --hx-acc-ink: #101010;
   --hx-acc-text-on: #101010;
   --hx-acc-hover: #e4f50a; /* the primary plate under the pointer; another highlight derives its own (the data-hx-hl rule below) */
@@ -827,6 +828,7 @@
   --field-time-w: calc(var(--sp-10) + var(--sp-7)); /* HH:MM in the mono face */
   --field-hex-w: 10ch; /* #RRGGBB plus the field inset */
   --field-textarea-min-h: 80px;
+  --star-count-w: 3ch; /* the least width of StarButton's number */
 
 
   /* Button sizes. --btn-h is a header, footer or dialog button (md) and --btn-h-sm a row or toolbar action

@@ -1,0 +1,12 @@
+{
+  "read": "{{label}}: baca nilainya",
+  "sr.range": "Dari {{from}} sampai {{to}}.",
+  "sr.series": "{{name}}: terendah {{low}}, tertinggi {{high}}, terbaru {{last}}.",
+  "sr.none": "{{name}}: tidak ada nilai.",
+  "noValue": "Tidak ada nilai",
+  "empty": "Belum ada nilai",
+  "entry": "Entri {{n}}",
+  "col.time": "Waktu",
+  "col.entry": "Entri",
+  "cut": "Hanya {{n}} nilai terbaru yang digambar."
+}

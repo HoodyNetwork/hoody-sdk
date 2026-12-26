@@ -1,7 +1,7 @@
 // Vitest: table rows and group rows take their heights from one table token, and every three-dot (more actions) button
 // is the kit's small grey plate, whatever size its row asks for.
 // The CSS is read as text (a CSS module import gives class names, not rules); the components are rendered to prove which
-// buttons carry the look. The computed side, both themes, is d1rows.spec.ts.
+// buttons carry the look. The computed side, both themes, is DataTable.rowheight.spec.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';

@@ -72,9 +72,9 @@ describe('dev shell on core fixtures', () => {
 
 describe('setup states on core fixtures', () => {
   it.each([
-    ['default', { kind: 'empty', freeSetup: false, claimed: true }], ['setupInvite', { kind: 'invite', signupCodeFailed: false }], ['setupInviteFailed', { kind: 'invite', signupCodeFailed: true }],
-    ['setupWaiting', { kind: 'waiting' }], ['setupCapacity', { kind: 'capacity' }], ['setupMailbox', { kind: 'mailbox' }], ['setupExpired', { kind: 'expired' }],
-    ['setupReview', { kind: 'review', denied: false }], ['setupHeld', { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z' }], ['setupEmailChange', { kind: 'emailChange' }],
+    ['default', { kind: 'empty', freeSetup: false, claimed: true }], ['setupInvite', { kind: 'invite', signupCodeFailed: false, nothingPaid: true }], ['setupInviteFailed', { kind: 'invite', signupCodeFailed: true, nothingPaid: true }],
+    ['setupWaiting', { kind: 'waiting', nothingPaid: true }], ['setupCapacity', { kind: 'capacity', nothingPaid: true }], ['setupMailbox', { kind: 'mailbox', nothingPaid: true }], ['setupExpired', { kind: 'expired' }],
+    ['setupReview', { kind: 'review', denied: false, nothingPaid: true }], ['setupHeld', { kind: 'held', claim: false, releaseAt: '2030-01-02T15:04:00.000Z', nothingPaid: true }], ['setupEmailChange', { kind: 'emailChange', nothingPaid: true }],
     ['setupEmpty', { kind: 'empty', freeSetup: true }],
   ] as const)('%s', async (state, want) => {
     dev(state);

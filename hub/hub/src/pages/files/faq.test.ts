@@ -1,6 +1,6 @@
-// Vitest: the Files page's questions. The builder is the one list the page shows: eight questions in a fixed
+// Vitest: the Files page's questions. The builder is the one list the page shows: six questions in a fixed
 // order, each answered from its own strings. The answers that repeat a number or a list the page enforces elsewhere are
-// checked against that source (the upload, copy and depth limits; the storage services; the dialog's install lines), so a
+// checked against that source (the upload, copy and depth limits; the storage services; the dialog's lines), so a
 // change there fails here instead of leaving the answer stale.
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
@@ -14,7 +14,7 @@ import pcStrings from './pc/pc.strings.en.json';
 import storageStrings from './storage/strings.en.json';
 import strings from './strings.en.json';
 
-const IDS = ['mountDevice', 'mountLinux', 'mountCli', 'pcNeeds', 'pcShare', 'storageConnect', 'storageUploadWait', 'limits'] as const;
+const IDS = ['mountDevice', 'pcNeeds', 'pcShare', 'storageConnect', 'storageUploadWait', 'limits'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 const GiB = 1024 ** 3;
 const thousands = (n: number) => n.toLocaleString('en-US');
@@ -22,7 +22,7 @@ const thousands = (n: number) => n.toLocaleString('en-US');
 describe('files pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the eight questions in order, each id once, each read from its own strings', () => {
+  it('lists the six questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -34,82 +34,75 @@ describe('files pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
+  it('every question is a question under a heading, and every answer is short: 45 words at most, no markup but blocks and bold', () => {
     for (const i of items) {
       expect(i.q.endsWith('?')).toBe(true);
-      expect(i.a.length).toBeGreaterThan(40);
-      expect(i.a.length).toBeLessThanOrEqual(600);
-      expect(i.a).not.toMatch(/\n|<|\{\{/);
+      expect(i.group, i.id).toBeTruthy();
+      expect(i.a.length, i.id).toBeGreaterThan(40);
+      expect(i.a.length, i.id).toBeLessThanOrEqual(330);
+      expect(i.a.split(/\s+/).filter((w) => w !== '-').length, i.id).toBeLessThanOrEqual(45);
+      expect(i.a).not.toMatch(/<|\{\{/);
     }
   });
 
-  it('the limits answer names the bounds the upload, copy, search and depth checks use', () => {
+  it('the limits answer names the bounds the upload, copy and depth checks use; the search says its own', () => {
     const a = byId.limits.a;
     expect(a).toContain(`${thousands(LIMITS.files)} files`);
     // Binary units, as the bounds are counted (LIMITS / GiB) and as the upload panel says them: "50 GiB", "10 GiB a file".
     expect(a).toContain(`${LIMITS.batchBytes / GiB} GiB`);
     expect(a).toContain(`${LIMITS.fileBytes / GiB} GiB a file`);
-    expect(a).toContain(`${SEVERAL_MAX} items`);
-    expect(a).toContain(`${SEVERAL_FOLDERS_MAX} of them`);
+    expect(a).toContain(`${SEVERAL_MAX} items, at most ${SEVERAL_FOLDERS_MAX} folders when copying`);
     expect(a).toContain(`${MAX_DEPTH} levels deep`);
-    // The search bound and the link limits are the page's own words: the answer quotes the same sentence parts.
-    const search = /up to [\d,]+ items/.exec(strings['find.count_other'])![0];
-    expect(a).toContain(search);
+    // The search bound stands in the search's own result line, both forms alike.
+    for (const k of ['find.count_one', 'find.count_other'] as const) expect(strings[k]).toContain('A search looks at up to 50,000 items');
+    // The link limits are the page's own words: the answer quotes the same numbers.
     const link = /Up to ([^.]+)\./.exec(linkStrings['field.linkHint'])![1]!;
-    expect(a).toContain(`up to ${link}`);
+    expect(a).toContain(link);
   });
 
   it('a terminal\'s limits answer is the same but for the size of one file (its bound: term/jsx/filePick.term.test.tsx)', () => {
     const term = pageFaq(t as never, true);
     expect(term.items.map((i) => i.id)).toEqual([...IDS]);
-    expect(term.byId.limits.a).toBe(byId.limits.a.replace('10 GiB a file', '1 GiB a file from a terminal'));
+    expect(term.byId.limits.a).toBe(byId.limits.a.replace('10 GiB a file', '1 GiB a file'));
     expect(term.items.slice(0, -1)).toEqual(items.slice(0, -1));
   });
 
-  it('the storage answer names every hand-made service of the Add storage picker, by its picker name', () => {
+  it('the storage answer names every hand-made service of the Add storage picker', () => {
     const own = PROVIDERS.filter((p) => !p.label);
     expect(own.length).toBeGreaterThanOrEqual(11);
     for (const p of own) {
-      const name = storageStrings[`prov.${p.id}` as keyof typeof storageStrings].replace(/ \(.*\)$/, '').replace(' or compatible', '');
+      // The picker says "SFTP server", "Microsoft OneDrive", "Windows share (SMB)": the answer keeps the name itself.
+      const name = storageStrings[`prov.${p.id}` as keyof typeof storageStrings]
+        .replace(/ \(.*\)$/, '').replace(' or compatible', '').replace(/ server$/, '').replace(/^Microsoft /, '');
       expect(byId.storageConnect.a).toContain(name);
     }
     expect(byId.storageConnect.a).toContain(storageStrings.add);
   });
 
-  it('the mount answers keep the dialog\'s install lines and the per-system limits', () => {
+  it('the mount answers keep the per-system limits and that the address gives access', () => {
     expect(mountStrings['mount.davfs']).toContain('sudo apt install davfs2, or sudo dnf install davfs2');
-    expect(byId.mountLinux.a).toContain('sudo apt install davfs2, or sudo dnf install davfs2');
-    // The CLI and SDK lines are on the Use from your PC tab: the answer points there, and
-    // the PC tab says what the answer says about Homebrew's rclone.
-    // every way the tab's install picker offers: the script, the PowerShell line, npm, and npx with no install
-    // (pc/pc.flow.test.tsx holds these against the picker's own lines)
-    for (const line of ['curl -fsSL https://install.hoody.com | sh', 'irm https://install.hoody.com/install.ps1 | iex', 'npm install -g hoody-sdk', 'npx hoody-sdk']) expect(byId.mountCli.a).toContain(line);
-    expect(byId.mountCli.a).toContain(pcStrings['tab.pc']);
-    const brew = "Homebrew's rclone can't mount on a Mac";
-    expect(byId.mountCli.a).toContain(brew);
-    expect(pcStrings['need.rclone']).toContain(brew);
+    expect(mountStrings['mount.key']).toContain('anyone with it can open and change these files');
+    expect(byId.mountDevice.a).toContain('**Anyone with the address** can open and change these files.');
+    expect(byId.mountDevice.a).toContain(pcStrings['tab.pc']);
+    expect(byId.mountDevice.a).toContain(pcStrings['way.drive']);
     expect(mountStrings['mount.step.mac']).toContain('read-only');
-    expect(byId.mountDevice.a).toContain('Finder opens it read-only');
-    // Windows opens the drive with what it ships: the answer asks for no service
-    expect(byId.mountDevice.a).not.toMatch(/WebClient|needs the/);
-    expect(byId.mountDevice.a).toContain('nothing needs installing');
-    expect(byId.mountDevice.a).toContain('by default Windows moves files of up to about 50 MB');
-    // the details the network-drive steps leave out are here
-    expect(byId.mountDevice.a).toContain('gvfs-backends');
-    expect(byId.pcNeeds.a).toContain('A mount is not a sync client');
-    expect(byId.pcShare.a).toContain('It works only while your PC is online and the command runs');
-    expect(byId.mountLinux.a).toContain(mountStrings['mount.key'].split(':')[0]!);
+    expect(byId.mountDevice.a).toContain('Mac: read-only');
+    expect(byId.mountDevice.a).toContain('Windows: files up to about 50 MB');
+    // A phone needs an app: said in the Mount dialog's phone steps.
+    expect(mountStrings['mount.step.phone']).toContain('Use a WebDAV app');
   });
 
-  it('the PC answers name the tab, the rclone floor and the share path the commands use', () => {
-    expect(byId.pcNeeds.a).toContain(pcStrings['tab.pc']);
+  it('the PC answers name the tab and the rclone floor, and that deleting there deletes on the PC', () => {
+    expect(byId.pcShare.a).toContain(pcStrings['tab.pc']);
     expect(pcStrings['need.rclone']).toContain('v1.61.0');
-    expect(byId.pcNeeds.a).toContain('v1.61.0');
-    expect(pcStrings['share.start']).toContain('/hoody/mounts/permanent/site');
-    expect(byId.pcShare.a).toContain('/hoody/mounts/permanent/site');
-    expect(byId.pcShare.a).toContain('--read-only');
-    // The destructive line of the share stays with the share's explanation.
-    expect(byId.pcShare.a).toContain('deleting there deletes the files on your PC');
+    expect(byId.pcNeeds.a).toContain('rclone 1.61 or newer');
+    expect(byId.pcNeeds.a).toContain(`${pcStrings['need.mac']} (Mac)`);
+    expect(byId.pcShare.a).toContain('Deleting a file there **deletes it on your PC**, unless the share is read-only.');
     expect(pcStrings['share.deletes']).toContain('Deleting there deletes the files on your PC');
+  });
+
+  it('a stopped upload can replace a newer copy, and the answer says so', () => {
+    expect(byId.storageUploadWait.a).toContain('**replaces the copy in the storage**, even a newer one');
+    expect(byId.storageUploadWait.a).toContain(`press ${storageStrings['pu.deliver']} under ${storageStrings['pu.title']}`);
   });
 });

@@ -99,7 +99,7 @@ async function openWhileRechecked(c: ReturnType<typeof checks>, user: ReturnType
   await user.click(screen.getByRole('button', { name: /Refresh/ }));
   await waitFor(() => expect(c.releases).toHaveLength(before + 1), { timeout: 10000 });
   const row = screen.getByText(name).closest('tr') as HTMLElement;
-  await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
+  await user.click(within(row).getByRole('button', { name: strings['buy.ctaNoPrice'] }));
   const dialog = await screen.findByRole('dialog', { name: `Buy ${name}` }, { timeout: 20000 });
   await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
   return dialog;

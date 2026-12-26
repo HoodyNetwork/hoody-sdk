@@ -822,13 +822,37 @@ export function doneLines(res: Pick<DrainResult, 'reasons' | 'stop' | 'partial' 
 
 export type RowOutcome = 'failed' | 'problem' | 'ok' | 'neutral';
 
-/** A row's outcome by the same rule its view filters with: status for visits and Everything, level for Bot calls and proxy decisions; Changes are neutral. */
+/** The refusals of a Hoody program's own API that stay a problem: the caller is shut out, or asks too often. */
+const SHUT_OUT: ReadonlySet<number> = new Set([401, 403, 429]);
+/** A 4xx visit that is no problem of the computer: the caller left before the answer came (499), or a Hoody program's own API (its
+ *  address is /api/v1/<program>/…) told its caller no. The Hub, the CLI and agents get such answers all day (a note that was
+ *  deleted, a list not made yet) and deal with them. A person's own apps and scripts have no such address: theirs all count. */
+export function answered(e: Row | null | undefined): boolean {
+  const s = e?.status, program = e?.serviceName;
+  if (typeof s !== 'number' || s < 400 || s >= 500) return false;
+  if (s === 499) return true;
+  if (SHUT_OUT.has(s) || typeof program !== 'string' || !program) return false;
+  return String(e?.url ?? '').replace(/^https?:\/\/[^/?#]*/i, '').startsWith(`/api/v1/${program}/`);
+}
+
+/** A row's outcome by the same rule its view filters with: status for visits and Everything (an answered refusal is neutral), level for Bot calls and proxy decisions; Changes are neutral. */
 export function outcome(e: Row | null | undefined, source: Source | string): RowOutcome {
   const sev = (SOURCES as Record<string, SourceDef | undefined>)[source]?.sev;
   const r = e || {};
   if (sev === 'level') return r.level === 'error' ? 'failed' : r.level === 'warn' ? 'problem' : 'ok';
-  if (sev === 'status' && typeof r.status === 'number') return r.status >= 500 ? 'failed' : r.status >= 400 ? 'problem' : 'ok';
+  if (sev === 'status' && typeof r.status === 'number') return r.status >= 500 ? 'failed' : r.status < 400 ? 'ok' : answered(r) ? 'neutral' : 'problem';
   return 'neutral';
+}
+
+/** Whether the "Problems" of a source leave out answered refusals: visits, told by their status. */
+export function leavesOutAnswered(source: Source | string): boolean {
+  const def = (SOURCES as Record<string, SourceDef | undefined>)[source];
+  return def?.sev === 'status' && def.kit !== undefined;
+}
+
+/** Whether a row the log gave for "Problems" (every status from 400 on) belongs there by the rule above. */
+export function isProblem(e: Row | null | undefined, P: Predicate): boolean {
+  return P.severity !== 'problems' || SOURCES[P.source].sev !== 'status' || !answered(e);
 }
 
 
@@ -896,7 +920,7 @@ export function pathTemplate(url: unknown): string {
 }
 
 export interface ProblemGroup { key: string; program: string; method: string; path: string; cls: string; count: number; newest: Row }
-/** `unfinished`: the read's search ended early, so how many problems there are is not known (`total` is only the most there can be). */
+/** `unfinished`: the read's search ended early, or older rows may be answered refusals (answered above), so how many problems there are is not known (`total` is only the most there can be). */
 export interface Groups { groups: ProblemGroup[]; read: number; total: number; exact: boolean; unfinished?: true }
 
 /** Problem groups from one read (P + Problems, newest first, limit 1000): program + method + path template + status class, from rows through norm. Exact when the read was finished and the reply's total is no more than the rows read. */
@@ -913,7 +937,9 @@ export function groups(reply: KitReply | null | undefined, P: Predicate): Groups
   }
   out.sort((a, b) => b.count - a.count);
   const total = reply && isNat(reply.total) ? reply.total : list.length;
-  return unfinished(reply) ? { groups: out, read: list.length, total, exact: false, unfinished: true } : { groups: out, read: list.length, total, exact: total <= list.length };
+  // The log's total counts answered refusals as well: with one of them read and more rows than the read, the number of problems is not known.
+  const open = unfinished(reply) || (total > list.length && SOURCES[P.source].sev === 'status' && list.some(answered));
+  return open ? { groups: out, read: list.length, total, exact: false, unfinished: true } : { groups: out, read: list.length, total, exact: total <= list.length };
 }
 
 const nat = (v: unknown): number => (isNat(v) ? v : 0);
@@ -927,6 +953,27 @@ export function series(reply: { buckets?: unknown } | null | undefined, P: Predi
     const c = (lv ? b && b.byLevel : b && b.byStatusClass) || {}, f = nat(c[lv ? 'error' : '5xx']);
     return { startMs: b ? b.startMs : undefined, failed: f, problems: f + nat(c[lv ? 'warn' : '4xx']) };
   });
+}
+
+/** The problem counts without the answered refusals. The log counts by status class only, so they are told apart in the problem rows
+ *  themselves (`reply`: P + Problems, newest first; null: that read failed) and added to what failed. `ser`: series() of the same
+ *  view. `exact` false (more problem rows than one read holds, or no read): `problems` is a lower bound, and the buckets
+ *  hold their failures only, since the older ones would look calm beside the newest. */
+export function recount(reply: KitReply | null | undefined, ser: readonly { startMs: number | undefined; failed: number }[], failed: number): { problems: number; counts: number[]; exact: boolean } {
+  const rows = entriesOf(reply), counts = ser.map((b) => b.failed);
+  const exact = rows !== null && !unfinished(reply) && (!isNat(reply?.total) || (reply?.total as number) <= rows.length);
+  let problems = failed;
+  for (const e of rows ?? []) {
+    const s = e?.status, ms = e?.tsMs;
+    if (typeof s !== 'number' || s < 400 || s >= 500 || answered(e)) continue;
+    problems++;
+    if (!exact || typeof ms !== 'number') continue;
+    for (let i = ser.length - 1; i >= 0; i--) {
+      const at = ser[i]?.startMs;
+      if (typeof at === 'number' && at <= ms) { counts[i] = (counts[i] as number) + 1; break; }
+    }
+  }
+  return { problems, counts, exact };
 }
 
 /** Spike: the newest bucket at or above max(5, 4 x the median of the 12 before it); none with fewer than 13 buckets. */

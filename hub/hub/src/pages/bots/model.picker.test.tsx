@@ -4,11 +4,13 @@
 // person says so. (3) Consent belongs to the computer: after Use it anyway, a computer change asks again. (4) A trip
 // to the AI page and back restores New Bot's typed fields from the handoff record. (5) Settings > Model offers the
 // Agent's default, and picking it saves model ''.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import type * as Core from '@core';
 import { capture, handoff, type providers } from '@core';
+import mcStrings from '@kit/pickers/ModelChooser.strings.en.json';
+import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { registerTargets, type ModelRow } from './data';
 import { chooserComputer } from './model-adapters';
 import page from './page';
@@ -96,6 +98,15 @@ vi.mock('@app/fixtures', async (orig) => {
   };
 });
 
+// The chooser draws only the rows its box has room for: give every box a size, as the kit's own tests of that list do.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
+});
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
   W.catalogueFails = false;
   W.hold = false;
@@ -105,6 +116,8 @@ beforeEach(() => {
   handoff.removeHandoff('c-atlas'); // a trip left by an earlier case (only this account's entry)
 });
 
+// The one trip to the AI page the list still makes: an endpoint of the person's own. It stands after a failed read too.
+const AI_WAY = mcStrings['dir.endpoint'];
 const MC = { inherit: "Agent's default", use: 'Use it anyway' };
 // The chooser draws its list again once the computer's catalogue settles: wait for the ready Hoody Free row first, so a
 // press lands on the list the person sees.
@@ -116,15 +129,15 @@ async function openNewBot(extra = '') {
   await renderPage(page, { path: `/bots?drawer=new&initial=c-atlas${extra}` });
   return screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 8000 });
 }
-// The form names the held model in one row; Change swaps the drawer's body for the chooser (the same dialog, named
+// The form shows a few models as rows; "More models" swaps the drawer's body for the chooser (the same dialog, named
 // "Choose a model" meanwhile), and a pick or Back returns to the form.
 const openChooser = async (d: HTMLElement) => {
-  await userEvent.click(await within(d).findByRole('button', { name: strings['newBot.model.changeName'] }, { timeout: 8000 }));
+  await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
   return d;
 };
 const backToForm = (d: HTMLElement) => userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.back'] }));
-// The form's own sign that the computer's models are read: the held Hoody Free reads Included.
-const formSettled = (d: HTMLElement) => within(d).findByText(strings['newBot.model.included'], undefined, { timeout: 8000 });
+// The form's own sign that the computer's models are read: "More models" stands under the rows.
+const formSettled = (d: HTMLElement) => within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 });
 // A trip back lands in the chooser it left from; Back shows the form with what was typed.
 const tripForm = async () => {
   const d = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] }, { timeout: 8000 });
@@ -202,7 +215,7 @@ describe('New Bot on the kit chooser', () => {
     const d0 = await screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 8000 });
     await openChooser(d0);
     await failedRead(d0);
-    await userEvent.click(within(d0).getByRole('button', { name: 'Open the AI page' }));
+    await userEvent.click(within(d0).getByRole('button', { name: AI_WAY }));
     await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
     // The trip as the chooser stored it (its real scope), now carrying consent for Hoody Free.
     const left = handoff.handoffAtOrigin('c-atlas', href);
@@ -347,6 +360,7 @@ describe('Bot Settings > Model on the kit chooser', () => {
   it('a pick the computer cannot confirm saves with the say-so, and the saved words say so', async () => {
     W.catalogueFails = true;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
+    await openChooser(document.body);
     await failedRead(document.body);
     await userEvent.click(screen.getByRole('option', { name: /Acme One/ }));
     await userEvent.click(await screen.findByRole('button', { name: MC.use }));
@@ -358,18 +372,25 @@ describe('Bot Settings > Model on the kit chooser', () => {
   it('a refused pick goes back to the model the Bot holds, so picking it again sends again', async () => {
     W.failSave = true;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
+    await openChooser(document.body);
     await settled(document.body);
     const patches = () => W.sent.filter((s) => s.route.startsWith('PATCH'));
     await userEvent.click(screen.getByRole('option', { name: new RegExp(MC.inherit) }));
     await waitFor(() => expect(patches()).toHaveLength(1));
-    await waitFor(() => expect(screen.getByRole('option', { name: new RegExp(MC.inherit) }).getAttribute('aria-selected')).not.toBe('true'));
+    // The list stands there again, and the refused pick is not in it.
+    await formSettled(document.body);
+    await waitFor(() => expect(screen.queryByRole('radio', { name: strings['newBot.model.inherit'] })).toBeNull());
     W.failSave = false;
+    await openChooser(document.body);
+    await settled(document.body);
     await userEvent.click(screen.getByRole('option', { name: new RegExp(MC.inherit) }));
     await waitFor(() => expect(patches()).toHaveLength(2));
+    expect(await screen.findByRole('radio', { name: strings['newBot.model.inherit'] })).toBeChecked();
   });
 
   it("offers the Agent's default, and picking it saves model ''", async () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
+    await openChooser(document.body);
     await settled(document.body);
     await userEvent.click(screen.getByRole('option', { name: new RegExp(MC.inherit) }));
     await waitFor(() => expect(W.sent.filter((s) => s.route.startsWith('PATCH'))).toHaveLength(1));
@@ -477,7 +498,7 @@ describe('the trip back, taken once and found again by browser Back', () => {
     await userEvent.type(nameBox(d), 'quiet-heron');
     await openChooser(d);
     await failedRead(d);
-    await userEvent.click(within(d).getByRole('button', { name: 'Open the AI page' }));
+    await userEvent.click(within(d).getByRole('button', { name: AI_WAY }));
     await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
     await act(async () => { r.router.history.back(); await r.router.load(); });
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/bots'));
@@ -495,7 +516,7 @@ describe('the trip back, taken once and found again by browser Back', () => {
     await userEvent.type(nameBox(d), 'quiet-heron');
     await openChooser(d);
     await failedRead(d);
-    await userEvent.click(within(d).getByRole('button', { name: 'Open the AI page' }));
+    await userEvent.click(within(d).getByRole('button', { name: AI_WAY }));
     await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
     const id = String((r.router.state.location.search as Record<string, unknown>).handoff ?? '');
     const h = handoff.readHandoff('c-atlas', id);
@@ -513,8 +534,9 @@ describe('the trip back, taken once and found again by browser Back', () => {
     await userEvent.clear(box);
     await userEvent.type(box, 'Typed before the trip.');
     await go(r, `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model`);
+    await openChooser(document.body);
     await failedRead(document.body);
-    await userEvent.click(screen.getByRole('button', { name: 'Open the AI page' }));
+    await userEvent.click(screen.getByRole('button', { name: AI_WAY }));
     await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
     await act(async () => { r.router.history.back(); await r.router.load(); });
     await failedRead(document.body);
@@ -542,7 +564,7 @@ describe('Settings keeps a returned draft on its own revision', () => {
 });
 
 describe('Auto-approve on a trip', () => {
-  it('leaving with Auto-approve Off says that choice will not come back, and Stay keeps it Off', async () => {
+  it('switched off, it travels with the form: nothing is asked on leaving, and it is still Off after the way back', async () => {
     W.catalogueFails = true;
     const r = await renderPage(page, { path: '/bots?drawer=new&initial=c-atlas' });
     const d = await screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 8000 });
@@ -551,12 +573,13 @@ describe('Auto-approve on a trip', () => {
     expect(sw()).not.toBeChecked();
     await openChooser(d);
     await failedRead(d);
-    await userEvent.click(within(d).getByRole('button', { name: 'Open the AI page' }));
-    expect(await within(d).findByText(`Unsaved changes in ${strings['newBot.auto']} won't come back. Save first, or leave without them.`)).toBeInTheDocument();
-    expect(r.router.state.location.pathname).toBe('/bots');
-    await userEvent.click(within(d).getByRole('button', { name: 'Stay' }));
-    await backToForm(d);
-    expect(sw()).not.toBeChecked();
+    await userEvent.click(within(d).getByRole('button', { name: AI_WAY }));
+    await waitFor(() => expect(r.router.state.location.pathname).not.toBe('/bots'));
+    W.catalogueFails = false;
+    await act(async () => { r.router.history.back(); await r.router.load(); });
+    // The models are read again and the model held before is ready: the form stands there by itself.
+    const form = await screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 8000 });
+    expect(within(form).getByRole('switch', { name: strings['newBot.auto'] })).not.toBeChecked();
   });
 });
 
@@ -610,6 +633,7 @@ describe('a Hoody AI model with no name to show, in Settings', () => {
   it('reads "A model" in Settings\' failed-read rows, never the raw spec', async () => {
     W.catalogueFails = true;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(SCOUT)}&settings=model` });
+    await openChooser(document.body);
     await failedRead(document.body);
     expect(screen.getAllByRole('option', { name: new RegExp(`^${strings['model.anyName']}`) }).length).toBeGreaterThan(0);
     expect(screen.queryAllByRole('option').map((o) => o.textContent ?? '').join(' ')).not.toMatch(/hoody-ai\/|upstream$/i);
@@ -632,10 +656,12 @@ describe('the model search on the Bots path', () => {
     await settled(dialog);
     const search = within(dialog).getByRole('searchbox');
     await userEvent.type(search, 'acme');
+    // The list opens on what is ready; Acme needs its key, so the list says nothing matches and offers all models.
+    await userEvent.click(await within(dialog).findByRole('button', { name: pickStrings['none.all'] }));
     await waitFor(() => expect(within(dialog).getByRole('option', { name: /Acme One/ })).toBeInTheDocument());
     await waitFor(() => expect(within(dialog).queryByRole('option', { name: /Hoody Free/ })).toBeNull());
     await userEvent.type(search, 'x');
     await waitFor(() => expect(within(dialog).queryByRole('option', { name: /Acme One/ })).toBeNull());
-    expect(within(dialog).getByText('No model or provider matches "acmex".')).toBeInTheDocument();
+    expect(within(dialog).getByText(pickStrings['none.title'])).toBeInTheDocument();
   });
 });

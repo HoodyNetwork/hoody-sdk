@@ -4,11 +4,11 @@
  Files                 │   Default model   Hoody AI allowance
  Bots                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
  Email                 │  ── Default model ─────────────────────────────────────────────────────────────────────────
- Domains               │  Your models and keys are set up on a computer.
- Board                 │  The Free plan isn’t available for your account or region right now. Paid plans are
- Demo                  │  available.
- Vault                 │  [View shared plans]  Bare metal  Add funds
-                       │  Adding funds tops up your wallet. Choose a server separately.
+ Domains               │
+ Board                 │  · Your models and keys are set up on a computer.
+ Demo                  │    The Free plan isn’t available for your account or region right now.
+ Vault                 │
+                       │     Get a server
 On this computer       │
  Programs              │
  Schedules             │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
@@ -22,13 +22,13 @@ On this computer       │
                        │  Paid AI uses your AI credit. Adding funds
                        │  tops up your wallet separately.
                        │
+                       │  ──────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
+Account                │  Live status                                                                       [■ on ]
+ Plans & Billing       │  Short phrases about what your Bots are doing, and about how long it takes. To
+ Referrals             │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Keys and tokens       │  tool names, the kinds of files, counts and times, and never your messages, file
+ API                   │  contents, commands or addresses.
  Notifications      26 │
  Account               │
                        │

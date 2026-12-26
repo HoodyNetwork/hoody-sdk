@@ -249,7 +249,6 @@
   "why.instant.line": "Las reservas tardan más",
   "row.computers": "Computadoras",
   "row.vms.value": "Con KVM, en máquinas compatibles",
-  "show.specs": "Detalles completos del hardware",
   "show.track": "Abre una reserva para ver los detalles de entrega y un recibo.",
   "show.bare": "Crea miles de computadoras en un solo servidor físico",
   "show.vms": "El hardware y la carga de trabajo determinan cuántas computadoras de Hoody puedes ejecutar a la vez.",

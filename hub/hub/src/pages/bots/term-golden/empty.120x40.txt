@@ -8,24 +8,24 @@
  Board                 │    A Bot is an assistant that works on one of your computers. Tell it what
  Demo                  │    you need in your own words.
  Vault                 │
-                       │     + New Bot   How to connect  What a Bot can do
+                       │     Ready-made Bots   [+ New Bot]  How to connect  What a Bot can do
 On this computer       │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
  Programs              │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
  Schedules             │    clients.
- Scripts               │
- Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What is a Bot, and where does it run?
- AI                    │  ▸ What is the default Bot of a realm?
- VMs                   │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
-                       │  ▸ Who becomes the owner of a chat app, and how do others join?
-                       │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
-Account                │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- Plans & Billing       │  ▸ What is the file that Save as HTML makes?
+ Scripts               │  ── Good first Bots ──────────────────────────────────────────────────────────────────────────
+ Logs                  │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Tunnels               │  │  Site Guard                                │ │  Morning Brief                             │
+ Notes                 │  │ Tells you when your website is down, and…  │ │ Your dates, the weather and at most five…  │
+ AI                    │  │ Uses AI when there is news, and for one    │ │ AI once a day                              │
+ VMs                   │  │ short line a week                          │ └────────────────────────────────────────────┘
+                       │  └────────────────────────────────────────────┘
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -36,5 +36,5 @@ Account                │  ▸ Can a Bot run on Claude Code instead of a Hoody 
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

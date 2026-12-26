@@ -6,33 +6,33 @@
  Email               3 │
 ▌Domains               │ https://summer-menu.link.example/  [copy]
  Board                 │
- Demo                  │ ● Off
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │ Computer
-On atlas ▾             │ │ ● atlas ▾
+                       │ State                                         ● Off
+On atlas ▾             │
  Programs              │
- Schedules             │ What it opens (unavailable)
- Scripts               │ │ Another app, by port ▾
- Logs                  │
- Tunnels               │ Port the app listens on (unavailable)
- Notes                 │ │ 3000
- AI    Waiting for you │
- VMs                   │ [ ] The app serves HTTPS itself
+ Schedules             │
+ Scripts               │ Computer
+ Logs                  │ │ ● atlas ▾
+ Tunnels               │
+ Notes                 │ What it opens (unavailable)
+ AI    Waiting for you │ │ Another app, by port ▾
+ VMs                   │
+                       │ Port the app listens on (unavailable)
+                       │ │ 3000
+                       │
+                       │ [ ] The app serves HTTPS itself
                        │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ This address
-                       │
-                       │ [Take off this computer] [Delete]
-                       │
-Account                │
+Account                │ This address
  Plans & Billing       │
- Referrals             │
+ Referrals             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Keys and tokens       │
- API                   │
- Notifications      26 │
+ API                   │ Take it off its computer                                                           [Take off]
+ Notifications      26 │ It stops opening. The name stays yours.
  Account               │
-                       │
- + Rent servers        │
+                       │ Delete it                                                                            [Delete]
+ + Rent servers        │ It stops opening. You can take the name back later.
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

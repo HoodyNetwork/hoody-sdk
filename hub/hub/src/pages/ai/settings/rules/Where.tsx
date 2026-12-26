@@ -6,7 +6,7 @@
 // has no place bar and does not mount it (the settings belong to one realm). A failed or malformed read shows neither list.
 // This view only reads, so nothing here sends. Its states ride the section's state=.
 import { isRealmOrGlobal, type Target } from '@core';
-import { AnatomySection, CodeBlock, SettingGroup, SettingRow, useStrings, type SectionState } from '@kit';
+import { AnatomySection, CodeBlock, RowNote, SettingGroup, SettingRow, useStrings, type SectionState } from '@kit';
 import { useMemo } from 'react';
 import { useWhere } from './features.data';
 import strings from './strings.en.json';
@@ -19,15 +19,21 @@ export default function WhereAgentsWork({ target, realm, folder }: { target: Tar
   const reload = () => void q.refetch();
   const state: SectionState = !one
     ? { kind: 'notHere', icon: 'realm', title: t('where.allRealms.title'), body: t('where.allRealms.body') }
-    : !at
-    ? { kind: 'notHere', icon: 'files', title: t('where.noFolder.title'), body: t('where.noFolder.body') }
     : q.isError
       ? { kind: 'failed', error: q.error, onRetry: reload, busy: q.isFetching }
       : q.isPending
         ? { kind: 'loading', rows: 2 }
         : { kind: 'ready' };
+  // Nothing to read without a folder: one line says how to see them, not a whole empty card.
+  if (one && !at) {
+    return (
+      <AnatomySection id="ai-where" title={t('where.title')} state={{ kind: 'ready' }}>
+        <RowNote>{t('where.noFolder.body')}</RowNote>
+      </AnatomySection>
+    );
+  }
   return (
-    <AnatomySection id="ai-where" title={t('where.title')} description={t('where.body')} state={state} note={state.kind === 'ready' ? t('where.readOnly') : undefined}>
+    <AnatomySection id="ai-where" title={t('where.title')} description={t('where.body')} state={state} note={at && state.kind === 'ready' ? t('where.readOnly') : undefined}>
       {at && q.data && (
         <SettingGroup label={t('where.title')}>
           <SettingRow label={t('where.allowed')} help={t('where.allowed.help')}>

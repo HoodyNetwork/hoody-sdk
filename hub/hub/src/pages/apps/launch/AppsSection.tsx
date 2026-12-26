@@ -16,7 +16,6 @@ import {
   EmptyState,
   ListDetailPage,
   MarkCell,
-  Monogram,
   RowNote,
   When,
   StatusPill,
@@ -45,6 +44,7 @@ import strings from '../strings.en.json';
 import { ACTION_KEY, TONE, launchOf, opensWord, shortState } from '../parts/words';
 import { AppsDialogs } from './Dialogs';
 import { FindPane, type FindView } from './FindPane';
+import { AppMark } from './LaunchList';
 import { type DrawnPart, type LaunchPick, type PickHost, openable } from './pick';
 import { useApps } from './useApps';
 
@@ -193,13 +193,26 @@ export function AppsSection({ header, views, target }: AppsSectionProps) {
   const actionWidth = measured ?? ACTION_FLOOR;
   const columns = useMemo(
     () => [
+      // A list row (a phone): the mark beside both lines, the name and its state, then one quiet line (where it opens and
+      // since when) that ends in the row's own action, at the same place in every row.
+      openCol.display({
+        id: 'lead',
+        header: t('col.name'),
+        meta: { list: 'lead', listWraps: true, table: false },
+        cell: (c) => <AppMark name={c.row.original.name} id={c.row.original.catalogId} agent={c.row.original.agent} />,
+      }),
+      openCol.display({
+        id: 'title',
+        header: t('col.name'),
+        meta: { list: 'primary', listWraps: true, table: false },
+        cell: (c) => c.row.original.name,
+      }),
       openCol.accessor((r) => r.name, {
         id: 'name',
         header: t('col.name'),
-        // The name and source share the space opposite the state. Actions have their own line on a phone.
-        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, minWidth: 200 },
+        meta: { pinned: true, list: false, wraps: true, minWidth: 200 },
         cell: (c) => (
-          <MarkCell weight="strong" mark={<Monogram name={c.getValue()} size="md" tint={c.row.original.opensIn === 'terminal' ? 'purple' : c.row.original.opensIn === 'screen' ? 'orange' : 'teal'} />}>
+          <MarkCell weight="strong" mark={<AppMark name={c.getValue()} id={c.row.original.catalogId} agent={c.row.original.agent} />}>
             <CellLines>
               {c.getValue()}
               <RowNote>{c.row.original.source}</RowNote>
@@ -220,15 +233,25 @@ export function AppsSection({ header, views, target }: AppsSectionProps) {
           );
         },
       }),
-      openCol.accessor((r) => r.opensIn, { id: 'opens', header: t('col.opens'), meta: { width: '110px', priority: 2, list: 'meta' }, cell: (c) => opensWord(t, c.row.original.opensIn) }),
+      openCol.accessor((r) => r.opensIn, { id: 'opens', header: t('col.opens'), meta: { width: '110px', priority: 2, list: false }, cell: (c) => opensWord(t, c.row.original.opensIn) }),
       openCol.display({
         id: 'started',
         header: t('insp.started'),
-        meta: { width: '208px', priority: 3, list: 'meta' },
+        meta: { width: '208px', priority: 3, list: false },
         cell: (c) => <When at={c.row.original.startedAt} />,
       }),
+      openCol.display({
+        id: 'line',
+        header: t('col.opens'),
+        meta: { list: 'meta', listFill: true, table: false },
+        cell: (c) => (
+          <RowNote cut>
+            {opensWord(t, c.row.original.opensIn)} · <When at={c.row.original.startedAt} />
+          </RowNote>
+        ),
+      }),
       // Priority 1: the row's own action is the last column to drop (Opens and State go first), so a table never draws
-      // a row without its recovery. In a list it sits with the destination and start time below the name.
+      // a row without its recovery. In a list it ends the quiet line.
       openCol.display({ id: 'action', header: t('col.action'), meta: { width: `${actionWidth}px`, priority: 1, list: 'meta' }, cell: (c) => <RowPrimary a={a} r={c.row.original} /> }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- actions go through a.latest
@@ -396,7 +419,7 @@ export function AppsSection({ header, views, target }: AppsSectionProps) {
               onCodeGone={() => ops.unset(current.key, 'accessCode')}
             />
           ) : (
-            <EmptyState icon="apps" title={t('detail.notFound')} size="sm" />
+            <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" />
           )
         }
       />

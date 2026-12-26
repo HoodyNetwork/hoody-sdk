@@ -20,5 +20,5 @@
    dune Th│                                                          │mputers █
    ember T│                                                          │omputers█
    fjord T│                                       [Cancel]   Create  │        █
-   granite└──────────────────────────────────────────────────────────┘ Notes ⇗░
+   granite└──────────────────────────────────────────────────────────┘ granite░
  Page shortcuts paused

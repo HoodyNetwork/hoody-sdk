@@ -11,12 +11,12 @@
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
  │  ( ) Start from an    │ │  (•) Write the code   │ │  ( ) Describe it      │█
- │      idea             │ │      myself           │ │  The agent on atlas   │▀
- │  Ready-made scripts   │ │  For when you         │ │  hasn't said which    │
- │  you set up in a      │ │  already know the     │ │  account it uses      │
- │  minute.              │ │  code.                │ │  yet.                 │
- │                       │ │                       │ │                       │
- └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ │      idea             │ │      myself           │ │  The agent on atlas   │█
+ │  Ready-made scripts   │ │  For when you         │ │  hasn't said which    │█
+ │  you set up in a      │ │  already know the     │ │  account it uses      │█
+ │  minute.              │ │  code.                │ │  yet.                 │█
+ │                       │ │                       │ │                       │█
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘█
 
  ──────────────────────────────────────────────────────────────────────────────
  Next: where it answers.

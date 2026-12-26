@@ -13,9 +13,11 @@
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
 import { focusInk } from '../../term/prim/FocusInk';
 import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
+import { maskAddress } from '@core';
 import type * as Web from './InfoTip';
 import { FaqLink } from '../layouts/Faq';
 import { Link, TextButton } from '../controls/Link';
+import { CopyButton } from '../data/Ids';
 import { useStrings } from '../strings';
 import strings from './InfoTip.strings.en.json';
 import { Box, Pressable, Text, type Focusable } from '../../term/prim';
@@ -23,7 +25,12 @@ import { cellWidth } from '../../term/prim/TableCells';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
 import { NoTabStops } from '@term/kit';
 
-export type { InfoTipProps, InfoLineProps } from './InfoTip';
+export type { InfoTipProps, InfoLineProps, InfoTipRow, InfoTipPoint } from './InfoTip';
+
+const isPoints = (text: Web.InfoTipProps['text']): text is readonly Web.InfoTipPoint[] => typeof text !== 'string' && text[0] !== undefined && 'icon' in text[0];
+
+/** The small line under a fact's value: its note and its technical name. */
+const under = (r: { note?: string; code?: string }): string => [r.note, r.code].filter(Boolean).join(' · ');
 
 export const INFO_TIP_MAX = 200;
 /** The tip's widest size in columns (the web's 280 px). */
@@ -63,12 +70,14 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
   };
   useEffect(() => () => { if (current === self.current) current = null; }, []);
   const shown = mode ?? (hover ? 'glance' : null);
-  const rows = typeof text === 'string' ? null : text;
-  const said = typeof text === 'string' ? text : text.map((r) => [r.label, r.value, r.note].filter(Boolean).join(' ')).join(', ');
+  // Statements (the web's pictures are decoration): the bold words, and the quiet line under them.
+  const points = isPoints(text) ? text : null;
+  const rows = typeof text === 'string' || isPoints(text) ? null : text;
+  const said = typeof text === 'string' ? text : isPoints(text) ? text.map((p) => [p.value, p.note].filter(Boolean).join(': ')).join(', ') : text.map((r) => [r.label, maskAddress(r.value), under(r)].filter(Boolean).join(' ')).join(', ');
   // A list of facts: the labels as wide as the longest one, and room for the longest value beside them.
   const labelW = rows ? Math.max(0, ...rows.map((r) => cellWidth(r.label))) + 2 : 0;
-  const textW = rows ? labelW + Math.max(0, ...rows.flatMap((r) => [cellWidth(r.value), cellWidth(r.note ?? '')])) : said.length;
-  const width = Math.min(rows ? TIP_ROWS_COLS : TIP_COLS, Math.max(textW, title?.length ?? 0, action ? action.label.length : 0, faq ? faq.label.length : 0, link ? link.label.length : 0) + 4);
+  const textW = rows ? labelW + Math.max(0, ...rows.flatMap((r) => [cellWidth(maskAddress(r.value)), cellWidth(under(r))])) : points ? Math.max(0, ...points.flatMap((p) => [cellWidth(p.value), cellWidth(p.note ?? '')])) : said.length;
+  const width = Math.min(rows || points ? TIP_ROWS_COLS : TIP_COLS, Math.max(textW, title ? cellWidth(title) : 0, action ? action.label.length : 0, faq ? faq.label.length : 0, link ? link.label.length : 0) + 4);
   const body = (
     <>
       {title ? <Text bold>{title}</Text> : null}
@@ -76,12 +85,18 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
         <Box key={r.label} dir="row">
           <Box width={labelW} shrink={0}><Text colour="muted">{r.label}</Text></Box>
           <Box dir="column" shrink={1} minWidth={0}>
-            <Text>{r.value}</Text>
-            {r.note ? <Text colour="muted">{r.note}</Text> : null}
+            {r.copy ? <Box dir="row" gap={1}><Text>{maskAddress(r.value)}</Text><CopyButton text={r.code ?? r.value} label={r.copy} /></Box> : <Text>{maskAddress(r.value)}</Text>}
+            {under(r) ? <Text colour="muted">{under(r)}</Text> : null}
           </Box>
         </Box>
+      )) : points ? points.map((p) => (
+        <Box key={p.value} dir="column">
+          <Text>{p.value}</Text>
+          {p.note ? <Text colour="muted">{p.note}</Text> : null}
+        </Box>
       )) : <Text>{said}</Text>}
-      {action ? <Box dir="row"><TextButton onPress={() => { hide(); setHover(false); action.onPress(); }}>{action.label}</TextButton></Box> : null}
+      {/* A pinned note stays hidden until the focus leaves, as after Esc: the focus its close gives back shows no glance. */}
+      {action ? <Box dir="row"><TextButton onPress={() => { setMuted(mode === 'pinned'); hide(); setHover(false); action.onPress(); }}>{action.label}</TextButton></Box> : null}
       {/* The web's one place to go: the terminal Link runs `onPress`, then follows it. */}
       {link ? <Box dir="row"><Link href={link.href} {...(link.onPress ? { onPress: link.onPress } : {})}>{link.label}</Link></Box> : null}
       {faq ? <Box dir="row"><FaqLink item={faq.item}>{faq.label}</FaqLink></Box> : null}

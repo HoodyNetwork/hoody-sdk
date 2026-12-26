@@ -67,6 +67,32 @@ test('a lost name answer: Check again reads, then Try again sends it once more a
   await expect(page.getByRole('button', { name: /try again/i })).toHaveCount(0);
 });
 
+// "Select all" is longer while a search is typed ("Select all shown"). At a width with room for the short words only, the
+// toolbar gives up the count or a second row for the long ones, and takes them back with the search.
+test('the toolbar over the computers is as it was once a search is cleared, at every width', async ({ page }) => {
+  test.slow(); // 24 widths, a search at each
+  await page.setViewportSize({ width: 1320, height: 900 });
+  await gotoHub(page, '/realms/new', { state: 'many' });
+  await toComputers(page);
+  const search = page.getByPlaceholder(strings['pick.search']);
+  const button = (shown: boolean) => page.getByRole('button', { name: strings[shown ? 'pick.selectShown' : 'pick.selectAll'], exact: true });
+  // Whether the count stands in the toolbar, and how far below the search field the button does.
+  const drawn = async () => ({
+    count: await page.locator('#new-realm-computers').getByText(strings['pick.count_other'].replace('{{count}}', '24'), { exact: true }).isVisible(),
+    drop: Math.round(((await button(false).boundingBox())?.y ?? 0) - ((await search.boundingBox())?.y ?? 0)),
+  });
+  for (let width = 1320; width >= 860; width -= 20) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(button(false)).toBeVisible();
+    const before = await drawn();
+    await search.fill('node-0');
+    await expect(button(true)).toBeVisible();
+    await search.fill('');
+    await expect(button(false)).toBeVisible();
+    await expect.poll(drawn, { message: `${width} px wide, after the search` }).toEqual(before);
+  }
+});
+
 // The folded phone summary expands in the page. Tab reaches its control and every selected name stays accessible.
 test('at 390 wide the summary expands from eight to all 24 picked computers without an inner scrollbar', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });

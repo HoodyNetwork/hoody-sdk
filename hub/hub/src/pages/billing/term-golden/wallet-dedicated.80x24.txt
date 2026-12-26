@@ -8,11 +8,10 @@
  │    Available balance               │  │                                   │█
  │   $120.00                          │  │ T Tokyo Workshop                  │█
  │                                    │  │   Rental ends Nov 14, 2026        │█
- │                                    │  │                                   │█
- │   Pays for servers and domains.    │  │ Manage servers and renewals       │
- │   Bonus and Referral credit        │  │                                   │
- │   normally pay for servers only.   │  │                                   │
- │   Review AI usage                  │  │                                   │
+ │   Pays for servers and domains.    │  │                                   │█
+ │   Bonus and Referral credit        │  │ Manage servers and renewals       │█
+ │   normally pay for servers only.   │  │                                   │█
+ │   Review AI usage                  │  │                                   │▀
  │                                    │  │                                   │
  │   Your reservations                │  │                                   │
  └────────────────────────────────────┘  └───────────────────────────────────┘
@@ -21,4 +20,5 @@
  Your servers
  Bare-metal servers end on the date shown unless you choose Extend rental.
  Adding funds alone doesn't extend them.
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

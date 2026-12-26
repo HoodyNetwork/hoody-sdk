@@ -1,0 +1,41 @@
+{
+  "way.picture": "Tunjukkan layar saya",
+  "way.picture.desc": "Satu gambar jendela, tab, atau layar Anda",
+  "way.photo": "Ambil foto",
+  "way.choose": "Pilih foto",
+
+  "off.framed": "Buka Hub di tab tersendiri untuk menunjukkan layar Anda",
+  "off.full": "Pesan ini tidak dapat memuat gambar lagi",
+  "blind": "Model chat ini tidak dapat melihat gambar. Pilih model lain dulu.",
+
+  "asking": "Pilih yang ingin ditunjukkan di jendela browser Anda",
+
+  "picture.body": "Belum ada yang dikirim. Periksa gambarnya dahulu.",
+  "picture.use": "Tambahkan ke pesan",
+  "picture.again": "Ambil ulang",
+  "picture.undo": "Urungkan",
+  "picture.tool": "Fungsi kotak yang Anda gambar",
+  "picture.black": "Hitamkan",
+  "picture.cut": "Pangkas",
+  "picture.black.hint": "Seret di atas bagian yang tidak boleh dilihat AI.",
+  "picture.cut.hint": "Seret di atas bagian yang ingin disimpan.",
+  "picture.alt": "Gambar layar Anda",
+  "picture.keys": "Tombol panah menempatkan kotak, Shift dan tombol panah mengubah ukurannya, Enter menerapkannya, Escape menghapusnya.",
+  "picture.standing": "Enter menerapkan kotak, Escape menghapusnya.",
+  "picture.box":"Kotak: {{x}}% dari kiri, {{y}}% dari atas, lebar {{w}}%, tinggi {{h}}%.",
+  "picture.changed": "Gambar telah berubah.",
+  "picture.whole": "Ini seluruh layar Anda. Untuk menunjukkan lebih sedikit, tekan Ambil ulang dan pilih satu jendela.",
+
+  "said.system": "Sistem Anda tidak mengizinkan browser ini melihat layar. Izinkan di pengaturan privasi, lalu coba lagi.",
+  "said.system.mac": "Mac Anda tidak mengizinkan browser ini melihat layar. Izinkan di Pengaturan Sistem, Privasi & Keamanan, Rekaman Layar & Audio Sistem, lalu buka lagi browsernya.",
+  "said.failed": "Browser tidak memberikan gambar. Coba lagi.",
+  "said.large": "Gambar ini terlalu besar untuk chat. Pangkas ke bagian yang Anda maksud.",
+
+  "paste.body": "Browser ini tidak dapat mengambil gambarnya untuk Anda. Ambil screenshot sendiri:",
+  "paste.mac": "Tekan Control, Shift, Command, dan 4, lalu seret di atas bagian yang ingin ditunjukkan.",
+  "paste.windows": "Tekan Windows, Shift, dan S, lalu seret di atas bagian yang ingin ditunjukkan.",
+  "paste.linux": "Tekan Print Screen, pilih bagian yang ingin ditunjukkan, lalu salin.",
+  "paste.other": "Ambil screenshot seperti biasa di perangkat Anda, lalu salin.",
+  "paste.then": "Kemudian tempelkan di kotak pesan.",
+  "paste.ok": "Mengerti"
+}

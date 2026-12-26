@@ -157,7 +157,8 @@ describe('the default look keeps its square line, byte for byte', () => {
     const lay = read('kit/layouts/Layouts.module.css');
     expect(lay).toMatch(/\n\.flush \{[^}]*\n {2}--flush-end-r: 0px;\n[^}]*\}/);
     expect(lay).toMatch(/\.panel > \.flush:last-child\s*\{\s*--flush-end-r: max\(0px, var\(--r-card\) - var\(--bw\)\);\s*\}/);
-    expect(lay.match(/--flush-end-r/g)).toHaveLength(2);
+    // The third place sets 0 again: a wizard step's card with the footer going on under it (wizard.flow.footpad.test.ts).
+    expect(lay.match(/--flush-end-r/g)).toHaveLength(3);
   });
   it('the funds sheet and a receipt clip at their own frame cut, the one their line is drawn with', () => {
     const funds = read('pages/billing/parts/Funds.module.css');

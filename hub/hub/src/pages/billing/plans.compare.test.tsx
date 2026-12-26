@@ -48,8 +48,9 @@ describe('the plan offer cards', () => {
     for (const k of ['buy.resSnapshots', 'buy.resNetwork', 'buy.resAliases', 'buy.resBotUrls', 'plans.email', 'plans.cmp.vms'] as const) {
       expect(tableLabels).toContain(strings[k]);
     }
-    // Email follows Free AI, as the cards' email line sits by their Free AI line.
-    expect(tableLabels.indexOf(strings['plans.email'])).toBe(tableLabels.indexOf(strings['plans.includedAi']) + 1);
+    // Email leads its own heading, right under it.
+    expect(tableLabels.indexOf(strings['plans.email'])).toBe(tableLabels.indexOf(strings['plans.cmp.group.email']) + 1);
+    expect(tableLabels.indexOf(strings['plans.includedAi'])).toBe(tableLabels.indexOf(strings['plans.cmp.group.ai']) + 1);
     expect(tableLabels).not.toContain(strings['buy.resDiskIo']);
     // Paid plan shows live locations with room and leaves out full ones.
     const flags = await within(column('Beta')).findByRole('img', { name: /^Available in / });
@@ -85,7 +86,10 @@ describe('the plan offer cards', () => {
     expect(within(beta).getByText(strings['term.billed_one'])).toBeInTheDocument();
     expect(beta.textContent?.match(/\$10\.02/g)).toHaveLength(1);
     expect(screen.queryByText('Beta is for trying things out.')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Choose Beta' })).toHaveLength(1);
+    // One Choose on the card, and the head of its column in Compare plans holds the same one: no third.
+    expect(within(beta).getAllByRole('button', { name: 'Choose Beta' })).toHaveLength(1);
+    expect(within(screen.getByRole('table')).getAllByRole('button', { name: 'Choose Beta' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Choose Beta' })).toHaveLength(2);
   });
 
   it('the Choose button opens the plan\'s checkout', async () => {

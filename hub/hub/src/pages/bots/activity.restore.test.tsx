@@ -30,7 +30,7 @@ describe('the thread\'s box and the router\'s scroll restoration', () => {
     await screen.findByRole('heading', { name: /Support/ });
     const other = await idOf();
     await router.navigate({ href: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('heading', { name: /Chief/ });
+    await screen.findByRole('heading', { name: 'Chief' });
     const back = await idOf();
     expect(new Set([first, other, back]).size, 'three openings, three names').toBe(3);
     // One opening keeps its name through its own renders (a same-Bot address change: the router's places for it stay its own).

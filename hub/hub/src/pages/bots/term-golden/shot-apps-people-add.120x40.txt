@@ -26,12 +26,12 @@ On atlas ▾             │ │ Add someone by their ID in Telegram. They can t
                        │ │     the owner replaces the current owner.                          │rom me".
 Account                │ │ ( ) Can steer                                                      │
  Plans & Billing       │ │     Talk to the Bot, stop and steer work, and decide approvals.    │
- Referrals             │ │ (•) Can only talk                                                  │
- Keys and tokens       │ │     Message the Bot without steering work or deciding approvals.   │
- API                   │ │                                                                    │
- Notifications      26 │ │                                             [Cancel]   Add person  │
- Account               │ └────────────────────────────────────────────────────────────────────┘
-                       │
+ Referrals             │ │     The Bot then works for them as it does for you.                │
+ Keys and tokens       │ │ (•) Can only talk                                                  │
+ API                   │ │     Message the Bot without steering work or deciding approvals.   │
+ Notifications      26 │ │                                                                    │
+ Account               │ │                                             [Cancel]   Add person  │
+                       │ └────────────────────────────────────────────────────────────────────┘
  + Rent servers        │
  Guide                 │
  Support             2 │

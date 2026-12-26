@@ -22,10 +22,10 @@ On atlas ▾             │    Job 2                                      ● W
                        │    Job 7                                      ● Working            /jobs/job-07            ⋯██
                        │    Background job number 7.                   Last run succeeded                            ██
                        │    Job 8                                      ● Working            /jobs/job-08            ⋯██
-                       │    Background job number 8.                   Last run succeeded                            █
-                       │    Job 9                                      ● Working            /jobs/job-09            ⋯░
-Account                │    Background job number 9.                   Last run succeeded                            ░
- Plans & Billing       │    Job 10                                     ✗ Failing            /jobs/job-10            ⋯░
+                       │    Background job number 8.                   Last run succeeded                            ██
+                       │    Job 9                                      ● Working            /jobs/job-09            ⋯░█
+Account                │    Background job number 9.                   Last run succeeded                            ░█
+ Plans & Billing       │    Job 10                                     ✗ Failing            /jobs/job-10            ⋯░█
  Referrals             │    Background job number 10.                  Last run failed                               ░
  Keys and tokens       │    Job 11                                     ● Working            /jobs/job-11            ⋯░
  API                   │    Background job number 11.                  Last run succeeded                            ░

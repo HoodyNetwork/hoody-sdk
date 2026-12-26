@@ -15,12 +15,12 @@ On design ▾            │                                                    
  Scripts               │ ◷ This may have gone through. Check whether the server saved   [Check again]  [Stop tracking]█
  Logs                  │   your new name.                                                                             █
  Tunnels               │   The server has not confirmed this change yet.                                              █
- Notes                 │ Technical name                                                          paid-2e0a…1b0c [copy]█
- AI    Waiting for you │ Server ID           0112…abbc [copy]                                                         █
- VMs                   │ Plan                Paid                                                                     █
-                       │ Place               US Denver                                                                █
-                       │ Kind                Shared hardware                                                          █
+ Notes                 │ Plan                Paid                                                                     █
+ AI    Waiting for you │ Place               US Denver                                                                █
+ VMs                   │ Kind                Shared hardware                                                          █
                        │ Allowed to run VMs  No                                                                       █
+                       │ Technical name                                                          paid-aabb…4455 [copy]█
+                       │ Server ID           0112…abbc [copy]                                                         █
                        │                                                                                              █
                        │                                                                                              █
                        │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█

@@ -1,15 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │   Skills  ▌Instructions   Memory
- Files                 │  Instructions  ● On                                                               [Read again]
- Bots                  │  Set the guidance this realm’s agents receive on this computer.
- Email               3 │
- Domains               │
- Board                 │  ──────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │  Instructions                                                                     [Read again]
+ Bots                  │  One text for every agent here. Used by chats and by your Bots' helpers,
+ Email               3 │  not by the Bot's own conversation: a Bot has its own instructions on its
+ Domains               │  page.
+ Board                 │
  Demo                  │
- Vault                 │  Give agents these instructions                                                    [■ on ]
-                       │  On. This text is added whenever an agent's instructions are built, unless the
-On atlas ▾             │  chat's or agent's prompt settings leave it out.
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │  Give agents these instructions                                                    [■ on ]
  Programs              │
  Schedules             │
  Scripts               │
@@ -22,19 +22,19 @@ On atlas ▾             │  chat's or agent's prompt settings leave it out.
                        │
                        │
                        │
-                       │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
-                       │  their original instructions.
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      26 │  ▸ When a change takes effect
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  1
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

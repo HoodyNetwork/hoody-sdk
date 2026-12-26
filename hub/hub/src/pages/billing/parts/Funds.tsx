@@ -1,4 +1,4 @@
-import { ReceiptHead } from '../concept/ReceiptHead';
+import { ReceiptHead } from './ReceiptHead';
 // Add funds: type or pick an amount, choose card or crypto, read what the wallet will hold, continue on the provider's
 // own page. The wallet balance changes only after the provider confirms (the payment-return band on this page says so).
 // No card data or secret is ever typed or shown here.
@@ -341,7 +341,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     <Stack gap={3}>
       <CutFrame className={styles.plateFrame} innerClassName={styles.receipt}>
         <ReceiptHead
-          icon={state === 'leaving' ? 'external' : 'clock'}
+          icon={state === 'leaving' ? 'external' : 'hourglass'}
           label={t(state === 'leaving' ? 'top.leaveStatus' : 'top.heldStatus')}
           value={t(sent.method === 'card' ? 'top.leaveTitleCard' : 'top.leaveTitleCrypto', { amount: usd(sent.amount) })}
         >
@@ -530,10 +530,11 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
         )}
       </>
     );
-    // Directly above the buttons: where the payment is made, then the terms.
+    // Directly above the buttons: when the wallet gets the money, then the terms (where the payment is made is the
+    // sheet's subtitle, the coin and its network the way's own line).
     closing = (
       <PanelNote icon="lock"><p className={s.legal}>
-        {crypto ? <>{t('top.trustCrypto')} {f('coinTime')}</> : f('continueCard')} {t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
+        {crypto ? f('coinTime') : f('continueCard')} {t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
         {privacy ? <Link href={privacy}>{t('market.legalPrivacy')}</Link> : t('market.legalPrivacy')}
         {t('top.legalEnd')}
       </p></PanelNote>

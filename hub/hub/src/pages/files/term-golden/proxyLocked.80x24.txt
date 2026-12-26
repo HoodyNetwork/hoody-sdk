@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Files                                                    [Use with your agent]
+ Storage connected to atlas. Choose another computer in Browse.
+  Browse   Storage   Transfers   Use from your PC                             █
+ ─────────━━━━━━━━━───────────────────────────────────────────────────────────█
+ Connected storage  Can't tell                                                █
+ Open as folders    Can't tell                                                █
+ Waiting to upload  Can't tell                                                █
+ Own disk           12 GB of 40 GB ████░░░░░░                                 █
+                                                                              █
+ ── Waiting to upload ────────────────────────────────────────────────────────█
+ Files written to a storage folder that have not reached the storage yet,     █
+ to deliver, download or discard.                                             █
+ ✗ This didn't load                                                           █
+   This computer asks for a user name and password.                           █
+   [Try again]  Open its permissions                                          █
+   ▸ Details                                                                  █
+                                                                              █
+ ── Connected storage ────────────────────────────────────────  Add storage  ─
+ Connect storage you have elsewhere, then open it as a folder on this
+ computer.
+ ✗ This didn't load
+   This computer asks for a user name and password.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

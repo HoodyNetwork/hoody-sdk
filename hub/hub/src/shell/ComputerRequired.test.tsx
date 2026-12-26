@@ -1,7 +1,7 @@
 // ComputerRequired: the one "no computer / stopped / couldn't load" page state. It keeps the
 // page's own header, and its way out (Open Computers) goes through the page links, so a hidden
 // Computers page shows no button, never a dead route (there is no other Hub to send it to).
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -57,12 +57,29 @@ describe('ComputerRequired', () => {
     expect(go).toHaveBeenCalledWith('/computers');
   });
 
-  it('starting: only that state carries the slow sign of something that ends by itself', () => {
+  it('starting: only that state carries the slow sign of something that ends by itself (three lights that take turns)', async () => {
     for (const lifecycle of ['starting', 'stopped', 'paused', 'failed', 'attention', 'gone', 'expired', 'reinstalled'] as const) {
       const { container, unmount } = inHub([page('computers')], <ComputerRequired state="stopped" lifecycle={lifecycle} name="box-1" header={{ title: 'Apps' }} />);
-      expect(container.querySelectorAll('[class*="waiting"]'), lifecycle).toHaveLength(lifecycle === 'starting' ? 1 : 0);
+      // Starting and stopped have a drawing, in a file of its own; the others are neither and keep the icon.
+      if (lifecycle === 'starting' || lifecycle === 'stopped') await waitFor(() => expect(container.querySelectorAll('[data-drawing]'), lifecycle).toHaveLength(1));
+      else expect(container.querySelector('[data-drawing]'), lifecycle).toBeNull();
+      expect(container.querySelectorAll('[class*="turn"]'), lifecycle).toHaveLength(lifecycle === 'starting' ? 3 : 0);
+      expect(container.querySelectorAll('[class*="waiting"]'), lifecycle).toHaveLength(0);
       unmount();
     }
+  });
+
+  it('none: a drawing only where there is no computer and a way to one, never over a pick', async () => {
+    const drawn = (ui: ReactNode) => inHub([page('computers')], ui).container;
+    const pick = drawn(listed(['a'], <ComputerRequired state="none" header={{ title: 'Files' }} />));
+    expect(pick.querySelector('[data-drawing]')).toBeNull();
+    cleanup();
+    const at = (value: Partial<ShellData>) => <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], ...value }}><ComputerRequired state="none" header={{ title: 'Files' }} /></ShellDataProvider>;
+    const held = drawn(at({ realmId: 'r1' }));
+    expect(held.querySelector('[data-drawing]')).toBeNull();
+    cleanup();
+    const realm = drawn(at({ realmId: 'r1', setRealm: vi.fn() }));
+    await waitFor(() => expect(realm.querySelector('[data-drawing]')).not.toBeNull());
   });
 
   it('stopped with Computers hidden: no Open Computers button (no dead route, no other Hub)', () => {

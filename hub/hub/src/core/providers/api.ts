@@ -48,7 +48,8 @@ export interface ProvidersApi {
   authDefault(which: 'api_key' | 'oauth'): Promise<Settled<unknown>>;
   oauthStart(another: boolean, idem: string): Promise<Settled<unknown>>;
   oauthCancel(job: string): Promise<Settled<unknown>>;
-  signOut(): Promise<Settled<unknown>>;
+  /** Removes the sign-in of the provider named (ChatGPT: 'openai'; OpenRouter), never its key. */
+  signOut(pid: string): Promise<Settled<unknown>>;
   /** Starts a provider's own sign-in (no body field); one Idempotency-Key per click. */
   pkceStart(pid: string, idem: string): Promise<Settled<unknown>>;
   /** The pasted code goes in `body.code`; the implementation clears it after the send. */

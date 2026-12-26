@@ -1,0 +1,8 @@
+{
+  "title": "Tuiles de tableau de bord",
+  "subtitle": "Tous les types de tuiles, avec des valeurs d’exemple",
+  "states": "Tuiles sans valeur",
+  "statesSubtitle": "En chargement, vide, non connectée, et tous les types de problèmes",
+  "boardSubtitle": "Sur leur propre tableau de bord",
+  "homeSubtitle": "Sur l’accueil, parmi les cartes du Hub"
+}

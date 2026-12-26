@@ -27,6 +27,9 @@ afterEach(() => {
   editBodies.length = 0;
 });
 
+/** The right's checkbox carries its name in words, not the API's path (domains.transfer). */
+const TRANSFER = new RegExp(strings["right.domains.transfer"]);
+
 async function findRight(d: HTMLElement, name: RegExp): Promise<HTMLElement> {
   let b = within(d).queryByRole("checkbox", { name });
   if (!b)
@@ -45,7 +48,7 @@ async function openNewWithTransfer(rules: unknown[] = []) {
   const d = await screen.findByRole("dialog", { name: strings["nk.title"] });
   await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "mover");
   await userEvent.click(within(d).getByRole("radio", { name: new RegExp(strings["nk.choose"]) }));
-  await userEvent.click(await findRight(d, /domains\.transfer/));
+  await userEvent.click(await findRight(d, TRANSFER));
   return d;
 }
 
@@ -87,7 +90,7 @@ describe("an edit that gives a key the right to move domains asks for the passwo
     }, { timeout: 10000, interval: 300 });
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
-    const b = await findRight(d, /domains\.transfer/);
+    const b = await findRight(d, TRANSFER);
     await userEvent.click(b);
     await userEvent.type(within(d).getByLabelText(strings["tp.password"]), "my-account-pw");
     await userEvent.click(within(d).getByRole("button", { name: strings["ed.go"] }));
@@ -108,7 +111,7 @@ describe("taking the right away needs no password", () => {
     }, { timeout: 10000, interval: 300 });
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
-    const b = await findRight(d, /domains\.transfer/);
+    const b = await findRight(d, TRANSFER);
     expect((b as HTMLInputElement).checked).toBe(true);
     await userEvent.click(b);
     expect(within(d).queryByLabelText(strings["tp.password"])).toBeNull();

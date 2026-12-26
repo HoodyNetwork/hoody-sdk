@@ -1,6 +1,7 @@
 // The body a data state allows, shared by every holder of a SectionState: the strict Section
 // and SubSection, the ListDetailPage list pane and the DetailPage body. One renderer, so a
-// pane says "empty", "nothing matches" or "pick a realm" in exactly the words and shape a Section does.
+// pane says "empty", "nothing matches" or "pick a realm" in exactly the words and shape a Section does. A page gives it
+// the state of what has no Section of its own: a drawer's or a dialog's whole body, a detail pane.
 import type { ReactNode } from 'react';
 import { Button } from '../../controls/Button';
 import { ComputerReads } from '../../data/ComputerReads';
@@ -20,11 +21,11 @@ export interface StateBodyProps {
   /** Current state to render. */
   state: SectionState | undefined;
   /** Content shown when there are no entries. */
-  empty: EmptySpec | undefined;
+  empty?: EmptySpec | undefined;
   /** Main action for this state. */
-  primary: AnyAction | undefined;
+  primary?: AnyAction | undefined;
   /** Content supplied by the caller. */
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** An EmptySpec drawn the one way: the strict holders' empty state, and a DataTable's `emptySpec`. */
@@ -42,7 +43,8 @@ export function SpecEmpty({ spec, primary, size = 'sm' }: { spec: EmptySpec; pri
   );
 }
 
-/** The body a state allows: the kit's own renderer, or the page's leaves. */
+/** The body a state allows: the kit's own renderer, or the page's leaves. In a Section, SubSection, DetailPage or
+ *  ListDetailPage give them the `state` instead; this is for a body none of them holds. */
 export function StateBody({ state, empty, primary, children }: StateBodyProps) {
   const t = useStrings(kitStrings);
   const ts = useStrings(strings);
@@ -81,7 +83,7 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
         </Band>
       );
     case 'failed':
-      return <ErrorState size="sm" error={state.error} onRetry={state.onRetry} retrying={state.busy} />;
+      return <ErrorState size="sm" title={state.title} body={state.body} error={state.error} onRetry={state.onRetry} retrying={state.busy} />;
     case 'readFailed':
       return <ComputerReads failures={state.failures} words={state.words} />;
     case 'notHere':
@@ -91,8 +93,15 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
           icon={state.icon}
           title={state.title}
           body={state.body}
-          action={state.action && <ActionControl action={state.action} variant="primary" />}
-          secondary={state.learn && <ActionControl action={state.learn} variant="secondary" />}
+          action={state.action && <ActionControl action={state.action} variant={state.quiet ? 'secondary' : 'primary'} />}
+          secondary={
+            (state.second ?? state.learn) && (
+              <>
+                {state.second && <ActionControl action={state.second} variant="secondary" />}
+                {state.learn && <ActionControl action={state.learn} variant="secondary" />}
+              </>
+            )
+          }
         />
       );
   }

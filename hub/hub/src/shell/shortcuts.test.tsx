@@ -5,6 +5,10 @@ import { ASK_ENABLED, setAskForFixtures } from '@kit/ask';
 import { JUMPS } from './keys';
 import { TABLE, useShortcuts } from './shortcuts';
 
+// What the key does (AppShell toggleAsk): it opens the panel, and moves the keyboard between the panel and the page. On a wide
+// window it never closes the panel, so the words don't say so.
+const AGENT = 'Go to Agent, or back to the page';
+
 describe('shortcuts', () => {
   it('the Go to rows are exactly the g-jumps keys.ts handles', () => {
     const go = TABLE.find((g) => g.id === 'go')?.rows ?? [];
@@ -17,13 +21,13 @@ describe('shortcuts', () => {
     expect(result.current.map((g) => g.title)).toEqual(['Everywhere', 'Go to', 'Lists and tables']);
     // The ⌘J row follows the Ask switch, on by default.
     expect(ASK_ENABLED).toBe(true);
-    expect(all.some((r) => r.label === 'Open or close Agent')).toBe(true);
+    expect(all.some((r) => r.label === AGENT)).toBe(true);
     expect(all.some((r) => r.keys.some((k) => k.includes('Mod')))).toBe(false);
   });
   it('lists ⌘J when Ask is on', () => {
     setAskForFixtures(true);
     const { result } = renderHook(() => useShortcuts());
     setAskForFixtures(false);
-    expect(result.current.flatMap((g) => g.rows).find((r) => r.label === 'Open or close Agent')?.keys[0]).toMatch(/^(⌘|Ctrl) J$/);
+    expect(result.current.flatMap((g) => g.rows).find((r) => r.label === AGENT)?.keys[0]).toMatch(/^(⌘|Ctrl) J$/);
   });
 });

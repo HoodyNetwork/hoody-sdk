@@ -12,20 +12,32 @@
 import type { IconName } from './icons';
 export type OutcomeKind = 'done' | 'pending' | 'failed' | 'not_sent' | 'stale';
 
-/** The one icon per outcome, for every surface that shows one (banner, Outcome line). `pending` is a
- *  clock, never a warning: nothing is known to be wrong, it is not known yet. */
+/** The one icon per outcome, for every surface that shows one (banner, Outcome line). `pending` is an
+ *  hourglass, never a warning: nothing is known to be wrong, it is not known yet. */
 export const OUTCOME_ICON: Record<OutcomeKind, IconName> = {
   done: 'check-circle',
-  pending: 'clock',
+  pending: 'hourglass',
   failed: 'error',
   not_sent: 'info',
   stale: 'info',
 };
 
+/** What core keeps of a refused send's answer besides its code (core's RefusalFacts, the same shape). */
+export interface OutcomeFacts {
+  status?: number;
+  retryAfter?: number;
+  traceId?: string;
+  route?: string;
+}
+
 export interface OutcomeLike {
   kind: OutcomeKind;
   /** Server code or short reason, already scrubbed by core. */
   code?: string;
+  /** The refused answer's facts, as core's change runner hands them on (core/storage/runner.ts). A failed outcome with no
+   *  `message` shows the kit's words for `code` and `facts`, with Details, so a page that passes an outcome straight on
+   *  still says why (forms/Outcome.pure.ts, bareRefusal). */
+  facts?: OutcomeFacts;
   /** Optional detail text (already a resolved string). Under `pending` it is the page's own unknown-outcome guidance ("the computer did
    *  not confirm…"), shown as the body: never put refusal words there (a refusal is `failed`). */
   message?: string;

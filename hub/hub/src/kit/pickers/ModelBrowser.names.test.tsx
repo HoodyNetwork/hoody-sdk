@@ -54,6 +54,13 @@ describe('modelNameOf, the rule', () => {
   it('modelLabel is that rule', () => {
     expect(modelLabel(null, HIDDEN, 'A model')).toBe('A model');
   });
+
+  it('a plan\'s model has its name also where nobody is signed in: "Current" never shows its id', () => {
+    expect(modelLabel(null, 'claude-code/claude-haiku-5-5', 'A model')).toBe('Claude Haiku 5.5');
+    render(<Host value="claude-code/claude-haiku-5-5" header={{ valueLabel: modelLabel(null, 'claude-code/claude-haiku-5-5', 'A model') }} />);
+    expect(document.body.textContent).toContain('Claude Haiku 5.5');
+    expect(document.body.textContent).not.toContain('claude-code/');
+  });
 });
 
 describe('a held Hoody AI model with no name to show', () => {

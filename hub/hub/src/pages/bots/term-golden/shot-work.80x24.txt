@@ -2,15 +2,11 @@
  ‹ Bots  Esc
  Chief  ● Working                                                  [■ Stop] [⋯]
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
-  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- ───────────━━━━━━━━━━━────────────────────────────────────────────────────────
+  Messages 1 waiting   Tasks · 2   Chat apps !!‖   Link and keys
+ ─────────────────────━━━━━━━━━━━──────────────────────────────────────────────
+ │ ◆ Chief waits for your OK: Run a command that changes files in the…  [Show]
 
- ── Open tasks ────────────────────────────────────────────────────────────────
- Open a task to see its progress and review requests.
- Need you     1                           Total open   2
- In progress  1
-
-
+ ── Open tasks · 2 ────────────────────────────────────────────────────────────
  / Search tasks                                            2 tasks  [↻ Refresh]
      Task                           Computer    State
  ▾ Waiting for you · 1
@@ -18,7 +14,11 @@
  ▾ Other open tasks · 1
        Read deploy log · Running…   atlas       ● Working           [Message] ⋯
 
-
  Show finished tasks (1)
+
+
+
+
+
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

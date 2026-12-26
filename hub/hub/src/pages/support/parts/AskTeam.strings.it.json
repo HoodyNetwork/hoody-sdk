@@ -1,0 +1,7 @@
+{
+  "open": "Chiedi al team",
+  "label": "Per cosa ti serve aiuto?",
+  "withPage": "Inviata insieme: questa pagina ({{page}}). Non incollare mai password, chiavi o token.",
+  "withComputer": "Inviati insieme: questa pagina ({{page}}) e il nome del tuo computer ({{computer}}). Non incollare mai password, chiavi o token.",
+  "sent": "Inviato. Rispondiamo in Assistenza."
+}

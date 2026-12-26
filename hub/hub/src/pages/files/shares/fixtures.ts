@@ -1,7 +1,7 @@
 // Share answers as the storage share routes give them, for tests and the Shared folders fixtures. The ids are
 // the Files fixtures' computers: atlas (…a1) gives, granite (…0107) receives. Field names and values follow the
 // published share object (openapi.json, storageShareObjectSchema): seconds for expires_at, booleans for enabled.
-import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { shareRoutes } from './routes';
 import { SHARE_SENTENCES } from './state';
 
@@ -55,6 +55,10 @@ export const shareStates = {
   waiting: shareWire({ id: 'sh_0005', status_message: SHARE_SENTENCES.DEFERRED }),
   ownerDown: shareWire({ id: 'sh_0006', status_message: SHARE_SENTENCES.OWNER_UNREACHABLE_RELEASED }),
   legacy: shareWire({ id: 'sh_0007', source_path: '/home/ada/old', mount_path: '/home/ada/old' }),
+  notConnected: shareWire({ id: 'sh_0008', source_path: '/home/ada/site', status_message: SHARE_SENTENCES.NONE_CONNECTED }),
+  noAnswer: shareWire({ id: 'sh_0009', source_path: '/home/ada/archive', status_message: SHARE_SENTENCES.SOURCE_NO_ANSWER }),
+  restoring: shareWire({ id: 'sh_0010', source_path: '/home/ada/reports', status_message: SHARE_SENTENCES.SOURCE_RESTORING }),
+  stillOpen: shareWire({ id: 'sh_0011', source_path: '/home/ada/drafts', enabled: false, status_message: SHARE_SENTENCES.SWITCHED_OFF_DRAINING }),
 } as const;
 
 /** cedar, atlas's stopped neighbour in the fixtures' home realm (core world.ts): granite is in another realm, so the
@@ -65,6 +69,14 @@ export const CEDAR_ID = 'c0a7150000000000000000c3';
 export const sharedWithAtlas: Wire = shareWire({
   id: 'sh_0101', source_computer_id: CEDAR_ID, target_computer_id: ATLAS_ID, source_path: '/data/photos', mount_path: '/hoody/shares/photos-7e5d9c1b',
 });
+
+/** The Files page's shares state: one in each state from atlas to cedar, cedar's folder shared with atlas until a day, and
+ *  one of cedar's with every computer of their project (atlas and fjord run, so taking either away restarts somebody). */
+export const pageShares: readonly Wire[] = [
+  ...Object.values(shareStates).map((w) => ({ ...w, target_computer_id: CEDAR_ID })),
+  { ...sharedWithAtlas, expires_at: 4_102_444_800 },
+  shareWire({ id: 'sh_0102', source_computer_id: CEDAR_ID, source_path: '/srv/site', mount_path: '/hoody/shares/site-5b6c7d8e', target_type: 'project', target_computer_id: null, target_project_id: fixtureWorld.projects[0]!.id }),
+];
 
 /** How a write answers: 'ok' applies it; 'lostApplied' applies it and loses the answer; 'lost' loses it unapplied;
  *  a pair refuses it with that status and code. */

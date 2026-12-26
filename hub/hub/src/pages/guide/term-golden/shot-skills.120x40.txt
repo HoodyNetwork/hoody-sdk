@@ -4,10 +4,10 @@
  Files                 │  link.
  Bots                  │
  Email               3 │                            ── Skills ────────────────────────────────────────────────────────
- Domains               │  │ Ask your agent          A skill is a file that teaches a coding agent how Hoody's HTTP API▄
+ Domains               │  │ Ask your agent          A skill is a file that teaches a coding agent how Hoody's HTTP API
  Board                 │  │ Connect                 works: which calls exist and how to make them. It gives no access █
  Demo                  │  │▌Skills                  by itself; a key or a sign-in does that.                          █
- Vault                 │  │ Build your own
+ Vault                 │  │ Build your own                                                                            █
                        │  │ Every link              Install the skill
 On atlas ▾             │  │ Bots                    Run one of these in the folder where you use your agent. The tool
  Programs              │  │ Tools                   asks which of your agents to add the skill to. A skill runs with

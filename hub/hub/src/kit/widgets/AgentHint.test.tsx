@@ -19,6 +19,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { dropAskDraft, useAskDock, type AskDock } from '../ask';
 import { capture, maskAddress } from '@core';
+import { ShellDataProvider } from '../../shell/context';
 import { makeT } from '../strings';
 import { AgentHint } from './AgentHint';
 import { AGENT_CAN_EVERYWHERE, AGENT_HINT_CAN, AGENT_HINT_PAGES, AGENT_HINT_STARTERS, agentHintScope, agentHintTarget, hideHint, mainPrompt, readAgentKind, readHiddenHints, starterPrompt, type AgentHintFacts, type AgentHintPage } from './agentHints';
@@ -47,18 +48,28 @@ const promptsOf = (page: AgentHintPage, facts: AgentHintFacts, to: 'remote' | 'h
 };
 const tasks = (dialog: HTMLElement) => within(within(dialog).getByRole('list', { name: strings['hint.prompts.list'] })).getAllByRole('listitem');
 const chooseRemote = (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole('radio', { name: strings['hint.prompts.remoteLabel'] }));
-const details = (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole('button', { name: strings['hint.includes'] }));
-
-/** Compare every line of the preview, including whitespace. IDs only appear in full on the clipboard. */
-async function preview(dialog: HTMLElement, text: string, index = 0) {
+/** The press that opens a task: its whole row. */
+const opener = (task: HTMLElement) => within(task).getAllByRole('button')[0]!;
+const copyOf = (task: HTMLElement) => within(task).getByRole('button', { name: /^Copy the prompt:/ });
+/** Opens a task unless it is the open one. */
+async function pick(dialog: HTMLElement, index: number) {
   const task = tasks(dialog)[index]!;
-  if (!task.querySelector('pre')) {
-    const toggle = within(task).getByRole('button', { name: strings['hint.showPrompt'], expanded: false });
-    await userEvent.click(toggle);
+  if (opener(task).getAttribute('aria-expanded') !== 'true') await userEvent.click(opener(task));
+  expect(tasks(dialog).map((x) => opener(x).getAttribute('aria-expanded'))).toEqual(tasks(dialog).map((_, i) => String(i === index)));
+  return task;
+}
+
+/** Compare every line of the whole prompt, including whitespace. IDs only appear in full on the clipboard. */
+async function preview(dialog: HTMLElement, text: string, index = 0) {
+  const task = await pick(dialog, index);
+  const more = within(task).queryByRole('button', { name: strings['hint.promptAll'] });
+  if (more) {
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
   }
-  expect(within(task).getByRole('button', { name: strings['hint.hidePrompt'] })).toHaveAttribute('aria-expanded', 'true');
-  expect(dialog.querySelectorAll('pre')).toHaveLength(1);
-  const block = task.querySelector('pre')!;
+  const less = within(task).getByRole('button', { name: strings['hint.promptLess'] });
+  expect(less).toHaveAttribute('aria-expanded', 'true');
+  const block = document.getElementById(less.getAttribute('aria-controls')!)!;
   expect(block).toBeVisible();
   expect(block.textContent).toBe(maskAddress(text));
   expect(dialog.textContent).not.toMatch(/[a-f0-9]{24}/i);
@@ -120,7 +131,7 @@ describe('AgentHint: the surface', () => {
     const dialog = await open();
     expect(dialog).toHaveAttribute('data-hub-overlay', 'agent-hint');
     const head = dialog.querySelector('header') as HTMLElement;
-    expect(head).toHaveTextContent(strings['hint.subShort']);
+    expect(head).toHaveTextContent(strings['hint.sub']);
     expect(head).not.toHaveTextContent(strings['hint.scripts.what']);
     const tabs = within(dialog).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual([strings['hint.tab.prompts'], strings['hint.tab.setup'], strings['hint.tab.access'], strings['hint.tab.can']]);
@@ -172,46 +183,47 @@ describe('AgentHint: the surface', () => {
 });
 
 describe('AgentHint: Prompts', () => {
-  it('leads with the agent choice, then the target and tasks, with a single primary beside its task', async () => {
+  it('leads with the two agents, then where it works and the tasks, the first one open with the one button', async () => {
     const written = clipboard();
     await mount(<AgentHint page="scripts" facts={F} />);
     const dialog = await open();
     const ways = within(dialog).getByRole('radiogroup', { name: strings['hint.prompts.ways'] });
     expect(within(ways).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] })).toBeChecked();
-    expect(ways).toHaveTextContent(strings['hint.prompts.hoody']);
-    expect(ways).toHaveTextContent(strings['hint.prompts.remote']);
-    const target = within(dialog).getByRole('group', { name: strings['hint.actsOn'] });
+    expect(within(ways).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] })).toHaveAccessibleDescription(strings['hint.who.hoody']);
+    expect(within(ways).getByRole('radio', { name: strings['hint.prompts.remoteLabel'] })).toHaveAccessibleDescription(strings['hint.who.remote']);
+    const works = within(dialog).getByText('Works on atlas in your realm Personal.');
     const main = tasks(dialog)[0]!;
-    expect(ways.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(target.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ways.compareDocumentPosition(works) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(works.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const title = strings['hint.scripts.title.main'];
     expect(main).toHaveAccessibleName(title);
     expect(main).toHaveTextContent(strings['hint.main.sub']);
-    expect(dialog.querySelector('pre')).toBeNull();
-    const toggles = within(dialog).getAllByRole('button', { name: strings['hint.showPrompt'] });
-    expect(toggles).toHaveLength(1 + AGENT_HINT_STARTERS.scripts.length);
-    for (const toggle of toggles) expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Open, it says what is asked for in the page's own words; the target and the rules are in the whole prompt.
+    await pick(dialog, 0);
+    expect(main).toHaveTextContent(strings['hint.scripts.ask']);
+    expect(main).not.toHaveTextContent(strings['hint.rule.secrets']);
 
     const ask = within(main).getByRole('button', { name: tt('hint.askNamed', { title }) });
-    const copy = within(main).getByRole('button', { name: tt('hint.copyPrompt', { title }) });
     expect(ask).toHaveTextContent(strings['hint.ask']);
-    expect(copy).toHaveTextContent('Copy');
-    expect(ask.parentElement).toBe(copy.parentElement);
     const primary = () => within(dialog).getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary');
     expect(primary()).toEqual([ask]);
-    await userEvent.click(copy);
-    const want = promptsOf('scripts', F).main;
-    expect(written).toEqual([want]);
-    expect(want).toContain('1. Ask me what the script should do');
-    expect(want).not.toContain('Tokyo');
-    expect(dialog.querySelector('pre')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Copy the prompt:/ })).toBeNull();
     await preview(dialog, promptsOf('scripts', F, 'hoody').main);
     expect(main).toHaveTextContent(tt('hint.preview.ids', { agent: strings['hint.prompts.hoodyLabel'] }));
+
     await chooseRemote(dialog);
+    const copy = within(main).getByRole('button', { name: tt('hint.copyPrompt', { title }) });
     expect(primary()).toEqual([copy]);
+    expect(within(dialog).queryByRole('button', { name: /^Ask Hoody Agent:/ })).toBeNull();
+    const want = promptsOf('scripts', F).main;
+    expect(want).toContain('1. Ask me what the script should do');
+    expect(want).not.toContain('Tokyo');
     await preview(dialog, want);
     expect(main).toHaveTextContent(tt('hint.preview.ids', { agent: strings['hint.prompts.remoteLabel'] }));
-    expect(written).toHaveLength(1);
+    expect(written).toHaveLength(0);
+    expect(copy).toHaveTextContent(strings['hint.copyShort']);
+    await userEvent.click(copy);
+    expect(written).toEqual([want]);
 
     const foot = dialog.querySelector('footer')!;
     expect(within(foot).queryAllByRole('button')).toHaveLength(0);
@@ -227,7 +239,7 @@ describe('AgentHint: Prompts', () => {
     expect(primary()).toEqual([within(tasks(dialog)[0]!).getByRole('button', { name: tt('hint.copyPrompt', { title }) })]);
   });
 
-  it('each starter has a short summary, a single preview, exact Copy and its own Ask action', async () => {
+  it('each starter is one short line; pressed, it opens alone with its prompt and its own button, and closes again', async () => {
     const written = clipboard();
     await mount(<AgentHint page="scripts" facts={F} />);
     const dialog = await open();
@@ -240,13 +252,23 @@ describe('AgentHint: Prompts', () => {
       const item = items[i + 1]!;
       expect(item).toHaveAccessibleName(title);
       expect(item).toHaveTextContent(S[`hint.scripts.summary.${p.id}`]!);
-      expect(item.querySelector('pre')).toBeNull();
+      expect(within(item).getAllByRole('button')).toHaveLength(1);
+      await pick(dialog, i + 1);
+      expect(item).toHaveTextContent(S[`hint.scripts.task.${p.id}`]!);
       await preview(dialog, p.text, i + 1);
-      expect(within(item).getByRole('button', { name: tt('hint.askNamed', { title }) })).toBeEnabled();
       await userEvent.click(within(item).getByRole('button', { name: tt('hint.copyPrompt', { title }) }));
       expect(written.at(-1)).toBe(p.text);
     }
     expect(written).toHaveLength(starters.length);
+    const last = items.at(-1)!;
+    await userEvent.click(opener(last));
+    expect(within(last).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('every task line is short enough for one line on a phone', () => {
+    const lines = Object.entries(S).filter(([key]) => /^hint\.[a-z]+\.summary\./.test(key));
+    expect(lines.length).toBe(AGENT_HINT_PAGES.reduce((n, p) => n + AGENT_HINT_STARTERS[p].length, 0));
+    for (const [key, line] of lines) expect(line.length, key).toBeLessThanOrEqual(40);
   });
 
   it('Ask Hoody Agent puts the prompt (no skill line) in a new Ask conversation, never sent, and closes the drawer', async () => {
@@ -284,7 +306,8 @@ describe('AgentHint: Prompts', () => {
     render(<DockProbe />);
     await mount(<AgentHint page="logs" facts={F} />);
     const dialog = await open();
-    await userEvent.click(within(dialog).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.logs.title.watch'] }) }));
+    const task = await pick(dialog, 1 + AGENT_HINT_STARTERS.logs.indexOf('watch'));
+    await userEvent.click(within(task).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.logs.title.watch'] }) }));
     await vi.waitFor(() => expect(dock!.draft?.text).toBe(promptsOf('logs', F, 'hoody').starters.find((p) => p.id === 'watch')!.text));
     expect(dock!.draft!.start).toBeUndefined();
   });
@@ -307,73 +330,135 @@ describe('AgentHint: Prompts', () => {
     sw.askOff = true;
     const first = await mount(<AgentHint page="scripts" facts={F} />);
     let dialog = await open();
-    // The header never invites Ask while Ask cannot take a prompt: it offers Copy only.
-    const header = () => dialog.querySelector('header') as HTMLElement;
-    expect(header()).toHaveTextContent(strings['hint.subCopy']);
-    expect(header()).not.toHaveTextContent(strings['hint.subShort']);
-    for (const b of within(dialog).getAllByRole('button', { name: /^Ask Hoody Agent: / })) {
-      expect(b).toHaveAttribute('aria-disabled', 'true');
-      expect(b).toHaveAccessibleDescription(strings['hint.ask.off']);
-    }
-    expect(within(dialog).getByRole('radio', { name: strings['hint.prompts.remoteLabel'] })).toBeChecked();
-    expect(within(dialog).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] })).toBeDisabled();
-    expect(within(dialog).getByRole('radiogroup')).toHaveTextContent(strings['hint.ask.off']);
+    /** The card stays readable and says why in a few words; the other agent is chosen, and its copy is the only button. */
+    const blocked = (why: string) => {
+      const hoody = within(dialog).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] });
+      expect(hoody).toBeDisabled();
+      expect(hoody).toHaveAccessibleDescription(why);
+      expect(within(dialog).getByRole('radio', { name: strings['hint.prompts.remoteLabel'] })).toBeChecked();
+      expect(within(dialog).queryByRole('button', { name: /^Ask Hoody Agent:/ })).toBeNull();
+      expect(within(dialog).queryByRole('button', { name: strings['hint.who.switch'] })).toBeNull();
+    };
+    blocked(strings['hint.who.off']);
     const written = clipboard();
-    const copy = within(tasks(dialog)[0]!).getByRole('button', { name: tt('hint.copyPrompt', { title: strings['hint.scripts.title.main'] }) });
-    expect(copy).toBeEnabled();
-    await userEvent.click(copy);
+    await userEvent.click(copyOf(tasks(dialog)[0]!));
     expect(written).toEqual([promptsOf('scripts', F).main]);
     first.unmount();
     sw.askOff = false;
     sw.framed = true;
     await mount(<AgentHint page="scripts" facts={F} />);
     dialog = await open();
-    const b = within(dialog).getByRole('button', { name: tt('hint.askNamed', { title: strings['hint.scripts.title.main'] }) });
-    expect(b).toHaveAttribute('aria-disabled', 'true');
-    expect(b).toHaveAccessibleDescription(strings['hint.ask.framed']);
-    expect(within(dialog).getByRole('radiogroup')).toHaveTextContent(strings['hint.ask.framed']);
-    expect(header()).toHaveTextContent(strings['hint.subCopy']);
-    expect(header()).not.toHaveTextContent(strings['hint.subShort']);
+    blocked(strings['hint.who.framed']);
   });
 
-  it('distinguishes same-name targets with visible masked ids', async () => {
-    const realm = { ...PERSONAL, name: 'atlas' };
-    const computer = { computer: { id: 'c0a7150000000000000000a1', name: 'atlas' }, realm };
-    await mount(<AgentHint page="notes" facts={{ computer, realm }} />);
-    const acts = within((await open())).getByRole('group', { name: strings['hint.actsOn'] });
-    expect(within(acts).getAllByText('atlas')).toHaveLength(2);
-    expect(within(acts).getByText('c0a7…00a1')).toBeVisible();
-    expect(within(acts).getByText('f1f1…f1f1')).toBeVisible();
-    expect(acts).not.toHaveTextContent(realm.id);
-    expect(acts).not.toHaveTextContent(computer.computer.id);
-    const written = clipboard();
-    for (const button of within(acts).getAllByRole('button', { name: 'Copy full reference' })) await userEvent.click(button);
-    expect(written).toEqual([computer.computer.id, realm.id]);
-  });
-
-  it('says what the prompts act on: the computer and realm by name, their ids masked, and why', async () => {
-    await mount(<AgentHint page="notes" facts={F} />);
-    const dialog = await open();
-    const acts = within(dialog).getByRole('group', { name: strings['hint.actsOn'] });
-    expect(acts).toHaveTextContent('atlas');
-    expect(acts).toHaveTextContent('Personal');
-    expect(within(acts).getByText('c0a7…00a1')).toBeVisible();
-    expect(acts).not.toHaveTextContent('c0a7150000000000000000a1');
-    await details(dialog);
-    expect(dialog).toHaveTextContent(strings['hint.why.computer']);
-    const included = within(dialog).getByRole('list', { name: strings['hint.includes'] });
-    for (const key of ['hint.includes.skill', 'hint.p.plan', 'hint.rule.secrets', 'hint.rule.scope', 'hint.rule.ask'] as const) {
-      expect(within(included).getByText(strings[key])).toBeVisible();
+  it('Domains and Email in one realm: Hoody Agent needs All realms and its card switches to them; the drawer comes back with Hoody Agent chosen', async () => {
+    for (const page of ['domains', 'mail'] as const) {
+      const setRealm = vi.fn();
+      const shell = (hint: ReactElement, realmId: string) => <ShellDataProvider value={{ realms: [], realmId, computers: [], setRealm }}>{hint}</ShellDataProvider>;
+      const first = await mount(shell(<AgentHint page={page} facts={F} />, PERSONAL.id));
+      let dialog = await open();
+      const hoody = () => within(dialog).getByRole('radio', { name: strings['hint.prompts.hoodyLabel'] });
+      expect(hoody(), page).toBeDisabled();
+      expect(hoody(), page).toHaveAccessibleDescription(strings['hint.who.needAll']);
+      expect(within(dialog).getByRole('radio', { name: strings['hint.prompts.remoteLabel'] }), page).toBeChecked();
+      const written = clipboard();
+      await userEvent.click(copyOf(tasks(dialog)[0]!));
+      expect(written, page).toEqual([promptsOf(page, F).main]);
+      await userEvent.click(within(dialog).getByRole('button', { name: strings['hint.who.switch'] }));
+      expect(setRealm.mock.calls, page).toEqual([['all']]);
+      // The switch draws the page anew, as the shell does.
+      first.unmount();
+      const second = await mount(shell(<AgentHint page={page} facts={{ realm: null, computer: null }} />, 'all'));
+      dialog = await screen.findByRole('dialog', { name: strings['hint.title'] });
+      expect(hoody(), page).toBeChecked();
+      expect(within(dialog).getByRole('button', { name: /^Ask Hoody Agent:/ }), page).toBeEnabled();
+      expect(within(dialog).queryByRole('button', { name: strings['hint.who.switch'] }), page).toBeNull();
+      second.unmount();
+      // Only its own switch opens it: the next time the page is drawn, it stays closed.
+      const third = await mount(shell(<AgentHint page={page} facts={{ realm: null, computer: null }} />, 'all'));
+      expect(screen.queryByRole('dialog'), page).toBeNull();
+      third.unmount();
     }
   });
 
-  it('no computer chosen: says so plainly, links to pick one, and every prompt asks which one first', async () => {
+  it('a switch to All realms that comes too late, or never, opens nothing on a later visit', async () => {
+    const setRealm = vi.fn();
+    const shell = (hint: ReactElement, realmId: string) => <ShellDataProvider value={{ realms: [], realmId, computers: [], setRealm }}>{hint}</ShellDataProvider>;
+    const first = await mount(shell(<AgentHint page="domains" facts={F} />, PERSONAL.id));
+    await userEvent.click(within(await open()).getByRole('button', { name: strings['hint.who.switch'] }));
+    expect(setRealm.mock.calls).toEqual([['all']]);
+    first.unmount();
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    await mount(shell(<AgentHint page="domains" facts={{ realm: null, computer: null }} />, 'all'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Email: the prompt shown and handed to Hoody Agent leaves the sending to the person; your own agent keeps its own', async () => {
+    await mount(<AgentHint page="mail" facts={{ realm: null, computer: null }} />);
+    const dialog = await open();
+    const answer = tasks(dialog).find((x) => within(x).queryByText(strings['hint.mail.title.answer']))!;
+    await userEvent.click(opener(answer));
+    expect(answer).toHaveTextContent(strings['hint.mail.task.answer.hoody']);
+    await chooseRemote(dialog);
+    expect(answer).toHaveTextContent(strings['hint.mail.task.answer']);
+  });
+
+  it('Domains and Email carry a small tip beside the control, opened by a press; no other page has one', async () => {
+    const first = await mount(<AgentHint page="domains" facts={F} buying />);
+    await userEvent.click(screen.getByRole('button', { name: `About ${strings['hint.tip.domains']}` }));
+    const tip = await screen.findByRole('dialog');
+    expect(tip).toHaveAccessibleName(strings['hint.tip.title']);
+    expect(within(tip).getAllByRole('listitem').map((li) => li.textContent)).toEqual(
+      (['buy', 'pay', 'who'] as const).map((id) => strings[`hint.tip.domains.${id}`] + strings[`hint.tip.domains.${id}.note`]),
+    );
+    first.unmount();
+    const second = await mount(<AgentHint page="mail" facts={F} />);
+    expect(screen.getByRole('button', { name: `About ${strings['hint.tip.mail']}` })).toBeVisible();
+    second.unmount();
+    await mount(<AgentHint page="notes" facts={F} />);
+    expect(screen.queryByRole('button', { name: /^About / })).toBeNull();
+  });
+
+  it('Domains and Email say in Access how far a sign-in goes; Domains never offers a key limited to a realm', async () => {
+    const first = await mount(<AgentHint page="domains" facts={F} />);
+    let panel = await tab(await open(), 'access');
+    expect(panel).toHaveTextContent(strings['hint.access.domains']);
+    expect(panel).not.toHaveTextContent(tt('hint.access.realm', { realm: 'Personal' }));
+    first.unmount();
+    await mount(<AgentHint page="mail" facts={F} />);
+    panel = await tab(await open(), 'access');
+    expect(panel).toHaveTextContent(strings['hint.access.mail']);
+    expect(panel).toHaveTextContent(tt('hint.access.realm', { realm: 'Personal' }));
+  });
+
+  it('says where it works in one line; the ids behind it are in its tip, shortened, and copied whole', async () => {
+    await mount(<AgentHint page="notes" facts={F} />);
+    const dialog = await open();
+    expect(within(dialog).getByText('Works on atlas in your realm Personal.')).toBeVisible();
+    expect(dialog).not.toHaveTextContent('c0a7…00a1');
+    await userEvent.click(within(dialog).getByRole('button', { name: `About ${strings['hint.works.subject']}` }));
+    const tip = await screen.findByRole('dialog', { name: strings['hint.works.title'] });
+    expect(within(tip).getByText('c0a7…00a1')).toBeVisible();
+    expect(within(tip).getByText('f1f1…f1f1')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/[a-f0-9]{24}/i);
+    const written = clipboard();
+    for (const label of [strings['hint.works.computerId'], strings['hint.works.realmId']]) {
+      await userEvent.click(within(tip).getByRole('button', { name: tt('hint.works.copy', { what: label }) }));
+    }
+    expect(written).toEqual([F.computer!.computer.id, PERSONAL.id]);
+  });
+
+  it('a thing without a name is called by its shortened id', async () => {
+    await mount(<AgentHint page="vault" facts={{ realm: { id: PERSONAL.id, name: null }, computer: null }} />);
+    expect(within(await open()).getByText('Works in the vault of your realm f1f1…f1f1.')).toBeVisible();
+  });
+
+  it('no computer chosen: says that it asks which one, and every prompt does so first', async () => {
     const facts: AgentHintFacts = { realm: PERSONAL, computer: null };
     await mount(<AgentHint page="programs" facts={facts} />);
     const dialog = await open();
-    expect(dialog).toHaveTextContent(strings['hint.pick.note']);
-    expect(within(dialog).getByRole('group', { name: strings['hint.actsOn'] })).toHaveTextContent(strings['hint.fact.noComputer']);
-    expect(within(dialog).getByRole('link', { name: strings['hint.pick.link'] })).toHaveAttribute('href', '/computers');
+    expect(within(dialog).getByText(strings['hint.works.pick'])).toBeVisible();
     const { main, starters } = promptsOf('programs', facts);
     await chooseRemote(dialog);
     for (const [i, text] of [main, ...starters.map((p) => p.text)].entries()) {
@@ -385,11 +470,7 @@ describe('AgentHint: Prompts', () => {
   it('keys in a realm: the realm is named, the keys are the ones that can act there; under All realms, every key', async () => {
     const { rerender } = await mount(<AgentHint page="keys" facts={F} />);
     let dialog = await open();
-    let acts = within(dialog).getByRole('group', { name: strings['hint.actsOn'] });
-    expect(acts).toHaveTextContent('Personal');
-    expect(acts).toHaveTextContent(strings['hint.fact.keysRealm']);
-    await details(dialog);
-    expect(dialog).toHaveTextContent(strings['hint.why.keysRealm']);
+    expect(within(dialog).getByText('Works on the keys of your realm Personal.')).toBeVisible();
     await chooseRemote(dialog);
     const written = clipboard();
     const main = promptsOf('keys', F).main;
@@ -401,9 +482,7 @@ describe('AgentHint: Prompts', () => {
     await userEvent.keyboard('{Escape}');
     await rerender(<AgentHint page="keys" facts={{ realm: null, computer: null }} />);
     dialog = await open();
-    acts = within(dialog).getByRole('group', { name: strings['hint.actsOn'] });
-    expect(acts).toHaveTextContent(strings['hint.fact.allRealms']);
-    expect(acts).toHaveTextContent(strings['hint.fact.keysAll']);
+    expect(within(dialog).getByText(strings['hint.works.keysAll'])).toBeVisible();
     await chooseRemote(dialog);
     expect(await preview(dialog, promptsOf('keys', { realm: null, computer: null }).main)).toHaveTextContent('- Realm: all realms');
   });
@@ -415,20 +494,18 @@ describe('AgentHint: Prompts', () => {
     await preview(dialog, promptsOf('vault', { realm: PERSONAL, computer: null }).main);
     await rerender(<AgentHint page="vault" facts={{ realm: null, computer: null }} />);
     expect(await preview(dialog, promptsOf('vault', { realm: null, computer: null }).main)).toHaveTextContent('the Global vault (it belongs to no realm)');
-    expect(within(dialog).getByRole('group', { name: strings['hint.actsOn'] })).toHaveTextContent(strings['hint.fact.globalVault']);
-    await details(dialog);
-    expect(dialog).toHaveTextContent(strings['hint.why.globalVault']);
+    expect(within(dialog).getByText(strings['hint.works.globalVault'])).toBeVisible();
   });
 
-  it('reveals the last task with its actions and starts a different tab at the top', async () => {
+  it('brings the last task with its button into view and starts a different tab at the top', async () => {
     await mount(<AgentHint page="bots" facts={F} />);
     const dialog = await open();
     const last = tasks(dialog).at(-1)!;
     const scroll = vi.fn();
     last.scrollIntoView = scroll;
-    await userEvent.click(within(last).getByRole('button', { name: strings['hint.showPrompt'] }));
-    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
-    expect(within(last).getByRole('button', { name: strings['hint.hidePrompt'] })).toHaveFocus();
+    await userEvent.click(opener(last));
+    await vi.waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' }));
+    expect(opener(last)).toHaveFocus();
     const body = dialog.querySelector<HTMLElement>('[data-drawer-body]')!;
     body.scrollTop = 300;
     await tab(dialog, 'can');
@@ -438,22 +515,21 @@ describe('AgentHint: Prompts', () => {
     expect(body.scrollTop).toBe(0);
   });
 
-  it('opens a wrapped code preview by keyboard and removes it on collapse', async () => {
+  it('works by keyboard: the arrows choose the agent, Enter and Space open and close a task, focus stays', async () => {
     await mount(<AgentHint page="notes" facts={F} />);
     const dialog = await open();
-    const main = tasks(dialog)[0]!;
-    const toggle = within(main).getByRole('button', { name: strings['hint.showPrompt'] });
-    act(() => toggle.focus());
+    const [hoody, remote] = within(dialog).getAllByRole('radio');
+    act(() => hoody!.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(remote).toBeChecked();
+    const second = tasks(dialog)[1]!;
+    act(() => opener(second).focus());
     await userEvent.keyboard('{Enter}');
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const prompt = await preview(dialog, promptsOf('notes', F, 'hoody').main);
-    expect(prompt.closest('figure')).toHaveAccessibleName(strings['hint.notes.title.main']);
-    expect(prompt.closest('figure')?.querySelector('button')).toBeNull();
+    expect(opener(second)).toHaveAttribute('aria-expanded', 'true');
+    expect(within(second).getByRole('group', { name: new RegExp(`^${strings['hint.notes.title.tasks']}`) })).toBeVisible();
     await userEvent.keyboard(' ');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveAccessibleName(strings['hint.showPrompt']);
-    expect(toggle).toHaveFocus();
-    expect(main.querySelector('pre')).toBeNull();
+    expect(opener(second)).toHaveAttribute('aria-expanded', 'false');
+    expect(opener(second)).toHaveFocus();
   });
 });
 

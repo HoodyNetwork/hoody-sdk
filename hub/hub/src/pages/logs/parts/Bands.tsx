@@ -3,7 +3,7 @@
 // notes, and frame-aligned empty/error states.
 // Nothing here suggests loosening a computer's access rules.
 import { servedHubUrl } from '@core';
-import { Band, Button, EmptyState, ErrorState, ComputerReads, ItemList, RowNote, TextButton, formatNumber, openOutside, type ItemProps } from '@kit';
+import { Band, Button, EmptyState, ErrorState, ComputerReads, InlineActions, ItemList, RestartFrame, RestartLine, RowNote, TextButton, formatNumber, openOutside, useSignInAction, type ItemProps } from '@kit';
 import { useState } from 'react';
 import type { Snapshot } from '../controller';
 import { errKey, isKit, liveFiltered, waitText, type ErrState } from '../logic';
@@ -112,9 +112,7 @@ export function ProblemStrip({ t, groups, closed, onToggle, onGroup, onAround, o
       </div>
       {!closed && <ItemList label={t('g.title')} items={rows} />}
       {!closed && hidden > 0 && (
-        <div className={s.stripMore} data-act-slot="">
-          <TextButton onPress={() => setAll(true)}>{t('g.more', { count: hidden, n: formatNumber(hidden) })}</TextButton>
-        </div>
+        <InlineActions actions={[{ id: 'more', label: t('g.more', { count: hidden, n: formatNumber(hidden) }), onPress: () => setAll(true) }]} />
       )}
     </div>
   );
@@ -124,7 +122,7 @@ export function ProblemStrip({ t, groups, closed, onToggle, onGroup, onAround, o
 export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits }: { t: T; snap: Snapshot; onRetry: () => void; /** Opens the Guide (where it can be opened from here). */ onGuide?: (() => void) | undefined; onResume: () => void; onNewest: () => void; onVisits: () => void }) {
   // A band's buttons carry the key of their words; the band draws them through t().
   type Act = { key: 'act.retry' | 'act.guide' | 'act.servedHub' | 'act.newest' | 'act.resume' | 'act.visits'; run: () => void };
-  const items: { key: string; tone: 'warn' | 'info'; text: string; action?: Act; first?: Act }[] = [];
+  const items: { key: string; tone: 'warn' | 'info'; text: string; action?: Act; first?: Act; /** The computer is too old: its restart stands behind the words. */ old?: boolean }[] = [];
   const retry: Act = { key: 'act.retry', run: onRetry };
   const onlyChanges = isOnlyChanges(snap) ? ' ' + t('st.changesOnly') : '';
   const wait = waitText(snap.err?.retryAfterMs, asTx(t));
@@ -132,7 +130,7 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
   const progs = snap.v.source === 'programs' ? snap.programs : null;
   if (snap.err && progs) {
     const kept = !!progs.snap && 'text' in progs.snap;
-    items.push({ key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (kept ? ' ' + t('st.outputKept') : ''), ...(snap.err.code !== 'private' ? { action: { key: 'act.retry', run: onRetry } } : {}) });
+    items.push({ key: 'err', tone: 'warn', text: t(errKey(snap.err.code) as never) + (kept ? ' ' + t('st.outputKept') : ''), ...(snap.err.code === 'update' ? { old: true } : {}), ...(snap.err.code !== 'private' ? { action: { key: 'act.retry', run: onRetry } } : {}) });
   } else if (snap.err && snap.err.code !== 'scriptUpdate' && snap.items.some((x) => x.kind !== 'div')) {
     items.push(snap.err.code === 'servedOnly'
       ? { key: 'err', tone: 'info', text: t('st.servedOnly'), ...(served ? { action: { key: 'act.servedHub', run: () => { openOutside(served); } } } : {}) }
@@ -141,7 +139,7 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
         : snap.err.code === 'quota' && wait
           ? { key: 'err', tone: 'warn', text: t('st.quotaIn', { when: wait }) + onlyChanges, action: retry }
           : snap.err.code === 'update'
-            ? { key: 'err', tone: 'warn', text: t('st.updateSome') + onlyChanges, action: retry, ...(onGuide ? { first: { key: 'act.guide', run: onGuide } } : {}) }
+            ? { key: 'err', tone: 'warn', text: t('st.updateSome') + onlyChanges, old: true, action: retry, ...(onGuide ? { first: { key: 'act.guide', run: onGuide } } : {}) }
             : { key: 'err', tone: 'warn', text: t((errKey(snap.err.code) === 'st.failed' ? 'st.failedSome' : errKey(snap.err.code)) as never) + onlyChanges, action: retry });
   }
   if (typeof snap.waitUntil === 'number') items.push({ key: 'wait', tone: 'warn', text: t('st.rateUntil', { time: shortClock(snap.waitUntil) }) + onlyChanges, action: retry });
@@ -150,7 +148,7 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
   if (snap.held) items.push({ key: 'held', tone: 'info', text: t('live.held'), action: { key: 'act.newest', run: onNewest } });
   if (snap.liveNote && snap.liveNote !== 'private') items.push({ key: 'ln', tone: 'info', text: t(`live.${snap.liveNote}`), action: { key: 'act.resume', run: onResume } });
   if (snap.asOf) items.push({ key: 'asof', tone: 'warn', text: t('live.asOf', { time: shortClock(snap.asOf) }) });
-  if (snap.err?.code === 'scriptUpdate') items.push({ key: 'ex4', tone: 'warn', text: t('lbl.scripts_need_update'), action: { key: 'act.visits', run: onVisits } });
+  if (snap.err?.code === 'scriptUpdate') items.push({ key: 'ex4', tone: 'warn', text: t('lbl.scripts_need_update'), old: true, action: { key: 'act.visits', run: onVisits } });
   if (snap.note) items.push({ key: 'note', tone: 'warn', text: t(snap.note as never) });
   if (snap.tooBig) items.push({ key: 'big', tone: 'warn', text: t('st.tooLarge') });
   // Said with no rows too: a filter without a match was tried on the newest entries only.
@@ -167,11 +165,11 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
   if (!items.length && !quietNotes.length) return null;
   return (
     <div className={s.notes}>
-      {items.map((band) => band.key === 'err' && snap.err?.readError && (progs || isKit(snap.v.source)) ? (
+      {items.map((band) => band.key === 'err' && !band.old && snap.err?.readError && (progs || isKit(snap.v.source)) ? (
         <ComputerReads key={band.key} failures={[{ id: 'logs', error: snap.err.readError, context: band.text, retry: onRetry }]} />
       ) : (
         <Band key={band.key} size="table" tone={band.tone === 'info' ? 'neutral' : 'warn'} /* noDetails: notes on partial data and Live; the failed changes read keeps only that it failed (controller chgFailed) */ actions={band.action ? <>{band.first ? <Button size="sm" variant="secondary" onPress={band.first.run}>{t(band.first.key)}</Button> : null}<Button size="sm" variant="secondary" onPress={band.action.run}>{t(band.action.key)}</Button></> : undefined}>
-          {band.text}
+          {band.old ? <RestartLine onReady={onRetry}>{band.text}</RestartLine> : band.text}
         </Band>
       ))}
       {quietNotes.length > 0 && <RowNote>{quietNotes.join(' · ')}</RowNote>}
@@ -185,8 +183,10 @@ export function StateBox({ t, err, onRetry, onHome, onScripts, onGuide, tooLong 
 }) {
   const [why, setWhy] = useState(false);
   const c = err.code;
+  const asks = useSignInAction(err.loginAt, onRetry);
+  const signIn = c === 'stopped' ? null : asks;
   const wait = waitText(err.retryAfterMs, asTx(t));
-  if (c === 'stopped') return <EmptyState place="frame" icon="computer" title={t('st.stopped')} action={onHome ? <Button variant="primary" onPress={onHome}>{t('act.computers')}</Button> : undefined} />;
+  if (c === 'stopped' || signIn) return <EmptyState place="frame" icon={signIn ? 'lock' : 'computer'} title={signIn ? signIn.title : t('st.stopped')} action={signIn ? <Button variant="primary" icon="key" onPress={signIn.press}>{signIn.label}</Button> : onHome ? <Button variant="primary" onPress={onHome}>{t('act.computers')}</Button> : undefined} />;
   if (c === 'private' || c === 'blocked' || c === 'servedOnly') {
     const served = c === 'servedOnly' ? servedHubUrl(err.route ?? '/logs') : '';
     return (
@@ -202,7 +202,8 @@ export function StateBox({ t, err, onRetry, onHome, onScripts, onGuide, tooLong 
   }
   if (c === 'scriptPick') return <EmptyState place="frame" icon="scripts" title={t('sc.pickTitle')} body={t('sc.pick')} action={onScripts ? <Button variant="primary" onPress={onScripts}>{t('act.scripts')}</Button> : undefined} />;
   if (c === 'noPrograms') return <EmptyState place="frame" icon="programs" title={t('st.noPrograms')} />;
-  if (c === 'offline' || c === 'update' || c === 'tooLong' || tooLong) return <EmptyState place="frame" icon="info" title={t(errKey(c) as never)} action={c === 'update' && onGuide ? <Button variant="secondary" onPress={onGuide}>{t('act.guide')}</Button> : c === 'update' || c === 'offline' ? <Button variant="secondary" onPress={onRetry}>{t('act.retry')}</Button> : undefined} {...(c === 'update' && onGuide ? { secondary: <TextButton onPress={onRetry}>{t('act.retry')}</TextButton> } : {})} />;
+  if (c === 'update') return <RestartFrame icon="info" title={t('st.update')} onReady={onRetry} secondary={() => <>{onGuide ? <TextButton onPress={onGuide}>{t('act.guide')}</TextButton> : null} <TextButton onPress={onRetry}>{t('act.retry')}</TextButton></>} />;
+  if (c === 'offline' || c === 'tooLong' || tooLong) return <EmptyState place="frame" icon="info" title={t(errKey(c) as never)} action={c === 'offline' ? <Button variant="secondary" onPress={onRetry}>{t('act.retry')}</Button> : undefined} />;
   if (err.readError) return <ComputerReads failures={[{ id: 'logs', error: err.readError, context: t('st.failed'), retry: onRetry }]} />;
   return <ErrorState place="frame" title={t(errKey(c) as never)} {...(wait ? { body: t('st.retryIn', { when: wait }) } : {})} onRetry={onRetry} />;
 }

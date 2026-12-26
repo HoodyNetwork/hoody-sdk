@@ -6,27 +6,27 @@
 ▌Email               3 │     Forwarding          │ │   reviews it. Its addresses can't receive or send
  Domains               │     Webhooks            │ │   email for now.
  Board                 │     Senders             │
- Demo                  │     Usage               │  ✓  Prove it's yours                                           Found
- Vault                 │                         │  ✓  Sign email                                               2 found
-                       │   Inboxes               │  ✓  Receive email                                            2 found
-On atlas ▾             │   A ada@hoody.email  2  │
- Programs              │   A work@ada.hoody.… 1  │ Help with these records
- Schedules             │   O orders@hoodymail.…  │ ▸ Can I remove the records later?
- Scripts               │                         │
- Logs                  │                         │ Catch-all
- Tunnels               │                         │ Email to a name on this domain that has no address of its own goes
- Notes                 │                         │ to one mailbox you choose.
- AI    Waiting for you │                         │
- VMs                   │                         │ ────────────────────────────────────────────────────────────────────
+ Demo                  │     Usage               │ ── Setup steps ─────────────────────────────────────────────────────
+ Vault                 │                         │  ✓  Prove it's yours                                           Found
+                       │   Inboxes               │  ✓  Sign email                                               2 found
+On atlas ▾             │   A ada@hoody.email  2  │  ✓  Receive email                                            2 found
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │ Help with these records
+ Scripts               │                         │ ▸ Can I remove the records later?
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │ Catch-all
+ AI    Waiting for you │                         │ Email to a name on this domain that has no address of its own goes
+ VMs                   │                         │ to one mailbox you choose.
+                       │                         │
+                       │                         │ ────────────────────────────────────────────────────────────────────
                        │                         │
                        │                         │ Deliver to                      │ ada@hoody.email ▾
                        │                         │ Receives mail for names
                        │                         │ without their own address.
-                       │                         │
-                       │                         │ Accept any name on this domain (catch-all)                  [□ off]
-Account                │                         │ Catch-all is off while this domain is paused.
- Plans & Billing       │                         │
- Referrals             │                         │
+Account                │                         │
+ Plans & Billing       │                         │ Accept any name on this domain (catch-all)                  [□ off]
+ Referrals             │                         │ Catch-all is off while this domain is paused.
  Keys and tokens       │                         │
  API                   │                         │
  Notifications      26 │                         │

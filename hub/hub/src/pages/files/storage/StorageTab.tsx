@@ -17,7 +17,7 @@
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
 import { computerStanding, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
-import { AnatomySection, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { AnatomySection, artDrive, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, Drawing, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
 import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldFileArgs, heldGone, isMounted, portOk, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
@@ -405,7 +405,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
           sortParam={false}
           onRowAction={false}
           countLabel={(n) => t('rows.count', { count: n })}
-          empty={<EmptyState icon="link" size="sm" title={t('backends.empty')} body={<EmptyBody names={known} more={STORAGE_KINDS - known.length} />} />}
+          empty={<EmptyState icon="link" size="sm" picture={<Drawing art={artDrive} />} title={t('backends.empty')} body={<EmptyBody names={known} more={STORAGE_KINDS - known.length} />} />}
           actions={rowActions}
         />
       </AnatomySection>
@@ -499,10 +499,14 @@ const SEP = ' · ';
 /** How many names a plate figure spells out before "+N more". */
 const NAMED = 2;
 
+/** A reading without a size (logic.ts diskOf): what is used of the server's disk, no meter; 0 of 0 was not measured. */
+const diskUnsized = (t: T, used: number): string => (used > 0 ? t('glance.disk.ofServer', { used: formatBinaryBytes(used) }) : t('glance.cantTell'));
+
 /** Format the computer's own disk reading as a FeaturePlate stat (words + meter detail). */
 function diskPlateStat(t: T, disk: NonNullable<StorageExtras['disk']> | null): PlateStat {
   if (disk === 'reading') return { label: t('glance.disk'), value: t('glance.reading') };
-  if (!disk || disk.total <= 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  if (!disk || disk.total < 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  if (disk.total === 0) return { label: t('glance.disk'), value: diskUnsized(t, disk.used) };
   // The computer's own disk is sized in 1024s, like the size its plan names: read on that step, used and total alike.
   const words = t('glance.disk.n', { used: formatBinaryBytes(disk.used), total: formatBinaryBytes(disk.total) });
   return { label: t('glance.disk'), value: words, detail: <Meter value={(disk.used / disk.total) * 100} label={words} /> };
@@ -511,7 +515,8 @@ function diskPlateStat(t: T, disk: NonNullable<StorageExtras['disk']> | null): P
 /** Format the computer's own disk reading as one inline Fact when nothing is connected. */
 function diskFact(t: T, disk: NonNullable<StorageExtras['disk']> | null): Fact {
   if (disk === 'reading') return { label: t('glance.disk'), value: t('glance.reading') };
-  if (!disk || disk.total <= 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  if (!disk || disk.total < 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  if (disk.total === 0) return { label: t('glance.disk'), value: diskUnsized(t, disk.used) };
   const words = t('glance.disk.n', { used: formatBinaryBytes(disk.used), total: formatBinaryBytes(disk.total) });
   return { label: t('glance.disk'), value: words, meter: { value: (disk.used / disk.total) * 100, label: words } };
 }

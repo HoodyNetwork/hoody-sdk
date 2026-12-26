@@ -8,6 +8,7 @@ import {
 import { useId, type ReactNode } from 'react';
 import type { BotRow, Computer, Delegate } from '../data';
 import { type listSummary, needsYou, plainLine, scrubSecrets } from '../logic';
+import { jobShown } from '../ready/said';
 import { rowActiveTasks } from '../task.logic';
 import strings from '../strings.en.json';
 import { STATUS_TONE } from './Bits';
@@ -60,17 +61,18 @@ export function TeamFilters({ view, sum }: { view: DataView<BotRow>; sum: Return
         const press = () => id && value ? view.setFilter(id, active ? undefined : { kind: 'single', value }) : view.clearAll();
         return (
           <div key={label}>
-            <dt><SrOnly>{name}</SrOnly></dt>
+            <dt id={`${prefix}-${id ?? 'all'}`}><SrOnly>{name}</SrOnly></dt>
             <dd>
               <Row>
+                {/* Named by the words it shows, so voice control finds it by them; what a press does is its description. */}
                 <Button literal fullWidth shrink chip={false} variant="secondary" pressed={active}
-                  aria-label={name} aria-describedby={`${prefix}-${id ?? 'all'}`}
+                  aria-describedby={`${prefix}-${id ?? 'all'}`}
                   disabledReason={id === 'needs' && sum.suspended ? t('strip.suspended', { count: sum.suspended }) : undefined}
                   onPress={press} isDisabled={id === 'needs' && sum.suspended > 0 && !sum.needs && !active}>
-                  <span className={s.filterLabel} id={`${prefix}-${id ?? 'all'}`}>
+                  <span className={s.filterLabel}>
                     <Icon name={active ? 'check' : icon} tone={id === 'status' ? 'ok' : undefined} />
-                    <bdi className={s.number}>{formatted}</bdi>
-                    <bdi>{label}</bdi>
+                    <bdi className={s.number}>{formatted}</bdi>{' '}
+                    <bdi>{label}</bdi>{' '}
                     {hint && <bdi className={s.filterHint}>{hint}</bdi>}
                   </span>
                 </Button>
@@ -102,7 +104,8 @@ type Props = {
 };
 
 /** A card's quiet line: where the Bot lives (its computer, realm and model), then how to reach it (each chat app's mark
- *  and name, its public link, or Hub only), each a part of one line (Team.module.css draws the " · " between them). */
+ *  and name, its public link, or Hub only), each a part of one line (Team.module.css draws the " · " before each). A part
+ *  has the page's direction, so its dot stands on the right side of it; a name inside a part has its own (<bdi>). */
 function metaLine(t: Translate<typeof strings>, bot: BotRow, host: Computer | undefined, notes: ReactNode) {
   const linked = bot.link === 'active';
   return (
@@ -113,20 +116,20 @@ function metaLine(t: Translate<typeof strings>, bot: BotRow, host: Computer | un
           <ComputerLink name={host.name} handle={computerSel(host)} variant="nav" />
         </span>
       )}
-      <bdi><SrOnly>{t('col.realm')} </SrOnly>{bot.realmName}</bdi>
-      <bdi><SrOnly>{t('col.model')} </SrOnly><span>{bot.modelLabel}<SpeedBars spec={bot.modelSpec ?? bot.model} within /></span></bdi>
+      <span><SrOnly>{t('col.realm')} </SrOnly><bdi>{bot.realmName}</bdi></span>
+      <span><SrOnly>{t('col.model')} </SrOnly><bdi>{bot.modelLabel}<SpeedBars spec={bot.modelSpec ?? bot.model} within /></bdi></span>
       {bot.chatApps.map((kind) => (
         <span key={kind}>
           <ChatNames text={CHAT_SLOTS[kind]} />
         </span>
       ))}
       {linked && (
-        <bdi className={s.reachLink}>
-          <Icon name={bot.linkPrivate ? 'lock' : 'globe'} size="sm" />
+        <span className={s.reachLink}>
+          <Icon name={bot.linkPrivate ? 'lock' : 'link'} size="sm" />
           {bot.linkPrivate ? t('link.private') : t('reach.link')}
-        </bdi>
+        </span>
       )}
-      {!linked && !bot.chatApps.length && <bdi>{t('reach.hubOnly')}</bdi>}
+      {!linked && !bot.chatApps.length && <span>{t('reach.hubOnly')}</span>}
       {notes}
     </div>
   );
@@ -163,6 +166,7 @@ export function taskTitle(task: Delegate) {
 
 export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, now, notes, action, primary, task }: Props) {
   const { name, status, lastActivityAt, locked } = bot;
+  const job = jobShown(bot.role);
   const location = (
     <div className={s.place}>
       {host && (
@@ -179,7 +183,7 @@ export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, 
     <div className={s.helperRow}>
       <bdi className={s.author}>{name}</bdi>
       {location}
-      <bdi className={s.help}>{bot.role} · {now} · {t('reach.hubOnly')}</bdi>
+      <span className={s.help}><bdi>{job}</bdi> · <bdi>{now}</bdi> · {t('reach.hubOnly')}</span>
       {menu}
     </div>
   );
@@ -203,7 +207,7 @@ export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, 
                 {state}
               </StatusPill>
             </Row>
-            {bot.role && <bdi className={c.role} title={bot.role}>{bot.role}</bdi>}
+            {job && <bdi className={c.role} title={job}>{job}</bdi>}
           </Stack>
           {menu}
         </div>

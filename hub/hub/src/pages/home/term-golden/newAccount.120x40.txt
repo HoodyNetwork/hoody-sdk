@@ -12,7 +12,7 @@
 On atlas ▾             │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Programs              │  │ Ask atlas to…                                                                        [Ask]█
  Schedules             │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Scripts               │  [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]                 █
+ Scripts               │  [What is running on atlas?] [◷ Back up my files daily] [Create a Bot that…]                 █
  Logs                  │                                                                                              █
  Tunnels               │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
  Notes                 │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █

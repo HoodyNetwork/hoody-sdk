@@ -69,11 +69,11 @@ describe('Compare plans: vCPU for the plans, dedicated cores for Bare metal', ()
     expect(say(lastOf(b, 'cores')?.cells.at(-1))).toBe('4–64 dedicated cores');
     expect(say(lastOf(b, 'ram')?.cells.at(-1))).toBe(`${formatStorage(16)}–${formatStorage(512)}`);
     expect(say(lastOf(b, 'disk')?.cells.at(-1))).toBe(`${formatStorage(480)}–${formatStorage(8000)}`);
-    expect(say(lastOf(b, 'net')?.cells.at(-1))).toBe('1000–10000 Mbps');
+    expect(say(lastOf(b, 'net')?.cells.at(-1))).toBe('1,000–10,000 Mbps');
   });
 
   it('one port speed on sale says From, in the plans\' unit', () => {
-    expect(say(lastOf(bareOf({ netMbps: one(1000) }), 'net')?.cells.at(-1))).toBe('From 1000 Mbps');
+    expect(say(lastOf(bareOf({ netMbps: one(1000) }), 'net')?.cells.at(-1))).toBe('From 1,000 Mbps');
   });
 
   it('no machine says its port speed: Network stays the one dash named Not listed (nothing is invented)', () => {

@@ -46,6 +46,7 @@
   "loading": "Loading…",
   "notFound": "No page at this address.",
   "leave.intro": "Leave the Hub now?",
+  "leave.botDraft": "What you typed in a Bot's message box is not kept.",
   "leave.confirm": "Leave anyway",
   "leave.body_one": "{{count}} upload or change is still running from this Hub. If you leave, it stops, and it may have gone through. Check it again afterwards.",
   "leave.body_other": "{{count}} uploads or changes are still running from this Hub. If you leave, they stop, and each may have gone through. Check them again afterwards.",

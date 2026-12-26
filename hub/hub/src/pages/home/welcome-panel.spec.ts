@@ -1,19 +1,20 @@
-// Playwright: the Welcome panel's layout ("Your computer on the map"). On a phone (390 px, and 320 px
-// as the narrow case) the text and its actions sit above a 200 px map strip that keeps the pin, the card and the three
-// ways in, with nothing scrolling sideways, and Open, the tour and Hide take a 44 px press on a fine pointer too. On an
-// ultrawide screen Home's column is 1440 px and centred; at 1350 px it fills the content area as before.
+// Playwright: the Welcome panel's layout. On a phone (390 px, and 320 px as the narrow case) the drawing stands whole under
+// the words and their actions, with nothing scrolling sideways, and Open, the tour and Hide take a 44 px press on a fine
+// pointer too. On a wide screen it stands beside the words, under Hide. On an ultrawide screen Home's column is 1440 px and
+// centred; at 1350 px it fills the content area as before.
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, hubUrl, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
 
 // A home-only server (scripts/check.ts passes the same HUB_PAGE to Vite and Playwright) has no Computers or tour page,
-// so the panel draws no Open and no tour link there; the map, the card and Hide are the same.
+// so the panel draws no Open and no tour link there; the drawing and Hide are the same.
 const HOME_ONLY = process.env.HUB_PAGE === 'home';
 const PANEL = '[aria-labelledby="home-welcome-lead"]';
+const DRAWING = `${PANEL} [data-intro-picture] svg`;
 
 async function openWelcome(page: Page, path = '/home?intro=1'): Promise<void> {
   await gotoHub(page, path, { state: 'newAccount' });
-  await page.locator(`${PANEL} [data-intro-mini]`).waitFor();
+  await page.locator(DRAWING).waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -35,33 +36,54 @@ async function pressable44(page: Page, name: string, role: 'button' | 'link'): P
   expect(misses, `${name}: points that miss it`).toEqual([]);
 }
 
+/** The panel's parts on the screen: its card, the words, Hide, the drawing and the call if there is one. */
+const places = (page: Page) =>
+  page.evaluate((sel) => {
+    const panel = document.querySelector(sel)!;
+    const box = (el: Element | null) => {
+      if (!el) return null;
+      const { left, right, top, bottom, width } = el.getBoundingClientRect();
+      return { left, right, top, bottom, width };
+    };
+    const words = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return box(range as unknown as Element)!;
+    };
+    return {
+      card: box(panel)!,
+      lead: words(panel.querySelector('#home-welcome-lead')!),
+      actions: box(panel.querySelector('[class*="actions"]'))!,
+      hide: box([...panel.querySelectorAll('button')].at(-1)!)!, // Hide: the panel's one button (Open and the tour are links)
+      art: box(panel.querySelector('[data-intro-picture] svg'))!,
+      call: box(panel.querySelector('[data-intro-callout]')),
+    };
+  }, PANEL);
+
+/** Page pixels for one pixel of the drawing: a whole number at every width (kit/drawings/Drawing.module.css). */
+const grain = (page: Page) => page.locator(DRAWING).evaluate((svg) => svg.getBoundingClientRect().width / (svg as SVGSVGElement).viewBox.baseVal.width);
+
+for (const [width, whole] of [[1440, 3], [1350, 3], [1024, 2], [768, 2], [390, 2], [360, 2], [320, 1]] as const) {
+  test(`${width} px wide: the drawing's pixels are squares of ${whole}`, async ({ hubPage: page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openWelcome(page);
+    expect(await grain(page)).toBeCloseTo(whole, 3);
+    await noSideScroll(page);
+  });
+}
+
 for (const width of [390, 320]) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`phone ${width} ${theme}: text above a 200 px map strip holding the pin, the card and three ways in; 44 px presses`, async ({ hubPage: page }) => {
+    test(`phone ${width} ${theme}: the drawing whole under the words, from their start edge; 44 px presses`, async ({ hubPage: page }) => {
       await page.setViewportSize({ width, height: 900 });
       await gotoHub(page, '/home?intro=1', { state: 'newAccount', theme });
-      await page.locator(`${PANEL} [data-intro-mini]`).waitFor();
-      const geo = await page.evaluate((sel) => {
-        const panel = document.querySelector(sel)!;
-        const box = (el: Element | null) => {
-          const r = el!.getBoundingClientRect();
-          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
-        };
-        const stage = box(panel.querySelector('[data-intro-stage]'));
-        const lead = box(panel.querySelector('#home-welcome-lead'));
-        const parts = [...panel.querySelectorAll('[data-intro-mini], [data-intro-way], [data-intro-halo]')].map(box);
-        return { stage, lead, parts, ways: panel.querySelectorAll('[data-intro-way]').length };
-      }, PANEL);
-      expect(Math.abs(geo.stage.height - 200)).toBeLessThanOrEqual(1);
-      expect(geo.stage.top).toBeGreaterThanOrEqual(geo.lead.bottom);
-      expect(geo.ways).toBe(3);
-      expect(geo.parts).toHaveLength(5); // the card, three ways, the pin's halo
-      for (const p of geo.parts) {
-        expect(p.left).toBeGreaterThanOrEqual(geo.stage.left - 0.5);
-        expect(p.right).toBeLessThanOrEqual(geo.stage.right + 0.5);
-        expect(p.top).toBeGreaterThanOrEqual(geo.stage.top - 0.5);
-        expect(p.bottom).toBeLessThanOrEqual(geo.stage.bottom + 0.5);
-      }
+      await page.locator(DRAWING).waitFor();
+      const at = await places(page);
+      expect(at.art.top).toBeGreaterThanOrEqual(at.actions.bottom);
+      expect(Math.abs(at.art.left - at.lead.left)).toBeLessThanOrEqual(2);
+      expect(at.art.right).toBeLessThanOrEqual(at.card.right - 8);
+      expect(at.art.bottom).toBeLessThanOrEqual(at.card.bottom - 8);
+      expect(at.lead.top).toBeGreaterThanOrEqual(at.hide.bottom);
       await noSideScroll(page);
       await pressable44(page, strings['intro.hideLabel'], 'button');
       if (!HOME_ONLY) {
@@ -94,12 +116,12 @@ for (const width of [1350, 3440]) {
       expect(Math.abs(geo.width - (geo.clientWidth - geo.padStart - geo.padEnd))).toBeLessThanOrEqual(1);
       expect(Math.abs(geo.left - (geo.mainLeft + geo.padStart))).toBeLessThanOrEqual(1);
     }
-    // The art beside the copy: the stage starts after the line ends.
-    const side = await page.evaluate((sel) => {
-      const p = document.querySelector(sel)!;
-      return { lead: p.querySelector('#home-welcome-lead')!.getBoundingClientRect().right, stage: p.querySelector('[data-intro-stage]')!.getBoundingClientRect().left };
-    }, PANEL);
-    expect(side.stage).toBeGreaterThanOrEqual(side.lead - 1);
+    // The drawing beside the words, under Hide, in the middle of the panel's second half, three page pixels to one of its own.
+    const at = await places(page);
+    expect(at.art.left).toBeGreaterThanOrEqual(at.lead.right);
+    expect(at.art.top - at.hide.bottom).toBeGreaterThanOrEqual(12);
+    expect(Math.abs((at.art.left + at.art.right) / 2 - (at.card.left + 0.75 * at.card.width))).toBeLessThanOrEqual(6);
+    expect(await grain(page)).toBe(3);
   });
 }
 
@@ -109,7 +131,7 @@ test('Open is secondary beside the card\'s Start or Resume, and the primary besi
   test.skip(HOME_ONLY, 'the Your computer card comes from the Computers page');
   await page.setViewportSize({ width: 1350, height: 900 });
   await gotoHub(page, '/home?intro=1');
-  await page.locator(`${PANEL} [data-intro-mini]`).waitFor();
+  await page.locator(DRAWING).waitFor();
   const open = (name: string) => page.locator(PANEL).getByRole('link', { name: strings['intro.open'].replace('{{name}}', name), exact: true });
   await expect(open('atlas')).toHaveAttribute('data-variant', 'primary');
   for (const [name, start] of [['cedar', 'Start'], ['fjord', 'Resume']] as const) {
@@ -120,38 +142,43 @@ test('Open is secondary beside the card\'s Start or Resume, and the primary besi
   }
 });
 
-// No computer on the whole account (setup): the panel shows the map alone under the setup panel.
-test('setup with no computer: the map alone, no card, no pin, no Open', async ({ hubPage: page }) => {
-  await page.setViewportSize({ width: 1350, height: 900 });
-  const url = new URL(hubUrl('/home?intro=1', { state: 'invite' }));
-  url.searchParams.set('fxrealm', 'all');
-  await page.goto(url.toString());
-  await page.locator(`${PANEL} [data-intro-stage]`).waitFor();
-  await expect(page.locator(`${PANEL} [data-intro-land]`)).toHaveCount(1);
-  await expect(page.locator(`${PANEL} [data-intro-mini]`)).toHaveCount(0);
-  await expect(page.locator(`${PANEL} [data-intro-pin]`)).toHaveCount(0);
-  await expect(page.locator(PANEL).getByRole('link', { name: /^Open/ })).toHaveCount(0);
-  await expect(page.locator('#home-fits-setup')).toHaveCount(1);
-});
+// No computer on the whole account (setup): the same drawing and the GitHub call, under the setup panel.
+for (const width of [1350, 1000, 820, 390, 320]) {
+  test(`setup with no computer at ${width}: the words, the drawing, the call and Hide, none over another, no Open`, async ({ hubPage: page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const url = new URL(hubUrl('/home?intro=1', { state: 'invite' }));
+    url.searchParams.set('fxrealm', 'all');
+    await page.goto(url.toString());
+    await page.locator(DRAWING).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const at = await places(page);
+    const parts = { lead: at.lead, actions: at.actions, hide: at.hide, art: at.art, call: at.call! };
+    for (const [name, b] of Object.entries(parts)) {
+      expect(b.left, `${name} inside the card`).toBeGreaterThanOrEqual(at.card.left);
+      expect(b.right, `${name} inside the card`).toBeLessThanOrEqual(at.card.right);
+      expect(b.bottom, `${name} inside the card`).toBeLessThanOrEqual(at.card.bottom);
+      for (const [other, o] of Object.entries(parts)) {
+        if (other !== name) expect(b.right <= o.left || b.left >= o.right || b.bottom <= o.top || b.top >= o.bottom, `${name} clear of ${other}`).toBe(true);
+      }
+    }
+    await expect(page.locator(PANEL).getByRole('link', { name: /^Open/ })).toHaveCount(0);
+    await expect(page.locator('#home-fits-setup')).toHaveCount(1);
+  });
+}
 
-// Right to left (Arabic), wide: the text keeps its start padding on the right, and Hide clears the ways in.
-test('desktop 1350 right to left: the text is padded at its start and Hide covers no way in', async ({ hubPage: page }) => {
+// Right to left (Arabic), wide: the text keeps its start padding on the right, and the drawing stands on the left under Hide.
+test('desktop 1350 right to left: the text is padded at its start, the drawing at the other side under Hide', async ({ hubPage: page }) => {
   await page.setViewportSize({ width: 1350, height: 900 });
   const url = new URL(hubUrl('/home?intro=1', { state: 'newAccount' }));
   url.searchParams.set('lang', 'ar');
   await page.goto(url.toString());
-  await page.locator(`${PANEL} [data-intro-mini]`).waitFor();
+  await page.locator(DRAWING).waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const geo = await page.evaluate((sel) => {
-    const p = document.querySelector(sel)!;
-    const box = (el: Element) => el.getBoundingClientRect();
-    const root = box(p);
-    const hide = box(p.querySelector('button')!); // Hide: the panel's one button (Open and the tour are links)
-    const ways = [...p.querySelectorAll('[data-intro-way]')].map(box);
-    const lead = box(p.querySelector('#home-welcome-lead')!);
-    return { dir: getComputedStyle(p).direction, rootRight: root.right, leadRight: lead.right, hide: { l: hide.left, r: hide.right, t: hide.top, b: hide.bottom }, ways: ways.map((w) => ({ l: w.left, r: w.right, t: w.top, b: w.bottom })) };
-  }, PANEL);
-  expect(geo.dir).toBe('rtl');
-  expect(geo.rootRight - geo.leadRight).toBeGreaterThanOrEqual(24);
-  for (const w of geo.ways) expect(w.r <= geo.hide.l || w.l >= geo.hide.r || w.b <= geo.hide.t || w.t >= geo.hide.b, JSON.stringify({ hide: geo.hide, way: w })).toBe(true);
+  expect(await page.locator(PANEL).evaluate((p) => getComputedStyle(p).direction)).toBe('rtl');
+  const at = await places(page);
+  expect(at.card.right - at.lead.right).toBeGreaterThanOrEqual(24);
+  expect(at.art.right).toBeLessThanOrEqual(at.lead.left);
+  expect(at.art.top - at.hide.bottom).toBeGreaterThanOrEqual(12);
+  expect(Math.abs((at.art.left + at.art.right) / 2 - (at.card.left + 0.25 * at.card.width))).toBeLessThanOrEqual(6);
+  expect(await grain(page)).toBe(3);
 });

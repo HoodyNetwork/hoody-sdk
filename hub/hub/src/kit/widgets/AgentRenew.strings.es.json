@@ -1,0 +1,10 @@
+{
+  "renew.title": "Hoody Agent en {{computer}}",
+  "renew.titleUnnamed": "Hoody Agent en esta computadora",
+  "renew.line": "Si Hoody Agent dice que no tiene permiso, renueva su inicio de sesión. Así tendrá el mismo acceso que con un inicio de sesión nuevo, por ejemplo a correo y dominios. Se reemplaza la clave que usa ahora, también si se la diste tú. Los chats y los Bots siguen en marcha, pero puede fallar un paso que esté usando Hoody u otra computadora en ese momento.",
+  "renew.press": "Renovar inicio de sesión",
+  "renew.done": "Inicio de sesión renovado. Vuelve a pedírselo a Hoody Agent.",
+  "renew.refused": "No se renovó el inicio de sesión. No se cambió nada.",
+  "renew.busy": "Otro inicio de sesión sigue en curso. Vuelve a intentarlo en un momento.",
+  "renew.unknown": "Es posible que se haya renovado el inicio de sesión, pero no pudimos confirmarlo. Puedes renovarlo otra vez."
+}

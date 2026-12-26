@@ -128,7 +128,7 @@ describe('create: a private key in the SSH key field', () => {
     expect(within(d).queryByText(strings['create.error.ssh_private'])).toBeNull();
   }, 40000);
 
-  it('after a refusal, "Use this key" fills the field and the private key message goes', async () => {
+  it('after a refusal, a key made in the help fills the field and the private key message goes', async () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fixture'), revokeObjectURL: vi.fn() }));
     try {
       const { d, field } = await openMore();
@@ -138,7 +138,6 @@ describe('create: a private key in the SSH key field', () => {
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.title'] }));
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
       await userEvent.click(await within(d).findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
-      await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.saved.use'] }));
       await waitFor(() => expect(field().value).toMatch(/^ssh-ed25519 AAAA/));
       expect(within(d).queryByText(strings['create.error.ssh_private'])).toBeNull();
     } finally {

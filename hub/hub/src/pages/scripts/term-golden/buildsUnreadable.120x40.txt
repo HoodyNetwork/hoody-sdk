@@ -27,12 +27,12 @@ On atlas ▾             │  ▾ atlas · 7                                    
 Account                │                                                                                              █
  Plans & Billing       │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change… █
  Referrals             │      Daily digest  Read-only                  —                    /daily-digest            ⋯█
- Keys and tokens       │      Writes a summary of the day.
- API                   │      Order status  Read-only                  —                    /orders/:id              ⋯
- Notifications      26 │      Look up one order by its id.
- Account               │      Weather lookup  Read-only                —                    /weather                 ⋯
-                       │      Current weather for a city.
- + Rent servers        │
+ Keys and tokens       │      Writes a summary of the day.                                                            █
+ API                   │      Order status  Read-only                  —                    /orders/:id              ⋯█
+ Notifications      26 │      Look up one order by its id.                                                            █
+ Account               │      Weather lookup  Read-only                —                    /weather                 ⋯█
+                       │      Current weather for a city.                                                             █
+ + Rent servers        │                                                                                              █
  Guide                 │    cedar Turned off. Start it to see its scripts.
  Support             2 │
                        │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…

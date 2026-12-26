@@ -14,7 +14,7 @@ const outcomeLine = (page: Page, text: string, role: 'status' | 'alert' = 'statu
 const outcome = (page: Page, text: string, role: 'status' | 'alert' = 'status') => outcomeLine(page, text, role).getByText(text, { exact: true });
 
 async function openTodo(page: Page, title: string, tab?: string) {
-  await gotoHub(page, tab ? `${links.todos}?tab=${tab}` : links.todos);
+  await gotoHub(page, `${links.todos}?tab=${tab ?? 'open'}`);
   // The screen loads lazily: a first visit on a busy dev server compiles its chunk first.
   await expect(rows(page).getByText(title, { exact: true })).toBeVisible({ timeout: 20_000 });
   await rows(page).getByText(title, { exact: true }).click();

@@ -3,27 +3,27 @@
  Computers             │  Chief  ● Working                                                                 [■ Stop] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ───────────━━━━━━━━━━━───────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │    ── Open tasks ───────────────────────────────────────────────────────────────────────────
- Vault                 │    Open a task to see its progress and review requests.
-                       │    Need you     1                                Total open   2
-On atlas ▾             │    In progress  1
- Programs              │
- Schedules             │
- Scripts               │
- Logs                  │    / Search tasks                                                       2 tasks  [↻ Refresh]
- Tunnels               │
- Notes                 │        Task                            Computer   State            Started ↓
- AI    Waiting for you │    ▾ Waiting for you · 1
- VMs                   │        ◷ Draft reply to a reader · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
-                       │
-                       │    ▾ Other open tasks · 1
-                       │          Read deploy log · Running a…  atlas      ● Working        19 days ago   [Message] ⋯
-                       │
-                       │
+ Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ─────────────────────━━━━━━━━━━━─────────────────────────────────────────────────────────────
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop reposi… [Show]
+ Demo                  │
+ Vault                 │    ── Open tasks · 2 ───────────────────────────────────────────────────────────────────────
+                       │    / Search tasks                                                       2 tasks  [↻ Refresh]
+On atlas ▾             │
+ Programs              │        Task                            Computer   State            Started ↓
+ Schedules             │    ▾ Waiting for you · 1
+ Scripts               │        ◷ Draft reply to a reader · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
+ Logs                  │
+ Tunnels               │    ▾ Other open tasks · 1
+ Notes                 │          Read deploy log · Running a…  atlas      ● Working        19 days ago   [Message] ⋯
+ AI    Waiting for you │
+ VMs                   │
                        │    Show finished tasks (1)
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

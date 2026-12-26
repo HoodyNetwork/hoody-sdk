@@ -50,6 +50,15 @@ describe('the Overview Schedule card', () => {
     expect(text).toContain(strings['overview.schedNextValue'].replace('{{runs}}', ['2026-11-10 08:00', '2026-11-11 08:00', '2026-11-12 08:00'].join(' · ')));
   });
 
+  it('a turned-off script names no next run: it says the script is turned off', async () => {
+    const { container } = card({ it: { schedule: '0 8 * * *', status: 'off' } });
+    await screen.findByRole('button', { name: strings['overview.schedChange'] });
+    expect(screen.getByText(strings['status.off'])).toBeInTheDocument();
+    expect(container.textContent).not.toContain('2026-11-10 08:00');
+    // The schedule itself stays: it runs again once the script is on.
+    expect(container.textContent).toContain(strings['overview.schedExprValue'].replace('{{cron}}', '0 8 * * *'));
+  });
+
   it('an expression the Hub cannot name or calculate is shown as written, and says the runs are not calculated', async () => {
     const { container } = card({ it: { schedule: '@daily' } });
     await screen.findByRole('button', { name: strings['overview.schedChange'] });

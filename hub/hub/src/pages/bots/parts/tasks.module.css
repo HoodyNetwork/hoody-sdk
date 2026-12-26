@@ -10,11 +10,13 @@
   min-block-size: 0;
 }
 
-/* The live conversation: it takes the height left and scrolls itself. */
+/* The live conversation: it takes the height left and scrolls itself. Its own block-size changes nothing on the web (flex: 1 starts
+   from nothing); the terminal needs one to start from (scripts/term/css-translate/term-decls.ts). */
 .conversation {
   display: flex;
   flex: 1;
   flex-direction: column;
+  block-size: 16rem;
   min-block-size: 16rem;
   overflow: hidden;
 }

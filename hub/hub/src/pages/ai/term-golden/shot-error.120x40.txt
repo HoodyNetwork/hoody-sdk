@@ -9,26 +9,26 @@
  Demo                  │    Check that the computer is running, then try again.
  Vault                 │    [Try again]
                        │
-On this computer       │  Questions
- Programs              │  ▸ What changes when I pick a default model?
- Schedules             │  ▸ Where is my key kept, and can I see it again?
- Scripts               │  ▸ Can I use my own Claude plan?
- Logs                  │  ▸ What is an agent, and what does its tool list do?
- Tunnels               │  ▸ What is the difference between turning a skill on and trusting it?
- Notes                 │  ▸ What do instructions and memory add to my agents?
-▌AI    Waiting for you │  ▸ What are loops, TODOs and workflows?
- VMs                   │  ▸ What happens to a workflow while it runs?
-                       │  ▸ What do rules and hooks do, and what is a settings chat?
-                       │  ▸ What do the GitHub and MCP connections give my agents?
-                       │  ▸ Why does a chat say Settle it first?
-                       │  ▸ What happens when I run or approve a TODO?
-                       │  ▸ What does cancelling a TODO run do?
-                       │  ▸ Why does it say this may have gone through?
-Account                │  ▸ Why does it say nothing was sent?
- Plans & Billing       │  ▸ How do pausing, changing and deleting a loop work?
- Referrals             │  ▸ Why is a fork not confirmed, and what can I do?
- Keys and tokens       │  ▸ What does Ask every time ask about, and what does it turn off?
- API                   │  ▸ What does Outcome unknown mean on a workflow run?
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications       2 │
  Account               │
                        │
@@ -36,5 +36,5 @@ Account                │  ▸ Why does it say nothing was sent?
  Guide                 │
  Support               │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  2
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

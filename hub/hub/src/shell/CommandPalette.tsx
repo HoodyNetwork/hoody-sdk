@@ -7,16 +7,15 @@ import {
   Dialog,
   Header,
   Input,
-  Menu,
-  MenuItem,
   MenuSection,
   Modal,
   ModalOverlay,
   SearchField,
+  Text,
 } from 'react-aria-components';
 import { computerHref, computerSel, useCan } from '@core';
 import { lockNow, lockSettings } from '@core/shell';
-import { IconButton } from '@kit/controls/Button';
+import { IconButton, cx } from '@kit/controls/Button';
 import { usePanelViewport } from '@kit/overlays/usePanelViewport';
 import { Kbd } from '@kit/controls/Kbd';
 import { RowNote } from '@kit/data/Display';
@@ -26,6 +25,7 @@ import { hidesTail, type PageManifest, type SearchHide } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { useShellData } from './context';
 import { JUMPS } from './keys';
+import { LongMenu, MenuRow } from './LongMenu';
 import { NavItemsProbes, type NavItem } from './navCount';
 import { runPageShortcut, usePageShortcutGroups } from './pageShortcuts';
 import { servesPath } from './pageLinks';
@@ -77,7 +77,15 @@ interface Entry {
 /** The most rows a search shows: past these the list is a scroll nobody reads. */
 const RESULTS = 50;
 
-const DEEP_ICON: Record<DeepEntry['kind'], Entry['icon']> = { section: 'arrow-right', setting: 'sliders', tab: 'arrow-right', faq: 'info' };
+const DEEP_ICON: Record<DeepEntry['kind'], Entry['icon']> = { section: 'arrow-right', setting: 'sliders', tab: 'arrow-right', faq: 'help' };
+
+/** A setting of one AI program shows that program's logo: two programs may have a setting of the same name. By page id and tail. */
+const SETTING_OF: Readonly<Record<string, Entry['icon']>> = {
+  'ai/models?section=claude': 'claude',
+  'ai/models?section=antigravity': 'gemini',
+  'ai/models?section=allowance': 'hoody-ai',
+};
+const deepIcon = (d: DeepEntry): Entry['icon'] => (d.kind === 'setting' ? SETTING_OF[`${d.page}${d.to}`] : undefined) ?? DEEP_ICON[d.kind];
 
 /** Deep entries are listed from this many typed characters on: one letter would list most of the Hub. */
 const DEEP_FROM = 2;
@@ -209,7 +217,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
       const to = `${p.path}${d.to}`;
       if (!servesPath(pages, to)) return [];
       const title = makeT(p.strings)(p.title);
-      return [{ id: `deep:${i}`, kind: d.kind, label: d.label, to, icon: DEEP_ICON[d.kind], keywords: '', under: d.under, body: d.words, where: d.under ? `${title} · ${d.under}` : title, deep: { page: d.page, tail: d.to } }];
+      return [{ id: `deep:${i}`, kind: d.kind, label: d.label, to, icon: deepIcon(d), keywords: '', under: d.under, body: d.words, where: d.under ? `${title} · ${d.under}` : title, deep: { page: d.page, tail: d.to } }];
     });
     return { pageEntries, commandEntries, prepared: [...pageEntries, ...commandEntries].map(prepare), deepPrepared: deepEntries.map(prepare) };
   }, [pages, deep, n, t]);
@@ -273,7 +281,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
       : search(
           [
             // This page's keys act on what is on screen: first among equal matches.
-            ...pageKeys.map((r) => prepare<Entry>({ id: `key:${r.id}`, kind: 'command', label: r.label, to: '', icon: 'arrow-right', keywords: '', jump: r.alts[0] })),
+            ...pageKeys.map((r) => prepare<Entry>({ id: `key:${r.id}`, kind: 'command', label: r.label, to: '', icon: 'command', keywords: '', jump: r.alts[0] })),
             ...(lockable ? [prepare<Entry>({ id: LOCK_NOW, kind: 'command', label: t('lock.now'), to: '', icon: 'lock', keywords: 'passcode' })] : []),
             ...(getEntry ? [prepare(getEntry)] : []),
             ...(signOutEntry ? [prepare(signOutEntry)] : []),
@@ -339,7 +347,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
             {/* The palette exists to be typed into: focus its field on open. */}
             {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
             <SearchField className={s.field} aria-label={t('palette.label')} autoFocus onClear={() => onOpenChange(false)}>
-              <Icon name="search" className={s.fieldIcon} />
+              <Icon name="search" tone="faint" />
               <Input className={s.input} placeholder={t('palette.placeholder')} />
             </SearchField>
             {/* Phones get the palette full screen with no scrim or Esc to leave by: a Close button. */}
@@ -351,13 +359,19 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
                 Backspace or a paste leaves no row active and Enter does nothing. A new list per text, focusing its first row,
                 covers every way the text changes. A page's searchHide answering
                 keeps the active row by its key, or makes a new list when it must (above). */}
-            <Menu
+            <LongMenu
               ref={menuRef}
               key={`${query}\n${rebuilt}`}
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the active row is virtual: the caret stays in the field
               autoFocus={query === '' && emptyFirst !== rebuilt ? undefined : 'first'}
               className={s.menu}
-              renderEmptyState={() => <div className={s.empty}><RowNote>{t('palette.empty')}</RowNote></div>}
+              renderEmptyState={() => (
+                <div className={s.empty}>
+                  <Icon name="search" size="lg" tone="muted" />
+                  <Text className={s.itemLabel}>{t('palette.empty')}</Text>{' '}
+                  <RowNote>{t('palette.emptyHint')}</RowNote>
+                </div>
+              )}
               onAction={(key) => {
                 const k = String(key);
                 if (k === LOCK_NOW) {
@@ -402,9 +416,10 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
             >
               {typed !== '' && results.length > 0 && (
                 <MenuSection className={s.section}>
-                  <Header className={menus.menuHead}>{t('palette.results')}</Header>
+                  <Header className={cx(menus.menuHead, s.head)}>{t('palette.results')}</Header>
                   {results.map((e) => (
-                    <MenuItem key={e.id} id={e.id} textValue={e.label} className={s.item}>
+                    // A question is read, not run: its words are lighter than a page's or an action's.
+                    <MenuRow key={e.id} id={e.id} textValue={e.label} className={cx(s.item, e.kind === 'faq' && s.question)}>
                       <Icon name={e.icon} />
                       {e.where ? (
                         <span className={s.itemText}>
@@ -421,37 +436,37 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
                           ))}
                         </span>
                       )}
-                    </MenuItem>
+                    </MenuRow>
                   ))}
                 </MenuSection>
               )}
               {typed === '' && (pageKeys.length > 0 || localCommands.length > 0) && (
                 <MenuSection className={s.section}>
-                  <Header className={menus.menuHead}>{t('palette.page')}</Header>
+                  <Header className={cx(menus.menuHead, s.head)}>{t('palette.page')}</Header>
                   {pageKeys.map((r) => (
-                    <MenuItem key={`key:${r.id}`} id={`key:${r.id}`} textValue={r.label} className={s.item}>
-                      <Icon name="arrow-right" />
+                    <MenuRow key={`key:${r.id}`} id={`key:${r.id}`} textValue={r.label} className={s.item}>
+                      <Icon name="command" />
                       <span className={s.itemLabel}>{r.label}</span>
                       <span className={s.keys} aria-hidden="true">
                         {(r.alts[0] ?? []).map((k) => (
                           <Kbd key={k}>{k}</Kbd>
                         ))}
                       </span>
-                    </MenuItem>
+                    </MenuRow>
                   ))}
                   {localCommands.map((e) => (
-                    <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
+                    <MenuRow key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
                       <Icon name={e.icon} />
                       <span className={s.itemLabel}>{e.label}</span>
-                    </MenuItem>
+                    </MenuRow>
                   ))}
                 </MenuSection>
               )}
               {typed === '' && pageEntries.length > 0 && (
                 <MenuSection className={s.section}>
-                  <Header className={menus.menuHead}>{t('palette.pages')}</Header>
+                  <Header className={cx(menus.menuHead, s.head)}>{t('palette.pages')}</Header>
                   {pageEntries.map((e) => (
-                    <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
+                    <MenuRow key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
                       <Icon name={e.icon} />
                       <span className={s.itemLabel}>{e.label}</span>
                       {e.jump && (
@@ -461,29 +476,29 @@ export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: 
                           ))}
                         </span>
                       )}
-                    </MenuItem>
+                    </MenuRow>
                   ))}
                 </MenuSection>
               )}
               {typed === '' && (otherCommands.length > 0 || lockable || getEntry !== null || signOutEntry !== null) && (
                 <MenuSection className={s.section}>
-                  <Header className={menus.menuHead}>{t('palette.commands')}</Header>
+                  <Header className={cx(menus.menuHead, s.head)}>{t('palette.commands')}</Header>
                   {lockable && (
-                    <MenuItem key={LOCK_NOW} id={LOCK_NOW} textValue={t('lock.now')} className={s.item}>
+                    <MenuRow key={LOCK_NOW} id={LOCK_NOW} textValue={t('lock.now')} className={s.item}>
                       <Icon name="lock" />
                       <span className={s.itemLabel}>{t('lock.now')}</span>
-                    </MenuItem>
+                    </MenuRow>
                   )}
                   {/* The pages' commands, then the shell's own: Get a computer, Sign out. */}
                   {[...otherCommands, ...(getEntry ? [getEntry] : []), ...(signOutEntry ? [signOutEntry] : [])].map((e) => (
-                    <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
+                    <MenuRow key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
                       <Icon name={e.icon} />
                       <span className={s.itemLabel}>{e.label}</span>
-                    </MenuItem>
+                    </MenuRow>
                   ))}
                 </MenuSection>
               )}
-            </Menu>
+            </LongMenu>
           </Autocomplete>
           <div className={s.guide} aria-hidden="true">
             <RowNote><Kbd>{t('keyname.ArrowDown')}</Kbd><Kbd>{t('keyname.ArrowUp')}</Kbd>{t('keys.move')}</RowNote>

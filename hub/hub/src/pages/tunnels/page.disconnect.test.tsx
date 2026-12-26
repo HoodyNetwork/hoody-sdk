@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetChanges, reloadChangesForTests } from '@core/changes';
 import { transport } from '@core/transport';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { chooseComputer, fixtureWorld } from '@core';
+import { answers, chooseComputer, fixtureWorld, reply } from '@core';
 import { resetDisconnectForTests } from './disconnect';
 import page from './page';
 import { routes } from './routes';
@@ -56,7 +56,7 @@ async function s1Menu(): Promise<string[]> {
 const has = (items: string[], label: string) => items.some((x) => x.startsWith(label));
 /** Opens the ⋯ menu of the detail open on S1's web address :3000 (Disconnect is there) and returns its items. */
 async function detailMenu(): Promise<string[]> {
-  const head = (await screen.findByRole('heading', { name: `${strings['kind.expose']} :3000` })).closest('header') as HTMLElement;
+  const head = (await screen.findByRole('heading', { name: `:3000 · ${strings['kind.expose']}` })).closest('header') as HTMLElement;
   await userEvent.click(within(head).getByRole('button', { name: /more/i }));
   await screen.findAllByRole('menuitem');
   return screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
@@ -99,11 +99,28 @@ describe('tunnels disconnect: the confirm', () => {
     await renderPage(page, { state: 'disconnect' });
     const sent = deletes();
     const dlg = await pressDisconnect();
-    expect(dlg).toHaveTextContent('Disconnecting ends access to web address :3000, web address :5173, inside :5432. Your device can reconnect.');
+    expect(dlg).toHaveTextContent('Disconnecting ends access to web address :3000, web address :5173, inside 127.0.0.1:5432. Your device can reconnect.');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(sent).toEqual([]);
     expect(await group1()).toBeInTheDocument();
+  });
+
+  it('two addresses listening on one port are both named: both end', async () => {
+    const pull = [
+      { bindId: 1, computerPort: 5432, bindAddr: '127.0.0.1' },
+      { bindId: 2, computerPort: 5432, bindAddr: '127.0.0.2' },
+    ];
+    const session = { sessionId: S1, peerAddr: '203.0.113.42:51234', connectionsGranted: 4, activeStreams: 0 };
+    await renderPage(page, {
+      rules: [
+        reply(routes.tunnels, answers.ok({ sessions: [{ ...session, protocol: 'v2', exposeBindings: [], pullBindings: pull }], orphanedSessions: 0, totalStreams: 0, totalBindings: 2, fdPermitsAvailable: 900 })),
+        reply(routes.sessions, answers.ok({ sessions: [{ ...session, isV2: true, maxStreams: 1024, bindings: pull.map((b) => ({ ...b, kind: 'tcp', mode: 'pull' })) }], total: 1 })),
+        reply(routes.bindings, answers.ok({ bindings: pull.map((b) => ({ port: b.computerPort, kind: 'tcp', mode: 'pull', sessionId: S1, bindId: b.bindId, bindAddr: b.bindAddr })), total: 2 })),
+      ],
+    });
+    const dlg = await pressDisconnect();
+    expect(dlg).toHaveTextContent('Disconnecting ends access to inside 127.0.0.1:5432, inside 127.0.0.2:5432. Your device can reconnect.');
   });
 
   it('while its one request is out, the confirm stays open and busy: Escape does not close it', async () => {

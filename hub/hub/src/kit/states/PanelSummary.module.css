@@ -10,6 +10,11 @@
   font-weight: var(--fw-medium);
 }
 
+/* A sentence that is pressed is a touch target tall on a phone, its words in the middle: the mark stands beside them. */
+.hint:has(> [data-text-button]) {
+  align-items: center;
+}
+
 .note {
   font: var(--t-body);
   background: var(--hx-table-head-bg);
@@ -73,9 +78,21 @@
   background: var(--hx-acc);
 }
 
+/* A provider's mark comes in a box of its own: it fills the tile, and the drawing keeps one size for all. */
+.mark > span {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  color: inherit;
+  background: none;
+  font-size: var(--fs-lg);
+}
+
 .mark svg {
   inline-size: 70%;
   block-size: 70%;
+  color: inherit;
 }
 
 .subject,
@@ -115,7 +132,6 @@
   margin-inline-start: auto;
   text-align: end;
   font: var(--t-body);
-  font-variant-numeric: tabular-nums;
 }
 
 .summary.selection .figure {
@@ -185,4 +201,11 @@
     border-block-start: var(--bw) solid var(--hx-feature-edge);
     text-align: start;
   }
+}
+
+/* Once, after every size above: each `font:` puts the digits back to their own widths. */
+.figure,
+.summary.selection .figure,
+.summary[data-purchase] .figure {
+  font-variant-numeric: tabular-nums;
 }

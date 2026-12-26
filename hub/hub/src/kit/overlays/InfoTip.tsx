@@ -1,5 +1,5 @@
-// InfoTip: the one "what is this" affordance, for one or two plain sentences (or a short list of facts, `text` as rows)
-// about a label or a term. Use Tooltip
+// InfoTip: the one "what is this" affordance, for one or two plain sentences (or `text` as rows: a short list of facts,
+// or up to three statements with a picture each) about a label or a term. Use Tooltip
 // instead for a control's name or shortcut (hover only, never tapped), and Why for an explanation that stays in the page.
 //   Icon form: a small info glyph after a label, in a 24 px box (--touch-min on a coarse pointer).
 //   Term form (children): the visible words are the trigger, with a dotted underline ("7 tools", "Critical").
@@ -11,29 +11,49 @@
 //   role="dialog" labelled by the trigger, with no focus trap and no focus move; while it is open its text is the
 //   trigger's aria-describedby. Placement is logical: `end`, else `bottom` (always `bottom` below 600 px), clamped 8 px
 //   inside the viewport.
-import { type FocusEvent, type KeyboardEvent,type PointerEvent, type ReactElement, type ReactNode, type SyntheticEvent, Fragment, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, type SyntheticEvent, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
+import { maskAddress } from '@core';
 import { cx } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
-import { Icon } from '../icons';
+import { CopyStatus, useCopy } from '../data/Ids';
+import { Icon, type IconName } from '../icons';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
 import { HUB_SOURCE_LANGUAGE, hubLanguage } from '../lang';
 import { useStrings } from '../strings';
+import kitStrings from '../strings.en.json';
 import { useIsPhone } from './shared';
 import strings from './InfoTip.strings.en.json';
 import s from './InfoTip.module.css';
 
-/** One fact of a tip that is a short list: its name, its value, and a small second line under the value. */
+/** One fact of a tip that is a short list: its name, small, over its value, and a small second line under the value. */
 export interface InfoTipRow {
   label: string;
+  value: string;
+  note?: string;
+  /** A small picture before the note (a flag). Decorative: the note says it in words. */
+  noteMark?: ReactNode;
+  /** The exact technical name of the same thing, after the note in the code type: it is what `copy` copies. */
+  code?: string;
+  /** The value itself is technical (an id): small, in the code type, always on one line. A full id shows shortened,
+   *  as everywhere in the Hub; `copy` gives it whole. */
+  mono?: boolean;
+  /** The whole row copies its `code`, else its value, by this name ("Copy Server name"). */
+  copy?: string;
+}
+
+/** One statement of a tip that says what something can do: a picture, a few bold words, and at most one quiet line. */
+export interface InfoTipPoint {
+  /** Decorative: the words say it. */
+  icon: IconName;
   value: string;
   note?: string;
 }
 
 export interface InfoTipProps {
-  /** One or two plain sentences, or a short list of facts (label at the start, value after it, one row each): at most
-   *  200 characters in all (a dev assertion). */
-  text: string | readonly InfoTipRow[];
+  /** One or two plain sentences, a short list of facts (its name over each value), or up to three statements with a
+   *  picture each (give those a `title`): at most 200 characters in all (a dev assertion). */
+  text: string | readonly InfoTipRow[] | readonly InfoTipPoint[];
   /** What it explains, for the button's name: "About Default". An empty subject names it "More information". */
   subject: string;
   /** Optional deeper answer: the page FAQ item (the kit FaqLink). */
@@ -47,8 +67,11 @@ export interface InfoTipProps {
   mark?: ReactNode;
   /** Mark form only: the picture sits inside a button or a list row, which keeps its own press and its own name. */
   within?: boolean;
-  /** Optional first line over the text, a few words. */
+  /** Optional first line over the text, a few words. Over a list of facts it is the card's heading, with a line under it. */
   title?: string;
+  /** With a list of facts: what stands before the title (the object's mark) and after it (its state). */
+  titleMark?: ReactNode;
+  titleStatus?: ReactNode;
   /** Optional one thing to do, after the text: the tip closes, then it runs. */
   action?: { label: string; onPress: () => void };
   /** Optional one place to go, after the text: a Hub route or an absolute https address. `onPress` runs right before it
@@ -66,9 +89,17 @@ const LEAVE_MS = 150;
 /** The popover's widest inline size in px; equals `--tip-max-w` in InfoTip.module.css. */
 const TIP_MAX_W = 280;
 /** The same for a tip that is a list of facts (`.list`). */
-const ROWS_MAX_W = 340;
+const ROWS_MAX_W = 320;
+/** The same for a tip of statements (`.card`). */
+const POINTS_MAX_W = 336;
 /** The viewport inset the popover keeps, in px. */
 const EDGE = 8;
+/** A tip of statements is a card of its own: it stands clear of the line its trigger sits in, its end edge under the
+ *  trigger's, and as far from the viewport's edges (a phone page's own margin). */
+const POINTS_GAP = 16;
+
+const isPoints = (text: InfoTipProps['text']): text is readonly InfoTipPoint[] => typeof text !== 'string' && text[0] !== undefined && 'icon' in text[0];
+const count = (r: InfoTipRow | InfoTipPoint) => r.value.length + (r.note?.length ?? 0) + ('label' in r ? r.label.length + (r.code?.length ?? 0) : 0);
 
 type Mode = 'press' | 'hover';
 
@@ -84,9 +115,11 @@ export function plainText(node: ReactNode): string {
 }
 
 /** Reveal contextual help by pointer or keyboard. */
-export function InfoTip({ text, subject, faq, children, name: termName, mark, within, title, action, link }: InfoTipProps) {
+export function InfoTip({ text, subject, faq, children, name: termName, mark, within, title, titleMark, titleStatus, action, link }: InfoTipProps) {
   // The limit is on the English a page writes; a translation of it may run longer.
-  const chars = typeof text === 'string' ? text.length : text.reduce((n, r) => n + r.label.length + r.value.length + (r.note?.length ?? 0), 0);
+  const chars = typeof text === 'string' ? text.length : text.reduce((n, r) => n + count(r), 0);
+  const points = isPoints(text);
+  const maxW = points ? POINTS_MAX_W : typeof text === 'string' ? TIP_MAX_W : ROWS_MAX_W;
   if (import.meta.env.DEV && hubLanguage() === HUB_SOURCE_LANGUAGE && chars > INFO_TIP_MAX) {
     throw new Error(`hub InfoTip: the text for "${subject}" is ${chars} characters; an InfoTip takes at most ${INFO_TIP_MAX}`);
   }
@@ -126,7 +159,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
     if (el) {
       const r = el.getBoundingClientRect();
       const room = direction === 'rtl' ? r.left : window.innerWidth - r.right;
-      setPlacement(!isPhone && room >= (typeof text === 'string' ? TIP_MAX_W : ROWS_MAX_W) + 2 * EDGE ? 'end' : 'bottom');
+      setPlacement(!isPhone && room >= maxW + 2 * EDGE ? 'end' : 'bottom');
     }
     setMode(m);
   };
@@ -175,9 +208,19 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
       e.stopPropagation();
       hide(focusHere());
     } else if (e.key === 'Tab' && e.target instanceof Node && popRef.current?.contains(e.target)) {
+      // Inside, Tab goes from one control to the next (a list of facts has a copy button on more than one row); React
+      // Aria's own hidden Dismiss buttons stand outside the dialog and are no stop.
       // The popover is portalled: leaving it returns to the trigger's place in the page order. Shift+Tab lands on the
       // trigger; Tab goes on from the trigger to whatever follows it.
       e.stopPropagation();
+      const stops = [...(document.getElementById(popId)?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])];
+      const at = stops.findIndex((x) => x === e.target);
+      const next = at < 0 ? undefined : stops[at + (e.shiftKey ? -1 : 1)];
+      if (next) {
+        e.preventDefault();
+        next.focus();
+        return;
+      }
       if (e.shiftKey) e.preventDefault();
       hide(true);
     }
@@ -241,7 +284,8 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
     e.preventDefault();
     first.focus();
   };
-  // The mark form also opens for a keyboard reaching it, as its picture says nothing to press for; it goes with the focus.
+  // The mark form, and words that open a list of facts, also open for a keyboard reaching them, as nothing there says that
+  // a press shows more; it goes with the focus.
   const onFocus = (e: FocusEvent<HTMLElement>) => {
     if (!open && !givingBack.current && e.currentTarget.matches(':focus-visible')) show('hover');
   };
@@ -279,7 +323,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         type="button"
         id={triggerId}
         className={cx(term ? s.term : mark ? s.mark : s.icon, open && !term && !mark && s.open)}
-        {...(mark && !term ? { onFocus, onBlur } : {})}
+        {...((mark && !term) || (term && typeof text !== 'string') ? { onFocus, onBlur } : {})}
         aria-label={name}
         aria-expanded={open}
         aria-controls={open ? popId : undefined}
@@ -300,33 +344,43 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         }}
         isNonModal
         shouldCloseOnInteractOutside={outside}
-        placement={placement}
-        offset={EDGE}
-        containerPadding={EDGE}
-        className={cx(s.pop, typeof text !== 'string' && s.list)}
+        placement={points && placement === 'bottom' ? 'bottom end' : placement}
+        offset={points ? POINTS_GAP : EDGE}
+        containerPadding={points ? POINTS_GAP : EDGE}
+        className={cx(s.pop, points ? cx(s.card, isPhone && s.cardPhone) : typeof text !== 'string' && s.list)}
       >
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- they only keep the tip's events from the control around it */}
         <div role="dialog" id={popId} aria-labelledby={title ? titleId : triggerId} className={s.body} onPointerEnter={() => clearTimeout(leaveTimer.current)} onPointerLeave={onPointerLeave} onClick={keep} onPointerDown={keep} onKeyDown={keep} onFocus={keep}>
-          {title && (
+          {title && (typeof text === 'string' ? (
             <p id={titleId} className={cx(s.text, s.title)}>
               {title}
             </p>
-          )}
+          ) : (
+            <div className={s.head}>
+              {titleMark}
+              <p id={titleId} className={s.headTitle}><bdi>{title}</bdi></p>
+              {titleStatus}
+            </div>
+          ))}
           {typeof text === 'string' ? (
             <p id={textId} className={s.text}>
               {text}
             </p>
+          ) : isPoints(text) ? (
+            <ul id={textId} className={s.points}>
+              {text.map((p) => (
+                <li key={p.value} className={s.point}>
+                  <span className={s.pointMark} aria-hidden="true"><Icon name={p.icon} /></span>
+                  <span className={s.pointWords}>
+                    <strong className={s.pointLead}>{p.value}</strong>
+                    {p.note && <span className={s.pointNote}>{p.note}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : (
             <dl id={textId} className={s.rows}>
-              {text.map((r) => (
-                <Fragment key={r.label}>
-                  <dt className={s.rowLabel}>{r.label}</dt>
-                  <dd className={s.rowValue}>
-                    {r.value}
-                    {r.note && <span className={s.rowNote}>{r.note}</span>}
-                  </dd>
-                </Fragment>
-              ))}
+              {text.map((r) => <FactRow key={r.label} row={r} />)}
             </dl>
           )}
           {action && (
@@ -368,6 +422,40 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         </div>
       </AriaPopover>
     </>
+  );
+}
+
+/** One fact of a list: its name over its value. With `copy` the whole row is the button, its icon at the row's end, so the
+ *  icons of a card stand in one column; after a press the row says "Copied" beside its name for a moment. */
+function FactRow({ row: r }: { row: InfoTipRow }) {
+  const t = useStrings(kitStrings);
+  const [state, copy] = useCopy();
+  return (
+    <div className={cx(s.row, r.copy !== undefined && s.rowCopies)}>
+      <dt className={s.rowLabel}>
+        {r.label}
+        {state === 'copied' && <span className={s.rowDone} aria-hidden="true">{t('action.copied')}</span>}
+      </dt>
+      <dd className={s.rowValue}>
+        <bdi className={cx(r.mono && s.mono)} translate={r.mono ? 'no' : undefined}>{maskAddress(r.value)}</bdi>
+        {(r.note || r.code) && (
+          <span className={s.rowNote}>
+            {r.noteMark && <span aria-hidden="true">{r.noteMark}</span>}
+            {r.note && <bdi>{r.note}</bdi>}
+            {r.note && r.code && <span aria-hidden="true">·</span>}
+            {r.code && <bdi className={s.mono} translate="no">{r.code}</bdi>}
+          </span>
+        )}
+        {r.copy !== undefined && (
+          <>
+            <button type="button" className={s.rowPress} aria-label={r.copy} onClick={() => copy(r.code ?? r.value)}>
+              <Icon name={state === 'copied' ? 'check' : 'copy'} size="sm" />
+            </button>
+            <CopyStatus state={state} />
+          </>
+        )}
+      </dd>
+    </div>
   );
 }
 

@@ -1,0 +1,7 @@
+{
+  "open": "Tanya tim",
+  "label": "Anda butuh bantuan apa?",
+  "withPage": "Ikut dikirim: halaman ini ({{page}}). Jangan pernah menempelkan kata sandi, kunci, atau token.",
+  "withComputer": "Ikut dikirim: halaman ini ({{page}}) dan nama komputer Anda ({{computer}}). Jangan pernah menempelkan kata sandi, kunci, atau token.",
+  "sent": "Terkirim. Kami menjawab di Dukungan."
+}

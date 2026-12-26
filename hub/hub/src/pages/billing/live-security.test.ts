@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { attemptChange } from './checkout-live';
-import { bonusView } from './logic';
 import { purchasePhase, settleEvent } from './settle';
 
 describe('money outcomes stay unknown, never "nothing charged"', () => {
@@ -10,10 +9,6 @@ describe('money outcomes stay unknown, never "nothing charged"', () => {
   it('a lost answer is pending, a pure refusal before sending is not_sent', () => {
     expect(attemptChange({ ok: false, reason: 'unknown', key: 'k' }, null).outcome).toBe('pending');
     expect(attemptChange({ ok: false, reason: 'consent' }, null).outcome).toBe('not_sent');
-  });
-  it('an unknown bonus claim is a read-back, not a retry', () => {
-    const v = bonusView({ enabled: true, github_linked: true, amount_usd: '10.00' }, { result: 'retry' });
-    expect(v?.unknown).toBe(true);
   });
 });
 

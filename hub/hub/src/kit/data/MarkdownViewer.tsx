@@ -33,6 +33,9 @@ export interface MarkdownViewerProps {
   fileName?: string;
   /** Max block size: sm 240px, md 480px (default), lg 70cqb; in a viewer under 480 px wide never more than 60cqb. */
   height?: 'sm' | 'md' | 'lg';
+  /** Under a title that already names the document (a fold, a part of a card): the viewer in a frame of its own, the
+   *  file's name quiet beside its tools. Look only; the terminal is unchanged. */
+  framed?: boolean;
   /** Shown as Facts above the body, in order. */
   frontmatter?: readonly (readonly [string, string])[];
   /** The document could not be read: the failed state with the rejection's words and Details, never an empty file.
@@ -48,7 +51,7 @@ const WITHHELD = VIEWER_WITHHELD;
 
 /** A long Markdown document in a box with a Rendered / Raw switch, Copy and Download, scrolling inside a region of
  * bounded height. Use CodeBlock instead for a command, config or output that is not a document. */
-export function MarkdownViewer({ label, source, loading, fileName, height = 'md', frontmatter, error, onRetry }: MarkdownViewerProps) {
+export function MarkdownViewer({ label, source, loading, fileName, height = 'md', framed = false, frontmatter, error, onRetry }: MarkdownViewerProps) {
   const t = useStrings(strings);
   const [view, setView] = useState<View>('rendered');
   const [refused, setRefused] = useState(false);
@@ -83,7 +86,7 @@ export function MarkdownViewer({ label, source, loading, fileName, height = 'md'
   const ready = text !== undefined && text !== '';
   const items = [{ id: 'rendered' as const, label: t('viewer.rendered') }, { id: 'raw' as const, label: t('viewer.raw') }];
   return (
-    <div className={cx(s.viewer, s[height])}>
+    <div className={cx(s.viewer, s[height], framed && s.framed)}>
       <div className={s.head}>
         <span className={s.label}>{name}</span>
         {ready && (

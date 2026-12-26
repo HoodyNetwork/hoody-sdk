@@ -18,6 +18,7 @@
 // terminal is marked or removed, TAB, LF and CR stay. A caller value it changes is put in the editor filtered and the
 // filtered text is reported back through onChange, so what is sent is what is shown.
 import { createElement, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactElement, type Ref } from 'react';
+import { flushSync } from '@opentui/react';
 import type { TextareaRenderable } from '@opentui/core';
 import type { BoxRenderable } from './otui';
 import { useFocusChange, useFocusable, type Key, type KeyHandler } from './focus';
@@ -75,18 +76,35 @@ const BINDINGS = [
 ] as const;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-_]/g;
 
+const editors = new WeakSet<object>();
+/** Whether Enter `k` sends the message in this editor, so it is a press, not text (Overlay.ts, "Keys that come together"). */
+export const enterSends = (editor: object, k: Pick<Key, 'name' | 'shift' | 'meta'>): boolean => editors.has(editor) && (k.name === 'return' || k.name === 'kpenter') && !k.shift && !k.meta;
+
 /** Provides the terminal message editing surface. */
 export function Compose(p: ComposeProps): ReactElement {
   const node = useRef<TextareaRenderable | null>(null);
   const routed = useRef<Key | null>(null);
   const live = useRef(p);
   live.current = p;
+  const emitted = useRef<string | null>(null);
+  /** Letters and Enter in one read: the caller has not drawn the last letters yet. Before Enter goes to anyone they are told and drawn
+   *  (live.current is then the new drawing's), and then the caret, which the caller reads against the drawn text: a list the letters
+   *  open ("/", "@") is open for that Enter, and what is sent is whole. */
+  const tellWhole = (): void => {
+    const n = node.current;
+    if (!n || n.isDestroyed || live.current.disabled) return;
+    const text = n.plainText;
+    if (text === live.current.value) return;
+    flushSync(() => { emitted.current = text; live.current.onChange(text); });
+    if (!n.isDestroyed) flushSync(() => { live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n))); });
+  };
   const f = useFocusable({
     editor: true,
     disabled: p.disabled,
     auto: p.autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       routed.current = k;
+      if (node.current && enterSends(node.current, k)) tellWhole();
       if (live.current.onKey?.(k) === true) { k.preventDefault(); return true; }
       if (NOT_EDITOR.has(k.name)) return false;
       // Alt+letter is not the editor's (it binds none): the host's chords (Alt+J opens the Ask dock) reach it from a composer.
@@ -100,9 +118,8 @@ export function Compose(p: ComposeProps): ReactElement {
   });
   useFocusChange(f.focused, p.onFocusChange);
   const semRef = useSem(p.sem, { role: 'textbox', disabled: p.disabled, focus: f, value: p.value, multiline: true });
-  const setRef = useCallback((n: TextareaRenderable | null) => { node.current = n; f.ref.current = n as unknown as BoxRenderable; semRef(n); }, [f.ref, semRef]);
+  const setRef = useCallback((n: TextareaRenderable | null) => { node.current = n; if (n) editors.add(n); f.ref.current = n as unknown as BoxRenderable; semRef(n); }, [f.ref, semRef]);
   const syncing = useRef(false);
-  const emitted = useRef<string | null>(null);
   const [lines, setLines] = useState(Math.max(1, p.minLines ?? 1));
   const fit = useCallback(() => {
     const n = node.current;
@@ -167,7 +184,11 @@ export function Compose(p: ComposeProps): ReactElement {
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 1,
-    onSubmit: () => { if (!live.current.disabled) live.current.onSubmit?.(); },
+    onSubmit: () => {
+      // An Enter that did not come through onKey above: the caller's onSubmit would send the text without its last letters.
+      tellWhole();
+      if (!live.current.disabled) live.current.onSubmit?.();
+    },
     onContentChange: () => {
       const n = node.current;
       if (!n || syncing.current) return;

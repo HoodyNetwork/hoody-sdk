@@ -46,7 +46,7 @@ describe('useConvComposer: the send', () => {
     act(() => h.result.current.send());
     act(() => h.result.current.send());
     expect(f.src.send).toHaveBeenCalledTimes(1);
-    expect(f.sends[0]!.d).toEqual({ text: 'hello' });
+    expect(f.sends[0]!.d).toEqual({ text: 'hello', inBox: expect.any(Function) });
     expect(h.result.current.sending).toBe(true);
     await answer(f.sends[0]!.answer, { k: 'done' });
     expect(attemptsOf(T1)).toMatchObject({ draft: '', send: null });
@@ -60,7 +60,7 @@ describe('useConvComposer: the send', () => {
       const h = renderHook(() => useConvComposer(f.src, T1));
       act(() => h.result.current.setDraft(typed));
       act(() => h.result.current.send());
-      expect(f.sends[0]!.d).toEqual({ text: sent });
+      expect(f.sends[0]!.d).toEqual({ text: sent, inBox: expect.any(Function) });
       await answer(f.sends[0]!.answer, { k: 'done' });
       expect(attemptsOf(T1)).toMatchObject({ draft: '', send: null });
     });
@@ -71,7 +71,7 @@ describe('useConvComposer: the send', () => {
       const h = renderHook(() => useConvComposer(f.src, T1));
       act(() => h.result.current.setDraft(typed));
       act(() => h.result.current.send());
-      expect(f.sends[0]!.d).toEqual({ text: typed });
+      expect(f.sends[0]!.d).toEqual({ text: typed, inBox: expect.any(Function) });
     });
 
   it('a second press while a command is on its way sends nothing; an unknown clears the typed box and holds Send', async () => {
@@ -118,7 +118,53 @@ describe('useConvComposer: the send', () => {
     await answer(f.sends[0]!.answer, { k: 'refused', code: 'busy' });
     expect(attemptsOf(T1)).toMatchObject({ draft: '/skills ', send: { k: 'notSent', text: '/skills' } });
     act(() => h.result.current.send());
-    expect(f.sends[1]!.d).toEqual({ text: '/skills' });
+    expect(f.sends[1]!.d).toEqual({ text: '/skills', inBox: expect.any(Function) });
+  });
+
+  it('a refused message stands in one place: the box while it still holds it, else the chat, with its files and no line above the box', async () => {
+    const f = fakeSource();
+    const drop = vi.fn();
+    const h = renderHook(() => useConvComposer(f.src, T1, { take: () => ({ parts: {}, drop }) }));
+    const inBox = (n: number) => (f.sends[n]!.d as { inBox: () => boolean }).inBox();
+    act(() => h.result.current.setDraft('first'));
+    act(() => h.result.current.send());
+    expect(inBox(0)).toBe(true);
+    await answer(f.sends[0]!.answer, { k: 'refused', code: 'not_sent', why: 'The agent is busy.' });
+    expect(attemptsOf(T1)).toMatchObject({ draft: 'first', send: { k: 'notSent', text: 'first', why: 'The agent is busy.' } });
+    expect(drop).not.toHaveBeenCalled();
+    act(() => h.result.current.send());
+    act(() => h.result.current.setDraft('something else'));
+    expect(inBox(1)).toBe(false);
+    await answer(f.sends[1]!.answer, { k: 'refused', code: 'not_sent', inChat: true });
+    expect(attemptsOf(T1)).toMatchObject({ draft: 'something else', send: null });
+    expect(drop).toHaveBeenCalledTimes(1);
+    expect(h.result.current.canSendText).toBe(true);
+  });
+
+  it('the box holds a message only while it has its files too: the text alone is not enough', () => {
+    const f = fakeSource();
+    let there = true;
+    const h = renderHook(() => useConvComposer(f.src, T1, { take: () => ({ parts: {}, drop: () => undefined, held: () => there }) }));
+    act(() => h.result.current.setDraft('first'));
+    act(() => h.result.current.send());
+    const inBox = (f.sends[0]!.d as { inBox: () => boolean }).inBox;
+    expect(inBox()).toBe(true);
+    there = false;
+    expect(inBox()).toBe(false);
+    there = true;
+    act(() => h.result.current.setDraft('something else'));
+    expect(inBox()).toBe(false);
+  });
+
+  it('a message that was not sent and stands in the chat leaves the box, also while the box still holds it', async () => {
+    const f = fakeSource();
+    const drop = vi.fn();
+    const h = renderHook(() => useConvComposer(f.src, T1, { take: () => ({ parts: {}, drop }) }));
+    act(() => h.result.current.setDraft('first'));
+    act(() => h.result.current.send());
+    await answer(f.sends[0]!.answer, { k: 'refused', code: 'not_sent', inChat: true });
+    expect(attemptsOf(T1)).toMatchObject({ draft: '', send: null });
+    expect(drop).toHaveBeenCalledTimes(1);
   });
 
   it('a refusal keeps the text for Send it now; duplicate_held reads unresolved, never not sent', async () => {
@@ -194,7 +240,7 @@ describe('useConvComposer: the files the page hands in', () => {
     expect(attemptsOf(T1).send).toBeNull();
     hold = false;
     act(() => h.result.current.send());
-    expect(f.sends[0]!.d).toEqual({ text: 'with a file', images: [{ name: 'a.png', mime: 'image/png', data: 'AA' }] });
+    expect(f.sends[0]!.d).toEqual({ text: 'with a file', images: [{ name: 'a.png', mime: 'image/png', data: 'AA' }], inBox: expect.any(Function) });
     await answer(f.sends[0]!.answer, { k: 'refused', code: 'busy' });
     expect(drop).not.toHaveBeenCalled();
     act(() => h.result.current.send());

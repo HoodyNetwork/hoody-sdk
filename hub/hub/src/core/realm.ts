@@ -73,6 +73,10 @@ export const realmsRoute = defineRoute<{ data?: { realm_ids?: unknown; usage?: u
 export interface VaultKeyAnswer { data?: { key?: string; realm_id?: string; value?: unknown; metadata?: unknown; size_bytes?: number; created_at?: string | null; updated_at?: string | null } }
 export const vaultKeyRoute = defineRoute<VaultKeyAnswer>({ method: 'GET', path: '/vault/keys/:key', scope: 'base', query: ['realm_id', 'if_missing'], secret: true, codes: ['INSUFFICIENT_PERMISSIONS'] });
 export const vaultKeyPutRoute = defineRoute<VaultKeyAnswer, { value: string; metadata?: Record<string, unknown> | null }>({ method: 'PUT', path: '/vault/keys/:key', scope: 'base', query: ['realm_id'], body: ['value', 'metadata'], secret: true, etagMatch: true, codes: ['VAULT_LIMIT_EXCEEDED', 'INSUFFICIENT_PERMISSIONS', 'PRECONDITION_FAILED'] });
+// Neither carries a value: the names of one partition, a page at a time (the Vault page's list, and what a person's own
+// themes are found by, hubThemes.ts), and the removal of one of those themes.
+export const vaultNamesRoute = defineRoute<{ data?: { key?: unknown }[]; next_cursor?: string | null }>({ method: 'GET', path: '/vault/keys', scope: 'base', query: ['realm_id', 'cursor', 'limit'] });
+export const vaultKeyRemoveRoute = defineRoute({ method: 'DELETE', path: '/vault/keys/:key', scope: 'base', codes: ['INSUFFICIENT_PERMISSIONS'] });
 export const probeRoute = defineRoute({ method: 'GET', path: '/projects', scope: 'realm', query: ['page', 'limit'] });
 
 interface Usage { computers?: number }

@@ -26,17 +26,19 @@ function record(): string {
 test('locked, an approval that comes on screen cannot be allowed; unlocked, the person answers it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, BOT, { state: 'tasksLive' });
-  // Whatever hides them (a role query sees nothing behind the lock screen): the Bot's own approval stands on the page, the
-  // task's comes with the task, after it.
+  // Whatever hides it (a role query sees nothing behind the lock screen): the task's approval comes with the task. The Bot's
+  // own stands on its Messages tab; here, on Work, one line leads to it.
   const drawn = page.locator('button[data-allows]').filter({ hasText: /^Allow once/ });
-  const allow = drawn.nth(1);
-  await expect(drawn).toHaveCount(1);
+  const link = page.getByRole('link', { name: `Open task “${TASK}”` });
+  await expect(link).toBeVisible();
+  await expect(drawn).toHaveCount(0);
   // A first look without the lock: the button is on (one that is off would prove nothing below), and where it stands.
-  await page.getByRole('link', { name: `Open task “${TASK}”` }).click();
-  await expect(allow).toBeEnabled();
-  const at = (await allow.boundingBox())!;
-  await page.goBack();
+  await link.click();
   await expect(drawn).toHaveCount(1);
+  await expect(drawn).toBeEnabled();
+  const at = (await drawn.boundingBox())!;
+  await page.goBack();
+  await expect(drawn).toHaveCount(0);
 
   // The lock message of another tab.
   await page.evaluate(([uid, rec]) => {
@@ -45,9 +47,9 @@ test('locked, an approval that comes on screen cannot be allowed; unlocked, the 
   }, [UID, record()]);
   await expect(page.locator('body')).toHaveAttribute('data-hub-locked', '');
   await page.goForward();
-  await expect(drawn).toHaveCount(2);
-  for (const button of await drawn.all()) await expect(button).toBeHidden();
-  // A press counts only once the button has stood for 500 ms (kit useStandingPress): it must be the lock that stops it.
+  await expect(drawn).toHaveCount(1);
+  await expect(drawn).toBeHidden();
+  // A press counts only once the button has stood for a moment (kit useStandingPress): it must be the lock that stops it.
   await page.waitForTimeout(1000);
 
   await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
@@ -58,13 +60,13 @@ test('locked, an approval that comes on screen cannot be allowed; unlocked, the 
   // The lock screen is the only dialog a person meets: not the task, no command search.
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.locator('[data-hub-lock-screen][role="dialog"]')).toBeVisible();
-  await expect(drawn).toHaveCount(2);
+  await expect(drawn).toHaveCount(1);
 
   await page.getByLabel(strings['lock.field'], { exact: true }).fill(PASS);
   await page.getByRole('button', { name: strings['lock.screen.unlock'], exact: true }).click();
   await expect(page.locator('body')).not.toHaveAttribute('data-hub-locked', '', { timeout: 15_000 });
-  await expect(allow).toBeEnabled();
+  await expect(drawn).toBeEnabled();
   await page.waitForTimeout(1000);
-  await allow.click();
-  await expect(drawn).toHaveCount(1);
+  await drawn.click();
+  await expect(drawn).toHaveCount(0);
 });

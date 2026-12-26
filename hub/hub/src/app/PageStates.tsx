@@ -1,6 +1,7 @@
 // The page-level states the router draws in a page's place: not found, a page that failed to load, and a sensitive page
 // refused inside a frame (app/pageRouter.tsx).
 import { Button, EmptyState, ErrorState, Link, PageFrame, PageHeader, useGo, useStrings } from '@kit';
+import { ShellPicture } from '@kit/drawings/ShellPicture';
 import kitStrings from '@kit/strings.en.json';
 
 /** Offers a way back from an unknown route. */
@@ -9,7 +10,8 @@ export function NotFound() {
   const go = useGo();
   return (
     <EmptyState
-      icon="warn"
+      icon="not-found"
+      picture={<ShellPicture kind="lost" />}
       title={t('page.notFound.title')}
       body={t('page.notFound.body')}
       action={

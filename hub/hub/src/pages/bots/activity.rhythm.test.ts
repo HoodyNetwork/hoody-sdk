@@ -113,14 +113,14 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
     expect(prop(log, 'padding-block')).toBe('0');
   });
 
-  it('a turn is --sp-7 wide and --sp-6 on a phone, at least twice a task row under its message', () => {
+  it('a turn is --sp-7 wide, on a phone too, and a task row stands under its message at most three quarters of that away', () => {
     expect(space('turn')).toBe('var(--turn-space)');
     expect(prop(bodies(readingBlock, '.logCol[data-reading]')[0] ?? '', '--turn-space')).toBe('var(--sp-7)');
-    expect(prop(bodies(phoneBlock, '.logCol[data-reading]').join(';'), '--turn-space')).toBe('var(--sp-6)');
+    expect(prop(bodies(phoneBlock, '.logCol[data-reading]').join(';'), '--turn-space')).toBeUndefined();
     const attach = px(space('attach'));
-    expect(attach).toBe(px('var(--sp-3)'));
-    expect(px('var(--sp-7)')).toBeGreaterThanOrEqual(2 * attach);
-    expect(px('var(--sp-6)')).toBeGreaterThanOrEqual(2 * attach);
+    // The room of the message's Copy; still nearer to its message than a turn is.
+    expect(attach).toBe(px('var(--sp-6)'));
+    expect(attach).toBeLessThanOrEqual(0.75 * px('var(--sp-7)'));
   });
 
   it('inside a turn: a sequence --sp-2, one delivery --sp-1, the first row none', () => {

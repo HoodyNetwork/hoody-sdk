@@ -18,7 +18,7 @@ const picker = scenarios('ComputerPicker', loose(ComputerPicker), {
     size: 'the web toolbar height (40/32/44 px); a terminal trigger is one row either way',
     givesWay: 'how the button shares a web bar that wraps; a terminal bar shares its line by itself',
   },
-  unsupported: { status: 'the error is PickerPanel\'s ErrorState (its own scenarios)' },
+  unsupported: { status: 'the error is PickerPanel\'s ErrorState (its own scenarios)', more: 'PickerPanel\'s own (its scenarios)' },
   cases: [
     {
       name: 'the trigger names the pick and its state, then the label; a pick reports once and closes',

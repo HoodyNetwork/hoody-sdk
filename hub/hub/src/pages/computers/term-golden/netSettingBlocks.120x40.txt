@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ Board                 │
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ✗ Internet access      Blocked                                                              █
+On atlas ▾             │    Traffic leaves from  atlas's own address                                                  █
+ Programs              │    Firewall             4 of 500 █░░░░░░░░░                                                  █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────────────────────────────────█
+ Tunnels               │  ! atlas's network setting blocks all outgoing traffic, whatever the firewall   [Check again]█
+ Notes                 │    rules say. To turn it off, run this on another computer: hoody -c atlas                   █
+ AI    Waiting for you │    network stop                                                                              █
+ VMs                   │      ✗ Blocked                                                                               █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │  atlas's proxy.                                                                              █
+                       │                                   Exit                                                       █
+Account                │    Your app  →  atlas's proxy  →    atlas's own address (now)      →  The internet           █
+ Plans & Billing       │                                   (current exit)                      websites and services
+ Referrals             │
+ Keys and tokens       │  Requests leave from atlas's own address.
+ API                   │  Exit addresses in the docs  VPN inside a computer
+ Notifications      26 │
+ Account               │
+                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ + Rent servers        │  Anything not blocked is allowed. A block always wins over an allow,
+ Guide                 │  whatever the order.
+ Support             2 │  ▾ Inbound · 3
+                       │          Block TCP port 3306                                                         [Edit] ⋯
+hub.example.test       │          198.51.100.0/24 · Old office
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -17,18 +17,18 @@ On atlas ▾             │       sunny-panda: The Hub couldn’t   Open comput
  Tunnels               │    The Hub couldn’t check any of the running computers for Bots.
  Notes                 │
  AI    Waiting for you │
- VMs                   │  Questions
-                       │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
-                       │  ▸ What is a link, and what do keys do?
-                       │  ▸ What do Other websites (CORS) and the call limits mean?
-                       │  ▸ What does Allow everything do, and what does mixed mean?
-                       │  ▸ Who becomes the owner of a chat app, and how do others join?
-Account                │  ▸ What does the warning that privacy is on mean?
- Plans & Billing       │  ▸ What does the Bot read in a group?
- Referrals             │  ▸ Which model answers me, and which do the Bot's helpers use?
- Keys and tokens       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- API                   │  ▸ What is the file that Save as HTML makes?
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
@@ -36,5 +36,5 @@ Account                │  ▸ What does the warning that privacy is on mean?
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  10
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

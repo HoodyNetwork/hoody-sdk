@@ -35,9 +35,9 @@ export default [
   // The Ports & aliases tab: open ports, aliases and their domain target, and its states.
   { name: 'ports', path: '?tab=ports', waitForText: 'shop-front', extra: ['1350-light', '1350-dark', '390-dark'] },
   // The aliases section's Why open; its link opens the own-domain question in the tab's Questions, under the tables.
-  { name: 'ports-why', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="How do I use my own domain?"]', act: [{ click: 'More about your own domain' }, { waitFor: 'text=Where you manage your DNS' }], extra: ['390-dark'] },
-  // The tab's Questions with one answer open: a list between two short paragraphs, and numbered steps.
-  { name: 'ports-faq', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="Which open ports get a web address?"]', act: [{ click: 'role=button[name="How do I create an alias?"]' }, { waitFor: 'text=Choose Create alias.' }], extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'ports-why', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="How do I use my own domain?"]', act: [{ click: 'More about your own domain' }, { waitFor: 'text=At your DNS company' }], extra: ['390-dark'] },
+  // The tab's Questions with two answers open.
+  { name: 'ports-faq', path: '?tab=ports', waitForText: 'shop-front', click: 'css=[data-faq-title]', act: [{ click: 'role=button[name="Which open ports get a web address?"]' }, { click: 'role=button[name="How do I open an alias at my own domain?"]' }, { waitFor: 'text=add a CNAME record' }], extra: ['1350-light', '1350-dark', '390-dark'] },
   // Long alias names on a long server name: the whole address shows; the own-domain steps closed, then open.
   { name: 'ports-long', state: 'ports-long', path: '?tab=ports', waitForText: 'lively-harbor', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'ports-long-open', state: 'ports-long', path: '?tab=ports', waitForText: 'lively-harbor', click: 'role=button[name="How do I use my own domain?"]', act: [{ waitFor: 'text=More about your own domain' }], extra: ['1350-light', '1350-dark', '390-dark'] },

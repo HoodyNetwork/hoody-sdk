@@ -26,6 +26,11 @@
   white-space: nowrap;
 }
 
+/* A fact's value has its own column and wraps in it (the kit's spec sheet), so the server is named whole there. */
+.serverWhole > span:last-child {
+  white-space: normal;
+}
+
 .realmChips {
   display: inline-flex;
   align-items: center;
@@ -197,6 +202,8 @@
 }
 
 .zeroWrap {
+  /* Centred by its margins inside a column: without a width of its own it would be as narrow as its words. */
+  inline-size: 100%;
   max-inline-size: 560px;
   margin-inline: auto;
 }
@@ -316,10 +323,8 @@
   color: var(--hx-ink);
 }
 
-/* Narrow: one row per program, the name on the left, its actions in the band on the right. A column needs a 152 px cell
-   for the band (room for three 40 px actions, two 8 px gaps, 8 px padding each side); on touch (44 px actions) 164 px.
-   Four columns fit from 613 px (touch 661 px); the switch stays at 768 px (touch 840 px, the block below), where the
-   strip has always turned into rows. */
+/* Narrow: one row per program, the name on the left, its menu of actions in the band on the right. The switch stays at
+   768 px (touch 840 px, the block below), where the strip has always turned into rows. */
 @container ytiles (width < 768px) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
@@ -425,8 +430,8 @@
   }
 }
 
-/* On touch the three actions grow to 44 px, so on a 320 px screen the band drops its gaps and most of its padding: the
-   targets stay whole (side by side, each glyph still 24 px from the next) and the name keeps its mouse-pointer room. */
+/* On touch the menu's button grows to 44 px, so on a 320 px screen the band drops its gaps and most of its padding: the
+   target stays whole and the name keeps its mouse-pointer room. */
 @media (pointer: coarse) {
   @container ytiles (width < 300px) {
     .stripCell > .stripActions {

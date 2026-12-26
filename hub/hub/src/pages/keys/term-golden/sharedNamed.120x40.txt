@@ -25,16 +25,16 @@ On atlas ▾             │
                        │      Read only
                        │
 Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ Can I see a key's secret again?
-▌Keys and tokens       │  ▸ What is an API key for?
- API                   │  ▸ Which realms does a key work in?
- Notifications      26 │  ▸ What can a key do, and what does Full mean?
- Account               │  ▸ When does a key stop working, and can I limit where it works from?
-                       │  ▸ How does the SSH key work?
- + Rent servers        │  ▸ What does sharing a realm give someone?
- Guide                 │  ▸ What do I send to the person I share with?
+ Plans & Billing       │
+ Referrals             │
+▌Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  ▸ Questions  7
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

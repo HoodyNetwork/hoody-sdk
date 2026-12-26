@@ -65,6 +65,12 @@
   white-space: nowrap;
 }
 
+/* A Latin name on a right-to-left page (latinDir) is cut at its end; its lines stand at the page's start. */
+.line[dir=ltr],
+.markedText[dir=ltr] {
+  text-align: end;
+}
+
 /* A wrapping column shows each complete name, including an unbroken identifier. */
 :is([data-meta-wraps], [data-cell-wraps]) .line,
 :is([data-meta-wraps], [data-cell-wraps]) .markedText {

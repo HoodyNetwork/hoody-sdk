@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats   Agents  ▌Automations   Knowledge   Settings
  Computers             │   Workflows  ▌Loops   TODOs
- Files                 │  Loops                                     Loops, TODOs and workflows  [+ New loop in a chat…]
- Bots                  │  A loop repeats a prompt in one chat on a timer.
+ Files                 │  Loops                                                Loops, TODOs and workflows   + New loop
+ Bots                  │  The same request, repeated in one chat for as long as that chat is open.
  Email               3 │
  Domains               │  !  Loops could not be read                                                 Try again  Details
  Board                 │     This computer’s access settings keep the Hub out.

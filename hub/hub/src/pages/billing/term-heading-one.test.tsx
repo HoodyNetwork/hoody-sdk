@@ -35,8 +35,9 @@ vi.mock('./data', async (orig) => {
   };
 });
 
-async function open(plan: string) {
-  await renderPage(page, { state: 'plans-terms', path: `/billing?checkout=buy&plan=${plan}` });
+// The price read answers for one plan per state: Plus in plans-terms, Pro in checkout-terms-medium (fixtures.ts buyTerms).
+async function open(plan: string, state = 'plans-terms') {
+  await renderPage(page, { state, path: `/billing?checkout=buy&plan=${plan}` });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
   await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
   return dialog;
@@ -49,7 +50,11 @@ describe('buy checkout subtitle and the catalogue monthly price', () => {
     expect(within(dialog).queryByText('Plus · $10.00 / month')).toBeNull();
   });
   it('a plan sold monthly alone keeps its monthly price', async () => {
-    const dialog = await open('fam-pro');
+    const dialog = await open('fam-pro', 'checkout-terms-medium');
     expect(within(dialog).getByText('Pro · $25.00 / month')).toBeInTheDocument();
+  });
+  it('a price read that says another price: the catalogue\'s is not named beside it', async () => {
+    const dialog = await open('fam-pro');
+    expect(within(dialog).queryByText(/\$25\.00/)).toBeNull();
   });
 });

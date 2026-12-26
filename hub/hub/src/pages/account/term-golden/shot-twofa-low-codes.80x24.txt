@@ -6,9 +6,9 @@
  ── Two-step sign-in ─────────────────────────────────────────────────────────
 
  Two-step sign-in                    ● On       [New backup codes] [Turn off]
- Signing in asks for a code from     ! Backup                                 █
- your authenticator app, or a        codes                                    █
- backup code.                        left: 2
+ Signing in also asks for a code.    ! Backup                                 ▄
+                                     codes                                    █
+                                     left: 2                                  ▀
  ─────────────────────────────────────────────────────────────────────────────
 
  Ask for a code when API keys change                                  [■ on ]

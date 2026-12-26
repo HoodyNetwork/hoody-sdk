@@ -1,5 +1,5 @@
-// A held test request found after a remount. A GET can be sent again; a POST's body was never
-// kept, so its only way out is Stop tracking, and its labels must not promise a send that does not happen.
+// A held test request found after a remount. Neither a POST's body nor what followed the ? of an address was kept, so its
+// only way out is Stop tracking, and its labels must not promise a send that does not happen.
 import { CoreQueryProvider, queryClient } from '@core';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ vi.mock('./data', async (orig) => ({
   }),
 }));
 
+import { runLockOptions } from './data';
 import { TestTab } from './parts/TestTab';
 import strings from './strings.en.json';
 import type { CompScripts } from './types';
@@ -64,14 +65,19 @@ describe('a held test request found after a remount', () => {
     expect(world.sends).toBe(0);
   });
 
-  it('a held GET can be sent again: it offers Send again, and confirming sends it once', async () => {
-    world.held = { method: 'GET', route: '/a', compId: 'c1' };
+  it('a held GET has lost what followed the ? of its address: it offers Stop tracking, and confirming sends nothing', async () => {
+    // The hold as the page itself records it, not a made-up one: GET /a?day=1 is recorded as GET /a.
+    world.held = runLockOptions.identity({ compId: 'c1', exec: 1, method: 'GET', route: '/a?day=1', path: 'default/1/a.ts' });
+    expect(world.held.route).toBe('/a');
     render(<TestTab item={item} comp={comp} focusSend={0} />, { wrapper: CoreQueryProvider });
     await frame();
-    expect(screen.queryByRole('button', { name: strings['test.stopTrack'] })).toBeNull();
-    await press(strings['test.sendAgain']);
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(strings['test.sendAgainTitle']);
-    await press(strings['test.sendAgainConfirm']);
-    expect(world.sends).toBe(1);
+    expect(screen.queryByRole('button', { name: strings['test.sendAgain'] })).toBeNull();
+    await press(strings['test.stopTrack']);
+    const dlg = screen.getByRole('alertdialog');
+    expect(dlg).toHaveTextContent(strings['test.stopTrackTitle']);
+    // A GET has no body, so the text about a body that was not kept is not its text.
+    expect(dlg).toHaveTextContent(strings['force.body']);
+    await press(strings['test.stopTrackConfirm']);
+    expect(world.sends).toBe(0);
   });
 });

@@ -5,15 +5,15 @@
 
  How do you want to use Claude on atlas?
  (•) Use your Claude account
-     via Claude Code on atlas
+     on atlas
      Anthropic's terms for Claude Code
 
-     ── Claude Code on atlas ──────────────────────────────────────────────────
+     ── Claude on atlas ───────────────────────────────────────────────────────
 
-     Signed in to Claude Code and verified
+     Signed in to Claude and verified
 
-     Use Claude Code                                    [Go back to my models]
-     New chats use Claude Code
+     Use Claude                                         [Go back to my models]
+     New chats use Claude
 
  ( ) Use an API key
      Pay as you go on your own key

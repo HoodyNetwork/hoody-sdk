@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hoistRepeats, type ContractNode, type DesignerContract } from './contract';
-import { byteLength, PROMPT_CAP_BYTES, renderContract } from './contractPrompt';
+import { byteLength, PROMPT_CAP_BYTES, renderContract, runsOf } from './contractPrompt';
 import { FIXTURE_BLOCKS, FIXTURE_LISTS, fixtureContract, sizedContract } from './fixtures/contract-v3';
 
 // A name about as long as a real English block or label name, for the size tests.
@@ -21,7 +21,7 @@ describe('renderContract', () => {
     // The fixture names its sentinel words like v3 (default, account, inherit): "none" is an ordinary value there.
     expect(legend.split('\n').slice(1).map((l) => l.trim().split(':')[0])).toEqual(['"default"', '"account"']);
     expect(t).toContain('one of the destinations (catalogue)');
-    expect(t).toContain('one of "home.welcome", "home.computers", "home.usage" (block ids of home; each only at its own addresses and slots, see blocks)');
+    expect(t).toContain('one of the blocks of page home (catalogue; each only at its own addresses and slots)');
     expect(t.split(FIXTURE_LISTS.destinations.join(', ')).length - 1).toBe(1);
   });
 
@@ -32,9 +32,36 @@ describe('renderContract', () => {
     expect(t).toContain('nested: object with exactly these keys:');
   });
 
-  it('blocks list their addresses and default place', () => {
+  it('blocks list their addresses and default place; params "default" when there are none to set', () => {
     const t = renderContract(fixtureContract());
-    expect(t).toContain('  programs.list (block.programs.list): page programs; at running/list, apps/list; slots main; sizes l, full; default running/list main/full; params none');
+    expect(t).toContain('  programs.list: page programs; at running/list, apps/list; slots main; sizes l, full; default running/list main/full; params "default"\n');
+  });
+
+  it('a block is named only when a name is given (its raw label key says nothing the id does not)', () => {
+    expect(renderContract(fixtureContract())).not.toContain('(block.programs.list)');
+    expect(renderContract(fixtureContract(), { nameOf: (k) => `Name of ${k}` })).toContain('  programs.list (Name of block.programs.list): page programs;');
+  });
+
+  it('a guide and examples, when the contract has them, come last, in order', () => {
+    const dc: DesignerContract = { ...fixtureContract(), guide: ['Guide line one', 'Guide line two'], examples: [{ wish: 'A wish', text: '{"v":3}' }] };
+    const t = renderContract(dc);
+    expect(t.endsWith('\nGuide line one\nGuide line two\n\nExamples (whole documents the reader accepts; each changes one page and keeps the rest):\n- A wish:\n{"v":3}\n')).toBe(true);
+    expect(renderContract(fixtureContract())).not.toContain('Examples (');
+  });
+
+  it('ids that count up are written as first to last, three or more of them; other values stay as they are', () => {
+    expect(runsOf(['tile-1', 'tile-2', 'tile-3', 'own-1', 'own-2', 'x', 'tile-9'])).toEqual([['tile-1', 'tile-3'], ['own-1', 'own-1'], ['own-2', 'own-2'], ['x', 'x'], ['tile-9', 'tile-9']]);
+    expect(runsOf(['a-1', 'a-3', 'a-4', 'a-5', 'b-6'])).toEqual([['a-1', 'a-1'], ['a-3', 'a-5'], ['b-6', 'b-6']]);
+    expect(runsOf([1, 2, 3])).toEqual([[1, 1], [2, 2], [3, 3]]);
+    const like = FIXTURE_BLOCKS[0] as (typeof FIXTURE_BLOCKS)[number];
+    const three = [1, 2, 3].map((n) => ({ ...like, id: `home.tile-${n}` }));
+    expect(renderContract(fixtureContract(FIXTURE_LISTS, three))).toContain('\n  home.tile-1 to home.tile-3, each: page home;');
+    expect(() => renderContract(fixtureContract(FIXTURE_LISTS, [three[0]!, { ...three[1]!, sizes: ['xl'] }, three[2]!]))).toThrow(/home\.tile-1 to home\.tile-3 are not alike/);
+  });
+
+  it('keys in a row with the same one-line form share a line', () => {
+    const fields = ['a', 'b', 'c', 'd'].map((key) => ({ key, node: (key === 'd' ? { kind: 'colour' } : { kind: 'const', value: 'default' }) as ContractNode }));
+    expect(renderContract({ ...fixtureContract(), contract: { kind: 'object', fields } })).toContain('\n  a, b, c (each): exactly "default"\n  d: colour "#rrggbb"\n');
   });
 
   it('a contract of the first catalogue\'s size fits the 48 KiB cap', () => {
@@ -125,9 +152,9 @@ describe('definitions', () => {
     const { contract, defs } = hoistRepeats({ kind: 'object', fields: [{ key: 'colours', node: doc }] });
     expect(Object.keys(defs)).toEqual(['colours']);
     const t = renderContract({ ...fixtureContract(), contract, defs });
-    expect(t).toContain('Definitions (a part that says "see definition <name>" has exactly that form):\ncolours: object with exactly these keys:\n  ground: colour "#rrggbb"');
+    expect(t).toContain('Definitions (a part that says "see definition <name>" has exactly that form):\ncolours: object with exactly these keys:\n  ground, ink, accent, line, card, muted (each): colour "#rrggbb"');
     expect(t).toContain('    light: see definition colours\n    dark: see definition colours\n');
-    expect(t.split('ground: colour').length - 1).toBe(1);
+    expect(t.split('ground, ink, accent').length - 1).toBe(1);
   });
   it('a part under fewer than MIN_DEF_BYTES, or used once, stays in place', () => {
     const small: ContractNode = { kind: 'enum', values: ['a', 'b'] };

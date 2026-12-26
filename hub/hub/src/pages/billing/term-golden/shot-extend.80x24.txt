@@ -5,20 +5,20 @@
  ────┌────────────────────────────────────────────────────────────────────┐────
  │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │                                                                  █ │  │█
- │   │   Server                                         Maximum charge  █ │  │▀
- │   │   Swift Otter                                    $35.00          █ │  │
- │   │   Rental ends: Nov 12, 2026                                      █ │  │
- │   │                                                                  █ │  │
- │   │                                                                  █ │  │
- │   │ (•) 30 days                                                      █ │  │
- │   │     $35.00 · until Dec 12, 2026                                  █ │  │
- │   │ ( ) 90 days                                                      █ │  │
- │   │     $99.00 · until Feb 10, 2027                                  █ │  │
- │   │                                                                  █ │  │
- └───│ New end date                                         Dec 12, 2026█ │──┘
-     │ Charged now, at most                                     $35.00 ⓘ  │
- ┌───│ ↓ PgDn                                                             │──┐
- │  G│                                           [Close]   Extend rental  │  │
- │ Cl└────────────────────────────────────────────────────────────────────┘  │
+ │   │ Rental ends: Nov 12, 2026                                          │  │█
+ │   │                                                                    │  │█
+ │   │ (•) 30 days                                                        │  │▀
+ │   │     $35.00 · until Dec 12, 2026                                    │  │
+ │   │ ( ) 90 days                                                        │  │
+ │   │     $99.00 · until Feb 10, 2027                                    │  │
+ │   │                                                                    │  │
+ │   │ New end date                                          Dec 12, 2026 │  │
+ │   │ Charged now, at most                                      ⓘ $35.00 │  │
+ │   │ Wallet balance                                              $42.50 │  │
+ └───│                                                                    │──┘
+     │                                           [Close]   Extend rental  │
+     └────────────────────────────────────────────────────────────────────┘
+ Your servers                                           How to cancel a server
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
  Page shortcuts paused

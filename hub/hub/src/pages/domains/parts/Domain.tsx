@@ -3,8 +3,8 @@
 // available yet" ("After registration" while the domain is registering, "None" once it has ended), and a sentence that
 // would need it is said without that part.
 // The page opens by name, or by id (an ended row of the list): until the name is read the title shows the masked id.
-import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, PageLinkTo, Stack, SubSection, TextButton, formatDate, maskId, useGo, usePageLink, useStrings, type DetailTab } from '@kit';
-import { hostEnv, useComputersAll } from '@core';
+import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, Icon, PageLinkTo, Stack, SubSection, TextButton, formatDate, maskId, useGo, usePageLink, useSearchParam, useStrings, type DetailTab } from '@kit';
+import { computersPageOf, containersRoute, defineQuery, hostEnv, useComputersAll, useCore } from '@core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { links as botLinks } from '../../bots/links';
 import { links as mailLinks } from '../../mail/links';
@@ -16,7 +16,7 @@ import strings from '../strings.en.json';
 import { DomainPill, RefusalBand, dateOrNotYet, formatDay, heldFor, ofDomain, useStillConfirming, verifyBand } from './common';
 import { Dns } from './Dns';
 import { DomainOrders } from './Orders';
-import { Globe, renewalLine } from './Collection';
+import { renewalLine } from './Collection';
 import s from './Domains.module.css';
 import { PointTab, pointShown } from './Point';
 import { RenewalSection } from './Renewal';
@@ -28,6 +28,8 @@ import { moneyHere } from './money';
 const isId = (v: string): boolean => /^[0-9a-f]{24}$/i.test(v);
 /** How long a domain still publishing is read again (from when it was first seen publishing). */
 const PUBLISH_POLL_CAP_MS = 10 * 60_000;
+/** The list with the computers whose server's rental ended: the usual list leaves them out, and they are not gone. */
+const withExpired = defineQuery(containersRoute, { input: () => ({ query: { page: 1, limit: 100, include_expired: true } }), select: computersPageOf, staleTime: 30_000 });
 /** Hoody's DNS serves this active domain, and its read does not say the records are published yet. */
 export const publishPending = (d: Pick<Domain, 'status' | 'nameservers' | 'dns'>): boolean =>
   d.status === 'active' && d.nameservers?.mode === 'hoody' && d.dns !== null && d.dns.publishStatus !== 'published';
@@ -48,6 +50,7 @@ const BANDED: ReadonlySet<DomainStatus | 'other'> = new Set<DomainStatus | 'othe
 export function DomainScreen({ name }: { name: string }) {
   const t = useStrings(strings);
   const go = useGo();
+  const [tab] = useSearchParam('tab');
   // While Hoody's DNS is still publishing this domain's records, the domain is read again every few seconds (at most
   // PUBLISH_POLL_CAP_MS from when it was first seen publishing), so DNS and Point say "published" once they are served.
   const [publishingSince, setPublishingSince] = useState<number | null>(null);
@@ -141,14 +144,24 @@ export function DomainScreen({ name }: { name: string }) {
   const movedAway = d.renewal?.movedAway === true && !ENDED.has(d.status);
   // A paid renewal waiting to be confirmed (the API's own open renewal, or one sent from this tab that may have gone
   // through) goes before every closed-window word: it may still keep the domain, whatever the status says.
-  const renewalUnderway = d.renewal?.renewing === true || heldFor(renewWrite as never, ofDomain(d.name)).length > 0;
+  // Only the API's own is "under way". One without an answer may never have arrived: Renew now stays (its drawer sends the
+  // same renewal again, never a second one), and its own band says so, with Check again.
+  const renewing = d.renewal?.renewing === true;
+  const unanswered = heldFor(renewWrite as never, ofDomain(d.name));
+  const renewalUnderway = renewing || unanswered.length > 0;
+  // Past the window, that band is the word on it: the Renewal section's, or this page's own where that section does not show
+  // (it stands on the Overview only, the tab opened by an address that names none or an unknown one; in redemption and
+  // pending delete it stands nowhere).
+  const unansweredClosed = (closed || d.status === 'pending_delete') && !movedAway && !renewing && unanswered.length > 0;
+  const onOverview = !tabs.some((x) => x.id === tab && x.id !== 'overview');
+  const saidInSection = unansweredClosed && onOverview && !NO_RENEWAL.has(d.status);
   const resentLine = resend.sentTo !== null ? (resend.sentTo ? t('verify.resent', { email: resend.sentTo }) : t('verify.resentNoEmail')) : null;
   const expiredVerify = !verify && d.status === 'expired' && resend.can;
-  const hasBand = readAgainFailed || holds.length > 0 || verify !== null || expiredVerify || BANDED.has(d.status) || closed || movedAway || resend.held.length > 0 || resentLine !== null || resend.refusal.shown !== null;
+  const hasBand = readAgainFailed || holds.length > 0 || verify !== null || expiredVerify || ((BANDED.has(d.status) || closed) && !saidInSection) || movedAway || resend.held.length > 0 || resentLine !== null || resend.refusal.shown !== null;
   return (
     <DetailPage
       header={{
-        title: <bdi className={s.domainTitle}>{d.name}</bdi>, appearance: 'display', leading: <Globe large />,
+        title: <bdi className={s.domainTitle}>{d.name}</bdi>, appearance: 'display', leading: <Icon name="page-domains" />,
         breadcrumbs: crumbs, meta: <DomainPill d={d} />, subtitle: renewalLine(t, d),
       }}
       banner={
@@ -231,7 +244,7 @@ export function DomainScreen({ name }: { name: string }) {
             {d.status === 'pending' ? (
               <Band
                 tone="neutral"
-                icon="clock"
+                icon="hourglass"
                 actions={<Button size="sm" icon="reload" busy={q.isFetching} onPress={() => void q.refetch()}>{t('domain.checkStatus')}</Button>}
                 /* noDetails: a state of the domain, not a failed request */
               >
@@ -240,11 +253,26 @@ export function DomainScreen({ name }: { name: string }) {
             ) : movedAway ? (
               // Seen moved to another registrar: nothing renews it here (no price, no Renew, no "renew by"), said once.
               <Band tone="neutral" icon="info" /* noDetails: a state of the domain, not a failed request */>{t('renew.movedAway')}</Band>
-            ) : renewalUnderway && (d.status === 'expired' || closed) ? (
+            ) : renewing && (d.status === 'expired' || closed) ? (
               // A renewal is already under way: no Renew now; its order shows on the Orders tab.
-              <Band tone="neutral" icon="clock" actions={<PageLinkTo href={`${links.domain(d.name)}?tab=orders`}>{t('tab.orders')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
+              <Band tone="neutral" icon="hourglass" actions={<PageLinkTo href={`${links.domain(d.name)}?tab=orders`}>{t('tab.orders')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
                 {t('renew.underwayBand', { name: d.name })}
               </Band>
+            ) : saidInSection ? null : unansweredClosed ? (
+              // No Renewal section shows here: the renewal without an answer is checked from this band.
+              Array.from(unanswered).map((h) => (
+                <HeldBand
+                  key={h.hold}
+                  text={t('held.renew', { name: d.name })}
+                  readOnly={false}
+                  onCheck={() => renewWrite.check(h)}
+                  onDismiss={() => renewWrite.stop(h)}
+                  overlayId="domains-renew-closed-stop"
+                  inFlight={renewWrite.checking || renewWrite.running || renewWrite.sending.some((x) => ofDomain(d.name)(x.identity))}
+                  dismissBody={t('held.buyDismissBody')}
+                  attempt={h.hold}
+                />
+              ))
             ) : closed ? (
               // Closed: said plainly and kindly. Support only where a restore can really be made.
               restorable ? (
@@ -282,6 +310,12 @@ function Destinations({ d }: { d: Domain }) {
   const computers = useComputersAll();
   const computer = d.point && computers.rows?.find((c) => c.id === d.point?.computerId)?.name;
   const point = pointShown(d);
+  // Every computer of the account is listed (All realms, one whole read) and the one it points to is not: it was deleted,
+  // unless the list with the ended rentals, read only then, still has it.
+  const allRealms = useCore().realm === 'all';
+  const missing = !!d.point && allRealms && computers.complete && !computers.rows?.some((c) => c.id === d.point?.computerId);
+  const every = withExpired.use(undefined, { enabled: missing });
+  const gone = missing && every.data?.complete === true && !every.isError && !every.isFetching && !every.data.rows.some((c) => c.id === d.point?.computerId);
   const dns = d.dns?.publishStatus;
   const href = links.domain(d.name);
   const web = hostEnv().browserPage === true;
@@ -291,13 +325,13 @@ function Destinations({ d }: { d: Domain }) {
   const words = (text: string): string => (web ? text : `${text} ›`);
   const cards: (ActionCard & { body: string })[] = [
     {
-      id: 'point', title: t('home.point'), icon: 'computer',
-      body: d.point ? point === 'active' && typeof computer === 'string' && computer ? t('home.host', { name: d.name, computer })
+      id: 'point', title: t('home.point'), icon: 'pane-single',
+      body: gone ? t('point.gone') : d.point ? point === 'active' && typeof computer === 'string' && computer ? t('home.host', { name: d.name, computer })
         : t(`point.st.${point}`) : d.pointKnown ? t('home.noPoint', { name: d.name }) : t('notYet'),
       actions: <PageLinkTo href={`${href}?tab=point`}>{words(t(d.point ? 'home.change' : 'home.start'))}</PageLinkTo>,
     },
     {
-      id: 'dns', title: t('home.dns'), icon: 'server',
+      id: 'dns', title: t('home.dns'), icon: 'dns',
       body: d.nameservers?.mode === 'custom' ? t('home.custom') : dns ? t(`dns.publish.${dns}`) : t('notYet'),
       actions: <PageLinkTo href={`${href}?tab=dns`}>{words(t('home.manage'))}</PageLinkTo>,
     },

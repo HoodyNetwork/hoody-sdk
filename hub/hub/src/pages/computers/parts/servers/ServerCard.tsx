@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { serverFragment } from '@core';
+import { serverFragment, useCore } from '@core';
 import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, useStrings } from '@kit';
 import { links as billingLinks } from '../../../billing/links';
 import { coresText, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
@@ -173,27 +173,41 @@ function Capacity({ entry }: Props) {
   );
 }
 
-export function Machines({ entry, card }: Props & { card?: boolean }) {
+/** How far the computers' list was read. whole: to its end; counting: a page of it is being read; partial: a page is missing. */
+export type ListRead = 'whole' | 'counting' | 'partial';
+
+/** How many computers are on it, in words; null: nothing true can be said (yet). From part of the list a number is only a
+ *  least, and while the rest is being read none is said. With a realm picked the list is that realm's, and the words say so. */
+function useCountWords(entry: Entry, read: ListRead): string | null {
+  const t = useStrings(strings);
+  const local = useStrings(copy);
+  const inRealm = useCore().realm !== 'all';
+  const n = entry.machines?.length;
+  if (n === undefined || read === 'counting') return null;
+  if (read === 'partial') return n > 0 ? t('pp.ov.cx.atLeast', { count: n }) : null;
+  if (!inRealm || entry.total === n) return t('srv.computers', { count: n });
+  return entry.total !== undefined && entry.total > n ? local('hereOf', { count: n, all: entry.total }) : local('here', { count: n });
+}
+
+export function Machines({ entry, card, read }: Props & { card?: boolean; read: ListRead }) {
   const t = useStrings(strings);
   const local = useStrings(copy);
   const { server, machines, sub } = entry;
+  const count = useCountWords(entry, read);
   const id = server?.id || (sub && subServerId(sub));
   if (!id) return null;
   const href = `${links.list}?server=${encodeURIComponent(id)}`;
-  const count = machines && (entry.cap && entry.cap.used !== machines.length
-    ? local('here', { count: machines.length })
-    : t('srv.computers', { count: machines.length }));
   const up = server && roomUpgrade({ ...server, cap: entry.cap }, serverFull(entry));
   return (
     <div className={s.machines}>
       <div className={s.split}>
-        {machines ? <Link variant="nav" href={href}>{count} {t('nav.more')}</Link>
-          : <RowNote>{local('missing')}</RowNote>}
+        {count !== null ? <Link variant="nav" href={href}>{count} {t('nav.more')}</Link>
+          : <RowNote>{local(read === 'counting' ? 'counting' : 'missing')}</RowNote>}
         {card && !entry.cap && <Capacity entry={entry} />}
       </div>
       {(!card || entry.cap) && <Capacity entry={entry} />}
       {card && machines && machines.length > 0 && <ComputerRows computers={machines.slice(0, 3).map(computerRowOf)} />}
-      {card && machines && machines.length > 3 && <Link variant="nav" href={href}>{local('more', { count: machines.length - 3 })}</Link>}
+      {card && read === 'whole' && machines && machines.length > 3 && <Link variant="nav" href={href}>{local('more', { count: machines.length - 3 })}</Link>}
       {!card && up && <UpgradeLink available={up.available} prominence={up.prominence} href={billingLinks.plans} label={t('srv.upgrade')} />}
     </div>
   );
@@ -207,17 +221,18 @@ export function AiUse({ entry, ai }: Props & { ai: AiRead }) {
   return r && <ServerAiFoot id={r.id} read={ai} room={roomUpgrade({ ...r, cap: entry.cap }, serverFull(entry))} />;
 }
 
-export function ServerCard({ entry, actions, ai, onOpen }: Props & {
+export function ServerCard({ entry, actions, ai, onOpen, read }: Props & {
   actions: ReactNode;
   ai: AiRead;
   onOpen: Open;
+  read: ListRead;
 }) {
   return (
     <CutFrame as="article" aria-label={entry.name} className={s.card} innerClassName={s.face}>
       <Identity entry={entry} onOpen={onOpen} card />
       <Billing entry={entry} actions={actions} />
       <Specs entry={entry} card />
-      <Machines entry={entry} card />
+      <Machines entry={entry} card read={read} />
       {entry.server && (
         <div data-row-actions="" className={s.cardFoot}>
           <AiUse entry={entry} ai={ai} />

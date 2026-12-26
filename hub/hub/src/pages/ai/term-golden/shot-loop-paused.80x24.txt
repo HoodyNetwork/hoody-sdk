@@ -3,18 +3,18 @@
   Workflows  ▌Loops   TODOs
  ‹ Loops  Esc
  Look for dependency updates  ● Paused                   [Run now]  Resume  [⋯]
- It no longer keeps its chat open. If nobody has the chat open, the agent may
- close it, and the loop ends with it.
+ A paused loop no longer keeps its chat open. If nobody has the chat open, the
+ chat may be closed, and the loop ends with it.
 
 
 
- Every     30 min                         In chat   Dependency updates
- Runs      3 of 50                        Started   10 hours ago
- Spent     $0.04                          Last run  12 minutes ago
+ In the chat        Dependency updates    How far            3 of 50 runs
+ How often          Every 30 minutes      Spent              $0.04
+ Last run           12 minutes ago        Started            10 hours ago
 
- Prompt    Look for dependency updates
- Kept      Lives in the agent’s memory on atlas: it ends when its chat closes
-           and is lost if the agent restarts.
+ How long it lasts  Until its chat closes or the AI on atlas restarts. It is
+                    not kept after that.
+
 
 
 

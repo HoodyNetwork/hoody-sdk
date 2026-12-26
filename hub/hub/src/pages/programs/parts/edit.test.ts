@@ -214,6 +214,60 @@ describe('one Save', () => {
     expect(editStore.get(K)).toBeUndefined();
   });
 
+  describe('over the program as the drawer read it', () => {
+    const was = { name: 'web', command: 'node server.js', appliesNow: false };
+    const from = (waits = false) => ({ was, waits: () => waits });
+
+    it('the sent field changed elsewhere: nothing is sent, and the attempt carries what is stored now', async () => {
+      const w = world(() => ({ status: 200, body: {} }));
+      w.answer = store(w);
+      const target = boot(w);
+      w.stored = { name: 'web', command: 'node theirs.js' };
+      expect(await runEdit(K, vars(target), from())).toBeUndefined();
+      expect(w.sends).toEqual([]);
+      expect(editStore.get(K)).toMatchObject({ status: 'notSent', code: 'CHANGED', now: { name: 'web', command: 'node theirs.js' } });
+      expect(editHolds(target)).toEqual([]);
+      // From what is stored now, the next Save goes.
+      expect(await runEdit(K, vars(target), { was: { ...was, command: 'node theirs.js' }, waits: () => false })).toBe('saved');
+      expect(w.sends).toHaveLength(1);
+    });
+
+    it('a field it does not send, or one that already reads as asked, stops nothing', async () => {
+      const w = world(() => ({ status: 200, body: {} }));
+      w.answer = store(w);
+      const target = boot(w);
+      w.stored = { name: 'renamed', command: 'node app.js' };
+      expect(await runEdit(K, vars(target), from())).toBe('saved');
+      expect(w.sends).toEqual([{ id: '7', body: { command: 'node app.js' } }]);
+    });
+
+    it('a save that can restart the program by now, and could not when the drawer read it: said first, sent by the next Save', async () => {
+      const w = world(() => ({ status: 200, body: {} }));
+      w.answer = store(w);
+      const target = boot(w);
+      // Start with the computer was switched on meanwhile; the name and the command are as they were.
+      const program = (): Answer => ({ status: 200, body: { success: true, program: { id: 7, ...w.stored, enabled: true, boot: true } } });
+      w.read = program;
+      expect(await runEdit(K, vars(target), from())).toBeUndefined();
+      expect(w.sends).toEqual([]);
+      expect(editStore.get(K)).toMatchObject({ status: 'notSent', code: 'CHANGED', now: { command: 'node server.js', appliesNow: true } });
+      expect(await runEdit(K, vars(target), { was: { ...was, appliesNow: true }, waits: () => false })).toBe('saved');
+      expect(w.sends).toHaveLength(1);
+    });
+
+    it('a read that fails, or another change that began meanwhile: nothing is sent', async () => {
+      const w = world(() => ({ status: 200, body: {} }));
+      w.answer = store(w);
+      const target = boot(w);
+      expect(await runEdit(K, vars(target), from(true))).toBeUndefined();
+      expect(editStore.get(K)).toMatchObject({ status: 'notSent', code: 'BUSY' });
+      w.read = () => ({ status: 500, body: {} });
+      expect(await runEdit(K, vars(target), from())).toBeUndefined();
+      expect(editStore.get(K)).toMatchObject({ status: 'notSent', code: 'UNREADABLE' });
+      expect(w.sends).toEqual([]);
+    });
+  });
+
   it('the post-save sentence says saved but not applied; it is not a refusal and holds nothing', async () => {
     const w = world(() => ({ status: 400, body: { success: false, error: 'program 7 saved but NOT applied: the process manager refused the definition' } }));
     const target = boot(w);

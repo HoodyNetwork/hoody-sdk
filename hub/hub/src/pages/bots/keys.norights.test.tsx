@@ -1,5 +1,5 @@
 // Vitest: an API that says nothing of what a key can do. The key list, New key and New Bot then show no choice, no word about
-// a right, no notice about full keys and nothing empty in their place.
+// a right, no notice about full keys and nothing empty in their place. Where a key is made, one sentence says what it opens.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
@@ -19,6 +19,11 @@ const CHIEF = encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~chief');
 const SAID = Object.values(words).map((w) => w.replace(/^\{\{count\}\} /, '')).filter((w) => !w.includes('{{'));
 /** "Choose" is also a word of other parts of these pages; the notice it belongs to is looked for by its other words. */
 const said = (root: HTMLElement): string[] => SAID.filter((w) => w !== words['old.choose'] && (root.textContent ?? '').includes(w));
+/** The same without the sentence that says what a key opens, and how often that one stands there. */
+const besides = (root: HTMLElement): { opens: number; more: string[] } => {
+  const parts = (root.textContent ?? '').split(words.opens);
+  return { opens: parts.length - 1, more: SAID.filter((w) => w !== words['old.choose'] && parts.some((p) => p.includes(w))) };
+};
 
 describe('no word about key rights where the API knows none', () => {
   it('the same look finds the words where the API does say what a key can do', async () => {
@@ -46,7 +51,7 @@ describe('no word about key rights where the API knows none', () => {
     await renderPage(page, { state: 'idle', path: `/bots?sel=${CHIEF}&tab=link&drawer=key` });
     const drawer = await screen.findByRole('dialog', { name: strings['keyForm.newTitle'] });
     await within(drawer).findByRole('button', { name: strings['keyForm.create'] });
-    expect(said(document.body)).toEqual([]);
+    expect(besides(document.body)).toEqual({ opens: 1, more: [] });
     expect(within(drawer).queryAllByRole('radio')).toEqual([]);
     // No section is left without a title or without anything in it.
     for (const s of drawer.querySelectorAll('section')) expect((s.textContent ?? '').trim()).not.toBe('');
@@ -61,7 +66,7 @@ describe('no word about key rights where the API knows none', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
     await within(dialog).findByText(strings['newBot.done']);
     await within(dialog).findByText(strings['secret.note']);
-    expect(said(document.body)).toEqual([]);
+    expect(besides(document.body)).toEqual({ opens: 1, more: [] });
     cleanup();
   }, 60000);
 });

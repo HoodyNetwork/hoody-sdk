@@ -8,7 +8,8 @@ import { themeText } from '../schema';
 import { LOCALES } from './catalogue';
 import { CV1, WITH_CV1 } from './cv1.fixture';
 import { DOCUMENT_CONTRACT, or, type ContractNode } from './contract';
-import { buildFull, fullPages } from './documents';
+import { buildFull } from './documents';
+import { dashboardExamples } from './examples';
 import { readProposal, readReadyMade, readStored } from './read';
 import { TEXT_REFUSAL_CASES, isCodeLikeText } from './text';
 import { V3_CODES, type Json } from './walk';
@@ -39,7 +40,10 @@ function leaves(n: ContractNode, v: Json, path: string[], out: Leaf[]): void {
         (o.kind === 'const' && o.value === v) ||
         (o.kind === 'object' && isObj(v) && Object.keys(o.keys).length === Object.keys(v).length && Object.keys(v).every((x) => x in o.keys)) ||
         (o.kind === 'enum' && o.values.includes(v as string)) ||
+        (o.kind === 'range' && typeof v === 'number') ||
+        (o.kind === 'text' && typeof v === 'string') ||
         (o.kind === 'list' && Array.isArray(v)) ||
+        (o.kind === 'json' && isObj(v)) ||
         (o.kind === 'choice' && o.options.some(matches));
       const pick = n.options.find((o) => o.kind === 'const' && o.value === v) ?? n.options.find(matches);
       if (!pick) throw new Error(`no branch for ${path.join('/')}`);
@@ -101,6 +105,29 @@ describe('agreement at every leaf of FULL', () => {
       const s = readStored(JSON.stringify(d));
       expect(s.ok, ptr(path)).toBe(true);
       if (s.ok) expect(s.skipped.map((x) => x.path)).toContain(ptr(path));
+    }
+  });
+});
+
+describe('agreement at every leaf of the tiles and own data of the worked dashboards', () => {
+  it.each(dashboardExamples().map((e) => [e.id, e.doc as O] as const))('%s: a wrong value is refused at its place, in both modes', (_id, doc) => {
+    const all: Leaf[] = [];
+    leaves(DOCUMENT_CONTRACT, doc as Json, [], all);
+    const mine = all.filter((l) => l.path[0] === 'tiles' || l.path[0] === 'own');
+    expect(mine.length).toBeGreaterThan(7); // the smallest example, one tile of three links, has 8
+    for (const { path } of mine) {
+      const d = clone(doc);
+      set(d, path, false); // no node of the contract holds one
+      if (path[0] === 'own' && path[2] === 'example') {
+        // The one part of a saved theme that is never worth refusing it for (example.test.ts).
+        expect(readProposal(JSON.stringify(d)), ptr(path)).toEqual({ ok: false, code: 'shape', path: ptr(path) });
+        expect(readStored(JSON.stringify(d)), ptr(path)).toMatchObject({ ok: true, skipped: [{ path: ptr(path), why: 'example' }] });
+        continue;
+      }
+      for (const r of [readProposal(JSON.stringify(d)), readStored(JSON.stringify(d))]) {
+        expect(r.ok, ptr(path)).toBe(false);
+        if (!r.ok) expect([r.path, V3_CODES.includes(r.code)], ptr(path)).toEqual([ptr(path), true]);
+      }
     }
   });
 });
@@ -178,16 +205,14 @@ describe('the two account codes are apart', () => {
     const d = clone(FULL);
     d.layout.shell.tiers.desktop.topbar = ['brand'];
     d.layout.shell.tiers.desktop.nav = 'none';
+    // The checks of a shell are for documents a person or a model wrote; the ready-made ones pass them in v3.test.ts.
     expect(readProposal(JSON.stringify(d))).toEqual({ ok: false, code: 'account-reach', path: '/layout/shell/tiers/desktop' });
-    expect(readReadyMade(JSON.stringify(d))).toEqual({ ok: false, code: 'account-reach', path: '/layout/shell/tiers/desktop' });
   });
 });
 
 describe('a cv1 -> cv2 rename survives both modes', () => {
   it('programs.list -> programs.running-list', () => {
-    const d = clone(FULL);
-    d.cv = 1;
-    d.layout.pages = fullPages(CV1);
+    const d = clone(buildFull(CV1)) as O;
     d.layout.pages.home.views.main.dashboard.slots.cards = d.layout.pages.home.views.main.dashboard.slots.cards.filter((x: O) => x.block !== 'home.legacy-tip');
     for (const r of [readProposal(JSON.stringify(d), WITH_CV1), readStored(JSON.stringify(d), WITH_CV1)]) {
       expect(r.ok).toBe(true);

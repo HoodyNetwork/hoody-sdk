@@ -4,10 +4,10 @@
  Files                 │  shares the same notes.
  Bots                  │
  Email                 │
- Domains               │  Notes live on your computers
- Board                 │  The Free plan isn’t available for your account or region right now. Paid plans are available.
- Demo                  │  [View shared plans]  Bare metal  Add funds
- Vault                 │  Adding funds tops up your wallet. Choose a server separately.
+ Domains               │  · Notes live on your computers
+ Board                 │    The Free plan isn’t available for your account or region right now.
+ Demo                  │
+ Vault                 │     Get a server
                        │
 On this computer       │
  Programs              │
