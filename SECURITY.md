@@ -26,4 +26,11 @@ Reports produced by a scanner with no demonstrated impact, missing hardening hea
 
 ## Verifying a release
 
-Release binaries ship with `SHA256SUMS` and a minisign signature. Verify the signature first, then the hash. `install.sh` does both, and a release that fails either check should be reported through the channel above.
+Release binaries ship with `SHA256SUMS` and a [minisign](https://jedisct1.github.io/minisign/) signature, `SHA256SUMS.minisig`. Verify the signature first, then the hash. In a folder with the binary and both files:
+
+```bash
+minisign -Vm SHA256SUMS -P RWRpngXprNcILzU05dVs9Bkws5tS4KqPkg2FVm7vnS1sowCpg42ax3Ek
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+The key is Hoody's public release key, the same one `install.sh` carries. `install.sh` does both checks, and a release that fails either one should be reported through the channel above.

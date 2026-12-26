@@ -1294,7 +1294,7 @@ replacement. Importing one fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`:
 
 Version 1.0.1 of the SDK and the CLI renames every `container` you can type or read to `computer`. The tables further down are the 1.0.0-beta.15 migration and use the names of that release: read every `container` and `containers` in them as `computer` and `computers`.
 
-**Update first.** Run `hoody update`, or `npm i -g hoody-sdk@1.0.1`. An older CLI or SDK that sends a retired name gets `400 UPGRADE_REQUIRED`; the message lists the names that changed. An older CLI is also refused on the routes whose names changed, with the same code. The Hoody Kits answer with `upgrade_required`.
+**Update first.** Run `hoody update`, or `npm i -g hoody-sdk@latest`. An older CLI or SDK that sends a retired name gets `400 UPGRADE_REQUIRED`; the message lists the names that changed. An older CLI is also refused on the routes whose names changed, with the same code. The Hoody Kits answer with `upgrade_required`.
 
 | Where | Before | Now |
 |---|---|---|

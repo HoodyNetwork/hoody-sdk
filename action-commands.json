@@ -420,6 +420,25 @@
       },
       "kind": "item"
     },
+    "agent_addFeedWish": {
+      "op": "agent_addFeedWish",
+      "command": "hoody agent feeds wishes add --id <id> --text <text> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/wishes",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_addProviderAccount": {
       "op": "agent_addProviderAccount",
       "command": "hoody agent providers accounts add --id <id> -c <computer>",
@@ -455,6 +474,44 @@
       },
       "outcome": {
         "kind": "async"
+      },
+      "kind": "item"
+    },
+    "agent_answerBotNoticed": {
+      "op": "agent_answerBotNoticed",
+      "command": "hoody agent bots noticed answer --id <id> --fault-id <fault-id> --kind <kind> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/bots/{id}/noticed/{fault}/answer",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_answerFeedCard": {
+      "op": "agent_answerFeedCard",
+      "command": "hoody agent feeds cards answer --id <id> --card-id <card-id> --kind <kind> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/cards/{card}/answer",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
       },
       "kind": "item"
     },
@@ -563,6 +620,25 @@
       "http": {
         "method": "POST",
         "path": "/api/v1/agent/todos/{id}/archive",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_askTodoProposalAgain": {
+      "op": "agent_askTodoProposalAgain",
+      "command": "hoody agent todos proposals askagain --id <id> --proposal-id <proposal-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/todos/{id}/proposals/{pid}/ask-again",
         "base": "kit"
       },
       "category": "write",
@@ -1049,6 +1125,25 @@
       },
       "kind": "item"
     },
+    "agent_createFeed": {
+      "op": "agent_createFeed",
+      "command": "hoody agent feeds create --name <name> --goal <goal> --models-setup <models-setup> --models-questions-model <models-questions-model> --models-questions-via <models-questions-via> --models-work-model <models-work-model> --models-work-via <models-work-via> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_createHeadlessRun": {
       "op": "agent_createHeadlessRun",
       "command": "hoody agent headless start -c <computer>",
@@ -1241,6 +1336,25 @@
       },
       "kind": "item"
     },
+    "agent_decideFeedPlace": {
+      "op": "agent_decideFeedPlace",
+      "command": "hoody agent feeds map decide --id <id> --place-id <place-id> --value <value> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/feeds/{feed}/map/{place}",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_deleteAgent": {
       "op": "agent_deleteAgent",
       "command": "hoody agent definitions delete --name <name> -c <computer>",
@@ -1355,6 +1469,25 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "agent_deleteFeed": {
+      "op": "agent_deleteFeed",
+      "command": "hoody agent feeds delete --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/feeds/{feed}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "agent_deleteFusion": {
       "op": "agent_deleteFusion",
@@ -2013,6 +2146,25 @@
       },
       "kind": "item"
     },
+    "agent_getBotWatch": {
+      "op": "agent_getBotWatch",
+      "command": "hoody agent bots watch get --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/bots/{id}/watch",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_getChanges": {
       "op": "agent_getChanges",
       "command": "hoody agent changes get -c <computer>",
@@ -2040,6 +2192,101 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/agent/settings/default-agent",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getFeed": {
+      "op": "agent_getFeed",
+      "command": "hoody agent feeds get --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getFeedCard": {
+      "op": "agent_getFeedCard",
+      "command": "hoody agent feeds cards get --id <id> --card-id <card-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/cards/{card}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getFeedMade": {
+      "op": "agent_getFeedMade",
+      "command": "hoody agent feeds made get --id <id> --made-id <made-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/made/{made}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getFeedMap": {
+      "op": "agent_getFeedMap",
+      "command": "hoody agent feeds map get --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/map",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_getFeedsSettings": {
+      "op": "agent_getFeedsSettings",
+      "command": "hoody agent feeds settings get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/settings",
         "base": "kit"
       },
       "category": "read",
@@ -3533,6 +3780,25 @@
       },
       "kind": "item"
     },
+    "agent_hearBotNoticedAgain": {
+      "op": "agent_hearBotNoticedAgain",
+      "command": "hoody agent bots noticed unsilence --id <id> --fault-id <fault-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/bots/{id}/noticed/silenced/{fault}",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "agent_hideWorkflow": {
       "op": "agent_hideWorkflow",
       "command": "hoody agent workflows hide --name <name> -c <computer>",
@@ -3742,6 +4008,25 @@
       },
       "kind": "list"
     },
+    "agent_listBotNoticed": {
+      "op": "agent_listBotNoticed",
+      "command": "hoody agent bots noticed list --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/bots/{id}/noticed",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "agent_listBots": {
       "op": "agent_listBots",
       "command": "hoody agent bots list -c <computer>",
@@ -3769,6 +4054,101 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/agent/computers",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listFeedCards": {
+      "op": "agent_listFeedCards",
+      "command": "hoody agent feeds cards list --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/cards",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listFeedCosts": {
+      "op": "agent_listFeedCosts",
+      "command": "hoody agent feeds costs list --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/costs",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listFeedMade": {
+      "op": "agent_listFeedMade",
+      "command": "hoody agent feeds made list --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/{feed}/made",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listFeedModelChoices": {
+      "op": "agent_listFeedModelChoices",
+      "command": "hoody agent feeds models list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds/model-choices",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_listFeeds": {
+      "op": "agent_listFeeds",
+      "command": "hoody agent feeds list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/feeds",
         "base": "kit"
       },
       "category": "read",
@@ -4540,6 +4920,25 @@
       },
       "kind": "item"
     },
+    "agent_pauseFeed": {
+      "op": "agent_pauseFeed",
+      "command": "hoody agent feeds pause --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/pause",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_planRealmSecretsCopy": {
       "op": "agent_planRealmSecretsCopy",
       "command": "hoody agent realms secrets copyplan get --id <id> --from <from> -c <computer>",
@@ -4594,6 +4993,25 @@
       },
       "outcome": {
         "kind": "async"
+      },
+      "kind": "item"
+    },
+    "agent_postBotNoticed": {
+      "op": "agent_postBotNoticed",
+      "command": "hoody agent bots noticed report --id <id> --type <type> --key <key> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/bots/{id}/noticed",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
       },
       "kind": "item"
     },
@@ -4884,6 +5302,25 @@
       },
       "kind": "item"
     },
+    "agent_putBotWatch": {
+      "op": "agent_putBotWatch",
+      "command": "hoody agent bots watch set --id <id> --enabled -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/bots/{id}/watch",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_putDefaultAgent": {
       "op": "agent_putDefaultAgent",
       "command": "hoody agent settings defaultagent set --agent <agent> --expected-agent <expected-agent> -c <computer>",
@@ -4892,6 +5329,25 @@
       "http": {
         "method": "PUT",
         "path": "/api/v1/agent/settings/default-agent",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_putInFeedMade": {
+      "op": "agent_putInFeedMade",
+      "command": "hoody agent feeds made export --id <id> --made-id <made-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/made/{made}/put-in",
         "base": "kit"
       },
       "category": "write",
@@ -5106,6 +5562,44 @@
       "category": "write",
       "confirm": {
         "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_remakeFeedMade": {
+      "op": "agent_remakeFeedMade",
+      "command": "hoody agent feeds made remake --id <id> --made-id <made-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/made/{made}/again",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_removeFeedWish": {
+      "op": "agent_removeFeedWish",
+      "command": "hoody agent feeds wishes remove --id <id> --wish-id <wish-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/feeds/{feed}/wishes/{wish}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
       },
       "outcome": {
         "kind": "sync"
@@ -5815,6 +6309,25 @@
       },
       "kind": "item"
     },
+    "agent_setFeedsSettings": {
+      "op": "agent_setFeedsSettings",
+      "command": "hoody agent feeds settings set --enabled -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/feeds/settings",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_setHookRules": {
       "op": "agent_setHookRules",
       "command": "hoody agent hooks rules set --session-id <session-id> --nonce <nonce> --scope <scope> -c <computer>",
@@ -6328,6 +6841,25 @@
       },
       "kind": "item"
     },
+    "agent_startFeed": {
+      "op": "agent_startFeed",
+      "command": "hoody agent feeds start --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/start",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_startProviderOAuth": {
       "op": "agent_startProviderOAuth",
       "command": "hoody agent providers oauth start --id <id> -c <computer>",
@@ -6559,6 +7091,44 @@
       },
       "kind": "item"
     },
+    "agent_takeBackFeedPlace": {
+      "op": "agent_takeBackFeedPlace",
+      "command": "hoody agent feeds map reopen --id <id> --place-id <place-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/map/{place}/take-back",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_takeOutFeedMade": {
+      "op": "agent_takeOutFeedMade",
+      "command": "hoody agent feeds made withdraw --id <id> --made-id <made-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/made/{made}/take-out",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_testHook": {
       "op": "agent_testHook",
       "command": "hoody agent hooks run --session-id <session-id> -c <computer>",
@@ -6732,7 +7302,7 @@
     },
     "agent_trimSession": {
       "op": "agent_trimSession",
-      "command": "hoody agent sessions trim --id <id> -c <computer>",
+      "command": "hoody agent sessions trim --id <id> --turn-idx <turn-idx> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -6805,6 +7375,25 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "agent_undoFeedAnswer": {
+      "op": "agent_undoFeedAnswer",
+      "command": "hoody agent feeds cards undo --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/feeds/{feed}/undo",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "agent_updateBot": {
       "op": "agent_updateBot",
@@ -6890,6 +7479,44 @@
       "http": {
         "method": "PATCH",
         "path": "/api/v1/agent/bots/{id}/channel-settings",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_updateFeed": {
+      "op": "agent_updateFeed",
+      "command": "hoody agent feeds update --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/agent/feeds/{feed}",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_updateFeedBot": {
+      "op": "agent_updateFeedBot",
+      "command": "hoody agent feeds bots update --id <id> --bot-id <bot-id> --cards-day <cards-day> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/agent/feeds/{feed}/bots/{bot}",
         "base": "kit"
       },
       "category": "write",
@@ -7313,6 +7940,44 @@
       },
       "kind": "item"
     },
+    "browser_addNetworkRules": {
+      "op": "browser_addNetworkRules",
+      "command": "hoody browser network rules add -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/network/rules",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "browser_clearNetworkRules": {
+      "op": "browser_clearNetworkRules",
+      "command": "hoody browser network rules clear -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/network/rules",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_completeHandoff": {
       "op": "browser_completeHandoff",
       "command": "hoody browser handoff complete <handoffId> -c <computer>",
@@ -7447,6 +8112,30 @@
       },
       "kind": "item"
     },
+    "browser_deleteNetworkRule": {
+      "op": "browser_deleteNetworkRule",
+      "command": "hoody browser network rules delete <ruleId> -c <computer>",
+      "args": [
+        {
+          "name": "ruleId",
+          "from": "path.ruleId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/network/rules/{ruleId}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_deleteRecording": {
       "op": "browser_deleteRecording",
       "command": "hoody browser recordings delete <recordingId> -c <computer>",
@@ -7465,6 +8154,25 @@
       "category": "destructive",
       "confirm": {
         "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_exportNetworkHar": {
+      "op": "browser_exportNetworkHar",
+      "command": "hoody browser network har export -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/network/har",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
       },
       "outcome": {
         "kind": "sync"
@@ -7595,6 +8303,49 @@
       },
       "kind": "item"
     },
+    "browser_getNetworkConditions": {
+      "op": "browser_getNetworkConditions",
+      "command": "hoody browser network conditions get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/network/conditions",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getNetworkRequest": {
+      "op": "browser_getNetworkRequest",
+      "command": "hoody browser network requests get <requestId> -c <computer>",
+      "args": [
+        {
+          "name": "requestId",
+          "from": "path.requestId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/network/{requestId}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_getOperation": {
       "op": "browser_getOperation",
       "command": "hoody browser operations get <operationId> -c <computer>",
@@ -7608,6 +8359,25 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/browser/operations/{operationId}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getPerformance": {
+      "op": "browser_getPerformance",
+      "command": "hoody browser performance get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/performance",
         "base": "kit"
       },
       "category": "read",
@@ -7757,6 +8527,25 @@
       },
       "kind": "list"
     },
+    "browser_listNetworkRules": {
+      "op": "browser_listNetworkRules",
+      "command": "hoody browser network rules list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/network/rules",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_navigateHistory": {
       "op": "browser_navigateHistory",
       "command": "hoody browser traverse --direction <direction> -c <computer>",
@@ -7857,6 +8646,30 @@
       },
       "kind": "item"
     },
+    "browser_saveNetworkBody": {
+      "op": "browser_saveNetworkBody",
+      "command": "hoody browser network requests save <requestId> -c <computer>",
+      "args": [
+        {
+          "name": "requestId",
+          "from": "path.requestId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/network/{requestId}/artifact",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_setChallengePolicy": {
       "op": "browser_setChallengePolicy",
       "command": "hoody browser challenges policy set --on-challenge <on-challenge> -c <computer>",
@@ -7865,6 +8678,25 @@
       "http": {
         "method": "POST",
         "path": "/api/v1/browser/challenges",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_setNetworkConditions": {
+      "op": "browser_setNetworkConditions",
+      "command": "hoody browser network conditions set -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/network/conditions",
         "base": "kit"
       },
       "category": "write",
@@ -8648,25 +9480,6 @@
         "kind": "sync"
       },
       "kind": "receipt"
-    },
-    "claimGithubBonus": {
-      "op": "claimGithubBonus",
-      "command": "hoody wallet githubbonus claim",
-      "args": [],
-      "scope": "account",
-      "http": {
-        "method": "POST",
-        "path": "/api/v1/wallet/github-bonus/claim",
-        "base": "api"
-      },
-      "category": "action",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "item"
     },
     "cleanupOldEvents": {
       "op": "cleanupOldEvents",
@@ -14826,25 +15639,6 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/users/me/free-tier-status",
-        "base": "api"
-      },
-      "category": "read",
-      "confirm": {
-        "level": "none"
-      },
-      "outcome": {
-        "kind": "sync"
-      },
-      "kind": "item"
-    },
-    "getGithubBonus": {
-      "op": "getGithubBonus",
-      "command": "hoody wallet githubbonus status",
-      "args": [],
-      "scope": "account",
-      "http": {
-        "method": "GET",
-        "path": "/api/v1/wallet/github-bonus",
         "base": "api"
       },
       "category": "read",
