@@ -132,7 +132,7 @@ export interface EventsManagerOptions {
     catchUpDelay?: { minMs?: number; maxMs?: number };
     /** Called for `scope_changed` ("evict the project cache"). */
     onScopeChanged?: (projectId: string) => void;
-    /** Where a throwing listener's error goes. Nothing is logged by default. */
+    /** Where the error of a listener goes that throws, or whose promise rejects. Nothing is logged by default. */
     onListenerError?: (error: unknown, event: HoodyEvent) => void;
     /** A cursor to resume from on the first welcome of the session, instead of its boundary. */
     after?: string;
@@ -144,6 +144,19 @@ export interface EventsManagerOptions {
 
 type EventCallback = (event: HoodyEvent) => void;
 type ConnectionCallback = (...args: any[]) => void;
+
+/**
+ * Call a listener so that nothing it does reaches the stream: an error it throws goes to `failed`, and so does the rejection of
+ * the promise an `async` listener returns. Unhandled, that rejection would end a Node.js program.
+ */
+function callListener(call: () => unknown, failed: (error: unknown) => void): void {
+    try {
+        const out = call();
+        if (typeof (out as PromiseLike<unknown> | undefined)?.then === 'function') Promise.resolve(out).catch(failed);
+    } catch (error) {
+        failed(error);
+    }
+}
 
 interface Subscriber {
     /** Types (`computer.running`), prefixes (`computer.*`) or `*`. */
@@ -1167,7 +1180,7 @@ export class EventsManager {
                 return;
             case 'scope_changed':
                 this.emitState({ kind: 'scope_changed', projectId: frame.project_id, reason: frame.reason });
-                try { this.opts.onScopeChanged?.(frame.project_id); } catch { /* the hook must not break the stream */ }
+                callListener(() => this.opts.onScopeChanged?.(frame.project_id), () => { /* the hook must not break the stream */ });
                 return;
             case 'activity_subscribed':
             case 'pong':
@@ -1464,15 +1477,13 @@ export class EventsManager {
             let wants: boolean;
             try { wants = subscriberWants(sub, event); } catch { wants = false; }
             if (!wants) continue;
-            try {
-                sub.deliver(event);
-            } catch (error) {
+            callListener(() => sub.deliver(event), (error) => {
                 if (this.opts.onListenerError) {
-                    try { this.opts.onListenerError(error, event); } catch { /* ignore */ }
+                    callListener(() => this.opts.onListenerError!(error, event), () => { /* ignore */ });
                 } else if (this.debug) {
-                    console.error(`[EventsManager] listener for ${event.type} threw:`, error);
+                    console.error(`[EventsManager] listener for ${event.type} failed:`, error);
                 }
-            }
+            });
         }
     }
 
@@ -1485,7 +1496,7 @@ export class EventsManager {
 
     private emitState(event: EventsStateEvent): void {
         for (const listener of [...this.stateListeners]) {
-            try { listener(event); } catch { /* isolation */ }
+            callListener(() => listener(event), () => { /* isolation */ });
         }
     }
 
@@ -1493,7 +1504,7 @@ export class EventsManager {
         const set = this.connectionListeners.get(event);
         if (!set) return;
         for (const callback of [...set]) {
-            try { callback(...args); } catch { /* isolation */ }
+            callListener(() => callback(...args), () => { /* isolation */ });
         }
     }
 

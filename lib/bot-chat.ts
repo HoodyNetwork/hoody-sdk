@@ -10,13 +10,16 @@
  * twice: the message goes once, without a key (a key set as a client default
  * header is blanked for that send), and a queued one is reported as
  * BOT_RECEIPT_UNAVAILABLE. The result's `keyed` says which case it was.
+ * A message with files is not re-sent while it waits: it is read by its key, and
+ * the files its receipt names must be the ones that were sent.
  *
  * What a caller sees from the agent's /bots routes:
  *
  * - POST /bots/{id}/messages answers 202 with a receipt: `posted` with the
  *   turn_id of the Bot turn it started, or `queued` while the Bot is busy.
  *   Messages queued by the end of the Bot's turn are posted together as its
- *   next turn.
+ *   next turn. A message the Bot gave up on is `dropped`, with a `reason`; its
+ *   key keeps answering so, and ask() ends with that reason.
  * - The reply is the Bot's `bot` log entry for that turn_id, present only when
  *   the Bot wrote text. A turn that ends silently, fails or is cancelled has
  *   none, so its end is read from GET /sessions/{session_id}/turns/{turn_id}.
@@ -39,13 +42,17 @@
 import { BotsService } from '../generated/agent/bots.service.js';
 import type { BotsServiceBase } from '../generated/agent/bots.service.generated.js';
 import type { BotsMessagesService } from '../generated/agent/bots-messages.service.js';
+import type { BotsFilesService } from '../generated/agent/bots-files.service.js';
 import { isApiError, isRetryableApiError, RetiredOptionError } from '../generated/errors.js';
 import { retireMethods } from './retired-accessor.js';
+import { BOT_FILE_TIMEOUT_MS, describeBotDropReason, describeBotFileLimits, formatBotFileBytes, matchesBotMessageFiles, prepareBotMessageFiles, type BotAskFile } from './bot-message-files.js';
 import type {
   AgentBotsMessagesSendResponse,
   AgentKitGetVersionResponse,
   AgentSessionsTurnsGetResponse,
 } from '../generated/types.js';
+
+export type { BotAskFile } from './bot-message-files.js';
 
 /** The URL template variables: the LAST parameter of a Bot method (its options come before them on a kit whose Bot routes take a realm). */
 type LastParameter<F extends (...args: never[]) => unknown> = Required<Parameters<F>> extends [...unknown[], infer L] ? L | undefined : never;
@@ -107,11 +114,13 @@ export interface BotAskOptions {
   agentRealm?: string;
   /**
    * The message's Idempotency-Key. Default: a new random key, returned as
-   * `idempotencyKey`. Asking again with the same key and text (after a crash,
+   * `idempotencyKey`. Asking again with the same key, text and files (after a crash,
    * say) does not send the message twice; it waits for the same reply. A
    * blank key is refused (INVALID_IDEMPOTENCY_KEY).
    */
   idempotencyKey?: string;
+  /** Up to four local files, in order. For a message of files alone, pass '' as the text. */
+  files?: readonly BotAskFile[];
   /**
    * Follow the log from this seq. Default: the whole log, skipping to the
    * message's own row. Pass the seq you already followed to.
@@ -142,7 +151,7 @@ export interface BotAskResult {
   idempotencyKey: string;
   /**
    * True when the message went under `idempotencyKey`: asking again with that
-   * key and text does not send it twice. False on a kit that does not keep
+   * key, text and files does not send it twice. False on a kit that does not keep
    * keys (one that lists neither `bots` nor `bot_message_idempotency`): the message went once,
    * without a key, and asking again sends it again.
    */
@@ -170,7 +179,7 @@ export interface BotAskResult {
 declare module '../generated/agent/bots.service.js' {
   interface BotsService {
     /**
-     * Send `text` to the Bot under an Idempotency-Key and wait for its reply.
+     * Send `text`, and `files` when given, to the Bot under an Idempotency-Key and wait for its reply.
      * Resolves with the `bot` row of the turn that took the message, or with
      * `reply: null` once that turn has ended without one or was cut short
      * (`turnState` says how: `interrupted` when the agent restarted under it).
@@ -179,12 +188,26 @@ declare module '../generated/agent/bots.service.js' {
      * that waits on a gate (`pending_gate` on bots.get) keeps this waiting
      * until the gate is answered.
      *
-     * Rejects with an Error carrying `code`, `idempotencyKey` and `receipt`:
-     * BOT_RECEIPT_UNAVAILABLE (the message is queued and the kit lists neither
-     * `bots` nor `bot_message_idempotency`, so the turn that takes it cannot be read: follow
-     * the log), BOT_MESSAGE_REQUEUED (the kit dropped the message and the
-     * re-send queued it again under a new message_id, `requeuedMessageId`),
-     * BOT_STREAM_ENDED (the Bot was deleted). Kit errors surface as ApiError.
+     * Rejects with an Error carrying `code`, `idempotencyKey` and, once there is one, `receipt`:
+     * - BOT_MESSAGE_DROPPED: the Bot gave up on the message and does not deliver it. `reason` says why
+     *   (`access_revoked`, `key_conflict`, `file_unavailable`, `file_busy`, `file_too_large`). To send it again, use a new key.
+     * - BOT_MESSAGE_OUTCOME_UNKNOWN: whether the Bot got the message could not be confirmed. With a `receipt`, read the
+     *   conversation before sending it again. Without one (the answer to a message with files was lost), ask again with the
+     *   same idempotencyKey, text and files within 24 hours: that does not send it twice.
+     * - BOT_RECEIPT_UNAVAILABLE: the message is queued and the kit lists neither `bots` nor
+     *   `bot_message_idempotency`, so the turn that takes it cannot be read: follow the log.
+     * - BOT_MESSAGE_REQUEUED: the kit forgot the message and the re-send queued it again under a new
+     *   message_id, `requeuedMessageId`.
+     * - BOT_STREAM_ENDED: the Bot was deleted.
+     *
+     * With `files` also:
+     * - BOT_FILES_UNAVAILABLE: the agent does not list `bot_files`; nothing was sent.
+     * - BOT_FILE_REFUSED: the Bot refused a file, and the message was not sent. `apiCode` is the agent's code; `maxBytes`,
+     *   `switch` (the Bot Files setting that can lift it) and `fileName` are set when known.
+     * - BOT_FILE_OUTCOME_UNKNOWN: the upload of `fileName` could not be confirmed, and the message was not sent. Ask
+     *   again with the same idempotencyKey: a file that was stored is used, never stored twice.
+     *
+     * Other kit errors surface as ApiError.
      */
     ask(id: string, text: string, options?: BotAskOptions, templateVars?: TemplateVars): Promise<BotAskResult>;
     /**
@@ -201,6 +224,8 @@ declare module '../generated/agent/bots.service.js' {
 }
 
 interface RequestHttp {
+  /** The client's own settings; `timeout` 0 is no deadline. */
+  config?: { timeout?: number };
   get<T>(path: string, data?: Record<string, unknown>): Promise<T>;
 }
 
@@ -289,6 +314,47 @@ function botChatError(code: string, message: string, extra: Record<string, unkno
   return Object.assign(new Error(message), { code }, extra);
 }
 
+/** The agent's file refusals, for a file whose name is known or not. */
+const FILE_REFUSALS: Readonly<Record<string, (file: string | undefined) => string>> = {
+  file_too_large: (file) => `${file === undefined ? 'A file' : `"${file}"`} is too large for this Bot.`,
+  file_type_refused: (file) => file === undefined ? 'This Bot does not accept the type of one of the files.' : `This Bot does not accept the type of "${file}".`,
+  file_invalid: (file) => `The Bot could not read ${file === undefined ? 'one of the files' : `"${file}"`}.`,
+  file_busy: () => 'One of the files is used by too many waiting messages or tasks.',
+  bot_files_full: () => "The Bot's file storage is full.",
+  files_not_accepted: () => 'The Bot is not accepting files from you right now.',
+};
+
+/**
+ * A failed upload (`fileName` given) or file message as ask() reports it: a refusal as BOT_FILE_REFUSED, an upload that
+ * may have been stored as BOT_FILE_OUTCOME_UNKNOWN. Undefined for any other error.
+ */
+function fileError(error: unknown, extra: Record<string, unknown>, fileName?: string): Error | undefined {
+  if (!isApiError(error)) return undefined;
+  const body = (error.response !== null && typeof error.response === 'object' ? error.response : {}) as { message?: unknown; details?: unknown };
+  const named = fileName === undefined ? {} : { fileName };
+  const refusal = error.code !== undefined && Object.hasOwn(FILE_REFUSALS, error.code) ? FILE_REFUSALS[error.code] : undefined;
+  if (refusal !== undefined) {
+    const limits = describeBotFileLimits(body.details);
+    // The agent's own sentence says what to do when there is no limit or setting to name, and for the limit of one kind
+    // of file: a picture is measured after resizing, so its own size can be below that limit.
+    const server = (limits.sentences.length === 0 || limits.scope === 'kind') && typeof body.message === 'string' ? body.message.trim() : '';
+    const limit = limits.scope === 'kind' && !server.includes(formatBotFileBytes(limits.maxBytes!)) ? ` ${limits.sentences[0]}` : '';
+    const said = server === '' ? [refusal(fileName), ...limits.sentences].join(' ')
+      : `${fileName === undefined ? '' : `"${fileName}": `}${server.charAt(0).toUpperCase()}${server.slice(1)}${limit === '' || /[.!?]$/.test(server) ? '' : '.'}${limit}`;
+    return botChatError('BOT_FILE_REFUSED', said, {
+      ...extra, apiCode: error.code, status: error.status, cause: error, ...named,
+      ...(limits.maxBytes === undefined ? {} : { maxBytes: limits.maxBytes }),
+      ...(limits.setting === undefined ? {} : { switch: limits.setting }),
+    });
+  }
+  if (fileName !== undefined && (error.outcome === 'unknown' || (body.details as { reason?: unknown } | undefined)?.reason === 'outcome_unknown')) {
+    return botChatError('BOT_FILE_OUTCOME_UNKNOWN',
+      `The upload of "${fileName}" could not be confirmed, so the message was not sent. Ask again with the same idempotencyKey: a file that was stored is used, never stored twice.`,
+      { ...extra, ...named, status: error.status, cause: error });
+  }
+  return undefined;
+}
+
 function positive(value: number | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
@@ -360,6 +426,7 @@ async function* followLogs(
     if (signal?.aborted) throw abortReason(signal);
     const opened = Date.now();
     let yielded = false;
+    let ended: string | undefined;
     let retryMs: number | undefined;
     let delayMs: number;
     try {
@@ -385,11 +452,18 @@ async function* followLogs(
           const min = (frameData(frame) as { min_seq?: unknown } | undefined)?.min_seq;
           if (typeof min === 'number' && Number.isSafeInteger(min)) since = Math.max(0, min - 1);
         }
-        if (frame.event === 'end') return;
+        if (frame.event === 'end') {
+          // Only a deleted Bot ends its log. `retired` (the agent stops or restarts, the Bot goes on) and a log that
+          // could not be read are a closed connection: try again from the cursor.
+          const reason = (frameData(frame) as { reason?: unknown } | undefined)?.reason;
+          if (typeof reason !== 'string' || reason === '' || /\bdeleted\b/i.test(reason)) return;
+          ended = reason;
+          break;
+        }
       }
       if (yielded || Date.now() - opened >= LIVE_CONNECTION_MS) failures = 0;
       else if (++failures > maxRetries) {
-        throw botChatError('BOT_STREAM_CLOSED', 'the Bot log stream kept closing without a row', { since });
+        throw botChatError('BOT_STREAM_CLOSED', `the Bot log stream kept closing without a row${ended === undefined ? '' : ` (${ended})`}`, { since });
       }
       delayMs = retryMs ?? 1000;
     } catch (error) {
@@ -408,15 +482,15 @@ async function* followLogs(
   }
 }
 
-/** True when the kit lists a capability that keeps message keys, false when it does not (or cannot say). */
-async function keyedResendSupported(svc: ServiceInternals, templateVars: TemplateVars, signal: AbortSignal): Promise<boolean> {
+/** The names of the capabilities the kit supports and has available; none when it cannot say. */
+async function readCapabilities(svc: ServiceInternals, templateVars: TemplateVars, signal: AbortSignal): Promise<string[]> {
   try {
     const url = svc.buildTemplateUrl('/api/v1/agent/version', templateVars ?? {}, {});
     const res = await svc.http.get<AgentKitGetVersionResponse>(url, { signal });
-    return (res.data.capabilities ?? []).some((c) => KEYED_RESEND_CAPABILITIES.has(String(c.name)) && c.supported && c.available);
+    return (res.data.capabilities ?? []).filter((c) => c.supported && c.available).map((c) => String(c.name));
   } catch (error) {
     if (signal.aborted) throw abortReason(signal);
-    if (isApiError(error) && error.status === 404) return false;
+    if (isApiError(error) && error.status === 404) return [];
     throw error;
   }
 }
@@ -447,8 +521,8 @@ async function ask(
 ): Promise<BotAskResult> {
   refuseRetiredRealm(options, 'agent.bots.ask');
   const svc = this as unknown as ServiceInternals;
-  // agent.bots.messages (a child service the client sets on this one): the message goes through its generated send.
-  const messages = (this as unknown as { messages: BotsMessagesService }).messages;
+  // agent.bots.messages and agent.bots.files (child services the client sets on this one): their generated methods send.
+  const { messages, files: botFiles } = this as unknown as { messages: BotsMessagesService; files: BotsFilesService };
   const outer = options.signal;
   if (outer?.aborted) throw abortReason(outer);
   if (options.idempotencyKey !== undefined && (typeof options.idempotencyKey !== 'string' || options.idempotencyKey.trim() === '')) {
@@ -469,11 +543,6 @@ async function ask(
   // goes without one: a send that carries a key is retried after a lost answer, and there that
   // retry would queue the message twice.
   let keyed = false;
-  const send = async (): Promise<BotMessageReceipt> =>
-    keyed
-      ? (await messages.send(id, { text }, { ...inRealm, idempotencyKey, signal }, templateVars)).data
-      : (await withoutMessageKey(messages).send(id, { text }, { ...inRealm, signal }, templateVars)).data;
-
   let rowsIter: AsyncGenerator<BotLogRow, void, undefined> | undefined;
   // One handled promise per pending row: a race that loses to the timer must not leave a
   // rejection nobody handles.
@@ -483,13 +552,77 @@ async function ask(
     return p;
   };
   try {
-    keyed = await keyedResendSupported(svc, templateVars, signal);
-    let receipt = await send();
+    const capabilities = await readCapabilities(svc, templateVars, signal);
+    keyed = capabilities.some((name) => KEYED_RESEND_CAPABILITIES.has(name));
+    const inputs = options.files ?? [];
+    if (inputs.length > 0 && !capabilities.includes('bot_files')) {
+      throw botChatError('BOT_FILES_UNAVAILABLE', 'this agent does not support files for Bots; update hoody-agent on the computer', { idempotencyKey, keyed });
+    }
+    // Bytes take longer than an ordinary call: at least as long as the agent reads them. A client without a deadline keeps none.
+    const ownTimeout = svc.http.config?.timeout;
+    const withFiles = { ...inRealm, timeoutMs: ownTimeout === 0 ? 0 : Math.max(ownTimeout ?? 0, BOT_FILE_TIMEOUT_MS) };
+    const prepared = inputs.length === 0 ? undefined : await prepareBotMessageFiles(inputs, idempotencyKey, async (file) => {
+      try {
+        // A per-call Content-Type replaces the method's own: the declared type is a hint the agent checks against the bytes.
+        return (await botFiles.upload(id, file.bytes, {
+          ...withFiles, name: file.name, headers: { 'Content-Type': file.mediaType }, idempotencyKey: file.idempotencyKey, signal,
+        }, templateVars)).data.file;
+      } catch (error) {
+        if (signal.aborted) throw error;
+        throw fileError(error, { idempotencyKey, keyed }, file.name) ?? error;
+      }
+    });
+    const body = { text, ...prepared?.body };
+    const send = async (): Promise<BotMessageReceipt> => {
+      const request = prepared === undefined ? { ...inRealm, signal } : { ...withFiles, signal, redactBodyKeys: ['attachments'] };
+      return keyed
+        ? (await messages.send(id, body, { ...request, idempotencyKey }, templateVars)).data
+        : (await withoutMessageKey(messages).send(id, body, request, templateVars)).data;
+    };
+    /** A file message's receipt, read by its key; it must name the files that were sent. */
+    const readByKey = async (files: NonNullable<typeof prepared>): Promise<BotMessageReceipt | undefined> => {
+      const { files: received, ...status } = (await messages.getByKey(id, idempotencyKey, { ...inRealm, signal, cache: false }, templateVars)).data;
+      return matchesBotMessageFiles(received, files.identities) ? status : undefined;
+    };
+    const sendFirst = async (): Promise<BotMessageReceipt> => {
+      try {
+        return await send();
+      } catch (error) {
+        if (prepared === undefined || signal.aborted) throw error;
+        const refused = fileError(error, { idempotencyKey, keyed });
+        if (refused !== undefined) throw refused;
+        // The agent's own 503 to the only try means that the message was not queued: its error says so, and it can be sent
+        // again. After more tries it says nothing about the first one, whose answer may have been lost: read by the key.
+        if (isApiError(error) && error.attempts === 1 && error.status === 503 && error.code === 'service_unavailable') throw error;
+        const unclear = isApiError(error) && (error.outcome === 'unknown' || (error.outcome === 'answered' && (error.status === 0 || error.status >= 500)));
+        if (!keyed || !unclear) throw error;
+        const found = await readByKey(prepared).catch(() => undefined);
+        if (signal.aborted) throw abortReason(signal);
+        if (found !== undefined) return found;
+        throw botChatError('BOT_MESSAGE_OUTCOME_UNKNOWN',
+          'whether the Bot got this message could not be confirmed; ask again with the same idempotencyKey, text and files within 24 hours: that does not send it twice', { idempotencyKey, keyed, cause: error });
+      }
+    };
+    let receipt = await sendFirst();
     const messageId = receipt.message_id;
     const fail = (code: string, message: string, extra: Record<string, unknown> = {}): Error =>
       botChatError(code, message, { idempotencyKey, keyed, receipt, ...extra });
     const turnOf = (r: BotMessageReceipt): string | undefined =>
       r.state === 'posted' && typeof r.turn_id === 'string' && r.turn_id !== '' ? r.turn_id : undefined;
+    // A dropped message stays dropped under its key: without this the wait would never end.
+    const refuseDropped = (): void => {
+      if (receipt.state !== 'dropped') return;
+      const reason = receipt.reason;
+      if (reason === 'outcome_unknown') {
+        throw fail('BOT_MESSAGE_OUTCOME_UNKNOWN', 'the Bot could not confirm that it got this message; check the conversation before sending it again: it may already be there', { reason });
+      }
+      const said = describeBotDropReason(reason);
+      const why = said !== undefined ? `: ${said}` : reason === undefined ? '' : ` (${reason})`;
+      throw fail('BOT_MESSAGE_DROPPED',
+        `the Bot did not deliver this message${why}.${reason === 'access_revoked' ? '' : ' To send it again, use a new key.'}`,
+        reason === undefined ? {} : { reason });
+    };
+    refuseDropped();
     let turnId = turnOf(receipt);
     if (turnId === undefined && !keyed) {
       throw fail('BOT_RECEIPT_UNAVAILABLE', 'the message is queued and this kit cannot report the Bot turn that takes it; follow the log');
@@ -550,11 +683,16 @@ async function ask(
       }
       pollNow = false;
       if (turnId === undefined) {
-        const again = await send();
+        const again = prepared === undefined ? await send() : await readByKey(prepared);
+        if (again === undefined) {
+          throw fail('BOT_MESSAGE_OUTCOME_UNKNOWN', "the message's key now names other files; read the conversation before sending it again");
+        }
         if (again.message_id !== messageId) {
           throw fail('BOT_MESSAGE_REQUEUED', 'the kit dropped the message; the re-send queued it again', { requeuedMessageId: again.message_id });
         }
-        receipt = again;
+        // The read by key says less about the files than the first answer did: keep that.
+        receipt = prepared === undefined ? again : { ...receipt, ...again };
+        refuseDropped();
         turnId = turnOf(again);
         if (turnId !== undefined) {
           const row = early.get(turnId);

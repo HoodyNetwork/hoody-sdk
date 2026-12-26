@@ -39,6 +39,11 @@ export const RCLONE_INSTALL_HINT =
   'Install rclone from https://rclone.org/install/ ' +
   '(macOS: brew install rclone; Linux: apt/dnf install rclone; Windows: winget install Rclone.Rclone).';
 
+/** For a caller with a minimum version: a Linux distribution's own package can be older than it. */
+const RCLONE_NEWEST_HINT =
+  'Install the newest rclone from https://rclone.org/install/ (macOS: brew install rclone; Windows: winget install Rclone.Rclone; ' +
+  'Linux: the script on that page, the packages of Debian and Ubuntu can be too old).';
+
 /** `rclone v1.75.1` → [1, 75, 1]; a missing patch is 0. Null when the text has no version. */
 export function parseRcloneVersion(stdout: string): RcloneVersion | null {
   const m = stdout.match(/rclone v(\d+)\.(\d+)(?:\.(\d+))?/);
@@ -103,14 +108,14 @@ export async function requireRcloneVersion(
   try {
     ({ stdout } = await execFile(rclonePath, ['version'], { timeout: 5000 }));
   } catch {
-    throw new Error(`rclone not found at "${rclonePath}". ${RCLONE_INSTALL_HINT}`);
+    throw new Error(`rclone not found at "${rclonePath}"; v${formatVersion(min)} or newer is required. ${RCLONE_NEWEST_HINT}`);
   }
   const v = parseRcloneVersion(stdout);
   if (!v) {
     throw new Error(`could not read the version of rclone at "${rclonePath}"; rclone v${formatVersion(min)} or newer is required`);
   }
   if (!isVersionAtLeast(v, min)) {
-    throw new Error(`rclone v${formatVersion(v)} is too old; v${formatVersion(min)} or newer is required. ${RCLONE_INSTALL_HINT}`);
+    throw new Error(`rclone v${formatVersion(v)} is too old; v${formatVersion(min)} or newer is required. ${RCLONE_NEWEST_HINT}`);
   }
   return v;
 }

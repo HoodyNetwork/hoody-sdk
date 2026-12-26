@@ -95,6 +95,7 @@ export function keyedReplayOf(
   if (typeof g.Blob !== 'undefined' && wire instanceof g.Blob) return replay(wire);
   if (wire instanceof Uint8Array) return replay(new Uint8Array(wire));
   if (wire instanceof ArrayBuffer) return replay(wire.slice(0));
+  if (wire instanceof URLSearchParams) return replay(new URLSearchParams(wire));
   try {
     const text = encode(wire);
     return typeof text === 'string' ? replay(text) : undefined;
@@ -121,6 +122,7 @@ export function pinnedWireOf(wire: unknown, encode: (value: unknown) => string, 
   else if (typeof g.Blob !== 'undefined' && wire instanceof g.Blob) body = wire;
   else if (wire instanceof Uint8Array) body = new Uint8Array(wire);
   else if (wire instanceof ArrayBuffer) body = wire.slice(0);
+  else if (wire instanceof URLSearchParams) body = new URLSearchParams(wire);
   else {
     try {
       body = encode(wire);
@@ -621,6 +623,18 @@ export function isBinaryMediaType(contentType: string | null | undefined): boole
   if (isTextMediaType(contentType)) return false;
   const type = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
   return BYTE_FAMILIES.some((family) => type.startsWith(family) && type.length > family.length);
+}
+
+/**
+ * For a call that declares only JSON answers (IRequestData.answersJson): throws when the body is an
+ * HTML page, by its Content-Type, or by its first tag when it has none. Such a page comes from
+ * something between the program and Hoody (the sign-in page of a hotel network, a company proxy)
+ * and was handed out as the call's data. A SyntaxError, as JSON.parse throws: PARSE_ERROR.
+ */
+export function refuseHtmlPage(contentType: string | null | undefined, body: string): void {
+  const type = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
+  const html = type === '' ? /^\s*<(?:!doctype\s+html|html)\b/i.test(body) : type === 'text/html' && body.trim() !== '';
+  if (html) throw new SyntaxError('The answer is an HTML page instead of JSON: a proxy or the sign-in page of a network may have answered');
 }
 
 /** An integer literal JSON.parse cannot hold exactly needs at least 16 digits. */

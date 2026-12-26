@@ -231,7 +231,8 @@ function buildArgs(
       // `timeout` is -1 for the notification server's default (left to the desktop) and 0 for never
       // expires, which notify-send takes as `--expire-time 0`.
       if (data.timeout !== undefined && data.timeout >= 0) args.push('--expire-time', String(data.timeout));
-      args.push(summary);
+      // A title or text that begins with a dash is text, not an option.
+      args.push('--', summary);
       if (body) args.push(body);
       return args;
     }

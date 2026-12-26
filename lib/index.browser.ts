@@ -21,6 +21,7 @@
 
 // Export everything from the main generated index
 export * from '../generated/index.js';
+export type * from './websocket-types.js';
 export {
   HoodyClient,
 } from './hoody-client.js';
@@ -85,6 +86,8 @@ export type {
   ExecListFilesOptions,
   ExecReadJsonFileResponse,
   ExecReadFileOptions,
+  ExecScriptFileKind,
+  ExecScriptJsonKind,
   ExecScriptsRequestOptions,
   ExecScriptsTemplateVars,
   ExecWriteJsonFileOptions,
@@ -348,6 +351,7 @@ export type { NotesExportQuery, NotesExportOptions } from './notes-export.js';
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
 export type {
+  BotAskFile,
   BotAskOptions,
   BotAskResult,
   BotFollowLogsOptions,
@@ -355,6 +359,25 @@ export type {
   BotMessageReceipt,
   BotStreamFrame,
 } from './bot-chat.js';
+
+// -- Ready-made Bots (box.agent.bots.createFromTemplate / templateStatus / removeFromTemplate); load a template yourself and pass it --
+export { BotTemplateError } from './bot-templates-core.js';
+export type { BotFromTemplateOptions, BotTemplateBotFields } from './bot-templates.js';
+export type {
+  BotFromTemplateResult,
+  BotTemplate,
+  BotTemplateCallOptions,
+  BotTemplateErrorCode,
+  BotTemplateMessageState,
+  BotTemplateProgress,
+  BotTemplateQuestion,
+  BotTemplateRemoval,
+  BotTemplateRemovalOptions,
+  BotTemplateStatus,
+  BotTemplateStep,
+  BotTemplateWatch,
+} from './bot-templates-core.js';
+import './bot-templates.js';
 
 // -- Open an app (box.run.open / status / watch / findOpen / canOpen / close): the shared core is lib/run-open-core.js --
 export { runOpenCore } from './run-open.js';
@@ -383,8 +406,10 @@ export type { BotLabelOfUrlOptions } from './bot-label.js';
 export type {
   BotUrlAnswer,
   BotUrlAskOptions,
+  BotUrlChatFileMessage,
   BotUrlChatMessage,
   BotUrlChatOptions,
+  BotUrlChatPart,
   BotUrlChatResult,
   BotUrlErrorInfo,
   BotUrlEvent,

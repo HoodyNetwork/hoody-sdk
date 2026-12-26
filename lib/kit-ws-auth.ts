@@ -244,7 +244,7 @@ export async function openWebSocketWithHeaders<T>(
   const specifier = 'ws';
   let mod: { default?: WsCtor<T>; WebSocket?: WsCtor<T> };
   try {
-    mod = (await import(/* @vite-ignore */ specifier)) as { default?: WsCtor<T>; WebSocket?: WsCtor<T> };
+    mod = (await import(/* webpackIgnore: true */ /* @vite-ignore */ specifier)) as { default?: WsCtor<T>; WebSocket?: WsCtor<T> };
   } catch (err) {
     if (prohibited) throw new Error(`${label}: ${unsafeBuiltinWebSocketMessage(err)}`);
     if (!hasHeaders && typeof globalCtor === 'function') {

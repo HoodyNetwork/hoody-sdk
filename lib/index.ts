@@ -158,6 +158,7 @@ export type { HoodyFetch, IEventStream, IStreamEvent, ITypedStreamEvent, IStream
 // at runtime: `import type { DaemonProgramsAddRequest } from 'hoody-sdk'`.
 // Names this entry exports itself take precedence over the star.
 export type * from '../generated/types.js';
+export type * from './websocket-types.js';
 export type {
   IHttpClientConfig,
   IRequestData,
@@ -185,6 +186,8 @@ export type {
   ExecListFilesOptions,
   ExecReadJsonFileResponse,
   ExecReadFileOptions,
+  ExecScriptFileKind,
+  ExecScriptJsonKind,
   ExecScriptsRequestOptions,
   ExecScriptsTemplateVars,
   ExecWriteJsonFileOptions,
@@ -221,6 +224,20 @@ declare module './hoody-client.js' {
      * await sh.ready;
      * sh.write('echo hello\n');
      * sh.pipe(process.stdout);
+     * ```
+     *
+     * With `reconnect: true` the shell comes back to its session after a drop,
+     * and the terminal then sends its recent history and screen again. A
+     * program that collects the output starts over at `'redraw'`, or it has
+     * those lines twice:
+     *
+     * @example
+     * ```ts
+     * const sh = scoped.shell({ reconnect: true });
+     * let text = '';
+     * sh.setEncoding('utf8');
+     * sh.on('redraw', () => { text = ''; });
+     * sh.on('data', (chunk) => { text += chunk; });
      * ```
      */
     shell(options?: _ShellOptions): _Shell;
@@ -471,6 +488,24 @@ export type {
 // -- Pipe WebSocket relay (?ws): connect() duplex --
 export { PipeWsError, PIPE_WS_MAX_MESSAGE_BYTES } from './pipe-ws.js';
 export type { PipeDuplex, PipeConnectOptions } from './pipe-ws.js';
+// -- Pipe helpers for a web page --
+// The browser entry exports them too. They are here because TypeScript reads the types of THIS entry in a web project,
+// unless its tsconfig sets `customConditions: ["browser"]`, and because a server-side render loads this entry: without
+// them `import { PipeBrowser } from 'hoody-sdk'` was an error in both. Loading them touches no browser global; a call
+// that needs one fails when it is made. PipeStatusMessage, PipeReceiveOptions, PipeReceiveResult and PipeProgressEvent
+// name PipeStream's types here and PipeBrowser's in the browser entry.
+export { PipeBrowser } from './pipe-browser.js';
+export type {
+  PipeBrowserConfig, PipeSendData, PipeSendFileOptions, PipeSendFileResult, PipeUploadProgress,
+  PipeDownloadOptions, PipeDownload,
+} from './pipe-browser.js';
+export { PipeMedia, mediaStreamToReadableStream } from './pipe-media.js';
+export type {
+  PipeMediaConfig, MediaSession, ReceiveSession,
+  ShareScreenOptions, ShareWebcamOptions, ShareAudioOptions, ReceiveMediaOptions,
+  PipePage, PipePageOptionsMap, PipeOpenPageOptions, PipeSendPageOptions, PipeSharePageOptions,
+  PipeReceivePageOptions, PipeVideoPageOptions, PipeNoscriptPageOptions,
+} from './pipe-media.js';
 
 // -- Tunnel target parsing --
 export {
@@ -660,6 +695,7 @@ export type { NotesExportQuery, NotesExportOptions } from './notes-export.js';
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
 export type {
+  BotAskFile,
   BotAskOptions,
   BotAskResult,
   BotFollowLogsOptions,
@@ -667,6 +703,25 @@ export type {
   BotMessageReceipt,
   BotStreamFrame,
 } from './bot-chat.js';
+
+// -- Ready-made Bots (box.agent.bots.createFromTemplate / templateStatus / removeFromTemplate); the templates: hoody-sdk/bot-templates --
+export { BotTemplateError } from './bot-templates-core.js';
+export type { BotFromTemplateOptions, BotTemplateBotFields } from './bot-templates.js';
+export type {
+  BotFromTemplateResult,
+  BotTemplate,
+  BotTemplateCallOptions,
+  BotTemplateErrorCode,
+  BotTemplateMessageState,
+  BotTemplateProgress,
+  BotTemplateQuestion,
+  BotTemplateRemoval,
+  BotTemplateRemovalOptions,
+  BotTemplateStatus,
+  BotTemplateStep,
+  BotTemplateWatch,
+} from './bot-templates-core.js';
+import './bot-templates.js';
 
 // -- Open an app (box.run.open / status / watch / findOpen / canOpen / close): the shared core is lib/run-open-core.js --
 export { runOpenCore } from './run-open.js';
@@ -695,8 +750,10 @@ export type { BotLabelOfUrlOptions } from './bot-label.js';
 export type {
   BotUrlAnswer,
   BotUrlAskOptions,
+  BotUrlChatFileMessage,
   BotUrlChatMessage,
   BotUrlChatOptions,
+  BotUrlChatPart,
   BotUrlChatResult,
   BotUrlErrorInfo,
   BotUrlEvent,

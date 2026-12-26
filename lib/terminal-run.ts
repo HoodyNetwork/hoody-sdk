@@ -8,6 +8,7 @@
 
 import type { HoodyClient } from './hoody-client.js';
 import { ApiError, isApiError, refuseRetiredOptions } from '../generated/errors.js';
+import { callerAbortMessage } from './http-wire.js';
 import { terminalIdOption } from './terminal-host.js';
 
 // ---------------------------------------------------------------------------
@@ -28,7 +29,10 @@ export interface TerminalExecOptions {
   timeout?: number;
   /** Environment variables */
   env?: Record<string, string>;
-  /** AbortSignal for cancellation */
+  /**
+   * Cancels the run and stops the command. The run then rejects as every aborted call does: an
+   * ApiError with status 0 and code 'ABORTED' (its name is 'AbortError').
+   */
   signal?: AbortSignal;
   /** Polling interval in ms (default: 250, min: 100). Only a named terminal (terminalId N) is polled. */
   pollIntervalMs?: number;
@@ -38,7 +42,10 @@ export interface TerminalExecOptions {
    * N >= 1 runs it in terminal N itself (created when it does not exist yet), as a plain
    * execute: its display and environment stay, and the output is terminal text (stderr merged
    * into stdout, CRLF line endings, escape sequences removed, leading and trailing whitespace
-   * trimmed).
+   * trimmed). Such a command does not need the connection: when the line is lost, run() goes on
+   * asking and returns the result once the line is back. After ten minutes without any answer it
+   * rejects; the error's `commandId` is what `terminal.commands.get` takes. The default run is one
+   * open request, and losing it stops the command: use a terminal number for a long one.
    *
    * `terminal_id` (the API's spelling) is read the same way; both set to different terminals is
    * refused. `serviceIndex` is a retired spelling and is refused: pass the same number as
@@ -103,7 +110,25 @@ export function assertComputerScoped(client: any): void {
 }
 
 /**
- * Sleep with AbortSignal support. Rejects with AbortError if signal fires.
+ * What an aborted run throws: the ApiError every aborted call of the SDK throws (status 0, code
+ * ABORTED, the signal's reason in the message and as `cause`). Its name stays 'AbortError', which
+ * is what this helper threw before, for programs that check the name.
+ */
+function abortedRun(signal: AbortSignal, known: Pick<ApiError, 'outcome' | 'attempts'> = {}): ApiError {
+  const error = new ApiError({
+    message: callerAbortMessage(signal.reason),
+    status: 0,
+    code: 'ABORTED',
+    cause: signal.reason,
+    ...(known.outcome !== undefined ? { outcome: known.outcome } : {}),
+    ...(known.attempts !== undefined ? { attempts: known.attempts } : {}),
+  });
+  error.name = 'AbortError';
+  return error;
+}
+
+/**
+ * Sleep with AbortSignal support. Rejects with abortedRun() if signal fires.
  *
  * setTimeout captures the resolve callback at bind time.
  * Reassigning the `resolve` variable afterward does nothing — the original
@@ -113,7 +138,7 @@ export function assertComputerScoped(client: any): void {
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new DOMException('The operation was aborted.', 'AbortError'));
+      reject(abortedRun(signal));
       return;
     }
 
@@ -130,7 +155,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal) {
       onAbort = () => {
         clearTimeout(timer);
-        reject(new DOMException('The operation was aborted.', 'AbortError'));
+        reject(abortedRun(signal));
       };
       signal.addEventListener('abort', onAbort, { once: true });
     }
@@ -150,6 +175,10 @@ const TERMINAL_REFUSAL_HINTS: Readonly<Record<string, (index: number) => string>
     + `or delete it (terminal.sessions.delete('${index}')) and run again`,
   TERMINAL_ID_MISMATCH: (index) =>
     `the request named another terminal than the terminal-${index} host. Use terminalId alone to pick the terminal`,
+  // Not sent again by itself: the answer does not say whether the command had started.
+  BACKEND_GATEWAY_ERROR: () =>
+    'the terminal service did not answer. A computer that has just started needs a few seconds for its services: '
+    + 'wait with terminal.kit.getHealth(), which asks again until the service answers, then run the command',
 };
 
 function explainTerminalRefusal(err: unknown, index: number): unknown {
@@ -163,6 +192,8 @@ function explainTerminalRefusal(err: unknown, index: number): unknown {
     ...(err.url !== undefined ? { url: err.url } : {}),
     ...(err.method !== undefined ? { method: err.method } : {}),
     ...(err.request !== undefined ? { request: err.request } : {}),
+    ...(err.outcome !== undefined ? { outcome: err.outcome } : {}),
+    ...(err.attempts !== undefined ? { attempts: err.attempts } : {}),
     response: err.response,
     cause: err,
   });
@@ -173,6 +204,67 @@ function explainTerminalRefusal(err: unknown, index: number): unknown {
  * so 2400 iterations wait roughly 40 minutes in total; the time each poll
  * request takes comes on top. */
 const MAX_POLL_ITERATIONS = 2400;
+
+/**
+ * How long a run in a named terminal goes on asking while no question about its command gets an
+ * answer (the line is down, the network changed). The command runs on meanwhile.
+ */
+const MAX_SILENCE_MS = 10 * 60_000;
+/** How long one question waits for its answer. */
+const QUESTION_LIMIT_MS = 30_000;
+/** The most one question counts as silence: one that was open while the machine slept took longer by the clock. */
+const MAX_QUESTION_MS = 60_000;
+
+/** Failures without a status that are not the network's: asking again would end the same way. */
+const NOT_THE_NETWORK: ReadonlySet<string> = new Set([
+  'ABORTED', 'REQUEST_REFUSED', 'REDIRECT_REFUSED', 'PARSE_ERROR', 'RESPONSE_TOO_LARGE', 'FETCH_UNAVAILABLE',
+]);
+
+/** The network failed or a time limit passed; the code, when there is one, is the runtime's (ECONNRESET, ENOTFOUND, ...). */
+function isLostConnection(err: unknown): err is ApiError {
+  return isApiError(err) && err.status === 0 && (err.code === undefined || !NOT_THE_NETWORK.has(err.code));
+}
+
+/** The question got no answer from the terminal service: no connection, a time limit, or a gateway's 502, 503, 504. */
+function isNoAnswer(err: unknown): err is ApiError {
+  return isLostConnection(err) || (isApiError(err) && (err.status === 502 || err.status === 503 || err.status === 504));
+}
+
+/** The command's id on the error of a run that ended before its command: with it the caller can ask again. */
+function withCommandId(err: unknown, commandId: string): unknown {
+  return err instanceof Error ? Object.assign(err, { commandId }) : err;
+}
+
+function givenUp(err: ApiError, commandId: string, index: number): ApiError {
+  return reworded(err, `terminal.run(): no answer for ${MAX_SILENCE_MS / 60_000} minutes (${err.message}). The command may still be running in terminal ${index}: `
+    + `ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} })`);
+}
+
+/**
+ * The default run is one open request: the terminal service stops its command when it sees the connection close.
+ * Whether the command had ended by then is not known here.
+ */
+function lostRun(err: ApiError): ApiError {
+  return reworded(err, `terminal.run(): the connection was lost before the result arrived (${err.message}). The command may have run to its end; `
+    + 'if it was still running, it is stopped once the terminal service sees the closed connection. Check before you run it again. '
+    + 'For a long one pass terminalId, for example { terminalId: 7 }: it runs on, and its result comes once the connection is back');
+}
+
+/** The same failure under a message that says what it means for this run. */
+function reworded(err: ApiError, message: string): ApiError {
+  return new ApiError({
+    message,
+    status: err.status,
+    ...(err.code !== undefined ? { code: err.code } : {}),
+    ...(err.url !== undefined ? { url: err.url } : {}),
+    ...(err.method !== undefined ? { method: err.method } : {}),
+    ...(err.request !== undefined ? { request: err.request } : {}),
+    response: err.response,
+    cause: err,
+    ...(err.outcome !== undefined ? { outcome: err.outcome } : {}),
+    ...(err.attempts !== undefined ? { attempts: err.attempts } : {}),
+  });
+}
 
 /** POSIX single-quote an argument for `sh -c` (every character literal but `'`); a plain word stays as it is. */
 export function shellQuote(arg: string): string {
@@ -223,7 +315,9 @@ async function runRaw(
       templateVars,
     );
   } catch (err) {
-    if (o.signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+    if (o.signal?.aborted) throw abortedRun(o.signal, isApiError(err) ? err : {});
+    // Never sent (no connection at all): nothing ran, and the error says so itself.
+    if (isLostConnection(err) && err.outcome !== 'not_sent') throw lostRun(err);
     throw explainTerminalRefusal(err, 0);
   }
   const data = (response as any)?.data ?? response;
@@ -290,7 +384,7 @@ async function execImpl(
 
   // Check if already aborted
   if (signal?.aborted) {
-    throw new DOMException('The operation was aborted.', 'AbortError');
+    throw abortedRun(signal, { outcome: 'not_sent', attempts: 0 });
   }
 
   // Access the terminal execution service.
@@ -367,7 +461,7 @@ async function execImpl(
           () => {},
         );
       }
-      rejectOnAbort?.(new DOMException('The operation was aborted.', 'AbortError'));
+      rejectOnAbort?.(abortedRun(signal));
     };
     signal.addEventListener('abort', onAbort, { once: true });
     abortCleanup = () => signal.removeEventListener('abort', onAbort);
@@ -414,7 +508,7 @@ async function execImpl(
     // An abort that landed between the start response and here.
     if (signal?.aborted) {
       sendRemoteAbort(commandId);
-      throw new DOMException('The operation was aborted.', 'AbortError');
+      throw abortedRun(signal);
     }
 
     // 2. Adaptive polling loop
@@ -424,6 +518,8 @@ async function execImpl(
     const GRACE_PERIOD_MS = 2000; // tolerate 404 for first 2 seconds of polling
     let currentInterval = pollInterval;
     let iterations = 0;
+    /** How long no question got an answer, in a row. */
+    let silentMs = 0;
 
     while (true) {
       iterations++;
@@ -431,10 +527,10 @@ async function execImpl(
       // Safety valve: prevent infinite polling on unknown statuses
       // (roughly 40 minutes of waits plus request time, see MAX_POLL_ITERATIONS).
       if (iterations > MAX_POLL_ITERATIONS) {
-        throw new Error(
+        throw withCommandId(new Error(
           `terminal.run() exceeded maximum poll iterations (${MAX_POLL_ITERATIONS}). ` +
           `Command "${commandId}" may still be running on the server.`,
-        );
+        ), commandId);
       }
 
       await sleep(currentInterval, signal);
@@ -450,15 +546,18 @@ async function execImpl(
       }
 
       let pollResponse: any;
+      const askedAt = Date.now();
       try {
         // Typed on purpose: `get` gained a query option, which moved `templateVars` one argument right.
         const typedTerminal: HoodyClient['terminal'] = terminalApi;
         pollResponse = await typedTerminal.commands.get(
           commandId,
-          signal ? { signal } : {},
+          // A limit of its own: a client with a long one, or none, would wait that long for one lost answer.
+          { ...(signal ? { signal } : {}), timeoutMs: QUESTION_LIMIT_MS },
           templateVars,
         );
       } catch (err: any) {
+        if (signal?.aborted) throw abortedRun(signal);
         // Status code checks only: a message substring could match by
         // accident.
         const is404 =
@@ -468,8 +567,15 @@ async function execImpl(
         if (is404 && pollElapsed < GRACE_PERIOD_MS) {
           continue;
         }
-        throw err;
+        if (isNoAnswer(err)) {
+          // The question says nothing about the command, which runs on: ask again.
+          silentMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+          if (silentMs < MAX_SILENCE_MS) continue;
+          throw withCommandId(givenUp(err, commandId, serviceIndex), commandId);
+        }
+        throw withCommandId(err, commandId);
       }
+      silentMs = 0;
 
       const data = pollResponse?.data ?? pollResponse;
 

@@ -64,7 +64,7 @@ export interface EventsClientOptions {
     welcomeTimeoutMs?: number;
     /** Reconnect backoff (default 1 s doubling to 30 s). */
     backoff?: { initialMs?: number; maxMs?: number };
-    /** Where a throwing handler's error goes; nothing is logged by default. */
+    /** Where the error of a handler goes that throws, or whose promise rejects; nothing is logged by default. */
     onListenerError?: (error: unknown, event: HoodyEvent) => void;
     debug?: boolean;
 }

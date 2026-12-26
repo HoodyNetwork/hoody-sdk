@@ -198,6 +198,19 @@ export function scrubDiagnosticText(text: string): string {
 }
 
 /**
+ * The words of a network failure for a person at a terminal. The runtime the CLI is built with writes its own for
+ * programmers ("pass `verbose: true` in the second argument to fetch()", "Is the computer able to access the url?"):
+ * they name a function the reader never called and a computer that is not the one meant. A system code in front
+ * (`ECONNRESET: `) stays, because messages are searched for it.
+ */
+export function plainNetworkWords(text: string): string {
+  if (typeof text !== 'string') return text;
+  return text
+    .replace(/The socket connection was closed unexpectedly\.(?: For more information, pass `verbose: true` in the second argument to fetch\(\)\.?)?/g, 'the connection was closed before the answer was complete')
+    .replace(/Unable to connect\. Is the computer able to access the url\?/g, 'could not connect');
+}
+
+/**
  * True for a header name in the secret set above. Exported so the browser
  * HttpClient's credential-scope check uses the same set the redactor does.
  */

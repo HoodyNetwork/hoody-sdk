@@ -2743,6 +2743,28 @@
           "operation_id": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$"
+          },
+          "failure_reason": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "CREATE_NOT_STARTED",
+                  "CREATE_FAILED",
+                  "COPY_FAILED",
+                  "SERVER_NETWORK_LIMITS_PENDING"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
           }
         },
         "required": [
@@ -3831,7 +3853,9 @@
                   "nonzero_exit",
                   "failed",
                   "terminated",
-                  "timeout"
+                  "timeout",
+                  "left_stopped",
+                  "network_limits_pending"
                 ]
               },
               "supersedes": {
@@ -3931,7 +3955,9 @@
                   "nonzero_exit",
                   "failed",
                   "terminated",
-                  "timeout"
+                  "timeout",
+                  "left_stopped",
+                  "network_limits_pending"
                 ]
               },
               "supersedes": {

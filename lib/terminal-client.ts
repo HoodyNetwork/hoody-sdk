@@ -122,7 +122,7 @@ export interface TerminalClientOptions extends DuplexOptions {
      * A network path that dies without a FIN or RST (laptop sleep, Wi-Fi or
      * mobile handover, NAT expiry) leaves the socket open with nothing on it.
      * The client sends a WebSocket ping every `livenessTimeout / 2`, the
-     * first one that long after the socket opens, and counts everything
+     * first one that long after the socket opens (on Bun at once), and counts everything
      * inbound as life: frames, pongs, the kit's own pings. When nothing at
      * all has arrived for `livenessTimeout`, counted from the open, the
      * socket is torn down and 'disconnect' fires with code 1006 and reason
@@ -131,8 +131,9 @@ export interface TerminalClientOptions extends DuplexOptions {
      *
      * The check needs a transport that exposes pings and pongs, which is the
      * `ws` package (the one in use whenever the connection carries headers, as
-     * with every `kitAuth` header form). A browser WebSocket and Node's
-     * built-in one expose neither, and there the check is inactive.
+     * with every `kitAuth` header form), or Bun's own WebSocket. A browser
+     * WebSocket and Node's built-in one expose neither, and there the check
+     * is inactive.
      */
     livenessTimeout?: number;
     /**
@@ -257,13 +258,23 @@ interface LivenessSocket {
     terminate(): void;
     on(event: 'ping' | 'pong' | 'message', listener: () => void): unknown;
     off(event: 'ping' | 'pong' | 'message', listener: () => void): unknown;
+    /** Set for a socket whose pongs come as events: until one came, its silence says nothing. */
+    answersUnproven?: boolean;
 }
 
 function asLivenessSocket(socket: unknown): LivenessSocket | null {
-    const s = socket as Partial<LivenessSocket> | null | undefined;
-    return s && typeof s.ping === 'function' && typeof s.terminate === 'function'
-        && typeof s.on === 'function' && typeof s.off === 'function'
-        ? (s as LivenessSocket) : null;
+    const s = socket as (Partial<LivenessSocket> & Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>>) | null | undefined;
+    if (!s || typeof s.ping !== 'function' || typeof s.terminate !== 'function') return null;
+    if (typeof s.on === 'function' && typeof s.off === 'function') return s as LivenessSocket;
+    // Bun's own WebSocket: ping() and terminate() as in `ws`, pings and pongs as events.
+    if (typeof s.addEventListener !== 'function' || typeof s.removeEventListener !== 'function') return null;
+    return {
+        ping: () => s.ping!(),
+        terminate: () => s.terminate!(),
+        on: (event, listener) => s.addEventListener!(event, listener),
+        off: (event, listener) => s.removeEventListener!(event, listener),
+        answersUnproven: true,
+    };
 }
 
 /** The refusal for the removed terminal agent mode (`agent`, `onboarding`), in options or on the base URL. */
@@ -335,6 +346,18 @@ function bytesPerReadableUnit(encoding: string | null): number {
     }
 }
 
+/**
+ * How every redraw of the terminal kit begins: parser and mode reset, normal
+ * screen, history and screen cleared, cursor home. The kit sends a redraw to a
+ * client that joins a running session, again when output arrived while it was
+ * being sent, and to a client that fell far behind. Each begins its own frame.
+ */
+const REDRAW_START = Buffer.from('\x18\x1b[!p\x1b[0m\x1b[?6l\x1b[?7l\x1b[?1049l\x1b[3J\x1b[2J\x1b[H', 'latin1');
+
+function startsWithRedraw(chunk: Buffer): boolean {
+    return chunk.length >= REDRAW_START.length && REDRAW_START.equals(chunk.subarray(0, REDRAW_START.length));
+}
+
 /** Default `maxBufferedOutputBytes`: the same 8 MiB as the events stream. */
 const DEFAULT_MAX_BUFFERED_OUTPUT_BYTES = 8 * 1024 * 1024;
 
@@ -373,6 +396,8 @@ export class TerminalClient extends Duplex {
     private _readPending: boolean = false;
     /** The chunk now being delivered to 'output' listeners (a read() then takes all queued output). */
     private _deliveringOutput: boolean = false;
+    /** Output arrived on some connection of this client (see 'redraw'). */
+    private _everHadOutput: boolean = false;
     /** Stops the liveness check of the current socket; null when none runs. */
     private _stopLiveness: (() => void) | null = null;
     /** Set when the liveness check tore the socket down, until its close is reported. */
@@ -1335,6 +1360,10 @@ export class TerminalClient extends Duplex {
         // rejection drives.
         let opened = false;
         let openedAt = 0;
+        // Whether this socket delivered output yet. The first output of a
+        // reconnect never continues the earlier output: the kit sends the
+        // session's history and screen again.
+        let hadOutput = false;
 
         subs.push(client.onConnect(() => {
             if (isStale()) return;
@@ -1437,6 +1466,15 @@ export class TerminalClient extends Duplex {
             // sharing memory via Buffer.from(buf.buffer, ...) is safe and
             // zero-copy.
             const out = Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength);
+            if (out.length > 0) {
+                const startsOver = (!hadOutput && this._everHadOutput) || startsWithRedraw(out);
+                hadOutput = true;
+                this._everHadOutput = true;
+                if (startsOver) {
+                    const unread = this._outputQueueBytes + this.readableLength * bytesPerReadableUnit(this.readableEncoding);
+                    this.emit('redraw', unread);
+                }
+            }
             this.queueOutput(out);
         }));
 
@@ -1531,8 +1569,10 @@ export class TerminalClient extends Duplex {
         let stopped = false;
         let timer: ReturnType<typeof setTimeout> | null = null;
 
+        let silenceCounts = socket.answersUnproven !== true;
         const inbound = (): void => { lastInboundAt = Date.now(); this._lastActivityAt = lastInboundAt; };
-        const silent = (): boolean => Date.now() - lastInboundAt >= timeout;
+        const answered = (): void => { silenceCounts = true; inbound(); };
+        const silent = (): boolean => silenceCounts && Date.now() - lastInboundAt >= timeout;
         const schedule = (fn: () => void, ms: number): void => {
             timer = setTimeout(fn, ms);
             (timer as { unref?: () => void }).unref?.();
@@ -1542,8 +1582,8 @@ export class TerminalClient extends Duplex {
             stopped = true;
             if (timer) clearTimeout(timer);
             try {
-                socket.off('ping', inbound);
-                socket.off('pong', inbound);
+                socket.off('ping', answered);
+                socket.off('pong', answered);
                 socket.off('message', inbound);
             } catch { /* ignore */ }
             if (this._stopLiveness === stop) this._stopLiveness = null;
@@ -1566,13 +1606,15 @@ export class TerminalClient extends Duplex {
             schedule(check, interval);
         };
 
-        socket.on('ping', inbound);
-        socket.on('pong', inbound);
+        socket.on('ping', answered);
+        socket.on('pong', answered);
         socket.on('message', inbound);
         this._stopLiveness = stop;
         // First probe at open + interval; nothing inbound by open + timeout
-        // (the open itself does not count again) is the verdict.
-        schedule(check, interval);
+        // (the open itself does not count again) is the verdict. Where silence
+        // counts only after an answer, ask at once: a link that died before the
+        // first answer would never be noticed.
+        schedule(check, silenceCounts ? interval : 0);
     }
 
     private stopLiveness(): void {
@@ -1731,6 +1773,15 @@ retireAccessors(TerminalClient.prototype, 'TerminalClient', {
  *   in the stream's buffer is extra and kept, so a reader can get that
  *   prefix, then the gap, then the newest output, possibly resuming inside
  *   an escape sequence. The 'output' event had every byte
+ * - 'redraw' (unreadBytes: number): the output from here on does not continue
+ *   the earlier output, it starts over: the terminal sends the session's
+ *   recent history (up to 500 lines) and its screen again, then goes on live.
+ *   Comes before the 'output' event of its first bytes: after a reconnect, on
+ *   joining a session that already runs, and each time the kit repeats it
+ *   because the program wrote meanwhile. A program that collects the text
+ *   drops what it has; a terminal needs nothing, the bytes clear the screen
+ *   themselves. `unreadBytes` of earlier output are still to be read first
+ *   (0 when the stream is read as it comes)
  * - 'title' (string): window title changed
  * - 'preferences' (TerminalPreferences): server-pushed preferences
  * - 'terminal-id' (string): terminal session ID assigned

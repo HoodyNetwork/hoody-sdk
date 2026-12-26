@@ -9,7 +9,7 @@
  * (see build.config.ts), so this single file works for both environments.
  *
  * Usage:
- *   const ws = await client.notifications.connectNotificationStream({
+ *   const ws = await client.notifications.connect({
  *     displays: 'all'
  *   });
  *   const display = new NotificationDisplayClient(ws, {
@@ -92,7 +92,7 @@ export class NotificationDisplayClient {
   private ws: INotificationsConnectWebSocket;
 
   /**
-   * `ws` is an open notification stream (`connectNotificationStream()`). `config` sets the presenter (or the
+   * `ws` is an open notification stream (`notifications.connect()`). `config` sets the presenter (or the
    * built-in one's settings), a `filter`, the spacing between notifications and the queue size; a `maxQueueLength`
    * below 1 is read as 1.
    */

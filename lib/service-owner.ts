@@ -22,6 +22,7 @@ export const OWNED_SERVICE_PATHS: ReadonlyArray<readonly string[]> = [
   ['browser', 'page'],
   ['curl', 'channel'],
   ['agent'],
+  ['agent', 'bots'],
   ['files'],
   ['files', 'images'],
   ['notes', 'files'],

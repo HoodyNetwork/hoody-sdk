@@ -17,14 +17,16 @@
  * client's kitAuth or injected fetch; its progress then comes from the
  * server's ?progress events (bytes forwarded to the receivers).
  *
- * Browser-only (XMLHttpRequest, document) and free of Node imports. Not
- * exported from the Node.js entry point (lib/index.ts).
+ * For a web page (XMLHttpRequest, document) and free of Node imports. Both
+ * entries export it (see lib/index.ts), so loading it touches no browser
+ * global, and what it exports names browser types through dom-types.ts.
  */
 
 import { globalFetchPipeTransport, pipeTransportFromClient, type PipeTransport } from './pipe-transport.js';
 import { parseSseStream, type SseEvent } from './sse-stream.js';
 import { clientKitAuth } from './kit-ws-auth.js';
 import type { ProxyAuth, ProxyAuthPolicy } from './proxy-auth.js';
+import type { DomIFrameElement, DomWindow } from './dom-types.js';
 import { openPipeDuplex, toWebSocketUrl, type PipeConnectOptions, type PipeDuplex } from './pipe-ws.js';
 import { PipeTransferError, StatusLines, checkTransferId, errorText, pipeContentDisposition, safeCall, type PipeStatusMessage } from './pipe-status.js';
 import type { PipeStatus } from './pipe-stream.js';
@@ -129,7 +131,7 @@ export interface PipeDownload {
   /** The `?download` URL the browser receives from. */
   readonly url: string;
   /** The hidden iframe that started it. */
-  readonly frame: HTMLIFrameElement;
+  readonly frame: DomIFrameElement;
   /**
    * Remove the iframe. Before the sender arrives this cancels the receive;
    * once the download manager has the file it keeps downloading.
@@ -263,7 +265,7 @@ export class PipeBrowser {
     name?: string,
     options?: PipePageOptionsMap[P],
     open?: PipeOpenPageOptions,
-  ): Window | null {
+  ): DomWindow | null {
     return openPipePage(this.getPageUrl(page, name, options), open);
   }
 
@@ -414,9 +416,12 @@ export class PipeBrowser {
   /**
    * Receive from pipe `path` as a stream. Resolves when the sender arrives
    * (the response headers wait for it). Throws PipeTransferError on a refused
-   * receive (with the client transport, its ApiError).
+   * receive (with the client transport, its ApiError). `wait` and `sha256` are
+   * options of PipeStream only: given here, they are refused (TypeError) and
+   * nothing is sent.
    */
   async receive(path: string, opts: PipeReceiveOptions = {}): Promise<PipeReceiveResult> {
+    refuseStreamOnlyOptions(opts);
     const n = checkedN(opts.n);
     if (opts.live === true && n > 1) throw new RangeError('pipe receive: live cannot be combined with n above 1');
     const url = this.getUrl(path) + (opts.live === true ? '?live' : n > 1 ? `?n=${n}` : '');
@@ -578,6 +583,16 @@ async function responseError(what: string, res: Response): Promise<PipeTransferE
   lines.feed(text, true);
   const error = lines.messages.find((m) => m.level === 'error');
   return new PipeTransferError(error ? error.message : `${what} failed: HTTP ${res.status}`, res.status, lines.messages);
+}
+
+/**
+ * PipeStream's receive has these too, and its options type is the one the main
+ * entry exports: a caller who passes them must not believe they took effect.
+ */
+function refuseStreamOnlyOptions(opts: PipeReceiveOptions): void {
+  const given = opts as { wait?: unknown; sha256?: unknown };
+  if (given.wait !== undefined) throw new TypeError('pipe receive: PipeBrowser has no wait option; to stop waiting for the sender, abort the signal');
+  if (given.sha256 !== undefined && given.sha256 !== false) throw new TypeError('pipe receive: PipeBrowser does not check sha256; PipeStream does, in Node.js');
 }
 
 function checkedN(n: number | undefined): number {

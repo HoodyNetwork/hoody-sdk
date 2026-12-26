@@ -18,13 +18,18 @@
  * progress, no-JavaScript send) with every page setting pre-filled.
  *
  * Browser-only: uses MediaRecorder, getDisplayMedia, getUserMedia.
- * Not exported from the Node.js entry point (lib/index.ts).
+ * Both entries export it (see lib/index.ts), so loading it touches no browser
+ * global, and what it exports names browser types through dom-types.ts.
  */
 
 import { globalFetchPipeTransport, pipeTransportFromClient, type PipeTransport } from './pipe-transport.js';
 import { PipeTransferError, StatusLines, errorText, reservedPipePath } from './pipe-status.js';
 import { parseSseStream } from './sse-stream.js';
 import { retireAccessors } from './retired-accessor.js';
+import type {
+  DomDisplayMediaStreamOptions, DomMediaRecorder, DomMediaStream, DomMediaTrackConstraints, DomMediaTrackSettings,
+  DomVideoElement, DomWindow,
+} from './dom-types.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -77,7 +82,7 @@ export interface ShareScreenOptions {
 
   // ── Advanced ──
   /** Full DisplayMediaStreamOptions passthrough. Overrides all above when provided. */
-  displayMediaOptions?: DisplayMediaStreamOptions;
+  displayMediaOptions?: DomDisplayMediaStreamOptions;
   /** MediaRecorder timeslice in ms */
   timeslice?: number;
   /** MediaRecorder MIME type. Auto-detected if omitted. */
@@ -102,9 +107,9 @@ export interface ShareWebcamOptions {
   /** Custom pipe path. Auto-generated if omitted. */
   path?: string;
   /** Video constraints (default: true) */
-  video?: boolean | MediaTrackConstraints;
+  video?: boolean | DomMediaTrackConstraints;
   /** Audio constraints (default: true) */
-  audio?: boolean | MediaTrackConstraints;
+  audio?: boolean | DomMediaTrackConstraints;
   /** MediaRecorder timeslice in ms */
   timeslice?: number;
   /** MediaRecorder MIME type. Auto-detected if omitted. */
@@ -132,7 +137,7 @@ export interface ShareAudioOptions {
    * Microphone: `true` (default), constraints, or `false` to send only the
    * tab or system audio.
    */
-  microphone?: boolean | MediaTrackConstraints;
+  microphone?: boolean | DomMediaTrackConstraints;
   /**
    * Also capture tab or system audio through the browser's screen picker
    * (getDisplayMedia). Chromium offers it for a tab, and for the whole screen
@@ -177,9 +182,9 @@ export interface MediaSession {
   /** The pipe path used */
   readonly path: string;
   /** The underlying MediaStream */
-  readonly mediaStream: MediaStream;
+  readonly mediaStream: DomMediaStream;
   /** The MediaRecorder instance */
-  readonly recorder: MediaRecorder;
+  readonly recorder: DomMediaRecorder;
   /** Actual MIME type used by the recorder */
   readonly mimeType: string;
   /** Whether the session is still active (not stopped) */
@@ -207,9 +212,9 @@ export interface MediaSession {
   /** Mute/unmute the video track (audio keeps streaming). */
   muteVideo(muted: boolean): void;
   /** Get live track settings (resolution, frameRate, deviceId, displaySurface, cursor, etc.) */
-  getVideoSettings(): MediaTrackSettings | null;
+  getVideoSettings(): DomMediaTrackSettings | null;
   /** Get audio track settings */
-  getAudioSettings(): MediaTrackSettings | null;
+  getAudioSettings(): DomMediaTrackSettings | null;
   /** Register a callback for when the session ends (browser revoke, a failed or finished transfer, or manual stop). */
   onEnded(callback: () => void): void;
 }
@@ -312,12 +317,39 @@ export interface PipeOpenPageOptions {
 }
 
 // ---------------------------------------------------------------------------
+// Utility: can this browser upload a running stream?
+// ---------------------------------------------------------------------------
+
+/**
+ * A browser that knows streams as a request body reads `duplex` and leaves the content type open. One that does
+ * not takes the stream for its text and labels it text/plain (Firefox), or throws. Safari builds the request and
+ * only its fetch refuses it: there the unread `duplex` tells. Bun does not read `duplex` either and uploads
+ * streams, so that counts in a browser only (a page, or a worker of one). Nothing is sent.
+ */
+function canUploadStream(): boolean {
+  if (typeof Request === 'undefined' || typeof ReadableStream === 'undefined') return false;
+  let knowsDuplex = false;
+  try {
+    const request = new Request('https://upload.invalid/', {
+      method: 'POST',
+      body: new ReadableStream(),
+      get duplex() { knowsDuplex = true; return 'half'; },
+    } as RequestInit);
+    const scope = globalThis as { document?: unknown; importScripts?: unknown };
+    const inBrowser = scope.document !== undefined || typeof scope.importScripts === 'function';
+    return (knowsDuplex || !inBrowser) && !request.headers.has('content-type');
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Utility: MediaStream → ReadableStream
 // ---------------------------------------------------------------------------
 
 export interface MediaStreamConversion {
   stream: ReadableStream<Uint8Array>;
-  recorder: MediaRecorder;
+  recorder: DomMediaRecorder;
   mimeType: string;
   /**
    * Pause (true) or resume (false) the recording for the caller. Use this
@@ -349,7 +381,7 @@ const CAPTURE_MAX_BYTES = 16 * 1024 * 1024;
  * the recording.
  */
 export function mediaStreamToReadableStream(
-  mediaStream: MediaStream,
+  mediaStream: DomMediaStream,
   timeslice = 100,
   mimeType?: string,
   keyFrameIntervalMs?: number,
@@ -480,6 +512,8 @@ export class PipeMedia {
   private readonly transport: PipeTransport;
   /** A given transport may not honour `cache`, so its receive URLs get a unique `_=`. */
   private readonly bustCache: boolean;
+  /** Requests go through the page's own fetch, so an upload can only do what the browser can. */
+  private browserUploads: boolean;
 
   /**
    * Build a PipeMedia on an explicit pipe base URL. Without `config.transport` requests go through the global
@@ -491,6 +525,7 @@ export class PipeMedia {
     this.defaultTimeslice = config.defaultTimeslice ?? 100;
     this.transport = config.transport ?? globalFetchPipeTransport();
     this.bustCache = config.transport !== undefined;
+    this.browserUploads = config.transport === undefined;
   }
 
   /**
@@ -502,7 +537,9 @@ export class PipeMedia {
   static fromClient(client: any, computer: any, serviceIndex = 1): PipeMedia {
     const pipeBaseUrl = client.getKitUrl('pipe', computer, serviceIndex);
     const transport = pipeTransportFromClient(client);
-    return new PipeMedia({ pipeBaseUrl, ...(transport ? { transport } : {}) });
+    const media = new PipeMedia({ pipeBaseUrl, ...(transport ? { transport } : {}) });
+    media.browserUploads = true;
+    return media;
   }
 
   // -------------------------------------------------------------------------
@@ -533,7 +570,7 @@ export class PipeMedia {
    * An audio-only stream gets an audio type (audio/webm;codecs=opus first),
    * for the same reason: a video type declares a track the data lacks.
    */
-  static pickMimeType(mediaStream?: MediaStream): string {
+  static pickMimeType(mediaStream?: DomMediaStream): string {
     if (typeof MediaRecorder === 'undefined') return 'video/webm';
 
     const hasAudio = mediaStream ? mediaStream.getAudioTracks().length > 0 : true;
@@ -566,20 +603,16 @@ export class PipeMedia {
   }
 
   /**
-   * Check if the current browser supports pipe media streaming.
-   * Requires: MediaRecorder, ReadableStream, fetch with streaming body (duplex: 'half'),
-   * a secure context, and navigator.mediaDevices.
+   * Check if the current browser can share: MediaRecorder, navigator.mediaDevices (a secure context) and
+   * uploading a running stream, which Firefox cannot. Watching a stream does not need the upload.
    */
   static isSupported(): boolean {
     return (
       typeof MediaRecorder !== 'undefined' &&
-      typeof ReadableStream !== 'undefined' &&
       typeof fetch !== 'undefined' &&
       typeof navigator !== 'undefined' &&
       !!navigator.mediaDevices &&
-      // Request.prototype having duplex support indicates fetch streaming body works
-      typeof Request !== 'undefined' &&
-      'body' in Request.prototype
+      canUploadStream()
     );
   }
 
@@ -654,7 +687,7 @@ export class PipeMedia {
     name?: string,
     options?: PipePageOptionsMap[P],
     open?: PipeOpenPageOptions,
-  ): Window | null {
+  ): DomWindow | null {
     return openPipePage(this.getPageUrl(page, name, options), open);
   }
 
@@ -668,10 +701,12 @@ export class PipeMedia {
    * and releases the capture. The link opens the pipe's video player unless `viewer` is false.
    *
    * Rejects when the user dismisses the picker or the browser refuses the capture. A bad `path`, `live` with `n`
-   * above 1, or `live` with a non-WebM `mimeType` throws before the picker is shown. Call it from a user gesture.
+   * above 1, `live` with a non-WebM `mimeType`, or a browser that cannot upload a running stream (Firefox; see
+   * `PipeMedia.isSupported()`) throws before the picker is shown. Call it from a user gesture.
    */
   async shareScreen(opts?: ShareScreenOptions): Promise<MediaSession> {
     this.checkSharePath(opts?.path, opts);
+    this.checkUpload('shareScreen');
     const displayOpts: DisplayMediaStreamOptions = opts?.displayMediaOptions
       ?? buildDisplayMediaOptions(opts);
     const mediaStream = await navigator.mediaDevices.getDisplayMedia(displayOpts);
@@ -692,6 +727,7 @@ export class PipeMedia {
    */
   async shareWebcam(opts?: ShareWebcamOptions): Promise<MediaSession> {
     this.checkSharePath(opts?.path, opts);
+    this.checkUpload('shareWebcam');
     const mediaStream = await navigator.mediaDevices.getUserMedia({
       video: opts?.video ?? true,
       audio: opts?.audio ?? true,
@@ -717,6 +753,7 @@ export class PipeMedia {
       throw new Error('shareAudio needs the microphone, systemAudio, or both');
     }
     this.checkSharePath(opts?.path, opts);
+    this.checkUpload('shareAudio');
     const captured: MediaStream[] = [];
     const release = () => {
       for (const s of captured) for (const t of s.getTracks()) t.stop();
@@ -797,7 +834,8 @@ export class PipeMedia {
    * with `n` above 1: RangeError).
    *
    * The response arrives as soon as the upload is accepted, so a later failure shows only in its body of status
-   * lines, not in the HTTP status. A streamed request body needs a transport that supports one.
+   * lines, not in the HTTP status. Rejects before the request in a browser that cannot upload a running stream
+   * (Firefox), unless you gave the constructor a transport of your own.
    */
   async sendStream(
     path: string,
@@ -808,6 +846,7 @@ export class PipeMedia {
     let url = this.getUrl(path);
     if (opts?.live === true) url += liveQuery('sendStream', opts.n);
     else if (opts?.n && opts.n > 1) url += `?n=${opts.n}`;
+    this.checkUpload('sendStream');
     const headers: Record<string, string> = {
       'Content-Type': contentType ?? 'application/octet-stream',
     };
@@ -855,10 +894,13 @@ export class PipeMedia {
    * Play the media stream of pipe `path` in `videoElement`. `mode: 'mse'` (the default) feeds the stream through
    * Media Source Extensions; `'direct'` sets the pipe URL as the element's source. Returns a session whose `done`
    * settles when the stream ends and whose `stop()` ends playback and releases what it holds.
+   *
+   * Firefox plays a live camera or screen only without sound: with sound and picture its playback stops after a
+   * moment, without an error. Use Chrome, Edge or another Chromium browser for both.
    */
   async receiveMedia(
     path: string,
-    videoElement: HTMLVideoElement,
+    videoElement: DomVideoElement,
     opts?: ReceiveMediaOptions,
   ): Promise<ReceiveSession> {
     const mode = opts?.mode ?? 'mse';
@@ -892,6 +934,13 @@ export class PipeMedia {
       if (live.mimeType !== undefined && !isWebmMime(live.mimeType)) {
         throw new RangeError(`share: live needs a WebM recording (got ${live.mimeType})`);
       }
+    }
+  }
+
+  /** Throw where a recording cannot be uploaded while it runs: Firefox would send the stream's name instead, without an error. */
+  private checkUpload(op: string): void {
+    if (this.browserUploads && !canUploadStream()) {
+      throw new Error(`${op}: this browser cannot upload a running stream (Firefox, for example). Open the page in Chrome or Edge.`);
     }
   }
 
@@ -1762,41 +1811,32 @@ function probeMimeType(initChunk: Uint8Array, variants: string[]): Promise<strin
       const video = document.createElement('video');
       video.src = url;
 
-      const cleanup = () => {
+      // Each variant is answered once. The timer is for a sourceopen or updateend
+      // that never comes; it ends with the answer, or it would probe on after it.
+      let answered = false;
+      const answer = (works: boolean): void => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(timer);
+        try { ms.endOfStream(); } catch { /* not open, or still updating */ }
         URL.revokeObjectURL(url);
         video.removeAttribute('src');
         video.load();
+        if (works) resolve(mime);
+        else tryNext();
       };
+      const timer = setTimeout(() => answer(false), 2000);
 
       ms.addEventListener('sourceopen', () => {
-        let sb: SourceBuffer;
-        try { sb = ms.addSourceBuffer(mime); }
-        catch { cleanup(); tryNext(); return; }
-
-        let resolved = false;
-        sb.addEventListener('updateend', () => {
-          if (resolved) return;
-          resolved = true;
-          // appendBuffer succeeded — this MIME works
-          try { ms.endOfStream(); } catch { /* ignore */ }
-          cleanup();
-          resolve(mime);
-        });
-        sb.addEventListener('error', () => {
-          if (resolved) return;
-          resolved = true;
+        if (answered) return;
+        try {
+          const sb = ms.addSourceBuffer(mime);
+          sb.addEventListener('updateend', () => answer(true));
           // appendBuffer failed (e.g. "misses expected opus track")
-          try { ms.endOfStream(); } catch { /* ignore */ }
-          cleanup();
-          tryNext();
-        });
-
-        try { sb.appendBuffer(initChunk as BufferSource); }
-        catch { cleanup(); tryNext(); }
+          sb.addEventListener('error', () => answer(false));
+          sb.appendBuffer(initChunk as BufferSource);
+        } catch { answer(false); }
       }, { once: true });
-
-      // Timeout: if sourceopen never fires
-      setTimeout(() => { cleanup(); tryNext(); }, 2000);
     };
 
     tryNext();
@@ -2104,7 +2144,7 @@ export function buildPipePageUrl<P extends PipePage>(
 }
 
 /** `window.open(url)` for a page URL; see PipeMedia.openPage. */
-export function openPipePage(url: string, open?: PipeOpenPageOptions): Window | null {
+export function openPipePage(url: string, open?: PipeOpenPageOptions): DomWindow | null {
   const opener = (globalThis as { open?: (url?: string, target?: string, features?: string) => Window | null }).open;
   if (typeof opener !== 'function') throw new Error('openPage needs a browser window (window.open)');
   return opener.call(globalThis, url, open?.target ?? '_blank', open?.features);

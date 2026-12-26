@@ -60,7 +60,7 @@ export interface PullOptions {
   computerPort: number;
   /** Local target to forward traffic to. */
   to: LocalTarget;
-  /** Loopback host (default 127.0.0.1). */
+  /** Loopback host (default 127.0.0.1). Only programs in the computer reach it; for a web link use `expose`. */
   host?: string;
 }
 
@@ -631,7 +631,11 @@ export function keepTunnelAlive(
           end({ deliberate: false, reason: `${lost.reason}; resume refused: ${error.message}` });
           return;
         }
-        last = error.message;
+        // A last attempt with less than a second left, cut off by the end of the hold, tells only
+        // that its time was up: what an earlier attempt found out stays the reason. (5 ms: a timer
+        // may fire a little early.)
+        const cutShort = remaining < 1000 && deadline - Date.now() <= 5;
+        if (attempt === 1 || !cutShort) last = error.message;
         try { opts.onRetry?.(attempt, error); } catch { /* observer */ }
       } finally {
         if (resumeAbort === abort) resumeAbort = null;

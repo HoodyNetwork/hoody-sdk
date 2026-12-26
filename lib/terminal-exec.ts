@@ -26,6 +26,7 @@ import { assertComputerScoped, type TerminalExecOptions, type TerminalExecResult
 import { type ProxyAuth, type ProxyAuthPolicy, isProxyAuthPolicy } from './proxy-auth.js';
 import { terminalHostLabel, terminalIdOption } from './terminal-host.js';
 import { retireAccessors } from './retired-accessor.js';
+import { isWebSocketUpgradeRefusedError, type WebSocketUpgradeRefusedError } from './websocket-errors.js';
 import { refuseRetiredOptions } from '../generated/errors.js';
 
 export interface TerminalShellOptions {
@@ -70,15 +71,50 @@ export interface TerminalShellOptions {
    * confirmed to be the same one. If it is gone (the kit removes an idle
    * fresh session about a minute after its last client leaves), the shell
    * ends with an error and the held input is dropped; it is never sent to
-   * another session.
+   * another session, nor to a new shell process in the same one.
+   *
+   * When the shell process of a fresh session ends (`exit`), the shell ends
+   * too, without an error, as it does without `reconnect`. A shell that joined
+   * a named session comes back to it, and gets a new process there.
+   *
+   * After a reconnect the terminal sends the session's recent history and its
+   * screen again, so that the display is complete. The shell emits `'redraw'`
+   * right before it (see TerminalShell).
    */
   reconnect?: boolean;
+  /**
+   * With `reconnect`: give up after this many failed tries in a row (default:
+   * never; the pause between two tries grows to 30 s). The shell then ends
+   * with an error. A connection that held for 10 s starts the count again.
+   * Also without a limit the shell ends with an error when the login is
+   * refused, when the session is deleted, and when ten connections in a row
+   * open but end within 10 s (an unknown `user` or `shell`, for example).
+   */
+  maxReconnectAttempts?: number;
 }
 
 /**
  * Interactive PTY shell session — a Node.js Duplex stream wrapping TerminalClient.
  *
  * Supports `.pipe()`, `.write()`, `.on('data')`, etc.
+ *
+ * `'redraw'` (offset: number): the output from here on does not continue the
+ * earlier output, it starts over. The terminal sends the session's recent
+ * history (up to 500 lines) and its screen again, then goes on live. It comes
+ * after a reconnect, on joining a session that already runs, and again when
+ * the program wrote while the terminal was sending. A person's terminal needs
+ * nothing: the bytes clear the screen themselves. A program that collects the
+ * output drops what it has:
+ *
+ * ```ts
+ * let text = '';
+ * shell.setEncoding('utf8');
+ * shell.on('redraw', () => { text = ''; });
+ * shell.on('data', (chunk) => { text += chunk; });
+ * ```
+ *
+ * `offset` is the number of bytes the shell delivers before the redraw, for a
+ * reader that does not take the output as it comes.
  *
  * Note: PTY sessions do NOT report exit codes. The shell stays alive until
  * you call `.destroy()` or the connection drops.
@@ -154,8 +190,45 @@ function getTerminalWsUrl(client: any, serviceIndex = 0): string {
  */
 const TERMINAL_ID_WAIT_MS = 5000;
 
+/** A connection that ends sooner than this after opening never became a usable shell. */
+const SHORT_LINK_MS = 10_000;
+
+/**
+ * Without `maxReconnectAttempts`, this many short connections in a row end the
+ * shell: a line that is down opens none, so here the terminal turns the shell
+ * away each time (an unknown user or shell), and would do so for ever.
+ */
+const MAX_SHORT_LINKS = 10;
+
+/** A close the TerminalClient does not reconnect after: the session or the request is refused for good. */
+function isFinalClose(code: number): boolean {
+  return code === 1002 || code === 1003 || code === 1008 || (code >= 4000 && code < 5000);
+}
+
+function closeText(code: number, reason: string): string {
+  return `code ${code}${reason ? `: ${reason}` : ''}`;
+}
+
+/** The kit's words for a connection it closed because the shell process has ended (`exit`, or killed). */
+const SHELL_ENDED = /^process (?:exited|terminated)\b/;
+
+/** How often, and how many times, the kit's list is asked again for a shell process that has not started yet. */
+const SHELL_START_POLL_MS = 500;
+const SHELL_START_POLLS = 10;
+
 /** One row of the kit's session list, as far as the shell reads it. */
-interface SessionRow { is_ephemeral?: unknown; created_at?: unknown }
+interface SessionRow { is_ephemeral?: unknown; created_at?: unknown; incarnation?: unknown }
+
+/**
+ * The name of the shell process a session runs; null while none runs, undefined
+ * when the row does not say (an older kit). A session outlives its shell
+ * process: it keeps its id and creation time, and the next one to join it gets
+ * a new process.
+ */
+function shellProcess(row: SessionRow | undefined): string | null | undefined {
+  const name = row?.incarnation;
+  return name === null || (typeof name === 'string' && name !== '') ? name : undefined;
+}
 
 /**
  * What a fresh (ephemeral) shell needs to come back to its own session after
@@ -204,6 +277,8 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
    * connection changed before the answer came).
    */
   private _pinnedBirth: Promise<number | string | undefined> | undefined;
+  /** The shell process of the pinned session (see shellProcess); undefined until the kit has named it. */
+  private _pinnedProcess: string | undefined;
   /** Bumped on every connect and disconnect: names one connection. */
   private _linkGen = 0;
   private _everConnected = false;
@@ -216,6 +291,13 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
    */
   private _verifying = false;
   private _heldOutput: Buffer[] = [];
+  /** Bytes of output taken for our readable side so far (see `_deliver`). */
+  private _receivedBytes = 0;
+  /** Where the redraws still to come start, in bytes like `_receivedBytes`. */
+  private _redrawsAt: number[] = [];
+  /** Output waiting behind a redraw; `redrawAt`: a redraw starts with this piece. */
+  private _undelivered: Array<{ chunk: Buffer; redrawAt?: number }> = [];
+  private _pushScheduled = false;
   /**
    * Without `reconnect`: the transport error of a connection whose close is
    * still to be reported. The shell ends on that close (see the 'error'
@@ -223,6 +305,15 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
    */
   private _lostError: Error | null = null;
   private _lostTimer: ReturnType<typeof setTimeout> | null = null;
+  /** With `reconnect`: the last error, when it was the server refusing the connection. */
+  private _refused: WebSocketUpgradeRefusedError | undefined;
+  /** With `reconnect`: when the present connection opened; undefined while none of this try did. */
+  private _openedAt: number | undefined;
+  /** Connections in a row that ended within SHORT_LINK_MS of opening, and how the last one ended. */
+  private _shortLinks = 0;
+  private _shortClose: { code: number; reason: string } | undefined;
+  /** `end()` closed the connection itself. */
+  private _finishing = false;
 
   constructor(url: string, terminalOptions: TerminalClientOptions, fresh?: FreshSessionAccess) {
     super({
@@ -241,9 +332,19 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
     this._terminal.on('data', (chunk: Buffer) => {
       // Not ours until confirmed: delivered on success, discarded otherwise.
       if (this._verifying) { this._heldOutput.push(chunk); return; }
-      if (!this.push(chunk)) {
+      if (!this._deliver(chunk)) {
         this._terminal.pause();
       }
+    });
+
+    // A redraw is announced when its first byte is delivered, which is later
+    // than now while earlier output is still unread.
+    this._terminal.on('redraw', (unread: number) => {
+      this._redrawsAt.push(this._receivedBytes + this._heldBytes() + unread);
+    });
+    // Unread output past the client's limit is dropped, oldest first.
+    this._terminal.on('output-dropped', (bytes: number) => {
+      this._forgetOutput(this._receivedBytes + this._heldBytes() + this._terminal.readableLength, bytes);
     });
 
     // Do NOT manually emit 'close' here.
@@ -275,7 +376,9 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
         }
         this.destroy(err);
       }
-      // When reconnect is enabled, TerminalClient handles retries internally
+      // When reconnect is enabled, TerminalClient handles retries internally.
+      // A refused login ends them ('reconnect-failed' follows): keep it, to name it there.
+      this._refused = isWebSocketUpgradeRefusedError(err) ? err : undefined;
     });
 
     this._fresh = terminalOptions.reconnect ? fresh : undefined;
@@ -296,18 +399,30 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
       // whatever holds the id by then.
       const gen = this._linkGen;
       this._pinnedBirth = access.lookup(id).then(
-        (row) => (this._linkGen === gen ? sessionBirth(row) : undefined),
+        (row) => {
+          if (this._linkGen !== gen) return undefined;
+          void this._learnProcess(row, gen);
+          return sessionBirth(row);
+        },
         () => undefined,
       );
     });
 
+    this._terminal.on('reconnect-attempt', () => {
+      // The try before this one never opened: the line is down, nobody turns us away.
+      if (this._openedAt === undefined) this._shortLinks = 0;
+      this._openedAt = undefined;
+    });
+
     this._terminal.on('connect', () => {
       this._linkGen++;
+      this._openedAt = Date.now();
       if (this._fresh && this._everConnected) {
         // A reconnect of a fresh session. The kit creates a session for an id
         // it no longer has, so being connected does not prove this is the
         // shell the held input was typed for: confirm before sending any.
         this._verifying = true;
+        this._forgetOutput(this._receivedBytes, this._heldBytes());
         this._heldOutput = [];
         void this._confirmSameSession(this._linkGen);
         return;
@@ -334,7 +449,11 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
         this._endLost(code);
         return;
       }
-      if (!terminalOptions.reconnect) {
+      // The shell process of a fresh session has ended: so has the shell, as
+      // without `reconnect`. Joining the session again would start another process.
+      const ended = this._fresh !== undefined && SHELL_ENDED.test(reason);
+      if (!terminalOptions.reconnect || ended) {
+        this._takeUnreadOutput();
         this._pushEof();
         // Set _connectFailed so future writes
         // are immediately rejected instead of silently queuing forever.
@@ -342,12 +461,33 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
         this._drainQueueWithError(new Error(`Disconnected (code: ${code}, reason: ${reason})`));
       }
       this.emit('disconnect', code, reason);
+      if (ended) {
+        this._terminal.disconnect(reason);
+        return;
+      }
       // A fresh session that was lost before the kit named it cannot be
       // found again; a reconnect would open another one.
       if (this._fresh && this._everConnected && !this._pinnedId && !this.destroyed) {
         this._endSession(new Error(
           `shell(): the connection was lost (code: ${code}) before the terminal kit named the session, so it cannot be rejoined`,
         ));
+      }
+      // Closed by ourselves (destroy, kill, end), or ended just above.
+      if (!terminalOptions.reconnect || this.destroyed || this._connectFailed || this._finishing) return;
+      if (isFinalClose(code)) {
+        // No reconnect follows: without this the shell stayed open for ever.
+        this._endSession(new Error(`shell(): the terminal ended the session (${closeText(code, reason)})`));
+        return;
+      }
+      if (Date.now() - (this._openedAt ?? 0) >= SHORT_LINK_MS) {
+        this._shortLinks = 0;
+        return;
+      }
+      this._shortLinks++;
+      this._shortClose = { code, reason };
+      // With a limit of the caller's own, the TerminalClient counts these too.
+      if (terminalOptions.maxReconnectAttempts === Infinity && this._shortLinks >= MAX_SHORT_LINKS) {
+        this._endSession(this._reconnectError(terminalOptions.maxReconnectAttempts));
       }
     });
 
@@ -359,8 +499,9 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
       this._terminal.on('reconnect-failed', () => {
         this._connectFailed = true;
         this._pushEof();
-        this._drainQueueWithError(new Error('Reconnection failed — all retry attempts exhausted'));
-        this.destroy(new Error('Reconnection failed'));
+        const error = this._reconnectError(terminalOptions.maxReconnectAttempts);
+        this._drainQueueWithError(error);
+        this.destroy(error);
       });
     }
 
@@ -457,8 +598,9 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
   }
 
   override _read(_size: number): void {
-    // Data is pushed from TerminalClient's 'data' event
-    if (this._terminal) {
+    // Data is pushed from TerminalClient's 'data' event. While output waits
+    // behind a redraw, read() goes on with it first.
+    if (this._terminal && this._undelivered.length === 0) {
       this._terminal.resume();
     }
   }
@@ -466,6 +608,7 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
   // Implement _final so that shell.end() properly tears
   // down the remote PTY session instead of leaving it orphaned.
   override _final(callback: (error?: Error | null) => void): void {
+    this._finishing = true;
     this._terminal.disconnect('stream ended');
     callback();
   }
@@ -490,6 +633,12 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
    * time, a session that is not ephemeral. An id can be reused, so "a session
    * with this id exists" proves nothing.
    *
+   * It must also run the same shell process, where the kit names it: the
+   * session outlives an `exit`, and what was typed for the old shell must not
+   * run in the next one. A process that was never seen counts as the same when
+   * one runs now, and when none runs but no output ever came (it may only be
+   * starting).
+   *
    * `gen` names the connection being confirmed. An answer that arrives after
    * that connection is gone says nothing about the one that replaced it: it is
    * discarded, and the newer connection waits for its own confirmation.
@@ -512,12 +661,17 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
     }
     if (this.destroyed || gen !== this._linkGen) return;
     const now = sessionBirth(row);
-    if (!failure && known !== undefined && now !== undefined && now === known) {
+    const sameSession = !failure && known !== undefined && now !== undefined && now === known;
+    const runs = shellProcess(row);
+    const processEnded = sameSession && runs !== undefined
+      && (this._pinnedProcess !== undefined ? runs !== this._pinnedProcess : runs === null && this._receivedBytes > 0);
+    if (sameSession && !processEnded) {
+      void this._learnProcess(row, gen);
       this._verifying = false;
       this._connectFailed = false;
       // Handshake first (with the current size), then what was kept back.
       this._terminal.releaseSends();
-      for (const chunk of this._heldOutput.splice(0)) this.push(chunk);
+      for (const chunk of this._heldOutput.splice(0)) this._deliver(chunk);
       this.emit('connect');
       this._flushQueue();
       return;
@@ -530,15 +684,38 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
       why = 'its identity was never recorded, so the session behind the reconnect cannot be confirmed to be the same one';
     } else if (row === undefined) {
       why = 'it no longer exists';
+    } else if (processEnded) {
+      why = 'the shell in it has ended';
     } else {
       why = 'another session now holds its id';
     }
-    const stray = row !== undefined
+    const stray = row !== undefined && !processEnded
       ? ` A session with id ${id} exists on the kit and was left untouched; if the reconnect created it, remove it with terminal.sessions.delete('${id}').`
       : '';
     this._endSession(new Error(
       `shell(): terminal session ${id} was lost: ${why}. Input written while disconnected was dropped, not sent to another session.${stray}`,
     ));
+  }
+
+  /**
+   * Remember which shell process the pinned session runs. The first look at the
+   * list can come before it has started: it is then looked for again, on the
+   * same connection only. A kit that does not name it is not asked again.
+   */
+  private async _learnProcess(row: SessionRow | undefined, gen: number): Promise<void> {
+    for (let poll = 0; this._pinnedProcess === undefined; poll++) {
+      const runs = shellProcess(row);
+      if (runs) this._pinnedProcess = runs;
+      if (runs !== null || poll >= SHELL_START_POLLS) return;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, SHELL_START_POLL_MS);
+        (timer as { unref?: () => void }).unref?.();
+      });
+      if (this.destroyed || gen !== this._linkGen) return;
+      const next = await this._fresh!.lookup(this._pinnedId).catch(() => row);
+      if (this.destroyed || gen !== this._linkGen) return;
+      row = next;
+    }
   }
 
   /**
@@ -559,6 +736,22 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
       `shell(): the connection was lost${code !== undefined ? ` (code: ${code})` : ''}: ${cause.message}. `
       + `The session${id ? ` ${id}` : ''} may still be running on the kit: rejoin it with shell({ terminalId${id ? `: '${id}'` : ''} }), or open the shell with reconnect: true`,
     ), { cause }));
+  }
+
+  /** Why the reconnect was given up: a refused login, connections that do not last, or none at all. */
+  private _reconnectError(maxTries: number | undefined): Error {
+    const refused = this._refused;
+    if (refused) {
+      return Object.assign(new Error(`Reconnection failed: the server refused the connection (HTTP ${refused.status}, ${refused.code})`), { cause: refused });
+    }
+    const id = this._terminal.getTerminalId();
+    const rejoin = `The session${id ? ` ${id}` : ''} may still be running: rejoin it with shell({ terminalId${id ? `: '${id}'` : ''} })`;
+    if (this._openedAt !== undefined && this._shortLinks > 0 && this._shortClose) {
+      const { code, reason } = this._shortClose;
+      const many = this._shortLinks > 1 ? `${this._shortLinks} connections in a row` : 'the connection';
+      return new Error(`Reconnection failed: ${many} ended within ${SHORT_LINK_MS / 1000} seconds of opening (${closeText(code, reason)})${code === 1006 ? `. ${rejoin}` : ''}`);
+    }
+    return new Error(`Reconnection failed: no connection after ${maxTries} ${maxTries === 1 ? 'try' : 'tries'} in a row (maxReconnectAttempts). ${rejoin}`);
   }
 
   /** End the shell for good: reject held and later writes, end the readable side, stop reconnecting. */
@@ -591,6 +784,95 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
     });
   }
 
+  private _heldBytes(): number {
+    return this._heldOutput.reduce((sum, chunk) => sum + chunk.length, 0);
+  }
+
+  /** `bytes` of output from position `from` on will never be delivered: the redraws after them start earlier. */
+  private _forgetOutput(from: number, bytes: number): void {
+    this._redrawsAt = this._redrawsAt.map((at) => (at <= from ? at : Math.max(from, at - bytes)));
+  }
+
+  /**
+   * One chunk of output to our readable side, cut where a redraw starts.
+   * False: the reader is behind, no more for now.
+   */
+  private _deliver(chunk: Buffer): boolean {
+    let rest = chunk;
+    while (rest.length > 0) {
+      const at = this._receivedBytes;
+      let redraw = false;
+      while (this._redrawsAt.length > 0 && this._redrawsAt[0]! <= at) {
+        this._redrawsAt.shift();
+        redraw = true;
+      }
+      const size = this._redrawsAt.length > 0 ? Math.min(rest.length, this._redrawsAt[0]! - at) : rest.length;
+      this._undelivered.push({ chunk: rest.subarray(0, size), ...(redraw ? { redrawAt: at } : {}) });
+      this._receivedBytes += size;
+      rest = rest.subarray(size);
+    }
+    return this._pushUndelivered();
+  }
+
+  /**
+   * Hand the waiting output to our readable side. Output that starts with a
+   * redraw waits until the reader has read everything before it, so 'redraw'
+   * never overtakes earlier output; `now` skips that wait for the first piece.
+   */
+  private _pushUndelivered(now = false): boolean {
+    let room = true;
+    let force = now;
+    while (this._undelivered.length > 0) {
+      const { chunk, redrawAt } = this._undelivered[0]!;
+      if (redrawAt !== undefined) {
+        if (this.readableLength > 0 && !force) {
+          const waiting = this._undelivered.reduce((sum, piece) => sum + piece.chunk.length, 0);
+          return this.readableLength + waiting < this.readableHighWaterMark;
+        }
+        this._undelivered[0] = { chunk };
+        this.emit('redraw', redrawAt);
+        // A listener may have ended the shell, or read.
+        if (this.destroyed || this._eofPushed) return true;
+        if (this._undelivered[0]?.chunk !== chunk) continue;
+      }
+      force = false;
+      this._undelivered.shift();
+      room = this.push(chunk);
+    }
+    return room;
+  }
+
+  /** The reader took what was there: output waiting behind it can go on. */
+  override read(size?: number): any {
+    const chunk = super.read(size);
+    // Asked for more than is there: only more output helps this reader.
+    const short = chunk === null && size !== undefined && size > this.readableLength;
+    if (this._undelivered.length > 0 && !this._pushScheduled && (short || this.readableLength === 0)) {
+      this._pushScheduled = true;
+      // Later, so that the reader has handled this chunk before 'redraw'.
+      setImmediate(() => {
+        this._pushScheduled = false;
+        if (this.destroyed || this._eofPushed) return;
+        if (this._pushUndelivered(short)) this._terminal.resume();
+      });
+    }
+    return chunk;
+  }
+
+  /**
+   * The last connection is over: take the output the terminal client still
+   * holds for a reader that is behind. The end pushed right after this would
+   * cut it off. It waits on our readable side until the reader has taken it
+   * (at most `maxBufferedOutputBytes`, which the client held already). Output of a
+   * reconnect that is not confirmed yet is left out: it may be another shell's.
+   */
+  private _takeUnreadOutput(): void {
+    if (this._verifying) return;
+    while (!this.destroyed && !this._eofPushed && this._terminal.read() !== null) {
+      // read() hands each piece to the 'data' handler, which delivers it.
+    }
+  }
+
   /**
    * Push EOF (null) to the readable side exactly once.
    * Both 'close' and 'disconnect' can fire in
@@ -599,6 +881,9 @@ class TerminalShellImpl extends Duplex implements TerminalShell {
    */
   private _pushEof(): void {
     if (!this._eofPushed) {
+      while (this._undelivered.length > 0 && !this.destroyed) this._pushUndelivered(true);
+      // A 'redraw' listener may have ended the shell meanwhile.
+      if (this._eofPushed) return;
       this._eofPushed = true;
       this.push(null);
     }
@@ -680,7 +965,12 @@ function shellImpl(
     rows = 24,
     timeout = 30000,
     reconnect = false,
+    maxReconnectAttempts = Infinity,
   } = options || {};
+  if (typeof maxReconnectAttempts !== 'number' || !(maxReconnectAttempts >= 0)) {
+    const got: unknown = maxReconnectAttempts;
+    throw new TypeError(`shell(): maxReconnectAttempts must be a number of tries, 0 or more, got ${typeof got === 'string' ? JSON.stringify(got) : String(got)}`);
+  }
 
   // The terminal id is the host index: the computers proxy takes terminal_id
   // from it and overwrites the query. Index 0 is "no terminal id"; the kit
@@ -699,6 +989,7 @@ function shellImpl(
     rows,
     timeout,
     reconnect,
+    maxReconnectAttempts,
   };
   if (cwd) terminalOptions.cwd = cwd;
   if (shellType) terminalOptions.shell = shellType;
