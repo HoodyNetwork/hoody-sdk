@@ -1,6 +1,6 @@
 {
   "name": "hoody-sdk",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Official Hoody Platform SDK - unified access to all Hoody APIs",
   "license": "Apache-2.0",
   "author": "Hoody Pte Ltd",
@@ -58,6 +58,11 @@
       "types": "./dist-ts/lib/subpath/code.d.ts",
       "default": "./dist-ts/lib/subpath/code.js"
     },
+    "./bot-templates": {
+      "types": "./dist-ts/lib/subpath/bot-templates.d.ts",
+      "default": "./dist-ts/lib/subpath/bot-templates.js"
+    },
+    "./bot-templates/*.json": "./bot-templates/*.json",
     "./cron": {
       "types": "./dist-ts/generated/cron/index.d.ts",
       "default": "./dist-ts/generated/cron/index.js"
@@ -159,6 +164,7 @@
     "cli/dist",
     "cli/CLI_AUTHENTICATION.md",
     "action-commands.json",
+    "bot-templates",
     "docs/reference",
     "docs/agent/skills",
     "docs/MIGRATION-2026-10-NAMES.md",
