@@ -162,6 +162,8 @@ npm install -g hoody-sdk
 </td></tr>
 </table>
 
+On Alpine Linux, add its C++ library first: `apk add libstdc++`.
+
 Then run `hoody login`. On Linux, `hoody hub` opens the Hub in your terminal. npm and npx need Node.js 22.19 or later, and `hoody hub` from npm needs 26. The downloaded Hub is saved as `hoody-hub-<version>.html`; this package has it as `hoody-hub.html`.
 
 <a name="whole-example"></a>
@@ -191,6 +193,7 @@ await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >>
 
 // 4. Read a page with a real browser, and see what is on the desktop
 const { data: page } = await box.browser.page.getMarkdown({ url: 'https://news.ycombinator.com' });
+await box.terminal.run('echo open', { terminalId: 1 }); // terminal 1 starts desktop 1
 const screen = await box.display.screenshots.capture({ base64: true, displayId: 1 });
 
 // 5. Split one job across AI agents that work in the background
@@ -603,7 +606,7 @@ npm install hoody-sdk # or: bun add hoody-sdk
 <a name="examples"></a>
 ### Ten services, one line each
 
-Create the token in the [Hub](https://hub.hoody.com). Each line works on its own.
+Create the token in the [Hub](https://hub.hoody.com). Each line works on its own. Only the screenshot needs a desktop that is running: `await box.terminal.run('echo open', { terminalId: 1 })` starts desktop 1.
 
 ```ts
 import { HoodyClient } from 'hoody-sdk';
@@ -713,7 +716,7 @@ The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces
 |:---|:---|
 | `api` | Your account: computers, tokens, billing<br>`hoody.api.computers.list()` |
 
-- **Runtimes:** ESM only, for Node.js 22.19 or later, Bun and browsers (`dist/hoody-sdk.browser.min.js` or `.esm.js`).
+- **Runtimes:** ESM only, for Node.js 22.19 or later, Bun and browsers (`dist/hoody-sdk.browser.min.js` or `.esm.js`). In a web page the SDK is one file of about 700 kB with gzip.
 - **OpenAPI:** `hoody-sdk/openapi.json` or `.yaml`.
 - **Sign-in:** `HoodyClient.login()` takes an email and password. With two-factor sign-in it throws `TwoFactorRequiredError`; finish with `await err.complete(code)`.
 - **Responses:** Most methods return `{ statusCode, message, data }`. Helpers such as `files.readText()` and `terminal.run()` return the value itself.
